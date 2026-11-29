@@ -31,8 +31,8 @@ const KIND_FOR_TARGET: Readonly<Record<ComputerAccessTarget['kind'], ComputerTar
  * is always in the background: the host opens the target without bringing anything forward
  * (`accessOpened.activated` says when opening it made an app active anyway, such as a browser
  * that had to start), and refuses with `noBackgroundRoute` (`openBrowser`) when it cannot. A
- * website opens in the browser the call names, else the run's default (chrome-channel.ts); the
- * host is asked for exactly that browser and its candidate must be on it.
+ * website opens in the browser the call names, else where chrome-channel.ts routes it without
+ * asking anyone; the host is asked for exactly that browser and its candidate must be on it.
  */
 export async function requestAccess(
   base: CallBase,
@@ -49,7 +49,13 @@ export async function requestAccess(
     refuse(base, 'Only an attended parent task can request new computer access.');
   const { runtime, runId } = base;
   const kind = KIND_FOR_TARGET[target.kind];
-  const prepared = preparedTarget(target, base.snapshot.computer);
+  const prepared = preparedTarget(target, base.snapshot.computer, {
+    saved: runtime.bindings.list(),
+    allows: (binding) => runtime.access.allows(binding),
+    held: (runtime.access.effective(runId, base.snapshot.computer)?.bindingIds ?? []).flatMap(
+      (bindingId) => runtime.bindings.get(bindingId) ?? [],
+    ),
+  });
   // Only a website's engine is an add-on: the browser engine, which also drives the person's
   // own Chrome through Atd for Chrome.
   const engine = preparedEngine(prepared);

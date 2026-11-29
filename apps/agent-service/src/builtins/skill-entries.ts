@@ -263,7 +263,13 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // `release` once a target is no longer needed, and tells the agent to inform or ask the person
   // rather than silently benchmarking a separate browser when deeper profiling outside `computer`
   // is needed.
-  skill('computer-use', 38, [
+  // Version 39 never asks the person which browser to use: `requestAccess` without
+  // `target.browser` keeps a site in the browser the run already uses for it and opens a site
+  // allowed in Atd for Chrome in their Chrome, so a browser is named only when the person asks for
+  // one or for automation work, and a managed sign-in page may offer continuing in their Chrome.
+  // Such a site is reused without asking only under Auto or Full approval (under Manual its first
+  // request in each run asks); a new site there always asks.
+  skill('computer-use', 39, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
   ]),
   // Teaches `show_ui` and `update_ui`: show an inline view only when seeing and handling something

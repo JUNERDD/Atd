@@ -1,6 +1,7 @@
 import {
   COMPUTER_ENGINE_FOR_KIND,
   isChromeBinding,
+  type ComputerAccessBrowser,
   type ComputerAccessTarget,
   type ComputerEffect,
   type ComputerEngine,
@@ -9,13 +10,15 @@ import {
   type TargetBinding,
   type TargetBindingContent,
 } from '@atd/agent-contracts';
+import { originAllowed } from './bindings.js';
 
 /*
  * What the service enforces for the person's own Chrome (Atd for Chrome; browser bindings with
  * `channel: 'chrome'`, whose `profileId` is the pairing's installation id). It is their daily
  * browser with their signed-in sessions, so it serves attended runs only, a submit there always
- * asks, and a website opens there only when asked for or when the run was started from it.
- * Automations keep running on the managed profile.
+ * asks, and a website opens there only when asked for, when the person allowed the site there,
+ * or when the run was started from it (`preparedTarget`). Automations keep running on the managed
+ * profile.
  */
 
 /** Why an unattended or recipe-bound run cannot use a target on the person's own Chrome. */
@@ -43,17 +46,45 @@ export function asksAlways(binding: TargetBindingContent, effect: ComputerEffect
   return isChromeBinding(binding) && effect === 'submit';
 }
 
+/** The records that decide where a website opens when its request names no browser. */
+export interface ChromeSiteRecords {
+  /** The saved targets, without any run's temporary ones. */
+  readonly saved: readonly TargetBinding[];
+  /** Whether saved access covers a binding at its current content (`ComputerAccess.allows`). */
+  readonly allows: (binding: TargetBinding) => boolean;
+  /** The targets the run already holds (its effective bindings). */
+  readonly held: readonly TargetBinding[];
+}
+
 /**
- * The target the host is asked to prepare: a website names its browser, the one the call asked
- * for, else `chrome` when the run was started with `browser: 'chrome'`, else `managed`.
+ * The target the host is asked to prepare: a website names its browser. Nobody is asked which
+ * one; a website opens in the browser the call names, else in the one this run already uses for
+ * its origin (a conversation stays where it started), else in the person's own Chrome when they
+ * allowed the site there with saved access (their site switch, or an approval saved there),
+ * where they use it signed in, else in the run's default: `chrome` when the run was started with
+ * `browser: 'chrome'`, else `managed`.
  */
 export function preparedTarget(
   target: ComputerAccessTarget,
   computer: RunComputer | undefined,
+  records: ChromeSiteRecords,
 ): PreparedComputerAccessTarget {
   if (target.kind === 'application') return target;
-  const browser = target.browser ?? (computer?.browser === 'chrome' ? 'chrome' : 'managed');
-  return { ...target, browser };
+  return { ...target, browser: target.browser ?? routedBrowser(target.url, computer, records) };
+}
+
+function routedBrowser(
+  url: string,
+  computer: RunComputer | undefined,
+  records: ChromeSiteRecords,
+): ComputerAccessBrowser {
+  const held = records.held.find((binding) => originAllowed(binding, url));
+  if (held) return isChromeBinding(held) ? 'chrome' : 'managed';
+  const allowedInChrome = records.saved.some(
+    (binding) => isChromeBinding(binding) && originAllowed(binding, url) && records.allows(binding),
+  );
+  if (allowedInChrome) return 'chrome';
+  return computer?.browser === 'chrome' ? 'chrome' : 'managed';
 }
 
 /** The engine that will drive the prepared target (`computerEngineFor` once it is a binding). */

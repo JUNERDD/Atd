@@ -23,8 +23,10 @@ const applicationTarget = Type.Object(
 
 /**
  * An attended request for a specific installed application or website, never arbitrary paths. A
- * website without `browser` opens in the run's default browser: `chrome` when the run was started
- * with `browser: 'chrome'` (`RunComputer.browser`), else `managed`.
+ * website without `browser` opens in the browser the run already uses for its origin, else in
+ * `chrome` when the person allowed the site in Atd for Chrome, else in the run's default browser:
+ * `chrome` when the run was started with `browser: 'chrome'` (`RunComputer.browser`), else
+ * `managed`.
  */
 export const ComputerAccessTargetSchema = Type.Union([
   applicationTarget,
@@ -35,7 +37,7 @@ export const ComputerAccessTargetSchema = Type.Union([
       browser: Type.Optional({
         ...ComputerAccessBrowserSchema,
         description:
-          "website only: chrome = the person's own Chrome through Atd for Chrome, with their signed-in sessions (attended only; submits always ask); managed = Atd's separate browser profile. Omit for the run's default: chrome when the task came from Atd for Chrome, else managed.",
+          "website only: chrome = the person's own Chrome through Atd for Chrome, with their signed-in sessions (attended only; submits always ask); managed = Atd's separate browser profile. Omit unless the person asked for a browser (or managed for automation work): the site's browser in this run, else chrome for a site the person allowed in Atd for Chrome, else chrome when the task came from Atd for Chrome, else managed.",
       }),
     },
     { additionalProperties: false },
