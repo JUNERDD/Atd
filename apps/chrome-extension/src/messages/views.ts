@@ -122,7 +122,9 @@ export type PanelSurface = 'sidePanel' | 'popup';
  * kept with status `disconnected` while the channel is down so the HUD shows the last known state
  * without claiming progress. `busy` means a run is active somewhere in this browser, which keeps
  * the in-page ask from sending (one request per browser at a time). `panel` is where Atd's panel
- * opens from the in-page ask, or null where the browser can open it from neither.
+ * opens from the in-page ask, or null where the browser can open it from neither. `earlier` are
+ * the turns of `run`'s conversation before it, oldest first, which the HUD's reply card pages
+ * through (`earlierTurns`).
  */
 export interface TabView {
   tabId: number;
@@ -130,6 +132,7 @@ export interface TabView {
   paired: boolean;
   prefs: ChromePrefs;
   run: SurfaceRun | null;
+  earlier: SurfaceRun[];
   busy: boolean;
   site: SiteView | null;
   panel: PanelSurface | null;

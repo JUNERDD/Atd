@@ -11,9 +11,10 @@ type InputRequest = Extract<HudRequest, { kind: 'input' }>;
 
 /**
  * The card anatomy: the grabber in the strip above everything, then a glyph beside title and body,
- * with a card's close button in its top trailing corner, then the card's own sections (an input's
- * choices), then its footer. Its parts are named (`data-part`; a body and a note name themselves),
- * so a change in place moves each to its place; the grabber, the same on every card, stays put.
+ * with a card's pager (a reply's, `pager.ts`) and close button in its top trailing corner, then the
+ * card's own sections (an input's choices), then its footer. Its parts are named (`data-part`; a
+ * body and a note name themselves), so a change in place moves each to its place; the grabber, the
+ * same on every card, stays put.
  */
 function shell(
   classes: string,
@@ -23,6 +24,7 @@ function shell(
   sections: readonly HTMLElement[],
   actions: HTMLElement,
   close: HTMLElement | null = null,
+  pager: HTMLElement | null = null,
 ): HTMLElement {
   close?.classList.add('hud-card-close');
   return h(
@@ -34,6 +36,7 @@ function shell(
       { class: 'hud-card-head' },
       h('span', { class: 'hud-glyph', attrs: { 'data-part': 'glyph' } }, glyph),
       h('div', { class: 'hud-card-text' }, title, ...body),
+      pager,
       close,
     ),
     ...sections,
@@ -80,14 +83,18 @@ function footer(stop: HTMLElement | null, actions: readonly HTMLElement[]): HTML
 /**
  * A run's card (its reply): the run's `title` on one line, its `body` its own section under
  * the head, as wide as the head (long text reads across the card, not in the title's column beside
- * the glyph), `close` (if any) in its top trailing corner and its footer at the trailing edge: Stop
- * (`stop`), then the card's own `actions`.
+ * the glyph), `pager` and `close` (if any) in its top trailing corner and its footer at the
+ * trailing edge: Stop (`stop`), then the card's own `actions`.
  */
 export function card(
   glyph: Element,
   title: string,
   body: readonly (HTMLElement | null)[],
-  { stop = null, actions = [] }: { stop?: HTMLElement | null; actions?: readonly HTMLElement[] },
+  {
+    stop = null,
+    actions = [],
+    pager = null,
+  }: { stop?: HTMLElement | null; actions?: readonly HTMLElement[]; pager?: HTMLElement | null },
   close: HTMLElement | null,
   wide = false,
 ): HTMLElement {
@@ -100,6 +107,7 @@ export function card(
     [section],
     footer(stop, actions),
     close,
+    pager,
   );
 }
 

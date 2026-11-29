@@ -157,7 +157,7 @@ export function runNode(ctx: RunRender): RunNode {
     }
     case 'done':
       if (run.fromExtension && run.result) {
-        return { node: replyCard(ctx, run.result), shape: 'card', scene: replyScene };
+        return { node: replyCard(ctx), shape: 'card', scene: replyScene };
       }
       return row(
         hudRow(createElement(CircleCheck, iconAttrs(16, 'ok')), title, t('hud.done'), [

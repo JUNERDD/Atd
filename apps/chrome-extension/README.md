@@ -84,6 +84,15 @@ From the repository root (or `pnpm --filter @atd/chrome-extension build` / `dev`
   Each run carries what the person sent to start it (`RunView.prompt`), so the panel lists a
   conversation's turns under its row, oldest first, each with its request and reply, and the HUD
   names a run by its own request rather than the task's first one.
+- The HUD's reply card pages through a conversation of several turns, as the island's pager pages
+  through a command's versions: "2 / 3" with its arrows sits in the card's head, each turn shows
+  its own request and reply (or how it ended without one) from its top, and the footer stays put,
+  Copy copying the turn shown. The service worker sends a tab the earlier turns of an ended
+  conversation (`TabView.earlier`), and the card leaves the tab with all of them (Dismiss, or hiding
+  on its own), so no earlier turn shows in its place. While focus is on the card (a click on its
+  text or a control, or Tab; never from the page), ⌘← or ⌘[ and ⌘→ or ⌘] page (kept from Chrome's
+  Back and Forward while the pager shows), ⌘C copies the answer shown unless text in the HUD is
+  selected, and Esc dismisses the card; the tooltips name these keys.
 - The ask shortcut (⇧⌘K by default; Ctrl+Shift+K off macOS) always opens the in-page ask, whatever
   the toolbar button does. It can be changed at `chrome://extensions/shortcuts`, which also accepts
   ⌥⌘K: Chrome refuses Alt with Ctrl or Command only as a manifest default.

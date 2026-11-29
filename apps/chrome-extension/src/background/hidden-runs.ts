@@ -49,11 +49,12 @@ export class HiddenRuns {
     for (const { runId, tabId } of value) this.runsOf(tabId).add(runId);
   }
 
-  /** The ended run's HUD left `tabId`: it stays away from that tab. */
-  hide(runId: string, tabId: number): void {
+  /** The ended runs' HUD (a run's card, with its conversation) left `tabId`: they stay away. */
+  hide(runIds: readonly string[], tabId: number): void {
     const runs = this.runsOf(tabId);
-    if (runs.has(runId)) return;
-    runs.add(runId);
+    const added = runIds.filter((runId) => !runs.has(runId));
+    if (added.length === 0) return;
+    for (const runId of added) runs.add(runId);
     this.update();
   }
 

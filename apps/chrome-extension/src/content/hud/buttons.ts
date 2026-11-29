@@ -11,9 +11,11 @@ import {
   Zap,
   createElement,
 } from 'lucide';
+import type { SurfaceRun } from '../../messages/views.ts';
 import { gbtn, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
 import type { RunRender } from './intents.ts';
+import { REPLY_KEYS } from './reply-keys.ts';
 
 /** Lucide's circle-stop with its square filled: the product's round stop button, drawn small. */
 const STOP_IN_CIRCLE: IconNode = CircleStop.map(([tag, attrs]): IconNode[number] => [
@@ -94,21 +96,33 @@ export function replyButton(ctx: RunRender, place: 'row' | 'card' = 'row'): HTML
   });
 }
 
-export function copyButton(ctx: RunRender, text: string): HTMLButtonElement {
+/**
+ * Copy: `turn`'s reply, the one the card shows. A turn that ended without one leaves it unavailable
+ * where it stands, so the footer does not move as the card pages through the conversation, and
+ * focus on it stays (`unavailable`).
+ */
+export function copyButton(ctx: RunRender, turn: SurfaceRun): HTMLButtonElement {
+  const reply = turn.result;
   return gbtn({
     act: 'copy',
     label: ctx.copied ? t('common.copied') : t('common.copy'),
     icon: createElement(ctx.copied ? Check : Copy, iconAttrs(13)),
-    onClick: () => ctx.intent({ kind: 'copy', text }),
+    keys: REPLY_KEYS.copy,
+    unavailable: !reply,
+    onClick: () => {
+      if (reply) ctx.intent({ kind: 'copy', text: reply.text, turn });
+    },
   });
 }
 
-export function dismissButton(ctx: RunRender): HTMLButtonElement {
+/** Dismiss; on a card that takes Esc for it (`reply-keys.ts`), its tooltip names the key. */
+export function dismissButton(ctx: RunRender, onEsc = false): HTMLButtonElement {
   return gbtn({
     act: 'dismiss',
     variant: 'icon',
     label: t('common.dismiss'),
     icon: createElement(X, iconAttrs(15)),
+    ...(onEsc ? { keys: REPLY_KEYS.dismiss } : {}),
     onClick: () => ctx.intent({ kind: 'dismiss' }),
   });
 }

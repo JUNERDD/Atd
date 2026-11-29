@@ -14,7 +14,10 @@ export type HudIntent =
   /** Reply: the in-page ask opens to continue this run's conversation. */
   | { kind: 'reply' }
   | { kind: 'dismiss' }
-  | { kind: 'copy'; text: string }
+  /** Copies `turn`'s reply, `text`; its Copy then says so. */
+  | { kind: 'copy'; text: string; turn: SurfaceRun }
+  /** The reply card's pager: the card shows the turn `runId` of the conversation. */
+  | { kind: 'page'; runId: string }
   | { kind: 'answer'; request: HudRequest; answer: PermissionAnswer };
 
 /** Everything one run state renders from: the shell's run plus this tab's local overlays. */
@@ -36,9 +39,35 @@ export interface RunRender {
   answering: boolean;
   /** The page covered the card when the person answered: they are pointed to Atd instead. */
   covered: boolean;
-  /** The run's reply was just copied. */
+  /** The reply of the turn shown (`turns[page]`) was just copied. */
   copied: boolean;
+  /** The run's conversation, oldest turn first and `run` last: one turn until it is replied to. */
+  turns: readonly SurfaceRun[];
+  /** The turn the reply card shows, an index into `turns` (`pager.ts`). */
+  page: number;
   /** The card the run's reply is written into, kept across its updates (`reply.ts`). */
   writing: WritingReply;
   intent(intent: HudIntent): void;
+}
+
+/**
+ * Equal keys mean the same render: what a run's content is built from, without the callbacks.
+ * The earlier turns count by name only, as they have ended and no longer change.
+ */
+export function renderKey(ctx: RunRender): string {
+  const { run, status, reachable, ready, effects, late, followUp, answering, covered } = ctx;
+  return JSON.stringify([
+    run,
+    status,
+    reachable,
+    ready,
+    effects,
+    late,
+    followUp,
+    answering,
+    covered,
+    ctx.copied,
+    ctx.turns.map((turn) => turn.runId),
+    ctx.page,
+  ]);
 }

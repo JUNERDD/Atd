@@ -7,8 +7,9 @@ import { copyText } from '../clipboard.ts';
 import type { ContentDiagReporter } from '../diag.ts';
 import { t } from '../i18n.ts';
 import { answerableRequest, cardIdentity } from './card.ts';
-import type { HudIntent, RunRender } from './intents.ts';
+import { type HudIntent, type RunRender, renderKey } from './intents.ts';
 import { RunOverlays, STOP_SPINNER_MS, isTerminal, overlayDeadlines } from './local.ts';
+import { TurnPages } from './pager.ts';
 import { HOME, loadAnchor } from './position.ts';
 import { WritingReply } from './reply.ts';
 import { glowFor, runNode, startingRow, type GlowMode } from './states.ts';
@@ -38,6 +39,8 @@ export class Hud {
   readonly ask: AskFlow;
   private readonly overlays = new RunOverlays();
   private readonly writing = new WritingReply();
+  private readonly pages = new TurnPages();
+  private copiedTimer = 0;
   private tab: TabView | null = null;
   private renderTimers: number[] = [];
   private autoHide: { runId: string; timer: number } | null = null;
@@ -180,20 +183,7 @@ export class Hud {
     const guarded = this.guardedCard(run);
     const ctx = this.renderContext(run, tab, guarded);
     this.scheduleFor(run, ctx);
-    const { status, reachable, ready, effects, late, followUp, answering, covered, copied } = ctx;
-    const key = JSON.stringify([
-      run,
-      status,
-      reachable,
-      ready,
-      effects,
-      late,
-      followUp,
-      answering,
-      covered,
-      copied,
-    ]);
-    return this.reuse(key, () => ({
+    return this.reuse(renderKey(ctx), () => ({
       ...runNode(ctx),
       role: 'status',
       label: t('hud.label', { title: turnTitle(run) }),
@@ -217,6 +207,8 @@ export class Hud {
   private renderContext(run: SurfaceRun, tab: TabView, guarded: string | null): RunRender {
     const now = Date.now();
     const status = this.overlays.status(run, now);
+    const turns = [...tab.earlier, run];
+    const page = this.pages.shown(turns);
     return {
       run,
       status,
@@ -227,7 +219,9 @@ export class Hud {
       followUp: this.overlays.followUp(run),
       answering: this.overlays.isAnswering(run, now),
       covered: this.overlays.isCovered(guarded),
-      copied: this.overlays.wasCopied(run),
+      copied: this.overlays.wasCopied(turns[page] ?? run),
+      turns,
+      page,
       writing: this.writing,
       intent: (intent) => this.act(run, intent),
     };
@@ -300,12 +294,17 @@ export class Hud {
         // background keeps it out of this tab.
         if (isTerminal(run.status)) send({ type: 'run.dismiss', taskId, runId });
         return this.render();
+      case 'page':
+        this.pages.show(runId, intent.runId);
+        return this.render();
       case 'copy':
         void copyText(intent.text, this.view.layer.root, this.deps.onDiag).then((copied) => {
           if (!copied) return;
-          this.overlays.copied(run);
+          this.overlays.copied(intent.turn);
           this.render();
-          window.setTimeout(() => {
+          // The latest copy's feedback lasts its own time: an earlier one's timer must not end it.
+          clearTimeout(this.copiedTimer);
+          this.copiedTimer = window.setTimeout(() => {
             this.overlays.copied(null);
             this.render();
           }, COPIED_MS);

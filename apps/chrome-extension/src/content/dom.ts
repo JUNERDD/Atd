@@ -58,15 +58,34 @@ export interface ButtonOptions {
   act: string;
   ariaLabel?: string;
   disabled?: boolean;
+  /**
+   * Drawn as disabled but kept in the focus order, and a click does nothing: for an action that
+   * runs out under the person's focus (a pager's arrow at its end), where a disabled button would
+   * drop focus out of the HUD and its shortcuts with it.
+   */
+  unavailable?: boolean;
+  /**
+   * The button's shortcut: `label` follows its name in its tooltip, as the island's tooltips name
+   * their keys, and `aria` (in `aria-keyshortcuts` syntax) names it to assistive technology.
+   */
+  keys?: { label: string; aria: string };
   onClick: () => void;
+}
+
+/** A tooltip: the control's name, then its shortcut when it has one. */
+export function tooltip(label: string, keys: string | undefined): string {
+  return keys ? `${label} ${keys}` : label;
 }
 
 /**
  * One glass button (`.gbtn`), the HUD's only button. Its label is its own element (`.gbtn-label`),
- * so a crowded row can show only the icon beside it (`hud/compact.ts`).
+ * so a crowded row can show only the icon beside it (`hud/compact.ts`); its shortcut, if any, stays
+ * in `data-keys` for the tooltip compaction rewrites.
  */
 export function gbtn(options: ButtonOptions): HTMLButtonElement {
   const label = options.ariaLabel ?? (options.variant === 'icon' ? options.label : undefined);
+  const keys = options.keys;
+  const named = options.variant === 'icon' || keys !== undefined;
   return h(
     'button',
     {
@@ -74,11 +93,18 @@ export function gbtn(options: ButtonOptions): HTMLButtonElement {
       attrs: {
         type: 'button',
         'data-act': options.act,
+        'data-keys': keys?.label,
         'aria-label': label,
-        title: options.variant === 'icon' ? options.label : undefined,
+        'aria-keyshortcuts': keys?.aria,
+        'aria-disabled': options.unavailable ? 'true' : undefined,
+        title: named && options.label ? tooltip(options.label, keys?.label) : undefined,
         disabled: options.disabled,
       },
-      on: { click: () => options.onClick() },
+      on: {
+        click: () => {
+          if (!options.unavailable) options.onClick();
+        },
+      },
     },
     options.icon ?? null,
     options.variant === 'icon' || !options.label
@@ -87,14 +113,23 @@ export function gbtn(options: ButtonOptions): HTMLButtonElement {
   );
 }
 
-/** The `data-act` of `active` (a layer's focused control), so a re-render can restore its focus. */
+/**
+ * The `data-act` of the control `active` (a layer's focused element) is or is in, such as a link in
+ * a reply's body, so a re-render can restore its focus.
+ */
 export function focusedAct(active: Element | null): string | null {
-  return active instanceof HTMLElement ? (active.dataset.act ?? null) : null;
+  return active?.closest<HTMLElement>('[data-act]')?.dataset.act ?? null;
 }
 
-/** Focuses the control named `act` inside `container` when there is one. */
-export function refocus(container: ParentNode, act: string | null): void {
+/**
+ * Focuses the control named `act` inside `container` when there is one. When it is gone or now
+ * disabled (Save once sent), a `container` that takes focus (`tabindex`) keeps it instead, so focus
+ * and the content's keys stay in the layer rather than falling back to the page.
+ */
+export function refocus(container: HTMLElement, act: string | null): void {
   if (!act) return;
   const target = container.querySelector<HTMLElement>(`[data-act="${CSS.escape(act)}"]`);
-  target?.focus({ preventScroll: true });
+  const usable = target !== null && !(target instanceof HTMLButtonElement && target.disabled);
+  if (usable) target.focus({ preventScroll: true });
+  else if (container.hasAttribute('tabindex')) container.focus({ preventScroll: true });
 }

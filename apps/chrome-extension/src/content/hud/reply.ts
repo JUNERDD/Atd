@@ -1,5 +1,5 @@
-import { CircleCheck, createElement } from 'lucide';
-import { turnTitle, type ReplyView } from '../../messages/views.ts';
+import { CircleCheck, CircleStop, TriangleAlert, createElement } from 'lucide';
+import { turnTitle, type ReplyView, type SurfaceRun } from '../../messages/views.ts';
 import type { RichBlock, RichInline, RichListItem } from '../../rich-text/tree.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
@@ -14,34 +14,76 @@ import {
 } from './buttons.ts';
 import { card, note } from './card.ts';
 import type { RunRender } from './intents.ts';
+import { pagerNode } from './pager.ts';
+import { wireReplyKeys } from './reply-keys.ts';
 import { scrollArea } from './scroll-area.ts';
 
 /** How close to its end (px) a reply still counts as read to the end while it grows. */
 const AT_END = 4;
 
 /**
+ * The body the person reads (a reply's text, or an earlier turn's note) names itself as a control
+ * does (`data-act`), so focus on it moves to the new body when the card is built again: paging,
+ * or the answer taking the place of the reply being written. Its part stays its turn's own.
+ */
+const READ_ACT = 'replyBody';
+
+/**
  * A run started from this extension ends with its reply here, under the request it answers,
  * rendered from the tree the service worker parsed (`rich-text/`), clipped when the shell clipped
  * it; Copy copies its Markdown, and Reply continues the conversation in the in-page ask. A long
- * reply scrolls within the card (`scroll-area.ts`). The body stays the card's `body` part, so a
- * change in place keeps where the person had scrolled to (`parts.ts`).
+ * reply scrolls within the card (`scroll-area.ts`). Its body is the card's part for that turn, so
+ * a change in place keeps where the person had scrolled to (`parts.ts`).
+ *
+ * Once replied to, the conversation's turns page in the card (`pager.ts`): each shows its own
+ * request and reply, or how it ended without one, and opens at its top. The footer stays as it is
+ * while the card pages, Copy copying the turn shown; Reply still continues the conversation, and
+ * Dismiss still dismisses its latest turn. Its keys work while focus is on it (`reply-keys.ts`).
  */
-export function replyCard(ctx: RunRender, reply: ReplyView): HTMLElement {
-  return card(
-    createElement(CircleCheck, iconAttrs(16, 'ok')),
-    turnTitle(ctx.run),
-    replyBody(reply).parts,
+export function replyCard(ctx: RunRender): HTMLElement {
+  const turn = ctx.turns[ctx.page] ?? ctx.run;
+  const node = card(
+    turnGlyph(turn),
+    turnTitle(turn),
+    turn.result ? replyBody(turn.runId, turn.result).parts : [endedNote(turn)],
     {
-      actions: [
-        copyButton(ctx, reply.text),
-        openButton(ctx),
-        saveButton(ctx),
-        replyButton(ctx, 'card'),
-      ],
+      actions: [copyButton(ctx, turn), openButton(ctx), saveButton(ctx), replyButton(ctx, 'card')],
+      pager: ctx.turns.length > 1 ? pagerNode(ctx) : null,
     },
-    dismissButton(ctx),
+    dismissButton(ctx, true),
     true,
   );
+  // Where a focused control goes away under a re-render, the card keeps focus, and its keys with it.
+  node.tabIndex = -1;
+  wireReplyKeys(node, ctx, turn);
+  return node;
+}
+
+/** A turn's glyph by how it ended, as its row would show it: Stop, a failure, or done. */
+function turnGlyph(turn: SurfaceRun): Element {
+  if (turn.status === 'stopped') return createElement(CircleStop, iconAttrs(16));
+  if (turn.status === 'failed') return createElement(TriangleAlert, iconAttrs(16, 'attn'));
+  return createElement(CircleCheck, iconAttrs(16, 'ok'));
+}
+
+/**
+ * What an earlier turn that ended without a reply shows instead, as the panel says it. It takes
+ * focus as a reply's body does (`READ_ACT`), so paging onto it keeps the card's keys, and like the
+ * body it is no drag handle (`data-control`, `drag.ts`), so a click on it focuses it.
+ */
+function endedNote(turn: SurfaceRun): HTMLElement {
+  // A turn of the past: never announced as an alert when the card pages onto it.
+  const text =
+    turn.status === 'failed'
+      ? turn.problem?.message || t('hud.failed')
+      : turn.status === 'stopped'
+        ? t('hud.stopped')
+        : t('hud.done');
+  const node = note(text);
+  node.tabIndex = 0;
+  node.dataset.act = READ_ACT;
+  node.dataset.control = '';
+  return node;
 }
 
 /**
@@ -69,7 +111,7 @@ export class WritingReply {
     // A change of anything but the text (a newly clipped reply) builds the card again.
     const key = JSON.stringify([ctx.run.runId, turnTitle(ctx.run), reply.clipped]);
     if (this.shown?.key !== key) {
-      const body = replyBody(reply);
+      const body = replyBody(ctx.run.runId, reply);
       const node = card(
         atdMark(16),
         turnTitle(ctx.run),
@@ -94,8 +136,15 @@ export class WritingReply {
   }
 }
 
-/** A reply's body: its text in a scroll area, then the note when the shell clipped it. */
-function replyBody(reply: ReplyView): {
+/**
+ * Turn `runId`'s reply as a card's body: its text in a scroll area, then the note when the shell
+ * clipped it. The body is a part of its own per turn: the reply being written and its answer share
+ * it, while paging to another turn crosses one over to the other.
+ */
+function replyBody(
+  runId: string,
+  reply: ReplyView,
+): {
   parts: HTMLElement[];
   viewport: HTMLElement;
   content: HTMLElement;
@@ -103,7 +152,10 @@ function replyBody(reply: ReplyView): {
   const content = h('div', { class: 'rt' }, ...reply.blocks.map(blockNode));
   const viewport = h(
     'div',
-    { class: 'hud-reply scroll-viewport', attrs: { tabindex: 0, 'data-part': 'body' } },
+    {
+      class: 'hud-reply scroll-viewport',
+      attrs: { tabindex: 0, 'data-part': `body:${runId}`, 'data-act': READ_ACT },
+    },
     content,
   );
   const parts = [scrollArea(viewport, content)];

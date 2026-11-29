@@ -31,6 +31,10 @@
     "needsApp": "Atd needs you in the app",
     "saveFailed": "Couldn’t send to Atd · Retry",
     "reply": "Reply",
+    "page": "{{page}} / {{pages}}",
+    "pager": "Answer {{page}} of {{pages}}",
+    "previousAnswer": "Previous answer",
+    "nextAnswer": "Next answer",
     "covered": "Something on this page is covering this card, so it can’t take answers here. Answer in Atd."
   },
   "ask": {

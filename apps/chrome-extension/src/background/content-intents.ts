@@ -10,6 +10,7 @@ import type { FollowUps } from './follow-ups.ts';
 import type { HiddenRuns } from './hidden-runs.ts';
 import type { SendFrame } from './native.ts';
 import type { Ownership } from './ownership.ts';
+import { earlierTurns } from './projection.ts';
 import { failure, type PendingRequests } from './requests.ts';
 import type { Store } from './store.ts';
 import type { ContentIntent, ContentReply, Surfaces } from './surfaces.ts';
@@ -82,10 +83,15 @@ export function handleContentIntent(
     case 'run.hide': {
       const run = shows(deps, tabId, intent.taskId, intent.runId);
       if (run === undefined || !ENDED_RUN_STATUSES.includes(run.status)) return;
-      // Only the person's Dismiss lets the shell forget the run; either keeps it out of this tab.
+      // Only the person's Dismiss lets the shell forget the run; either keeps it out of this tab,
+      // with the earlier turns its card paged through, which would otherwise show in its place.
       if (intent.type === 'run.dismiss')
         deps.forward({ t: 'run.dismiss', taskId: intent.taskId, runId: intent.runId });
-      deps.hidden.hide(intent.runId, tabId);
+      const earlier = earlierTurns(deps.store.state.runs, run);
+      deps.hidden.hide(
+        [run, ...earlier].map((turn) => turn.runId),
+        tabId,
+      );
       return;
     }
     case 'run.hold':

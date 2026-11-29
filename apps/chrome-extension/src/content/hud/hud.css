@@ -260,6 +260,57 @@
   margin: -7px -8px -7px 0;
 }
 
+/*
+ * A reply card's pager (`pager.ts`), the island's version pager: round 24 px arrows
+ * (`IslandMetrics.reviewPagerSide`) flush against the count, between the title and the close
+ * button and centred on the title's line, so the head keeps its height.
+ */
+.hud-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: -3px -4px -3px 0;
+}
+
+.gbtn.icon.hud-pager-arrow {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+}
+
+/* The count's width holds from "1 / 2" to "8 / 8", so the arrows stay put while it pages. */
+.hud-pager-count {
+  min-width: 36px;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/*
+ * An action that ran out under the person's focus (`gbtn`'s `unavailable`): its content drawn as a
+ * disabled one's, with the arrow cursor and no hover or press (above `.gbtn:hover`), but still
+ * focusable, its focus ring at full strength.
+ */
+.hud .gbtn[aria-disabled='true']:is(*, :hover, :active) {
+  cursor: default;
+  background: none;
+}
+
+.gbtn[aria-disabled='true'] > * {
+  opacity: 0.5;
+}
+
+/*
+ * A reply card takes focus only when a focused control went away under it (`refocus`), to keep its
+ * keys: it draws no ring of its own, which its glass's corners would cut.
+ */
+.hud-card:focus-visible {
+  outline: none;
+}
+
 /* As tall a line as the glyph, so the two centre on the same point. */
 .hud-card-title {
   font-size: 13px;

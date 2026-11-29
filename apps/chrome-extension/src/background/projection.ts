@@ -2,6 +2,7 @@ import type { RunView } from '../channel/payloads.ts';
 import {
   ACTIVE_RUN_STATUSES,
   ENDED_RUN_STATUSES,
+  canReply,
   type OptionsView,
   type PanelSurface,
   type PanelView,
@@ -105,6 +106,23 @@ export function shownRun(state: BackgroundState, tabId: number, tabRuns: TabRuns
   return runForTab(projectRuns(state), tabId, tabRuns);
 }
 
+/**
+ * The turns of `run`'s conversation before it, oldest first: the runs of its task that `runs`
+ * (newest first, `run` among them) lists after it. Only a conversation this extension started
+ * that has ended has them, for the HUD's reply card to page through, and they leave a tab with it
+ * (`run.dismiss`, `run.hide`); a run still writing its reply has none, so its updates do not parse
+ * the conversation's earlier replies again each time.
+ */
+export function earlierTurns(runs: readonly RunView[], run: RunView): RunView[] {
+  if (!canReply(run)) return [];
+  const at = runs.findIndex((listed) => listed.runId === run.runId);
+  if (at === -1) return [];
+  return runs
+    .slice(at + 1)
+    .filter((turn) => turn.taskId === run.taskId)
+    .reverse();
+}
+
 /** One tab's view; `tabRuns` as for `runForTab`, `panel` where Atd's panel opens from it. */
 export function tabView(
   state: BackgroundState,
@@ -121,6 +139,7 @@ export function tabView(
     paired: state.pairing.state === 'paired',
     prefs: effectivePrefs(state.prefs),
     run: run === null ? null : surfaceRun(run),
+    earlier: run === null ? [] : earlierTurns(runs, run).map(surfaceRun),
     busy: runs.some((run) => isActiveStatus(run.status)),
     site: siteView(url, state.sites),
     panel,

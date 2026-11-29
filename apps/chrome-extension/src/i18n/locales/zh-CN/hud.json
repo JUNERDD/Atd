@@ -31,6 +31,10 @@
     "needsApp": "Atd 需要你在应用中处理",
     "saveFailed": "未能发送给 Atd · 重试",
     "reply": "回复",
+    "page": "{{page}} / {{pages}}",
+    "pager": "第 {{page}} 个回答，共 {{pages}} 个",
+    "previousAnswer": "上一个回答",
+    "nextAnswer": "下一个回答",
     "covered": "此页面上有内容遮挡了这张卡片，无法在这里回答。请在 Atd 中回答。"
   },
   "ask": {

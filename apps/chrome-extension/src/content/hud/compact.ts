@@ -7,6 +7,8 @@
  * and decides again whenever its room changes, so a wider window gives the labels back.
  */
 
+import { tooltip } from '../dom.ts';
+
 /** The status text a row keeps (px) before its actions give up their labels. */
 const STATUS_ROOM = 120;
 
@@ -39,10 +41,19 @@ export function fitCard(card: HTMLElement): void {
   const tight = overflows();
   footer.classList.toggle('tight', tight);
   for (const button of footer.querySelectorAll<HTMLButtonElement>(':scope > .gbtn:not(.compact)')) {
-    const label = labelOf(button);
-    if (tight && label) button.title = label;
-    else button.removeAttribute('title');
+    setTitle(button, tight);
   }
+}
+
+/**
+ * A button's tooltip: its shortcut after its name (`gbtn`'s `keys`), or, without one, its name
+ * only where the button does not show it whole (`named`: compacted, or shortened in a tight footer).
+ */
+function setTitle(button: HTMLButtonElement, named: boolean): void {
+  const label = labelOf(button);
+  const keys = button.dataset.keys;
+  if (label && (keys || named)) button.title = tooltip(label, keys);
+  else button.removeAttribute('title');
 }
 
 /** The secondary actions directly in `bar` that can show their icon alone. */
@@ -58,14 +69,9 @@ function labelOf(button: HTMLButtonElement): string {
 
 function setCompact(button: HTMLButtonElement, compact: boolean): void {
   button.classList.toggle('compact', compact);
-  if (compact) {
-    const label = labelOf(button);
-    button.setAttribute('aria-label', label);
-    button.title = label;
-  } else {
-    button.removeAttribute('aria-label');
-    button.removeAttribute('title');
-  }
+  if (compact) button.setAttribute('aria-label', labelOf(button));
+  else button.removeAttribute('aria-label');
+  setTitle(button, compact);
 }
 
 /**
