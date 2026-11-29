@@ -190,9 +190,20 @@ struct ChromeBrowserSignatureTests {
       UInt32(data[off]) | (UInt32(data[off + 1]) << 8)
         | (UInt32(data[off + 2]) << 16) | (UInt32(data[off + 3]) << 24)
     }
+    // `cdhash(ofCodeAt:)` hashes the slice this machine runs, which need not be the first one
+    // (Google Chrome lists x86_64 before arm64), so take the slice of the host's CPU type.
+    #if arch(arm64)
+      let hostCPUType: UInt32 = 0x0100_000c
+    #else
+      let hostCPUType: UInt32 = 0x0100_0007
+    #endif
     var sliceOffset = 0
-    if be32(0) == 0xcafe_babe, be32(4) >= 1, data.count >= 28 {
-      sliceOffset = Int(be32(16))
+    if be32(0) == 0xcafe_babe {
+      let archCount = Int(be32(4))
+      guard archCount >= 1, 8 + archCount * 20 <= data.count,
+        let entry = (0..<archCount).map({ 8 + $0 * 20 }).first(where: { be32($0) == hostCPUType })
+      else { return nil }
+      sliceOffset = Int(be32(entry + 8))
     }
     guard sliceOffset + 32 <= data.count, le32(sliceOffset) == 0xfeed_facf else { return nil }
     let ncmds = Int(le32(sliceOffset + 16))
