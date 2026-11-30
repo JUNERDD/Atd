@@ -80,8 +80,6 @@ export interface PanelModalDefinition {
   id: string;
   /** Incrementing revision re-enables a modal for future rollouts without changing IDs. */
   revision: number;
-  /** Higher priority appears earlier when multiple eligible modals open together. */
-  priority: number;
   /** True when the slide renders a dark media stage at the top for outer close-button styling. */
   hasMedia?: boolean;
   /** Whether the generic macOS menu item includes this modal when reopened (defaults to true). */
@@ -228,7 +226,7 @@ export function isPanelModalReopenable(
   return definition.reopenable(buildPanelModalContext(definition, snapshot, view, states, env));
 }
 
-/** Returns all currently eligible modals sorted by descending priority (stable on ties). */
+/** Returns all currently eligible modals in registry order, newest first. */
 export function selectEligiblePanelModals(
   definitions: readonly PanelModalDefinition[],
   snapshot: SettingsSnapshot | null,
@@ -237,14 +235,12 @@ export function selectEligiblePanelModals(
   env: PanelModalEnvironment,
 ): PanelModalDefinition[] {
   if (!snapshot || !env.windowVisible) return [];
-  return [...definitions]
-    .sort((a, b) => b.priority - a.priority)
-    .filter((definition) =>
-      definition.rule(buildPanelModalContext(definition, snapshot, view, states, env)),
-    );
+  return definitions.filter((definition) =>
+    definition.rule(buildPanelModalContext(definition, snapshot, view, states, env)),
+  );
 }
 
-/** Returns all modals available for manual reopening from the generic macOS menu entry. */
+/** Returns, in registry order, the modals the generic macOS menu entry reopens. */
 export function selectReopenablePanelModals(
   definitions: readonly PanelModalDefinition[],
   snapshot: SettingsSnapshot | null,
@@ -253,9 +249,9 @@ export function selectReopenablePanelModals(
   env: PanelModalEnvironment,
 ): PanelModalDefinition[] {
   if (!snapshot) return [];
-  return [...definitions]
-    .sort((a, b) => b.priority - a.priority)
-    .filter((definition) => isPanelModalReopenable(definition, snapshot, view, states, env));
+  return definitions.filter((definition) =>
+    isPanelModalReopenable(definition, snapshot, view, states, env),
+  );
 }
 
 export function withModalImpression(

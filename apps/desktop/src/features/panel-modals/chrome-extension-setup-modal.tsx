@@ -6,6 +6,7 @@ import { Item, ItemContent, ItemGroup, ItemMedia, ItemTitle } from '@atd/ui/comp
 import { CHROME_EXTENSION, showChromeFolder } from '../computer/chrome-extension';
 import { ChromeFolderPath } from '../computer/chrome-extension-folder';
 import { useComputerShellState } from '../computer/use-computer';
+import { ChromeSetupArt } from './chrome-setup-art';
 import { PanelModalSlide } from './panel-modal';
 
 /**
@@ -28,11 +29,11 @@ function SetupStep({ step, title, detail }: { step: number; title: string; detai
 
 /**
  * Main-panel slide introducing Atd for Chrome once, when the shell keeps its extension folder and
- * no browser profile is paired yet: that it is set up once and kept up to date, then the three
- * steps of loading it unpacked from that folder (whose path it shows) and connecting it, in the
- * words Settings › Computer use uses. Show folder in Finder keeps the slide open beside Chrome; a
- * failure goes to the error toast. The host completes the slide once a profile is paired, and Not
- * now dismisses it.
+ * no browser profile is paired yet: its art joins Atd and Chrome through the extension; the copy
+ * says it is set up once and kept up to date, then lists the three steps of loading it unpacked
+ * from that folder (whose path it shows) and connecting it, in the words Settings › Computer use
+ * uses. Show folder in Finder keeps the slide open beside Chrome; a failure goes to the error
+ * toast. The host completes the slide once a profile is paired, and Not now dismisses it.
  */
 export function ChromeExtensionSetupModal({ onDismiss }: { onDismiss: () => void }) {
   const { t } = useTranslation('panel');
@@ -43,6 +44,7 @@ export function ChromeExtensionSetupModal({ onDismiss }: { onDismiss: () => void
     <PanelModalSlide
       title={t('modals.chromeExtensionSetup.title')}
       description={t('modals.chromeExtensionSetup.description', CHROME_EXTENSION)}
+      media={<ChromeSetupArt />}
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onDismiss}>
