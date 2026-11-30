@@ -27,6 +27,10 @@ function makeShell(chrome: Partial<ComputerChromeState> = {}): ComputerShellStat
       hostManifest: 'installed',
       browsers: [],
       extensionIds: { expected: EXTENSION_ID },
+      extensionFolder: {
+        status: 'installed',
+        path: '/Users/user/Library/Application Support/com.junerdd.ai/Atd for Chrome',
+      },
       connections: [],
       ...chrome,
     },
@@ -36,6 +40,7 @@ function makeShell(chrome: Partial<ComputerChromeState> = {}): ComputerShellStat
 function installComputerBridge(overrides: Partial<ComputerBridge> = {}) {
   installBridge();
   const refreshChrome = vi.fn(async () => {});
+  const revealChromeFolder = vi.fn(async () => {});
   const disconnectChrome = vi.fn(async () => {});
   const computer: ComputerBridge = {
     applicationIcon: vi.fn(async () => null),
@@ -63,11 +68,12 @@ function installComputerBridge(overrides: Partial<ComputerBridge> = {}) {
     setTyping: vi.fn(async () => {}),
     disconnectChrome,
     refreshChrome,
+    revealChromeFolder,
     pickApp: vi.fn(async () => null),
     ...overrides,
   };
   window.desktop = { ...window.desktop!, computer };
-  return { computer, refreshChrome, disconnectChrome };
+  return { computer, refreshChrome, revealChromeFolder, disconnectChrome };
 }
 
 describe('ComputerChromeCard', () => {
@@ -79,7 +85,7 @@ describe('ComputerChromeCard', () => {
     {
       hostManifest: 'installed' as const,
       title: 'Ready to connect',
-      description: /Your browser can reach Atd\./,
+      description: /Your browsers can reach Atd\./,
     },
     {
       hostManifest: 'chromeMissing' as const,
@@ -94,16 +100,16 @@ describe('ComputerChromeCard', () => {
     {
       hostManifest: 'failed' as const,
       title: 'Couldn’t set up the browser connection',
-      description: /Atd couldn’t register itself with your browsers\./,
+      description: /Click Refresh or reopen Atd to try again\./,
     },
   ])(
-    'renders the $hostManifest host manifest state with extension metadata',
+    'renders the $hostManifest host manifest state without the extension ID',
     ({ hostManifest, title, description }) => {
       render(<ComputerChromeCard shell={makeShell({ hostManifest })} offline={false} />);
 
       expect(screen.getByText(title)).toBeVisible();
       expect(screen.getByText(description)).toBeVisible();
-      expect(screen.getByText(new RegExp(`ID ${EXTENSION_ID}`))).toBeVisible();
+      expect(screen.queryByText(new RegExp(EXTENSION_ID))).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible();
     },
   );
@@ -191,7 +197,7 @@ describe('ComputerChromeCard', () => {
   it('shows browser-agnostic install steps before any profile connects and hides status when shell is null', () => {
     render(<ComputerChromeCard shell={null} offline={false} />);
 
-    expect(screen.getByText('No browser profile connected')).toBeVisible();
+    expect(screen.getByText('Connect a browser profile')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument();
   });
 });

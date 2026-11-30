@@ -56,7 +56,7 @@ final class ComputerCoordinator: ComputerRequestHandling {
   /// The host, its engines or the pointer setting changed (`computer.state`).
   var onStateChange: (() -> Void)?
   /// Atd for Chrome's part of `computer.state`, owned by the shell's Chrome channel.
-  var chromeState: () -> ComputerStateEvent.Chrome = { ChromeChannelState.unavailable }
+  var chromeState: () -> ComputerChromeState = { ChromeChannelState.unavailable }
 
   /// Actions in flight, by action id.
   var executions: [String: ActionExecution] = [:]

@@ -443,6 +443,21 @@
   color: var(--ata-status-progress);
 }
 
+/* A setup step's number, centered on the first line of its title (20px, as `leading-snug` 14px). */
+.panel-modal-step {
+  width: 20px;
+  height: 20px;
+  align-self: flex-start;
+  border-radius: 9999px;
+  background: var(--muted);
+  color: var(--foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 16px;
+  transform: none;
+}
+
 .panel-modal-perm-granted {
   display: inline-flex;
   flex-shrink: 0;

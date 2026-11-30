@@ -55,6 +55,12 @@ export const HelloFrameSchema = Type.Object({
   t: Type.Literal('hello'),
   installationId: InstallationIdSchema,
   extensionVersion: Type.String({ maxLength: 32 }),
+  /**
+   * The build stamp (`build.json`, distinct for every build) of the code this worker runs; absent
+   * from extensions older than the stamp. The shell compares it with the build in its extension
+   * folder to tell a profile that loaded some other folder (`outdated` in `computer.state`).
+   */
+  build: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
   flavor: Type.Union([Type.Literal('release'), Type.Literal('dev')]),
   chromeVersion: Type.String({ maxLength: 64 }),
   /** Whether the person allowed the extension access to file URLs (uploads need it). */
@@ -214,6 +220,14 @@ export const ShellFrameSchema = Type.Union([
     /** The shell-verified browser name (e.g. `Aside`, `Google Chrome`), when available. */
     browser: Type.Optional(Type.String({ maxLength: 200 })),
     appVersion: Type.String({ maxLength: 64 }),
+    /**
+     * The build stamp of the extension in the folder the app keeps for Chrome to load, once that
+     * folder holds it; absent while it is being prepared and from apps that keep none (Debug).
+     * The shell sends a new `welcome` when it changes. An extension whose own files now carry a
+     * newer stamp reloads onto them; one whose files are unchanged but differ from this stamp was
+     * loaded from another folder and asks the person to load the app's folder instead.
+     */
+    extensionBuild: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
     prefs: ChromePrefsSchema,
     sites: Type.Array(Origin, { maxItems: 1000 }),
     hostState: HostStateSchema,

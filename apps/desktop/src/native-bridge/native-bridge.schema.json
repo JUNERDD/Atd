@@ -75,6 +75,7 @@
       "computer.primeCaptureConsent",
       "computer.chrome.disconnect",
       "computer.chrome.refresh",
+      "computer.chrome.revealFolder",
       "computer.preview.show",
       "approval.request",
       "toolbar.set",
@@ -3081,6 +3082,30 @@
             "method": {
               "type": "string",
               "const": "computer.chrome.refresh"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "computer.chrome.revealFolder"
             },
             "params": {
               "type": "object",
@@ -6244,7 +6269,13 @@
                 },
                 "chrome": {
                   "type": "object",
-                  "required": ["hostManifest", "browsers", "extensionIds", "connections"],
+                  "required": [
+                    "hostManifest",
+                    "browsers",
+                    "extensionIds",
+                    "extensionFolder",
+                    "connections"
+                  ],
                   "properties": {
                     "hostManifest": {
                       "anyOf": [
@@ -6288,6 +6319,38 @@
                       },
                       "additionalProperties": false
                     },
+                    "extensionFolder": {
+                      "type": "object",
+                      "required": ["status"],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "installed"
+                            },
+                            {
+                              "type": "string",
+                              "const": "preparing"
+                            },
+                            {
+                              "type": "string",
+                              "const": "unbundled"
+                            },
+                            {
+                              "type": "string",
+                              "const": "failed"
+                            }
+                          ]
+                        },
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1024
+                        }
+                      },
+                      "additionalProperties": false
+                    },
                     "connections": {
                       "type": "array",
                       "items": {
@@ -6298,7 +6361,8 @@
                           "browser",
                           "connected",
                           "lastSeenAt",
-                          "sites"
+                          "sites",
+                          "outdated"
                         ],
                         "properties": {
                           "installationId": {
@@ -6333,6 +6397,9 @@
                           "sites": {
                             "type": "integer",
                             "minimum": 0
+                          },
+                          "outdated": {
+                            "type": "boolean"
                           }
                         },
                         "additionalProperties": false
@@ -8916,6 +8983,142 @@
         },
         "excerptTruncated": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeState": {
+      "type": "object",
+      "required": ["hostManifest", "browsers", "extensionIds", "extensionFolder", "connections"],
+      "properties": {
+        "hostManifest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "installed"
+            },
+            {
+              "type": "string",
+              "const": "chromeMissing"
+            },
+            {
+              "type": "string",
+              "const": "blockedLocation"
+            },
+            {
+              "type": "string",
+              "const": "failed"
+            }
+          ]
+        },
+        "browsers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": 32
+        },
+        "extensionIds": {
+          "type": "object",
+          "required": ["expected"],
+          "properties": {
+            "expected": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^[a-p]{32}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "extensionFolder": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "installed"
+                },
+                {
+                  "type": "string",
+                  "const": "preparing"
+                },
+                {
+                  "type": "string",
+                  "const": "unbundled"
+                },
+                {
+                  "type": "string",
+                  "const": "failed"
+                }
+              ]
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "additionalProperties": false
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "installationId",
+              "label",
+              "browser",
+              "connected",
+              "lastSeenAt",
+              "sites",
+              "outdated"
+            ],
+            "properties": {
+              "installationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 320
+              },
+              "email": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 320
+              },
+              "browser": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "lastSeenAt": {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 64
+              },
+              "sites": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outdated": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 32
         }
       },
       "additionalProperties": false
@@ -12351,6 +12554,22 @@
       },
       "additionalProperties": false
     },
+    "ComputerChromeRevealFolderParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerChromeRevealFolderResult": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
     "ComputerPreviewShowParams": {
       "type": "object",
       "required": ["taskId"],
@@ -15269,7 +15488,13 @@
         },
         "chrome": {
           "type": "object",
-          "required": ["hostManifest", "browsers", "extensionIds", "connections"],
+          "required": [
+            "hostManifest",
+            "browsers",
+            "extensionIds",
+            "extensionFolder",
+            "connections"
+          ],
           "properties": {
             "hostManifest": {
               "anyOf": [
@@ -15313,6 +15538,38 @@
               },
               "additionalProperties": false
             },
+            "extensionFolder": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "installed"
+                    },
+                    {
+                      "type": "string",
+                      "const": "preparing"
+                    },
+                    {
+                      "type": "string",
+                      "const": "unbundled"
+                    },
+                    {
+                      "type": "string",
+                      "const": "failed"
+                    }
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "additionalProperties": false
+            },
             "connections": {
               "type": "array",
               "items": {
@@ -15323,7 +15580,8 @@
                   "browser",
                   "connected",
                   "lastSeenAt",
-                  "sites"
+                  "sites",
+                  "outdated"
                 ],
                 "properties": {
                   "installationId": {
@@ -15358,6 +15616,9 @@
                   "sites": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "outdated": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false

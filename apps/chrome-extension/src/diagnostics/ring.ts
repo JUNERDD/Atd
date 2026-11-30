@@ -60,7 +60,7 @@ export interface DiagBatchSlice {
 /**
  * Bounded flight-recorder ring (`<= 128` entries and `<= 64 KiB` UTF-8). Holds pending
  * unforwarded entries, tracks drops on eviction, supports startup-race-safe restoration and
- * dev-reload merging, and slices `<= 32`-entry / `<= 28 KiB` UTF-8 `diag.batch` frames.
+ * self-reload merging, and slices `<= 32`-entry / `<= 28 KiB` UTF-8 `diag.batch` frames.
  */
 export class DiagRing {
   private items: StoredEntry[] = [];
@@ -92,7 +92,7 @@ export class DiagRing {
   }
 
   /**
-   * Merges restored entries (older dev-reload handoff + session entries) ahead of any entries
+   * Merges restored entries (older self-reload handoff + session entries) ahead of any entries
    * recorded early during boot before `restore()` resolved, keeping `seq` monotonic and bounded.
    */
   mergeRestored(
@@ -119,14 +119,14 @@ export class DiagRing {
 
   /**
    * Produces a bounded `DiagEntry[]` array combining existing `atd.devDiag` entries, any
-   * unrestored `atd.diag` entries, and current in-memory entries for a dev-reload handoff.
+   * unrestored `atd.diag` entries, and current in-memory entries for a self-reload handoff.
    */
-  collectForDevReload(
-    existingDevDiag: readonly DiagEntry[],
+  collectForReload(
+    existingHandoff: readonly DiagEntry[],
     unrestoredSession: readonly DiagEntry[],
   ): DiagEntry[] {
     const combined = deduplicateEntries([
-      ...existingDevDiag,
+      ...existingHandoff,
       ...unrestoredSession,
       ...this.items.map((item) => item.entry),
     ]);

@@ -128,5 +128,9 @@
       "title": "Browser Signature Changed",
       "body": "This connection is paired with a different signed browser. Disconnect it in Atd’s Settings › Computer use and pair again, or switch back to the original browser."
     }
+  },
+  "outdated": {
+    "update": "Update",
+    "tooltip": "A newer Atd for Chrome is available. Remove this copy in chrome://extensions, then load the folder Atd keeps."
   }
 }

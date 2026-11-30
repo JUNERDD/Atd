@@ -163,6 +163,11 @@ export interface PanelView {
   sites: string[];
   /** The ask command's shortcut as Chrome shows it (e.g. `⇧⌘K`), '' when unassigned. */
   askShortcut: string;
+  /**
+   * This extension was loaded from another folder than the one Atd keeps for Chrome, which holds
+   * a newer build: the panel asks the person to load that folder instead.
+   */
+  outdated: boolean;
 }
 
 /**

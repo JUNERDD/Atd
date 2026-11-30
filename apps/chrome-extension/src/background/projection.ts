@@ -56,6 +56,7 @@ export function panelView(state: BackgroundState, fallbackBrowser: string): Pane
     runs: projectRuns(state).map(surfaceRun),
     sites: [...state.sites],
     askShortcut: askShortcut(state.shortcuts),
+    outdated: state.outdated,
   };
 }
 

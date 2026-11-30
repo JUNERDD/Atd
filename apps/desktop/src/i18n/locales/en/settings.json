@@ -1275,42 +1275,46 @@
     "chrome": {
       "title": "Atd for Chrome",
       "searchDescription": "Connect your own Chromium browser so Atd can work in the tabs you hand it, signed in as you.",
-      "extension": "Extension: {{name}} · ID {{id}}",
       "browsers": "Browsers: {{browsers}}",
       "refresh": "Refresh",
+      "showFolder": "Show in Finder",
       "manifest": {
         "installed": {
           "title": "Ready to connect",
-          "description": "Your browser can reach Atd. In each Chromium browser profile you want Atd to work in, install {{name}} and choose Connect… from its toolbar button."
+          "description": "Your browsers can reach Atd."
         },
         "chromeMissing": {
           "title": "No compatible browser found",
-          "description": "Open a Chromium browser (such as Chrome, Arc, Aside, Brave, Edge, Dia, or Vivaldi), install {{name}}, then click Refresh."
+          "description": "Open a Chromium browser such as Chrome or Arc, then click Refresh."
         },
         "blockedLocation": {
           "title": "Move Atd to Applications",
-          "description": "Browsers can’t start Atd from where it is now: Downloads, Documents, Desktop or a temporary copy. Move Atd to the Applications folder and open it again."
+          "description": "Browsers can’t start Atd from where it is now. Move it, then open it again."
         },
         "failed": {
           "title": "Couldn’t set up the browser connection",
-          "description": "Atd couldn’t register itself with your browsers. Click Refresh or reopen Atd to try again."
+          "description": "Click Refresh or reopen Atd to try again."
         }
       },
+      "addProfile": "To add another profile, load {{name}} in it and choose Connect…",
       "install": {
-        "title": "No browser profile connected",
-        "description": "To let Atd work in your own Chromium browser, signed in as you:",
-        "extensions": "In your browser, open chrome://extensions and turn on Developer mode.",
+        "title": "Connect a browser profile",
+        "extensions": "Open chrome://extensions and turn on Developer mode.",
         "load": "Click Load unpacked and choose the {{folder}} folder of the {{name}} build.",
-        "connect": "Click {{name}} in your browser’s toolbar, choose Connect…, and confirm in Atd."
+        "loadFolder": "Click Load unpacked and choose this folder:",
+        "loadPreparing": "Click Load unpacked and choose the folder Atd is preparing. It appears here when it’s ready.",
+        "loadFailed": "Atd couldn’t prepare the extension folder. Click Refresh to try again.",
+        "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd."
       },
       "connected": "Connected",
       "sites_one": "{{count}} site allowed",
       "sites_other": "{{count}} sites allowed",
       "noSites": "No sites allowed",
       "lastSeen": "Last connected {{time}}",
+      "outdated": "Loaded from another folder, so it can’t update. Remove it in chrome://extensions, then load the folder Atd keeps.",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {{name}}?",
-      "disconnectDescription": "Atd will no longer work in this browser profile, and the sites you allowed there are removed. To use it again, choose Connect… in {{name}}."
+      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}."
     },
     "application": {
       "title": "Add application",

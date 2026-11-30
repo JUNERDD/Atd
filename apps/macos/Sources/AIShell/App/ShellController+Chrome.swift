@@ -74,9 +74,17 @@ extension ShellController {
     await chrome.disconnect(installationId: installationId)
   }
 
-  /// Settings › Computer use › Atd for Chrome › Refresh (`computer.chrome.refresh`).
+  /// Settings › Computer use › Atd for Chrome › Refresh (`computer.chrome.refresh`): the host
+  /// manifests and the extension folder.
   func refreshChrome() async {
     await chrome.refreshHostManifests(force: true)
+    await chrome.refreshExtensionFolder(force: true)
+  }
+
+  /// Settings › Computer use › Atd for Chrome: shows the extension folder in Finder
+  /// (`computer.chrome.revealFolder`); false unless the folder is installed.
+  func revealChromeFolder() -> Bool {
+    chrome.revealExtensionFolder()
   }
 
   /// The control stream connected or went away: the extension's runs follow, and on a connection

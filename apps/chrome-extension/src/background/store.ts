@@ -26,6 +26,11 @@ export interface BackgroundState {
   shortcuts: readonly ShortcutView[];
   /** The extension's own settings; only `settings.ts` changes them. */
   settings: ExtensionSettings;
+  /**
+   * Whether Atd keeps another build of this extension for Chrome than the one running, which was
+   * then loaded from some other folder (`SelfReload.welcomed`); kept until a `welcome` says not.
+   */
+  outdated: boolean;
 }
 
 type Listener = (state: BackgroundState, previous: BackgroundState) => void;
@@ -40,6 +45,7 @@ export class Store {
     runs: [],
     shortcuts: [],
     settings: DEFAULT_SETTINGS,
+    outdated: false,
   };
   private readonly listeners = new Set<Listener>();
 

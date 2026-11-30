@@ -15,6 +15,7 @@ import type { Pairing } from './pairing.ts';
 import type { Pointers } from './pointer.ts';
 import type { PendingRequests } from './requests.ts';
 import type { RunLinks } from './run-links.ts';
+import type { SelfReload } from './self-reload.ts';
 import { persistPrefs, type Store } from './store.ts';
 
 export interface ShellFrameDeps {
@@ -29,6 +30,7 @@ export interface ShellFrameDeps {
   hidden: HiddenRuns;
   followUps: FollowUps;
   diagnostics: DiagRecorder;
+  selfReload: SelfReload;
 }
 
 /** Routes one validated shell frame (K2) to the module that owns its concern. */
@@ -139,7 +141,11 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
   }
 }
 
-/** `welcome`: the shell's answer to `hello`. The channel is usable once `hostState` is `ready`. */
+/**
+ * `welcome`: the shell's answer to `hello`, sent again whenever one of its members changes. The
+ * channel is usable once `hostState` is `ready`; `extensionBuild` may bring a reload onto new files
+ * or show that this extension runs from another folder than Atd's (`SelfReload.welcomed`).
+ */
 function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
   deps.channel.resetBackoff();
   persistPrefs(frame.prefs);
@@ -152,6 +158,7 @@ function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
   });
   deps.pairing.onWelcome(frame.paired, frame.label);
   deps.diagnostics.setPaired(frame.paired);
+  void deps.selfReload.welcomed(frame.extensionBuild);
 }
 
 /**

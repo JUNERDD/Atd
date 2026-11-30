@@ -4,6 +4,25 @@
 
 import Foundation
 
+/// Params of the `computer.preview.show` call.
+public struct ComputerPreviewShowParams: Codable, Equatable, Sendable {
+  public let taskId: String
+
+  public init(taskId: String) {
+    self.taskId = taskId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    taskId = try container.string(
+      .taskId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case taskId
+  }
+}
+
 /// Result of the `computer.preview.show` call.
 public struct ComputerPreviewShowResult: Codable, Equatable, Sendable {
   public let shown: Bool

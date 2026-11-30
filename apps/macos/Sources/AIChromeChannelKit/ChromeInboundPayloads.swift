@@ -34,6 +34,9 @@ public struct ChromeHello: Equatable, Sendable {
   /// `Identifier` (the extension mints a UUID): it becomes the site bindings' `profileId`.
   public let installationId: String
   public let extensionVersion: String
+  /// The build stamp (`build.json`) of the code the extension runs; absent from extensions older
+  /// than the stamp. The shell compares it with its extension folder's build (`outdated`).
+  public let build: String?
   public let flavor: Flavor
   public let chromeVersion: String
   /// Whether the person allowed the extension access to file URLs (`upload` needs it).
@@ -45,6 +48,7 @@ public struct ChromeHello: Equatable, Sendable {
   init(_ container: KeyedDecodingContainer<ChromeInboundKeys.Hello>) throws {
     installationId = try container.identifier(.installationId)
     extensionVersion = try container.text(.extensionVersion, maxLength: 32)
+    build = try container.optionalText(.build, minLength: 1, maxLength: 64)
     flavor = try container.decode(Flavor.self, forKey: .flavor)
     chromeVersion = try container.text(.chromeVersion, maxLength: 64)
     fileAccess = try container.decode(Bool.self, forKey: .fileAccess)

@@ -115,13 +115,17 @@ targets:
         link: false
         copy:
           destination: executables
-    # Release only: embeds the renderer (`apps/desktop/dist-native`) and the service pack with its
-    # bundled Node (`scripts/prepare-service-pack.mjs`) where ServiceLaunchPlan, RendererSource and
-    # EngineBinaries expect them. The computer-use engines that ship as add-ons are installed by
-    # the service into its data directory, not part of the bundle; the background driver is the
-    # embedded target above. `pnpm --filter @atd/macos build:release` prepares all of them first;
-    # Debug builds skip it, use `pnpm dev`'s dev server and service, and run the checkout's staged
-    # Node (`pnpm --filter @atd/macos addons:pack`).
+    # Release only: embeds the renderer (`apps/desktop/dist-native`), Atd for Chrome's release
+    # flavor (`apps/chrome-extension/dist/release`, which ChromeExtensionFolder copies to the folder
+    # the person loads unpacked) and the service pack with its bundled Node
+    # (`scripts/prepare-service-pack.mjs`) where ServiceLaunchPlan, RendererSource and
+    # EngineBinaries expect them (scripts/release/embed-components.sh). The computer-use engines
+    # that ship as add-ons are installed by the service into its data directory, not part of the
+    # bundle; the background driver is the embedded target above. `pnpm --filter @atd/macos
+    # build:release` prepares all of them first; Debug builds skip it, use `pnpm dev`'s dev server
+    # and service, load the checkout's `dist/dev` extension, and run the checkout's staged Node
+    # (`pnpm --filter @atd/macos addons:pack`). A native component build (`ATD_NATIVE_COMPONENT`)
+    # leaves all of them out; assembly embeds them later with the same script.
     postBuildScripts:
       - name: Embed renderer and service
         basedOnDependencyAnalysis: false
@@ -131,7 +135,8 @@ targets:
           resources="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           if [ "${ATD_NATIVE_COMPONENT:-NO}" = YES ]; then
             # A previous full Release build may have populated this same product.
-            rm -rf "$resources/renderer" "$resources/agent-service" "$resources/node"
+            rm -rf "$resources/renderer" "$resources/chrome-extension" "$resources/agent-service" \
+              "$resources/node"
           else
             /bin/bash "$SRCROOT/scripts/release/embed-components.sh" "$resources"
           fi

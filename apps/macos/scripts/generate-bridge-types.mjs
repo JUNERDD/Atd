@@ -78,6 +78,7 @@ function rendererSections(schema) {
     'DecisionRingSummary',
     'RendererBreadcrumbsPayload',
     'BundlePreviewFile',
+    'ComputerChromeState',
   ];
   const emitter = createEmitter({ defs, shared });
   return [

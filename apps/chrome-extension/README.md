@@ -19,6 +19,11 @@ host manifest that admits only that extension ID (`flavors.ts`).
 The manifest `key` (public half) fixes the ID of an unpacked load; the private halves were never
 kept, so the extension cannot be re-signed with them.
 
+Atd for Chrome is not on the Chrome Web Store. The Release app embeds `dist/release` and keeps a
+copy in `~/Library/Application Support/com.junerdd.ai/Atd for Chrome`, the folder people load
+once; when Atd updates, its shell swaps the new build into that folder in one step and the
+extension reloads itself onto it. The dev flavor is loaded from `dist/dev` in the checkout.
+
 ## Build and load
 
 From the repository root (or `pnpm --filter @atd/chrome-extension build` / `dev` directly):
@@ -28,16 +33,28 @@ From the repository root (or `pnpm --filter @atd/chrome-extension build` / `dev`
 | `pnpm build:extension` | Builds both flavors into `dist/release` and `dist/dev`                                              |
 | `pnpm dev:extension`   | Rebuilds `dist/dev` on every change to its sources; the loaded dev extension then reloads by itself |
 
-- Dev reload (`dev-plugins.ts`, `src/background/dev-reload.ts`): each dev build writes a stamp,
-  `dev-build.json`, after its other files. The dev service worker reads it every second and reloads
-  the extension when it changes, then injects the content script again into the tabs that had one,
-  so their pages keep their state; an open panel closes. The watch follows the content script's
-  imports (workspace packages included) because crxjs builds it in a separate pass that Vite's
-  watcher does not see. A dev extension loaded from a build without this reloads by hand once.
-  The release flavor has neither the stamp nor the reloader.
-- Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → `dist/dev` (with the Debug
-  app) or `dist/release` (with the Release app). Open the matching Atd build once so its shell
-  installs the native host manifest; until then the panel reports that Atd is not set up.
+- Self-reload (`build-plugins.ts`, `src/background/self-reload.ts`): each build of either flavor
+  writes a stamp, `build.json` (`{"build": "…"}`, distinct for every build), after its other files;
+  Atd's shell reads the same file from the copy it bundles and from the folder it keeps. The
+  service worker keeps the build it loaded and reads the stamp when it starts and on every
+  `welcome` (the shell sends one whenever its folder changes); when the stamp names another build
+  it reloads the extension, then injects the content script again into the tabs that had one, so
+  their pages keep their state; an open panel closes. Only the dev worker also reads the stamp
+  every second, so a `pnpm dev:extension` rebuild shows by itself; the release bundle has no
+  polling. The dev watch follows the content script's imports (workspace packages included)
+  because crxjs builds it in a separate pass that Vite's watcher does not see. An extension loaded
+  from a build without the stamp reloads by hand once.
+- Loaded from another folder: `hello` names the build the worker runs (`build`) and `welcome` the
+  one in Atd's folder (`extensionBuild`, absent from the Debug app). When they differ while the
+  files on disk are unchanged, the extension was loaded from some other folder, which never
+  updates. The panel then says Atd has a newer Atd for Chrome, above content that stays usable,
+  and asks the person to remove this one and load Atd's folder, which Settings › Computer use
+  shows (its button opens them); the notice goes once a `welcome` names this build or none.
+- Load unpacked: `chrome://extensions` → Developer mode → Load unpacked → the folder Atd keeps (with
+  the Release app) or `dist/dev` (with the Debug app). Open the matching Atd build once so its shell
+  installs the native host manifest; until then the panel reports that Atd is not set up. A
+  `dist/release` from a checkout connects to the Release app too, but the panel asks for Atd's
+  folder instead.
 - The toolbar button opens the in-page ask in the active tab, and closes it again on a second click.
   On a tab no content script can run in (chrome:// pages, the new tab page, the Web Store, other
   extensions' pages, local files without file access) it opens the panel in Chrome's side panel
@@ -151,4 +168,5 @@ Chrome as it does in any other app.
 
 ## Not in this package yet
 
-Chrome Web Store publishing and embedding the built extension in the Release app.
+Chrome Web Store publishing. Embedding `dist/release` in the Release app and keeping its folder
+current belong to the macOS shell (`apps/macos`).

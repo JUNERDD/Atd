@@ -56,6 +56,13 @@ html[data-surface='popup'] #root {
   color: var(--secondary-label);
   font: 500 var(--fs-subheadline) / var(--lh-subheadline) var(--ff-sans);
 }
+/* The trailing side: Update, when this copy is outdated, then More. */
+.pp-toolbar-end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
 /* More: a borderless symbol, monochrome as Mac toolbar symbols are, held pressed while its menu is
    open (the kit's menu script keeps aria-expanded). */
 .pp-more {

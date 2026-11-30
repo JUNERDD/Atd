@@ -13,6 +13,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as calls from '../src/native-bridge/calls.ts';
+import * as chrome from '../src/native-bridge/chrome-calls.ts';
 import * as commandOptions from '../src/native-bridge/command-options.ts';
 import * as contract from '../src/native-bridge/contract.ts';
 import * as userApp from '../src/native-bridge/user-app-contract.ts';
@@ -47,6 +48,7 @@ function schemaDocument() {
     DecisionRingSummary: json(calls.DecisionRingSummarySchema),
     RendererBreadcrumbsPayload: json(calls.RendererBreadcrumbsPayloadSchema),
     BundlePreviewFile: json(calls.BundlePreviewFileSchema),
+    ComputerChromeState: json(chrome.ComputerChromeStateSchema),
   };
   for (const [method, { params, result }] of Object.entries(calls.NativeCalls)) {
     definitions[`${pascal(method)}Params`] = json(params);

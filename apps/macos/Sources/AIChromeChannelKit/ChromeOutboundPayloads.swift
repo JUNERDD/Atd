@@ -38,13 +38,17 @@ public struct ChromeWelcome: Encodable, Equatable, Sendable {
   public let label: String?
   public let browser: String?
   public let appVersion: String
+  /// The build stamp in the app's extension folder once it holds the extension; nil while the
+  /// folder is being prepared, failed, or in a build that keeps none. Omitted when nil.
+  public let extensionBuild: String?
   public let prefs: ChromePrefs
   public let sites: [String]
   public let hostState: ChromeHostState
 
   public init(
     paired: Bool, installationId: String, label: String?, browser: String? = nil,
-    appVersion: String, prefs: ChromePrefs, sites: [String], hostState: ChromeHostState
+    appVersion: String, extensionBuild: String? = nil, prefs: ChromePrefs, sites: [String],
+    hostState: ChromeHostState
   ) {
     self.paired = paired
     self.installationId = installationId
@@ -54,6 +58,7 @@ public struct ChromeWelcome: Encodable, Equatable, Sendable {
       return trimmed.isEmpty ? nil : trimmed.clipped(toUTF16: 120)
     }
     self.appVersion = appVersion.clipped(toUTF16: 64)
+    self.extensionBuild = extensionBuild
     self.prefs = prefs
     self.sites = Array(sites.prefix(1000))
     self.hostState = hostState

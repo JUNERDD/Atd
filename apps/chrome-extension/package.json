@@ -7,6 +7,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build --mode release && vite build --mode dev",
+    "build:release": "vite build --mode release",
     "dev": "vite build --watch --mode dev",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint src *.ts"

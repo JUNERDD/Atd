@@ -41,7 +41,7 @@ nonisolated enum ShellEnvironmentChecks {
     let unsettledSessionPending: Bool
     let heldArbiterClaims: [String]
     var devServerOrigin: DevServerOrigin? = nil
-    var chromeHostManifest: ComputerStateEvent.Chrome.HostManifest = .chromeMissing
+    var chromeHostManifest: ComputerChromeState.HostManifest = .chromeMissing
     var chromeListenerActive = false
     var chromePairedCount = 0
     var chromeConnectedCount = 0

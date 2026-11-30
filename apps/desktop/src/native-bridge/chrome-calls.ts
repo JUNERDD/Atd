@@ -32,7 +32,17 @@ const DateTimeSchema = Type.String({ format: 'date-time', maxLength: 64 });
  * the profile's email or the browser's name, `email` present only when the person shared it at
  * Connect, `browser` the browser's name (Google Chrome, Arc, Aside, …), `connected` whether its
  * extension holds a live connection now, `lastSeenAt` when it last did, and `sites` how many
- * sites the person allowed from the extension (its site bindings).
+ * sites the person allowed from the extension (its site bindings), and `outdated` whether the
+ * profile's extension is connected now but runs another build than the one in `extensionFolder`
+ * (it was loaded from some other folder, so it cannot update itself).
+ *
+ * `extensionFolder`: the extension folder the shell keeps for the person to load unpacked. A
+ * Release app carries the release flavor and copies it, at launch and on Refresh, to a folder of
+ * its own under Application Support whose path never changes, replacing it in one step when the
+ * app brings another build; an extension loaded from there reloads itself onto the new build
+ * (`extensionBuild` in the channel's `welcome`). `installed` comes with that folder's absolute
+ * `path`; `preparing` while the copy runs; `unbundled` when this build carries no extension (a
+ * Debug build, whose developer loads the checkout's `dist/dev`); `failed` when the copy failed.
  */
 export const ComputerChromeStateSchema = Type.Object(
   {
@@ -47,6 +57,18 @@ export const ComputerChromeStateSchema = Type.Object(
       { expected: Type.String({ minLength: 32, maxLength: 32, pattern: '^[a-p]{32}$' }) },
       { additionalProperties: false },
     ),
+    extensionFolder: Type.Object(
+      {
+        status: Type.Union([
+          Type.Literal('installed'),
+          Type.Literal('preparing'),
+          Type.Literal('unbundled'),
+          Type.Literal('failed'),
+        ]),
+        path: Type.Optional(Type.String({ minLength: 1, maxLength: 1024 })),
+      },
+      { additionalProperties: false },
+    ),
     connections: Type.Array(
       Type.Object(
         {
@@ -57,6 +79,7 @@ export const ComputerChromeStateSchema = Type.Object(
           connected: Type.Boolean(),
           lastSeenAt: DateTimeSchema,
           sites: Type.Integer({ minimum: 0 }),
+          outdated: Type.Boolean(),
         },
         { additionalProperties: false },
       ),
@@ -81,6 +104,14 @@ export const NativeChromeCalls = {
    * reports the updated `computer.state`.
    */
   'computer.chrome.refresh': {
+    params: Type.Object({}, { additionalProperties: false }),
+    result: Type.Object({ ok: Type.Literal(true) }, { additionalProperties: false }),
+  },
+  /**
+   * Shows the extension folder (`extensionFolder.path`) selected in Finder, so the person can find
+   * it for Chrome's Load unpacked. Fails unless the folder is `installed`.
+   */
+  'computer.chrome.revealFolder': {
     params: Type.Object({}, { additionalProperties: false }),
     result: Type.Object({ ok: Type.Literal(true) }, { additionalProperties: false }),
   },

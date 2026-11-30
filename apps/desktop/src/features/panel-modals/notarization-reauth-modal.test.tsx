@@ -254,6 +254,7 @@ describe('NotarizationReauthModal', () => {
       hasDesktopBridge: true,
       windowVisible: true,
       now: 1_000_000,
+      computer: null,
     };
     const completedState: PanelModalState = {
       ...EMPTY_PANEL_MODAL_STATE,

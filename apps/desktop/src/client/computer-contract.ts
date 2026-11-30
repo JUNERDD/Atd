@@ -14,8 +14,10 @@ export type ComputerPreviewSource = EventPayload<'computer.state'>['previews'][n
 /**
  * Atd for Chrome as the shell reports it (`computer.state` `chrome`): whether Chromium browsers
  * can reach this app (its host manifest), which browsers have the host manifest installed, the
- * extension ID this build accepts, and the paired browser profiles with their connection and how
- * many sites the person allowed from the extension.
+ * extension ID this build accepts, the extension folder the shell keeps for Chrome's Load unpacked
+ * (`extensionFolder`, with its path once installed), and the paired browser profiles with their
+ * connection, how many sites the person allowed from the extension, and whether a connected one
+ * runs a copy loaded from another folder, which cannot update itself (`outdated`).
  */
 export type ComputerChromeState = EventPayload<'computer.state'>['chrome'];
 /** One paired browser profile (`ComputerChromeState.connections`). */
@@ -143,10 +145,15 @@ export interface ComputerBridge {
    */
   disconnectChrome(installationId: string): Promise<void>;
   /**
-   * Re-scans Chromium browsers and re-writes the Native Messaging host manifests on demand. The
-   * updated state reaches `onState`.
+   * Re-scans Chromium browsers, re-writes the Native Messaging host manifests and prepares the
+   * extension folder again on demand. The updated state reaches `onState`.
    */
   refreshChrome(): Promise<void>;
+  /**
+   * Shows the extension folder (`ComputerChromeState.extensionFolder`) selected in Finder, for
+   * Chrome's Load unpacked; fails unless the folder is `installed`.
+   */
+  revealChromeFolder(): Promise<void>;
   /** The shell's application picker; empty when cancelled. */
   pickApp(): Promise<{ bundleId: string; name: string } | null>;
 }

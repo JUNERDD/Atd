@@ -233,21 +233,24 @@ public struct ComputerChromeRefreshResult: Codable, Equatable, Sendable {
   }
 }
 
-/// Params of the `computer.preview.show` call.
-public struct ComputerPreviewShowParams: Codable, Equatable, Sendable {
-  public let taskId: String
+/// Params of the `computer.chrome.revealFolder` call.
+public typealias ComputerChromeRevealFolderParams = NativeEmpty
 
-  public init(taskId: String) {
-    self.taskId = taskId
-  }
+/// Result of the `computer.chrome.revealFolder` call.
+public struct ComputerChromeRevealFolderResult: Codable, Equatable, Sendable {
+  public init() {}
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    taskId = try container.string(
-      .taskId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case taskId
+    case ok
   }
 }

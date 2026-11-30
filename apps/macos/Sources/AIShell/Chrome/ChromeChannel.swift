@@ -33,9 +33,9 @@ struct ChromeChannelEnvironment {
 }
 
 /// The shell's side of Atd for Chrome (D3, D4, D12): installs the native messaging host manifest,
-/// listens on the host socket, runs one ``ChromeSession`` per connection, pairs profiles through
-/// the native confirmation, keeps ``ChromePairingStore`` and site bindings, and turns requests into
-/// service calls.
+/// keeps the extension folder the person loads unpacked, listens on the host socket, runs one
+/// ``ChromeSession`` per connection, pairs profiles through the native confirmation, keeps
+/// ``ChromePairingStore`` and site bindings, and turns requests into service calls.
 final class ChromeChannel {
   typealias ManifestInstaller =
     @Sendable (ChromeChannelIdentity, URL?, URL, URL) -> ChromeHostManifest.Result
@@ -48,8 +48,10 @@ final class ChromeChannel {
   let pairing: ChromePairingPrompt
   var store: ChromePairingStore?
   private var listener: ChromeHostListener?
-  private(set) var hostManifest: ComputerStateEvent.Chrome.HostManifest = .failed
+  private(set) var hostManifest: ComputerChromeState.HostManifest = .failed
   private(set) var installedBrowsers: [String] = []
+  /// The extension folder the person loads unpacked (ChromeChannel+ExtensionFolder).
+  let extensionFolder = ChromeExtensionFolder()
   private var manifestInstaller: ManifestInstaller = ChromeHostManifest.install
   private var manifestHostExecutable: URL?
   private var manifestBundleURL: URL?
@@ -88,14 +90,16 @@ final class ChromeChannel {
 
   // MARK: Lifecycle
 
-  /// Installs the host manifest and starts listening; started with computer use. A shell without
-  /// a usable socket location keeps the channel off and reports why in `computer.state`.
+  /// Prepares the extension folder, installs the host manifest and starts listening; started with
+  /// computer use. A shell without a usable socket location keeps the channel off and reports why
+  /// in `computer.state`.
   func start(
     bundle: Bundle = .main,
     home: URL = FileManager.default.homeDirectoryForCurrentUser,
     locationsDirectory: URL? = nil
   ) {
     guard listener == nil else { return }
+    startExtensionFolder(bundle: bundle, locationsDirectory: locationsDirectory)
     let host = ChromeHostLocations.hostExecutable(in: bundle)
     manifestHostExecutable = host
     manifestBundleURL = bundle.bundleURL
@@ -223,8 +227,8 @@ final class ChromeChannel {
     return ChromeWelcome(
       paired: paired, installationId: hello.installationId,
       label: paired ? store?.pairing(hello.installationId)?.label : nil,
-      browser: session.browser,
-      appVersion: environment.appVersion, prefs: environment.prefs(),
+      browser: session.browser, appVersion: environment.appVersion,
+      extensionBuild: extensionFolder.installedBuild, prefs: environment.prefs(),
       sites: paired ? sites(of: hello.installationId) : [], hostState: environment.hostState())
   }
 

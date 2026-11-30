@@ -8,9 +8,10 @@ import { STORAGE_KEYS } from '../messages/ports.ts';
 
 /**
  * What this extension tells Atd it is in `hello`: a stable installation id (created once, kept in
- * `chrome.storage.local`), its version and flavor, the browser's name and version, and whether
- * file URLs are allowed (uploads need it). The profile is labelled with the browser's brand name
- * only: the extension requests no `identity` permission, so it never knows the profile's email.
+ * `chrome.storage.local`), its version, build and flavor, the browser's name and version, and
+ * whether file URLs are allowed (uploads need it). The profile is labelled with the browser's
+ * brand name only: the extension requests no `identity` permission, so it never knows the
+ * profile's email.
  */
 
 const InstallationSchema = Type.Object({ installationId: InstallationIdSchema });
@@ -80,8 +81,14 @@ async function loadBrowserVersion(): Promise<string> {
   return (full ?? fromAgent ?? '').slice(0, MAX_VERSION);
 }
 
-/** The `hello` body for a new port; `secret` once paired. */
-export async function helloFrame(secret: string | undefined): Promise<ExtensionFrameBody<'hello'>> {
+/**
+ * The `hello` body for a new port; `secret` once paired, `build` the build this worker runs
+ * (`SelfReload.build`) unless its stamp cannot be read.
+ */
+export async function helloFrame(
+  secret: string | undefined,
+  build: string | null,
+): Promise<ExtensionFrameBody<'hello'>> {
   const [id, chromeVersion, fileAccess] = await Promise.all([
     installationId(),
     browserVersion(),
@@ -91,6 +98,7 @@ export async function helloFrame(secret: string | undefined): Promise<ExtensionF
     t: 'hello',
     installationId: id,
     extensionVersion: chrome.runtime.getManifest().version,
+    ...(build === null ? {} : { build }),
     flavor: FLAVOR,
     chromeVersion,
     fileAccess,

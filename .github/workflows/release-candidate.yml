@@ -53,15 +53,26 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter atd --filter @atd/desktop...
+      - run: >-
+          pnpm install --frozen-lockfile --filter atd --filter @atd/desktop...
+          --filter @atd/chrome-extension...
       - name: Build the renderer and workspace dependencies
         run: pnpm -w exec turbo run build --filter=@atd/desktop...
+      # The release flavor the app embeds and copies to the folder the person loads unpacked.
+      # It resolves its workspace packages from source, so it needs no workspace build.
+      - name: Build Atd for Chrome
+        run: pnpm --filter @atd/chrome-extension build:release
+      # Both trees in one artifact. With several paths upload-artifact roots the artifact at their
+      # least common ancestor, `apps/`, so it holds `desktop/dist-native/` and
+      # `chrome-extension/dist/release/`; release-architecture.yml downloads it into `apps`.
       - name: Upload the renderer
         id: upload
         uses: actions/upload-artifact@v7.0.2
         with:
           name: release-renderer
-          path: apps/desktop/dist-native/
+          path: |
+            apps/desktop/dist-native/
+            apps/chrome-extension/dist/release/
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7

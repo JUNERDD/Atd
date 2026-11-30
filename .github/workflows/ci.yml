@@ -112,12 +112,14 @@ jobs:
               - scripts/check-rust-file-length.mjs
               - packages/file-index/**
             # Everything the Release app packs: the shell, the service and its workspace packages
-            # (packages/file-index among them), the renderer and the Rust addon's crates.
+            # (packages/file-index among them), the renderer, Atd for Chrome and the Rust addon's
+            # crates.
             package:
               - *shared
               - apps/macos/**
               - apps/agent-service/**
               - apps/desktop/**
+              - apps/chrome-extension/**
               - packages/**
               - crates/**
               - Cargo.toml

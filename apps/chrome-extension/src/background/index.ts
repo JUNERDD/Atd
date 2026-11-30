@@ -19,7 +19,6 @@ import {
   handleInvalidContent,
   type ContentIntentDeps,
 } from './content-intents.ts';
-import { watchDevBuilds } from './dev-reload.ts';
 import { FollowUps } from './follow-ups.ts';
 import { HiddenRuns } from './hidden-runs.ts';
 import { setLanguage } from './i18n.ts';
@@ -36,6 +35,7 @@ import { handlePanelIntent, type PanelIntentDeps } from './panel-intents.ts';
 import { optionsView, panelView, shownRun, tabView, type TabRuns } from './projection.ts';
 import { PendingRequests } from './requests.ts';
 import { RunLinks } from './run-links.ts';
+import { pollBuilds, SelfReload } from './self-reload.ts';
 import { restoreSettings } from './settings.ts';
 import { handleShellFrame, type ShellFrameDeps } from './shell-frames.ts';
 import { effectivePrefs, restorePrefs, Store } from './store.ts';
@@ -92,6 +92,15 @@ const surfaces = new Surfaces(
   },
 );
 const injector = new ContentInjector(surfaces, onDiag);
+const selfReload = new SelfReload({
+  contentTabs: () => surfaces.contentTabs(),
+  inject: (tabId) => injector.ensure(tabId),
+  outdated: (outdated) => {
+    if (outdated !== store.state.outdated) store.update({ outdated });
+  },
+  beforeReload: () => diagnostics.prepareReload(),
+  onDiagnostic: onDiag,
+});
 const pointers = new Pointers(owned, surfaces);
 const ownership = new Ownership(owned, groups, injector, pointers, send, onDiag);
 const requests = new PendingRequests();
@@ -115,7 +124,7 @@ const translator = new CdpTranslator({
   onDiagnostic: onDiag,
 });
 const channel = new NativeChannel({
-  hello: () => helloFrame(pairing.currentSecret()),
+  hello: () => selfReload.build().then((build) => helloFrame(pairing.currentSecret(), build)),
   frame: (frame) => handleShellFrame(frameDeps, frame),
   closed: channelClosed,
   onDiagnostic: onDiag,
@@ -165,6 +174,7 @@ const frameDeps: ShellFrameDeps = {
   hidden,
   followUps,
   diagnostics,
+  selfReload,
 };
 
 store.subscribe(() => {
@@ -180,17 +190,9 @@ owned.onChange(() => {
 
 configureActionSurface();
 const booted = boot();
-// A literal mode, so the release build leaves the dev reloader out entirely.
-if (import.meta.env.MODE === 'dev') {
-  void watchDevBuilds(
-    {
-      contentTabs: () => surfaces.contentTabs(),
-      inject: (tabId) => injector.ensure(tabId),
-      beforeReload: () => diagnostics.prepareDevReload(),
-    },
-    booted,
-  );
-}
+void selfReload.restoreTabs(booted);
+// A literal mode, so the release build leaves the polling out entirely.
+if (import.meta.env.MODE === 'dev') pollBuilds(selfReload);
 
 chrome.runtime.onConnect.addListener((port) => surfaces.accept(port));
 chrome.action.onClicked.addListener((tab) =>

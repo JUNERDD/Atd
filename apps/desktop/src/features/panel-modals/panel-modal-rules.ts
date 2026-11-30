@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Type, type Static } from 'typebox';
+import type { ComputerShellState } from '../../client/computer-contract';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import type { PanelView } from '../agent/use-task-panel';
 
@@ -54,6 +55,8 @@ export interface PanelModalEnvironment {
   hasDesktopBridge: boolean;
   windowVisible: boolean;
   now: number;
+  /** The shell's computer state (`computer.state`); null until it reports one or outside the app. */
+  computer: ComputerShellState | null;
 }
 
 export interface PanelModalContext {

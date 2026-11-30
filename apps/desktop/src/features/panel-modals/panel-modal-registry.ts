@@ -1,5 +1,11 @@
 import { createElement } from 'react';
 import { lazyWithPreload } from '../../lib/lazy-with-preload';
+import type { PanelView } from '../agent/use-task-panel';
+import {
+  whenChromeFolderInstalled,
+  whenChromePaired,
+  whenChromeReadyToPair,
+} from './panel-modal-chrome-rules';
 import {
   afterOnboarding,
   allRules,
@@ -22,14 +28,25 @@ const panelModal = lazyWithPreload(() =>
 const notarizationReauth = lazyWithPreload(() =>
   import('./notarization-reauth-modal').then((module) => module.NotarizationReauthModal),
 );
+const chromeExtensionSetup = lazyWithPreload(() =>
+  import('./chrome-extension-setup-modal').then((module) => module.ChromeExtensionSetupModal),
+);
 
 export const PanelModal = panelModal.Component;
 const NotarizationReauthModal = notarizationReauth.Component;
+const ChromeExtensionSetupModal = chromeExtensionSetup.Component;
 
 /** Preloads the modal carousel shell and slide chunks after the panel's first frame settles. */
 export function preloadPanelModals(): Promise<unknown> {
-  return Promise.all([panelModal.preload(), notarizationReauth.preload()]);
+  return Promise.all([
+    panelModal.preload(),
+    notarizationReauth.preload(),
+    chromeExtensionSetup.preload(),
+  ]);
 }
+
+/** The main-panel views where a modal may open by itself: every one but `input`. */
+const MAIN_PANEL_VIEWS: readonly PanelView[] = ['new', 'task', 'history', 'apps'];
 
 /**
  * Declarative registry of main-panel feature modals. Add new modals here and tune their popup
@@ -46,7 +63,7 @@ export const PANEL_MODAL_DEFINITIONS: readonly PanelModalDefinition[] = [
     rule: allRules(
       onlyMacOSDesktop(),
       afterOnboarding(),
-      onPanelViews(['new', 'task', 'history', 'apps']),
+      onPanelViews(MAIN_PANEL_VIEWS),
       whenMacPermissionsLoaded(['accessibility', 'screenRecording']),
       anyRule(
         allRules(
@@ -66,5 +83,23 @@ export const PANEL_MODAL_DEFINITIONS: readonly PanelModalDefinition[] = [
     ),
     render: ({ snapshot, onDismiss, onComplete }) =>
       createElement(NotarizationReauthModal, { snapshot, onDismiss, onComplete }),
+  },
+  {
+    // Once, when Atd for Chrome can be set up from the folder the shell keeps and no browser
+    // profile is paired; it completes when one is, and the menu reopens it while the folder is there.
+    id: 'chrome-extension-setup',
+    revision: 1,
+    priority: 50,
+    hasMedia: false,
+    reopenable: allRules(onlyMacOSDesktop(), whenChromeFolderInstalled()),
+    rule: allRules(
+      onlyMacOSDesktop(),
+      afterOnboarding(),
+      onPanelViews(MAIN_PANEL_VIEWS),
+      oncePerRevision(),
+      whenChromeReadyToPair(),
+    ),
+    resolved: whenChromePaired(),
+    render: ({ onDismiss }) => createElement(ChromeExtensionSetupModal, { onDismiss }),
   },
 ];

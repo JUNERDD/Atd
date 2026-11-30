@@ -16,6 +16,7 @@ extension ShellBridge {
     case primeCaptureConsent
     case chromeDisconnect(ComputerChromeDisconnectParams)
     case chromeRefresh
+    case chromeRevealFolder
   }
 
   /// The answer of a computer call that would open a dialog while a capture runs, which would
@@ -68,13 +69,19 @@ extension ShellBridge {
       return try encode(await shell.prepareComputerApplication(params))
     case .primeCaptureConsent:
       return try encode(await shell.primeComputerCaptureConsent())
-    // Settings › Computer use › Atd for Chrome: the person disconnects a paired profile.
+    // Settings › Computer use › Atd for Chrome: the person disconnects a paired profile, refreshes
+    // the channel or asks to see the extension folder.
     case .chromeDisconnect(let params):
       await shell.disconnectChrome(installationId: params.installationId)
       return try encode(ComputerChromeDisconnectResult())
     case .chromeRefresh:
       await shell.refreshChrome()
       return try encode(ComputerChromeRefreshResult())
+    case .chromeRevealFolder:
+      guard shell.revealChromeFolder() else {
+        throw BridgeError("The Atd for Chrome folder is not ready.")
+      }
+      return try encode(ComputerChromeRevealFolderResult())
     }
   }
 }

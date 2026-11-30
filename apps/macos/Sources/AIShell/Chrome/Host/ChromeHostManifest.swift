@@ -10,7 +10,7 @@ import os
 /// only when its content differs (the app moved, the flavor changed) and never touches another
 /// host's manifest.
 nonisolated enum ChromeHostManifest {
-  typealias Status = ComputerStateEvent.Chrome.HostManifest
+  typealias Status = ComputerChromeState.HostManifest
 
   struct Result: Equatable, Sendable {
     let status: Status

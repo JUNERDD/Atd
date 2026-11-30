@@ -1,14 +1,16 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { Plugin } from 'vite';
-import { DEV_BUILD_FILE, type DevBuild } from './src/dev-build.ts';
+import type { Flavor } from './flavors.ts';
+import { BUILD_STAMP_FILE, type BuildStamp } from './src/build-stamp.ts';
 
 /**
- * What the dev flavor's build adds so `pnpm dev:extension` can reload the extension after every
- * change: the content script's sources join the watch, and each build leaves a new stamp.
+ * What a build adds so the loaded extension can reload itself onto the next one: each build of
+ * either flavor leaves a new stamp, and the dev flavor's watch also follows the content script's
+ * sources, so `pnpm dev:extension` rebuilds after every change to them.
  */
-export function devPlugins(contentEntry: string): Plugin[] {
-  return [watchContentScript(contentEntry), devBuildStamp()];
+export function buildPlugins(flavor: Flavor, contentEntry: string): Plugin[] {
+  return flavor === 'dev' ? [watchContentScript(contentEntry), buildStamp()] : [buildStamp()];
 }
 
 /** Files whose imports the content script's graph follows; others (CSS, JSON, SVG) only count. */
@@ -56,21 +58,21 @@ function watchContentScript(entry: string): Plugin {
 }
 
 /**
- * A new stamp once each dev build has written its files, the content script's IIFE included (crxjs
- * emits it with the main build), so the extension reloading on it never loads a half-written build
- * (`src/dev-build.ts`).
+ * A new stamp once each build has written its files, the content script's IIFE included (crxjs
+ * emits it with the main build), so neither the extension reloading on it nor Atd's shell copying
+ * the build ever takes a half-written one (`src/build-stamp.ts`).
  */
-function devBuildStamp(): Plugin {
+function buildStamp(): Plugin {
   let outDir = '';
   return {
-    name: 'atd:dev-build-stamp',
+    name: 'atd:build-stamp',
     apply: 'build',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
     },
     async writeBundle() {
-      const stamp: DevBuild = { build: `${Date.now()}` };
-      await writeFile(resolve(outDir, DEV_BUILD_FILE), JSON.stringify(stamp));
+      const stamp: BuildStamp = { build: `${Date.now()}` };
+      await writeFile(resolve(outDir, BUILD_STAMP_FILE), JSON.stringify(stamp));
     },
   };
 }

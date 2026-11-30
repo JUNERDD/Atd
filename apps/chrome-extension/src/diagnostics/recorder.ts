@@ -18,8 +18,11 @@ import { summarizeError } from './sanitize.ts';
 
 /** Session-storage key for pending diagnostic entries across MV3 idle stops. */
 export const DIAG_SESSION_KEY = 'atd.diag';
-/** Local-storage key for dev-reload handoff (Chrome clears session storage on runtime.reload). */
-export const DIAG_DEV_HANDOFF_KEY = 'atd.devDiag';
+/**
+ * Local-storage key for the self-reload handoff (Chrome clears session storage on runtime.reload);
+ * named from when only the dev flavor reloaded itself, so a reload onto a newer build keeps it.
+ */
+export const DIAG_RELOAD_HANDOFF_KEY = 'atd.devDiag';
 /** Normal coalescing window for `info`/`warn` diagnostic flushes. */
 export const FLUSH_NORMAL_MS = 1_000;
 /** Expedited coalescing window when an `error` diagnostic arrives. */
@@ -43,7 +46,7 @@ export type BackgroundDiagReporter = (input: BackgroundDiagInput) => void;
  * Extension-wide flight recorder in the MV3 service worker:
  * - Bounded in-memory ring (`<= 128` entries / `<= 64 KiB` UTF-8) persisted via microtask-coalesced
  *   `chrome.storage.session` (`atd.diag`, never calling `setAccessLevel`).
- * - Startup-race-safe dev-reload handoff via `chrome.storage.local` (`atd.devDiag`).
+ * - Startup-race-safe self-reload handoff via `chrome.storage.local` (`atd.devDiag`).
  * - Coalesced K2 `diag.batch` forwarder (`1s` normal / `250ms` error) active ONLY while
  *   `paired === true` (`welcome.paired` or `pair.state === 'paired'`), with zero feedback loops.
  * - Per-tab sliding-window rate limiter (`<= 8`/min per `tabId`) for content-script `diag.event`.
@@ -54,7 +57,7 @@ export class DiagRecorder {
   private paired = false;
   private restored = false;
   private reloading = false;
-  private removingDevDiag: Promise<void> | undefined;
+  private removingHandoff: Promise<void> | undefined;
   private persistScheduled = false;
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
   private flushUrgent = false;
@@ -164,23 +167,23 @@ export class DiagRecorder {
    */
   async restore(): Promise<void> {
     const [localStored, sessionStored] = await Promise.all([
-      chrome.storage.local.get(DIAG_DEV_HANDOFF_KEY).catch(() => ({})),
+      chrome.storage.local.get(DIAG_RELOAD_HANDOFF_KEY).catch(() => ({})),
       chrome.storage.session.get(DIAG_SESSION_KEY).catch(() => ({})),
     ]);
-    const localRaw: unknown = Reflect.get(localStored, DIAG_DEV_HANDOFF_KEY);
+    const localRaw: unknown = Reflect.get(localStored, DIAG_RELOAD_HANDOFF_KEY);
     const sessionRaw: unknown = Reflect.get(sessionStored, DIAG_SESSION_KEY);
-    const devEntries = validEntries(localRaw);
+    const handedOver = validEntries(localRaw);
     const sessionState = Value.Check(StoredSessionDiagSchema, sessionRaw) ? sessionRaw : undefined;
-    this.ring.mergeRestored(devEntries, sessionState);
+    this.ring.mergeRestored(handedOver, sessionState);
     this.restored = true;
     if (localRaw !== undefined && !this.reloading) {
       const removal = chrome.storage.local
-        .remove(DIAG_DEV_HANDOFF_KEY)
+        .remove(DIAG_RELOAD_HANDOFF_KEY)
         .catch(() => undefined)
         .finally(() => {
-          if (this.removingDevDiag === removal) this.removingDevDiag = undefined;
+          if (this.removingHandoff === removal) this.removingHandoff = undefined;
         });
-      this.removingDevDiag = removal;
+      this.removingHandoff = removal;
       await removal;
     }
     this.schedulePersist();
@@ -188,29 +191,29 @@ export class DiagRecorder {
   }
 
   /**
-   * Startup-race-safe dev-reload handoff: merges any existing `atd.devDiag`, any unrestored
-   * `atd.diag` (if `watchDevBuilds` triggered before `boot()` finished), and in-memory pending
+   * Startup-race-safe self-reload handoff: merges any existing `atd.devDiag`, any unrestored
+   * `atd.diag` (if `SelfReload` reloaded before `boot()` finished), and in-memory pending
    * entries into `chrome.storage.local` (`atd.devDiag`). Never overwrites existing `atd.devDiag`
    * with an empty unbooted ring.
    */
-  async prepareDevReload(): Promise<void> {
+  async prepareReload(): Promise<void> {
     this.reloading = true;
     this.cancelFlush();
-    await this.removingDevDiag;
+    await this.removingHandoff;
     const [localStored, sessionStored] = await Promise.all([
-      chrome.storage.local.get(DIAG_DEV_HANDOFF_KEY).catch(() => ({})),
+      chrome.storage.local.get(DIAG_RELOAD_HANDOFF_KEY).catch(() => ({})),
       this.restored
         ? Promise.resolve({})
         : chrome.storage.session.get(DIAG_SESSION_KEY).catch(() => ({})),
     ]);
-    const existingDevDiag = validEntries(Reflect.get(localStored, DIAG_DEV_HANDOFF_KEY));
+    const existingHandoff = validEntries(Reflect.get(localStored, DIAG_RELOAD_HANDOFF_KEY));
     const sessionRaw: unknown = Reflect.get(sessionStored, DIAG_SESSION_KEY);
     const unrestoredSession = Value.Check(StoredSessionDiagSchema, sessionRaw)
       ? sessionRaw.entries
       : [];
-    const merged = this.ring.collectForDevReload(existingDevDiag, unrestoredSession);
+    const merged = this.ring.collectForReload(existingHandoff, unrestoredSession);
     if (merged.length > 0) {
-      await chrome.storage.local.set({ [DIAG_DEV_HANDOFF_KEY]: merged }).catch(() => undefined);
+      await chrome.storage.local.set({ [DIAG_RELOAD_HANDOFF_KEY]: merged }).catch(() => undefined);
     }
   }
 

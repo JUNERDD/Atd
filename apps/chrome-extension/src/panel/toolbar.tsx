@@ -14,16 +14,24 @@ const STATUS_KEYS = {
  * The panel's toolbar, as a Mac sidebar's: the connection on the leading side and the More menu on
  * the trailing one. Chrome's own side panel header above it already names the extension (and its
  * development flavor) and holds pin and close, so the panel repeats neither.
+ *
+ * While this copy was loaded from another folder than the one Atd keeps (`PanelView.outdated`),
+ * Update leads the trailing side, as the Update button does in Atd's own panel header: it opens
+ * Atd's Computer Use settings, whose row for this profile says how to load that folder and shows
+ * it; its tooltip says the same in one sentence. Like the More menu's commands it travels to the
+ * shell, so it is dimmed while the shell cannot be reached.
  */
 export function PanelToolbar({
   status,
   site,
+  outdated,
   shellEnabled,
   onChoose,
 }: {
   /** Null while the first state is on its way. */
   status: LinkStatus | null;
   site: SiteState | null;
+  outdated: boolean;
   shellEnabled: boolean;
   onChoose: (message: PanelMessage, options?: { close: boolean }) => void;
 }) {
@@ -38,7 +46,22 @@ export function PanelToolbar({
       ) : (
         <span />
       )}
-      <MoreMenu site={site} shellEnabled={shellEnabled} onChoose={onChoose} />
+      <div className="pp-toolbar-end">
+        {outdated ? (
+          <button
+            type="button"
+            className="btn-filled pp-row-btn"
+            title={t('outdated.tooltip')}
+            aria-disabled={!shellEnabled}
+            onClick={() => {
+              if (shellEnabled) onChoose({ type: 'settings.open' }, { close: true });
+            }}
+          >
+            {t('outdated.update')}
+          </button>
+        ) : null}
+        <MoreMenu site={site} shellEnabled={shellEnabled} onChoose={onChoose} />
+      </div>
     </header>
   );
 }

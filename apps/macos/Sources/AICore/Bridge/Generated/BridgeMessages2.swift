@@ -139,6 +139,9 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "computer.chrome.refresh":
         call = try .computerChromeRefresh(
           container.value(.params, ComputerChromeRefreshParams.self))
+      case "computer.chrome.revealFolder":
+        call = try .computerChromeRevealFolder(
+          container.value(.params, ComputerChromeRevealFolderParams.self))
       case "computer.preview.show":
         call = try .computerPreviewShow(container.value(.params, ComputerPreviewShowParams.self))
       case "approval.request":

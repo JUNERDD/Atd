@@ -269,7 +269,10 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // one or for automation work, and a managed sign-in page may offer continuing in their Chrome.
   // Such a site is reused without asking only under Auto or Full approval (under Manual its first
   // request in each run asks); a new site there always asks.
-  skill('computer-use', 39, [
+  // Version 40 says how the person sets up Atd for Chrome, which is not in the Chrome Web Store:
+  // Settings → Computer use → Atd for Chrome shows the folder Atd keeps and the steps to load it
+  // unpacked, also after they removed it; the extension updates itself with Atd.
+  skill('computer-use', 40, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
   ]),
   // Teaches `show_ui` and `update_ui`: show an inline view only when seeing and handling something

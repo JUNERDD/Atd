@@ -91,7 +91,8 @@ on each new head. The version comes from `apps/macos/package.json` and must matc
 the same path without a version bump. Ordinary PRs keep their existing checks.
 
 Each architecture prepares its native shell and its service, Node and add-ons in
-parallel. A separate job builds the current renderer once for both architectures.
+parallel. A separate job builds the current renderer and Atd for Chrome's release flavor
+once for both architectures, in one artifact.
 A component can reuse a successful producer on the same workflow and branch or
 PR when its inputs, versions, architecture and toolchain match. A renderer copy
 edit can reuse both components. Changes to native code or bridge schemas
@@ -99,8 +100,8 @@ invalidate the native component. Each preparation job's summary records whether
 it compiled or reused its input and identifies the immutable artifact and source.
 Expired or absent components are built again.
 
-Assembly verifies each archive's SHA-256 and receipt, embeds the current renderer
-and service in the matching native shell, and signs the assembled app. The
+Assembly verifies each archive's SHA-256 and receipt, embeds the current renderer,
+Atd for Chrome and the service in the matching native shell, and signs the assembled app. The
 notarization and DMG jobs retain their signed checkpoints for retries. Each
 installer must pass macOS 15 verification, including the Intel Release smoke
 checks, before the update feeds are signed. The required macOS summary waits for

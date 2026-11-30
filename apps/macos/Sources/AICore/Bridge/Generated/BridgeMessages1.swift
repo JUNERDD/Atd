@@ -99,6 +99,7 @@ public enum NativeCall: Equatable, Sendable {
   case computerPrimeCaptureConsent(ComputerPrimeCaptureConsentParams)
   case computerChromeDisconnect(ComputerChromeDisconnectParams)
   case computerChromeRefresh(ComputerChromeRefreshParams)
+  case computerChromeRevealFolder(ComputerChromeRevealFolderParams)
   case computerPreviewShow(ComputerPreviewShowParams)
   case approvalRequest(ApprovalRequestParams)
   case toolbarSet(ToolbarSetParams)
@@ -182,6 +183,7 @@ public enum NativeCall: Equatable, Sendable {
     case .computerPrimeCaptureConsent: "computer.primeCaptureConsent"
     case .computerChromeDisconnect: "computer.chrome.disconnect"
     case .computerChromeRefresh: "computer.chrome.refresh"
+    case .computerChromeRevealFolder: "computer.chrome.revealFolder"
     case .computerPreviewShow: "computer.preview.show"
     case .approvalRequest: "approval.request"
     case .toolbarSet: "toolbar.set"

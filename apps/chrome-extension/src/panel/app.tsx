@@ -146,7 +146,8 @@ function MainView({ view, settled, page, act, channel, takeOwnInput }: MainProps
  * The extension's panel (decision 10), laid out as a Mac sidebar: a toolbar with the connection
  * and the More menu, the runs in this browser, and the composer that sends a request to Atd from
  * the tab the window shows. Before pairing, or while Atd cannot be reached, the content is one
- * explanation and the step that may help. The background owns every state and side effect; the
+ * explanation and the step that may help. Loaded from another folder than Atd's, the toolbar adds
+ * Update, as Atd's own panel header does. The background owns every state and side effect; the
  * panel renders its latest view, follows the active tab itself, and sends intents. As the toolbar
  * popup, choices that move the person elsewhere (a tab, Atd) close it; the side panel stays beside
  * the tabs.
@@ -190,6 +191,7 @@ export function Panel() {
       <PanelToolbar
         status={loaded ? linkStatus(loaded, reachOf(loaded)) : null}
         site={loaded ? siteOf(loaded, page) : null}
+        outdated={loaded?.outdated ?? false}
         shellEnabled={loaded ? shellAnswers(loaded) : false}
         onChoose={act}
       />

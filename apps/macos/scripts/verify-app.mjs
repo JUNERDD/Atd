@@ -16,7 +16,8 @@
  * from the main executable, the widget extension, Sparkle, the computer-use driver helper (thinned
  * to that architecture, and started once with its input closed), the Atd for Chrome native
  * messaging host (thinned likewise, its Info.plist flavor keys valid, and started once with no
- * shell to connect to), and every `pack` check run with
+ * shell to connect to), the Atd for Chrome extension (its build stamp, and its manifest key giving
+ * the extension ID in `AtdChromeExtensionID`), and every `pack` check run with
  * the app's own Node, with the Mach-O rules over the whole bundle and every binary's minimum macOS
  * at or below the app's `LSMinimumSystemVersion`. `addons` checks the add-on archives a lock pins
  * (the pack's or the app's own `addons.lock.json`) as found in a directory: digests, format and
