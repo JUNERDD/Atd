@@ -22,7 +22,9 @@ kept, so the extension cannot be re-signed with them.
 Atd for Chrome is not on the Chrome Web Store. The Release app embeds `dist/release` and keeps a
 copy in `~/Library/Application Support/com.junerdd.ai/Atd for Chrome`, the folder people load
 once; when Atd updates, its shell swaps the new build into that folder in one step and the
-extension reloads itself onto it. The dev flavor is loaded from `dist/dev` in the checkout.
+extension reloads itself onto it. The dev flavor is loaded from `dist/dev` in the checkout, which
+the Debug app that `pnpm dev` opens reports as its folder (Settings › Computer use and the setup
+modal show and reveal it) without copying it.
 
 ## Build and load
 

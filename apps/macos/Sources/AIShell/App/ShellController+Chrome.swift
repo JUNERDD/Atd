@@ -59,7 +59,10 @@ extension ShellController {
     computer.progress.observe = { [weak self] frame, ref in
       self?.chrome.projection.progress(frame, ref: ref)
     }
-    chrome.start()
+    // A Debug app reports the checkout's development build that `pnpm dev` names, so Settings and
+    // the setup modal show the folder its developer loads; a Release app keeps its own copy.
+    chrome.start(
+      developmentFolder: services.isDevelopment ? ChromeExtensionInstall.developmentFolder() : nil)
   }
 
   /// The binding `bindingId` as a site of the person's own Chrome: one a run resolved, or one

@@ -7,17 +7,24 @@ import Foundation
 /// every `welcome` (`extensionBuild`) so an extension loaded from it reloads onto a new build, and
 /// shown in Finder on the person's request.
 extension ChromeChannel {
-  /// Points the folder at `bundle`'s embedded extension and prepares it; part of
-  /// ``start(bundle:home:locationsDirectory:)``. A `locationsDirectory` (tests) also holds the
-  /// folder, so a test never writes the person's Application Support.
-  func startExtensionFolder(bundle: Bundle, locationsDirectory: URL?) {
-    let bundleId = bundle.bundleIdentifier ?? ProcessInfo.processInfo.processName
-    let override = locationsDirectory?.appending(
-      path: ChromeHostLocations.extensionFolderName, directoryHint: .isDirectory)
-    extensionFolder.configure(source: ChromeExtensionInstall.source(in: bundle)) {
-      () throws(ChromeHostError) -> URL in
-      if let override { return override }
-      return try ChromeHostLocations.extensionFolder(bundleId: bundleId)
+  /// Points the folder at `bundle`'s embedded extension, or at `developmentFolder` (a Debug app's
+  /// checkout build, reported where it is), and prepares it; part of
+  /// ``start(bundle:home:locationsDirectory:developmentFolder:)``. A `locationsDirectory` (tests)
+  /// also holds the folder, so a test never writes the person's Application Support.
+  func startExtensionFolder(bundle: Bundle, locationsDirectory: URL?, developmentFolder: URL?) {
+    if let developmentFolder {
+      extensionFolder.configure { ChromeExtensionInstall.link(developmentFolder) }
+    } else {
+      let source = ChromeExtensionInstall.source(in: bundle)
+      let bundleId = bundle.bundleIdentifier ?? ProcessInfo.processInfo.processName
+      let override = locationsDirectory?.appending(
+        path: ChromeHostLocations.extensionFolderName, directoryHint: .isDirectory)
+      extensionFolder.configure {
+        ChromeExtensionInstall.prepare(source: source) { () throws(ChromeHostError) -> URL in
+          if let override { return override }
+          return try ChromeHostLocations.extensionFolder(bundleId: bundleId)
+        }
+      }
     }
     Task { [weak self] in await self?.refreshExtensionFolder(force: false) }
   }
@@ -31,7 +38,9 @@ extension ChromeChannel {
       logShell(.error, category: "chrome-host", "extension_folder_failed: \(reason)")
     case .installed(_, let build) where changed:
       logShell(.info, category: "chrome-host", "extension_folder_installed build=\(build)")
-    case .installed, .unbundled: break
+    case .linked where changed:
+      logShell(.info, category: "chrome-host", "extension_folder_linked")
+    case .installed, .linked, .unbundled: break
     }
     guard changed else { return }
     environment.onStateChange()

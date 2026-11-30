@@ -92,14 +92,16 @@ final class ChromeChannel {
 
   /// Prepares the extension folder, installs the host manifest and starts listening; started with
   /// computer use. A shell without a usable socket location keeps the channel off and reports why
-  /// in `computer.state`.
+  /// in `computer.state`. `developmentFolder`: a Debug app's checkout build of the extension.
   func start(
     bundle: Bundle = .main,
     home: URL = FileManager.default.homeDirectoryForCurrentUser,
-    locationsDirectory: URL? = nil
+    locationsDirectory: URL? = nil,
+    developmentFolder: URL? = nil
   ) {
     guard listener == nil else { return }
-    startExtensionFolder(bundle: bundle, locationsDirectory: locationsDirectory)
+    startExtensionFolder(
+      bundle: bundle, locationsDirectory: locationsDirectory, developmentFolder: developmentFolder)
     let host = ChromeHostLocations.hostExecutable(in: bundle)
     manifestHostExecutable = host
     manifestBundleURL = bundle.bundleURL

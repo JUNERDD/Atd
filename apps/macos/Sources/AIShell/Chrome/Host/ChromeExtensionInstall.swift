@@ -12,20 +12,48 @@ import Foundation
 /// the new tree is copied into a hidden sibling first and then exchanged with the old one in a
 /// single `renamex_np(RENAME_SWAP)`, which also replaces a symbolic link or a file at the path by
 /// the directory.
+///
+/// A Debug app embeds nothing; the one `pnpm dev` opens is told where the checkout's development
+/// build is (``developmentFolderVariable``) and reports that folder as it is (``link(_:)``).
 nonisolated enum ChromeExtensionInstall {
   /// What one preparation found.
   enum Outcome: Equatable, Sendable {
     /// `folder` holds the embedded extension, whose build stamp is `build`.
     case installed(folder: URL, build: String)
-    /// This build embeds no extension (a Debug or SwiftPM build).
+    /// `folder` is a development build of the extension that the shell reports but does not
+    /// manage: never copied, and no build to match, because that extension reloads itself from
+    /// its own folder whenever it is rebuilt.
+    case linked(folder: URL)
+    /// This build embeds no extension (a Debug or SwiftPM build), or a Debug app's development
+    /// build has not been built yet.
     case unbundled
     /// The folder could not be prepared; `reason` is for the shell log only.
     case failed(reason: String)
   }
 
+  /// The checkout's development build of the extension (`apps/chrome-extension/dist/dev`), which
+  /// `pnpm dev` passes to the Debug app it opens; a Release app never reads it.
+  static let developmentFolderVariable = "AI_CHROME_EXTENSION_DIR"
+
   /// The embedded extension's folder in `bundle`; it exists only in a Release build.
   static func source(in bundle: Bundle) -> URL? {
     bundle.resourceURL?.appending(path: "chrome-extension", directoryHint: .isDirectory)
+  }
+
+  /// ``developmentFolderVariable`` as a folder; nil when it is unset or not an absolute path.
+  static func developmentFolder(
+    environment: [String: String] = ProcessInfo.processInfo.environment
+  ) -> URL? {
+    guard let path = environment[developmentFolderVariable], path.hasPrefix("/") else { return nil }
+    return URL(filePath: path, directoryHint: .isDirectory)
+  }
+
+  /// Reports the development build at `folder` as it is: `linked` once it holds a manifest,
+  /// `unbundled` until `pnpm build:extension` or `pnpm dev:extension` first writes it.
+  static func link(_ folder: URL) -> Outcome {
+    fileType(of: folder) == S_IFDIR
+      && fileType(of: folder.appending(path: "manifest.json")) == S_IFREG
+      ? .linked(folder: folder) : .unbundled
   }
 
   /// Makes `target()` hold the extension at `source`, copying only when its build differs.

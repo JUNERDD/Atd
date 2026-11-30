@@ -40,9 +40,12 @@ const DateTimeSchema = Type.String({ format: 'date-time', maxLength: 64 });
  * Release app carries the release flavor and copies it, at launch and on Refresh, to a folder of
  * its own under Application Support whose path never changes, replacing it in one step when the
  * app brings another build; an extension loaded from there reloads itself onto the new build
- * (`extensionBuild` in the channel's `welcome`). `installed` comes with that folder's absolute
- * `path`; `preparing` while the copy runs; `unbundled` when this build carries no extension (a
- * Debug build, whose developer loads the checkout's `dist/dev`); `failed` when the copy failed.
+ * (`extensionBuild` in the channel's `welcome`). A Debug app that `pnpm dev` opens reports the
+ * checkout's `dist/dev`, which its developer loads, where it is: never copied, and with no build
+ * to match, because the dev flavor reloads itself whenever it is rebuilt. `installed` comes with
+ * the folder's absolute `path`; `preparing` while the copy runs; `unbundled` when this build
+ * carries no extension (a Debug build before `dist/dev` is first built, or opened without
+ * `pnpm dev`); `failed` when the copy failed.
  */
 export const ComputerChromeStateSchema = Type.Object(
   {

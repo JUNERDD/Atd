@@ -19,6 +19,9 @@ const BUNDLE_ID = 'com.junerdd.ai.dev';
 const packageRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const builtAppPath = path.join(packageRoot, 'DerivedData/Build/Products/Debug/Atd.app');
 const appPath = path.join(homedir(), 'Applications', 'Atd Dev.app');
+// The dev flavor of Atd for Chrome, which developers load unpacked; the Debug app reports it as
+// the extension folder (Settings and the setup modal), as a Release app reports the copy it keeps.
+const chromeExtensionDir = path.join(path.dirname(packageRoot), 'chrome-extension', 'dist', 'dev');
 const rendererOrigin = new URL(
   process.env.AI_RENDERER_DEV_ORIGIN?.trim() || 'http://127.0.0.1:5173',
 );
@@ -276,6 +279,7 @@ async function rebuild() {
       environment: {
         AI_AGENT_DATA_DIR: dataDir,
         AI_RENDERER_DEV_ORIGIN: rendererOrigin.origin,
+        AI_CHROME_EXTENSION_DIR: chromeExtensionDir,
         ...(process.env.AI_COMPUTER_HOST_DIR?.trim()
           ? { AI_COMPUTER_HOST_DIR: process.env.AI_COMPUTER_HOST_DIR.trim() }
           : {}),
