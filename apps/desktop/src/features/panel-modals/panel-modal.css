@@ -117,9 +117,19 @@
   flex-direction: column;
 }
 
+/*
+ * A deck's slides move across the dialog's sides as they are dragged or change, and the dialog
+ * clips them only at its outer edge, while its 1px glass edge is drawn by the backdrop beneath
+ * them. The viewport therefore clips them 1px inside that edge, along its top corners; it ends
+ * above the pagination, where the bottom corners begin.
+ */
 .panel-modal-viewport-draggable {
+  --panel-modal-edge-radius: calc(var(--modal-radius) - 1px);
   cursor: grab;
   user-select: none;
+  clip-path: inset(
+    1px 1px 0 round var(--panel-modal-edge-radius) var(--panel-modal-edge-radius) 0 0
+  );
 }
 
 .panel-modal-viewport-draggable:active {
