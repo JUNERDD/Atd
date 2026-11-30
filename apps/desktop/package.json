@@ -1,6 +1,6 @@
 {
   "name": "@atd/desktop",
-  "version": "0.12.1",
+  "version": "0.13.0-rc.1",
   "private": true,
   "description": "A quiet desktop task panel, built from Figma.",
   "author": "JUNERDD",
