@@ -154,6 +154,12 @@ export interface ComputerBridge {
    * Chrome's Load unpacked; fails unless the folder is `installed`.
    */
   revealChromeFolder(): Promise<void>;
+  /**
+   * Opens `chrome://extensions`, where they load the extension, in their default browser when it
+   * is built on Chromium and otherwise in Chrome; fails when no Chromium browser is installed or it
+   * refused.
+   */
+  openChromeExtensions(): Promise<void>;
   /** The shell's application picker; empty when cancelled. */
   pickApp(): Promise<{ bundleId: string; name: string } | null>;
 }

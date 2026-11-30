@@ -4,6 +4,25 @@
 
 import Foundation
 
+/// Result of the `computer.chrome.openExtensions` call.
+public struct ComputerChromeOpenExtensionsResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
 /// Params of the `computer.preview.show` call.
 public struct ComputerPreviewShowParams: Codable, Equatable, Sendable {
   public let taskId: String
@@ -252,9 +271,3 @@ public typealias AccessibilityRequestResult = NativeEmpty
 
 /// Params of the `screenRecording.request` call.
 public typealias ScreenRecordingRequestParams = NativeEmpty
-
-/// Result of the `screenRecording.request` call.
-public typealias ScreenRecordingRequestResult = NativeEmpty
-
-/// Params of the `apps.pick` call.
-public typealias AppsPickParams = NativeEmpty

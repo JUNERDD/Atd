@@ -467,7 +467,7 @@
     "chromeExtensionSetup": {
       "title": "Let Atd work in your own Chrome",
       "description": "Set it up once. Atd keeps {{name}} up to date.",
-      "extensions": "Open chrome://extensions and turn on Developer mode",
+      "extensions": "Open <page>chrome://extensions</page> and turn on Developer mode",
       "load": "Click Load unpacked and choose this folder",
       "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd",
       "later": "Not now",

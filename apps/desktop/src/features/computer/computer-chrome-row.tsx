@@ -1,5 +1,5 @@
 import { Globe, MoreHorizontal, Unplug } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import { Badge } from '@atd/ui/components/badge';
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu, ItemMenuItem } from '../../components/item-menu';
 import { CHROME_EXTENSION } from './chrome-extension';
 import { ChromeFolderButton, ChromeFolderPath } from './chrome-extension-folder';
+import { ChromeExtensionsLink } from './chrome-extensions-link';
 
 /**
  * One paired Chrome profile, in the anatomy of a target row: the browser icon, the profile's label
@@ -85,8 +86,18 @@ export function ComputerChromeRow({
             </ItemDescription>
             {outdated && (
               <div className="flex flex-col items-start gap-2">
-                <ItemDescription className="whitespace-normal">
-                  {t('computer.chrome.outdated', CHROME_EXTENSION)}
+                <ItemDescription className="overflow-visible whitespace-normal">
+                  {/* The span keeps the link from being a direct child, which ItemDescription
+                      styles as its own (always underlined, primary on hover); the note does not
+                      clip, since the link's hover underline sits below its line box. */}
+                  <span>
+                    <Trans
+                      t={t}
+                      i18nKey="computer.chrome.outdated"
+                      values={CHROME_EXTENSION}
+                      components={{ page: <ChromeExtensionsLink /> }}
+                    />
+                  </span>
                 </ItemDescription>
                 {folder?.status === 'installed' && (
                   <>

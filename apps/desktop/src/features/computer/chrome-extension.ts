@@ -23,3 +23,16 @@ export async function showChromeFolder(): Promise<void> {
     showErrorToast(reason);
   }
 }
+
+/**
+ * Opens the extensions page (`chrome://extensions`) on the person's click on the setup steps' link,
+ * in their default browser when it is built on Chromium and otherwise in Chrome; a failure (no
+ * Chromium browser installed, or it refused) goes to the error toast.
+ */
+export async function openChromeExtensions(): Promise<void> {
+  try {
+    await computerBridge()?.openChromeExtensions();
+  } catch (reason) {
+    showErrorToast(reason);
+  }
+}

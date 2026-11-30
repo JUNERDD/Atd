@@ -301,6 +301,8 @@ final class ShellBridge {
       return try await Self.handleComputer(.chromeRefresh, from: host, shell: shell)
     case .computerChromeRevealFolder:
       return try await Self.handleComputer(.chromeRevealFolder, from: host, shell: shell)
+    case .computerChromeOpenExtensions:
+      return try await Self.handleComputer(.chromeOpenExtensions, from: host, shell: shell)
     case .panelModalSetAvailable(let params):
       guard host === shell.panelHost else {
         throw BridgeError("Only the task panel can set panel modals.")

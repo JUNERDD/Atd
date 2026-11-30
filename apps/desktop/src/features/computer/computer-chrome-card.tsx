@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { CircleAlert, CircleCheck, CircleOff, FolderInput, Puzzle, RefreshCw } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Trans, useTranslation } from 'react-i18next';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -30,6 +30,7 @@ import type {
 import { showErrorToast } from '../../components/toast-store';
 import { CHROME_EXTENSION } from './chrome-extension';
 import { ChromeFolderButton, ChromeFolderPath } from './chrome-extension-folder';
+import { ChromeExtensionsLink } from './chrome-extensions-link';
 import { ComputerChromeRow } from './computer-chrome-row';
 import { StatusRow } from './computer-status-card';
 import { computerBridge } from './use-computer';
@@ -131,7 +132,13 @@ function ChromeInstallRow({ folder }: { folder: ExtensionFolder | null }) {
         </ItemContent>
         <ItemFooter>
           <ol className="flex min-w-0 flex-1 flex-col gap-2.5 text-sm text-muted-foreground">
-            <InstallStep step={1}>{t('computer.chrome.install.extensions')}</InstallStep>
+            <InstallStep step={1}>
+              <Trans
+                t={t}
+                i18nKey="computer.chrome.install.extensions"
+                components={{ page: <ChromeExtensionsLink /> }}
+              />
+            </InstallStep>
             <LoadStep folder={folder} />
             <InstallStep step={3}>
               {t('computer.chrome.install.connect', CHROME_EXTENSION)}

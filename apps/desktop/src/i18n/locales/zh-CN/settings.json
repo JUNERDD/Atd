@@ -1294,7 +1294,7 @@
       "addProfile": "要再连接一个配置文件，请在其中加载 {{name}} 并选择“连接…”。",
       "install": {
         "title": "连接浏览器配置文件",
-        "extensions": "打开 chrome://extensions，开启“开发者模式”。",
+        "extensions": "打开 <page>chrome://extensions</page>，开启“开发者模式”。",
         "load": "点击“加载已解压的扩展程序”，选择 {{name}} 构建产物中的 {{folder}} 文件夹。",
         "loadFolder": "点击“加载已解压的扩展程序”，选择这个文件夹：",
         "loadPreparing": "点击“加载已解压的扩展程序”，选择 Atd 正在准备的文件夹，准备好后会显示在这里。",
@@ -1305,7 +1305,7 @@
       "sites_other": "已允许 {{count}} 个网站",
       "noSites": "未允许任何网站",
       "lastSeen": "上次连接于 {{time}}",
-      "outdated": "它从其他文件夹加载，无法自动更新。请在 chrome://extensions 中移除它，再加载 Atd 保管的文件夹。",
+      "outdated": "它从其他文件夹加载，无法自动更新。请在 <page>chrome://extensions</page> 中移除它，再加载 Atd 保管的文件夹。",
       "disconnect": "断开",
       "disconnectTitle": "要断开“{{name}}”吗？",
       "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。"

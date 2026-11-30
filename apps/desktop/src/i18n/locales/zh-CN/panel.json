@@ -466,7 +466,7 @@
     "chromeExtensionSetup": {
       "title": "让 Atd 在你自己的 Chrome 中工作",
       "description": "只需设置一次，Atd 会让 {{name}} 保持最新。",
-      "extensions": "打开 chrome://extensions，开启“开发者模式”",
+      "extensions": "打开 <page>chrome://extensions</page>，开启“开发者模式”",
       "load": "点击“加载已解压的扩展程序”，选择这个文件夹",
       "connect": "点按工具栏中的 {{name}}，选择“连接…”，再在 Atd 中确认",
       "later": "暂不",

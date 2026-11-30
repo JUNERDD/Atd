@@ -118,4 +118,16 @@ export const NativeChromeCalls = {
     params: Type.Object({}, { additionalProperties: false }),
     result: Type.Object({ ok: Type.Literal(true) }, { additionalProperties: false }),
   },
+  /**
+   * Opens `chrome://extensions` on the person's click on that link in the setup steps, launching
+   * the browser when it is not running: their default browser when it is built on Chromium, since
+   * the browser they use is the one they load the extension into, and otherwise (Safari, Firefox)
+   * an installed Google Chrome or Chromium. The page cannot open it itself: its navigation stays in
+   * the app, and `link.open` opens only web links. Fails when no Chromium browser is installed or
+   * the browser refused.
+   */
+  'computer.chrome.openExtensions': {
+    params: Type.Object({}, { additionalProperties: false }),
+    result: Type.Object({ ok: Type.Literal(true) }, { additionalProperties: false }),
+  },
 };

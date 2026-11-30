@@ -85,6 +85,10 @@
   /* Figma text/match: search matches in lists, the composer's blue pulled away from the surface
      (darker in light, paler in dark). */
   --ata-text-match: color-mix(in srgb, var(--ata-syntax-variable) 80%, black);
+  /* Figma text/link: inline links in product copy, such as `chrome://extensions` in the Chrome
+     setup steps. The macOS link color (NSColor.linkColor), which keeps 4.5:1 on the panel and on
+     the cards over it in both appearances. */
+  --ata-text-link: #0068da;
   --ata-border-subtle: rgb(0 0 0 / 12%);
   /* Progress fill, such as the todo ring's completed arc. */
   --ata-status-progress: #16a34a;
@@ -165,6 +169,8 @@
   --ata-syntax-variable: #60a5fa;
   /* Figma text/match (#80b7fb). */
   --ata-text-match: color-mix(in srgb, var(--ata-syntax-variable) 80%, white);
+  /* Figma text/link (#419cff). */
+  --ata-text-link: #419cff;
   --ata-border-subtle: rgb(255 255 255 / 14%);
   --ata-status-progress: #22c55e;
   --ata-status-warning: #f59e0b;
@@ -288,6 +294,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-match: var(--ata-text-match);
+  --color-link: var(--ata-text-link);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);

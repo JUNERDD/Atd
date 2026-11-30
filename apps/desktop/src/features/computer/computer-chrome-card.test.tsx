@@ -69,6 +69,7 @@ function installComputerBridge(overrides: Partial<ComputerBridge> = {}) {
     disconnectChrome,
     refreshChrome,
     revealChromeFolder,
+    openChromeExtensions: vi.fn(async () => {}),
     pickApp: vi.fn(async () => null),
     ...overrides,
   };

@@ -100,6 +100,7 @@ public enum NativeCall: Equatable, Sendable {
   case computerChromeDisconnect(ComputerChromeDisconnectParams)
   case computerChromeRefresh(ComputerChromeRefreshParams)
   case computerChromeRevealFolder(ComputerChromeRevealFolderParams)
+  case computerChromeOpenExtensions(ComputerChromeOpenExtensionsParams)
   case computerPreviewShow(ComputerPreviewShowParams)
   case approvalRequest(ApprovalRequestParams)
   case toolbarSet(ToolbarSetParams)
@@ -184,6 +185,7 @@ public enum NativeCall: Equatable, Sendable {
     case .computerChromeDisconnect: "computer.chrome.disconnect"
     case .computerChromeRefresh: "computer.chrome.refresh"
     case .computerChromeRevealFolder: "computer.chrome.revealFolder"
+    case .computerChromeOpenExtensions: "computer.chrome.openExtensions"
     case .computerPreviewShow: "computer.preview.show"
     case .approvalRequest: "approval.request"
     case .toolbarSet: "toolbar.set"

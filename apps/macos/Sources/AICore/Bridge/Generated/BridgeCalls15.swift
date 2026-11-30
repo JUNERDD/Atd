@@ -254,3 +254,6 @@ public struct ComputerChromeRevealFolderResult: Codable, Equatable, Sendable {
     case ok
   }
 }
+
+/// Params of the `computer.chrome.openExtensions` call.
+public typealias ComputerChromeOpenExtensionsParams = NativeEmpty

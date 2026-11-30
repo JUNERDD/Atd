@@ -87,6 +87,9 @@ export function nativeComputer(connection: NativeConnection, native: NativeBridg
     revealChromeFolder: async () => {
       await native.call('computer.chrome.revealFolder', {});
     },
+    openChromeExtensions: async () => {
+      await native.call('computer.chrome.openExtensions', {});
+    },
     pickApp: async () => (await native.call('apps.pick', {})).apps[0] ?? null,
   };
 }
