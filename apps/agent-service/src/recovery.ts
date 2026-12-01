@@ -5,6 +5,7 @@ import type { ConfirmStore } from './confirms.js';
 import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
+import { markSettledResult, settledResultData } from './tasks/run-status.js';
 
 export interface RecoveryReport {
   requeued: string[];
@@ -18,9 +19,10 @@ export interface RecoveryReport {
 /**
  * Crash/restart recovery from the ledger and Pi JSONL. Queued runs that never
  * started stay queued; live runs become interrupted (or unknown when even the
- * session file cannot confirm what happened). Nothing is auto-replayed, so no
- * pending request outlives the restart: the tool call awaiting its answer ended
- * with the previous process, and a run that waited on one is interrupted.
+ * session file cannot confirm what happened), unread until the person opens
+ * them. Nothing is auto-replayed, so no pending request outlives the restart:
+ * the tool call awaiting its answer ended with the previous process, and a run
+ * that waited on one is interrupted.
  */
 export async function recoverService(options: {
   ledger: Ledger;
@@ -125,19 +127,21 @@ async function mark(
   status: RunStatus,
   error: string,
 ): Promise<void> {
-  await ledger.change((data) => {
+  const result = await ledger.change((data) => {
     const task = data.tasks.find((item) => item.id === taskId);
     const run = task?.runs.find((item) => item.id === runId);
-    if (!task || !run) return;
+    if (!task || !run) return {};
     run.status = status;
     run.error = error;
     task.updatedAt = new Date().toISOString();
+    markSettledResult(run, '');
+    return settledResultData(run);
   });
   events.publish({
     taskId,
     runId,
     executionId: rootExecutionId(runId),
     type: 'run.status',
-    data: { status, error },
+    data: { status, error, ...result },
   });
 }

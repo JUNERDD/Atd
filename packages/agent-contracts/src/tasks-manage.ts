@@ -19,14 +19,20 @@ import { CommandSkillRefSchema, ServiceCommandFullSchema } from './commands.js';
  */
 
 /**
- * Rename, retier and/or pin; at least one field is required (400 otherwise). Pinning is the
- * person's arrangement of their list, not a change to the task, so it leaves `updatedAt` alone.
+ * Rename, retier, pin and/or mark read; at least one field is required (400 otherwise). Pinning
+ * is the person's arrangement of their list and reading is the person seeing a result, not changes
+ * to the task, so both leave `updatedAt` alone.
  */
 export const PatchTaskRequestSchema = Type.Object(
   {
     title: Type.Optional(Type.String({ minLength: 1, maxLength: 120 })),
     permissionTier: Type.Optional(PermissionTierSchema),
     pinned: Type.Optional(Type.Boolean()),
+    /**
+     * Clears `unread` on the task's runs (`TaskRun.unread`): the latest one, and an earlier one
+     * that settled while held messages already started the next.
+     */
+    read: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );

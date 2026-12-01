@@ -217,6 +217,9 @@ export const TaskOriginSchema = Type.Union([
 ]);
 export type TaskOrigin = Static<typeof TaskOriginSchema>;
 
+/** The longest `TaskRun.answerPreview`, in characters. */
+export const ANSWER_PREVIEW_CHARS = 300;
+
 export const TaskRunSchema = Type.Object(
   {
     id: Identifier,
@@ -230,6 +233,17 @@ export const TaskRunSchema = Type.Object(
      * answers. It stays when a later run withdraws the suggestions, since it was spent either way.
      */
     nextStepsUsage: Type.Optional(MessageUsageSchema),
+    /**
+     * The opening of the run's final answer, collapsed to one paragraph; saved with the
+     * `completed` status and only then.
+     */
+    answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
+    /**
+     * A settled result nobody has opened yet: set with the `completed` or `failed` status, or when
+     * a restart settles the run `interrupted` or `unknown`; cleared when the person opens the task
+     * (`PatchTaskRequest.read`). Absent means read, so runs saved before it never show as unread.
+     */
+    unread: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );
@@ -278,7 +292,7 @@ export function isActiveStatus(status: RunStatus | undefined): boolean {
 
 /**
  * Terminal statuses after which the run's status and snapshot never change again; only usage
- * metadata such as `nextStepsUsage` may still be added.
+ * metadata such as `nextStepsUsage` may still be added, and `unread` cleared.
  */
 export function isTerminalStatus(status: RunStatus | undefined): boolean {
   return (

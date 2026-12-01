@@ -25,6 +25,7 @@ import type { CapabilityRegistry } from './capabilities.js';
 import type { ComputerRuntime } from './computer/runtime.js';
 import type { ConfirmStore } from './confirms.js';
 import { AuditWriter } from './audit.js';
+import { finalAnswer } from './automations/outcome.js';
 import type { RunFolders } from './folders/material.js';
 import { createReviewer } from './harness/auto-review.js';
 import type { SessionFactoryDeps } from './pi-session.js';
@@ -40,6 +41,7 @@ import {
 } from './subagents/index.js';
 import { LiveSlot } from './session-release.js';
 import type { NextStepJobs } from './tasks/next-steps.js';
+import { writeRunStatus } from './tasks/run-status.js';
 import { TaskQueue } from './tasks/task-queue.js';
 import {
   finishRunPreparation,
@@ -250,7 +252,11 @@ export class TaskRunner {
       const error = last ? (inferenceError(last) ?? '') : '';
       if (!error && !this.isStopping(run.id)) await this.beforeCompleted(run.id);
       if (this.isStopping(run.id)) await this.setStatus(run.id, 'stopped', '');
-      else await this.setStatus(run.id, error ? 'failed' : 'completed', error);
+      else if (error) await this.setStatus(run.id, 'failed', error);
+      else {
+        const answer = finalAnswer(live.transcript.snapshot().blocks, run.id);
+        await this.setStatus(run.id, 'completed', '', answer);
+      }
     } catch (error) {
       if (error instanceof AuthRequired) {
         await this.setStatus(run.id, 'failed', `auth_required: ${error.message}`);
@@ -322,29 +328,11 @@ export class TaskRunner {
     return status === 'stopping' || status === 'cancelled' || this.runAbort.signal.aborted;
   }
 
-  private async setStatus(runId: string, status: RunStatus, error: string): Promise<void> {
+  /** `answer` is the run's final answer when it completed (`writeRunStatus`). */
+  private async setStatus(runId: string, status: RunStatus, error: string, answer = '') {
     // The run's audit is complete before anyone hears it ended (audit.ts): the automation engine
     // reads its unattended declines and writes then (unattended.ts).
     if (isTerminalStatus(status)) await this.audit?.flush();
-    const applied = await this.ctx.ledger.change((data) => {
-      const task = data.tasks.find((item) => item.id === this.taskId);
-      const run = task?.runs.find((item) => item.id === runId);
-      if (!task || !run || isTerminalStatus(run.status)) return false;
-      // Cleanup from a cancelled tool must not revive its run.
-      if (run.status === 'stopping' && !isTerminalStatus(status)) return false;
-      run.status = status;
-      run.error = error;
-      task.updatedAt = new Date().toISOString();
-      if (status === 'completed') this.ctx.nextSteps.markPending(task, run);
-      return true;
-    });
-    if (!applied) return;
-    this.ctx.events.publish({
-      taskId: this.taskId,
-      runId,
-      executionId: rootExecutionId(runId),
-      type: 'run.status',
-      data: { status, error, ...this.ctx.nextSteps.statusData(this.taskId, runId) },
-    });
+    await writeRunStatus(this.ctx, this.taskId, { runId, status, error, answer });
   }
 }
