@@ -32,7 +32,7 @@ import { useSideChat } from './side-chat/use-side-chat';
 import { showErrorToast } from '../../components/toast-store';
 import { useAgentNotices } from './use-notices';
 import { focusPanelInput, usePanelWindow } from './use-panel-window';
-import { useMarkAutomationRunRead, useTaskOpenRequests } from './use-task-open-requests';
+import { useMarkShownTaskRead, useTaskOpenRequests } from './use-task-open-requests';
 import { useTaskShown } from './use-task-shown';
 import { useWithdrawnQueue } from './use-withdrawn-queue';
 
@@ -283,7 +283,7 @@ export function useTaskPanel() {
   // Settings and an automation's notification show a task the same way, and an automation's
   // result counts as read once its task shows.
   useTaskOpenRequests(openTask);
-  useMarkAutomationRunRead(
+  useMarkShownTaskRead(
     view === 'task' ? agent.snapshot?.tasks.find((task) => task.id === taskId) : undefined,
   );
 

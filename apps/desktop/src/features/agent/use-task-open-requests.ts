@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { isActive, type AgentTask } from '../../client/agent/task-schema';
 import { showToast } from '../../components/toast-store';
 import { automationsBridge, useAutomations } from '../automations/use-automations';
+import { agentApi } from './use-agent';
 
 /**
  * Shows the tasks other windows and the shell ask the panel for: Continue editing an app and a
@@ -35,13 +36,15 @@ export function useTaskOpenRequests(open: (taskId: string) => void) {
 }
 
 /**
- * Marks an automation's run read while the panel shows the task it started, so the Automations
- * list no longer offers the result as new. The service marks only a finished run, so it asks once
- * the task's run has ended (a run that ends on screen counts as seen), and again whenever the
- * automation's unread count changes meanwhile (the run's record settles a moment after the task's
- * run ends). Nothing is asked while the automation has no unread results.
+ * Marks the result of the task the panel shows read: the task's own unread run (`useMarkTaskRead`)
+ * and, for a task an automation started, that automation's run, so the Automations list no longer
+ * offers the result as new. The service marks only a finished run, so it asks once the task's run
+ * has ended (a run that ends on screen counts as seen), and again whenever the automation's unread
+ * count changes meanwhile (the run's record settles a moment after the task's run ends). Nothing
+ * is asked while the automation has no unread results.
  */
-export function useMarkAutomationRunRead(shown: AgentTask | undefined) {
+export function useMarkShownTaskRead(shown: AgentTask | undefined) {
+  useMarkTaskRead(shown);
   const { automations } = useAutomations();
   const origin = shown?.origin;
   const automationId = origin?.kind === 'automation' ? origin.automationId : null;
@@ -63,4 +66,26 @@ export function useMarkAutomationRunRead(shown: AgentTask | undefined) {
         console.error('The automation run could not be marked read:', error);
       });
   }, [key, taskId, automationId, unread]);
+}
+
+/**
+ * Clears the unread mark of the shown task's latest run (`TaskRun.unread`), so its card leaves the
+ * home screen: when the panel shows a task whose run settled unread, or a run settles while its
+ * task shows. One request per run; a failed one asks again when the task shows again.
+ */
+function useMarkTaskRead(shown: AgentTask | undefined) {
+  const run = shown?.runs.at(-1);
+  const taskId = shown?.id ?? null;
+  const key = taskId && run?.unread ? `${taskId}:${run.id}` : null;
+  const marked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!key || !taskId || marked.current === key) return;
+    marked.current = key;
+    agentApi()
+      .markTaskRead(taskId)
+      .catch((error: unknown) => {
+        marked.current = null;
+        console.error('The task could not be marked read:', error);
+      });
+  }, [key, taskId]);
 }

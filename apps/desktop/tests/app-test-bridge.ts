@@ -44,6 +44,7 @@ export function installBridge(extras?: {
     connectionId: 'test',
     commands: fixtureCommands(),
     tasks: [],
+    activity: {},
     shortcutErrors: {},
     error: '',
   };
@@ -142,6 +143,7 @@ export function installBridge(extras?: {
     setPermissionTier: vi.fn(async () => {}),
     renameTask: vi.fn(async () => {}),
     pinTask: vi.fn(async () => {}),
+    markTaskRead: vi.fn(async () => {}),
     deleteTask: vi.fn(async () => {}),
     compactTask: vi.fn(async () => null),
     contextBreakdown: vi.fn(async () => ({

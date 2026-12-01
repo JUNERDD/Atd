@@ -20,6 +20,7 @@ import type { PermissionAnswer, PermissionRequest, PermissionTier } from './perm
 import type { AgentRequestSchema } from './request-schema';
 import type { AutomationSessionTarget, CommandSession, ExtensionSession } from './session-handoff';
 import type { Block, ChildTranscriptPatch, QueueState, TranscriptPatch } from './transcript-schema';
+import type { TaskActivity } from './task-activity';
 import type { SaveContent } from '../../native-bridge/calls';
 import type { CallParams, CallResult, EventPayload } from '../../native-bridge/client';
 
@@ -89,6 +90,8 @@ export interface AgentSnapshot {
   connectionId: string;
   commands: CommandDefinition[];
   tasks: AgentTask[];
+  /** By task id; only tasks with something to show. */
+  activity: Readonly<Record<string, TaskActivity>>;
   /**
    * Localized global shortcut failures by the id the shell knows: a command shortcut that did
    * not register under the shortcut's id (`CommandShortcut.id`), a launch that could not be
@@ -97,6 +100,7 @@ export interface AgentSnapshot {
   shortcutErrors: Record<string, string>;
   error: string;
 }
+export type { TaskActivity };
 export interface AgentNotice {
   taskId: string;
   text: string;
@@ -263,6 +267,8 @@ export interface AgentBridge {
   renameTask: (taskId: string, title: string) => Promise<void>;
   /** Pins the task to the top of the task list, or unpins it; its update time stays. */
   pinTask: (taskId: string, pinned: boolean) => Promise<void>;
+  /** Clears the task's unread result (`TaskRun.unread`); its update time stays. */
+  markTaskRead: (taskId: string) => Promise<void>;
   deleteTask: (taskId: string) => Promise<void>;
   /**
    * Compacts an idle task's context now. Resolves to null once the service accepts; progress and

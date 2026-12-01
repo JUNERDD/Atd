@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 import {
+  ANSWER_PREVIEW_CHARS,
   CaptureAnswerActionSchema,
   InputChipRangeSchema,
   MessageUsageSchema,
@@ -128,6 +129,10 @@ export const RunSchema = Type.Object(
     snapshot: RunSnapshotSchema,
     /** What the request for the run's suggested next steps used, once it answered. */
     nextStepsUsage: Type.Optional(MessageUsageSchema),
+    /** The opening of the run's final answer, one paragraph; only on a `completed` run. */
+    answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
+    /** A settled result nobody has opened yet; absent once read (`AgentBridge.markTaskRead`). */
+    unread: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );

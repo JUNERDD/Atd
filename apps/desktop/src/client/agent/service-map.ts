@@ -101,6 +101,8 @@ function mapRun(run: ServiceRun): TaskRun {
     error: run.error,
     snapshot: mapRunSnapshot(run),
     ...(run.nextStepsUsage ? { nextStepsUsage: run.nextStepsUsage } : {}),
+    ...(run.answerPreview ? { answerPreview: run.answerPreview } : {}),
+    ...(run.unread ? { unread: true as const } : {}),
   };
 }
 

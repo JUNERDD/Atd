@@ -44,6 +44,9 @@ export function applyEventState(task: CachedTask, event: ServiceEvent): EventCha
       // them loading from its first frame instead of after a later reload.
       if (data['nextSteps'] !== undefined)
         task.task.nextSteps = parse(TaskNextStepsSchema, data['nextSteps']);
+      // So does its result: the opening of its answer and its unread mark (`RunStatusData`).
+      if (typeof data['answerPreview'] === 'string') run.answerPreview = data['answerPreview'];
+      if (data['unread'] === true) run.unread = true;
       task.task.updatedAt = event.at;
       return TASK;
     }
@@ -119,10 +122,12 @@ export async function applyTaskEvent<S>(tasks: TaskClient<S>, event: ServiceEven
     tasks.host.emit({ type: 'notice', notice: { taskId: event.taskId, text, kind } });
     return;
   }
-  // A load answered after this event already holds its state (`TaskLoads`).
-  if (tasks.loads.covers(event)) return;
   const cached = tasks.entries.get(event.taskId);
   if (!cached) return;
+  // Steps follow every patch, held task or not, and one a load covers too: loads carry no steps.
+  tasks.activity.follow(cached, event, () => tasks.host.broadcast());
+  // A load answered after this event already holds its state (`TaskLoads`).
+  if (tasks.loads.covers(event)) return;
   const change = applyEventState(cached, event);
   switch (change.kind) {
     case 'none':

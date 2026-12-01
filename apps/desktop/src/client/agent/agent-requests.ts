@@ -123,6 +123,7 @@ export class AgentRequests<S> {
       connectionId: this.host.defaultConnectionId() ?? '',
       commands: this.commands.list(),
       tasks: this.tasks.tasks(),
+      activity: this.tasks.activity.snapshot(this.tasks.entries),
       shortcutErrors: { ...this.commands.errors },
       error: this.connection.unavailable(),
     };

@@ -103,7 +103,7 @@ export async function previewRun(
 export async function patchLiveTask(
   options: AgentClientOptions,
   taskId: string,
-  patch: { title?: string; pinned?: boolean },
+  patch: { title?: string; pinned?: boolean; read?: true },
 ): Promise<void> {
   try {
     await patchTask(options, taskId, patch);
