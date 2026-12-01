@@ -17,17 +17,49 @@ const badgeVariants = cva(
           'border-border text-foreground [a]:hover:bg-(--ata-surface-ghost-hover) [a]:hover:text-muted-foreground',
         ghost: 'hover:bg-(--ata-surface-ghost-hover) hover:text-muted-foreground',
         link: 'text-primary underline-offset-4 hover:underline',
+        // A status word in its tone's color on the tone's tint, like `destructive`; `tone` picks it.
+        status: '',
       },
+      tone: { amber: '', blue: '', green: '', red: '', gray: '' },
     },
+    compoundVariants: [
+      {
+        variant: 'status',
+        tone: 'amber',
+        className: 'bg-status-amber/10 text-status-amber dark:bg-status-amber/20',
+      },
+      {
+        variant: 'status',
+        tone: 'blue',
+        className: 'bg-status-blue/10 text-status-blue dark:bg-status-blue/20',
+      },
+      {
+        variant: 'status',
+        tone: 'green',
+        className: 'bg-status-green/10 text-status-green dark:bg-status-green/20',
+      },
+      {
+        variant: 'status',
+        tone: 'red',
+        className: 'bg-status-red/10 text-status-red dark:bg-status-red/20',
+      },
+      {
+        variant: 'status',
+        tone: 'gray',
+        className: 'bg-muted-foreground/10 text-muted-foreground dark:bg-muted-foreground/20',
+      },
+    ],
     defaultVariants: {
       variant: 'default',
     },
   },
 );
 
+/** `tone` colors only the `status` variant: what the status asks of the reader, not its word. */
 function Badge({
   className,
   variant = 'default',
+  tone,
   asChild = false,
   ...props
 }: React.ComponentProps<'span'> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
@@ -37,7 +69,8 @@ function Badge({
     <Comp
       data-slot="badge"
       data-variant={variant}
-      className={cn(badgeVariants({ variant }), className)}
+      data-tone={tone ?? undefined}
+      className={cn(badgeVariants({ variant, tone }), className)}
       {...props}
     />
   );
