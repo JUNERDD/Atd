@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { History, ListFilter, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,27 +10,14 @@ import {
 } from '@atd/ui/components/empty';
 import { useCompositionQuery } from '@atd/ui/lib/ime';
 import { matchFields } from '@atd/ui/lib/fuzzy-match';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@atd/ui/components/alert-dialog';
 import type { AgentTask } from '../../client/agent/task-schema';
-import { agentApi } from './use-agent';
-import { forgetComposerMemory } from './use-composer-memory';
 import { SettingsSearchField } from '../settings/settings-search-field';
-import { HistoryList, type HistoryActions } from './history-list';
+import { HistoryList } from './history-list';
 import { historyRows, type HistoryEntry } from './history-rows';
 import { HistoryFilterTabs } from './history-filter-tabs';
 import { HistoryViewMenu } from './history-view-menu';
 import { groupHistory, matchesFilter, sortHistory, type HistoryFilter } from './history-view';
-import { RenameTaskDialog } from './rename-task-dialog';
-import { useCopyTaskId } from './use-copy-task-id';
+import { useTaskActions } from './task-menu/use-task-actions';
 import { useHistoryView } from './use-history-view';
 import { useTaskContentSearch } from './use-task-content-search';
 import { messageOf } from '../../lib/errors';
@@ -43,15 +30,11 @@ export function TaskHistory({
   onChoose: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation('tasks');
-  // The last renamed or deleted task stays mounted while its dialog closes so the exit animation
-  // keeps its content.
-  const [deleting, setDeleting] = useState<{ task: AgentTask; open: boolean } | null>(null);
-  const [renaming, setRenaming] = useState<{ task: AgentTask; open: boolean } | null>(null);
-  const copyId = useCopyTaskId();
   const search = useCompositionQuery();
   const [view, setView] = useHistoryView();
   const [filter, setFilter] = useState<HistoryFilter>('all');
   const [error, setError] = useState('');
+  const { actions, dialogs } = useTaskActions((failure) => setError(messageOf(failure)));
   const query = search.query.trim();
   const commandScope =
     filter === 'commands'
@@ -119,51 +102,6 @@ export function TaskHistory({
   const rows = historyRows(
     sections.map((section) => ({ title: sectionTitle(section), items: section.items })),
   );
-  const menuWaitRef = useRef<{ cancel: () => void } | null>(null);
-  useEffect(() => () => menuWaitRef.current?.cancel(), []);
-  function afterMenuClose(openDialog: () => void) {
-    menuWaitRef.current?.cancel();
-    const selector = '[data-slot="context-menu-content"], [data-slot="dropdown-menu-content"]';
-    if (!document.querySelector(selector)) {
-      openDialog();
-      return;
-    }
-    let frame = 0;
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
-      cancelAnimationFrame(frame);
-      clearTimeout(fallback);
-      menuWaitRef.current = null;
-      openDialog();
-    };
-    const poll = () => {
-      if (!document.querySelector(selector)) {
-        finish();
-        return;
-      }
-      frame = requestAnimationFrame(poll);
-    };
-    const fallback = window.setTimeout(finish, 180);
-    frame = requestAnimationFrame(poll);
-    menuWaitRef.current = {
-      cancel: () => {
-        settled = true;
-        cancelAnimationFrame(frame);
-        clearTimeout(fallback);
-      },
-    };
-  }
-  const actions: HistoryActions = {
-    togglePin: (task) =>
-      void agentApi()
-        .pinTask(task.id, !task.pinned)
-        .catch((error) => setError(messageOf(error))),
-    rename: (task) => afterMenuClose(() => setRenaming({ task, open: true })),
-    copyId: (task) => void copyId(task),
-    delete: (task) => afterMenuClose(() => setDeleting({ task, open: true })),
-  };
   return (
     <section className="panel-content task-history" aria-label={t('history.label')}>
       <div className="flex items-center gap-2 pb-3">
@@ -187,45 +125,7 @@ export function TaskHistory({
           {error}
         </p>
       )}
-      {renaming && (
-        <RenameTaskDialog
-          task={renaming.task}
-          open={renaming.open}
-          onOpenChange={(open) => setRenaming({ task: renaming.task, open })}
-        />
-      )}
-      <AlertDialog
-        open={deleting?.open ?? false}
-        onOpenChange={(open) => {
-          if (deleting) setDeleting({ task: deleting.task, open });
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t('history.deleteTitle', { title: deleting?.task.title ?? '' })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t('history.deleteDescription')}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t('history.cancel')}</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (deleting) {
-                  const { id } = deleting.task;
-                  void agentApi()
-                    .deleteTask(id)
-                    .then(() => forgetComposerMemory(id))
-                    .catch((error) => setError(messageOf(error)));
-                }
-              }}
-            >
-              {t('history.deleteAction')}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {dialogs}
     </section>
   );
 }

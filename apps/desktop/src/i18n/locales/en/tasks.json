@@ -259,6 +259,7 @@
     "moreActionsFor": "More actions for {{title}}",
     "rename": "Rename",
     "copyId": "Copy session ID",
+    "stop": "Stop",
     "empty": "No tasks yet",
     "noMatches": "No results for “{{query}}”",
     "deleteTitle": "Delete “{{title}}”?",

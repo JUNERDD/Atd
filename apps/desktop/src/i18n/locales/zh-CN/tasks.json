@@ -259,6 +259,7 @@
     "moreActionsFor": "{{title}} 的更多操作",
     "rename": "重命名",
     "copyId": "复制会话 ID",
+    "stop": "停止",
     "empty": "还没有任务",
     "noMatches": "没有与“{{query}}”匹配的结果",
     "deleteTitle": "删除“{{title}}”？",
