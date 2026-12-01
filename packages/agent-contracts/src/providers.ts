@@ -4,6 +4,7 @@ import { ChatGPTConsentRequestSchema } from './chatgpt.js';
 import { ModelAliasSchema } from './model-aliases.js';
 import { ProviderCredentialSchema, ServiceConnectionSchema } from './provider-connections.js';
 import { ServiceModelDefinitionSchema } from './models.js';
+import { ProviderUsageReportSchema } from './provider-usage.js';
 
 /**
  * T6b (service v1.2 candidate): live provider management DTOs. Every response
@@ -23,7 +24,11 @@ export const ProviderCredentialIssueSchema = Type.Union([
 ]);
 export type ProviderCredentialIssue = Static<typeof ProviderCredentialIssueSchema>;
 
-/** Secret-free connection list with the current default and any detected credential issues. */
+/**
+ * Secret-free connection list with the current default, any detected credential issues, and what
+ * each connection reports as usage. `usageReports` is keyed by connection id and omits connections
+ * that publish no usage.
+ */
 export const ProvidersListResponseSchema = Type.Object(
   {
     defaultConnectionId: Type.Union([Identifier, Type.Null()]),
@@ -31,6 +36,7 @@ export const ProvidersListResponseSchema = Type.Object(
     defaultAliasId: Type.Union([Identifier, Type.Null()]),
     aliases: Type.Array(ModelAliasSchema),
     credentialIssues: Type.Optional(Type.Record(Identifier, ProviderCredentialIssueSchema)),
+    usageReports: Type.Record(Identifier, ProviderUsageReportSchema),
   },
   { additionalProperties: false },
 );

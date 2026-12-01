@@ -203,7 +203,13 @@ describe('nativeSettings prime & onConnected', () => {
       }
       if (target.endsWith('/v1/providers')) {
         return Promise.resolve(
-          json({ connections: [], defaultConnectionId: null, aliases: [], defaultAliasId: null }),
+          json({
+            connections: [],
+            defaultConnectionId: null,
+            aliases: [],
+            defaultAliasId: null,
+            usageReports: {},
+          }),
         );
       }
       throw new Error(`Unexpected URL: ${target}`);

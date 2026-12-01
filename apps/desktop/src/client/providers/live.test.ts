@@ -80,12 +80,35 @@ describe('live provider client allowInsecureUsage persistence', () => {
           defaultAliasId: null,
           connections: [serviceConnectionFixture({ allowInsecureUsage: true })],
           aliases: [],
+          usageReports: {},
         }),
       ),
     );
 
     const snapshot = await fetchLiveProviders(CLIENT_OPTIONS);
     expect(snapshot.connections[0]?.allowInsecureUsage).toBe(true);
+  });
+
+  it('carries each listed usage report and omits it for connections that publish none', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse({
+          defaultConnectionId: 'conn-1',
+          defaultAliasId: null,
+          connections: [
+            serviceConnectionFixture({ connectionId: 'conn-1', provider: 'kimi-coding' }),
+            serviceConnectionFixture({ connectionId: 'conn-2' }),
+          ],
+          aliases: [],
+          usageReports: { 'conn-1': { kind: 'windows', windows: ['session', 'weekly'] } },
+        }),
+      ),
+    );
+
+    const [reported, unreported] = (await fetchLiveProviders(CLIENT_OPTIONS)).connections;
+    expect(reported?.usageReport).toEqual({ kind: 'windows', windows: ['session', 'weekly'] });
+    expect(unreported).not.toHaveProperty('usageReport');
   });
 
   it('sends allowInsecureUsage: true on create for plain HTTP and omits it for HTTPS and loopback', async () => {

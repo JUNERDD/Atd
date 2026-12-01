@@ -3,7 +3,6 @@ import {
   clampRatio,
   failure,
   getJson,
-  isLoopbackHost,
   isRecord,
   numberValue,
   resetTimeValue,
@@ -13,47 +12,6 @@ import {
 } from './usage-adapters.js';
 
 type WindowBody = Omit<ProviderUsageWindow, 'id'>;
-
-const ZHIPU_HOSTS = ['api.z.ai', 'open.bigmodel.cn'];
-const MINIMAX_HOSTS = ['api.minimax.io', 'api.minimax.cn', 'api.minimaxi.com'];
-const OPENCODE_HOSTS = ['opencode.ai'];
-
-/**
- * The vendor origin that serves usage, or `undefined` when the connection points at a custom
- * endpoint. Usage endpoints authenticate with the saved API key, so a custom gateway must not
- * receive it; the caller answers `unsupported` instead.
- */
-function vendorOrigin(
-  baseUrl: string,
-  hosts: readonly string[],
-  allowInsecure: boolean,
-): string | undefined {
-  if (!baseUrl) return undefined;
-  try {
-    const url = new URL(baseUrl);
-    const loopback = url.protocol === 'http:' && isLoopbackHost(url.hostname);
-    if (
-      !allowInsecure &&
-      !loopback &&
-      (url.protocol !== 'https:' || (url.port && url.port !== '443'))
-    )
-      return undefined;
-    return hosts.includes(url.hostname) ? url.origin : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The vendor origin for a connection, falling back to the provider's default usage host. */
-function usageOrigin(
-  baseUrl: string,
-  hosts: readonly string[],
-  fallback: string,
-  allowInsecure: boolean,
-): string | null {
-  if (baseUrl) return vendorOrigin(baseUrl, hosts, allowInsecure) ?? null;
-  return fallback;
-}
 
 async function zhipuBalance(request: UsageRequest, origin: string): Promise<ProviderUsageResponse> {
   const { response, json } = await getJson(
@@ -100,20 +58,13 @@ function isNoCodingPlan(message: string): boolean {
 }
 
 /**
- * Z.AI / Zhipu coding-plan windows. The quota endpoint lives on the host's origin and the key
- * travels without the `Bearer` prefix, unlike the inference API.
+ * Z.AI / Zhipu coding-plan windows. The quota endpoint lives on the vendor origin `usagePlan`
+ * vetted, and the key travels without the `Bearer` prefix, unlike the inference API.
  */
 export async function zhipuUsage(
   request: UsageRequest,
-  fallbackOrigin: string,
+  origin: string,
 ): Promise<ProviderUsageResponse> {
-  const origin = usageOrigin(
-    request.baseUrl,
-    ZHIPU_HOSTS,
-    fallbackOrigin,
-    request.allowInsecure === true,
-  );
-  if (!origin) return { kind: 'unsupported' };
   const { response, json } = await getJson(request, `${origin}/api/monitor/usage/quota/limit`, {
     authorization: request.apiKey,
     'accept-language': 'en-US,en',
@@ -157,18 +108,14 @@ export async function zhipuUsage(
   };
 }
 
-/** MiniMax reports remaining percentages for its five-hour and optional weekly windows. */
+/**
+ * MiniMax reports remaining percentages for its five-hour and optional weekly windows on the
+ * vendor origin `usagePlan` vetted.
+ */
 export async function minimaxUsage(
   request: UsageRequest,
-  isCn: boolean,
+  origin: string,
 ): Promise<ProviderUsageResponse> {
-  const origin = usageOrigin(
-    request.baseUrl,
-    MINIMAX_HOSTS,
-    isCn ? 'https://api.minimaxi.com' : 'https://api.minimax.io',
-    request.allowInsecure === true,
-  );
-  if (!origin) return { kind: 'unsupported' };
   const { response, json } = await getJson(
     request,
     `${origin}/v1/api/openplatform/coding_plan/remains`,
@@ -215,17 +162,11 @@ export async function minimaxUsage(
   return { kind: 'ok', windows };
 }
 
-const OPEN_CODE_GO_ORIGIN = 'https://opencode.ai';
-
 /** OpenCode Go exposes rolling (five-hour), weekly and monthly used percentages. */
-export async function openCodeGoUsage(request: UsageRequest): Promise<ProviderUsageResponse> {
-  const origin = usageOrigin(
-    request.baseUrl,
-    OPENCODE_HOSTS,
-    OPEN_CODE_GO_ORIGIN,
-    request.allowInsecure === true,
-  );
-  if (!origin) return { kind: 'unsupported' };
+export async function openCodeGoUsage(
+  request: UsageRequest,
+  origin: string,
+): Promise<ProviderUsageResponse> {
   const { response, json } = await getJson(request, `${origin}/zen/go/v1/usage`);
   if (response.status === 403)
     return {

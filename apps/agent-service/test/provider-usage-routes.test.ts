@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import Fastify from 'fastify';
+import { parse, ProvidersListResponseSchema } from '@atd/agent-contracts';
 import { registerInvalidation } from '../dist/invalidate.js';
 import { registerProviderRoutes } from '../dist/providers/routes.js';
 import {
@@ -273,4 +274,44 @@ test('PUT /v1/providers/:connectionId preserves, updates, and clears allowInsecu
     (await update('', { allowInsecureUsage: true, replaceKey: true })).allowInsecureUsage,
     undefined,
   );
+});
+
+test('GET /v1/providers declares what each connection reports as usage', async (t) => {
+  const { app, stop } = await createProviderApp();
+  t.after(stop);
+
+  const create = async (provider: string, extra: Record<string, unknown> = {}) => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/v1/providers',
+      payload: {
+        provider,
+        name: provider,
+        baseUrl: '',
+        authType: 'api_key',
+        defaultModel: 'model',
+        options: {},
+        customModels: [],
+        credential: null,
+        ...extra,
+      },
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    return (res.json() as ConnectionReply).connection.connectionId;
+  };
+  const kimi = await create('kimi-coding');
+  const deepseek = await create('deepseek');
+  const openCodeGo = await create('opencode-go');
+  // Each of these publishes no usage, so the list omits it.
+  await create('minimax', { presetId: 'minimax-api' });
+  await create('zai', { baseUrl: 'https://gateway.example.com/api/coding/paas/v4' });
+  await create('openai-compatible', { baseUrl: 'https://api.z.ai/api/paas/v4' });
+
+  const listed = await app.inject({ method: 'GET', url: '/v1/providers' });
+  assert.equal(listed.statusCode, 200, listed.body);
+  assert.deepEqual(parse(ProvidersListResponseSchema, listed.json()).usageReports, {
+    [kimi]: { kind: 'windows', windows: ['session', 'weekly'] },
+    [deepseek]: { kind: 'balance' },
+    [openCodeGo]: { kind: 'windows', windows: ['session', 'weekly', 'monthly'] },
+  });
 });
