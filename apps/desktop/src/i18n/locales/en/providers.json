@@ -15,14 +15,9 @@
       "oauthUnreadable": "Sign-in unreadable · Sign in again",
       "oauthMissing": "Sign-in missing · Sign in again",
       "badge": {
-        "verified": "Verified",
-        "unverified": "Unverified",
         "credentialIssue": "Re-enter key",
         "oauthCredentialIssue": "Sign in again",
         "disconnected": "Disconnected",
-        "oauth": "Signed in",
-        "noKey": "No key",
-        "ambient": "Cloud credentials",
         "paused": "Paused",
         "planDisabled": "Plan off"
       }
@@ -62,6 +57,13 @@
       "refreshFailed": "Couldn't refresh usage. Showing the last result.",
       "details": "Error details",
       "retry": "Refresh",
+      "none": "No usage limits reported",
+      "stripTitle": "{{name}} limits",
+      "stripTitleBalance": "{{name}} balance",
+      "retryLimits": "Couldn't load limits. Retry",
+      "retryShort": "Retry",
+      "pausedRefresh": "Automatic checks paused. Refresh now",
+      "pausedShort": "Paused · Refresh",
       "close": "Done",
       "resetsIn": "Resets {{time}}",
       "balance": "Balance",

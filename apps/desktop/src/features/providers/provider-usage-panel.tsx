@@ -30,17 +30,6 @@ export function ProviderUsagePanel({
   const query = useProviderUsage(connection);
   const available = providerUsageAvailable(connection);
   const usage = available ? query.data : undefined;
-  const showLoading =
-    available &&
-    !usage &&
-    (query.isFetching || (query.isPending && (query.statusesReady || query.settingsLoading)));
-  const pausedForKeychain =
-    available &&
-    !query.statusesReady &&
-    !query.settingsLoading &&
-    !usage &&
-    !query.isFetching &&
-    !query.isError;
   const unavailableKey = usageUnavailableKey(connection);
   const gated = !connection.connected || connection.credentialIssue ? t(unavailableKey) : null;
   const updated = query.dataUpdatedAt
@@ -80,8 +69,8 @@ export function ProviderUsagePanel({
       <Card size="sm" className="provider-usage-card">
         <CardContent className="grid gap-4">
           {gated && <p className="text-sm text-muted-foreground">{gated}</p>}
-          {showLoading && <UsageSkeleton />}
-          {pausedForKeychain && (
+          {query.readPhase === 'loading' && <UsageSkeleton />}
+          {query.readPhase === 'paused' && (
             <p className="text-sm text-muted-foreground">
               {t('connections.usage.pausedForKeychain')}
             </p>
@@ -93,7 +82,7 @@ export function ProviderUsagePanel({
             <p className="text-sm text-muted-foreground">{t(unavailableKey)}</p>
           )}
           {usage?.kind === 'error' && <UsageError message={usage.message} />}
-          {available && query.isError && !usage && !query.isFetching && (
+          {query.readPhase === 'error' && (
             <UsageError
               message={query.error instanceof Error ? query.error.message : String(query.error)}
             />

@@ -22,7 +22,7 @@ import { providerPresentation } from './provider-services';
 import { applyDraftContext, useModelContexts } from './use-model-contexts';
 import { resolveSelectedThinkingLevel, useThinkingLevels } from './use-thinking-levels';
 import { ChatGPTPlan } from './chatgpt-plan';
-import { ProviderUsageSummary } from './provider-usage';
+import { ProviderUsageStrip } from './provider-usage-strip';
 
 function renderRowContent(label: string, value: string | null, nav = true, truncate = false) {
   return (
@@ -61,7 +61,8 @@ type ModelConfigPopoverProps = EffortControl &
 
 /**
  * One trigger (`model + context + effort`) with inline drill-in. The root view shows Context,
- * Effort and Model rows; subviews render in the same Popover with a back header. The model view
+ * Effort and Model rows, below the connection's allowance (`ProviderUsageStrip`) when it reports
+ * one; subviews render in the same Popover with a back header. The model view
  * is a ModelList; effort options come from useThinkingLevels, disabled until the model offers a
  * choice and clamping to the nearest supported level when the given level is unsupported.
  *
@@ -176,7 +177,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
               provider={providerPresentation(connection)?.service.brand ?? connection.provider}
             />
           )}
-          <span className="flex min-w-0 flex-1 items-center gap-0.5 text-left">
+          <span className="model-config-name flex min-w-0 flex-1 items-center gap-0.5 text-left">
             <span className="min-w-0 truncate">{activeAlias ? activeAlias.name : displayName}</span>
             {isAliasModified && (
               <span className="composer-model-modified shrink-0" aria-hidden="true">
@@ -244,11 +245,7 @@ export function ModelConfigPopover(props: ModelConfigPopoverProps) {
             )}
             <ChatGPTPlan connection={connection} variant="menu" />
             {connection && (
-              <ProviderUsageSummary
-                connection={connection}
-                variant="menu"
-                enabled={props.usageEnabled ?? true}
-              />
+              <ProviderUsageStrip connection={connection} enabled={props.usageEnabled ?? true} />
             )}
             {contextChoice ? (
               <button

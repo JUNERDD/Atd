@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import {
   Check,
   CircleAlert,
@@ -26,9 +26,10 @@ import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../componen
 import type { ConnectionConfirm } from './connection-confirm-dialog';
 import { ModelConfigPopover } from './model-config-popover';
 import { ProviderBrand } from './provider-brand';
+import { providerStatusDescription } from './provider-status';
 import { ProviderStatusBadge } from './provider-status-badge';
-import { ProviderUsageDialog, ProviderUsageSummary } from './provider-usage';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
+import { ProviderUsageDialog } from './provider-usage';
+import { ProviderUsageLine } from './provider-usage-line';
 import '../../components/open-row.css';
 
 /** One overview row: a connection and where the overview search matched its name. */
@@ -39,8 +40,11 @@ interface ConnectionRow {
 
 /**
  * The connections on the Providers overview. A click anywhere on a row manages the connection,
- * like the other settings lists; the default model and More stay interactive above it. Changes
- * show in place (the badge, the model, the status line), so none of them adds a toast.
+ * like the other settings lists; the default model and More stay interactive above it. Every row
+ * has the same two identity lines (name and status mark, then plan and allowance), so a usage read
+ * never resizes a row; the list stacks every row's model controls together when it is narrow
+ * (`providers.css`). Changes show in place (the status mark, the model, the allowance), so none of
+ * them adds a toast.
  */
 export function ProviderConnections({
   rows,
@@ -65,6 +69,7 @@ export function ProviderConnections({
   perform: (operation: () => Promise<void>) => Promise<void>;
 }) {
   const { t } = useTranslation('providers');
+  const statusIdPrefix = useId();
   const bridge = window.desktop?.settings.providers;
   // Resolve the live row instead of pinning the snapshot the menu opened with, so a connection
   // that updates, disconnects or is removed while the dialog is open is not shown stale.
@@ -74,8 +79,8 @@ export function ProviderConnections({
     : null;
   return (
     <>
-      <ItemGroup className="provider-connections">
-        {rows.map(({ connection, nameRanges }) => {
+      <ItemGroup className="provider-connections provider-connection-list">
+        {rows.map(({ connection, nameRanges }, index) => {
           const presentation = providerPresentation(connection);
           const isDefault = defaultConnectionId === connection.connectionId;
           const model = connection.defaultModel
@@ -85,37 +90,8 @@ export function ProviderConnections({
             connection.verifiedModel && connection.verifiedModel === connection.defaultModel,
           );
           const credentialIssue = connection.credentialIssue;
-          const description = !connection.connected
-            ? t('connections.status.disconnected')
-            : credentialIssue
-              ? t(
-                  connection.authType === 'oauth'
-                    ? credentialIssue === 'unreadable'
-                      ? 'connections.status.oauthUnreadable'
-                      : 'connections.status.oauthMissing'
-                    : credentialIssue === 'unreadable'
-                      ? 'connections.status.credentialUnreadable'
-                      : 'connections.status.credentialMissing',
-                )
-              : connection.provider === 'openai' &&
-                  connection.authType === 'oauth' &&
-                  connection.chatgptUsagePaused
-                ? t('chatgpt.paused')
-                : connection.provider === 'openai' &&
-                    connection.authType === 'oauth' &&
-                    !connection.chatgptPlanEnabled
-                  ? t('chatgpt.planDisabled')
-                  : connection.authType === 'oauth'
-                    ? t('connections.status.oauth')
-                    : connection.authType === 'none'
-                      ? t('connections.status.noKey', { baseUrl: connection.baseUrl })
-                      : connection.authType === 'ambient'
-                        ? t('connections.status.ambient')
-                        : t(
-                            verified
-                              ? 'connections.status.apiKeyVerified'
-                              : 'connections.status.apiKeyUnverified',
-                          );
+          const description = providerStatusDescription(connection, verified, t);
+          const descriptionId = `${statusIdPrefix}-${index}`;
           // More's items, which a right-click on the row opens too while More is enabled.
           const menu = (
             <>
@@ -178,18 +154,14 @@ export function ProviderConnections({
             <ItemContextMenu key={connection.connectionId} menu={pending ? null : menu}>
               <Item asChild variant="outline" className="provider-connection-row open-row">
                 <li>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button
-                        type="button"
-                        className="open-row-button"
-                        aria-label={t('connections.manageLabel', { name: connection.name })}
-                        disabled={!canManage}
-                        onClick={() => onManage(connection)}
-                      />
-                    </TooltipTrigger>
-                    <TooltipContent>{description}</TooltipContent>
-                  </Tooltip>
+                  <button
+                    type="button"
+                    className="open-row-button"
+                    aria-label={t('connections.manageLabel', { name: connection.name })}
+                    aria-describedby={descriptionId}
+                    disabled={!canManage}
+                    onClick={() => onManage(connection)}
+                  />
                   <div className="provider-identity">
                     <ProviderBrand provider={presentation?.service.brand ?? connection.provider} />
                     <ItemContent>
@@ -207,12 +179,15 @@ export function ProviderConnections({
                           t={t}
                         />
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        {presentation && (
-                          <Badge variant="secondary">{t(presentation.plan.nameKey)}</Badge>
-                        )}
-                        <ProviderUsageSummary connection={connection} enabled={usageEnabled} />
-                      </div>
+                      <ProviderUsageLine
+                        connection={connection}
+                        plan={presentation ? t(presentation.plan.nameKey) : null}
+                        enabled={usageEnabled}
+                      />
+                      {/* The open button's description; hidden, it adds no layout. */}
+                      <span id={descriptionId} hidden>
+                        {description}
+                      </span>
                     </ItemContent>
                   </div>
                   <ItemActions className="provider-model-controls">

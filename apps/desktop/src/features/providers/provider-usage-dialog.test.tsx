@@ -1,13 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installBridge } from '../../../tests/app-test-bridge';
 import { initialTestSettings } from '../../../tests/app-test-settings';
 import type { Connection } from '../../client/providers/schema';
 import type { SettingsSnapshot } from '../../client/settings-contract';
-import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import { ChatGPTSettings } from './chatgpt-settings';
-import { ProviderUsageDialog, ProviderUsageSummary } from './provider-usage';
+import { ProviderUsageDialog } from './provider-usage';
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => queryClient.clear());
@@ -99,31 +98,6 @@ describe('ProviderUsageDialog layout and keychain gate', () => {
     expect(usage).toHaveBeenCalledWith(healthy.connectionId, true);
     const viewport = document.querySelector('[data-slot="scroll-area-viewport"]');
     expect(viewport).toContainElement(screen.getByText('Error details'));
-  });
-
-  it('hides cached ProviderUsageSummary data once a sibling becomes unreadable', async () => {
-    const healthy = connectionFixture();
-    const initial = installSettingsBridge({
-      providerStatusesChecked: true,
-      connections: [healthy],
-    });
-    window.desktop!.settings.providers.usage = vi.fn(async () => ({
-      kind: 'ok' as const,
-      windows: [{ id: 'session' as const, usedRatio: 0.51 }],
-    }));
-
-    render(<ProviderUsageSummary connection={healthy} />);
-    expect(await screen.findByText('Session 51%')).toBeInTheDocument();
-
-    queryClient.setQueryData<SettingsSnapshot>(bridgeKeys.settings, {
-      ...initial,
-      connections: [
-        healthy,
-        connectionFixture({ connectionId: 'sibling-1', credentialIssue: 'unreadable' }),
-      ],
-    });
-
-    await waitFor(() => expect(screen.queryByText('Session 51%')).not.toBeInTheDocument());
   });
 
   it('handles ChatGPT OAuth enabled, plan-disabled, and unreadable states in ProviderUsageDialog', () => {

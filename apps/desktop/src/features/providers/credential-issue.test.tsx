@@ -82,10 +82,13 @@ describe('provider credential issue UI', () => {
       </TooltipProvider>,
     );
 
-    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
-    expect(screen.getByText('Re-enter key')).toBeInTheDocument();
-    await userEvent.hover(screen.getByRole('button', { name: 'Manage OpenAI API' }));
+    expect(screen.queryByText('API key saved · Verified')).not.toBeInTheDocument();
+    // An action state keeps its label; its tooltip and the open button carry the status line.
+    await userEvent.hover(screen.getByText('Re-enter key'));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Credential unreadable · Re-enter key',
+    );
+    expect(screen.getByRole('button', { name: 'Manage OpenAI API' })).toHaveAccessibleDescription(
       'Credential unreadable · Re-enter key',
     );
     expect(
@@ -93,6 +96,45 @@ describe('provider credential issue UI', () => {
         /saved API key cannot be read from the OS keychain \(common after an app update or signature change\)/i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('marks routine states with an icon alone and the status line in its tooltip', async () => {
+    installBridge();
+    const verified = connectionFixture();
+    const unverified = connectionFixture({
+      connectionId: 'conn-2',
+      name: 'Second API',
+      verifiedModel: 'gpt-4o',
+    });
+    render(
+      <TooltipProvider>
+        <ProviderConnections
+          rows={[{ connection: verified }, { connection: unverified }]}
+          defaultConnectionId={null}
+          pending={false}
+          canManage
+          onManage={vi.fn()}
+          onConfirm={vi.fn()}
+          perform={vi.fn(async () => {})}
+        />
+      </TooltipProvider>,
+    );
+
+    const marks = document.querySelectorAll('.provider-status-icon');
+    expect(marks).toHaveLength(2);
+    expect(marks[0]).toHaveTextContent('API key saved · Verified');
+    expect(marks[1]?.querySelector('svg')).toHaveClass('lucide-circle-dashed');
+    expect(marks[1]).toHaveAttribute('data-tone', 'muted');
+    expect(screen.queryByText('Unverified')).not.toBeInTheDocument();
+    await userEvent.hover(marks[1]!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'API key saved · Not yet verified',
+    );
+    expect(screen.getByRole('button', { name: 'Manage Second API' })).toHaveAccessibleDescription(
+      'API key saved · Not yet verified',
+    );
+    // Without a usage report the second line says so rather than leaving empty slots.
+    expect(screen.getAllByText('No usage limits reported')).toHaveLength(2);
   });
 
   it('asks an OAuth credential issue to sign in again rather than re-enter a key', () => {

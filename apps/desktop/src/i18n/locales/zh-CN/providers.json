@@ -15,14 +15,9 @@
       "oauthUnreadable": "登录凭据无法读取 · 需重新登录",
       "oauthMissing": "未找到登录凭据 · 需重新登录",
       "badge": {
-        "verified": "已校验",
-        "unverified": "未校验",
         "credentialIssue": "需重新输入",
         "oauthCredentialIssue": "需重新登录",
         "disconnected": "已断开",
-        "oauth": "已登录",
-        "noKey": "无密钥",
-        "ambient": "云凭据",
         "paused": "已暂停",
         "planDisabled": "未启用套餐"
       }
@@ -62,6 +57,13 @@
       "refreshFailed": "无法刷新用量，显示的是上次结果。",
       "details": "错误详情",
       "retry": "刷新",
+      "none": "未提供额度信息",
+      "stripTitle": "{{name}} 额度",
+      "stripTitleBalance": "{{name}} 余额",
+      "retryLimits": "暂时无法获取额度，点按重试",
+      "retryShort": "重试",
+      "pausedRefresh": "自动查询已暂停，点按立即刷新",
+      "pausedShort": "已暂停 · 刷新",
       "close": "完成",
       "resetsIn": "{{time}}重置",
       "balance": "余额",

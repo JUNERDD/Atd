@@ -7,7 +7,6 @@ import type { Connection } from '../../client/providers/schema';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { queryClient } from '../../lib/query-client';
 import { ModelConfigPopover } from './model-config-popover';
-import { ProviderUsageSummary } from './provider-usage';
 import { soonestReset } from './provider-usage-format';
 import { ProviderUsagePanel } from './provider-usage-panel';
 import { useProviderUsage } from './use-provider-usage';
@@ -55,21 +54,6 @@ function connectionFixture(overrides?: Partial<Connection>): Connection {
 }
 
 describe('provider usage panel', () => {
-  it('shows every allowance window in the row pill', async () => {
-    installBridge();
-    window.desktop!.settings.providers.usage = vi.fn(async () => ({
-      kind: 'ok' as const,
-      windows: [
-        { id: 'session' as const, usedRatio: 0.51 },
-        { id: 'weekly' as const, usedRatio: 0.32 },
-      ],
-    }));
-
-    render(<ProviderUsageSummary connection={connectionFixture()} />);
-
-    expect(await screen.findByText('Session 51% · Weekly 32%')).toBeInTheDocument();
-  });
-
   it('shows the reported windows, reset time, and balance', async () => {
     installBridge();
     window.desktop!.settings.providers.usage = vi.fn(async () => ({
@@ -188,7 +172,9 @@ describe('provider usage panel', () => {
 
   it('gates ModelConfigPopover automatic usage reads without usageEnabled when statuses are unchecked or a sibling is unreadable', async () => {
     const user = userEvent.setup();
-    const healthy = connectionFixture();
+    const healthy = connectionFixture({
+      usageReport: { kind: 'windows', windows: ['session'] },
+    });
 
     installSettingsBridge({ providerStatusesChecked: false, connections: [healthy] });
     const usageWhileUnchecked = vi.fn(async () => ({
@@ -206,10 +192,11 @@ describe('provider usage panel', () => {
       />,
     );
     await user.click(screen.getByRole('button', { name: /Kimi for Coding/i }));
-    await waitFor(() => expect(window.desktop!.settings.get).toHaveBeenCalled());
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    // The strip keeps its labels and offers the manual refresh instead of reading on its own.
+    expect(await screen.findByRole('button', { name: 'Paused · Refresh' })).toBeInTheDocument();
+    expect(screen.getByText('Session')).toBeInTheDocument();
     expect(usageWhileUnchecked).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Session 40%/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('40%')).not.toBeInTheDocument();
     first.unmount();
 
     queryClient.clear();
@@ -237,10 +224,13 @@ describe('provider usage panel', () => {
       />,
     );
     await user.click(screen.getByRole('button', { name: /Kimi for Coding/i }));
-    await waitFor(() => expect(window.desktop!.settings.get).toHaveBeenCalled());
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const refresh = await screen.findByRole('button', { name: 'Paused · Refresh' });
     expect(usageWithUnreadable).not.toHaveBeenCalled();
-    expect(screen.queryByText(/Session 40%/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('40%')).not.toBeInTheDocument();
+
+    fireEvent.click(refresh);
+    expect(await screen.findByText('40%')).toBeInTheDocument();
+    expect(usageWithUnreadable).toHaveBeenCalledWith(healthy.connectionId, true);
   });
 
   it('pauses ProviderUsagePanel without a stuck skeleton while gated and allows explicit Refresh', async () => {
