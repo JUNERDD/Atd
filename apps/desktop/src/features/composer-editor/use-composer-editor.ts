@@ -1,4 +1,11 @@
-import { useLayoutEffect, useState, type RefCallback, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type RefCallback,
+  type RefObject,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { EditorState } from '@codemirror/state';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
@@ -16,6 +23,15 @@ import {
 } from './editor-state';
 import { refreshTrigger, sameTrigger, triggerField } from './trigger-field';
 
+/** Where unmodified ↑/↓ take focus from an empty prompt (`KeyRouting.leave`). */
+export type ComposerLeave = (direction: -1 | 1) => boolean;
+
+/**
+ * The view around the composer that its ↑/↓ may reach; null (the default) keeps them in the
+ * editor. Read when the key arrives, so the provider can change between presses.
+ */
+export const ComposerLeaveContext = createContext<ComposerLeave | null>(null);
+
 export interface ComposerEditorOptions extends EditorSettings {
   draft: ComposerDraft;
   onChange: (draft: ComposerDraft) => void;
@@ -31,6 +47,7 @@ export interface ComposerEditorOptions extends EditorSettings {
   onOverflow: (overflowing: boolean) => void;
   /** The wrap mode the view has applied, which can trail `wrap` while an IME composes. */
   onWrapApplied: (wrap: boolean) => void;
+  leave: ComposerLeave | null;
 }
 
 function settingsOf({ wrap, locked, limit, label, placeholder, aria }: EditorSettings) {
@@ -115,6 +132,10 @@ class ComposerEditor implements EditorHost {
     return this.options.shortcuts;
   }
 
+  leave(direction: -1 | 1) {
+    return this.options.leave?.(direction) ?? false;
+  }
+
   send() {
     // A keydown can arrive before React rendered the last emitted draft; commit it first so the
     // send reads the text on screen.
@@ -195,13 +216,15 @@ class ComposerEditor implements EditorHost {
  * back and forth while the marked text sits at the row's edge.
  */
 export function useComposerEditor(
-  options: Omit<ComposerEditorOptions, 'wrap' | 'onOverflow' | 'onWrapApplied'>,
+  options: Omit<ComposerEditorOptions, 'wrap' | 'onOverflow' | 'onWrapApplied' | 'leave'>,
 ) {
+  const leave = useContext(ComposerLeaveContext);
   const [overflowing, setOverflowing] = useState(false);
   const wrap = options.draft.text.includes('\n') || overflowing;
   const [expanded, setExpanded] = useState(wrap);
   const settings: ComposerEditorOptions = {
     ...options,
+    leave,
     wrap,
     onOverflow: setOverflowing,
     onWrapApplied: setExpanded,

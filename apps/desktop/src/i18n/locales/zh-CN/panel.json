@@ -167,9 +167,10 @@
     "label": "语音输入",
     "unavailable": "语音输入不可用"
   },
-  "commands": {
-    "all": "全部命令",
-    "less": "收起"
+  "launch": {
+    "label": "命令",
+    "scrollBack": "向左滚动",
+    "scrollForward": "向右滚动"
   },
   "input": {
     "label": "命令输入",

@@ -1,0 +1,118 @@
+/* The home screen's launch row (launch-row.tsx): one fixed 28px row above the composer that holds
+   the command pills' sideways strip. */
+.launch-row {
+  /* The fade over a clipped end, measured from the scroller's edge, 4px outside the strip's: fully
+     clear for 20px past the strip's edge, under the ‹ or ›, then fading in until 48px past it,
+     where a pill the keyboard focuses stops (`CLEAR_PX`, use-strip-scroll.ts). */
+  --launch-fade-clear: calc(var(--spacing) * 6);
+  --launch-fade: calc(var(--spacing) * 13);
+  flex: none;
+  min-width: 0;
+  height: calc(var(--spacing) * 7);
+}
+
+/* Only as wide as its pills, so a row that fits stays packed to the start, and scrolls once its
+   pills no longer fit. */
+.launch-strip {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* The scroller. It reaches 4px past the strip on every side, with the same padding inside, so a
+   pill's 3px focus ring is not clipped while the pills still line up with the row's edges. It is
+   the pills' offset parent, which the keyboard reveal measures from. */
+.launch-strip-track {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  margin: calc(var(--spacing) * -1);
+  padding: var(--spacing);
+  overscroll-behavior-x: contain;
+}
+.launch-strip-track[data-dragging] {
+  cursor: grabbing;
+}
+.launch-strip-track[data-dragging] [data-home-pill] {
+  pointer-events: none;
+}
+
+/* The pills' row, measured with the scroller so pills added or renamed re-mark the clipped ends. */
+.launch-strip-content {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.launch-pill-label {
+  max-width: 15rem;
+}
+
+.launch-strip[data-clip-start] > .launch-strip-track {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade)
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade)
+  );
+}
+.launch-strip[data-clip-end] > .launch-strip-track {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade)
+  );
+  mask-image: linear-gradient(
+    to left,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade)
+  );
+}
+.launch-strip[data-clip-start][data-clip-end] > .launch-strip-track {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade),
+    #000 calc(100% - var(--launch-fade)),
+    transparent calc(100% - var(--launch-fade-clear))
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent var(--launch-fade-clear),
+    #000 var(--launch-fade),
+    #000 calc(100% - var(--launch-fade)),
+    transparent calc(100% - var(--launch-fade-clear))
+  );
+}
+
+/* ‹ and ›: 24px ghost buttons over the clear part of a clipped end, shown only while pills continue
+   past it. */
+.launch-strip-nav {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  translate: 0 -50%;
+  animation: launch-strip-nav-in 150ms ease-out;
+}
+.launch-strip-nav[data-side='start'] {
+  left: calc(var(--spacing) * -0.5);
+}
+.launch-strip-nav[data-side='end'] {
+  right: calc(var(--spacing) * -0.5);
+}
+@keyframes launch-strip-nav-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-strip-nav {
+    animation: none;
+  }
+}

@@ -1,0 +1,80 @@
+/*
+ * A task card on the home (`SessionCard`): two 24px lines on the raised wash. The stretched open
+ * button (`open-row.css`) paints hover, the open menu's highlight and the focus ring; the More and
+ * Review buttons sit above it and take the pointer back.
+ */
+.session-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 8px 6px 8px 12px;
+  border-radius: var(--radius-xl);
+  background: var(--ata-surface-raised-wash);
+}
+.session-card-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 24px;
+}
+.session-card :is(.session-card-more, .session-card-review) {
+  pointer-events: auto;
+}
+.session-card-title {
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+/* The origin badge joins the line itself, so its half-the-line cap measures the line. */
+.session-card-origin {
+  display: contents;
+}
+.session-card-time {
+  flex: none;
+  margin-left: auto;
+  padding-left: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.session-card-activity {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* What a request or a failure says is what the person acts on, so it reads in the foreground. */
+.session-card:is([data-waiting], [data-failed]) .session-card-activity {
+  color: var(--foreground);
+}
+.session-card-review {
+  margin-right: 2px;
+}
+/* With a pointer that hovers, More waits for its card, keeping its space so nothing reflows;
+   keyboard focus and an open menu still show it. */
+.session-card-more {
+  transition: opacity 150ms;
+}
+@media (hover: hover) {
+  .session-card:not(:hover, :has(:focus-visible), [data-state='open'], :has([aria-expanded='true']))
+    .session-card-more {
+    opacity: 0;
+  }
+}
+/* A narrow page drops who started the task, and Review yields its room to the request: the whole
+   card still opens it. */
+@container welcome (max-width: 400px) {
+  .session-card-origin,
+  .session-card-review {
+    display: none;
+  }
+}

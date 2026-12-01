@@ -10,6 +10,7 @@
   },
   "panel": {
     "label": "我的应用",
+    "count_other": "{{count}} 个应用",
     "create": "创建应用",
     "empty": "还没有应用",
     "emptyDescription": "让 Atd 帮你构建一个，比如习惯打卡或记账表。",

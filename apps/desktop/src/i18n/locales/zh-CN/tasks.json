@@ -18,7 +18,32 @@
     "running": "运行中",
     "failed": "失败",
     "interrupted": "已中断",
-    "completed": "已完成"
+    "completed": "已完成",
+    "starting": "启动中",
+    "stopping": "正在停止",
+    "stopped": "已停止"
+  },
+  "activeTasks": {
+    "label": "进行中的任务",
+    "needYou_other": "{{count}} 个需要你处理",
+    "review": "去处理",
+    "openLabel": "{{title}}，{{status}}",
+    "openLabelActivity": "{{title}}，{{status}}，{{activity}}",
+    "announce": {
+      "attention": "“{{title}}”需要你处理",
+      "failed": "“{{title}}”失败了"
+    },
+    "age": {
+      "now": "刚刚",
+      "minutes": "{{minutes}} 分钟",
+      "hours": "{{hours}} 小时 {{minutes}} 分",
+      "days": "{{days}} 天"
+    },
+    "at": {
+      "started": "{{time}} 开始",
+      "finished": "{{time}} 完成",
+      "ended": "{{time}} 结束"
+    }
   },
   "conversation": {
     "legacyTitle": "导入的草稿 · 未执行",

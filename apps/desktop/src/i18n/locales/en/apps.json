@@ -12,6 +12,8 @@
   },
   "panel": {
     "label": "My apps",
+    "count_one": "{{count}} app",
+    "count_other": "{{count}} apps",
     "create": "Create app",
     "empty": "No apps yet",
     "emptyDescription": "Ask Atd to build one, such as a habit tracker or a budget sheet.",

@@ -1,0 +1,69 @@
+/*
+ * The new task's home (`HomeView`) fills the welcome page (`.panel-page`, the `welcome` size
+ * container). The composer's footer floats over the page's bottom `--overlay-footer-height`
+ * (`.overlay-footer`, published on `.panel-body`), and its first 24px are the click-through band
+ * of `.panel-footer`'s top padding. Ending the home 16px short of that height leaves the launch row
+ * 8px above the composer's first row: its status capsule while one shows, else its surface.
+ */
+.home {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  padding-bottom: max(0px, var(--overlay-footer-height, 0px) - 16px);
+}
+
+/* The welcome and the tasks in progress. They yield height to the launch row and the composer:
+   the welcome keeps its lines while the task section shrinks and its list scrolls inside its own
+   capped area (`ActiveSessions`), and the region clips rather than scrolls, so nothing in it can
+   push the row out or be scrolled away by focus. The top inset grows with the page: about 63px at
+   the default 680pt panel, near a conversation's 64px (`.panel-content-body`). */
+.home-top {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 20px;
+  overflow: clip;
+  padding: clamp(32px, 10cqh, 80px) 16px 12px;
+}
+.home-welcome {
+  display: flex;
+  flex-shrink: 0;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.home-title,
+.home-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+.home-subtitle {
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 20px;
+}
+/* The row keeps its height; the page's side insets are the home's, not the row's. */
+.home-launch {
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 0 16px;
+}
+
+/* Short panels drop the subtitle and tighten the top. */
+@container welcome (max-height: 480px) {
+  .home-subtitle {
+    display: none;
+  }
+  .home-top {
+    gap: 12px;
+    padding: 12px 16px 8px;
+  }
+}

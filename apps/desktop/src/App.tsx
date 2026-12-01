@@ -1,11 +1,9 @@
 import { Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TooltipProvider } from '@atd/ui/components/tooltip';
-import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Composer } from './components/composer';
 import { captureComposerContent } from './components/composer-content';
 import { FileDropOverlay } from './components/file-drop-overlay';
-import { useOverlayReserve } from './components/use-overlay-footer';
 import { ToastHost } from './components/toast';
 import { useAppLanguage } from './i18n/use-app-language';
 import { useGlowEffects } from './theme/glow-effects';
@@ -15,7 +13,6 @@ import { focusPanelInput, showPanel } from './features/agent/use-panel-window';
 import { useScreenshotShortcut } from './features/agent/use-screenshot-shortcut';
 import { useSelectionAsk } from './features/agent/use-selection-ask';
 import { useTaskPanel } from './features/agent/use-task-panel';
-import { CommandLauncher } from './features/agent/command-launcher';
 import { PanelSectionSuspense } from './features/agent/panel-section-suspense';
 import {
   AppsView,
@@ -37,21 +34,25 @@ import { WaitingGlow } from './features/agent/waiting-glow/waiting-glow';
 import { WelcomePresence } from './features/agent/welcome-presence';
 import { MessageFlight } from './features/agent/message-flight';
 import { SideChatContext, sideChatItems } from './features/agent/side-chat/side-chats';
-import { AppEntries } from './features/apps/app-entries';
 import { useApps } from './features/apps/use-apps';
 import { useConsentArrivals } from './features/apps/use-consent-arrivals';
+import { HomeView } from './features/home-screen/home-view';
+import { useHomeKeys } from './features/home-screen/use-home-keys';
 import { ServiceBanner } from './features/service/service-banner';
 import { ServiceStarting } from './features/service/service-starting';
 import { useServiceStarting } from './features/service/use-service-starting';
 import { MAX_ATTACHMENTS, type QuoteSource } from '@atd/agent-contracts';
+import type { AgentSnapshot } from './client/agent/bridge';
 import type { Block } from './client/agent/transcript-schema';
 import { appendChip, quoteChip } from './features/composer-editor/draft';
+import { ComposerLeaveContext } from './features/composer-editor/use-composer-editor';
 import { draftFiles } from './features/composer-editor/draft-attachments';
 import type { FileRef } from './client/agent/task-schema';
 import { PanelModalHost } from './features/panel-modals/panel-modal-host';
 import './features/agent/agent.css';
 
 const NO_BLOCKS: Block[] = [];
+const NO_ACTIVITY: AgentSnapshot['activity'] = {};
 
 export function App() {
   const { t } = useTranslation('panel');
@@ -91,7 +92,7 @@ export function App() {
   const glow = useGlowEffects(snapshot?.glowEffects);
   usePanelSurfaces(snapshot?.panelBackground);
   const starting = useServiceStarting();
-  const reserveRef = useOverlayReserve();
+  const { root: homeRoot, leave: leaveComposer } = useHomeKeys(view === 'new');
   const subagents = useSubagentContextValue(
     (view === 'task' && current.detail?.blocks) || NO_BLOCKS,
     requests,
@@ -151,7 +152,7 @@ export function App() {
   // Declared outside the JSX, where the compiler memoizes each on its own inputs: the header and
   // the composer then keep them while streamed patches render the panel again.
   const openSettingsWindow = () => void openSettings();
-  const toggleView = (next: 'history') => setView(view === next ? 'new' : next);
+  const toggleView = (next: 'history' | 'apps') => setView(view === next ? 'new' : next);
   // A new chat's message travels from the welcome's composer into its conversation, and the light
   // behind the composer marks its first reply; a drill-in or a side chat over the conversation is a
   // different conversation's view.
@@ -205,31 +206,14 @@ export function App() {
               )}
               <ServiceBanner onOpenSettings={openSettingsWindow} />
               <WelcomePresence shown={view === 'new'} {...newChat.welcome}>
-                <ScrollArea
-                  className="panel-content"
-                  viewportClassName="overlay-footer-fade"
-                  gutter="none"
-                  scrollShadow
-                  viewportRef={reserveRef}
-                >
-                  <section className="panel-content-body welcome">
-                    <h2 className="max-w-full truncate" title={t('welcome.title')}>
-                      {t('welcome.title')}
-                    </h2>
-                    <p className="max-w-full truncate" title={t('welcome.subtitle')}>
-                      {t('welcome.subtitle')}
-                    </p>
-                    <CommandLauncher
-                      commands={agent.snapshot?.commands ?? []}
-                      onChoose={(id) => void chooseCommand(id)}
-                    >
-                      {window.desktop?.apps && (
-                        <AppEntries onCreate={createApp} onShowApps={() => setView('apps')} />
-                      )}
-                    </CommandLauncher>
-                    {!window.desktop && <p className="text-xs">{t('welcome.desktopOnly')}</p>}
-                  </section>
-                </ScrollArea>
+                <HomeView
+                  ref={homeRoot}
+                  commands={agent.snapshot?.commands ?? []}
+                  tasks={agent.snapshot?.tasks ?? []}
+                  activity={agent.snapshot?.activity ?? NO_ACTIVITY}
+                  onOpenTask={openTask}
+                  onChooseCommand={(id) => void chooseCommand(id)}
+                />
               </WelcomePresence>
               {view === 'history' && (
                 <PanelSectionSuspense kind="history" label={t('header.tasks')}>
@@ -286,30 +270,33 @@ export function App() {
                   )}
                 </div>
               )}
-              {/* The composer serves the side chat's task while one shows, with its subagents. */}
+              {/* The composer serves the side chat's task while one shows, with its subagents; on
+                  the home its ↑/↓ reach the launch row and the task cards. */}
               {(view === 'new' || view === 'task') && (
                 <SubagentContext value={side.taskId ? side.subagents : subagents}>
                   <SideChatContext value={sideChats}>
-                    <Composer
-                      key={`composer-${newChat.composerKey(draftKey)}-${draftRevision}`}
-                      {...bound}
-                      draft={draft}
-                      policy={policy}
-                      onPolicyChange={changePolicy}
-                      onChange={changeDraft}
-                      onSubmit={submitDraft}
-                      pending={pending}
-                      followup={view === 'task'}
-                      shortcuts={shortcuts}
-                      connections={snapshot?.connections ?? []}
-                      model={model}
-                      onOpenSettings={openSettingsWindow}
-                      consents={consents}
-                      quickActions={quickActions}
-                      tasks={agent.snapshot?.tasks ?? []}
-                      overlayBoundary={panelBody}
-                      dispatch={newChat.dispatch}
-                    />
+                    <ComposerLeaveContext value={leaveComposer}>
+                      <Composer
+                        key={`composer-${newChat.composerKey(draftKey)}-${draftRevision}`}
+                        {...bound}
+                        draft={draft}
+                        policy={policy}
+                        onPolicyChange={changePolicy}
+                        onChange={changeDraft}
+                        onSubmit={submitDraft}
+                        pending={pending}
+                        followup={view === 'task'}
+                        shortcuts={shortcuts}
+                        connections={snapshot?.connections ?? []}
+                        model={model}
+                        onOpenSettings={openSettingsWindow}
+                        consents={consents}
+                        quickActions={quickActions}
+                        tasks={agent.snapshot?.tasks ?? []}
+                        overlayBoundary={panelBody}
+                        dispatch={newChat.dispatch}
+                      />
+                    </ComposerLeaveContext>
                   </SideChatContext>
                 </SubagentContext>
               )}

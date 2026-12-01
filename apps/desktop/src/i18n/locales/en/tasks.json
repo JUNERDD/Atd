@@ -18,7 +18,33 @@
     "running": "Running",
     "failed": "Failed",
     "interrupted": "Interrupted",
-    "completed": "Completed"
+    "completed": "Completed",
+    "starting": "Starting",
+    "stopping": "Stopping",
+    "stopped": "Stopped"
+  },
+  "activeTasks": {
+    "label": "Active tasks",
+    "needYou_one": "{{count}} needs you",
+    "needYou_other": "{{count}} need you",
+    "review": "Review",
+    "openLabel": "{{title}}, {{status}}",
+    "openLabelActivity": "{{title}}, {{status}}, {{activity}}",
+    "announce": {
+      "attention": "{{title}} needs your attention",
+      "failed": "{{title}} failed"
+    },
+    "age": {
+      "now": "now",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h {{minutes}} min",
+      "days": "{{days}} d"
+    },
+    "at": {
+      "started": "Started {{time}}",
+      "finished": "Finished {{time}}",
+      "ended": "Ended {{time}}"
+    }
   },
   "conversation": {
     "legacyTitle": "Imported draft · Not executed",

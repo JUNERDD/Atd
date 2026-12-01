@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { History, Search, Settings } from 'lucide-react';
+import { AppWindow, History, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TaskContextState } from '@atd/agent-contracts';
 import type { AgentTask } from '../../client/agent/task-schema';
@@ -15,9 +15,10 @@ import type { PanelView } from './use-task-panel';
 /**
  * The task panel's header on the unified title bar: the brand mark (a new chat), the view's title
  * (a conversation's renames in place), and the controls — updates, the conversation's session
- * menu, find in the conversation, Tasks and Settings. Find shows while that conversation is the
- * one on screen and uncovered (it publishes its controls). Tasks toggles its view against the new
- * chat.
+ * menu, find in the conversation, My apps, Tasks and Settings. Find shows while that conversation
+ * is the one on screen and uncovered (it publishes its controls). My apps shows where the host
+ * offers apps, outside a conversation, whose own controls would leave its title no room in a
+ * narrow panel. My apps and Tasks each toggle their view against the new chat.
  */
 export function PanelHeader({
   view,
@@ -37,10 +38,11 @@ export function PanelHeader({
   /** That conversation's context state; null with no conversation. */
   context: TaskContextState | null;
   onNewTask: () => void;
-  onToggleView: (view: 'history') => void;
+  onToggleView: (view: 'history' | 'apps') => void;
   onOpenSettings: () => void;
 }) {
   const { t } = useTranslation('panel');
+  const { t: tApps } = useTranslation('apps');
   const controls = useConversationControls();
   const find = task && controls?.taskId === task.id ? controls.openFind : null;
   return (
@@ -72,6 +74,19 @@ export function PanelHeader({
           >
             <Search />
           </HintButton>
+        )}
+        {window.desktop?.apps && view !== 'task' && (
+          <IconButton
+            label={tApps('panel.label')}
+            variant="glass-ghost"
+            className="header-button"
+            aria-pressed={view === 'apps'}
+            onPointerEnter={() => preloadPanelView('apps')}
+            onFocus={() => preloadPanelView('apps')}
+            onClick={() => onToggleView('apps')}
+          >
+            <AppWindow />
+          </IconButton>
         )}
         <IconButton
           label={t('header.tasks')}

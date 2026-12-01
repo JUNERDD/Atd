@@ -167,9 +167,10 @@
     "label": "Voice input",
     "unavailable": "Voice input unavailable"
   },
-  "commands": {
-    "all": "All commands",
-    "less": "Show less"
+  "launch": {
+    "label": "Commands",
+    "scrollBack": "Scroll left",
+    "scrollForward": "Scroll right"
   },
   "input": {
     "label": "Command input",

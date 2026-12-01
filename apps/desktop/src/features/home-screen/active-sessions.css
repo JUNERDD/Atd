@@ -1,0 +1,106 @@
+/*
+ * The home's tasks in progress (`ActiveSessions`): a header that folds the list, then the cards.
+ * The section yields height to the rest of the welcome page, so on a short panel the list grows
+ * shorter rather than pushing the title or the launch row away.
+ */
+.active-sessions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+.active-sessions-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 24px;
+}
+/* A disclosure rather than a menu trigger: muted at rest, the ghost wash on hover, and no pressed
+   fill while the list is open (the Button's `aria-expanded` state belongs to menus). */
+.active-sessions-toggle,
+.active-sessions-toggle[aria-expanded='true'] {
+  flex-shrink: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.active-sessions-toggle:hover {
+  background: var(--ata-surface-ghost-hover);
+  color: var(--foreground);
+}
+.active-sessions-chevron {
+  transition: transform 180ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.active-sessions-toggle[aria-expanded='false'] .active-sessions-chevron {
+  transform: rotate(-90deg);
+}
+.active-sessions-count {
+  font-variant-numeric: tabular-nums;
+}
+.active-sessions-attention {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.active-sessions-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--status-amber);
+}
+.active-sessions-attention-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.active-sessions-attention-count {
+  display: none;
+  font-variant-numeric: tabular-nums;
+}
+/* Capped at 56% of the welcome page (`.panel-page`, the `welcome` size container). It reaches 4px
+   past the column on top, bottom and left so card focus rings clear the viewport clip, and 12px
+   on the right so the floating bar rests 4px inside the panel edge beside the cards. */
+.active-sessions-scroll {
+  flex: 0 1 auto;
+  max-height: 56cqh;
+  margin: -4px -12px -4px -4px;
+}
+/* Keyboard focus stops clear of the edge fades. */
+.active-sessions-scroll > [data-slot='scroll-area-viewport'] {
+  scroll-padding-block: var(--scroll-shadow-size, 0px);
+}
+/* One column of cards, two once both fit at 340px. */
+.active-sessions-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 12px 4px 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .active-sessions-chevron {
+    transition: none;
+  }
+}
+/* A narrow page counts the tasks that need the person without the sentence, which stays the
+   accessible text. */
+@container welcome (max-width: 400px) {
+  .active-sessions-attention-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .active-sessions-attention-count {
+    display: inline;
+  }
+}
