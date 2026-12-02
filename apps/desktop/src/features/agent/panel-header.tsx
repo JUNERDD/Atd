@@ -52,6 +52,7 @@ export function PanelHeader({
         variant="glass-ghost"
         className="header-button panel-brand-button -mx-1"
         data-dev={import.meta.env.DEV || undefined}
+        tooltipDismissOnClick
         onClick={onNewTask}
       >
         <span aria-hidden="true" className="panel-brand pointer-events-none shrink-0 bg-current" />
@@ -83,6 +84,7 @@ export function PanelHeader({
             aria-pressed={view === 'apps'}
             onPointerEnter={() => preloadPanelView('apps')}
             onFocus={() => preloadPanelView('apps')}
+            tooltipDismissOnClick
             onClick={() => onToggleView('apps')}
           >
             <AppWindow />
@@ -95,6 +97,7 @@ export function PanelHeader({
           aria-pressed={view === 'history'}
           onPointerEnter={() => preloadPanelView('history')}
           onFocus={() => preloadPanelView('history')}
+          tooltipDismissOnClick
           onClick={() => onToggleView('history')}
         >
           <History />
@@ -103,6 +106,7 @@ export function PanelHeader({
           label={t('header.settings')}
           variant="glass-ghost"
           className="header-button"
+          tooltipDismissOnClick
           onClick={onOpenSettings}
         >
           <Settings />
