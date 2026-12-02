@@ -8,6 +8,7 @@ import {
   type AgentRunOutput,
   type RunStatus,
   type ServiceEvent,
+  type TaskOrigin,
 } from '@atd/agent-contracts';
 import type { EventLog } from '../../event-log.js';
 import type { Ledger } from '../../ledger.js';
@@ -38,6 +39,26 @@ function blockField(block: unknown, name: string): unknown {
   return typeof block === 'object' && block !== null ? Reflect.get(block, name) : undefined;
 }
 
+/**
+ * The most UTF-16 code units one text chunk carries. A streamed chunk may hold at most 256 KiB of
+ * JSON (`streamingCapabilityLimits`), and one code unit serializes to at most 6 bytes (`\uXXXX`),
+ * so 40,000 units stay under it with room for the chunk's own fields.
+ */
+const MAX_DELTA_UNITS = 40_000;
+
+/** `delta` in pieces a chunk can carry, never splitting a surrogate pair. */
+export function deltaPieces(delta: string): string[] {
+  const pieces: string[] = [];
+  for (let start = 0; start < delta.length;) {
+    let end = Math.min(start + MAX_DELTA_UNITS, delta.length);
+    const last = delta.charCodeAt(end - 1);
+    if (end < delta.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    pieces.push(delta.slice(start, end));
+    start = end;
+  }
+  return pieces;
+}
+
 const TOOL_STATUS: Record<string, 'running' | 'completed' | 'failed'> = {
   running: 'running',
   completed: 'completed',
@@ -47,30 +68,24 @@ const TOOL_STATUS: Record<string, 'running' | 'completed' | 'failed'> = {
 };
 
 /**
- * `agent.run`: a new task with origin `{ kind: 'app', appId }`, submitted like any other through
+ * `agent.run`: a new background task with the caller's `origin`, submitted like any other through
  * `RunnerManager.submit`, so its tools pass the same gate at the task's tier and its confirms
- * show in the panel, and the user finds it in history. `skills` are staged for its run the way
- * the composer stages them. Run status, tool progress and answer text stream as chunks; aborting
- * (the backend cancelled, or stopped) cancels the run.
+ * show in the panel, and the user finds it in history. The origin is what marks the run as
+ * background inference and names who started it, so every caller must have one: apps pass
+ * `{ kind: 'app', appId }`, plugins `{ kind: 'plugin', pluginId }` (agent-module.ts). `skills`
+ * are staged for its run the way the composer stages them. Run status, tool progress and answer
+ * text stream as chunks, a long text delta split to fit a chunk (`deltaPieces`); aborting (the
+ * caller cancelled, or stopped) cancels the run.
  */
 export async function agentRun(
   deps: AgentRunDeps,
-  appId: string,
+  origin: TaskOrigin,
   input: AgentRunInput,
   signal: AbortSignal,
   onChunk: (chunk: AgentRunChunk) => void,
 ): Promise<AgentRunOutput> {
   signal.throwIfAborted();
   const taskId = randomUUID();
-  if (input.skills?.length) {
-    const profile = skillProfilePaths(deps.paths.root, deps.paths.agentDir);
-    await ensureSkillProfile(profile);
-    await stageTaskSkills(
-      profile,
-      taskId,
-      input.skills.map((name) => ({ name })),
-    );
-  }
   let runId = '';
   const texts = new Map<string, string>();
   const tools = new Map<string, string>();
@@ -98,7 +113,8 @@ export async function agentRun(
       const previous = texts.get(id) ?? '';
       texts.set(id, text);
       if (text.length > previous.length && text.startsWith(previous))
-        onChunk({ type: 'text', delta: text.slice(previous.length) });
+        for (const delta of deltaPieces(text.slice(previous.length)))
+          onChunk({ type: 'text', delta });
     } else if (kind === 'tool') {
       const name = blockField(block, 'name');
       const status = TOOL_STATUS[String(blockField(block, 'status'))];
@@ -109,28 +125,7 @@ export async function agentRun(
   };
   const unsubscribe = deps.events.onPublish(onEvent);
   try {
-    const accepted = await deps.manager.submit(
-      {
-        operationId: randomUUID(),
-        taskId,
-        input: {
-          text: input.prompt,
-          source: 'manual',
-          capturedAt: new Date().toISOString(),
-          selection: '',
-          clipboard: '',
-          files: [],
-          arguments: {},
-          // Plain text: an app's prompt never turns into skill chips.
-          chips: [],
-          folders: [],
-        },
-        ...(input.tools ? { tools: snapshotToolsFor(input.tools) } : {}),
-      },
-      // Acceptance records the source and inference purpose before dispatch can start the run.
-      { origin: { kind: 'app', appId } },
-    );
-    runId = accepted.runId;
+    runId = (await submitPrompt(deps, { taskId, origin, input })).runId;
     const cancel = () =>
       void deps.manager
         .cancel(taskId, runId)
@@ -147,4 +142,51 @@ export async function agentRun(
   } finally {
     unsubscribe();
   }
+}
+
+/**
+ * Submits a caller's prompt as a run: of a new task `taskId` started by `origin` (its skills
+ * staged for the run the way the composer stages them), or, without `origin`, a follow-up run of
+ * the existing task `taskId`. Acceptance records the source and inference purpose before dispatch
+ * can start the run. Answers the task and run it started.
+ */
+export async function submitPrompt(
+  deps: Pick<AgentRunDeps, 'paths' | 'manager'>,
+  request: {
+    taskId: string;
+    origin?: TaskOrigin;
+    input: Pick<AgentRunInput, 'prompt' | 'tools' | 'skills'>;
+  },
+): Promise<{ taskId: string; runId: string }> {
+  const { taskId, origin, input } = request;
+  if (input.skills?.length) {
+    const profile = skillProfilePaths(deps.paths.root, deps.paths.agentDir);
+    await ensureSkillProfile(profile);
+    await stageTaskSkills(
+      profile,
+      taskId,
+      input.skills.map((name) => ({ name })),
+    );
+  }
+  const accepted = await deps.manager.submit(
+    {
+      operationId: randomUUID(),
+      taskId,
+      input: {
+        text: input.prompt,
+        source: 'manual',
+        capturedAt: new Date().toISOString(),
+        selection: '',
+        clipboard: '',
+        files: [],
+        arguments: {},
+        // Plain text: a caller's prompt never turns into skill chips.
+        chips: [],
+        folders: [],
+      },
+      ...(input.tools ? { tools: snapshotToolsFor(input.tools) } : {}),
+    },
+    origin ? { origin } : {},
+  );
+  return { taskId, runId: accepted.runId };
 }

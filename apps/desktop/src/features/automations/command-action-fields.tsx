@@ -49,7 +49,10 @@ export function CommandActionFields({
 }) {
   const { t, i18n } = useTranslation('automations');
   const collator = new Intl.Collator(i18n.language, { numeric: true, sensitivity: 'base' });
-  const sorted = [...commands].sort((a, b) => collator.compare(a.name, b.name));
+  // A plugin command that runs in its plugin starts no task, so no automation can run it.
+  const sorted = commands
+    .filter((item) => item.dispatch !== 'runtime')
+    .sort((a, b) => collator.compare(a.name, b.name));
   const command = commands.find(({ id }) => id === action.commandId);
   // Once commands are read, a chosen one that is gone or refused says why before Save does.
   const refusal = action.commandId && commands.length ? commandProblem(command, trigger) : null;

@@ -5,7 +5,8 @@ import { realpath } from './toolchain.js';
 
 /**
  * macOS Seatbelt (`sandbox-exec`) profiles for the processes that touch agent-written code or
- * third-party packages: the app backend, the builder, `tsc` and the npm installer. Each runs under
+ * third-party packages: sandboxed runtimes (plugin runtimes and app backends), the builder, `tsc`
+ * and the npm installer. Each runs under
  * Node's permission model too where it is
  * a Node process, and both layers are needed (T1): the permission model does not confine
  * `node:sqlite` (open/ATTACH/VACUUM INTO/backup write anywhere), `process.kill`, the network, or
@@ -75,23 +76,31 @@ function internetOnly(): string[] {
   ];
 }
 
+/**
+ * A sandboxed runtime's network: `denied` for plugin runtimes, which reach hosts only through the
+ * service's `net.fetch` (D15), and `internet` for app backends until plan T7 moves them onto
+ * plugin runtimes; a migrated app's `net:*` grant becomes a `net.fetch` consent, never this.
+ */
+export type RuntimeNetwork = 'denied' | 'internet';
+
 export interface BackendProfileOptions {
   versionDir: string;
   runtimeDir: string;
   dataDir: string;
   node: NodeBinary;
+  network: RuntimeNetwork;
 }
 
 /**
- * The app backend: outbound internet is a backend capability (apps may call third-party APIs),
- * but loopback (this service, dev servers), unix sockets and listening are denied; writes go only
- * to the data directory.
+ * A sandboxed runtime: no network at all (the IPC channel the parent opened keeps working), or
+ * outbound internet without loopback (this service, dev servers), unix sockets or listening;
+ * writes go only to the data directory.
  */
 export function backendProfile(options: BackendProfileOptions): string {
   return [
     '(version 1)',
     '(allow default)',
-    ...internetOnly(),
+    ...(options.network === 'denied' ? ['(deny network*)'] : internetOnly()),
     ...writesOnly([options.dataDir]),
     ...processRules([options.node.path, options.node.realPath]),
     ...homeReadsOnly([

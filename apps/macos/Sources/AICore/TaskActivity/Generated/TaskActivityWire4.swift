@@ -97,6 +97,7 @@ public struct TaskActivityRunWire: Codable, Equatable, Sendable {
     case command
     case automation
     case app
+    case plugin
   }
 
   public enum Status: String, Codable, Equatable, Sendable {

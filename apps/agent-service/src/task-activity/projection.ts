@@ -195,5 +195,6 @@ export class TaskActivityProjection {
 function source(task: AgentTask, run: TaskRun): TaskActivitySource {
   if (task.origin?.kind === 'automation' || run.snapshot.trigger) return 'automation';
   if (task.origin?.kind === 'app') return 'app';
+  if (task.origin?.kind === 'plugin') return 'plugin';
   return run.snapshot.fromCommand ? 'command' : 'conversation';
 }

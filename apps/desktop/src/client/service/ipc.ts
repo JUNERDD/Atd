@@ -12,7 +12,19 @@ import {
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 import { McpApprovalRequestSchema, type ServiceMcpApprovalBridge } from './mcp-approval-requests';
+import {
+  PluginConsentRequestSchema,
+  type ServicePluginConsentBridge,
+} from './plugin-consent-requests';
+import {
+  PluginFileHandlerRequestSchema,
+  type ServicePluginFileHandlerBridge,
+} from './plugin-file-handlers';
 import { PluginRequestSchema, type ServicePluginBridge } from './plugin-requests';
+import {
+  PluginRuntimeRequestSchema,
+  type ServicePluginRuntimeBridge,
+} from './plugin-runtime-requests';
 
 export const ServiceStateSchema = Type.Union([
   Type.Literal('disconnected'),
@@ -173,6 +185,9 @@ export const ServiceRequestSchema = Type.Union([
   }),
   McpApprovalRequestSchema,
   PluginRequestSchema,
+  PluginConsentRequestSchema,
+  PluginRuntimeRequestSchema,
+  PluginFileHandlerRequestSchema,
 ]);
 export type ServiceRequest = Static<typeof ServiceRequestSchema>;
 
@@ -183,9 +198,17 @@ export type ServiceEvent =
    * lists.
    */
   | { type: 'extensions' }
+  /** A plugin consent was given, revoked or answered, or a plugin call started waiting for one. */
+  | { type: 'pluginConsents' }
   | { type: 'notice'; text: string; kind: 'info' | 'warning' | 'error' };
 
-export interface ServiceBridge extends ServicePluginBridge, ServiceMcpApprovalBridge {
+export interface ServiceBridge
+  extends
+    ServicePluginBridge,
+    ServicePluginConsentBridge,
+    ServicePluginRuntimeBridge,
+    ServicePluginFileHandlerBridge,
+    ServiceMcpApprovalBridge {
   syncDevelopment: () => Promise<DevelopmentSyncResponse>;
   status: () => Promise<ServiceStatusView>;
   connect: (dataDir: string) => Promise<ServiceStatusView>;

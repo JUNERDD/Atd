@@ -53,6 +53,14 @@ export interface InternalSubmitOptions {
 }
 
 /**
+ * Whether a task's first run is background inference: an app's backend or a plugin started it,
+ * not the user. Their later runs are the user's follow-ups and keep the foreground purpose.
+ */
+export function isBackgroundOrigin(origin: TaskOrigin | undefined): boolean {
+  return origin?.kind === 'app' || origin?.kind === 'plugin';
+}
+
+/**
  * A side-chat link is set when its task is created and never changes. A new task is not in the
  * ledger yet, so naming an existing task also rules out the new task itself.
  */

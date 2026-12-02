@@ -129,6 +129,24 @@ public struct TaskQueueWithdrawnEvent: Codable, Equatable, Sendable {
   }
 }
 
+/// Payload of the `settings.openPlugin` event.
+public struct SettingsOpenPluginEvent: Codable, Equatable, Sendable {
+  public let pluginId: String
+
+  public init(pluginId: String) {
+    self.pluginId = pluginId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    pluginId = try container.string(.pluginId, minLength: 1, maxLength: 128)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case pluginId
+  }
+}
+
 /// Payload of the `commandProgress.action` event.
 public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
   public let target: String

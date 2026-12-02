@@ -7,16 +7,10 @@ import Foundation
 public enum UserAppOrigin {
   public static let scheme = UserAppBridgeContract.scheme
 
-  /// `app-` and ten lowercase letters or digits, as the service generates it. Such an id is
+  /// A runtime id (``RuntimeId``): `app-` and ten lowercase letters or digits as the service
+  /// generates it, or the plugin id of an app that became a plugin (plan T3.1, T7). Such an id is
   /// already a canonical lowercase URL host, so hosts are compared with it exactly.
-  public static func isValidAppId(_ value: String) -> Bool {
-    let bytes = Array(value.utf8)
-    guard bytes.count == 14, value.hasPrefix("app-") else { return false }
-    return bytes.dropFirst(4).allSatisfy { byte in
-      (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
-        || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte)
-    }
-  }
+  public static func isValidAppId(_ value: String) -> Bool { RuntimeId.isValid(value) }
 
   /// The serialized origin WebKit sends in `Origin` for the app's own requests.
   public static func serialized(appId: String) -> String { "\(scheme)://\(appId)" }

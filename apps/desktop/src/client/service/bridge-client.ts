@@ -1,4 +1,7 @@
 import type { ServiceBridge, ServiceEvent, ServiceRequest } from './ipc';
+import { pluginConsentBridge } from './plugin-consent-requests';
+import { pluginFileHandlerBridge } from './plugin-file-handlers';
+import { pluginRuntimeBridge } from './plugin-runtime-requests';
 
 /**
  * The service bridge over a transport, which the host (`native-host`) routes to the service. The
@@ -52,6 +55,12 @@ export function createServiceBridge(
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
     installPlugin: (previewId) => invoke({ action: 'pluginsInstall', previewId }),
     uninstallPlugin: (id) => invoke({ action: 'pluginsUninstall', id }),
+    pluginShortcuts: () => invoke({ action: 'pluginShortcuts' }),
+    decidePluginShortcut: (commandId, decision) =>
+      invoke({ action: 'pluginShortcutsDecide', commandId, decision }),
+    ...pluginConsentBridge(transport),
+    ...pluginRuntimeBridge(transport),
+    ...pluginFileHandlerBridge(transport),
     onChange: (listener) => listen(listener),
   };
 }

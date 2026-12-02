@@ -3,17 +3,23 @@ import {
   APP_CAPABILITY_OPS,
   type AppCapRequest,
   type AppParentMessage,
+  type McpCallToolInput,
 } from '@atd/agent-contracts';
+import { agentRun, type AgentRunDeps } from '../../capabilities/modules/agent.js';
+import { generate } from '../../capabilities/modules/ai.js';
+import {
+  enabledServer,
+  isGuarded,
+  mcpCallTool,
+  mcpListTools,
+} from '../../capabilities/modules/mcp.js';
+import { memoryRead, memorySearch } from '../../capabilities/modules/memory.js';
+import { webFetch, webSearch } from '../../capabilities/modules/web.js';
 import type { Logger } from '../../logging.js';
 import type { McpAuthority } from '../../mcp/index.js';
 import type { AppConsents } from '../consents.js';
-import { AppFailure, capabilityDenied, toAppError } from '../errors.js';
+import { appFailure, capabilityDenied, toAppError } from '../errors.js';
 import type { AppStore } from '../store.js';
-import { agentRun, type AgentRunDeps } from './agent.js';
-import { generate } from './ai.js';
-import { mcpCallTool, mcpListTools } from './mcp.js';
-import { memoryRead, memorySearch } from './memory.js';
-import { webFetch, webSearch } from './web.js';
 
 export interface BrokerDeps extends AgentRunDeps {
   store: AppStore;
@@ -31,8 +37,10 @@ const OUTPUTS = new Map(
  * The capability proxy (plan "能力代理"): serves a backend's `cap` requests in the service, where
  * credentials stay. A capability the manifest does not list is denied without asking; one the
  * user denied is denied; one never answered waits for the user's consent (consents.ts) and is
- * denied when that is refused or times out. Every operation then runs through the module the
- * agent uses for the same thing. Answers are `capChunk`s for streaming operations and one
+ * denied when that is refused or times out. This authorization stays the apps' own (the grants
+ * in atd-app.json and consents.ts); every operation then runs the one implementation the
+ * capability layer's modules serve plugins from (capabilities/modules), so an app and a plugin
+ * get the same answers and codes. Answers are `capChunk`s for streaming operations and one
  * `capResult`, sent through `reply`; nothing is sent once `signal` aborted (the backend cancelled
  * or exited).
  */
@@ -104,22 +112,43 @@ export class CapabilityBroker {
       if (request.op === 'generate') return generate(paths, request.input, signal);
       return generate(paths, request.input, signal, (delta) => chunk({ type: 'text', delta }));
     }
-    if (request.cap === 'agent') return agentRun(this.deps, appId, request.input, signal, chunk);
+    if (request.cap === 'agent')
+      return agentRun(this.deps, { kind: 'app', appId }, request.input, signal, chunk);
     if (request.cap === 'memory') {
       if (request.op === 'search') return memorySearch(paths.agentDir, log, request.input);
       if (request.op === 'read') return memoryRead(paths.agentDir, log, request.input);
-      throw new AppFailure(
-        501,
+      throw appFailure(
         'not_implemented',
         'memory.write is not available yet: the memory store offers no way to add an entry outside a run. Use agent.run to ask the agent to remember it.',
       );
     }
     if (request.cap === 'mcp') {
       const authority = await this.deps.mcp();
-      if (request.op === 'listTools') return mcpListTools(authority, request.input, signal);
-      return mcpCallTool(authority, appId, request.input, signal);
+      if (request.op === 'listTools')
+        return mcpListTools(authority, authority.configured(), request.input, signal);
+      return this.callTool(authority, appId, request.input, signal);
     }
     if (request.op === 'search') return webSearch(request.input, signal);
     return webFetch(request.input, signal);
+  }
+
+  /**
+   * An app reaches the user's servers only. A tool the server's policy guards needs a per-call
+   * confirm in a task, which an app call has no place to show, so such calls are refused; the app
+   * can reach them through `agent.run`.
+   */
+  private callTool(
+    authority: McpAuthority,
+    appId: string,
+    input: McpCallToolInput,
+    signal: AbortSignal,
+  ) {
+    const record = enabledServer(authority.configured(), input.serverId);
+    if (isGuarded(record, input.name))
+      throw capabilityDenied(
+        `MCP server ${input.serverId} asks for approval before ${input.name} runs, which an app call cannot ask for. Use agent.run for it.`,
+      );
+    const target = { record, executionId: `app:${appId}`, approved: false };
+    return mcpCallTool(authority, target, input, signal);
   }
 }

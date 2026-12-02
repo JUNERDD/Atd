@@ -112,6 +112,18 @@
       "memory": "Memory: {{name}}",
       "quote": "Quote: {{name}}"
     },
+    "fileHandoff": {
+      "sendTo": "Send to {{plugin}}",
+      "sendToTrigger": "Send to {{plugin}} ({{trigger}})",
+      "sent": "Sent to {{plugin}}",
+      "blocked": "{{plugin}} is off or can't run right now",
+      "trust": "{{plugin}} changed since you trusted it",
+      "failed": "{{plugin}} stopped after repeated failures",
+      "unavailable": "{{plugin}} couldn't start",
+      "timeout": "{{plugin}} didn't respond in time",
+      "pluginError": "{{plugin}} couldn't handle this file",
+      "other": "Couldn't send this file to {{plugin}}"
+    },
     "progress": {
       "label": "Task progress",
       "step": "Step {{current}} / {{total}}",

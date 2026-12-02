@@ -165,14 +165,22 @@ public struct McpLaunchApproveResponse: Decodable, Equatable, Sendable {
   public let approval: Approval
 }
 
-/// What an approve came to.
-public enum McpLaunchApproveOutcome: Equatable, Sendable {
-  case approved
-  /// What the server launches changed after the details were read (409 `approval_changed`).
-  case changed
+/// What an approve came to; `changed` when what the server launches changed after the details
+/// were read.
+public typealias McpLaunchApproveOutcome = NativeApproveOutcome
 
-  /// The outcome a refused approve stands for, or nil for a refusal that is an error.
-  public static func refusal(status: Int, code: String?) -> Self? {
-    status == 409 && code == "approval_changed" ? .changed : nil
+/// The native confirmation before an MCP server may launch (`approval.request` with
+/// `{kind: 'mcpServer', serverId}`).
+public typealias McpApprovalGate = NativeApprovalGate<McpLaunchApprovalDetails>
+
+extension McpLaunchApprovalDetails: NativeApprovalDetails {
+  public var approvalState: NativeApprovalState { state == .approved ? .approved : .required }
+  public var approve: McpLaunchApproveRequest { McpLaunchApproveRequest(approving: self) }
+}
+
+extension NativeApprovalGate where Details == McpLaunchApprovalDetails {
+  /// The page named the server `serverId`.
+  public func request(serverId: String, connect: () async -> Service?) async throws -> Result {
+    try await request(serverId, connect: connect)
   }
 }

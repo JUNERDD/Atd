@@ -22,7 +22,7 @@ import {
   selectRunModel,
   type RunCatalog,
 } from './run-selection.js';
-import type { InternalSubmitOptions } from './submit-options.js';
+import { isBackgroundOrigin, type InternalSubmitOptions } from './submit-options.js';
 
 /**
  * Loads the catalog facts of the model `freezeRunSnapshot` selects for the request, before
@@ -101,7 +101,7 @@ export function freezeRunSnapshot(
     tools: [...(request.tools ?? last?.snapshot.tools ?? DEFAULT_RUN_TOOLS)],
     // Runs with memory search and learn through the service memory authority (harness slot).
     memory: request.memory ?? last?.snapshot.memory ?? true,
-    background: trigger !== undefined || internal.origin?.kind === 'app',
+    background: trigger !== undefined || isBackgroundOrigin(internal.origin),
     ...(thinkingLevel ? { thinkingLevel } : {}),
     ...(contextWindow ? { contextWindow } : {}),
     ...(request.branchBefore ? { branchBefore: request.branchBefore } : {}),

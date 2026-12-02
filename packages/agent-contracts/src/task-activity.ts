@@ -12,14 +12,15 @@ export const TASK_ACTIVITY_MAX_TERMINAL = 20;
 export const TASK_ACTIVITY_MAX_OPTIONS = 8;
 
 /**
- * Who started the task: the person in a conversation, a saved command, an automation, or a user
- * app's backend (`TaskOriginSchema`, `RunSnapshot.fromCommand`).
+ * Who started the task: the person in a conversation, a saved command, an automation, a user
+ * app's backend, or a plugin's runtime (`TaskOriginSchema`, `RunSnapshot.fromCommand`).
  */
 export const TaskActivitySourceSchema = Type.Union([
   Type.Literal('conversation'),
   Type.Literal('command'),
   Type.Literal('automation'),
   Type.Literal('app'),
+  Type.Literal('plugin'),
 ]);
 export type TaskActivitySource = Static<typeof TaskActivitySourceSchema>;
 
@@ -87,6 +88,7 @@ export const TaskActivityGrantSchema = Type.Union([
         Type.Literal('web'),
         Type.Literal('app'),
         Type.Literal('automation'),
+        Type.Literal('capability'),
       ]),
     },
     { additionalProperties: false },

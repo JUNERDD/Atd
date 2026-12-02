@@ -81,6 +81,8 @@ enum TaskActivityPresentation {
       case .command: (.activitySourceCommand, .command)
       case .automation: (.activitySourceAutomation, .automation)
       case .app: (.activitySourceApp, .userApp)
+      // A plugin runtime is an app of its own to the person; it shares the user app glyph.
+      case .plugin: (.activitySourcePlugin, .userApp)
       }
     return .init(
       name: ShellStrings.shared.text(key), bundleID: nil, appPath: nil, kind: kind,

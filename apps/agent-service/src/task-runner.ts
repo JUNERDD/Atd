@@ -21,7 +21,8 @@ import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
 import type { ServicePaths } from './storage.js';
-import type { CapabilityRegistry } from './capabilities.js';
+import type { CapabilityLayer } from './capabilities/index.js';
+import type { ShellHost } from './capabilities/shell-host.js';
 import type { ComputerRuntime } from './computer/runtime.js';
 import type { ConfirmStore } from './confirms.js';
 import { AuditWriter } from './audit.js';
@@ -40,8 +41,10 @@ import {
   rebindSubagentsForRun,
 } from './subagents/index.js';
 import { LiveSlot } from './session-release.js';
+import type { PluginRuntimes } from './plugins/runtime/index.js';
 import type { NextStepJobs } from './tasks/next-steps.js';
 import { writeRunStatus } from './tasks/run-status.js';
+import { isBackgroundOrigin } from './tasks/submit-options.js';
 import { TaskQueue } from './tasks/task-queue.js';
 import {
   finishRunPreparation,
@@ -55,13 +58,17 @@ export interface RunnerContext {
   ledger: Ledger;
   events: EventLog;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
+  /** The shell modules' task calls in flight, listed in each task's summary. */
+  shellHost: ShellHost;
+  capabilityLayer: CapabilityLayer;
   /** Computer use: targets, action facts and the host coordinator (computer/runtime.ts). */
   computer: ComputerRuntime;
   paths: ServicePaths;
   log: Logger;
   tier: PermissionTier;
   nextSteps: NextStepJobs;
+  /** Warmed for a run while it is prepared, and held until it ends (plugins/runtime). */
+  runtimes: PluginRuntimes;
 }
 
 /**
@@ -190,12 +197,12 @@ export class TaskRunner {
   /** Executes one accepted run to a terminal ledger state; a failed folder read fails it. */
   async execute(run: TaskRun, attachments: RunAttachment[], folders: RunFolders): Promise<void> {
     const task = this.ctx.ledger.task(this.taskId);
-    // Older queued app runs have only their task origin. Only the first run came from the app;
-    // subsequent user messages must not inherit that background purpose.
+    // Older queued app runs have only their task origin. Only the first run came from the app
+    // or plugin; subsequent user messages must not inherit that background purpose.
     const background =
       run.snapshot.background ??
       (run.snapshot.trigger !== undefined ||
-        (task.origin?.kind === 'app' && task.runs[0]?.id === run.id));
+        (isBackgroundOrigin(task.origin) && task.runs[0]?.id === run.id));
     return withInferencePurpose(background, () =>
       withRunPreparation(this.taskId, run.id, this.session.audit, () =>
         this.executeRun(run, attachments, folders),
@@ -228,6 +235,7 @@ export class TaskRunner {
         await this.setStatus(run.id, 'stopped', '');
         return;
       }
+      if (!run.snapshot.lite) this.ctx.runtimes.onRun(run.id);
       const prepared = await timePreparation('prepare_run', () =>
         prepareRun(this.session, run, attachments, folders),
       );
@@ -268,13 +276,16 @@ export class TaskRunner {
         await this.setStatus(run.id, 'failed', errorMessage(error));
     } finally {
       finishRunPreparation(this.isStopping(run.id) ? 'stopped' : 'error');
-      // Only the catalog, the memory sections and the view level outlive the run: a prompt the idle
-      // session sends keeps its system prompt sections (skills/session-catalog.ts,
-      // memory/session-memory.ts, views/tools.ts); attachment and skill text are let go.
-      const { catalog, memory, viewInitiative } = this.material;
-      this.material = { ...NO_RUN_MATERIAL, catalog, memory, viewInitiative };
+      // Only the catalog, the memory sections, the view level and the plugin instructions and rules
+      // outlive the run: a prompt the idle session sends keeps its system prompt sections
+      // (skills/session-catalog.ts, memory/session-memory.ts, views/tools.ts,
+      // plugins/instructions-section.ts) and tool policy; attachment and skill text are let go.
+      const { catalog, memory, viewInitiative, pluginInstructions, pluginRules } = this.material;
+      const kept = { catalog, memory, viewInitiative, pluginInstructions, pluginRules };
+      this.material = { ...NO_RUN_MATERIAL, ...kept };
       // A lite run froze nothing (run-prepare.ts).
       if (!run.snapshot.lite) await releaseRunSelections(this.session, run.id);
+      this.ctx.runtimes.endRun(run.id);
       // Release per-run host state on normal exit; aborted runs already notified via `abort`.
       if (!this.runAbort.signal.aborted)
         await this.ctx.computer.cancelRun(this.taskId, run.id, 'finished').catch(() => undefined);
@@ -288,7 +299,6 @@ export class TaskRunner {
     const unsent = this.pending.withdraw();
     await abortSubagentsForTask(this.taskId);
     await this.ctx.confirms.cancelRun(this.taskId, runId, 'Task stopped.');
-    await this.ctx.capabilities.cancelRun(this.taskId, runId, 'Task stopped.');
     // Before the session's abort: the host is told to stop first, so the computer call that the
     // abort unblocks waits for the host's terminal reply instead of guessing.
     await this.ctx.computer.cancelRun(this.taskId, runId, 'stopped');

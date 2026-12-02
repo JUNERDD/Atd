@@ -159,7 +159,12 @@
       "app": "Build or run this task's app",
       "automation": "Save, delete or run an automation",
       "computer": "Act on a registered website or app",
-      "computerAccess": "Allow computer access"
+      "computerAccess": "Allow computer access",
+      "capability": {
+        "clipboard": "Use the clipboard",
+        "selection": "Read the selected text",
+        "other": "Use a desktop capability"
+      }
     },
     "outcome": {
       "once": "Allowed once",
@@ -327,11 +332,14 @@
     "originSection": {
       "automation": "Automations",
       "app": "Apps",
+      "plugin": "Plugins",
       "personal": "Started by you"
     },
     "origin": {
       "automation": "Started by {{name}}",
-      "automationUnknown": "Automation"
+      "automationUnknown": "Automation",
+      "plugin": "Started by {{name}}",
+      "pluginUnknown": "Plugin"
     },
     "section": {
       "today": "Today",

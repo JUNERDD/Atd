@@ -149,8 +149,7 @@ final class ShellBridge {
     case .capture:
       return try Self.encode(await shell.captureSelection())
     case .clipboardRead:
-      let text = NSPasteboard.general.string(forType: .string) ?? ""
-      return try Self.encode(ClipboardReadResult(text: text))
+      return try await Self.handleModule(.clipboardRead, shell: shell)
     case .screenshotCapture(let params):
       return try Self.encode(await Self.captureScreenshot(params, shell: shell))
     case .screenshotToolbarSet(let params):
@@ -185,10 +184,7 @@ final class ShellBridge {
       shell.commandProgress.hide(target: params.target)
       return try Self.encode(NativeEmpty())
     case .clipboardWrite(let params):
-      guard await shell.deviceArbiter.copyToClipboard(params.text) else {
-        throw BridgeError("The clipboard is in use; try again.")
-      }
-      return try Self.encode(NativeEmpty())
+      return try await Self.handleModule(.clipboardWrite(params), shell: shell)
     case .shareText(let params):
       try ShareSheet.show(text: params.text, anchor: params.anchor, in: host.webView)
       return try Self.encode(NativeEmpty())
@@ -202,28 +198,21 @@ final class ShellBridge {
       shell.speech.stop()
       return try Self.encode(NativeEmpty())
     case .linkOpen(let params):
-      guard let url = ExternalLink.openable(params.url) else {
-        throw BridgeError("Only web links can be opened.")
-      }
-      guard NSWorkspace.shared.open(url) else {
-        throw BridgeError("The link could not be opened.")
-      }
-      return try Self.encode(NativeEmpty())
+      return try await Self.handleModule(.linkOpen(params), shell: shell)
     case .artifact(let params):
       return try Self.encode(
         await shell.artifacts.perform(artifactId: params.artifactId, operation: params.operation))
     case .filesPick:
-      return try Self.encode(FilesPickResult(await shell.attachments.pick()))
+      return try await Self.handleModule(.filesPick, shell: shell)
     case .filesPickFolder:
       return try Self.encode(await shell.attachments.pickFolders())
     case .filesSave(let params):
-      let saved = try await shell.attachments.save(params)
-      return try Self.encode(FilesSaveResult(saved: saved))
+      return try await Self.handleModule(.filesSave(params), shell: shell)
     case .filesOpenPrivacySettings:
       shell.attachments.openPrivacySettings()
       return try Self.encode(NativeEmpty())
     case .approvalRequest(let params):
-      return try Self.encode(await shell.launchApprovals.request(serverId: params.serverId))
+      return try Self.encode(await shell.launchApprovals.request(params))
     case .toolbarSet(let params):
       shell.applyToolbar(SelectionToolbarSettings(params))
       return try Self.encode(NativeEmpty())

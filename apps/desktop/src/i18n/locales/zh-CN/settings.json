@@ -121,6 +121,7 @@
       "computerTyping": "电脑操作 打字机 逐步输入 高亮 动画 command",
       "computerVision": "视觉 模型 画面 监看 共享",
       "computerCapture": "屏幕访问 屏幕采集 屏幕录制 同意 准备 权限 弹窗 screen capture",
+      "colorTheme": "颜色主题 配色 主题 色板 皮肤 外观 插件主题 颜色",
       "panelBackground": "面板背景 背景 底色 透明度 透明 不透明 半透明 深浅 色调 颜色 玻璃 液态玻璃 模糊 折射 太重 太暗 看不清",
       "panelTransparency": "透明度 透明 不透明 半透明 实色 通透 背景",
       "panelTone": "深浅 明暗 亮度 灰度 深色 浅色 底色 背景",
@@ -243,6 +244,29 @@
   "general": {
     "title": "通用",
     "description": "外观、窗口、通知、工具栏、截图与快捷键。点击快捷键后按下新的组合键，按 Esc 取消。"
+  },
+  "colorTheme": {
+    "title": "颜色主题",
+    "description": "任务面板、设置和浮动界面的配色。插件可以添加主题；每个主题都必须在浅色和深色下保持文字清晰可读。",
+    "back": "返回通用",
+    "group": "主题",
+    "note": "浅色或深色跟随“通用 › 主题”。主题只改变颜色。",
+    "loading": "正在载入已安装的主题…",
+    "fallback": "所选主题目前无法使用，因此显示默认颜色。可以使用时会自动恢复。",
+    "saveFailed": "无法保存颜色主题。仍在使用之前的主题。",
+    "default": {
+      "title": "默认",
+      "description": "Atd 自带的配色。"
+    },
+    "summary": {
+      "applied": "{{title}} · 来自 {{plugin}}",
+      "unavailable": "{{title}} · 无法使用，正在显示默认颜色",
+      "loading": "正在载入…"
+    },
+    "reason": {
+      "contrastDark": "无法使用：深色下文字对比度为 {{ratio}}:1，至少需要 {{minimum}}:1。",
+      "contrastLight": "无法使用：浅色下文字对比度为 {{ratio}}:1，至少需要 {{minimum}}:1。"
+    }
   },
   "panelBackground": {
     "title": "面板背景",
@@ -969,7 +993,8 @@
           "urls": "会连接的服务器",
           "scripts": "技能中的脚本",
           "updatesExisting": "{{name}} 已安装（修订版本 {{revision}}）。安装将更新它，并保留其设置和开关状态。",
-          "trust": "插件没有签名。锁定的 Git 提交或 npm 软件包完整性是确认这些内容与来源发布内容一致的唯一依据，因此请只安装来自可信来源的插件。"
+          "trust": "插件没有签名。锁定的 Git 提交或 npm 软件包完整性是确认这些内容与来源发布内容一致的唯一依据，因此请只安装来自可信来源的插件。",
+          "needsReview": "此更新请求的权限超出了你已批准的范围。在你查看这些变更之前，{{name}} 只能使用你已批准的内容。"
         },
         "emptyTitle": "尚未获取",
         "emptyDescription": "获取后在此查看插件内容。",
@@ -1013,7 +1038,8 @@
         "shared": "共享",
         "local": "本地",
         "npm": "npm",
-        "git": "Git"
+        "git": "Git",
+        "agent": "代理"
       },
       "format": {
         "agent-plugins": "Agent Plugins",
@@ -1029,11 +1055,35 @@
         "agent_one": "{{count}} 个子代理",
         "agent_other": "{{count}} 个子代理",
         "mcp_one": "{{count}} 个 MCP",
-        "mcp_other": "{{count}} 个 MCP"
+        "mcp_other": "{{count}} 个 MCP",
+        "instruction_one": "{{count}} 条指令",
+        "instruction_other": "{{count}} 条指令",
+        "rule_one": "{{count}} 条规则",
+        "rule_other": "{{count}} 条规则",
+        "tool_one": "{{count}} 个工具",
+        "tool_other": "{{count}} 个工具",
+        "hook_one": "{{count}} 个钩子",
+        "hook_other": "{{count}} 个钩子",
+        "preset_one": "{{count}} 个预设",
+        "preset_other": "{{count}} 个预设",
+        "view_one": "{{count}} 个视图",
+        "view_other": "{{count}} 个视图",
+        "surface_one": "{{count}} 个界面",
+        "surface_other": "{{count}} 个界面",
+        "statusItem_one": "{{count}} 个菜单栏项目",
+        "statusItem_other": "{{count}} 个菜单栏项目",
+        "theme_one": "{{count}} 个主题",
+        "theme_other": "{{count}} 个主题",
+        "automation_one": "{{count}} 个自动化",
+        "automation_other": "{{count}} 个自动化",
+        "trigger_one": "{{count}} 个触发器",
+        "trigger_other": "{{count}} 个触发器"
       },
       "noContents": "暂无可用内容",
       "needsConfig": "需要配置",
       "disabled": "已停用",
+      "needsReview": "需要审阅",
+      "incompatible": "不兼容",
       "update": "更新",
       "configure": "配置",
       "uninstall": "卸载",
@@ -1051,6 +1101,73 @@
         "agent": "子代理",
         "mcp": "MCP",
         "memory": "记忆"
+      },
+      "runtime": {
+        "title": "运行时",
+        "loadFailed": "无法读取此插件的运行时。",
+        "tier": {
+          "sandboxed": "沙盒",
+          "trusted": "已信任"
+        },
+        "state": {
+          "running": "运行中",
+          "stopped": "未运行",
+          "starting": "正在启动…",
+          "stopping": "正在停止…",
+          "failed": "多次出错后已停止",
+          "changed": "已停止：代码已更改"
+        },
+        "detail": {
+          "started": "{{time}}启动。",
+          "startedTrusted": "{{time}}以你的完整权限启动。",
+          "justNow": "刚刚",
+          "idleStop": "最后一次使用 5 分钟后停止。",
+          "resident": "在后台保持运行。",
+          "stopped": "命令、视图、触发器或运行需要它时启动。",
+          "stoppedOff": "{{name}} 开启后，在需要时启动。",
+          "starting": "正在沙盒中加载它的代码。",
+          "startingTrusted": "正在沙盒外加载它的代码。",
+          "stopping": "正在结束它的进程。",
+          "failed": "它在一分钟内失败了 3 次。在它再次运行之前，它的钩子会被跳过，它的工具会报告错误。",
+          "changed": "{{name}} 在你信任后发生了更改。在你再次信任它或关闭信任之前，它会保持停止。"
+        },
+        "memory": "内存",
+        "memoryValue": "{{used}} / {{limit}}",
+        "cpu": "CPU",
+        "cpuValue": "{{percent}}%",
+        "warning": {
+          "memory": "它使用的内存超出了限制。如果持续超出，Atd 会停止它。",
+          "cpu": "它占用的 CPU 超出了限制。如果持续超出，Atd 会停止它。"
+        },
+        "lastError": "上次错误：",
+        "restart": "重新启动",
+        "stop": "停止",
+        "retry": "重试",
+        "trustAgain": "再次信任…",
+        "resident": {
+          "title": "在后台保持运行",
+          "description": "随 Atd 启动，让它的触发器和菜单栏项目立即响应。空闲时也会占用内存。"
+        },
+        "trust": {
+          "title": "信任此插件",
+          "description": "在沙盒外运行它的代码，拥有你访问文件、网络和其他应用的权限，也能使用你授予 Atd 的权限（例如屏幕录制和辅助功能）。仅适用于来自文件夹或由智能体创建的插件。代码更改后信任即失效。",
+          "changedDescription": "它的代码在你信任后发生了更改。关闭此项可改为在沙盒中运行。",
+          "changed": "{{name}} 在检查期间发生了更改，请重新检查。",
+          "unavailable": "系统对话框不可用，因此无法在此信任 {{name}}。",
+          "busy": "请先关闭另一个系统对话框，然后重试。"
+        }
+      },
+      "development": {
+        "title": "开发",
+        "follow": "跟随源文件夹",
+        "followDescription": "{{path}} 中的文件更改时重新安装，然后重新载入它的运行时和视图。",
+        "source": "源文件夹",
+        "sourceRevision": "{{path}} · 修订版本 {{revision}}",
+        "reinstall": "立即重新安装",
+        "reinstalling": "正在重新安装…",
+        "failedTitle": "无法从源文件夹重新安装",
+        "failedFollowing": "{{name}} 继续运行修订版本 {{revision}}。修复错误并保存文件，或选择“立即重新安装”。",
+        "failed": "{{name}} 继续运行修订版本 {{revision}}。修复错误后，选择“立即重新安装”。"
       },
       "page": {
         "label": "插件详情",
@@ -1072,7 +1189,12 @@
         "openInCommandsFor": "在命令中打开 {{name}}",
         "readOnlyNote": "此插件中的项目为只读。复制到个人后即可修改。",
         "versionLabel": "v{{version}}",
-        "kindsLabel": "内容分类"
+        "kindsLabel": "内容分类",
+        "needsReviewTitle": "{{name}} 请求了更多权限",
+        "needsReview": "在你查看这些变更之前，它只能使用你已批准的内容。",
+        "incompatibleTitle": "无法开启 {{name}}",
+        "incompatible": "它需要插件 API {{required}}，当前版本的应用不支持。",
+        "unusedKinds": "它还包含 {{kinds}}，当前版本的应用暂不使用这些内容。"
       },
       "item": {
         "duplicate": "复制到个人",

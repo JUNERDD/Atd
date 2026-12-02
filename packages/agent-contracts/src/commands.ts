@@ -188,6 +188,13 @@ export const ServiceCommandFullSchema = Type.Object({
    */
   pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
   /**
+   * Set on a plugin command that runs a function of its plugin's runtime (a `runtime` handler or a
+   * hotkey trigger) instead of a prompt: running it answers `{dispatched: true}` and opens no task
+   * (`CommandRunResponse`), and `instructions` only describes it. Computed by the service, never
+   * persisted.
+   */
+  dispatch: Type.Optional(Type.Literal('runtime')),
+  /**
    * The argument values the user's last run from the app used, computed by the service and never
    * persisted with the command (nor part of its `revision`). Holds only parameters the command
    * still declares, with values its current parameters accept; absent when none remain or the

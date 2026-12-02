@@ -112,6 +112,7 @@ extension TaskActivityGrantWire {
       case web
       case app
       case automation
+      case capability
     }
   }
 }

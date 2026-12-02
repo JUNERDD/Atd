@@ -4,8 +4,12 @@ import {
   McpLaunchApprovalDetailsSchema,
   McpLaunchApproveResponseSchema,
   parse,
+  PluginRuntimeStatusSchema,
+  PluginTrustDetailsSchema,
   type McpLaunchApprovalDetails,
   type McpLaunchApproveRequest,
+  type PluginTrustDetails,
+  type PluginTrustRequest,
 } from '@atd/agent-contracts';
 import { readEndpoint, readLocalToken } from './config.js';
 
@@ -20,13 +24,8 @@ export async function approveMcp(
   serverId: string,
   options: { yes: boolean },
 ): Promise<void> {
-  if (!options.yes && !process.stdin.isTTY)
-    throw new Error('Approval needs a terminal to confirm on; pass --yes to approve without one.');
-  const endpoint = await readEndpoint(dataDir);
-  if (!endpoint) throw new Error(`No endpoint metadata in ${dataDir}; is the service running?`);
-  const token = await readLocalToken(dataDir);
-  if (!token) throw new Error('Local service token is missing.');
-  const base = `${endpoint.url}/v1/admin/approvals/mcp`;
+  const { url, token } = await service(dataDir, options);
+  const base = `${url}/v1/admin/approvals/mcp`;
   const details = parse(
     McpLaunchApprovalDetailsSchema,
     await call(`${base}/${encodeURIComponent(serverId)}`, token),
@@ -50,7 +49,77 @@ export async function approveMcp(
   process.stdout.write(`Approved ${JSON.stringify(serverId)} at ${approval.approvedAt}.\n`);
 }
 
-async function call(url: string, token: string, body?: McpLaunchApproveRequest): Promise<unknown> {
+/**
+ * `agent-service approve plugin-trust <pluginId>`: trusts a plugin runtime from the terminal, as
+ * the shell's native dialog does (`via: 'cli'`). It shows what trusting allows and sends back the
+ * content hash it showed, so code that changes in between is refused (409).
+ */
+export async function approvePluginTrust(
+  dataDir: string,
+  pluginId: string,
+  options: { yes: boolean },
+): Promise<void> {
+  const { url, token } = await service(dataDir, options);
+  const base = `${url}/v1/admin/approvals/plugin-trust`;
+  const details = parse(
+    PluginTrustDetailsSchema,
+    await call(`${base}/${encodeURIComponent(pluginId)}`, token),
+  );
+  process.stdout.write(describeTrust(details));
+  if (details.state === 'notEligible') throw new Error('This plugin cannot be trusted.');
+  if (details.state === 'trusted') {
+    process.stdout.write('It is already trusted as it stands.\n');
+    return;
+  }
+  const question = `Run ${JSON.stringify(pluginId)} without the sandbox? [y/N] `;
+  if (!options.yes && !(await confirm(question))) {
+    process.stdout.write('Not trusted.\n');
+    process.exitCode = 1;
+    return;
+  }
+  const body: PluginTrustRequest = {
+    pluginId,
+    runtimeContentHash: details.runtimeContentHash,
+    via: 'cli',
+  };
+  const status = parse(PluginRuntimeStatusSchema, await call(base, token, body));
+  process.stdout.write(
+    `Trusted ${JSON.stringify(status.pluginId)}; its runtime now runs trusted.\n`,
+  );
+}
+
+/** The running service's address and main token; refuses without a way to confirm. */
+async function service(
+  dataDir: string,
+  options: { yes: boolean },
+): Promise<{ url: string; token: string }> {
+  if (!options.yes && !process.stdin.isTTY)
+    throw new Error('Approval needs a terminal to confirm on; pass --yes to approve without one.');
+  const endpoint = await readEndpoint(dataDir);
+  if (!endpoint) throw new Error(`No endpoint metadata in ${dataDir}; is the service running?`);
+  const token = await readLocalToken(dataDir);
+  if (!token) throw new Error('Local service token is missing.');
+  return { url: endpoint.url, token };
+}
+
+/** The trust details as terminal lines, values JSON-quoted like `describe`. */
+function describeTrust(details: PluginTrustDetails): string {
+  const q = (value: string) => JSON.stringify(value);
+  const version = details.version ? ` ${q(details.version)}` : '';
+  return `${[
+    `Plugin ${q(details.name)}${version} (${details.source}): ${details.state}`,
+    ...(details.location ? [`  Folder: ${q(details.location)}`] : []),
+    `  Revision: ${details.revision}`,
+    `  Entry: ${q(details.entry)}`,
+    '  Trusted, it runs with your permissions: network, child processes and your files.',
+  ].join('\n')}\n`;
+}
+
+async function call(
+  url: string,
+  token: string,
+  body?: McpLaunchApproveRequest | PluginTrustRequest,
+): Promise<unknown> {
   const response = await fetch(url, {
     method: body ? 'POST' : 'GET',
     headers: {

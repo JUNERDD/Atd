@@ -16,10 +16,22 @@ import {
 } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
 import { PluginConfigForm } from './plugin-config-form';
+import { PluginConsentAlerts } from './plugin-consent-alerts';
+import { PluginDevelopmentCard, PluginReinstallAlert } from './plugin-development-card';
 import { PluginDiagnostics } from './plugin-diagnostics';
 import { PluginItemTabs } from './plugin-item-tabs';
+import { PluginPermissionsSection } from './plugin-permissions-section';
+import { presetRows } from './plugin-preset-rows';
+import { PluginRuntimeBlock } from './plugin-runtime-block';
 import { PluginBadges, PluginUninstallDialog } from './plugin-card';
-import { pluginKindRows, pluginSourceBadge, pluginSourceText, USER_PLUGIN_ID } from './plugin-rows';
+import {
+  fetchableSource,
+  pluginKindRows,
+  pluginSourceBadge,
+  pluginSourceText,
+  USER_PLUGIN_ID,
+} from './plugin-rows';
+import { PluginStatusAlerts } from './plugin-status';
 import type { Extensions } from './use-extensions';
 import { useExtensionMatches } from './use-extension-matches';
 import type { ExtensionItemKind } from './use-extension-route';
@@ -33,14 +45,16 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
   const labels = usePluginLabels();
   if (!plugin) return [];
   const badge = pluginSourceBadge(plugin);
+  // An agent-built plugin's source is a task, not text to fetch again; its label says so.
+  const fetchable = plugin.source ? fetchableSource(plugin.source) : null;
   const pinned = detail?.resolved?.commit ?? detail?.resolved?.version;
   const installedAt = plugin.installedAt ? new Date(plugin.installedAt) : null;
   const fields: (DetailField | null)[] = [
     badge
       ? {
           label: t('extensions.plugins.page.source'),
-          value: plugin.source ? pluginSourceText(plugin.source) : labels.source(badge),
-          mono: Boolean(plugin.source),
+          value: fetchable ? pluginSourceText(fetchable) : labels.source(badge),
+          mono: Boolean(fetchable),
         }
       : null,
     plugin.version ? { label: t('extensions.plugins.page.version'), value: plugin.version } : null,
@@ -66,11 +80,15 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
 }
 
 /**
- * One plugin's page: its switch and version in the heading, where it came from, then what it
- * contributes in one tab per kind (Commands, Skills, Subagents, MCP servers, and Personal's Memory), what could not be
- * imported (for Personal, also the ~/.atd/agents files that did not load), and its configuration.
- * A newly installed plugin is off, so its page offers to turn it on. Items of a plugin that is off
- * keep their own switches, locked until the plugin is on.
+ * One plugin's page: its switch and version in the heading, why it does less than it holds (its
+ * engine range rejects this app, it asks for more than the user approved, or its last reinstall
+ * from its source folder failed), where it came from, its runtime and development mode when it has
+ * them, its permissions (with what an update changed and the calls waiting for an answer), then
+ * what it contributes in one tab per kind (Commands, Skills, Subagents, MCP servers, and
+ * Personal's Memory) with a note naming the kinds this version does not use yet, what could not
+ * be imported (for Personal, also the ~/.atd/agents files that did not load), and its
+ * configuration. A newly installed plugin is off, so its page offers to turn it on unless it
+ * cannot be. Items of a plugin that is off keep their own switches, locked until the plugin is on.
  */
 export function ExtensionPluginPage({
   pluginId,
@@ -152,10 +170,13 @@ export function ExtensionPluginPage({
   const setEnabled = (enabled: boolean) => extensions.setPluginEnabled(plugin.id, enabled, replace);
   // Personal holds the one memory item; the Memory section owns its switch, the learning pause.
   const memory = detail.items.find((item) => item.kind === 'memory');
+  const presets = presetRows(detail);
   const hasItems =
     items.commands.length + items.skills.length + items.agents.length + items.mcp.length > 0 ||
-    Boolean(memory);
+    Boolean(memory) ||
+    presets.length > 0;
   const installed = plugin.origin === 'installed';
+  const unused = labels.unused(plugin.counts);
 
   return (
     <ExtensionPage
@@ -177,7 +198,7 @@ export function ExtensionPluginPage({
                 aria-busy={pluginBusy || undefined}
                 className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 checked={plugin.enabled}
-                disabled={!connected}
+                disabled={!connected || !plugin.enableable}
                 onCheckedChange={(enabled) => {
                   if (!pluginBusy) setEnabled(enabled);
                 }}
@@ -212,7 +233,12 @@ export function ExtensionPluginPage({
         ) : null
       }
     >
-      {installed && !plugin.enabled ? (
+      <PluginStatusAlerts name={name} engine={plugin.engine} />
+      {installed ? <PluginConsentAlerts plugin={plugin} name={name} connected={connected} /> : null}
+      {detail.development ? (
+        <PluginReinstallAlert name={name} development={detail.development} />
+      ) : null}
+      {installed && !plugin.enabled && plugin.enableable ? (
         <Alert>
           <AlertDescription>{t('extensions.plugins.page.enablePrompt', { name })}</AlertDescription>
           <AlertAction>
@@ -223,6 +249,18 @@ export function ExtensionPluginPage({
         </Alert>
       ) : null}
       <ExtensionDetailFields fields={metadata} />
+      {plugin.runtime ? (
+        <PluginRuntimeBlock plugin={plugin} name={name} connected={connected} locked={pluginBusy} />
+      ) : null}
+      {detail.development ? (
+        <PluginDevelopmentCard
+          plugin={plugin}
+          development={detail.development}
+          connected={connected}
+          locked={pluginBusy}
+        />
+      ) : null}
+      {installed ? <PluginPermissionsSection pluginId={plugin.id} connected={connected} /> : null}
       {detail.items.some((item) => item.readOnly && item.kind !== 'memory') ? (
         <p className="settings-field-note">{t('extensions.plugins.page.readOnlyNote')}</p>
       ) : null}
@@ -239,8 +277,14 @@ export function ExtensionPluginPage({
         onOpen={onOpenItem}
         onPatch={patchItem}
         memory={Boolean(memory)}
+        presets={presets}
       />
       {!hasItems ? <ExtensionDetailStatus text={t('extensions.plugins.page.noItems')} /> : null}
+      {unused ? (
+        <p className="settings-field-note">
+          {t('extensions.plugins.page.unusedKinds', { kinds: unused })}
+        </p>
+      ) : null}
       <PluginDiagnostics
         label={t('extensions.plugins.page.diagnostics')}
         diagnostics={

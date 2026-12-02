@@ -1,45 +1,69 @@
-import { APP_ID_PATTERN } from '@atd/agent-contracts';
+import { isLegacyAppId, isRuntimeId } from '@atd/agent-contracts';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { backendProfile, SANDBOX_EXEC, writeProfile } from './seatbelt.js';
+import { backendProfile, SANDBOX_EXEC, writeProfile, type RuntimeNetwork } from './seatbelt.js';
 import { loadToolchain, nodeBinary, realpath } from './toolchain.js';
 
 /**
- * How the service launches an app backend: `sandbox-exec -f <backend.sb> node --permission
+ * How the service launches a runtime child (a plugin runtime or an app backend, plan T3): app-kit's
+ * `runtime/bootstrap.mjs <versionDir> <entry>` with cwd = the data directory and a Node IPC channel
+ * on fd 3. The sandboxed tier runs it as `sandbox-exec -f <profile> node --permission
  * --allow-fs-read=<versionDir> --allow-fs-read=<runtimeDir> --allow-fs-read=<dataDir>
- * --allow-fs-write=<dataDir> <runtimeDir>/bootstrap.mjs <versionDir>` with cwd = dataDir and a
- * Node IPC channel on fd 3. No `--allow-child-process`, `--allow-worker` or `--allow-addons`.
+ * --allow-fs-write=<dataDir>`, with no `--allow-child-process`, `--allow-worker` or
+ * `--allow-addons`; the trusted tier (D6) runs plain `node`. Limits apply to both: a V8 heap cap
+ * and, through `taskpolicy`, background QoS (D16), which the process and its children inherit.
  */
 
-export interface BackendSpawnOptions {
-  /** `<dataDir>/apps/<appId>/versions/<n>`; must hold `server/index.mjs`. */
+export const TASKPOLICY = '/usr/sbin/taskpolicy';
+
+/** `sandboxed` is the default; `trusted` only after the user trusted the code (D6). */
+export type RuntimeTier = 'sandboxed' | 'trusted';
+
+export interface RuntimeSpawnOptions {
+  /** A plugin id or a legacy app id (`RuntimeId`). */
+  runtimeId: string;
+  /** The revision or version directory holding the code; read-only to the runtime. */
   versionDir: string;
-  /** `<dataDir>/apps/<appId>/data`; created if missing. The backend's only writable place. */
+  /** The entry module, relative to `versionDir` (`server/index.mjs` for app backends). */
+  entry: string;
+  /** The runtime's own directory; created if missing. Its only writable place when sandboxed. */
   dataDir: string;
-  appId: string;
-  /** Where the generated profile is written (`backend-<appId>.sb`). */
+  /** Where a sandboxed runtime's generated profile is written. */
   profileDir: string;
+  tier: RuntimeTier;
+  /** The sandboxed tier's network (seatbelt.ts); ignored for the trusted tier. */
+  network: RuntimeNetwork;
+  /** `--max-old-space-size` in MiB; absent keeps V8's default. */
+  maxOldSpaceMiB?: number;
+  /** Clamp the process to background QoS. */
+  background?: boolean;
   /** The Node binary; defaults to the service's own. */
   nodePath?: string;
-  /** `LANG` for the backend; defaults to the service's, else `en_US.UTF-8`. */
+  /** `LANG`; defaults to the service's, else `en_US.UTF-8`. */
   lang?: string;
-  /** `TZ` for the backend; defaults to the service's resolved time zone. */
+  /** `TZ`; defaults to the service's resolved time zone. */
   timeZone?: string;
 }
 
+/**
+ * A fresh environment, never `process.env` (the user's shell environment holds API keys) and never
+ * `NODE_OPTIONS`, which can widen the permission model (T1: `NODE_OPTIONS=--allow-fs-read=*`).
+ * `ATD_APP_ID` repeats the id for app backends; the trusted tier also gets `PATH`, `HOME` and
+ * `TMPDIR`, as an approved stdio MCP server does, so the tools it may run resolve.
+ */
+export type RuntimeEnv = Record<string, string>;
+
 /** Pass to `child_process.spawn(command, args, { env, cwd, stdio })` as is. */
-export interface BackendSpawnSpec {
-  command: typeof SANDBOX_EXEC;
+export interface RuntimeSpawnSpec {
+  command: string;
   args: string[];
-  /**
-   * A fresh environment: only `LANG`, `TZ` and `ATD_APP_ID`. Never `process.env` (the user's
-   * shell environment holds API keys) and never `NODE_OPTIONS`, which can widen the permission
-   * model (T1: `NODE_OPTIONS=--allow-fs-read=*`).
-   */
-  env: { LANG: string; TZ: string; ATD_APP_ID: string };
+  env: RuntimeEnv;
   cwd: string;
   stdio: ['ignore', 'pipe', 'pipe', 'ipc'];
-  profilePath: string;
+  tier: RuntimeTier;
+  /** The Seatbelt profile of a sandboxed runtime. */
+  profilePath?: string;
 }
 
 interface CommandOptions {
@@ -49,6 +73,8 @@ interface CommandOptions {
   entry: string;
   entryArgs: string[];
   nodePath: string | undefined;
+  /** Node flags placed before the entry, such as the heap cap. */
+  nodeFlags?: string[];
 }
 
 /** The sandbox-exec argv around `node --permission … <entry>`, shared with the self-check. */
@@ -64,6 +90,7 @@ function sandboxedNodeArgs(options: CommandOptions & { runtimeDir: string }): st
     `--allow-fs-read=${options.runtimeDir}`,
     `--allow-fs-read=${options.dataDir}`,
     `--allow-fs-write=${options.dataDir}`,
+    ...(options.nodeFlags ?? []),
     options.entry,
     ...options.entryArgs,
   ];
@@ -72,51 +99,90 @@ function sandboxedNodeArgs(options: CommandOptions & { runtimeDir: string }): st
 function writeBackendProfile(
   profileDir: string,
   name: string,
-  dirs: { versionDir: string; runtimeDir: string; dataDir: string },
+  dirs: { versionDir: string; runtimeDir: string; dataDir: string; network: RuntimeNetwork },
   nodePath: string | undefined,
 ): string {
   return writeProfile(profileDir, name, backendProfile({ ...dirs, node: nodeBinary(nodePath) }));
 }
 
-const APP_ID = new RegExp(APP_ID_PATTERN);
+/** The entry's real path, which must be a file inside `versionDir` (no symlink out of it). */
+function entryInside(versionDir: string, entry: string): string {
+  const file = path.resolve(versionDir, entry);
+  if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile())
+    throw new Error(`${versionDir} has no ${entry}.`);
+  const real = realpath(file);
+  if (!real.startsWith(versionDir + path.sep))
+    throw new Error(`${entry} leads outside ${versionDir}.`);
+  return path.relative(versionDir, real);
+}
 
-/** Generates the app's backend profile and returns how to spawn its backend. */
-export function backendSpawnSpec(options: BackendSpawnOptions): BackendSpawnSpec {
-  if (!APP_ID.test(options.appId)) throw new Error(`Invalid app id: ${options.appId}`);
+/**
+ * One profile per runtime and code directory, so two revisions of a plugin starting at once never
+ * overwrite each other's profile before `sandbox-exec` reads it.
+ */
+function profileName(runtimeId: string, versionDir: string): string {
+  const digest = createHash('sha256').update(versionDir).digest('hex').slice(0, 12);
+  return `runtime-${runtimeId}-${digest}.sb`;
+}
+
+/** Writes the sandboxed runtime's profile if it needs one and returns how to spawn the runtime. */
+export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec {
+  if (!isRuntimeId(options.runtimeId)) throw new Error(`Invalid runtime id: ${options.runtimeId}`);
   const versionDir = realpath(options.versionDir);
-  if (
-    !fs.statSync(path.join(versionDir, 'server', 'index.mjs'), { throwIfNoEntry: false })?.isFile()
-  ) {
-    throw new Error(`${versionDir} has no server/index.mjs.`);
-  }
+  const entry = entryInside(versionDir, options.entry);
   fs.mkdirSync(options.dataDir, { recursive: true });
   const dataDir = realpath(options.dataDir);
   const runtimeDir = loadToolchain().runtimeDir;
-  const profilePath = writeBackendProfile(
-    options.profileDir,
-    `backend-${options.appId}.sb`,
-    { versionDir, runtimeDir, dataDir },
-    options.nodePath,
-  );
-  return {
-    command: SANDBOX_EXEC,
-    args: sandboxedNodeArgs({
+  const bootstrap = path.join(runtimeDir, 'bootstrap.mjs');
+  const nodeFlags =
+    options.maxOldSpaceMiB === undefined ? [] : [`--max-old-space-size=${options.maxOldSpaceMiB}`];
+  const env: RuntimeEnv = {
+    LANG: options.lang ?? process.env.LANG ?? 'en_US.UTF-8',
+    TZ: options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ATD_RUNTIME_ID: options.runtimeId,
+    ...(isLegacyAppId(options.runtimeId) ? { ATD_APP_ID: options.runtimeId } : {}),
+  };
+  let command: string;
+  let args: string[];
+  let profilePath: string | undefined;
+  if (options.tier === 'trusted') {
+    command = nodeBinary(options.nodePath).path;
+    args = [...nodeFlags, bootstrap, versionDir, entry];
+    for (const key of ['PATH', 'HOME', 'TMPDIR'] as const) {
+      const value = process.env[key];
+      if (value !== undefined) env[key] = value;
+    }
+  } else {
+    profilePath = writeBackendProfile(
+      options.profileDir,
+      profileName(options.runtimeId, versionDir),
+      { versionDir, runtimeDir, dataDir, network: options.network },
+      options.nodePath,
+    );
+    command = SANDBOX_EXEC;
+    args = sandboxedNodeArgs({
       versionDir,
       runtimeDir,
       dataDir,
       profilePath,
-      entry: path.join(runtimeDir, 'bootstrap.mjs'),
-      entryArgs: [versionDir],
+      entry: bootstrap,
+      entryArgs: [versionDir, entry],
       nodePath: options.nodePath,
-    }),
-    env: {
-      LANG: options.lang ?? process.env.LANG ?? 'en_US.UTF-8',
-      TZ: options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-      ATD_APP_ID: options.appId,
-    },
+      nodeFlags,
+    });
+  }
+  if (options.background) {
+    args = ['-c', 'background', command, ...args];
+    command = TASKPOLICY;
+  }
+  return {
+    command,
+    args,
+    env,
     cwd: dataDir,
     stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
-    profilePath,
+    tier: options.tier,
+    ...(profilePath === undefined ? {} : { profilePath }),
   };
 }
 

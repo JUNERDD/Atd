@@ -36,12 +36,14 @@ public enum UserAppContentPolicy {
   /// The rules: block everything, then exempt the app's own origin and the `blob:` URLs its page
   /// creates (`URL.createObjectURL`, e.g. to show a picked image), which the block would
   /// otherwise catch although the CSP allows them (T6 probe). A blob URL names memory of the same
-  /// document, never the network. `url-filter` is a regular expression; a valid app id contains
-  /// no character special to it.
+  /// document, never the network. `url-filter` is a regular expression; of the characters a
+  /// valid app id may contain only the dot of a plugin id is special to it, so it is escaped
+  /// (a legacy `app-` id has none, and its rules are unchanged).
   public static func ruleList(appId: String) -> String {
     precondition(UserAppOrigin.isValidAppId(appId), "Not an app id: \(appId)")
-    let own = "^\(UserAppOrigin.scheme)://\(appId)/"
-    let blob = "^blob:\(UserAppOrigin.scheme)://\(appId)/"
+    let host = appId.replacingOccurrences(of: ".", with: "\\\\.")
+    let own = "^\(UserAppOrigin.scheme)://\(host)/"
+    let blob = "^blob:\(UserAppOrigin.scheme)://\(host)/"
     return """
       [{"trigger":{"url-filter":".*"},"action":{"type":"block"}},\
       {"trigger":{"url-filter":"\(own)"},"action":{"type":"ignore-previous-rules"}},\

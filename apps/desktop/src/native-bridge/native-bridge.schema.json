@@ -141,6 +141,7 @@
       "userApp.pins",
       "task.open",
       "task.queueWithdrawn",
+      "settings.openPlugin",
       "commandProgress.action",
       "text.writeOffer",
       "commandOptions.picked",
@@ -3189,21 +3190,42 @@
               "const": "approval.request"
             },
             "params": {
-              "type": "object",
-              "required": ["kind", "serverId"],
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "mcpServer"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "serverId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "mcpServer"
+                    },
+                    "serverId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 193,
+                      "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+                    }
+                  },
+                  "additionalProperties": false
                 },
-                "serverId": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 193,
-                  "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+                {
+                  "type": "object",
+                  "required": ["kind", "pluginId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "pluginTrust"
+                    },
+                    "pluginId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                    }
+                  },
+                  "additionalProperties": false
                 }
-              },
-              "additionalProperties": false
+              ]
             }
           },
           "additionalProperties": false
@@ -6728,6 +6750,33 @@
                     }
                   },
                   "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openPlugin"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["pluginId"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
                 }
               },
               "additionalProperties": false
@@ -12635,21 +12684,42 @@
       "additionalProperties": false
     },
     "ApprovalRequestParams": {
-      "type": "object",
-      "required": ["kind", "serverId"],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "const": "mcpServer"
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "serverId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "mcpServer"
+            },
+            "serverId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 193,
+              "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+            }
+          },
+          "additionalProperties": false
         },
-        "serverId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 193,
-          "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+        {
+          "type": "object",
+          "required": ["kind", "pluginId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pluginTrust"
+            },
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+            }
+          },
+          "additionalProperties": false
         }
-      },
-      "additionalProperties": false
+      ]
     },
     "ApprovalRequestResult": {
       "anyOf": [
@@ -15873,6 +15943,18 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenPluginEvent": {
+      "type": "object",
+      "required": ["pluginId"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
         }
       },
       "additionalProperties": false

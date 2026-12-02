@@ -2,15 +2,22 @@ import type { ServiceCommandFull } from '@atd/agent-contracts';
 import { ConflictError } from '../errors.js';
 import { currentPluginComponents, type Mapped } from './components.js';
 import { PluginHost } from './host.js';
+import { readShortcutChoices, withAcceptedShortcut } from './shortcut-choices.js';
 
 /**
  * Installed plugins' commands as the command routes serve them (B3): listed beside the user's
  * saved commands with their `pluginId`, read-only except for `enabled`, which is the plugin
- * item's switch. They are never written to `commands.json`.
+ * item's switch. They are never written to `commands.json`. Their only shortcut is one the person
+ * accepted from the plugin's suggestion (plugins/shortcut-choices.ts).
  */
 export async function listPluginCommands(dataDir: string): Promise<ServiceCommandFull[]> {
-  const { components } = await currentPluginComponents(dataDir, ['command']);
-  return components.commands.map(({ value }) => value).sort((a, b) => a.name.localeCompare(b.name));
+  const [{ components }, choices] = await Promise.all([
+    currentPluginComponents(dataDir, ['command']),
+    readShortcutChoices(dataDir),
+  ]);
+  return components.commands
+    .map(({ value }) => withAcceptedShortcut(choices, value))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The plugin command `id` with its resolved item (its plugin and local name), or null. */
@@ -18,8 +25,12 @@ export async function findPluginCommand(
   dataDir: string,
   id: string,
 ): Promise<Mapped<ServiceCommandFull> | null> {
-  const { components } = await currentPluginComponents(dataDir, ['command']);
-  return components.commands.find(({ value }) => value.id === id) ?? null;
+  const [{ components }, choices] = await Promise.all([
+    currentPluginComponents(dataDir, ['command']),
+    readShortcutChoices(dataDir),
+  ]);
+  const found = components.commands.find(({ value }) => value.id === id);
+  return found ? { item: found.item, value: withAcceptedShortcut(choices, found.value) } : null;
 }
 
 /** JSON with object keys sorted, so equal commands compare equal whatever their key order. */
@@ -62,6 +73,11 @@ export async function updatePluginCommand(
       'Invalid data: commands from a plugin are read-only; only turning them on or off is allowed.',
     );
   const host = await PluginHost.for(dataDir);
-  await host.installer.setItemEnabled(item.pluginId, `command:${item.localName}`, next.enabled);
+  // A hotkey trigger is listed as a command (C28); its switch is the trigger item's.
+  await host.installer.setItemEnabled(
+    item.pluginId,
+    `${item.kind}:${item.localName}`,
+    next.enabled,
+  );
   return (await findPluginCommand(dataDir, current.id))?.value ?? current;
 }

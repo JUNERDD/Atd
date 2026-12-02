@@ -108,6 +108,13 @@ export const CommandRunRequestSchema = Type.Object(
 );
 export type CommandRunRequest = Static<typeof CommandRunRequestSchema>;
 
-/** A command run is accepted like a task submit. */
-export const CommandRunResponseSchema = SubmitTaskResponseSchema;
-export type CommandRunResponse = SubmitTaskResponse;
+/**
+ * A command run is accepted like a task submit, except a plugin command whose handler runs in its
+ * plugin's runtime: that answers `{dispatched: true}` once the plugin's function returned, and
+ * opens no task (whatever tasks the function creates are its own).
+ */
+export const CommandRunResponseSchema = Type.Union([
+  SubmitTaskResponseSchema,
+  Type.Object({ dispatched: Type.Literal(true) }, { additionalProperties: false }),
+]);
+export type CommandRunResponse = SubmitTaskResponse | { dispatched: true };

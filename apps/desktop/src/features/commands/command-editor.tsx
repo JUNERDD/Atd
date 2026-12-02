@@ -6,6 +6,7 @@ import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
 import { Label } from '@atd/ui/components/label';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
+import { cn } from '@atd/ui/lib/utils';
 import { CommandSchema, type CommandDefinition } from '../../client/agent/command-schema';
 import { parse } from '../../client/agent/validation';
 import type { SettingsSnapshot } from '../../client/settings-contract';
@@ -21,6 +22,7 @@ import { FieldError } from './field-error';
 import { EditorSubpage } from './command-editor-subpages';
 import { useShownSubpage, type EditorSubpages } from './command-routes';
 import { ParameterList } from './parameter-list';
+import { PluginShortcutSuggestion } from './plugin-shortcut-suggestion';
 import { LAUNCH_GROUP_ID, LaunchSettings } from './launch-settings';
 import { withExistingPins } from './shortcut-drafts';
 import { RunSettings } from './run-settings';
@@ -69,6 +71,8 @@ export function CommandEditor({
   const { t } = useTranslation('commands');
   // A plugin command is shown, never edited: the fieldset below disables every control.
   const plugin = initial.pluginId;
+  // A plugin command that runs in its plugin has no Personal copy, so its page has no action bar.
+  const bar = !plugin || initial.dispatch !== 'runtime';
   const [draft, setDraft] = useState(initial);
   // What the draft started from: the opened command, or the latest version after a reload.
   const [baseline, setBaseline] = useState(initial);
@@ -160,183 +164,186 @@ export function CommandEditor({
       />
       <ScrollArea
         className="settings-page-scroll"
-        viewportClassName="overlay-footer-fade"
+        viewportClassName={cn(bar && 'overlay-footer-fade')}
         gutter="none"
         scrollShadow
       >
-        <fieldset
-          disabled={Boolean(plugin)}
-          className="editor-fields settings-groups min-w-0 p-0.75"
-        >
+        {/* A plugin's suggested shortcut takes a decision, so it sits outside the read-only fields. */}
+        <div className="editor-fields settings-groups min-w-0 p-0.75">
           {plugin && (
             <Alert role="note">
               <Puzzle />
               <AlertDescription>{t('editor.pluginNotice', { plugin })}</AlertDescription>
             </Alert>
           )}
-          <div className="field-columns aligned-fields">
-            <div className="settings-field">
-              <Label htmlFor="command-name">{t('editor.name')}</Label>
-              {/* One grid row with the error, so the fields beside it stay aligned. */}
-              <div className="flex flex-col gap-2">
+          {plugin && <PluginShortcutSuggestion command={draft} settings={settings} />}
+          <fieldset disabled={Boolean(plugin)} className="editor-fields settings-groups min-w-0">
+            <div className="field-columns aligned-fields">
+              <div className="settings-field">
+                <Label htmlFor="command-name">{t('editor.name')}</Label>
+                {/* One grid row with the error, so the fields beside it stay aligned. */}
+                <div className="flex flex-col gap-2">
+                  <Input
+                    id="command-name"
+                    value={draft.name}
+                    maxLength={120}
+                    placeholder={t('editor.namePlaceholder')}
+                    aria-invalid={Boolean(nameError) || undefined}
+                    aria-describedby={nameError ? errorId('name') : undefined}
+                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                    onBlur={() => problems.recheck('name')}
+                  />
+                  {nameError && <FieldError id={errorId('name')}>{nameError}</FieldError>}
+                </div>
+              </div>
+              <div className="settings-field">
+                <Label htmlFor="command-description">{t('editor.description')}</Label>
                 <Input
-                  id="command-name"
-                  value={draft.name}
-                  maxLength={120}
-                  placeholder={t('editor.namePlaceholder')}
-                  aria-invalid={Boolean(nameError) || undefined}
-                  aria-describedby={nameError ? errorId('name') : undefined}
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                  onBlur={() => problems.recheck('name')}
+                  id="command-description"
+                  value={draft.description}
+                  maxLength={500}
+                  placeholder={t('editor.descriptionPlaceholder')}
+                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                 />
-                {nameError && <FieldError id={errorId('name')}>{nameError}</FieldError>}
               </div>
             </div>
-            <div className="settings-field">
-              <Label htmlFor="command-description">{t('editor.description')}</Label>
-              <Input
-                id="command-description"
-                value={draft.description}
-                maxLength={500}
-                placeholder={t('editor.descriptionPlaceholder')}
-                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+            <SettingsGroup
+              id="command-instructions"
+              title={t('instruction.title')}
+              description={t('instruction.hint')}
+            >
+              <InstructionEditor
+                command={draft}
+                onChange={setDraft}
+                onNormalize={(instructions) => {
+                  setDraft((current) => ({ ...current, instructions }));
+                  setBaseline((current) => ({ ...current, instructions }));
+                }}
+                readOnly={Boolean(plugin)}
+                tasks={tasks}
+                error={problems.text('instructions')}
+                onBlur={() => problems.recheck('instructions')}
+                onConfigureSource={(source) => {
+                  setInputOptionsOpen(true);
+                  requestAnimationFrame(() => {
+                    const control = document.getElementById(
+                      source === 'input' ? 'command-source' : `input-${source}`,
+                    );
+                    control?.scrollIntoView({ block: 'nearest' });
+                    control?.focus();
+                  });
+                }}
               />
-            </div>
-          </div>
-          <SettingsGroup
-            id="command-instructions"
-            title={t('instruction.title')}
-            description={t('instruction.hint')}
-          >
-            <InstructionEditor
-              command={draft}
-              onChange={setDraft}
-              onNormalize={(instructions) => {
-                setDraft((current) => ({ ...current, instructions }));
-                setBaseline((current) => ({ ...current, instructions }));
+            </SettingsGroup>
+            <ParameterList
+              parameters={draft.parameters}
+              onChange={(parameters) => {
+                // A removed parameter takes its pinned values with it.
+                const shortcuts = withExistingPins(draft.shortcuts, parameters);
+                const next = { ...draft, parameters, shortcuts };
+                setDraft(next);
+                // Reordering or removing is what fixes a parameter problem, so check it again then.
+                problems.recheck('parameters', next);
+                problems.recheckShortcuts(next);
               }}
-              readOnly={Boolean(plugin)}
-              tasks={tasks}
-              error={problems.text('instructions')}
-              onBlur={() => problems.recheck('instructions')}
-              onConfigureSource={(source) => {
-                setInputOptionsOpen(true);
-                requestAnimationFrame(() => {
-                  const control = document.getElementById(
-                    source === 'input' ? 'command-source' : `input-${source}`,
-                  );
-                  control?.scrollIntoView({ block: 'nearest' });
-                  control?.focus();
-                });
-              }}
+              onOpen={(key) => subpages.open({ page: 'parameter', key })}
+              error={problems.text('parameters')}
             />
-          </SettingsGroup>
-          <ParameterList
-            parameters={draft.parameters}
-            onChange={(parameters) => {
-              // A removed parameter takes its pinned values with it.
-              const shortcuts = withExistingPins(draft.shortcuts, parameters);
-              const next = { ...draft, parameters, shortcuts };
-              setDraft(next);
-              // Reordering or removing is what fixes a parameter problem, so check it again then.
-              problems.recheck('parameters', next);
-              problems.recheckShortcuts(next);
-            }}
-            onOpen={(key) => subpages.open({ page: 'parameter', key })}
-            error={problems.text('parameters')}
-          />
-          <InputResultSettings
-            command={draft}
-            onChange={(next) => {
-              setDraft(next);
-              problems.recheckShortcuts(next);
-            }}
-            optionsOpen={inputOptionsOpen}
-            onOptionsOpenChange={setInputOptionsOpen}
-            error={problems.text('input')}
-            onBlur={() => problems.recheck('input')}
-          />
-          <LaunchSettings
-            command={draft}
-            onChange={setDraft}
-            shortcuts={{
-              onChange: (shortcuts) => {
-                const next = { ...draft, shortcuts };
+            <InputResultSettings
+              command={draft}
+              onChange={(next) => {
                 setDraft(next);
                 problems.recheckShortcuts(next);
-              },
-              onOpen: (id) => subpages.open({ page: 'shortcut', id }),
-              problem: problems.shortcutText,
-              registrationError,
-            }}
-          />
-          <RunSettings command={draft} onChange={setDraft} settings={settings} />
-          {error && (
-            <div ref={errorMessage} className="space-y-2">
-              <p role="alert" className="settings-inline-error">
-                <CircleAlert aria-hidden />
-                {error}
-              </p>
-              {baseRevision > 0 && (
-                <Button variant="outline" onClick={() => void reload()}>
-                  {t('editor.reload')}
-                </Button>
-              )}
-            </div>
-          )}
-        </fieldset>
-      </ScrollArea>
-      <footer ref={footerRef} className="editor-footer overlay-footer">
-        {plugin ? (
-          <div>
-            <BarAction
-              variant="glass"
-              icon={<Copy data-icon="inline-start" />}
-              label={t('list.duplicateToPersonal')}
-              onClick={onDuplicate}
+              }}
+              optionsOpen={inputOptionsOpen}
+              onOptionsOpenChange={setInputOptionsOpen}
+              error={problems.text('input')}
+              onBlur={() => problems.recheck('input')}
             />
-          </div>
-        ) : (
-          <>
-            <BarAction
-              type="button"
-              variant="glass"
-              disabled={!window.desktop?.settings}
-              aria-disabled={pending || undefined}
-              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-              icon={<Sparkles data-icon="inline-start" />}
-              label={baseRevision ? t('session.triggerEdit') : t('session.trigger')}
-              onClick={() => {
-                if (!pending) void startSession(baseRevision ? draft.id : null);
+            <LaunchSettings
+              command={draft}
+              onChange={setDraft}
+              shortcuts={{
+                onChange: (shortcuts) => {
+                  const next = { ...draft, shortcuts };
+                  setDraft(next);
+                  problems.recheckShortcuts(next);
+                },
+                onOpen: (id) => subpages.open({ page: 'shortcut', id }),
+                problem: problems.shortcutText,
+                registrationError,
               }}
             />
+            <RunSettings command={draft} onChange={setDraft} settings={settings} />
+            {error && (
+              <div ref={errorMessage} className="space-y-2">
+                <p role="alert" className="settings-inline-error">
+                  <CircleAlert aria-hidden />
+                  {error}
+                </p>
+                {baseRevision > 0 && (
+                  <Button variant="outline" onClick={() => void reload()}>
+                    {t('editor.reload')}
+                  </Button>
+                )}
+              </div>
+            )}
+          </fieldset>
+        </div>
+      </ScrollArea>
+      {bar && (
+        <footer ref={footerRef} className="editor-footer overlay-footer">
+          {plugin ? (
             <div>
-              <Button
+              <BarAction
                 variant="glass"
-                aria-disabled={pending || undefined}
-                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                onClick={() => {
-                  if (!pending) onCancel();
-                }}
-              >
-                {t('common.cancel')}
-              </Button>
-              <Button
-                aria-disabled={pending || undefined}
-                aria-busy={pending || undefined}
-                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                onClick={() => void save()}
-              >
-                {pending
-                  ? t('editor.saving')
-                  : baseRevision
-                    ? t('editor.saveChanges')
-                    : t('editor.create')}
-              </Button>
+                icon={<Copy data-icon="inline-start" />}
+                label={t('list.duplicateToPersonal')}
+                onClick={onDuplicate}
+              />
             </div>
-          </>
-        )}
-      </footer>
+          ) : (
+            <>
+              <BarAction
+                type="button"
+                variant="glass"
+                disabled={!window.desktop?.settings}
+                aria-disabled={pending || undefined}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                icon={<Sparkles data-icon="inline-start" />}
+                label={baseRevision ? t('session.triggerEdit') : t('session.trigger')}
+                onClick={() => {
+                  if (!pending) void startSession(baseRevision ? draft.id : null);
+                }}
+              />
+              <div>
+                <Button
+                  variant="glass"
+                  aria-disabled={pending || undefined}
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  onClick={() => {
+                    if (!pending) onCancel();
+                  }}
+                >
+                  {t('common.cancel')}
+                </Button>
+                <Button
+                  aria-disabled={pending || undefined}
+                  aria-busy={pending || undefined}
+                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+                  onClick={() => void save()}
+                >
+                  {pending
+                    ? t('editor.saving')
+                    : baseRevision
+                      ? t('editor.saveChanges')
+                      : t('editor.create')}
+                </Button>
+              </div>
+            </>
+          )}
+        </footer>
+      )}
     </section>
   );
 }

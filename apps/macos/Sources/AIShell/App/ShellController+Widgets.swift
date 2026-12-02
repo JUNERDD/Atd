@@ -11,7 +11,7 @@ extension ShellController {
   /// Shows the saved desktop pins, then pulls on every widget invalidation; the first pull runs
   /// once the control stream connects.
   func startWidgets() {
-    control.onWidgetsInvalidated = { [weak self] in self?.widgets.invalidated() }
+    control.invalidations.onWidgets = { [weak self] in self?.widgets.invalidated() }
     startDesktopPins()
     widgets.start()
   }

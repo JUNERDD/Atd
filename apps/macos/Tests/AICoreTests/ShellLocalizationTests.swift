@@ -70,6 +70,8 @@ struct ShellLocalizationTests {
       + DiagnosticsStringKey.allCases.map(\.rawValue)
       + AttachFailureStringKey.allCases.map(\.rawValue)
       + ChromeChannelStringKey.allCases.map(\.rawValue)
+      + PluginNoticeStringKey.allCases.map(\.rawValue)
+      + PluginRuntimeStringKey.allCases.map(\.rawValue)
     #expect(Set(catalog.strings.keys) == Set(keys))
     for (key, entry) in catalog.strings {
       for language in ShellLanguage.allCases {

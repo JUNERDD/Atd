@@ -28,6 +28,9 @@ struct AppMenuActions {
   /// Shows the last screen recording's result card again; nil while there is none to show (no
   /// recording yet, one running, or its card already up). Read as the status menu opens.
   var showLastRecording: (() -> Void)?
+  /// The status menu's "Running in Background" section, ending in a separator, or nothing while
+  /// no plugin runtime runs (``BackgroundRuntimes``). Built as the status menu opens.
+  var backgroundRuntimes: () -> [NSMenuItem]
 }
 
 /// The app's menus.
@@ -90,6 +93,7 @@ enum AppMenus {
       menu.addItem(.separator())
     }
     menu.autoenablesItems = false
+    for item in actions.backgroundRuntimes() { menu.addItem(item) }
     if let showLastRecording = actions.showLastRecording {
       menu.addItem(
         ActionMenuItem(
@@ -170,7 +174,7 @@ enum AppMenus {
   }
 
   /// Runs a service action and shows an alert when it fails.
-  private static func reportFailure(
+  static func reportFailure(
     _ action: @escaping () async throws -> Void,
     title: @escaping () -> String,
     fallback: @escaping () -> String
@@ -253,6 +257,7 @@ extension AppMenuActions {
       checkForUpdates: nil, restartService: {}, showServiceLogs: {}, exportDiagnostics: {},
       editCommand: { _ in },
       developmentHint: { false }, selectionListening: { nil }, setSelectionListening: { _ in },
-      miniPanelShown: { false }, setMiniPanelShown: { _ in }, showLastRecording: nil)
+      miniPanelShown: { false }, setMiniPanelShown: { _ in }, showLastRecording: nil,
+      backgroundRuntimes: { [] })
   }
 }

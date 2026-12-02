@@ -7,13 +7,14 @@ import { FileDropOverlay } from './components/file-drop-overlay';
 import { ToastHost } from './components/toast';
 import { useAppLanguage } from './i18n/use-app-language';
 import { useGlowEffects } from './theme/glow-effects';
-import { usePanelSurfaces } from './theme/panel-background/apply';
+import { useAppTheme } from './theme/plugin-theme/apply';
 import { useNewTaskRequest } from './features/agent/use-new-task-request';
 import { focusPanelInput, showPanel } from './features/agent/use-panel-window';
 import { useScreenshotShortcut } from './features/agent/use-screenshot-shortcut';
 import { useSelectionAsk } from './features/agent/use-selection-ask';
 import { useTaskPanel } from './features/agent/use-task-panel';
 import { PanelSectionSuspense } from './features/agent/panel-section-suspense';
+import { chooseOrRunCommand } from './features/agent/plugin-command-run';
 import {
   AppsView,
   CommandInput,
@@ -90,7 +91,7 @@ export function App() {
   } = useTaskPanel();
   useAppLanguage(snapshot?.language);
   const glow = useGlowEffects(snapshot?.glowEffects);
-  usePanelSurfaces(snapshot?.panelBackground);
+  useAppTheme(snapshot);
   const starting = useServiceStarting();
   const { root: homeRoot, leave: leaveComposer } = useHomeKeys(view === 'new');
   const subagents = useSubagentContextValue(
@@ -212,7 +213,9 @@ export function App() {
                   tasks={agent.snapshot?.tasks ?? []}
                   activity={agent.snapshot?.activity ?? NO_ACTIVITY}
                   onOpenTask={openTask}
-                  onChooseCommand={(id) => void chooseCommand(id)}
+                  onChooseCommand={(id) =>
+                    chooseOrRunCommand(agent.snapshot?.commands ?? [], id, chooseCommand)
+                  }
                 />
               </WelcomePresence>
               {view === 'history' && (

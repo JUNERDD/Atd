@@ -158,7 +158,12 @@
       "app": "构建或运行此任务的应用",
       "automation": "保存、删除或运行自动化",
       "computer": "操作已登记的网站或应用",
-      "computerAccess": "授权电脑操作"
+      "computerAccess": "授权电脑操作",
+      "capability": {
+        "clipboard": "使用剪贴板",
+        "selection": "读取选中的文本",
+        "other": "使用桌面能力"
+      }
     },
     "outcome": {
       "once": "已允许一次",
@@ -326,11 +331,14 @@
     "originSection": {
       "automation": "自动化",
       "app": "应用",
+      "plugin": "插件",
       "personal": "由你发起"
     },
     "origin": {
       "automation": "由 {{name}} 发起",
-      "automationUnknown": "自动化"
+      "automationUnknown": "自动化",
+      "plugin": "由 {{name}} 发起",
+      "pluginUnknown": "插件"
     },
     "section": {
       "today": "今天",

@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { ATD_HOST_API_VERSION } from '@atd/agent-contracts';
 import {
   createRunSnapshot,
   resolveCatalog,
@@ -6,15 +7,24 @@ import {
   type PluginRunSnapshot,
   type PluginStateFile,
   type ResolvedCatalog,
+  type ReviewedScope,
   type SecretStore,
   type SubstitutionContext,
 } from '@atd/plugin-kit';
-import { createPluginInstaller, type PluginInstaller } from '@atd/plugin-kit/node';
+import {
+  createPluginInstaller,
+  type PluginInstaller,
+  type ReviewedRevision,
+  type RevisionRef,
+} from '@atd/plugin-kit/node';
 import { createLogger, type Logger } from '../logging.js';
 import { readServiceId, servicePaths } from '../storage.js';
 import { loadHostPlugins, type HostCatalog } from './host-plugins.js';
+import { emitPluginLifecycle, type PluginLifecycleEvent } from './lifecycle-events.js';
 import { migrateLegacySkills } from './migrate.js';
+import { applyPluginPermissions, clearPluginPermissions, permissionTicket } from './permissions.js';
 import { keyringSecretStore } from './secrets.js';
+import { readPluginShortcutPolicy } from './shortcut-policy.js';
 
 /**
  * A path under `<dataDir>/plugin-host`, the host's own plugin files (rendered skills, run
@@ -22,6 +32,24 @@ import { keyringSecretStore } from './secrets.js';
  */
 export function pluginHostPath(dataDir: string, ...parts: string[]): string {
   return path.join(dataDir, 'plugin-host', ...parts);
+}
+
+/** Per dataDir, the revisions the profile's runtimes hold (plugins/runtime), kept from collection. */
+const retainers = new Map<string, () => Iterable<RevisionRef>>();
+
+/**
+ * Keeps the revisions `retained` names from plugin-kit's revision collection for `dataDir` until
+ * the returned release runs. Runs keep theirs through run references; this covers revisions a
+ * process still runs after an update, which no run references.
+ */
+export function retainPluginRevisions(
+  dataDir: string,
+  retained: () => Iterable<RevisionRef>,
+): () => void {
+  retainers.set(dataDir, retained);
+  return () => {
+    if (retainers.get(dataDir) === retained) retainers.delete(dataDir);
+  };
 }
 
 /** Everything one resolution pass saw: the catalog and the inputs it was computed from. */
@@ -33,11 +61,18 @@ export interface PluginView {
   host: HostCatalog;
 }
 
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /**
  * The service's plugin authority for one dataDir (D1): one plugin-kit installer rooted at
  * `<dataDir>/plugins`, the keyring secret store, and the host plugins synthesized from the
  * service's own stores. Resolution is recomputed per call from those stores, so a store edited
- * elsewhere (a command save, an MCP configure) is reflected without a cache to invalidate.
+ * elsewhere (a command save, an MCP configure) is reflected without a cache to invalidate. The one
+ * thing kept between calls is authorization's view of installed plugins (plugins/permissions.ts),
+ * rebuilt by every resolution pass and every change made through the host's own methods, which
+ * also announce the lifecycle (plugins/lifecycle-events.ts).
  */
 export class PluginHost {
   private static readonly hosts = new Map<string, Promise<PluginHost>>();
@@ -69,11 +104,12 @@ export class PluginHost {
    * renormalized registry, the legacy migration and its marker), and the plugin routes start it
    * with the service without awaiting it, so a creation still running finishes first and none of
    * its writes outlive the service. A failed creation has nothing left to settle. The next `for`
-   * creates the host anew.
+   * creates the host anew; until it rebuilds authorization's view, plugin calls are refused.
    */
   static async closeFor(dataDir: string): Promise<void> {
     await PluginHost.hosts.get(dataDir)?.catch(() => undefined);
     PluginHost.hosts.delete(dataDir);
+    clearPluginPermissions(dataDir);
   }
 
   private static async create(dataDir: string, log: Logger): Promise<PluginHost> {
@@ -83,18 +119,45 @@ export class PluginHost {
       root: path.join(dataDir, 'plugins'),
       secrets,
       logger: { info: log.info, warn: log.warn },
+      hostApiVersion: ATD_HOST_API_VERSION,
+      retainedRevisions: () => retainers.get(dataDir)?.() ?? [],
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
-    await installer.renormalize().catch((error: unknown) => {
-      log.warn('Re-normalizing installed plugins failed; it runs again on the next start.', {
-        error: error instanceof Error ? error.message : String(error),
-      });
-    });
-    await migrateLegacySkills(host).catch((error: unknown) => {
+    await installer.renormalize().then(
+      // Renormalizing never records a review, so a plugin whose declarations grew keeps running
+      // only its reviewed part (D7); its list entry and page say it needs review.
+      ({ needsReview }) => {
+        if (needsReview.length)
+          log.warn(
+            'Installed plugins ask for more than was reviewed; only the reviewed part runs.',
+            {
+              plugins: needsReview,
+            },
+          );
+      },
+      (error: unknown) => {
+        log.warn('Re-normalizing installed plugins failed; it runs again on the next start.', {
+          error: messageOf(error),
+        });
+      },
+    );
+    const migrated = await migrateLegacySkills(host).catch((error: unknown) => {
       log.warn('Legacy skill migration failed; it runs again on the next start.', {
-        error: error instanceof Error ? error.message : String(error),
+        error: messageOf(error),
+      });
+      return [];
+    });
+    await host.refreshPermissions().catch((error: unknown) => {
+      log.warn('Plugin permissions could not be read; plugin calls are refused until they are.', {
+        error: messageOf(error),
       });
     });
+    // Announced once `for` answers this host: a listener that reads the catalog awaits it.
+    if (migrated.length)
+      setImmediate(() => {
+        for (const pluginId of migrated)
+          void emitPluginLifecycle(dataDir, { type: 'installed', pluginId }, log);
+      });
     return host;
   }
 
@@ -107,16 +170,20 @@ export class PluginHost {
    * (loadHostPlugins), so installer state only ever holds installed and shared plugins' switches.
    */
   async view(): Promise<PluginView> {
+    const ticket = permissionTicket(this.dataDir);
     const [installed, state, host] = await Promise.all([
       this.installer.list(),
       this.installer.readState(),
       loadHostPlugins(this.dataDir, this.agentDir, this.log),
     ]);
+    applyPluginPermissions(this.dataDir, ticket, installed, state);
     const catalog = resolveCatalog({
       host: host.plugins,
       installed,
       state,
       secretsSet: await this.secretsSet(installed),
+      hostApiVersion: ATD_HOST_API_VERSION,
+      shortcuts: await readPluginShortcutPolicy(this.dataDir, host.commands, this.log),
     });
     for (const plugin of catalog.plugins)
       plugin.diagnostics.push(...(host.diagnostics.get(plugin.id) ?? []));
@@ -129,6 +196,79 @@ export class PluginHost {
       view.installed.map((plugin) => [plugin.id, plugin.revision]),
     );
     return createRunSnapshot(view.catalog, revisions);
+  }
+
+  /**
+   * Turns an installed or shared plugin on or off. Turning one on throws plugin-kit
+   * `PluginEngineError` when its engine range rejects this host; turning one off ends its
+   * capability calls in flight (`disabled`); turning one on lets its runtime and triggers start
+   * (`enabled`).
+   */
+  async setPluginEnabled(pluginId: string, enabled: boolean): Promise<void> {
+    await this.installer.setPluginEnabled(pluginId, enabled);
+    await this.changed({ type: enabled ? 'enabled' : 'disabled', pluginId });
+  }
+
+  /** Gives or withdraws the resident grant of the plugin's runtime (C12, `residentGrant`). */
+  async setResidentGrant(pluginId: string, granted: boolean): Promise<void> {
+    await this.installer.setResidentGrant(pluginId, granted);
+    await this.changed({ type: 'residentGrant', pluginId, granted });
+  }
+
+  /**
+   * Installs or updates a previewed bundle (`installed`); an update keeps the reviewed scope (D7).
+   */
+  async install(previewId: string): Promise<InstalledPlugin> {
+    const installed = await this.installer.install(previewId);
+    await this.changed({ type: 'installed', pluginId: installed.id });
+    return installed;
+  }
+
+  /**
+   * Publishes a bundle an agent task built in `dir` as a revision of an `agent` source (plugin-kit
+   * `publish`). A new plugin starts off and unreviewed; nothing beyond what installing always
+   * allowed runs until the user accepts its review. For the shards that let tasks build plugins;
+   * no route calls it yet.
+   */
+  async publishAgentPlugin(input: { dir: string; taskId: string }): Promise<InstalledPlugin> {
+    const installed = await this.installer.publish(input);
+    await this.changed({ type: 'installed', pluginId: installed.id });
+    return installed;
+  }
+
+  /**
+   * Records the installed revision's whole scope as reviewed. Throws plugin-kit
+   * `PluginReviewConflictError` when `reviewed` no longer names the installed revision and hash.
+   */
+  async acceptReview(pluginId: string, reviewed: ReviewedRevision): Promise<ReviewedScope> {
+    const scope = await this.installer.acceptReview(pluginId, reviewed);
+    await this.changed({ type: 'reviewAccepted', pluginId, scope });
+    return scope;
+  }
+
+  /** Removes an installed plugin with its state, data and secrets (`removed`). */
+  async uninstall(pluginId: string): Promise<void> {
+    await this.installer.uninstall(pluginId);
+    await this.changed({ type: 'removed', pluginId });
+  }
+
+  /**
+   * After a stored change: authorization's view first, so new calls follow the change, then the
+   * lifecycle listeners, which end what was already running.
+   */
+  private async changed(event: PluginLifecycleEvent | null): Promise<void> {
+    await this.refreshPermissions();
+    if (event) await emitPluginLifecycle(this.dataDir, event, this.log);
+  }
+
+  /** Rebuilds authorization's view of installed plugins from the registry and state. */
+  private async refreshPermissions(): Promise<void> {
+    const ticket = permissionTicket(this.dataDir);
+    const [installed, state] = await Promise.all([
+      this.installer.list(),
+      this.installer.readState(),
+    ]);
+    applyPluginPermissions(this.dataDir, ticket, installed, state);
   }
 
   /** Substitution values for one installed plugin revision (plugin-kit `substitute*`). */

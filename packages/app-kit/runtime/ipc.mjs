@@ -1,29 +1,29 @@
 // @ts-check
 /**
- * The backend child's half of the service IPC protocol (`@atd/agent-contracts` `apps-ipc.ts`):
- * sending with the size limit, and the capability requests the child makes. Calls the parent
- * makes are served by `bootstrap.mjs`.
+ * The runtime child's half of IPC v2 (`@atd/agent-contracts` `plugin-runtime.ts`): sending with
+ * the size limit, and the requests the child makes (capability ops and module event
+ * subscriptions). What the parent asks for is served by `bootstrap.mjs`.
  */
 import { createStream } from './channel.mjs';
 import { fromWire, toWire } from './wire.mjs';
 
-/** @typedef {import('../src/contracts.ts').AppChildMessage} ChildMessage */
-/** @typedef {import('../src/contracts.ts').AppParentMessage} ParentMessage */
-/** @typedef {import('../src/contracts.ts').AppCapRequest} CapRequest */
+/** @typedef {import('../src/contracts.ts').RuntimeChildMessage} ChildMessage */
+/** @typedef {import('../src/contracts.ts').RuntimeParentMessage} ParentMessage */
 /** @typedef {import('../src/contracts.ts').AppError} AppError */
 
 /**
  * `MAX_IPC_MESSAGE_BYTES` of the contract. The runtime cannot import the contracts package: the
- * sandbox lets the child read only its version, this runtime and its data directory.
+ * sandbox lets the child read only its code, this runtime and its data directory.
  */
 export const MAX_MESSAGE_BYTES = 4 * 1024 * 1024;
 
-/** An error with the `{code, message}` the protocol carries. */
+/** An error with the `{code, message}` the protocol carries, and a capability's `remedy`. */
 export class WireFailure extends Error {
-  /** @param {string} code @param {string} message */
-  constructor(code, message) {
+  /** @param {string} code @param {string} message @param {string} [remedy] */
+  constructor(code, message, remedy) {
     super(message);
     this.code = code;
+    if (remedy !== undefined) this.remedy = remedy;
   }
 }
 
@@ -32,7 +32,7 @@ export class WireFailure extends Error {
  * @param {ChildMessage} message
  */
 export function send(message) {
-  if (!process.send) throw new Error('The backend runtime needs an IPC channel to the service.');
+  if (!process.send) throw new Error('The runtime needs an IPC channel to the service.');
   if (Buffer.byteLength(JSON.stringify(message)) > MAX_MESSAGE_BYTES) {
     throw new WireFailure('payload_too_large', 'The message exceeds the 4 MiB IPC limit.');
   }
@@ -63,19 +63,16 @@ const pending = new Map();
 let nextCapId = 0;
 
 /**
- * Posts a capability request and registers its reply handlers.
- * @param {CapRequest['cap']} cap
- * @param {string} op
- * @param {unknown} input
+ * Posts a `capCall` or `subscribe` and registers its reply handlers.
+ * @param {(id: string) => ChildMessage} build
  * @param {PendingCap} handlers
  */
-function request(cap, op, input, handlers) {
+function request(build, handlers) {
   nextCapId += 1;
   const id = `c${nextCapId}`;
   pending.set(id, handlers);
   try {
-    // The parent validates `{cap, op, input}` against the operation's schema.
-    send(/** @type {CapRequest} */ ({ t: 'cap', id, cap, op, input: toWire(input) }));
+    send(build(id));
   } catch (error) {
     pending.delete(id);
     handlers.reject(error);
@@ -83,44 +80,93 @@ function request(cap, op, input, handlers) {
   return id;
 }
 
+/** Stops waiting for request `id` and tells the parent, once. */
+function abandon(/** @type {string} */ id) {
+  if (!pending.delete(id)) return;
+  send({ t: 'cancel', id });
+}
+
 /**
- * A capability operation that answers once. The parent validates the reply against the
- * operation's output schema, so the caller states the type it gets.
+ * How long `capCall` waits for its answer before failing with `timeout` and cancelling the
+ * request: above the longest operation that answers once (`ai.generate`, which the service bounds
+ * at 20 minutes) plus the 5 minutes a first use may wait for the user's consent. It only ends a
+ * request whose answer never comes; streams and subscriptions end with their reader.
+ */
+export const CAP_CALL_TIMEOUT_MS = 30 * 60 * 1000;
+
+/**
+ * A capability op that answers once (`net.fetch`, `ai.generate`…). The parent validates the
+ * input and the answer against the op's schemas, so the caller states the type it gets.
  * @template T
- * @param {CapRequest['cap']} cap
  * @param {string} op
  * @param {unknown} input
  * @returns {Promise<T>}
  */
-export function capCall(cap, op, input) {
+export function capCall(op, input) {
   return new Promise((resolve, reject) => {
-    request(cap, op, input, {
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+    const id = request((id) => ({ t: 'capCall', id, op, input: toWire(input) }), {
       chunk: () => {},
-      resolve: (value) => resolve(/** @type {T} */ (value)),
-      reject,
+      resolve: (value) => {
+        clearTimeout(timer);
+        resolve(/** @type {T} */ (value));
+      },
+      reject: (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
     });
+    // A request that could not be sent has already failed.
+    if (!pending.has(id)) return;
+    timer = setTimeout(() => {
+      if (!pending.has(id)) return;
+      abandon(id);
+      reject(new WireFailure('timeout', `${op} did not answer within 30 minutes.`));
+    }, CAP_CALL_TIMEOUT_MS);
   });
 }
 
 /**
- * A streaming capability operation; leaving the stream early sends `cancel` to the parent.
+ * A streaming capability op; leaving the stream early sends `cancel` to the parent.
  * @template Chunk, Result
- * @param {CapRequest['cap']} cap
  * @param {string} op
  * @param {unknown} input
  * @returns {import('./channel.mjs').StreamHandle<Chunk, Result>}
  */
-export function capStream(cap, op, input) {
+export function capStream(op, input) {
   /** @type {string | null} */
   let id = null;
   /** @type {import('./channel.mjs').StreamSink<Chunk, Result>} */
   const sink = createStream(() => {
-    if (id === null || !pending.delete(id)) return;
-    send({ t: 'cancel', id });
+    if (id !== null) abandon(id);
   });
-  id = request(cap, op, input, {
+  id = request((id) => ({ t: 'capCall', id, op, input: toWire(input) }), {
     chunk: (data) => sink.push(/** @type {Chunk} */ (data)),
     resolve: (value) => sink.finish(/** @type {Result} */ (value)),
+    reject: sink.fail,
+  });
+  return sink.handle;
+}
+
+/**
+ * Subscribes to a module event (plugin runtimes only): each event is an item of the stream, which
+ * ends when the source ends and fails when the subscription is refused, revoked or cancelled.
+ * Leaving the stream unsubscribes.
+ * @template Data
+ * @param {string} event
+ * @returns {import('./channel.mjs').StreamHandle<Data, null>}
+ */
+export function capSubscribe(event) {
+  /** @type {string | null} */
+  let id = null;
+  /** @type {import('./channel.mjs').StreamSink<Data, null>} */
+  const sink = createStream(() => {
+    if (id !== null) abandon(id);
+  });
+  id = request((id) => ({ t: 'subscribe', id, event }), {
+    chunk: (data) => sink.push(/** @type {Data} */ (data)),
+    resolve: () => sink.finish(null),
     reject: sink.fail,
   });
   return sink.handle;
@@ -140,5 +186,8 @@ export function answerCap(message) {
   }
   pending.delete(message.id);
   if (message.ok) handlers.resolve(fromWire(message.value));
-  else handlers.reject(new WireFailure(message.error.code, message.error.message));
+  else
+    handlers.reject(
+      new WireFailure(message.error.code, message.error.message, message.error.remedy),
+    );
 }

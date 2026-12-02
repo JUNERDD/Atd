@@ -26,7 +26,10 @@ import {
 } from '@atd/agent-client';
 import type { ServiceRequest } from './ipc';
 import { handleMcpApprovalRequest, type RequestMcpApproval } from './mcp-approval-requests';
+import { handlePluginConsentRequest } from './plugin-consent-requests';
+import { handlePluginFileHandlerRequest } from './plugin-file-handlers';
 import { handlePluginRequest } from './plugin-requests';
+import { handlePluginRuntimeRequest, type RequestPluginTrust } from './plugin-runtime-requests';
 
 /** Service bridge requests about extensions; connection lifecycle stays with each host. */
 export type ExtensionRequest = Exclude<
@@ -34,11 +37,12 @@ export type ExtensionRequest = Exclude<
   { action: 'status' | 'connect' | 'disconnect' | 'startLocal' }
 >;
 
-/** What each host serves in its own way: its browser, and its native approval confirmation. */
+/** What each host serves in its own way: its browser, and its native approval confirmations. */
 export interface ExtensionHost {
   /** Shows an MCP authorization page. */
   openExternal: (url: string) => Promise<void>;
   requestMcpApproval: RequestMcpApproval;
+  requestPluginTrust: RequestPluginTrust;
 }
 
 /**
@@ -143,7 +147,30 @@ export async function handleExtensionRequest(
     case 'pluginsUpdatePreview':
     case 'pluginsInstall':
     case 'pluginsUninstall':
+    case 'pluginShortcuts':
+    case 'pluginShortcutsDecide':
       return handlePluginRequest(options, request);
+    case 'pluginPermissions':
+    case 'pluginConsentsAllow':
+    case 'pluginConsentRevoke':
+    case 'pluginResident':
+    case 'pluginReviewAccept':
+    case 'pluginConsentsPending':
+    case 'pluginConsentAnswer':
+    case 'pluginConsentPresence':
+      return handlePluginConsentRequest(options, request);
+    case 'pluginRuntime':
+    case 'pluginRuntimeRestart':
+    case 'pluginRuntimeStop':
+    case 'pluginTrustRequest':
+    case 'pluginTrustWithdraw':
+    case 'pluginDevelopmentFollow':
+    case 'pluginDevelopmentReinstall':
+    case 'pluginCommandRun':
+      return handlePluginRuntimeRequest(options, request, host.requestPluginTrust);
+    case 'pluginFileHandlers':
+    case 'pluginFileHandoff':
+      return handlePluginFileHandlerRequest(options, request);
     default: {
       const _exhaustive: never = request;
       throw new Error(`Unsupported service action: ${JSON.stringify(_exhaustive)}`);

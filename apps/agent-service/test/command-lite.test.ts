@@ -5,7 +5,6 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import {
   CommandGetResponseSchema,
-  CommandRunResponseSchema,
   isActiveStatus,
   parse,
   SubmitTaskResponseSchema,
@@ -77,7 +76,7 @@ async function launch(commandId: string, body: Record<string, unknown> = {}) {
     body: JSON.stringify({ operationId: randomUUID(), input: input('good morning'), ...body }),
   });
   assert.equal(response.status, 200, await response.clone().text());
-  const accepted = parse(CommandRunResponseSchema, await response.json());
+  const accepted = parse(SubmitTaskResponseSchema, await response.json());
   return { ...accepted, run: await settled(accepted.taskId, accepted.runId) };
 }
 

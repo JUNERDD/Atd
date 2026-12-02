@@ -163,15 +163,19 @@ export class AgentRequests<S> {
       case 'task.deleted':
         await this.tasks.onInvalidate(frame);
         return;
-      // The native host reloads these itself (extensions, settings, providers, apps and
-      // automations); no page shows widgets, only the shell reads task notices, and the add-on
-      // lists follow this frame through their own subscription (native-host/native-addons.ts).
+      // The native host reloads these itself (extensions, plugin consents, settings, providers,
+      // apps and automations); no page shows widgets, only the shell reads task and plugin
+      // notices, status items reach no page until plugin status rendering lands (plan T5.8), and
+      // the add-on lists follow this frame through their own subscription (native-addons.ts).
       case 'addons':
       case 'apps':
       case 'automations':
       case 'widgets':
       case 'taskNotices':
+      case 'pluginNotices':
+      case 'statusItems':
       case 'extensions':
+      case 'pluginConsents':
       case 'providers':
       case 'settings':
         return;

@@ -213,6 +213,7 @@ export async function installNativeHost(
   connection.onStatus((status) => serviceEmit({ type: 'status', status }));
   connection.onInvalidate((frame) => {
     if (frame.scope === 'extensions') serviceEmit({ type: 'extensions' });
+    else if (frame.scope === 'pluginConsents') serviceEmit({ type: 'pluginConsents' });
   });
 
   attachNativeSurfaceDom(native, surface);
@@ -272,6 +273,9 @@ export async function installNativeHost(
           // Swift shows what would run and approves it itself; the page names the server only.
           requestMcpApproval: (serverId): Promise<McpApprovalRequestResult> =>
             native.call('approval.request', { kind: 'mcpServer', serverId }),
+          // Swift reads what it trusts from the service and records the trust itself (C22).
+          requestPluginTrust: (pluginId): Promise<McpApprovalRequestResult> =>
+            native.call('approval.request', { kind: 'pluginTrust', pluginId }),
         });
       },
       (listener) => {

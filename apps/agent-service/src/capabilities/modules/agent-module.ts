@@ -1,0 +1,57 @@
+import { randomUUID } from 'node:crypto';
+import type { CapabilityConsumer, TaskOrigin } from '@atd/agent-contracts';
+import { CapabilityFailure, capabilityDenied } from '../errors.js';
+import type { ModuleHost } from '../registry.js';
+import { agentRun, submitPrompt, type AgentRunDeps } from './agent.js';
+
+/**
+ * The task origin of a plugin caller: every task a plugin starts names it, which marks its first
+ * run as background inference and shows the plugin in history and task activity. The module's
+ * consumers are plugins only (the registry refuses anyone else before a handler runs).
+ */
+function pluginOrigin(consumer: CapabilityConsumer): Extract<TaskOrigin, { kind: 'plugin' }> {
+  if (consumer.kind === 'plugin-runtime' || consumer.kind === 'plugin-surface')
+    return { kind: 'plugin', pluginId: consumer.pluginId };
+  throw capabilityDenied('Only plugins start tasks through the agent module.');
+}
+
+/**
+ * The `agent` module as the service hosts it for plugins (plan T3.7), registered once the run
+ * manager exists. Apps keep their own path (apps/capabilities/broker.ts) with the app origin.
+ * - `agent.run`: a background task run to its end, streaming its progress (`agentRun`).
+ * - `agent.tasks.create`: a task the user sees and continues in the panel; answers once the run
+ *   is accepted, without waiting for it.
+ * - `agent.tasks.continue`: a follow-up run of a task the same plugin created; another plugin's
+ *   or the user's task reads as one that does not exist.
+ * Each run passes the task's gate at its tier like any other, and its confirms show in the panel.
+ */
+export function agentModule(deps: AgentRunDeps): ModuleHost<'agent'> {
+  return {
+    ops: {
+      'agent.run': {
+        run: (input, { consumer, signal, emit }) =>
+          agentRun(deps, pluginOrigin(consumer), input, signal, emit),
+      },
+      'agent.tasks.create': {
+        run: (input, { consumer, signal }) => {
+          signal.throwIfAborted();
+          return submitPrompt(deps, {
+            taskId: randomUUID(),
+            origin: pluginOrigin(consumer),
+            input,
+          });
+        },
+      },
+      'agent.tasks.continue': {
+        run: ({ taskId, prompt }, { consumer, signal }) => {
+          signal.throwIfAborted();
+          const { pluginId } = pluginOrigin(consumer);
+          const task = deps.ledger.data.tasks.find((item) => item.id === taskId);
+          if (task?.origin?.kind !== 'plugin' || task.origin.pluginId !== pluginId)
+            throw new CapabilityFailure('not_found', `There is no task ${taskId} of this plugin.`);
+          return submitPrompt(deps, { taskId, input: { prompt } });
+        },
+      },
+    },
+  };
+}

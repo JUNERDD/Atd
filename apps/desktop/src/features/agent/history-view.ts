@@ -66,9 +66,10 @@ export function statusGroupOf(task: AgentTask): StatusGroup {
 
 /**
  * Who started a task, as the origin sections name it, in the order they are shown: an automation
- * fired it, a user app's backend ran it, or the person did.
+ * fired it, a user app's backend ran it, a plugin's runtime did (`agent.tasks.create`), or the
+ * person did.
  */
-export const ORIGIN_GROUPS = ['automation', 'app', 'personal'] as const;
+export const ORIGIN_GROUPS = ['automation', 'app', 'plugin', 'personal'] as const;
 export type OriginGroup = (typeof ORIGIN_GROUPS)[number];
 
 export function originGroupOf(task: AgentTask): OriginGroup {

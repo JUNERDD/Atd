@@ -30,6 +30,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
   case userAppPins(UserAppPinsEvent)
   case taskOpen(TaskOpenEvent)
   case taskQueueWithdrawn(TaskQueueWithdrawnEvent)
+  case settingsOpenPlugin(SettingsOpenPluginEvent)
   case commandProgressAction(CommandProgressActionEvent)
   case textWriteOffer(TextWriteOfferEvent)
   case commandOptionsPicked(CommandOptionsPickedEvent)
@@ -68,6 +69,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins: "userApp.pins"
     case .taskOpen: "task.open"
     case .taskQueueWithdrawn: "task.queueWithdrawn"
+    case .settingsOpenPlugin: "settings.openPlugin"
     case .commandProgressAction: "commandProgress.action"
     case .textWriteOffer: "text.writeOffer"
     case .commandOptionsPicked: "commandOptions.picked"
@@ -107,6 +109,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins(let payload): try payload.encode(to: encoder)
     case .taskOpen(let payload): try payload.encode(to: encoder)
     case .taskQueueWithdrawn(let payload): try payload.encode(to: encoder)
+    case .settingsOpenPlugin(let payload): try payload.encode(to: encoder)
     case .commandProgressAction(let payload): try payload.encode(to: encoder)
     case .textWriteOffer(let payload): try payload.encode(to: encoder)
     case .commandOptionsPicked(let payload): try payload.encode(to: encoder)

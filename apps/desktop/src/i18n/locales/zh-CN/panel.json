@@ -112,6 +112,18 @@
       "memory": "记忆：{{name}}",
       "quote": "引用：{{name}}"
     },
+    "fileHandoff": {
+      "sendTo": "发送到 {{plugin}}",
+      "sendToTrigger": "发送到 {{plugin}}（{{trigger}}）",
+      "sent": "已发送到 {{plugin}}",
+      "blocked": "{{plugin}} 已关闭或暂时无法运行",
+      "trust": "{{plugin}} 在你信任后有了改动",
+      "failed": "{{plugin}} 多次出错，已停止运行",
+      "unavailable": "{{plugin}} 无法启动",
+      "timeout": "{{plugin}} 没有及时响应",
+      "pluginError": "{{plugin}} 无法处理这个文件",
+      "other": "无法将这个文件发送到 {{plugin}}"
+    },
     "progress": {
       "label": "任务进度",
       "step": "第 {{current}} / {{total}} 步",

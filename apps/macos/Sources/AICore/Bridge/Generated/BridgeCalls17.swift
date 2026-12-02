@@ -4,6 +4,113 @@
 
 import Foundation
 
+/// Params of the `toolbar.set` call.
+public struct ToolbarSetParams: Codable, Equatable, Sendable {
+  public let enabled: Bool
+  public let activation: Activation
+  public let activationKeys: [ActivationKey]
+  public let showHud: Bool
+  public let smallIcon: SmallIcon
+  public let position: Position
+  public let excludedBundleIds: [String]
+  public let commands: [Command]
+
+  public init(
+    enabled: Bool, activation: Activation, activationKeys: [ActivationKey], showHud: Bool,
+    smallIcon: SmallIcon, position: Position, excludedBundleIds: [String], commands: [Command]
+  ) {
+    self.enabled = enabled
+    self.activation = activation
+    self.activationKeys = activationKeys
+    self.showHud = showHud
+    self.smallIcon = smallIcon
+    self.position = position
+    self.excludedBundleIds = excludedBundleIds
+    self.commands = commands
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    enabled = try container.boolean(.enabled)
+    activation = try container.value(.activation, Activation.self)
+    activationKeys = try container.array(
+      .activationKeys, of: ActivationKey.self, minItems: 1, maxItems: 3)
+    showHud = try container.boolean(.showHud)
+    smallIcon = try container.value(.smallIcon, SmallIcon.self)
+    position = try container.value(.position, Position.self)
+    excludedBundleIds = try container.array(.excludedBundleIds, of: String.self, maxItems: 100)
+    commands = try container.array(.commands, of: Command.self, maxItems: 64)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case enabled
+    case activation
+    case activationKeys
+    case showHud
+    case smallIcon
+    case position
+    case excludedBundleIds
+    case commands
+  }
+
+  public enum Activation: String, Codable, Equatable, Sendable {
+    case always
+    case hold
+    case toggle
+  }
+
+  public enum ActivationKey: String, Codable, Equatable, Sendable {
+    case option
+    case command
+    case shift
+  }
+
+  public enum SmallIcon: String, Codable, Equatable, Sendable {
+    case off
+    case click
+    case hover
+  }
+
+  public enum Position: String, Codable, Equatable, Sendable {
+    case pointer
+    case above
+    case below
+  }
+
+  public struct Command: Codable, Equatable, Sendable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+      self.id = id
+      self.name = name
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      id = try container.string(.id, minLength: 1, maxLength: 128)
+      name = try container.string(.name, minLength: 1, maxLength: 256)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case id
+      case name
+    }
+  }
+}
+
+/// Result of the `toolbar.set` call.
+public typealias ToolbarSetResult = NativeEmpty
+
+/// Params of the `accessibility.request` call.
+public typealias AccessibilityRequestParams = NativeEmpty
+
+/// Result of the `accessibility.request` call.
+public typealias AccessibilityRequestResult = NativeEmpty
+
+/// Params of the `screenRecording.request` call.
+public typealias ScreenRecordingRequestParams = NativeEmpty
+
 /// Result of the `screenRecording.request` call.
 public typealias ScreenRecordingRequestResult = NativeEmpty
 

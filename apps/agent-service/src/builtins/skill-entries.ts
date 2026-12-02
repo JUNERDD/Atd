@@ -121,12 +121,16 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // that reads the selection gets adjustment suggestions too. Version 13 keeps eligible
   // screenshot-text runs on the lightweight path and answers targeted screenshot-text asks directly;
   // version 14 extends `annotate` to mosaics, visual shapes and plain-text card answers when no mark helps.
-  skill('create-command', 14, [
+  // Version 15 says a plugin's suggested shortcut registers only once the user uses it in
+  // Settings › Commands, and that keys taken that way can refuse another command's shortcut, and
+  // that a plugin command running the plugin's own code opens no task and offers no copy to change.
+  skill('create-command', 15, [
     '5ca2e75cb515fcae3111580bb88925f2213f731916d8b671a787b178f8020b00', // v0.4.0
     '10d86caf2cef8420067ecb3258e5a462fd09c2785723ba03789e6b42a9c22122', // v0.8.0
     '810ed01dbd7273ddaf6d2b0f9a3fa1f63d8b72daa01106f366759592cceb4503', // v0.9.1
     '42c6c0fbf5744db29f638249ecdde4e939dedb3612a098b83cd01989e00d89c8', // v0.10.0
     '63edff2ac25f051a01be354bd2e65b2fbe026e0db1ea61ebfd839366578c7c39', // v0.10.5
+    '5e3c24b1fc57ef2751b65ef8af704673a997cd854f06d6a38c2e96d2583684b5', // v0.11.0
   ]),
   // Version 2 covers command reasoning defaults and the user's separate ChatGPT background consent,
   // asks through ask_user only when an automation runs, what each run produces and, for work that
@@ -141,7 +145,9 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // add-on a trial and each run need.
   // Version 6: only managed browser targets run unattended; a scope naming a target in the
   // person's own Chrome (Atd for Chrome) is refused, so its sites become managed targets first.
-  skill('create-automation', 6, [
+  // Version 7 covers automations from plugins: read-only name, trigger and action, set up through
+  // an update before they can run, never deleted, and copied to change more.
+  skill('create-automation', 7, [
     'f390806f5e7adad1ce065e0c01c93ce4aaab1422bd7b776ffe6e05e1213f2fc1', // v0.7.0
     'fedcfc22a10b6877f5deef0aa01cc31d31e6b12ae2b230463aead37f8264a0ea', // v0.8.0
     'a00c31ca75d36fdce649564ceff17e711803c02b96c57bec2d401d10705d4c96', // v0.10.0

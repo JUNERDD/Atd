@@ -8,6 +8,7 @@ import {
   PluginInstallRequestSchema,
   PluginItemKindSchema,
   PluginPreviewRequestSchema,
+  PluginReviewAcceptRequestSchema,
   type PluginDetail,
   type PluginInstallPreview,
   type PluginListResponse,
@@ -17,19 +18,24 @@ import {
   FetchLimitError,
   PluginConfigError,
   PluginConflictError,
+  PluginEngineError,
+  PluginReviewConflictError,
   PluginStoreError,
 } from '@atd/plugin-kit/node';
 import { Type } from 'typebox';
-import { CommandStore } from '../commands/store.js';
 import { ConflictError } from '../errors.js';
 import type { Logger } from '../logging.js';
 import type { McpAuthority } from '../mcp/authority.js';
 import { logMemoryEvents, MemoryAuthority } from '../memory/index.js';
+import { localizedPreview } from './consent-text.js';
 import { findInstalled, findPlugin, pluginDetail, toSummary } from './detail.js';
 import { duplicateItem } from './duplicate.js';
+import { followPluginChange } from './follow-change.js';
 import { PluginHost } from './host.js';
 import { HOST_PLUGIN_IDS } from './host-plugins.js';
+import { pluginTextLanguage } from './item-text.js';
 import { collectRenderedSkills } from './rendered.js';
+import { registerPluginShortcutRoutes } from './shortcut-routes.js';
 import { setItemEnabled, setPluginEnabled, type PluginActions } from './toggle.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
 
@@ -48,13 +54,16 @@ const Params = {
 };
 
 /**
- * Installer failures as HTTP errors: a same-id plugin from another source is a conflict (409); a
- * bundle, path, limit or config value problem is the request's (400), and so is any other
- * failure while fetching or publishing a source the request named (`sourceProblem`). A corrupt
- * registry or state file stays a 500.
+ * Installer failures as HTTP errors: a same-id plugin from another source, or a review accepted
+ * for a revision or permissions that are no longer installed, is a conflict (409); a bundle,
+ * path, limit or config value problem, or turning on a plugin whose engine range rejects this
+ * host, is the request's (400), and so is any other failure while fetching or publishing a source
+ * the request named (`sourceProblem`). A corrupt registry or state file stays a 500.
  */
-function translate(error: unknown, sourceProblem: string | null): never {
-  if (error instanceof PluginConflictError) throw new ConflictError(error.message);
+export function translate(error: unknown, sourceProblem: string | null): never {
+  if (error instanceof PluginConflictError || error instanceof PluginReviewConflictError)
+    throw new ConflictError(error.message);
+  if (error instanceof PluginEngineError) throw new TypeError(`Invalid request: ${error.message}`);
   if (!(error instanceof Error) || error instanceof PluginStoreError) throw error;
   if (
     error instanceof InvalidPluginError ||
@@ -71,7 +80,9 @@ function translate(error: unknown, sourceProblem: string | null): never {
  * A fetched preview, refused when the bundle claims a host plugin's id. A refused preview's id is
  * never handed out, so an install cannot reach it (installer.install is never called for it).
  */
-async function checkedPreview(preview: Promise<InstallPreview>): Promise<PluginInstallPreview> {
+export async function checkedPreview(
+  preview: Promise<InstallPreview>,
+): Promise<PluginInstallPreview> {
   const result = await preview.catch((error: unknown) =>
     translate(error, 'The plugin could not be fetched'),
   );
@@ -83,10 +94,12 @@ async function checkedPreview(preview: Promise<InstallPreview>): Promise<PluginI
 }
 
 /**
- * `/v1/plugins` (agent-contracts plugins.ts). Every mutation reloads the MCP authority's plugin
- * layer and announces a command-list change; install, update, configure and uninstall also
- * collect rendered skill bodies nothing references any more (plugins/rendered.ts); the `extensions` invalidation comes from
- * invalidate.ts, and memory switches also announce `memory` there.
+ * `/v1/plugins` (agent-contracts plugins.ts). Every mutation reloads the MCP authority's and the
+ * automations' plugin layers and announces a command-list change; install, update, configure and uninstall also
+ * collect rendered skill bodies nothing references any more (plugins/rendered.ts); the
+ * `extensions` invalidation comes from invalidate.ts, and memory switches also announce `memory`
+ * there. Plugin switches, review acceptance, installs and removals go through the host, which
+ * keeps authorization's view current and announces the lifecycle (plugins/host.ts).
  */
 export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteContext): void {
   const host = () => PluginHost.for(ctx.dataDir, ctx.log);
@@ -104,15 +117,16 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
       mcp: ctx.mcp,
     };
   };
-  const changed = async (): Promise<void> => {
-    const { McpAuthority } = await import('../mcp/authority.js');
-    await McpAuthority.refreshPlugins(ctx.dataDir);
-    CommandStore.announce(ctx.dataDir);
-  };
+  const changed = () => followPluginChange(ctx.dataDir);
+  // A preview shows capability purposes in the UI language, as the plugin page does.
+  const shown = async (preview: Promise<PluginInstallPreview>) =>
+    localizedPreview(await preview, await pluginTextLanguage(ctx.dataDir, ctx.log));
   const detail = async (id: string): Promise<PluginDetail> => {
     const plugins = await host();
     return pluginDetail(plugins, await plugins.view(), id);
   };
+
+  registerPluginShortcutRoutes(app, ctx.dataDir);
 
   app.get('/v1/plugins', RENDERER_ROUTE, async (): Promise<PluginListResponse> => {
     const view = await (await host()).view();
@@ -125,7 +139,9 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
   app.post('/v1/plugins/:id/enabled', RENDERER_ROUTE, async (request) => {
     const { id } = parse(Params.id, request.params);
     const { enabled } = parse(PluginEnabledRequestSchema, request.body);
-    await setPluginEnabled(await actions(), id, enabled);
+    await setPluginEnabled(await actions(), id, enabled).catch((error: unknown) =>
+      translate(error, null),
+    );
     await changed();
     return detail(id);
   });
@@ -154,23 +170,37 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     await changed();
     return result;
   });
+  app.post('/v1/plugins/:id/review/accept', RENDERER_ROUTE, async (request) => {
+    const { id } = parse(Params.id, request.params);
+    const reviewed = parse(PluginReviewAcceptRequestSchema, request.body);
+    const plugins = await host();
+    findInstalled(await plugins.view(), id);
+    await plugins.acceptReview(id, reviewed).catch((error: unknown) => translate(error, null));
+    await changed();
+    return detail(id);
+  });
 
+  // Only fetchable sources: an `agent` source is published by its task (PluginHost
+  // `publishAgentPlugin`), never previewed from a request.
   app.post('/v1/plugins/preview', RENDERER_ROUTE, async (request) => {
     const { source } = parse(PluginPreviewRequestSchema, request.body);
     if (source.kind === 'local' && !path.isAbsolute(source.path))
       throw new TypeError('Invalid plugin source: a local folder must be an absolute path.');
-    return checkedPreview((await host()).installer.preview(source));
+    return shown(checkedPreview((await host()).installer.preview(source)));
   });
   app.post('/v1/plugins/:id/update/preview', RENDERER_ROUTE, async (request) => {
     const { id } = parse(Params.id, request.params);
     const plugins = await host();
-    findInstalled(await plugins.view(), id);
-    return checkedPreview(plugins.installer.previewUpdate(id));
+    if (findInstalled(await plugins.view(), id).source.kind === 'agent')
+      throw new TypeError(
+        'Invalid request: a plugin an agent built is updated when its task publishes it again.',
+      );
+    return shown(checkedPreview(plugins.installer.previewUpdate(id)));
   });
   app.post('/v1/plugins/install', RENDERER_ROUTE, async (request) => {
     const { previewId } = parse(PluginInstallRequestSchema, request.body);
     const plugins = await host();
-    const installed = await plugins.installer
+    const installed = await plugins
       .install(previewId)
       .catch((error: unknown) => translate(error, 'The plugin could not be installed'));
     await changed();
@@ -183,7 +213,7 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     const view = await plugins.view();
     findPlugin(view, id);
     findInstalled(view, id);
-    await plugins.installer.uninstall(id);
+    await plugins.uninstall(id);
     await changed();
     await collectRenderedSkills(plugins);
     return { removed: true as const };

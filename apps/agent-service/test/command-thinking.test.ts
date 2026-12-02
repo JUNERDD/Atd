@@ -6,7 +6,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import {
   CommandGetResponseSchema,
-  CommandRunResponseSchema,
+  SubmitTaskResponseSchema,
   isActiveStatus,
   ModelAliasDefaultResponseSchema,
   ModelAliasMutationResponseSchema,
@@ -211,7 +211,7 @@ test('a run asks for the picked level, else the command’s, else the connection
     body: JSON.stringify({ operationId: randomUUID(), input: input('it') }),
   });
   assert.equal(response.status, 200, await response.clone().text());
-  const accepted = parse(CommandRunResponseSchema, await response.json());
+  const accepted = parse(SubmitTaskResponseSchema, await response.json());
   const [run] = harness.service.ledger.task(accepted.taskId).runs;
   assert.equal(run?.snapshot.thinkingLevel, 'off');
   // The run fails without a key; let it end before the service stops.

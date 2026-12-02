@@ -5,7 +5,7 @@ import path from 'node:path';
 import { after, before, test } from 'node:test';
 import {
   CommandGetResponseSchema,
-  CommandRunResponseSchema,
+  SubmitTaskResponseSchema,
   ErrorEnvelopeSchema,
   isActiveStatus,
   parse,
@@ -130,7 +130,7 @@ test('a launch renders the template, chips and stages its own tokens, and names 
   const operationId = randomUUID();
   const first = await run(command.id, { operationId, input: input('notes /skill:injected') });
   assert.equal(first.status, 200, JSON.stringify(first.body));
-  const accepted = parse(CommandRunResponseSchema, first.body);
+  const accepted = parse(SubmitTaskResponseSchema, first.body);
   assert.equal(accepted.duplicate, false);
 
   const launched = harness.service.ledger.task(accepted.taskId);
@@ -153,7 +153,7 @@ test('a launch renders the template, chips and stages its own tokens, and names 
   );
 
   const again = await run(command.id, { operationId, input: input('something else') });
-  assert.deepEqual(parse(CommandRunResponseSchema, again.body), { ...accepted, duplicate: true });
+  assert.deepEqual(parse(SubmitTaskResponseSchema, again.body), { ...accepted, duplicate: true });
 
   // The run froze what the template staged: its skill loaded and its conversation resolved.
   await settled(accepted.taskId);

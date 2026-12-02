@@ -1,10 +1,11 @@
 /**
  * `@atd/app-kit/node`: what the agent service uses to stage, typecheck and build generated apps
- * and to launch their backends, each inside its own Seatbelt profile. Build order:
- * `prepareStaging` → `prepareDependencies` (the declared npm packages, installed by npm in its own
- * sandbox) → `typecheckApp` (non-blocking) and `buildApp` → publish `outDir` as a version →
- * `backendSpawnSpec` per start, after `selfCheckSandbox` passed once. `pruneDependencyCache`
- * keeps the dependency cache within its limits.
+ * and to launch runtimes (app backends and plugin runtimes), each inside its own Seatbelt profile
+ * unless the user trusted a plugin's code. Build order: `prepareStaging` → `prepareDependencies`
+ * (the declared npm packages, installed by npm in its own sandbox) → `typecheckApp` (non-blocking)
+ * and `buildApp` → publish `outDir` as a version → `runtimeSpawnSpec` per start, after
+ * `selfCheckSandbox` passed once for the profile's network. `pruneDependencyCache` keeps the
+ * dependency cache within its limits.
  */
 export {
   BUILD_TIMEOUT_MS,
@@ -15,7 +16,15 @@ export {
   type BuildResult,
   type DependenciesUsed,
 } from './build.js';
-export { backendSpawnSpec, type BackendSpawnOptions, type BackendSpawnSpec } from './backend.js';
+export {
+  runtimeSpawnSpec,
+  TASKPOLICY,
+  type RuntimeEnv,
+  type RuntimeSpawnOptions,
+  type RuntimeSpawnSpec,
+  type RuntimeTier,
+} from './backend.js';
+export type { RuntimeNetwork } from './seatbelt.js';
 export { pruneDependencyCache, type PruneResult } from './deps/cache.js';
 export type { DeclaredDependencies } from './deps/declared.js';
 export type { DependencyError, DependencyErrorCode } from './deps/errors.js';
