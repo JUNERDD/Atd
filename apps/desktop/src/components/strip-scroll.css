@@ -1,0 +1,113 @@
+/* A sideways strip (use-strip-scroll.ts): `.strip` holds the scroller (`.strip-track`) and the ‹ ›
+   (`.strip-nav`) over its ends, and marks with `data-clip-start` / `data-clip-end` which ends clip
+   items. The owner sets `--strip-fade-clear` and `--strip-fade`, measured from the scroller's edge:
+   a clipped end is fully clear for the first, under its ‹ or ›, then fades in until the second,
+   where an item the strip reveals stops (`clear` in use-strip-scroll.ts); and `--strip-nav-inset`,
+   the distance of ‹ › from the strip's edge.
+
+   An end's fade and its ‹ or › come and go together: they ease out as the end starts clipping and
+   leave quicker, easing in, once it stops, with the curves of the transcript's scroll-to-bottom
+   action (scroll-jump.tsx). Only once the strip has shown its first edges (`data-settled`), so it
+   opens with its fades and ‹ › already in place. */
+.strip {
+  --strip-enter: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --strip-exit: 150ms cubic-bezier(0.4, 0, 1, 1);
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+
+/* The mask's opacity over each end's clear part: 1 shows the items there whole, 0 clears them.
+   Registered so the fade can transition. */
+@property --strip-start-alpha {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --strip-end-alpha {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+/* The items' offset parent, which the strip's reveals measure from. While a mouse drags it
+   (`data-dragging`), the items under the pointer neither highlight nor take the press. */
+.strip-track {
+  --strip-start-timing: var(--strip-exit);
+  --strip-end-timing: var(--strip-exit);
+  position: relative;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--strip-start-alpha)) var(--strip-fade-clear),
+    #000 var(--strip-fade),
+    #000 calc(100% - var(--strip-fade)),
+    rgb(0 0 0 / var(--strip-end-alpha)) calc(100% - var(--strip-fade-clear))
+  );
+  mask-image: linear-gradient(
+    to right,
+    rgb(0 0 0 / var(--strip-start-alpha)) var(--strip-fade-clear),
+    #000 var(--strip-fade),
+    #000 calc(100% - var(--strip-fade)),
+    rgb(0 0 0 / var(--strip-end-alpha)) calc(100% - var(--strip-fade-clear))
+  );
+}
+.strip-track[data-dragging] {
+  cursor: grabbing;
+}
+.strip-track[data-dragging] * {
+  pointer-events: none;
+}
+.strip[data-clip-start] > .strip-track {
+  --strip-start-alpha: 0;
+  --strip-start-timing: var(--strip-enter);
+}
+.strip[data-clip-end] > .strip-track {
+  --strip-end-alpha: 0;
+  --strip-end-timing: var(--strip-enter);
+}
+.strip[data-settled] > .strip-track {
+  transition:
+    --strip-start-alpha var(--strip-start-timing),
+    --strip-end-alpha var(--strip-end-timing);
+}
+
+/* ‹ and ›: ghost buttons over the clear part of a clipped end. Each comes out of its own edge,
+   growing a little as it fades in, and recedes into it as it goes; with reduced motion they only
+   fade. */
+.strip-nav {
+  --strip-nav-timing: var(--strip-exit);
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: flex;
+  opacity: 0;
+  scale: 0.92;
+  translate: var(--strip-nav-shift) -50%;
+}
+.strip-nav[data-side='start'] {
+  --strip-nav-shift: calc(var(--spacing) * -1);
+  left: var(--strip-nav-inset);
+}
+.strip-nav[data-side='end'] {
+  --strip-nav-shift: var(--spacing);
+  right: var(--strip-nav-inset);
+}
+.strip[data-clip-start] > .strip-nav[data-side='start'],
+.strip[data-clip-end] > .strip-nav[data-side='end'] {
+  --strip-nav-timing: var(--strip-enter);
+  opacity: 1;
+  scale: 1;
+  translate: 0 -50%;
+}
+.strip[data-settled] > .strip-nav {
+  transition:
+    opacity var(--strip-nav-timing),
+    scale var(--strip-nav-timing),
+    translate var(--strip-nav-timing);
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-nav[data-side] {
+    --strip-nav-shift: 0px;
+    scale: 1;
+  }
+}

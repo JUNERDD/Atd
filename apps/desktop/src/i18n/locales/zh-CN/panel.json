@@ -168,9 +168,7 @@
     "unavailable": "语音输入不可用"
   },
   "launch": {
-    "label": "命令",
-    "scrollBack": "向左滚动",
-    "scrollForward": "向右滚动"
+    "label": "命令"
   },
   "input": {
     "label": "命令输入",

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { TabStrip } from '../../components/tab-strip';
 import { HISTORY_FILTERS, type HistoryFilter } from './history-filters';
 
 /**
@@ -26,18 +27,13 @@ export function HistoryFilterTabs({
       }}
       className="min-h-0 flex-1 gap-3"
     >
-      {/* Scrolls sideways when the tabs outgrow a narrow panel; `overflow-y-hidden` keeps each
-          trigger's hidden underline from giving the strip a vertical scrollbar. */}
-      <TabsList
-        aria-label={t('history.filter.label')}
-        className="scrollbar-none max-w-full shrink-0 justify-start overflow-x-auto overflow-y-hidden"
-      >
+      <TabStrip label={t('history.filter.label')} className="shrink-0">
         {HISTORY_FILTERS.map((item) => (
           <TabsTrigger key={item} value={item} className="flex-none px-2.5">
             {t(`history.filter.${item}`)}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </TabStrip>
       <TabsContent value={filter} className="flex min-h-0 flex-col">
         {children}
       </TabsContent>

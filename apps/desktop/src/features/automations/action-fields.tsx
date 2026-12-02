@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Brain, Command, MessageSquareText } from 'lucide-react';
 import type { AutomationAction, AutomationTrigger } from '@atd/agent-contracts';
 import { Label } from '@atd/ui/components/label';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { Textarea } from '@atd/ui/components/textarea';
 import type { CommandDefinition } from '../../client/agent/command-schema';
+import { TabStrip } from '../../components/tab-strip';
 import { FieldError } from '../commands/field-error';
 import { defaultAction, type ActionKind, type DraftPatch } from './automation-draft';
 import { SettingsGroup } from '../settings/settings-group';
@@ -67,17 +68,14 @@ export function ActionFields({
       }
     >
       <Tabs value={action.kind} onValueChange={switchKind}>
-        <TabsList
-          aria-label={t('action.kindLabel')}
-          className="scrollbar-none max-w-full justify-start overflow-x-auto overflow-y-hidden"
-        >
+        <TabStrip label={t('action.kindLabel')}>
           {ACTION_KINDS.map((kind) => (
             <TabsTrigger key={kind} value={kind} className="flex-none px-2.5">
               <ActionIcon kind={kind} />
               {t(`action.kinds.${kind}`)}
             </TabsTrigger>
           ))}
-        </TabsList>
+        </TabStrip>
         <TabsContent value={action.kind} className="automation-tab-panel">
           {action.kind === 'prompt' ? (
             <div className="settings-field">

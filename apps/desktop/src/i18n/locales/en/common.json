@@ -2,6 +2,10 @@
   "close": "Close",
   "hostRequired": "This page runs only inside the Atd app for macOS.",
   "panelLoading": "Opening the task panel…",
+  "strip": {
+    "scrollBack": "Scroll left",
+    "scrollForward": "Scroll right"
+  },
   "toast": {
     "dismiss": "Dismiss",
     "dismissLabel": "Dismiss notification",

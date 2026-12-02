@@ -1,0 +1,23 @@
+/* A tab list's sideways strip (tab-strip.tsx, strip-scroll.css). The strip, not the scrolling tab
+   list, paints the list's wash and rounded shape, so a clipped end fades the tabs inside the track
+   while the track stays whole. A clipped end is clear for 28px, under the 24px ‹ or › set 3px in
+   (the list's own padding), then fades in until 48px, where a tab the strip reveals stops
+   (`STRIP_CLEAR_PX`, tab-strip.tsx). */
+.tab-strip {
+  --strip-fade-clear: calc(var(--spacing) * 7);
+  --strip-fade: calc(var(--spacing) * 12);
+  --strip-nav-inset: 3px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--radius-2xl);
+  background: var(--ata-surface-raised-wash);
+}
+
+/* The tabs' row, measured with the scroller so tabs added or relabeled (counts that arrive) re-mark
+   the clipped ends. */
+.tab-strip-content {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 100%;
+}

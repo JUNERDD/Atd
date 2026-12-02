@@ -168,9 +168,7 @@
     "unavailable": "Voice input unavailable"
   },
   "launch": {
-    "label": "Commands",
-    "scrollBack": "Scroll left",
-    "scrollForward": "Scroll right"
+    "label": "Commands"
   },
   "input": {
     "label": "Command input",

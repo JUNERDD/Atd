@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
-/**
- * How far a pill the keyboard focuses stays from an edge of the scroller that fades: the fade's
- * full width (`--launch-fade` in launch-row.css, 48px past the strip's edge and 4px more from the
- * scroller's), so the focused pill never sits under the fade or ‹ ›.
- */
-const CLEAR_PX = 52;
 /** How far a mouse moves with its button down before the press becomes a drag. */
 const DRAG_PX = 5;
 /** The share of the visible strip one ‹ › press scrolls: about a page, with some overlap. */
@@ -24,7 +18,26 @@ const GLIDE_REST = 0.02;
 /** The longest frame a glide steps at once, so a stalled frame never throws it to an end. */
 const GLIDE_FRAME_MS = 64;
 
-/** Which ends of the strip clip pills, so they fade and show their ‹ or ›. */
+export interface StripScrollOptions {
+  /**
+   * How far an item the strip reveals stays from an edge of the scroller that fades: the fade's
+   * full width (`--strip-fade` in strip-scroll.css), so a revealed item never sits under the fade
+   * or ‹ ›.
+   */
+  clear: number;
+  /**
+   * A selector for the item the strip shows first, such as the selected tab: revealed at once when
+   * the strip first has a width.
+   */
+  selected?: string;
+  /**
+   * Gets an item the keyboard focused back once its reveal has scrolled, while it still has focus,
+   * since that scroll closes the item's tooltip like any scroll of its trigger.
+   */
+  onRevealed?: (item: HTMLElement) => void;
+}
+
+/** Which ends of the strip clip items, so they fade and show their ‹ or ›. */
 export interface StripEdges {
   start: boolean;
   end: boolean;
@@ -38,14 +51,14 @@ const NO_EDGES: StripEdges = { start: false, end: false };
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * The scroll position that brings `pill` clear of both fades, or the current one when it already
- * is; a pill wider than the clear area shows its start. Pills measure from the track, which is
- * their offset parent (launch-row.css).
+ * The scroll position that brings `item` `clear` pixels clear of both edges, or the current one
+ * when it already is; an item wider than the clear area shows its start. Items measure from the
+ * track, which is their offset parent (strip-scroll.css).
  */
-function clearLeft(track: HTMLElement, pill: HTMLElement): number {
+function clearLeft(track: HTMLElement, item: HTMLElement, clear: number): number {
   const max = track.scrollWidth - track.clientWidth;
-  const start = pill.offsetLeft - CLEAR_PX;
-  const end = pill.offsetLeft + pill.offsetWidth + CLEAR_PX - track.clientWidth;
+  const start = item.offsetLeft - clear;
+  const end = item.offsetLeft + item.offsetWidth + clear - track.clientWidth;
   let left = track.scrollLeft;
   if (start < left) left = start;
   else if (end > left) left = Math.min(end, start);
@@ -73,26 +86,32 @@ function releaseSpeed(samples: readonly Sample[]): number {
 }
 
 /**
- * The launch row's strip of command pills (launch-row.tsx): a native scroller without a scrollbar
- * whose clipped ends (`edges`) fade and show ‹ › (`page` scrolls about one visible width, smoothly
- * unless motion is reduced). A mostly vertical wheel scrolls it sideways and leaves the page alone
- * only while the strip can move; a trackpad's sideways swipe stays native. A mouse drag past a few
- * pixels scrolls it (`motion` 'drag'); released moving, it glides on at the release speed and
- * slows with friction until it rests or reaches an end (`motion` 'glide'), unless motion is
- * reduced. A press, the wheel, ‹ › or a keyboard reveal stops the glide. The click that ends a drag
- * and the click of a press that stops a glide are swallowed, so neither runs the pill under it; a
- * keyboard click (`detail` 0) never is. A pill the keyboard focuses is scrolled
- * clear of the fades at once, since a smooth reveal would race the focus scroll WebKit and
- * Chromium run next; the scroll closes the pill's tooltip like any scroll of its trigger, so
- * `onRevealed` gets the pill back once the reveal has scrolled, while it still has focus, to show
- * it again.
+ * A sideways strip of items, such as the launch row's command pills (launch-row.tsx) or a tab list
+ * (tab-strip.tsx): a native scroller without a scrollbar whose clipped ends (`edges`) fade and show
+ * ‹ › (`page` scrolls about one visible width, smoothly unless motion is reduced), which come and go
+ * with an animation once the strip has shown its first edges (`settled`). A mostly
+ * vertical wheel scrolls it sideways and leaves the page alone only while the strip can move; a
+ * trackpad's sideways swipe stays native. A mouse drag past a few pixels scrolls it (`motion`
+ * 'drag'); released moving, it glides on at the release speed and slows with friction until it
+ * rests or reaches an end (`motion` 'glide'), unless motion is reduced. A press, the wheel, ‹ › or a
+ * reveal stops the glide. The click that ends a drag and the click of a press that stops a glide
+ * are swallowed, so neither runs the item under it; a keyboard click (`detail` 0) never is, and an
+ * item that acts on the press itself waits for the click while the strip can scroll (tab-strip.tsx).
+ * An item the keyboard focuses is scrolled clear of the fades at once, since a smooth reveal would
+ * race the focus scroll WebKit and Chromium run next; an item a mouse click lands on glides clear,
+ * since the fades may half cover it.
  */
-export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
+export function useStripScroll({ clear, selected, onRevealed }: StripScrollOptions) {
   const [track, setTrack] = useState<HTMLDivElement | null>(null);
   const content = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState<StripEdges>(NO_EDGES);
+  /**
+   * Whether changes to `edges` animate (strip-scroll.css): not the ones the strip first shows with,
+   * when it first has a width, so it opens with its fades and ‹ › in place; every one after that.
+   */
+  const [settled, setSettled] = useState(false);
   const [motion, setMotion] = useState<StripMotion>(null);
-  const revealed = useEffectEvent(onRevealed);
+  const revealed = useEffectEvent((item: HTMLElement) => onRevealed?.(item));
   /** The running glide's next frame; 0 while none runs. */
   const glideFrame = useRef(0);
 
@@ -108,17 +127,21 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
   useEffect(() => {
     const row = content.current;
     if (!track || !row) return;
-    /** A pill the keyboard focused, until the scroll that revealed it has run. */
+    /** An item the keyboard focused, until the scroll that revealed it has run. */
     let revealing: HTMLElement | null = null;
     let drag: { pointer: number; x: number; left: number; moved: boolean } | null = null;
     let samples: Sample[] = [];
-    /** Set when a drag ends or a press stops a glide: the next mouse click is not a pill's press. */
+    /** Set when a drag ends or a press stops a glide: the next mouse click is not an item's press. */
     let swallow = false;
+    /** Whether the `selected` item has had its first reveal, once the strip had a width to show it. */
+    let placed = false;
 
-    const mark = () => {
+    /** Marks the clipped ends; `settle` unless these are the edges the strip first shows. */
+    const mark = (settle = true) => {
       const start = track.scrollLeft > 1;
       const end = track.scrollWidth - track.clientWidth - track.scrollLeft > 1;
       setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+      if (settle) setSettled(true);
     };
     /** Glides from a release at `since` at `speed` (px/ms); the position is kept unrounded. */
     const glide = (speed: number, since: number) => {
@@ -142,18 +165,32 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
       glideFrame.current = requestAnimationFrame(step);
       setMotion('glide');
     };
+    /** The item of the row that holds `target`, if any. */
+    const itemOf = (target: EventTarget | null) => {
+      let node = target instanceof Node ? target : null;
+      while (node && node.parentNode !== row) node = node.parentNode;
+      return node;
+    };
+    /** Brings `item` clear of the fades, at once or smoothly. */
+    const reveal = (item: Node | null, smooth: boolean) => {
+      if (!(item instanceof HTMLElement)) return;
+      const left = clearLeft(track, item, clear);
+      if (Math.abs(left - track.scrollLeft) < 1) return;
+      if (smooth && !reducedMotion()) track.scrollTo({ left, behavior: 'smooth' });
+      else track.scrollLeft = left;
+    };
     const onScroll = () => {
       mark();
       if (revealing && revealing === document.activeElement) revealed(revealing);
       revealing = null;
     };
     const onFocusIn = (event: FocusEvent) => {
-      const pill = event.target;
-      if (!(pill instanceof HTMLElement) || !pill.matches(':focus-visible')) return;
+      const item = event.target;
+      if (!(item instanceof HTMLElement) || !item.matches(':focus-visible')) return;
       stopGlide();
-      const left = clearLeft(track, pill);
+      const left = clearLeft(track, item, clear);
       if (Math.abs(left - track.scrollLeft) < 1) return;
-      revealing = pill;
+      revealing = item;
       track.scrollLeft = left;
     };
     const onWheel = (event: WheelEvent) => {
@@ -208,12 +245,24 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
       if (swallow && event.detail > 0) {
         event.preventDefault();
         event.stopPropagation();
+      } else if (event.detail > 0) {
+        reveal(itemOf(event.target), true);
       }
       swallow = false;
     };
 
-    mark();
-    const observer = new ResizeObserver(mark);
+    // The strip's first width shows the selected item and marks the edges it then has, together
+    // and in place; later resizes (the window, items that arrive or grow) mark edges that animate.
+    const onResize = () => {
+      const settle = placed;
+      if (!placed && track.clientWidth > 0) {
+        placed = true;
+        reveal(selected ? row.querySelector(selected) : null, false);
+      }
+      mark(settle);
+    };
+    mark(false);
+    const observer = new ResizeObserver(onResize);
     observer.observe(track);
     observer.observe(row);
     track.addEventListener('scroll', onScroll, { passive: true });
@@ -225,7 +274,7 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
     track.addEventListener('pointerup', onPointerEnd);
     track.addEventListener('pointercancel', onPointerEnd);
     track.addEventListener('lostpointercapture', onPointerEnd);
-    // Capturing, so a swallowed click never reaches the pill under it.
+    // Capturing, so a swallowed click never reaches the item under it.
     track.addEventListener('click', onClick, { capture: true });
     return () => {
       observer.disconnect();
@@ -241,7 +290,7 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
       stopGlide();
       setMotion(null);
     };
-  }, [track, stopGlide]);
+  }, [track, stopGlide, clear, selected]);
 
   const page = useCallback(
     (direction: -1 | 1) => {
@@ -255,5 +304,5 @@ export function useStripScroll(onRevealed: (pill: HTMLElement) => void) {
     [track, stopGlide],
   );
 
-  return { track: setTrack, content, edges, motion, page };
+  return { track: setTrack, content, edges, settled, motion, page };
 }

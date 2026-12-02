@@ -1,6 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { TabStrip } from '../../components/tab-strip';
 import { PluginItemGroups, type PluginGroupKind } from './plugin-item-groups';
 import { useMemorySnapshot } from '../memory/use-memory-snapshot';
 import { PluginMemoryGroup } from './plugin-memory-group';
@@ -48,13 +49,7 @@ export function PluginItemTabs({
         if (tab) setChosen(tab[0]);
       }}
     >
-      {/* Scrolls sideways when the tabs outgrow a narrow page. `overflow-x` alone makes the y axis
-          scroll too, and each trigger's hidden underline (`::after`, 5px below it) would then
-          give the list a vertical scrollbar; the focus ring stays within the list's padding. */}
-      <TabsList
-        aria-label={t('extensions.plugins.page.kindsLabel')}
-        className="scrollbar-none max-w-full justify-start overflow-x-auto overflow-y-hidden"
-      >
+      <TabStrip label={t('extensions.plugins.page.kindsLabel')}>
         {tabs.map(([kind, count]) => (
           <TabsTrigger key={kind} value={kind} className="flex-none px-2.5">
             {t(`extensions.plugins.kinds.${kind}`)}
@@ -65,7 +60,7 @@ export function PluginItemTabs({
             )}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </TabStrip>
       {tabs.map(([kind]) => (
         <TabsContent key={kind} value={kind} className="plugin-item-tab">
           {kind === 'memory' ? (

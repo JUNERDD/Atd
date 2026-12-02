@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MAX_MODEL_ALIASES } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { matchFields } from '@atd/ui/lib/fuzzy-match';
 import { useCompositionQuery } from '@atd/ui/lib/ime';
 import type { SettingsSnapshot } from '../../client/settings-contract';
@@ -31,6 +31,7 @@ import { providerStatusesReady } from '../providers/use-provider-usage';
 import { showErrorToast, showToast } from '../../components/toast-store';
 import { queryClient } from '../../lib/query-client';
 import { bridgeKeys } from '../../lib/bridge-cache';
+import { TabStrip } from '../../components/tab-strip';
 import { useServiceStatus } from '../service/use-service';
 import { SettingsHeading } from './settings-heading';
 import { SettingsSearchField } from './settings-search-field';
@@ -261,10 +262,7 @@ export function ProviderSettingsForm({
         }}
       />
       <Tabs value={tab} onValueChange={handleTabChange}>
-        <TabsList
-          aria-label={t('providers.overview.tabsLabel')}
-          className="scrollbar-none max-w-full justify-start overflow-x-auto overflow-y-hidden"
-        >
+        <TabStrip label={t('providers.overview.tabsLabel')}>
           <TabsTrigger value="providers" className="flex-none px-2.5">
             {t('providers.overview.tabs.providers')}
             {!connectionsLoading && (
@@ -281,7 +279,7 @@ export function ProviderSettingsForm({
               <span className="text-muted-foreground tabular-nums">{aliases.length}</span>
             )}
           </TabsTrigger>
-        </TabsList>
+        </TabStrip>
         <TabsContent value="providers" className="providers-overview-tab">
           <ProviderConnectionsTab
             loading={connectionsLoading}

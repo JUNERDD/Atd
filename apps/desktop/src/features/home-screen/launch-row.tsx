@@ -1,17 +1,19 @@
 import { useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { keyedShortcuts } from '@atd/agent-contracts';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Toolbar, ToolbarButton } from '@atd/ui/components/toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 import { cn } from '@atd/ui/lib/utils';
 import type { CommandDefinition } from '../../client/agent/command-schema';
-import { IconButton } from '../../components/icon-button';
+import { StripNav } from '../../components/strip-nav';
+import { useStripScroll } from '../../components/use-strip-scroll';
 import { preloadPanelView } from '../agent/panel-view-loaders';
 import { FirstShortcut } from '../commands/first-shortcut';
-import { useStripScroll } from './use-strip-scroll';
 import './launch-row.css';
+
+/** The full fade over a clipped end, from the scroller's edge (`--strip-fade`, launch-row.css). */
+const STRIP_CLEAR_PX = 52;
 
 /**
  * The home screen's launch row, directly above the composer: every enabled command in settings
@@ -33,9 +35,12 @@ export function LaunchRow({
 }): ReactElement | null {
   const { t } = useTranslation('panel');
   const [tip, setTip] = useState<string | null>(null);
-  const { track, content, edges, motion, page } = useStripScroll((pill) => {
-    const id = pill.dataset.commandId;
-    if (id) setTip(id);
+  const { track, content, edges, settled, motion, page } = useStripScroll({
+    clear: STRIP_CLEAR_PX,
+    onRevealed: (pill) => {
+      const id = pill.dataset.commandId;
+      if (id) setTip(id);
+    },
   });
   const available = commands.filter((command) => command.enabled);
   if (available.length === 0) return null;
@@ -44,13 +49,14 @@ export function LaunchRow({
   return (
     <Toolbar aria-label={t('launch.label')} className="launch-row">
       <div
-        className="launch-strip"
+        className="strip launch-strip"
         data-clip-start={edges.start || undefined}
         data-clip-end={edges.end || undefined}
+        data-settled={settled || undefined}
       >
         <div
           ref={track}
-          className="launch-strip-track scrollbar-none overflow-x-auto overflow-y-hidden select-none"
+          className="strip-track launch-strip-track scrollbar-none overflow-x-auto overflow-y-hidden select-none"
           data-dragging={motion === 'drag' || undefined}
         >
           <div ref={content} className="launch-strip-content">
@@ -69,36 +75,7 @@ export function LaunchRow({
             ))}
           </div>
         </div>
-        {/* Pointer affordances only: the keyboard reveals pills by moving between them, so these
-            stay out of the tab order and leave focus where it is. */}
-        {edges.start && (
-          <IconButton
-            label={t('launch.scrollBack')}
-            size="icon-xs"
-            tooltipSide="top"
-            tabIndex={-1}
-            data-side="start"
-            className="launch-strip-nav"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => page(-1)}
-          >
-            <ChevronLeft />
-          </IconButton>
-        )}
-        {edges.end && (
-          <IconButton
-            label={t('launch.scrollForward')}
-            size="icon-xs"
-            tooltipSide="top"
-            tabIndex={-1}
-            data-side="end"
-            className="launch-strip-nav"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => page(1)}
-          >
-            <ChevronRight />
-          </IconButton>
-        )}
+        <StripNav edges={edges} page={page} tooltipSide="top" />
       </div>
     </Toolbar>
   );
