@@ -3,6 +3,7 @@ import {
   ChatGPTConsentSchema,
   ChatGPTConsentRequestSchema,
   ChatGPTUsageLimitErrorSchema,
+  PreferenceWriteSchema,
   type ModelAlias,
   type ModelAliasDraft,
   type ProviderCredentialIssue,
@@ -156,6 +157,8 @@ export const StoredConnectionSchema = Type.Object(
     ...ConnectionConfigSchema.properties,
     connectionId: id,
     revision: Type.Integer({ minimum: 1 }),
+    /** Keeps the usage identity across model preference writes (`connectionUsageRevision`). */
+    preferenceWrite: Type.Optional(PreferenceWriteSchema),
     connected: Type.Boolean(),
     authNotice: Type.Optional(Type.String({ maxLength: 2000 })),
     accountLabel: Type.Optional(Type.String({ maxLength: 320 })),

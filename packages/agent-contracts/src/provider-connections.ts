@@ -43,6 +43,19 @@ export const ProviderCredentialSchema = Type.Union([
 ]);
 export type ProviderCredential = Static<typeof ProviderCredentialSchema>;
 
+/**
+ * What a write that changes only model preferences (default model, thinking level, context
+ * windows) leaves on its connection: the revision it produced and the usage identity it kept.
+ */
+export const PreferenceWriteSchema = Type.Object(
+  {
+    revision: Type.Integer({ minimum: 1 }),
+    usageRevision: Type.Integer({ minimum: 1 }),
+  },
+  { additionalProperties: false },
+);
+export type PreferenceWrite = Static<typeof PreferenceWriteSchema>;
+
 /** Metadata the service persists per provider connection; never a secret. */
 export const ServiceConnectionSchema = Type.Object(
   {
@@ -60,6 +73,8 @@ export const ServiceConnectionSchema = Type.Object(
     ]),
     defaultModel: Type.String({ maxLength: 256 }),
     revision: Type.Integer({ minimum: 1 }),
+    /** See `connectionUsageRevision`; absent until a preference-only write. */
+    preferenceWrite: Type.Optional(PreferenceWriteSchema),
     connected: Type.Boolean(),
     hasCredential: Type.Boolean(),
     authNotice: Type.Optional(Type.String({ maxLength: 2000 })),
@@ -132,3 +147,17 @@ export const ServiceConnectionsFileSchema = Type.Object(
   { additionalProperties: false },
 );
 export type ServiceConnectionsFile = Static<typeof ServiceConnectionsFileSchema>;
+
+/**
+ * The identity of what a usage read of this connection sees (its credential, endpoint and plan),
+ * which usage caches key on. It is the revision, except that a write changing only model
+ * preferences keeps the previous identity through `preferenceWrite`; any later write advances the
+ * revision past that record and so voids it. A write therefore changes the usage identity unless
+ * it opts out, and a preference switch never refetches the allowance.
+ */
+export function connectionUsageRevision(
+  connection: Pick<ServiceConnection, 'revision' | 'preferenceWrite'>,
+): number {
+  const kept = connection.preferenceWrite;
+  return kept?.revision === connection.revision ? kept.usageRevision : connection.revision;
+}

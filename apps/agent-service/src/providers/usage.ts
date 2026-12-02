@@ -1,4 +1,8 @@
-import type { ProviderUsageResponse, ServiceConnection } from '@atd/agent-contracts';
+import {
+  connectionUsageRevision,
+  type ProviderUsageResponse,
+  type ServiceConnection,
+} from '@atd/agent-contracts';
 import { KeyringUnavailable } from '../credentials/keyring.js';
 import {
   clearCredentialIssue,
@@ -29,6 +33,17 @@ const RESET_LIMIT = 64;
 const CURRENCY_LIMIT = 16;
 
 /**
+ * Advances the revision of a write that changes only model preferences (default model, thinking
+ * level, context windows) while keeping the connection's usage identity, so the allowance cached
+ * for it, here and in the renderer, stays valid (`connectionUsageRevision`).
+ */
+export function advancePreferenceRevision(connection: ServiceConnection): void {
+  const usageRevision = connectionUsageRevision(connection);
+  connection.revision += 1;
+  connection.preferenceWrite = { revision: connection.revision, usageRevision };
+}
+
+/**
  * The provider-reported allowance for one connection. A connection without a usage report
  * (`providerUsageReport`) answers `unsupported` before any credential read or request; successful
  * reads are cached briefly so the settings row and its dialog share one call.
@@ -50,9 +65,9 @@ export async function providerUsage(
           ? 'The saved credential needs attention. Sign in again in connection settings.'
           : 'The saved credential needs attention. Re-enter it in connection settings.',
     };
-  // Saving a connection increments its revision, so a replaced credential or changed
-  // configuration misses the cache instead of serving the previous account's allowance.
-  const key = `${connection.connectionId}:${connection.revision}`;
+  // A replaced credential or changed configuration changes the usage identity, so it misses the
+  // cache instead of serving the previous account's allowance; a model preference switch does not.
+  const key = `${connection.connectionId}:${connectionUsageRevision(connection)}`;
   const cached = cache.get(key);
   if (
     !options.refresh &&

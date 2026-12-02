@@ -53,6 +53,7 @@ export function toDesktopConnection(
     ...(connection.contextTiers ? { contextTiers: { ...connection.contextTiers } } : {}),
     ...(connection.contextWindows ? { contextWindows: { ...connection.contextWindows } } : {}),
     revision: connection.revision,
+    ...(connection.preferenceWrite ? { preferenceWrite: { ...connection.preferenceWrite } } : {}),
     connected: connection.connected,
     ...(connection.authNotice ? { authNotice: connection.authNotice } : {}),
     ...(credentialIssue ? { credentialIssue } : {}),

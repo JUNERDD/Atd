@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { connectionUsageRevision } from '@atd/agent-contracts';
 import type { Connection, ProviderUsage } from '../../client/providers/schema';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { queryClient } from '../../lib/query-client';
@@ -101,9 +102,15 @@ export function useProviderUsage(connection: Connection | null, automatic = true
   const forceRefresh = useRef(false);
   const query = useQuery(
     {
-      // A save increments the revision, so a replaced credential or changed configuration
-      // fetches usage again instead of keeping the previous account's allowance.
-      queryKey: ['providers', 'usage', connection?.connectionId, connection?.revision],
+      // A replaced credential or changed configuration changes the usage identity, so it fetches
+      // usage again instead of keeping the previous account's allowance; switching the model,
+      // effort or context window keeps it, so the cached allowance stays on screen.
+      queryKey: [
+        'providers',
+        'usage',
+        connection?.connectionId,
+        connection ? connectionUsageRevision(connection) : undefined,
+      ],
       queryFn: async (): Promise<ProviderUsage> => {
         if (!bridge || !connection) throw new Error('The provider bridge is unavailable.');
         const refresh = forceRefresh.current;
