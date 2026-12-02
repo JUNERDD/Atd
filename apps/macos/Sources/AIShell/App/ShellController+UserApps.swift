@@ -3,11 +3,9 @@ import AppKit
 
 /// The renderer's `userApp.*` calls and the shell's side of generated apps' windows.
 extension ShellController {
-  /// Connects the app windows to the shell's panels and pages. Runs from the initializer, after
-  /// the panel's web view exists, which the data store removals retried here require.
+  /// Connects the app windows to the shell's pages. Runs from the initializer, after the panel's
+  /// web view exists, which the data store removals retried here require.
   func wireUserApps() {
-    userApps.bridge.systemPanels = systemPanels
-    userApps.bridge.isBusy = { [weak self] in self?.isCapturingScreenshot ?? true }
     userApps.onState = { [weak self] appId, open, version in
       self?.broadcast(.userAppState(.init(appId: appId, open: open, version: version)))
     }

@@ -1,36 +1,9 @@
 import Foundation
 
-/// The result of a capability request (`CapabilityResultSchema`).
-public struct CapabilityResult: Encodable, Equatable, Sendable {
-  public static let maxErrorLength = 2000
-
-  public let requestId: String
-  public let revision: Int
-  public let ok: Bool
-  public let value: JSONValue?
-  public let error: String?
-
-  public static func success(_ request: CapabilityRequest, value: JSONValue) -> CapabilityResult {
-    CapabilityResult(
-      requestId: request.id, revision: request.revision, ok: true, value: value, error: nil)
-  }
-
-  /// The message is cut to the contract's 2000 characters: a longer one would make the
-  /// service refuse the result and leave the request waiting until it expires.
-  public static func failure(_ request: CapabilityRequest, error: String) -> CapabilityResult {
-    CapabilityResult(
-      requestId: request.id, revision: request.revision, ok: false, value: nil,
-      error: String(error.prefix(maxErrorLength)))
-  }
-}
-
 /// The frames the shell's control stream sends, and its timing. This is the one stream the
 /// shell reconnects itself; the page's virtual sockets are never reconnected by Swift.
 public enum ControlStream {
-  /// The service's capability lease (`LEASE_MS`); a registration not refreshed by a ping or
-  /// a result within it stops receiving requests.
-  public static let lease: Duration = .seconds(300)
-  /// Ping cadence, well inside the lease so one lost ping does not lapse it.
+  /// Ping cadence: a keepalive, so an idle connection that silently died is noticed.
   public static let pingInterval: Duration = .seconds(60)
 
   /// Sent first on every connection. Before a subscribe the service sends the connection
@@ -43,13 +16,29 @@ public enum ControlStream {
         type: "subscribe", epoch: 0, seq: 0, taskIds: [], status: true, taskActivity: true))
   }
 
-  public static func register(_ capabilities: [DesktopCapability]) -> String {
-    fixed(Register(type: "capability.register", capabilities: capabilities))
+  /// `capability.declare`: the shell modules and ops this connection serves, in a stable order.
+  public static func declare(_ modules: [ShellModuleId: [ShellOpId]]) -> String {
+    let declared = modules.sorted { $0.key.rawValue < $1.key.rawValue }.map { module, ops in
+      ShellDeclareFrame.Module(module: module, ops: ops)
+    }
+    return fixed(ShellDeclareFrame(modules: declared))
   }
 
-  /// Throws only for a value JSON cannot carry (a non-finite number).
-  public static func result(_ result: CapabilityResult) throws -> String {
-    try encode(Result(type: "capability.result", result: result))
+  /// `capability.reply` for call `id`: its answer, or why the shell could not serve it (the
+  /// message cut to the contract's 2000 characters). An answer JSON cannot carry (a non-finite
+  /// number) fails the call instead.
+  public static func reply(id: String, _ result: Result<JSONValue, ShellFailure>) -> String {
+    switch result {
+    case .success(let value):
+      if let frame = try? encode(Reply(type: "capability.reply", id: id, ok: true, value: value)) {
+        return frame
+      }
+      return reply(
+        id: id, .failure(ShellFailure(code: .failed, message: "The answer could not be encoded.")))
+    case .failure(let failure):
+      let error = ShellFailure(code: failure.code, message: String(failure.message.prefix(2000)))
+      return fixed(Reply(type: "capability.reply", id: id, ok: false, error: error))
+    }
   }
 
   public static func ping() -> String { fixed(Ping(type: "ping")) }
@@ -68,13 +57,12 @@ public enum ControlStream {
     let status: Bool
     let taskActivity: Bool
   }
-  private struct Register: Encodable {
+  private struct Reply: Encodable {
     let type: String
-    let capabilities: [DesktopCapability]
-  }
-  private struct Result: Encodable {
-    let type: String
-    let result: CapabilityResult
+    let id: String
+    let ok: Bool
+    var value: JSONValue?
+    var error: ShellFailure?
   }
   private struct Ping: Encodable { let type: String }
 

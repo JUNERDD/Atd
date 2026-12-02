@@ -10,7 +10,7 @@ import type {
 import { findSettingsSection, settingsSections, type SettingsSectionId } from './settings-sections';
 
 /** A new settings window carries its editor or section target in the URL hash. */
-function readHashParam(name: 'commandId' | 'section'): string | null {
+function readHashParam(name: 'commandId' | 'section' | 'plugin'): string | null {
   const hash = window.location.hash;
   if (!hash.startsWith('#settings?')) return null;
   return new URLSearchParams(hash.slice('#settings?'.length)).get(name);
@@ -26,9 +26,17 @@ function readSectionFromHash(): SettingsSectionId | null {
   return section ? (findSettingsSection(section)?.id ?? null) : null;
 }
 
+/** A plugin page link: a click on a plugin notice opens the window at that plugin's page. */
+function readPluginFromHash(): string | null {
+  const pluginId = readHashParam('plugin');
+  return pluginId && pluginId.length <= 128 ? pluginId : null;
+}
+
 /** The section a new settings window starts on: a command link, a section link, or General. */
 export function initialSettingsSection(): SettingsSectionId {
-  return readCommandIdFromHash() ? 'commands' : (readSectionFromHash() ?? settingsSections[0].id);
+  if (readCommandIdFromHash()) return 'commands';
+  if (readPluginFromHash()) return 'extensions';
+  return readSectionFromHash() ?? settingsSections[0].id;
 }
 
 /** How the drawer is shown: closed, or open with focus on the section list or on the search. */
@@ -58,6 +66,13 @@ export function useSettingsSection(
   const [extensionTarget, setExtensionTarget] = useState<
     (SettingsExtensionItem & { nonce: number }) | null
   >(null);
+  // Starts above every section's initial link nonce (0), so the window's first plugin link opens.
+  const [pluginTarget, setPluginTarget] = useState<{ pluginId: string; nonce: number } | null>(
+    () => {
+      const pluginId = readPluginFromHash();
+      return pluginId ? { pluginId, nonce: 1 } : null;
+    },
+  );
   const [pageTarget, setPageTarget] = useState<SettingsPageTarget | null>(null);
   const [drawer, setDrawer] = useState<SettingsDrawerState>(null);
   // Every way into a section (the list, search, a link) mounts it on its first visit.
@@ -140,6 +155,18 @@ export function useSettingsSection(
     },
     [locked, leave],
   );
+  /** Shows one plugin's page, as `showExtension` does for an item. */
+  const showPlugin = useCallback(
+    (pluginId: string) => {
+      if (locked) return;
+      leave(-1, () => {
+        setSection('extensions');
+        setDrawer(null);
+        setPluginTarget((current) => ({ pluginId, nonce: (current?.nonce ?? 1) + 1 }));
+      });
+    },
+    [locked, leave],
+  );
   // The task panel can request the editor for one command while this window is already open.
   useEffect(
     () => window.desktop?.settings.onOpenCommand?.((commandId) => showCommand(commandId)),
@@ -160,6 +187,8 @@ export function useSettingsSection(
       }),
     [showMemory, showAutomation, showExtension],
   );
+  // A click on a plugin notice asks this open window for that plugin's page.
+  useEffect(() => window.desktop?.settings.onOpenPlugin?.(showPlugin), [showPlugin]);
   return {
     section,
     visited,
@@ -167,6 +196,7 @@ export function useSettingsSection(
     memoryTarget,
     automationTarget,
     extensionTarget,
+    pluginTarget,
     pageTarget,
     drawer,
     setDrawer,

@@ -6,6 +6,7 @@ import { catalogArtifactWrite } from './catalog-artifacts.js';
 import { entitledEntry, inTaskFolder, type SourceCheck } from './extraction-access.js';
 import { pathOf, type FileViews } from './file-view/tools.js';
 import { inGrantedFolder } from './folders/access.js';
+import { hasForcedAsk } from './harness/forced-ask.js';
 import type { Gate } from './harness/gate.js';
 import {
   confined,
@@ -108,7 +109,9 @@ export function fileToolGate(deps: FileToolGateDeps) {
         // A write that changes the subagent catalog is asked once, with its content, when written.
         const catalogWrite =
           name !== 'read' && (await catalogTarget(host.dataDir, target.real)) !== null;
-        if (own) host.audit({ ...base, tool: `read:${own}`, decision: own });
+        // A read a plugin marked for a confirm goes to the gate even when it reads own material.
+        const marked = hasForcedAsk({ ...base, executionId: host.executionId() });
+        if (own && !marked) host.audit({ ...base, tool: `read:${own}`, decision: own });
         else if (!catalogWrite)
           await deps.authorize({
             toolCallId: id,

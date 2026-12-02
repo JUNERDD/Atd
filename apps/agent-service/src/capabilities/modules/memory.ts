@@ -1,19 +1,21 @@
 import type { MemoryEntry, MemoryReadInput, MemorySearchInput } from '@atd/agent-contracts';
 import type { Logger } from '../../logging.js';
 import { logMemoryEvents, MemoryAuthority } from '../../memory/index.js';
+import type { ModuleHost } from '../registry.js';
 
-/** Entries `memory.search` answers when the app names no limit. */
+/** Entries `memory.search` answers when the caller names no limit. */
 const DEFAULT_LIMIT = 10;
 
 /**
  * `memory.read` and `memory.search` over the service's one memory authority (memory/authority.ts),
  * the store the agent's memory tools and the Memory settings read. `memory.write` has no entry
  * point there: the authority only edits or removes existing entries, and adding goes through
- * Hermes' own tools inside a run, so it is answered as not implemented (see the broker).
+ * Hermes' own tools inside a run. The registry marks it unavailable, and apps get their
+ * `not_implemented` answer from their own broker (apps/capabilities/broker.ts).
  */
 export async function memoryEntries(agentDir: string, log: Logger): Promise<MemoryEntry[]> {
   const authority = await MemoryAuthority.authorityFor(agentDir, logMemoryEvents(log));
-  // The contract bounds an entry to 20000 characters; a longer one is not handed to apps.
+  // The contract bounds an entry to 20000 characters; a longer one is not handed out.
   return (await authority.list()).filter((entry) => entry.content.length <= 20_000);
 }
 
@@ -40,4 +42,14 @@ export async function memorySearch(agentDir: string, log: Logger, input: MemoryS
     .filter((item) => item.score > 0)
     .sort((a, b) => b.score - a.score);
   return { entries: scored.slice(0, input.limit ?? DEFAULT_LIMIT).map((item) => item.entry) };
+}
+
+/** The `memory` module as the service hosts it for broker consumers. */
+export function memoryModule(agentDir: string, log: Logger): ModuleHost<'memory'> {
+  return {
+    ops: {
+      'memory.search': { run: (input) => memorySearch(agentDir, log, input) },
+      'memory.read': { run: (input) => memoryRead(agentDir, log, input) },
+    },
+  };
 }

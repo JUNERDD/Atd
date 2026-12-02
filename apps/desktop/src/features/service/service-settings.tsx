@@ -25,12 +25,15 @@ import { usePluginLabels } from './use-plugin-labels';
  * section's history (`useExtensionRoute`); commands and memory open their own sections. The search
  * text survives visiting a page and returning, and resets with the history when the section is
  * left. `activeItem` is a link from another section to one item's page; each link carries a new
- * nonce and opens that page with its plugin's page behind it.
+ * nonce and opens that page with its plugin's page behind it. `activePlugin` is a link to one
+ * plugin's page (a plugin notice), opened the same way.
  */
 export function ServiceSettings({
   activeItem,
+  activePlugin,
 }: {
   activeItem?: (SettingsExtensionItem & { nonce: number }) | null;
+  activePlugin?: { pluginId: string; nonce: number } | null;
 }) {
   const { t } = useTranslation('settings');
   const labels = usePluginLabels();
@@ -44,6 +47,11 @@ export function ServiceSettings({
     setLinked(activeItem.nonce);
     const { pluginId, kind, name } = activeItem;
     openItem({ pluginId, kind, name });
+  }
+  const [linkedPlugin, setLinkedPlugin] = useState(0);
+  if (activePlugin && activePlugin.nonce !== linkedPlugin) {
+    setLinkedPlugin(activePlugin.nonce);
+    open({ level: 'plugin', pluginId: activePlugin.pluginId });
   }
   // A page's Cancel steps back through `back`, which first asks about an editor's unsaved changes.
   // A save, delete or uninstall leaves through `close` once it finishes: never asked, and only if

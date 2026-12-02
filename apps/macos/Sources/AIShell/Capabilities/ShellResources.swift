@@ -2,13 +2,12 @@ import AICore
 import AIRelay
 import AppKit
 import OSLog
-import UniformTypeIdentifiers
 
-/// Attachments from the open panel, file drops on the panel's web view, pasted file URLs and
-/// pasted bitmaps, and saving the page's content where the user chooses. Files are imported by path through
-/// the service (`/v1/resources/import`); paths never reach the page. One drop or paste takes at
-/// most ``AttachmentRules/maxPathsPerImport`` files, the page's attachment limit, and a pick of
-/// more takes none.
+/// Attachments from file drops on the panel's web view, pasted file URLs and pasted bitmaps, and
+/// the import behind the shell modules' `files.import` (``ShellModules``), which the open panel's
+/// picks go through. Files are imported by path through the service (`/v1/resources/import`);
+/// paths never reach the page. One drop, paste or pick takes at most
+/// ``AttachmentRules/maxPathsPerImport`` files, the page's attachment limit.
 ///
 /// Folders become folder refs through `/v1/folders/register`, at most ``ImportBatch/maxFolders``
 /// per gesture. Every gesture that hands the app files or folders — a drop or paste on the
@@ -98,19 +97,6 @@ final class AttachmentImporter {
         finished: { [weak self] in self?.updateDrop { $0.endImport() } }
       ).receive(receivers, from: board)
     }
-  }
-
-  /// `files.pick`: the service's import of the chooser's files, each stored or refused with its
-  /// reason, so every refused file can be reported; empty when cancelled. Choosing more files
-  /// than one pick takes imports none and fails with the limit, as the page refuses files past
-  /// its room as a group.
-  func pick() async throws(BridgeError) -> ResourceImportResponse {
-    guard let urls = await systemPanels.chooseAttachments(), !urls.isEmpty else { return .empty }
-    guard urls.count <= AttachmentRules.maxPathsPerImport else {
-      throw BridgeError(
-        ShellStrings.shared.text(.filePickLimit, count: AttachmentRules.maxPathsPerImport))
-    }
-    return try await importPaths(urls)
   }
 
   /// `files.pickFolder`: the chosen folders registered as the page's refs, and each one past the
@@ -225,26 +211,6 @@ final class AttachmentImporter {
       let reason: ResourcesImportedEvent.Failure.Reason =
         (error as? PastedImageExport.Failure) == .tooLarge ? .tooLarge : .unreadable
       report([.init(name: PastedImageName.fileName(pastedAt: now), reason: reason)])
-    }
-  }
-
-  /// `files.save`: the page's content (``SavedFile``) where the user chooses, quarantined like
-  /// any download. False when the user cancelled or another system panel is open.
-  func save(_ params: FilesSaveParams) async throws(BridgeError) -> Bool {
-    let file: SavedFile
-    switch SavedFile.validate(params) {
-    case .success(let value): file = value
-    case .failure: throw BridgeError(ShellStrings.shared.text(.fileSaveInvalidImage))
-    }
-    guard
-      let url = await systemPanels.chooseSaveLocation(
-        suggestedName: file.suggestedName, contentType: file.isPNG ? .png : nil)
-    else { return false }
-    do {
-      try DownloadQuarantine.app.write(file.bytes, to: url)
-      return true
-    } catch {
-      throw BridgeError(ShellStrings.shared.text(.fileSaveFailed))
     }
   }
 

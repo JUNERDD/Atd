@@ -29,6 +29,7 @@ import { NativePanelModalEvents } from './panel-modal-calls.ts';
 import { Empty, Text } from './primitives.ts';
 import { NativePreferencePosts } from './preference-posts.ts';
 import { NativeRecordingEvents } from './recording-calls.ts';
+import { NativeSettingsEvents } from './settings-events.ts';
 import { NativeShortcutRecordingEvents } from './shortcut-recording.ts';
 import { NativeTaskEvents } from './task-events.ts';
 import { NativeTextEvents, NativeTextPosts, NativeWriteTargetSchema } from './text-calls.ts';
@@ -292,6 +293,7 @@ export const NativeEvents = {
     { additionalProperties: false },
   ),
   ...NativeTaskEvents,
+  ...NativeSettingsEvents,
   ...NativeTextEvents,
   ...NativeCommandOptionsEvents,
   ...NativeRecordingEvents,

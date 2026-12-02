@@ -28,7 +28,10 @@ export type ScopeKey =
   | 'permission.scope.app'
   | 'permission.scope.automation'
   | 'permission.scope.computer'
-  | 'permission.scope.computerAccess';
+  | 'permission.scope.computerAccess'
+  | 'permission.scope.capability.clipboard'
+  | 'permission.scope.capability.selection'
+  | 'permission.scope.capability.other';
 
 export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
   switch (outcome) {
@@ -74,6 +77,10 @@ export function scopeKey(scope: GrantScope): ScopeKey {
       return 'permission.scope.computerAccess';
     case 'computer':
       return 'permission.scope.computer';
+    case 'capability':
+      return scope.module === 'clipboard' || scope.module === 'selection'
+        ? `permission.scope.capability.${scope.module}`
+        : 'permission.scope.capability.other';
     default: {
       const _exhaustive: never = scope;
       void _exhaustive;

@@ -30,8 +30,8 @@ struct UpstreamFrameFilterTests {
   @Test(
     "Closes with 1008 for any other type or shape",
     arguments: [
-      #"{"type":"capability.register","capabilities":["file.pick"]}"#,
-      #"{"type":"capability.result","result":{}}"#,
+      #"{"type":"capability.declare","modules":[]}"#,
+      #"{"type":"capability.reply","id":"c-1","ok":true,"value":{}}"#,
       #"{"type":"unknown"}"#,
       #"{"type":"PING"}"#,
       #"{"type":"ping\u0000"}"#,
@@ -77,7 +77,11 @@ struct UpstreamFrameFilterTests {
   func shellFrames() throws {
     #expect(UpstreamFrameFilter.check(.text(ControlStream.subscribe())) == .forward(.subscribe))
     #expect(UpstreamFrameFilter.check(.text(ControlStream.ping())) == .forward(.ping))
-    #expect(isPolicyClose(UpstreamFrameFilter.check(.text(ControlStream.register([.filePick])))))
+    #expect(
+      isPolicyClose(UpstreamFrameFilter.check(.text(ControlStream.declare([.links: [.linksOpen]]))))
+    )
+    let reply = ControlStream.reply(id: "call_1", .success(.object([:])))
+    #expect(isPolicyClose(UpstreamFrameFilter.check(.text(reply))))
   }
 
   private func isPolicyClose(_ verdict: UpstreamVerdict) -> Bool {

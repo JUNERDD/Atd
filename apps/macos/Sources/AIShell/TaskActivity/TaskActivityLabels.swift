@@ -107,6 +107,7 @@ struct TaskActivityLabels: Equatable {
         case .web: .activityScopeWeb
         case .app: .activityScopeApp
         case .automation: .activityScopeAutomation
+        case .capability: .activityScopeCapability
         }
       case .computerAccess(let access):
         access.channel == .chrome

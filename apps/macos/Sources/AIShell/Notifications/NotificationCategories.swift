@@ -138,7 +138,7 @@ final class NotificationCategories {
     -> [UNNotificationAction]
   {
     switch category {
-    case .automation, .task:
+    case .automation, .task, .plugin:
       []
     case .taskNeedsInput:
       [reply(text)]

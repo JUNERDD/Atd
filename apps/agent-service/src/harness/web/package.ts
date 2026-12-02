@@ -76,7 +76,22 @@ export interface WebPackage {
   fetchRemoteUrl: (
     url: string,
     init: RequestInit,
-    options: { allowRanges: string[]; trustEnvProxy: boolean },
+    options: {
+      allowRanges: string[];
+      trustEnvProxy: boolean;
+      /** Redirects followed before failing; 5 by default. */
+      maxRedirects?: number;
+      /**
+       * Called for each redirect after its target passed the public-address check, with the
+       * request it would send there; answers the request to send instead, or throws to stop.
+       */
+      onRedirect?: (hop: {
+        from: URL;
+        to: URL;
+        init: RequestInit;
+        response: Response;
+      }) => RequestInit;
+    },
   ) => Promise<Response>;
   sanitizeInlineDataUris: (text: string, sourcePath: string) => { text: string };
   extractRSCContent: (html: string) => { title: string; content: string } | null;

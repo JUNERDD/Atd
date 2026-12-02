@@ -6,6 +6,7 @@ import {
   type GrantScope,
   type PermissionTier,
 } from '@atd/agent-contracts';
+import { hasForcedAsk } from './harness/forced-ask.js';
 import type { Gate } from './harness/gate.js';
 import type { Logger } from './logging.js';
 
@@ -103,6 +104,9 @@ const BASH_SCOPE: GrantScope = { tool: 'bash' };
 
 export interface ShellDecision {
   command: string;
+  /** The call as a plugin's forced ask marks it (harness/forced-ask.ts). */
+  taskId: string;
+  executionId: string;
   toolCallId: string;
   tier: PermissionTier;
   gate: Gate;
@@ -116,14 +120,18 @@ export interface ShellDecision {
 
 /**
  * The one bash decision, for parent and children: a tier that allows bash runs it (the gate
- * audits `tier`); otherwise an allowlisted command runs without a confirm; anything else goes to
- * the gate, where `auto` reviews it and a flagged command asks once. Bash never takes a session
- * grant, so every asked command is confirmed on its own, with the suggested allowlist entry the
- * confirm can offer to add. Throws when the user declines.
+ * audits `tier`); otherwise an allowlisted command runs without a confirm, unless a plugin marked
+ * the call for one; anything else goes to the gate, where `auto` reviews it and a flagged command
+ * asks once. Bash never takes a session grant, so every asked command is confirmed on its own,
+ * with the suggested allowlist entry the confirm can offer to add. Throws when the user declines.
  */
 export async function authorizeShellCommand(decision: ShellDecision): Promise<void> {
   const command = decision.command.trim();
-  if (!tierAllows(decision.tier, BASH_SCOPE) && isCommandAllowlisted(command)) {
+  if (
+    !tierAllows(decision.tier, BASH_SCOPE) &&
+    isCommandAllowlisted(command) &&
+    !hasForcedAsk(decision)
+  ) {
     decision.auditAllowlisted();
     return;
   }

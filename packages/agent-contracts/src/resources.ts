@@ -2,15 +2,37 @@ import { Type, type Static } from 'typebox';
 import { MAX_ATTACHMENTS } from './attachments.js';
 import { Identifier } from './identifiers.js';
 
+/**
+ * Who a scoped resource belongs to (plugin-system design §3): `task:<taskId>` for what a task
+ * stored (codemode output, MCP results, computer captures), `plugin:<pluginId>` for what a plugin
+ * stored. Only that scope reads it through the capability layer (`resources.read`), and removing
+ * the owner releases it. A resource without an owner is a shared attachment of the user's, which
+ * any run may send.
+ */
+export const RESOURCE_OWNER_PATTERN = '^(?:task:[a-zA-Z0-9_-]{1,128}|plugin:.{1,128})$';
+export const ResourceOwnerSchema = Type.String({
+  maxLength: 135,
+  pattern: RESOURCE_OWNER_PATTERN,
+});
+export type ResourceOwner = Static<typeof ResourceOwnerSchema>;
+
+/** The fields a client and the service ledger share. */
+const ResourceFields = {
+  id: Identifier,
+  name: Type.String({ maxLength: 255 }),
+  size: Type.Integer({ minimum: 0 }),
+  mime: Type.String({ maxLength: 100 }),
+  /** The task of a task-scoped resource; null for a shared or a plugin-scoped one. */
+  taskId: Type.Union([Identifier, Type.Null()]),
+  createdAt: Type.String(),
+};
+
 /** Uploaded bytes addressable by the runner; binaries never ride the WS stream. */
 export const ResourceRefSchema = Type.Object(
   {
-    id: Identifier,
-    name: Type.String({ maxLength: 255 }),
-    size: Type.Integer({ minimum: 0 }),
-    mime: Type.String({ maxLength: 100 }),
-    taskId: Type.Union([Identifier, Type.Null()]),
-    createdAt: Type.String(),
+    ...ResourceFields,
+    /** The resource's scope; absent for a shared attachment. */
+    owner: Type.Optional(ResourceOwnerSchema),
   },
   { additionalProperties: false },
 );
@@ -34,15 +56,19 @@ export const ResourceSourceSchema = Type.Object(
 export type ResourceSource = Static<typeof ResourceSourceSchema>;
 
 /**
- * A resource as the service ledger keeps it: its `ResourceRef` plus fields clients never see. A
- * shared attachment keeps the SHA-256 of its bytes, by which a later import of the same content
- * reuses it, and its `source` when it was read from a path, which a run sent later reads again once
- * it changed. `touchedAt` is when an import last handed it out again; garbage collection counts
- * its grace period from then, else from `createdAt`. Rows stored before these fields have none.
+ * A resource as the service ledger keeps it: its `ResourceRef` fields (the service derives
+ * `owner`) plus fields clients never see. A shared attachment keeps the SHA-256 of its bytes, by
+ * which a later import of the same content reuses it, and its `source` when it was read from a
+ * path, which a run sent later reads again once it changed. `touchedAt` is when an import last
+ * handed it out again; garbage collection counts its grace period from then, else from
+ * `createdAt`. A plugin-scoped resource names its plugin (`pluginId`, a `PluginIdSchema`) and no
+ * task: no shared import reuses it, and it stays until the plugin is removed. Rows stored before
+ * these fields have none.
  */
 export const StoredResourceSchema = Type.Object(
   {
-    ...ResourceRefSchema.properties,
+    ...ResourceFields,
+    pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
     sha256: Type.Optional(Type.String({ pattern: '^[0-9a-f]{64}$' })),
     source: Type.Optional(ResourceSourceSchema),
     touchedAt: Type.Optional(Type.String()),

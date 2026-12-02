@@ -16,7 +16,7 @@ import WebKit
 final class UserAppWindows {
   private let services: ShellServices
   let storage: UserAppStorage
-  private let confirmations: ConfirmationPrompter
+  private let modules: ShellModules
   private var windows: [String: UserAppWindowController] = [:]
   /// Apps whose runtime is being fetched, so a double click opens one window.
   private var opening: Set<String> = []
@@ -29,18 +29,12 @@ final class UserAppWindows {
   private(set) lazy var schemeHandler = UserAppSchemeHandler(link: services.link) {
     [weak self] webView in self?.host(for: webView)?.session
   }
-  private(set) lazy var bridge = UserAppBridge(
-    services: services, windows: self, confirmations: confirmations, arbiter: arbiter)
-  private let arbiter: DeviceArbiter
+  private(set) lazy var bridge = UserAppBridge(services: services, windows: self, modules: modules)
 
-  init(
-    services: ShellServices, storage: UserAppStorage, confirmations: ConfirmationPrompter,
-    arbiter: DeviceArbiter
-  ) {
+  init(services: ShellServices, storage: UserAppStorage, modules: ShellModules) {
     self.services = services
     self.storage = storage
-    self.confirmations = confirmations
-    self.arbiter = arbiter
+    self.modules = modules
   }
 
   /// The host whose current web view is `webView`; nil for any other web view.
@@ -134,21 +128,14 @@ final class UserAppWindows {
     }
   }
 
-  /// Opens a web link the app asked for (a click or `link.open`) once the user confirms; the
-  /// link is the page's, so the user sees exactly where it goes. False when declined.
-  @discardableResult
-  func openExternalLink(_ url: URL, from host: UserAppHost) async -> Bool {
-    let strings = ShellStrings.shared
-    let prompt = ConfirmationPrompt(
-      title: strings.text(.userAppLinkTitle),
-      message: strings.catalog(.userAppLinkMessage, host.runtime.name, url.absoluteString),
-      buttons: [
-        .init(title: strings.text(.userAppLinkOpen), choice: true, isDefault: true),
-        .init(title: strings.text(.cancel), choice: false, isCancel: true),
-      ])
-    guard await confirmations.ask(prompt) == true else { return false }
-    NSWorkspace.shared.open(url)
-    return true
+  /// Opens a web link the app's page navigated to (a click) as its `link.open` does: once the
+  /// user confirms it, seeing exactly where it goes.
+  func openExternalLink(_ url: URL, from host: UserAppHost) async {
+    do throws(ShellFailure) {
+      try await modules.openLink(url.absoluteString, for: .userApp(host))
+    } catch {
+      Self.log.info("An app's link was not opened: \(error.message, privacy: .public)")
+    }
   }
 
   private func notify(_ appId: String) {

@@ -1,6 +1,5 @@
 import { stat } from 'node:fs/promises';
 import { rootExecutionId, type RunStatus } from '@atd/agent-contracts';
-import type { CapabilityRegistry } from './capabilities.js';
 import type { ConfirmStore } from './confirms.js';
 import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
@@ -11,7 +10,10 @@ export interface RecoveryReport {
   requeued: string[];
   interrupted: string[];
   unknown: string[];
-  /** Pending confirms and capability requests of the previous process, dropped unanswered. */
+  /**
+   * Pending confirms of the previous process, and desktop capability requests an older build
+   * persisted, dropped unanswered.
+   */
   droppedConfirms: number;
   droppedCapabilities: number;
 }
@@ -28,16 +30,15 @@ export async function recoverService(options: {
   ledger: Ledger;
   events: EventLog;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
   log: Logger;
 }): Promise<RecoveryReport> {
-  const { ledger, events, confirms, capabilities } = options;
+  const { ledger, events, confirms } = options;
   const report: RecoveryReport = {
     requeued: [],
     interrupted: [],
     unknown: [],
     droppedConfirms: await confirms.recover(),
-    droppedCapabilities: await capabilities.recover(),
+    droppedCapabilities: await dropLegacyCapabilities(ledger),
   };
 
   // A title request belongs to the previous process; retain its saved fallback without retrying.
@@ -109,6 +110,19 @@ export async function recoverService(options: {
     }
   }
   return report;
+}
+
+/**
+ * Clears the desktop capability requests builds before the shell modules persisted. Nothing writes
+ * them now and nothing could answer them; their runs were live, so the loop below interrupts them.
+ */
+async function dropLegacyCapabilities(ledger: Ledger): Promise<number> {
+  const dropped = ledger.data.pendingCapabilities.length;
+  if (dropped)
+    await ledger.change((data) => {
+      data.pendingCapabilities = [];
+    });
+  return dropped;
 }
 
 async function sessionExists(sessionFile: string): Promise<boolean> {

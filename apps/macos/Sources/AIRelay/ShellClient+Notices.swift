@@ -1,8 +1,8 @@
 import AICore
 import Foundation
 
-/// The shell-only notice routes the notifications pull and acknowledge, and the confirm route a
-/// notification's Reply or Deny answers.
+/// The shell-only notice routes (automations, tasks, plugins) the notifications pull and
+/// acknowledge, and the confirm route a notification's Reply or Deny answers.
 nonisolated extension ShellClient {
   /// `GET /v1/automation-notices`: the automation notices nobody acknowledged yet, oldest first,
   /// checked against the contract while decoding.
@@ -29,6 +29,19 @@ nonisolated extension ShellClient {
   /// `POST /v1/task-notices/ack { ids }`: notices the shell is done with, shown or not.
   public func acknowledgeTaskNotices(ids: [String]) async throws {
     try await acknowledge(ids, maxPending: TaskNotice.maxPending, route: "task-notices")
+  }
+
+  /// `GET /v1/plugin-notices`: the notices of enabled plugins nobody acknowledged yet, oldest
+  /// first, checked against the contract while decoding.
+  public func pluginNotices() async throws -> [PluginNotice] {
+    try JSONDecoder().decode(
+      PluginNoticesResponse.self, from: try await send("GET", "/v1/plugin-notices").data
+    ).notices
+  }
+
+  /// `POST /v1/plugin-notices/ack { ids }`: notices the shell is done with, shown or not.
+  public func acknowledgePluginNotices(ids: [String]) async throws {
+    try await acknowledge(ids, maxPending: PluginNotice.maxPending, route: "plugin-notices")
   }
 
   /// `POST /v1/confirms { requestId, revision, answer }`: answers a pending request. A request
@@ -63,5 +76,14 @@ extension NoticeFeed.Service where Notice == TaskNotice {
     self.init(
       pending: { try await client.taskNotices() },
       acknowledge: { try await client.acknowledgeTaskNotices(ids: $0) })
+  }
+}
+
+extension NoticeFeed.Service where Notice == PluginNotice {
+  /// The plugin feed's routes through the shell's own client.
+  public init(client: ShellClient) {
+    self.init(
+      pending: { try await client.pluginNotices() },
+      acknowledge: { try await client.acknowledgePluginNotices(ids: $0) })
   }
 }

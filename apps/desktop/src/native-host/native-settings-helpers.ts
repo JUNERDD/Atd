@@ -11,7 +11,9 @@ import {
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
+  type PluginThemesResponse,
   type SettingsResponse,
 } from '@atd/agent-contracts';
 import { DEFAULT_PERMISSION_TIER } from '../client/agent/permission-schema';
@@ -67,6 +69,7 @@ export function buildSettingsSnapshot(
   statusesChecked: boolean,
   shared: SettingsResponse | null,
   shell: ShellState,
+  pluginThemes: PluginThemesResponse | null,
 ): SettingsSnapshot {
   const settings = shared?.settings;
   return {
@@ -81,6 +84,8 @@ export function buildSettingsSnapshot(
     glowEffects: settings?.glowEffects ?? DEFAULT_GLOW_EFFECTS,
     resultMarkdown: settings?.resultMarkdown ?? DEFAULT_RESULT_MARKDOWN,
     panelBackground: structuredClone(settings?.panelBackground ?? DEFAULT_PANEL_BACKGROUND),
+    theme: structuredClone(settings?.theme ?? DEFAULT_THEME_SETTING),
+    pluginThemes,
     computerVisionModel: settings?.computerVisionModel ?? null,
     shortcuts: { ...(settings?.shortcuts ?? DEFAULT_SHORTCUTS) },
     ...shell,

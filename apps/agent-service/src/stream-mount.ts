@@ -24,7 +24,7 @@ export function registerStream(app: FastifyInstance, deps: ServerDeps): void {
   const hub = new StreamHub({
     systemProxy: deps.systemProxy,
     events: deps.events,
-    capabilities: deps.capabilities,
+    shellHost: deps.shellHost,
     computer: deps.computer.coordinator,
     activity,
     snapshot: (taskId) => deps.manager.snapshot(taskId),

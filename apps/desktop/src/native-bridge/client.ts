@@ -91,6 +91,7 @@ export class NativeBridge {
     'miniPanel.state': new Set(),
     'task.open': new Set(),
     'task.queueWithdrawn': new Set(),
+    'settings.openPlugin': new Set(),
     'commandProgress.action': new Set(),
     'commandOptions.picked': new Set(),
     'text.writeOffer': new Set(),

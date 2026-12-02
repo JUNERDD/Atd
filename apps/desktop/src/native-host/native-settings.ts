@@ -34,6 +34,7 @@ import {
   initialShellState,
   type ShellState,
 } from './native-settings-helpers';
+import { nativePluginThemes } from './native-plugin-themes';
 import { settingsItemOf, storeSettingsItem, takeSettingsItem } from './settings-item-link';
 import type { WindowMessages } from './window-messages';
 
@@ -66,10 +67,18 @@ export function nativeSettings(
   const loadErrorListeners = new Set<() => void>();
   const loginListeners = new Set<Parameters<ProviderBridge['onLogin']>[0]>();
 
+  const themes = nativePluginThemes(connection, () => void publish());
   const snapshot = (): SettingsSnapshot =>
-    buildSettingsSnapshot(providers.overlay(), providers.statusesChecked(), shared, shell);
+    buildSettingsSnapshot(
+      providers.overlay(),
+      providers.statusesChecked(),
+      shared,
+      shell,
+      themes.current(),
+    );
   const publish = () => {
     const next = snapshot();
+    themes.follow(next.language);
     for (const listener of listeners) listener(next);
     return next;
   };
@@ -187,6 +196,7 @@ export function nativeSettings(
     setGlowEffects: (glowEffects) => write({ glowEffects }),
     setResultMarkdown: (resultMarkdown) => write({ resultMarkdown }),
     setPanelBackground: (panelBackground) => write({ panelBackground }),
+    setTheme: (theme) => write({ theme }),
     saveShortcuts: (shortcuts) => write({ shortcuts: parseShortcutBindings(shortcuts, 'darwin') }),
     setComputerVisionModel: (computerVisionModel) => write({ computerVisionModel }),
     restoreShortcuts: () => write({ shortcuts: { ...DEFAULT_SHORTCUTS } }),
@@ -252,6 +262,8 @@ export function nativeSettings(
         if (item) listener(item);
       });
     },
+    onOpenPlugin: (listener) =>
+      native.on('settings.openPlugin', ({ pluginId }) => listener(pluginId)),
   };
   return {
     bridge,

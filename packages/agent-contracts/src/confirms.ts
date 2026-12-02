@@ -56,6 +56,16 @@ export const GrantScopeSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // C7: a task's call of a `grant` or `sensitive` capability op, keyed by its module
+  // (`clipboard`, `selection`), so a session grant covers that module only. The module is a
+  // capability module id (`capabilities.ts`), kept a plain pattern here.
+  Type.Object(
+    {
+      tool: Type.Literal('capability'),
+      module: Type.String({ minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9]*$' }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type GrantScope = Static<typeof GrantScopeSchema>;
 
@@ -67,6 +77,7 @@ export function grantKey(scope: GrantScope): string {
   if (scope.tool === 'computerAccess') return `computerAccess:${JSON.stringify(scope)}`;
   if (scope.tool === 'computer')
     return `computer:${scope.bindingId}@${scope.revision}:${scope.effect}`;
+  if (scope.tool === 'capability') return `capability:${scope.module}`;
   return 'location' in scope ? `${scope.tool}:${scope.location}` : scope.tool;
 }
 
@@ -189,46 +200,22 @@ export function tierAllows(tier: PermissionTier, scope: GrantScope): boolean {
   );
 }
 
-/** Desktop-only capabilities a registered client may serve; T6 owns the UI. */
-export const DesktopCapabilitySchema = Type.Union([
-  Type.Literal('file.pick'),
-  Type.Literal('file.save'),
-  Type.Literal('selection.read'),
-  Type.Literal('clipboard.read'),
-  Type.Literal('clipboard.write'),
-]);
-export type DesktopCapability = Static<typeof DesktopCapabilitySchema>;
-
 /**
- * Request for a desktop capability. Persisted while waiting; late results for a
- * cancelled or expired request are rejected instead of applied.
+ * A task's call of a shell capability op (`files.import`, `clipboard.read`…) while the shell serves
+ * it: published as `capability.requested` and listed in the task's summary until it ends, so the
+ * conversation shows that the task waits for the desktop. Nothing of it is persisted.
  */
 export const CapabilityRequestSchema = Type.Object(
   {
     id: Identifier,
-    revision: Type.Integer({ minimum: 1 }),
-    capability: DesktopCapabilitySchema,
-    input: Type.Unknown(),
+    capability: Type.String({ minLength: 1, maxLength: 128 }),
     taskId: Identifier,
     runId: Identifier,
     executionId: Type.String({ maxLength: 256 }),
-    operationId: Type.String({ maxLength: 128 }),
-    expiresAt: Type.String(),
     createdAt: Type.String(),
+    /** When the op's time limit ends the call. */
+    expiresAt: Type.String(),
   },
   { additionalProperties: false },
 );
 export type CapabilityRequest = Static<typeof CapabilityRequestSchema>;
-
-/** Result delivered by the desktop client for a live capability request. */
-export const CapabilityResultSchema = Type.Object(
-  {
-    requestId: Identifier,
-    revision: Type.Integer({ minimum: 1 }),
-    ok: Type.Boolean(),
-    value: Type.Optional(Type.Unknown()),
-    error: Type.Optional(Type.String({ maxLength: 2000 })),
-  },
-  { additionalProperties: false },
-);
-export type CapabilityResult = Static<typeof CapabilityResultSchema>;

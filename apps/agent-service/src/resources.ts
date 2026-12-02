@@ -9,17 +9,24 @@ import {
 } from '@atd/agent-contracts';
 import { Ledger, LedgerNotFound } from './ledger.js';
 import { ResourceBatch } from './resources/batch.js';
+import { releasePluginResources } from './resources/gc.js';
 import { storedMime } from './resources/media-type.js';
-import { sameVersion, toRef } from './resources/stored.js';
+import { isShared, sameVersion, toRef } from './resources/stored.js';
 import type { ServicePaths } from './storage.js';
 
 const MIB = 1024 * 1024;
 
 /**
- * A resource to store: the name it is shown with, its bytes and its task. Without a task it is a
- * shared attachment, which any run may send and which is stored once per content.
+ * Whose a new resource is: a task's (`taskId`), a plugin's (`pluginId`), or, with neither, a
+ * shared attachment of the user's, which any run may send and which is stored once per content.
+ * A scoped resource is read through the capability layer only by its own scope.
  */
-export type NewResource = {
+export type ResourceScope =
+  | { taskId?: string; pluginId?: never }
+  | { pluginId: string; taskId?: never };
+
+/** A resource to store: the name it is shown with, its bytes and its scope. */
+export type NewResource = ResourceScope & {
   name: string;
   /**
    * The media type the caller names. A shared resource is stored with the one its content shows
@@ -27,7 +34,6 @@ export type NewResource = {
    * (resources/media-type.ts).
    */
   mime: string;
-  taskId?: string;
   /**
    * The file a shared attachment is read from (resources/attachable-read.ts). A resource read from
    * it while it was in this same version is reused without reading the file again, and a run sent
@@ -35,10 +41,10 @@ export type NewResource = {
    */
   source?: ResourceSource;
 } & (
-  | { bytes: Uint8Array }
-  /** Reads the bytes, which the store does only when no stored resource already holds them. */
-  | { read: () => Promise<Uint8Array> }
-);
+    | { bytes: Uint8Array }
+    /** Reads the bytes, which the store does only when no stored resource already holds them. */
+    | { read: () => Promise<Uint8Array> }
+  );
 
 /**
  * One task's view of the resource store: where resource files live (a resource's file is
@@ -145,14 +151,24 @@ export class ResourceStore {
     return { resource: toRef(resource), bytes: new Uint8Array(bytes) };
   }
 
+  /**
+   * Releases what plugin `pluginId` stored, once it was removed: what a run sends becomes a shared
+   * attachment, and the rest goes with its files (resources/gc.ts). Returns how many files went.
+   */
+  releasePlugin(pluginId: string): Promise<number> {
+    return releasePluginResources(this.ledger, this.paths.resourcesDir, pluginId);
+  }
+
   /** Stages one resource in `batch`: a reused stored one, or a file written for it. */
   private async stage(options: NewResource, batch: ResourceBatch): Promise<ResourceRef> {
     batch.claim(this.ledger, this.paths.resourcesDir);
-    const { source, taskId } = options;
+    const { source, taskId, pluginId } = options;
     const name = options.name.slice(0, 255);
-    if (taskId !== undefined) {
+    // A scoped resource is its owner's own copy: never deduplicated, never read again from a file.
+    const scope = taskId !== undefined ? { taskId } : pluginId !== undefined ? { pluginId } : null;
+    if (scope) {
       const bytes = 'bytes' in options ? options.bytes : await options.read();
-      return batch.add(await this.write(bytes, { name, mime: options.mime, taskId }));
+      return batch.add(await this.write(bytes, { name, mime: options.mime, ...scope }));
     }
     if (source) {
       const known = await this.find(batch, (row) => {
@@ -182,18 +198,18 @@ export class ResourceStore {
   /**
    * The newest shared resource `match` accepts whose file is still stored, among `batch`'s own
    * first. One whose file is missing or another size (removed or changed outside the service) is
-   * never reused.
+   * never reused, nor is a task's or a plugin's.
    */
   private async find(
     batch: ResourceBatch,
     match: (row: StoredResource) => boolean,
   ): Promise<StoredResource | undefined> {
-    const staged = batch.rows().find((row) => row.taskId === null && match(row));
+    const staged = batch.rows().find((row) => isShared(row) && match(row));
     if (staged) return staged;
     const rows = this.ledger.data.resources;
     for (let index = rows.length - 1; index >= 0; index -= 1) {
       const row = rows[index];
-      if (!row || row.taskId !== null || !match(row)) continue;
+      if (!row || !isShared(row) || !match(row)) continue;
       const info = await stat(this.pathOf(row.id)).catch(() => null);
       if (info?.isFile() && info.size === row.size) return row;
     }

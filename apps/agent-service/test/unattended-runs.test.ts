@@ -211,14 +211,13 @@ test('the desktop and configure_mcp tools refuse in an unattended run', async ()
   const host = {
     taskId: 'task-1',
     runId: () => 'run-1',
-    executionId: () => 'root:run-1',
-    capabilities: harness.service.capabilities,
+    broker: { invoke: async () => assert.fail('nothing is called') },
     unattended: () => true,
     audit: (entry: Audit) => void audits.push(entry),
     dataDir: harness.config.paths.root,
     upsertMcp: async () => assert.fail('nothing is saved'),
   };
-  registerDesktopTool(pi, host);
+  registerDesktopTool(pi, host, async () => assert.fail('nothing is asked'));
   registerMcpCatalogTools(pi, host, async () => assert.fail('nothing is asked'));
 
   const desktop = await tool('desktop').execute('call-1', {

@@ -9,7 +9,7 @@ import {
 } from '@atd/agent-contracts';
 import type { AddonRegistry } from '../addons/registry.js';
 import type { AutomationService } from '../automations/service.js';
-import type { CapabilityRegistry } from '../capabilities.js';
+import type { ShellHost } from '../capabilities/shell-host.js';
 import type { ComputerRuntime } from '../computer/runtime.js';
 import type { ServiceConfig } from '../config.js';
 import type { ConfirmStore } from '../confirms.js';
@@ -39,7 +39,7 @@ export interface SnapshotBuilderDeps {
   systemProxy: SystemProxy;
   ledger: Ledger;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
+  shellHost: ShellHost;
   computer: ComputerRuntime;
   addons: AddonRegistry;
   manager: RunnerManager;
@@ -90,7 +90,7 @@ export async function buildServiceDiagnosticsSnapshot(
       draining: deps.manager.isDraining(),
       activeRuns: deps.manager.activeRunCount(),
       pendingConfirms: deps.confirms.pending().length,
-      pendingCapabilities: deps.capabilities.pending().length,
+      pendingCapabilities: deps.shellHost.pending().length,
     },
     environmentSummary: {
       loginShellResolved: loginShell.resolved,

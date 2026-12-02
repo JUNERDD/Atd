@@ -5,27 +5,23 @@ import Testing
 
 @Suite("Control stream frames")
 struct ControlFrameTests {
-  private static let requestJSON = """
-    {"type":"capability.request","request":{"id":"req_1","revision":2,"capability":"file.save",
-    "input":{"name":"a.txt","contentBase64":"aGk=","size":2,"flags":[true,null]},
-    "taskId":"t1","runId":"r1","executionId":"e1","operationId":"o1",
-    "expiresAt":"2026-09-29T10:00:00.000Z","createdAt":"2026-09-29T09:50:00.000Z"}}
+  private static let callJSON = """
+    {"type":"capability.call","call":{"id":"call_1","op":"files.save",
+    "consumer":{"kind":"plugin-runtime","pluginId":"acme.notes"},
+    "input":{"suggestedName":"a.txt","bytesBase64":"aGk="}}}
     """
 
-  @Test("Decodes the six frame types the shell acts on")
+  @Test("Decodes the frame types the shell acts on")
   func decodesKnownFrames() throws {
     #expect(
       decode(#"{"type":"status","running":2,"attention":1}"#)
         == .frame(.status(running: 2, attention: 1)))
     #expect(
-      decode(#"{"type":"capability.registered","clientId":"c-1"}"#)
-        == .frame(.capabilityRegistered(clientId: "c-1")))
+      decode(#"{"type":"capability.declared","connectionId":"c-1","ops":["clipboard.read"]}"#)
+        == .frame(.capabilityDeclared(.init(connectionId: "c-1", ops: [.clipboardRead]))))
     #expect(
-      decode(#"{"type":"capability.ack","requestId":"r","ok":true}"#)
-        == .frame(.capabilityAck(requestId: "r", ok: true, error: nil)))
-    #expect(
-      decode(#"{"type":"capability.ack","requestId":"r","ok":false,"error":"gone"}"#)
-        == .frame(.capabilityAck(requestId: "r", ok: false, error: "gone")))
+      decode(#"{"type":"capability.cancel","id":"call_1"}"#)
+        == .frame(.capabilityCancel(id: "call_1")))
     #expect(decode(#"{"type":"pong"}"#) == .frame(.pong))
     #expect(
       decode(#"{"type":"error","error":"Unknown stream message."}"#)
@@ -43,34 +39,22 @@ struct ControlFrameTests {
     #expect(decode(text) == .frame(frame))
   }
 
-  @Test("Decodes a capability request with its untyped input")
-  func decodesRequest() throws {
-    guard case .frame(.capabilityRequest(let request)) = decode(Self.requestJSON) else {
-      Issue.record("Expected a capability request.")
-      return
-    }
-    #expect(request.id == "req_1")
-    #expect(request.revision == 2)
-    #expect(request.capability == .fileSave)
-    #expect(
-      request.input
-        == .object([
-          "name": .string("a.txt"), "contentBase64": .string("aGk="), "size": .number(2),
-          "flags": .array([.bool(true), .null]),
-        ]))
-    #expect(request.expiresAt == "2026-09-29T10:00:00.000Z")
+  @Test("Decodes a shell module call with its op's typed input and its consumer")
+  func decodesCall() throws {
+    let expected = ShellCall.filesSave(
+      .init(
+        id: "call_1", consumer: .pluginRuntime(.init(pluginId: "acme.notes")),
+        input: .init(suggestedName: "a.txt", bytesBase64: "aGk=")))
+    #expect(decode(Self.callJSON) == .frame(.capabilityCall(expected)))
   }
 
-  @Test("A request without input decodes with a null input")
-  func requestWithoutInput() {
-    let json = Self.requestJSON.replacingOccurrences(
-      of: #""input":{"name":"a.txt","contentBase64":"aGk=","size":2,"flags":[true,null]},"#,
-      with: "")
-    guard case .frame(.capabilityRequest(let request)) = decode(json) else {
-      Issue.record("Expected a capability request.")
-      return
-    }
-    #expect(request.input == .null)
+  @Test(
+    "A call this build cannot read is refused by its id, not guessed",
+    arguments: ["screen.read", "files.pick"])
+  func unreadableCall(op: String) {
+    // `files.pick` with a save's input fails the op's own input shape.
+    let json = Self.callJSON.replacingOccurrences(of: "files.save", with: op)
+    #expect(decode(json) == .frame(.capabilityUnreadable(id: "call_1")))
   }
 
   @Test(
@@ -86,6 +70,7 @@ struct ControlFrameTests {
       (#"{"type":"invalidate","scope":"automation"}"#, "invalidate"),
       (#"{"type":"snapshot","snapshot":{}}"#, "snapshot"),
       (#"{"type":"capability.requested"}"#, "capability.requested"),
+      (#"{"type":"capability.registered","clientId":"c-1"}"#, "capability.registered"),
     ])
   func dropsOthers(text: String, type: String) {
     #expect(decode(text) == .ignored(type: type))
@@ -104,19 +89,13 @@ struct ControlFrameTests {
       (#"{"type":"status","running":-1,"attention":0}"#, "status"),
       (#"{"type":"status","running":1}"#, "status"),
       (#"{"type":"status","running":1.5,"attention":0}"#, "status"),
-      (#"{"type":"capability.registered"}"#, "capability.registered"),
-      (#"{"type":"capability.ack","requestId":"r"}"#, "capability.ack"),
       (#"{"type":"error"}"#, "error"),
-      (#"{"type":"capability.request","request":{"id":"x"}}"#, "capability.request"),
+      (#"{"type":"capability.call","call":{"op":"clipboard.read"}}"#, "capability.call"),
+      (#"{"type":"capability.cancel"}"#, "capability.cancel"),
+      (#"{"type":"capability.declared","connectionId":"c-1","ops":["x"]}"#, "capability.declared"),
     ])
   func reportsMalformed(text: String, type: String) {
     #expect(decode(text) == .malformed(type: type))
-  }
-
-  @Test("An unknown capability is malformed, not guessed")
-  func unknownCapability() {
-    let json = Self.requestJSON.replacingOccurrences(of: "file.save", with: "screen.read")
-    #expect(decode(json) == .malformed(type: "capability.request"))
   }
 
   @Test("Encodes the shell's outbound frames")
@@ -127,24 +106,20 @@ struct ControlFrameTests {
     )
     #expect(ControlStream.ping() == #"{"type":"ping"}"#)
     #expect(
-      ControlStream.register(DesktopCapability.allCases)
-        == #"{"capabilities":["file.pick","file.save","selection.read","clipboard.read","clipboard.write"],"type":"capability.register"}"#
+      ControlStream.declare([.links: [.linksOpen], .clipboard: [.clipboardRead]])
+        == #"{"modules":[{"module":"clipboard","ops":["clipboard.read"]},{"module":"links","ops":["links.open"]}],"type":"capability.declare"}"#
     )
-    guard case .frame(.capabilityRequest(let request)) = decode(Self.requestJSON) else {
-      Issue.record("Expected a capability request.")
-      return
-    }
-    let success = CapabilityResult.success(
-      request, value: .object(["saved": .bool(true), "size": .number(2)]))
     #expect(
-      try ControlStream.result(success)
-        == #"{"result":{"ok":true,"requestId":"req_1","revision":2,"value":{"saved":true,"size":2}},"type":"capability.result"}"#
+      ControlStream.reply(id: "call_1", .success(.object(["saved": .bool(true)])))
+        == #"{"id":"call_1","ok":true,"type":"capability.reply","value":{"saved":true}}"#
     )
-    let failure = CapabilityResult.failure(request, error: String(repeating: "x", count: 2500))
-    #expect(failure.error?.count == CapabilityResult.maxErrorLength)
-    #expect(try ControlStream.result(failure).contains(#""ok":false"#))
-    let invalid = CapabilityResult.success(request, value: .number(.nan))
-    #expect(throws: (any Error).self) { try ControlStream.result(invalid) }
+    let failure = ShellFailure(.busy, String(repeating: "x", count: 2500))
+    let refused = ControlStream.reply(id: "call_1", .failure(failure))
+    #expect(refused.contains(#""ok":false"#) && refused.contains(#""code":"busy""#))
+    #expect(!refused.contains(String(repeating: "x", count: 2001)))
+    // An answer JSON cannot carry fails the call instead of breaking the frame.
+    #expect(
+      ControlStream.reply(id: "call_1", .success(.number(.nan))).contains(#""code":"failed""#))
   }
 
   @Test(
@@ -152,11 +127,6 @@ struct ControlFrameTests {
     arguments: [(-1, 250), (0, 250), (1, 500), (2, 1000), (4, 4000), (5, 5000), (60, 5000)])
   func reconnectDelay(failures: Int, milliseconds: Int) {
     #expect(ControlStream.reconnectDelay(failures: failures) == .milliseconds(milliseconds))
-  }
-
-  @Test("Pings well inside the service lease")
-  func pingsInsideLease() {
-    #expect(ControlStream.pingInterval * 2 < ControlStream.lease)
   }
 
   private func decode(_ text: String) -> ControlFrameDecoding { ControlFrameDecoder.decode(text) }

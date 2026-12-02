@@ -56,6 +56,7 @@ export const codegenSchemas = [
 ];
 export const codegenGeneratedDirectories = [
   'Sources/AICore/TaskActivity/Generated',
+  'Sources/AICore/Stream/Generated',
   'Sources/AICore/Bridge/Generated',
   'Sources/AICore/UserApps/Generated',
   'Sources/AIWidgetModel/Generated',

@@ -8,18 +8,19 @@ import { ConnectionStore } from '../../credentials/connections.js';
 import { KeyringBackend } from '../../credentials/keyring.js';
 import { connectionRuntime, type ProviderStores } from '../../providers/runtime.js';
 import { readServiceId, type ServicePaths } from '../../storage.js';
-import { AppFailure } from '../errors.js';
+import { CapabilityFailure } from '../errors.js';
+import type { ModuleHost } from '../registry.js';
 
-/** Default answer budget when the app names none. */
+/** Default answer budget when the caller names none. */
 const DEFAULT_MAX_TOKENS = 4096;
 
 const noProvider = () =>
-  new AppFailure(409, 'auth_required', 'Connect a model provider in Settings → Providers first.');
+  new CapabilityFailure('auth_required', 'Connect a model provider in Settings → Providers first.');
 
 /**
  * The connection serving `modelId`: the default connection when it offers the model (or when no
  * model is named), else the first other connected one that lists it. Credentials stay in this
- * process; the app only ever sees text.
+ * process; the caller only ever sees text.
  */
 function pickConnection(store: ConnectionStore, modelId: string | undefined): ServiceConnection {
   const connected = store.data.connections.filter((item) => item.connected);
@@ -34,7 +35,7 @@ function pickConnection(store: ConnectionStore, modelId: string | undefined): Se
       (model) => model.id === modelId,
     );
   const match = (fallback && offers(fallback) ? fallback : undefined) ?? connected.find(offers);
-  if (!match) throw new AppFailure(404, 'not_found', `No connected provider offers ${modelId}.`);
+  if (!match) throw new CapabilityFailure('not_found', `No connected provider offers ${modelId}.`);
   return match;
 }
 
@@ -52,12 +53,13 @@ async function openModel(
   const runtime = await connectionRuntime(stores, connection);
   const id = modelId ?? connection.defaultModel;
   const model = id ? runtime.getModel(connection.provider, id) : undefined;
-  if (!model) throw new AppFailure(404, 'not_found', `${id} is unavailable on ${connection.name}.`);
+  if (!model)
+    throw new CapabilityFailure('not_found', `${id} is unavailable on ${connection.name}.`);
   if (!(await runtime.checkAuth(connection.provider))) throw noProvider();
   return { runtime, model };
 }
 
-/** The app's messages as Pi messages; earlier answers become assistant turns of this model. */
+/** The caller's messages as Pi messages; earlier answers become assistant turns of this model. */
 function piMessages(input: AiGenerateInput, model: Model<Api>): Message[] {
   const timestamp = Date.now();
   return input.messages.map((message): Message => {
@@ -86,8 +88,7 @@ function piMessages(input: AiGenerateInput, model: Model<Api>): Message[] {
 function output(message: AssistantMessage, model: Model<Api>): AiGenerateOutput {
   const error = inferenceError(message);
   if (error)
-    throw new AppFailure(
-      502,
+    throw new CapabilityFailure(
       message.stopReason === 'aborted' ? 'cancelled' : 'upstream_failed',
       error,
     );
@@ -101,6 +102,7 @@ function output(message: AssistantMessage, model: Model<Api>): AiGenerateOutput 
 /**
  * `ai.generate` and `ai.stream`: one model request on the user's default connection and model
  * (or the connection offering `input.model`), without tools. `onDelta` streams the answer text.
+ * Apps (`ctx.ai`) and plugins reach this one implementation.
  */
 export async function generate(
   paths: ServicePaths,
@@ -108,11 +110,11 @@ export async function generate(
   signal: AbortSignal,
   onDelta?: (delta: string) => void,
 ): Promise<AiGenerateOutput> {
-  // An app backend can request inference without a foreground user gesture.
-  return withInferencePurpose(true, () => generateForApp(paths, input, signal, onDelta));
+  // Neither an app backend nor a plugin asks on a foreground user gesture.
+  return withInferencePurpose(true, () => generateInBackground(paths, input, signal, onDelta));
 }
 
-async function generateForApp(
+async function generateInBackground(
   paths: ServicePaths,
   input: AiGenerateInput,
   signal: AbortSignal,
@@ -126,7 +128,7 @@ async function generateForApp(
   const options = {
     maxTokens: Math.min(input.maxTokens ?? DEFAULT_MAX_TOKENS, model.maxTokens),
     signal,
-    // Each app request is its own conversation; providers that route by session read this id.
+    // Each request is its own conversation; providers that route by session read this id.
     sessionId: randomUUID(),
   };
   if (!onDelta) return output(await runtime.completeSimple(model, context, options), model);
@@ -137,4 +139,17 @@ async function generateForApp(
     else if (event.type === 'error') return output(event.error, model);
   }
   return output(await stream.result(), model);
+}
+
+/** The `ai` module as the service hosts it for broker consumers. */
+export function aiModule(paths: ServicePaths): ModuleHost<'ai'> {
+  return {
+    ops: {
+      'ai.generate': { run: (input, { signal }) => generate(paths, input, signal) },
+      'ai.stream': {
+        run: (input, { signal, emit }) =>
+          generate(paths, input, signal, (delta) => emit({ type: 'text', delta })),
+      },
+    },
+  };
 }

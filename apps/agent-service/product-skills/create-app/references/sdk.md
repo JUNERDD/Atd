@@ -20,7 +20,7 @@ const api = createApi<typeof backend>();
 | `native.files.pick({ types?, multiple? })` | Open panel; resolves with `{ name, bytes: Uint8Array }[]` (empty when cancelled). Limits below.                |
 | `native.files.save(suggestedName, data)`   | Save panel for a string, `Uint8Array`, `ArrayBuffer` or Blob; resolves with whether the user saved.            |
 
-File limits: `pick` returns at most 10 files (the rest of a larger selection is dropped), and a file over 8 MiB rejects the whole call; `types` takes at most 32 entries, each a filename extension without the dot (`csv`) or a Uniform Type Identifier (`public.image`). `save` writes at most 8 MiB. Design file intake around these limits from the start.
+File limits: `pick` returns at most 10 files (the rest of a larger selection is dropped), and a file over 8 MiB rejects the whole call; `types` takes at most 32 entries, each a filename extension without the dot (`csv`) or a Uniform Type Identifier (`public.image`). `save` writes at most 8 MiB. Design file intake around these limits from the start. Panels and link prompts open one at a time and never during a screenshot: `pick`, `save` and `openLink` called while one is open reject with a message to try again, so let the user retry.
 
 A failed call rejects with `AppApiError` (`message`, `code`, `status`). Codes: `app_error` (the backend threw), `not_found` (no such function), `cancelled`, `payload_too_large` (a message is limited to 4 MiB). Inputs and results are JSON plus `Uint8Array`/`ArrayBuffer`; Blobs are read to bytes for you. On the wire bytes travel as `{"$atd:bytes": "<base64>"}`, which is also how you pass bytes to `app` `call`, whose input is JSON.
 

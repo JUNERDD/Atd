@@ -27,9 +27,9 @@ struct RelayStreamTests {
         #"message:{"type":"pong"}"#,
       ])
 
-    send("s1", #"{"type":"capability.result","result":{}}"#)
+    send("s1", #"{"type":"capability.reply","id":"call-1","ok":true,"value":{}}"#)
     #expect(h.frames(of: "s1").last == "close:1008:This frame type is not accepted.")
-    #expect(!h.stub.frames.contains { $0.contains("capability.result") })
+    #expect(!h.stub.frames.contains { $0.contains("capability.reply") })
 
     open("s2")
     #expect(await Task.until { h.frames(of: "s2") == ["open"] })
@@ -56,12 +56,12 @@ struct RelayStreamTests {
     #expect(h.frames.count == delivered)
   }
 
-  @Test("Runs the control stream: subscribe, register, status, capability round trip")
+  @Test("Runs the control stream: subscribe, declare, status, shell module round trip")
   func controlStream() async throws {
     let h = try await RelayHarness.started()
     defer { h.tearDown() }
-    let capabilities = RecordingCapabilities()
-    let control = ControlStreamClient(link: h.link, capabilities: capabilities)
+    let modules = RecordingModules()
+    let control = ControlStreamClient(link: h.link, modules: modules)
     var states: [ControlStreamClient.ConnectionState] = []
     control.onConnectionState = { states.append($0) }
     control.start()
@@ -73,24 +73,30 @@ struct RelayStreamTests {
     let subscribe =
       #"{"epoch":0,"seq":0,"status":true,"taskActivity":true,"taskIds":[],"type":"subscribe"}"#
     #expect(h.stub.frames.first == subscribe)
-    let register = h.stub.frames.dropFirst().first ?? ""
-    #expect(register.contains(#""type":"capability.register""#))
     #expect(
-      register.contains(
-        #"["file.pick","file.save","selection.read","clipboard.read","clipboard.write"]"#))
+      h.stub.frames.dropFirst().first
+        == #"{"modules":[{"module":"clipboard","ops":["clipboard.read"]}],"type":"capability.declare"}"#
+    )
 
     h.stub.broadcast(
       """
-      {"type":"capability.request","request":{"id":"req-1","revision":1,
-      "capability":"clipboard.read","taskId":"t","runId":"r","executionId":"e","operationId":"o",
-      "expiresAt":"2026-09-29T10:10:00.000Z","createdAt":"2026-09-29T10:00:00.000Z"}}
+      {"type":"capability.call","call":{"id":"call-1","op":"clipboard.read",
+      "consumer":{"kind":"task","taskId":"t","runId":"r"},"input":{}}}
       """)
-    #expect(await Task.until { h.stub.frames.contains { $0.contains("capability.result") } })
-    #expect(capabilities.requests.map(\.id) == ["req-1"])
-    let result = h.stub.frames.first { $0.contains("capability.result") } ?? ""
-    #expect(result.contains(#""requestId":"req-1","revision":1"#))
-    #expect(result.contains(#""ok":true"#))
-    #expect(result.contains(#""value":{"text":"clipboard text"}"#))
+    #expect(await Task.until { h.stub.frames.contains { $0.contains("capability.reply") } })
+    #expect(modules.calls.map(\.id) == ["call-1"])
+    let reply = h.stub.frames.first { $0.contains("capability.reply") } ?? ""
+    #expect(
+      reply
+        == #"{"id":"call-1","ok":true,"type":"capability.reply","value":{"text":"clipboard text"}}"#
+    )
+
+    // A call this build cannot read is refused by its id at once.
+    h.stub.broadcast(#"{"type":"capability.call","call":{"id":"call-2","op":"screen.read"}}"#)
+    #expect(await Task.until { h.stub.frames.contains { $0.contains(#""id":"call-2""#) } })
+    let refused = h.stub.frames.first { $0.contains(#""id":"call-2""#) } ?? ""
+    #expect(refused.contains(#""ok":false"#) && refused.contains(#""code":"bad_request""#))
+    #expect(modules.calls.count == 1)
 
     // The service goes away: the stream reports it and keeps retrying.
     try FileManager.default.removeItem(at: h.dataDirectory.appending(path: "endpoint.json"))

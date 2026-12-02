@@ -213,7 +213,12 @@ interface CapabilityOp {
   chunk?: TSchema;
 }
 
-/** Every v1 capability operation by full name (`<cap>.<op>`). */
+/**
+ * Every v1 capability operation by full name (`<cap>.<op>`): the one owner of these ops' shapes.
+ * The App SDK types and the IPC union derive from it, and the capability registry
+ * (`capabilities-modules.ts`) spreads each entry into its descriptor, adding tier, limits and
+ * consumers, so an app and a plugin calling the same op exchange the same values.
+ */
 export const APP_CAPABILITY_OPS = {
   'ai.generate': { input: AiGenerateInputSchema, output: AiGenerateOutputSchema },
   'ai.stream': {

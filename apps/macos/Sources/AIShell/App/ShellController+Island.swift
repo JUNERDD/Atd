@@ -43,8 +43,10 @@ extension ShellController {
         return try await captureScreenshotInput()
       },
       pickFiles: { [weak self] () async throws(BridgeError) -> ResourceImportResponse in
-        guard let self else { return .empty }
-        return try await attachments.pick()
+        guard let modules = self?.modules else { return .empty }
+        return try await ShellBridge.unlessBusy(.empty) { () async throws(ShellFailure) in
+          try await modules.importFiles(.attachments, for: .renderer)
+        }
       },
       openScreenRecordingSettings: { [weak self] in self?.screenRecording.openSystemSettings() })
   }

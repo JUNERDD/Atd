@@ -81,8 +81,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       commandId.map { URLQueryItem(name: "commandId", value: $0) }
       ?? section.map { URLQueryItem(name: "section", value: $0) }
     guard let item else { return "settings" }
+    return fragment([item])
+  }
+
+  /// The page of the plugin `pluginId` in Extensions (`settings?section=extensions&plugin=…`):
+  /// the section a page that reads only `section` opens, and the plugin whose page it shows.
+  static func fragment(pluginId: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "plugin", value: pluginId),
+    ])
+  }
+
+  private static func fragment(_ items: [URLQueryItem]) -> String {
     var query = URLComponents()
-    query.queryItems = [item]
+    query.queryItems = items
     // `URLSearchParams` reads `+` as a space.
     let encoded = query.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
     return "settings?" + (encoded ?? "")

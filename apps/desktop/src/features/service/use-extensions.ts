@@ -1,7 +1,9 @@
 import { useMemo, useRef } from 'react';
 import type { PluginDetail } from '@atd/agent-contracts';
+import { showErrorToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import type { ExtensionCommandRow } from './extension-commands';
+import { confirmPluginEnable } from './plugin-consent-store';
 import { USER_PLUGIN_ID } from './plugin-rows';
 import { useExtensionBusy } from './extension-writes';
 import { useExtensionMutations } from './use-extension-mutations';
@@ -133,21 +135,32 @@ export function useExtensions() {
     );
   }
 
-  /** A plugin switch; `onSaved` receives the plugin's new detail for an open plugin page. */
+  /**
+   * A plugin switch; `onSaved` receives the plugin's new detail for an open plugin page. Turning
+   * an installed plugin on first asks for the consents it needs (`confirmPluginEnable`): it stays
+   * off until the user allows them, and when its permissions cannot be read.
+   */
   function setPluginEnabled(
     id: string,
     enabled: boolean,
     onSaved?: (detail: PluginDetail) => void,
   ) {
-    toggle(
-      `plugin\n${id}`,
-      enabled,
-      (value) => plugins.setEnabled(id, value),
-      async (value) => {
-        // Save first: an optional call would skip evaluating its argument when nothing listens.
-        const detail = await pluginMutations.setEnabled(id, value);
-        onSaved?.(detail);
-      },
+    const save = () =>
+      toggle(
+        `plugin\n${id}`,
+        enabled,
+        (value) => plugins.setEnabled(id, value),
+        async (value) => {
+          // Save first: an optional call would skip evaluating its argument when nothing listens.
+          const detail = await pluginMutations.setEnabled(id, value);
+          onSaved?.(detail);
+        },
+      );
+    const installed = plugins.plugins?.some((row) => row.id === id && row.origin === 'installed');
+    if (!enabled || !installed) return save();
+    void confirmPluginEnable(id).then(
+      (allowed) => allowed && save(),
+      (error: unknown) => showErrorToast(error),
     );
   }
 

@@ -205,9 +205,9 @@ test('Snapshot hashes connectionId, strips secrets/paths/prompts, and enforces <
     confirms: { pending: () => [] } as unknown as Parameters<
       typeof buildServiceDiagnosticsSnapshot
     >[0]['confirms'],
-    capabilities: { pending: () => [] } as unknown as Parameters<
+    shellHost: { pending: () => [] } as unknown as Parameters<
       typeof buildServiceDiagnosticsSnapshot
-    >[0]['capabilities'],
+    >[0]['shellHost'],
     computer: {
       coordinator: {
         hostStatus: () => ({ state: 'unavailable', profiles: [] }),

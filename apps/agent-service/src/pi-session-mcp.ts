@@ -165,10 +165,12 @@ export type McpPreapprovalDeps = Pick<SessionMcpDeps, 'taskId' | 'review' | 'aud
  * The tier's say on an MCP call its server policy guards, frozen with the session as the gate's
  * tier is: `always` runs it, `auto` runs it when the review allows, and anything else leaves it to
  * the per-operation confirm. A child's tier is the stricter of the task's and its agent's
- * (subagents/approvals.ts). An unattended run (unattended.ts) raises no confirm: its refusal says
- * so, and the approval refuses the call at once (mcp/approval.ts). The refusal's `unattended`
- * line lands here, in the run's audit; the authority's own audit is shared by every task. A
- * child's run is its parent run.
+ * (subagents/approvals.ts). A call a plugin marked for a confirm (`McpGuardedCall.forcedBy`, C19)
+ * gets no say from the tier or the review: it is asked once, like any MCP confirm never kept as a
+ * grant. An unattended run (unattended.ts) raises no confirm: its refusal says so, and the
+ * approval refuses the call at once (mcp/approval.ts). The refusal's `unattended` line lands
+ * here, in the run's audit; the authority's own audit is shared by every task. A child's run is
+ * its parent run.
  */
 export function mcpPreapproval(
   deps: McpPreapprovalDeps,
@@ -181,14 +183,16 @@ export function mcpPreapproval(
       executionId: execution.executionId(),
       tool: `mcp:${call.serverId}/${call.tool}`,
       toolCallId: call.toolCallId,
+      ...(call.forcedBy === undefined ? {} : { forcedBy: call.forcedBy }),
     };
-    if (execution.tier === 'always') {
+    const forced = call.forcedBy !== undefined;
+    if (!forced && execution.tier === 'always') {
       deps.audit({ ...base, decision: 'tier' });
       return { allowed: true };
     }
     const unattended = isUnattendedRun(deps.ctx.ledger, deps.taskId, base.runId);
     let review: ConfirmReview | undefined;
-    if (execution.tier === 'auto') {
+    if (!forced && execution.tier === 'auto') {
       const detail = JSON.stringify({ server: call.serverId, tool: call.tool, args: call.args });
       const verdict = await deps.review({ scope: { tool: 'mcp' }, detail, unattended }, signal);
       deps.audit({ ...base, decision: `review-${verdict.decision}`, reason: verdict.reason });

@@ -60,6 +60,14 @@ export const GrantScopeSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // C7: a task's call of a `grant` or `sensitive` capability op (`clipboard`, `selection`).
+  Type.Object(
+    {
+      tool: Type.Literal('capability'),
+      module: Type.String({ minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9]*$' }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type GrantScope = Static<typeof GrantScopeSchema>;
 

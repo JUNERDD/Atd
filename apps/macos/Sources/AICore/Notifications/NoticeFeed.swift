@@ -2,13 +2,16 @@
 public typealias AutomationNoticeFeed = NoticeFeed<AutomationNotice>
 /// Task notices (`/v1/task-notices`), each posted once like automation notices.
 public typealias TaskNoticeFeed = NoticeFeed<TaskNotice>
+/// Plugin notices (`/v1/plugin-notices`), each posted once like automation notices.
+public typealias PluginNoticeFeed = NoticeFeed<PluginNotice>
 
 /// Turns one kind of the service's notices into system notifications, each posted once. On every
-/// invalidation of its scope (`automations`, `taskNotices`), and once per (re)connection for
-/// notices made while the shell was away, it reads the pending notices, posts those it has not
-/// posted yet, then acknowledges every notice it read. A notice is acknowledged whether or not it
-/// was shown (notifications not allowed, turned off, or the person is looking at the task), so
-/// none comes back on every pull; the service drops what nobody acknowledged after an hour.
+/// invalidation of its scope (`automations`, `taskNotices`, `pluginNotices`), and once per
+/// (re)connection for notices made while the shell was away, it reads the pending notices, posts
+/// those it has not posted yet, then acknowledges every notice it read. A notice is acknowledged
+/// whether or not it was shown (notifications not allowed, turned off, or the person is looking
+/// at the task), so none comes back on every pull; the service drops what nobody acknowledged
+/// after an hour.
 ///
 /// One pull runs at a time: requests during a pull run one more after it, so a burst of
 /// invalidations costs at most two reads. A notice posted but not acknowledged (the

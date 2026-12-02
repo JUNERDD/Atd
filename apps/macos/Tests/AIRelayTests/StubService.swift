@@ -220,7 +220,7 @@ final class StubService: @unchecked Sendable {
     socket.read()
   }
 
-  /// Stream behavior: echo subscribes, answer pings and registrations, close on request.
+  /// Stream behavior: echo subscribes, answer pings and declarations, close on request.
   private func received(_ text: String, on socket: StubSocket) {
     lock.withLock { _frames.append(text) }
     let object = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any]
@@ -236,11 +236,9 @@ final class StubService: @unchecked Sendable {
       } else {
         socket.send(text: #"{"type":"echo","frame":\#(text)}"#)
       }
-    case "capability.register":
-      socket.send(text: #"{"type":"capability.registered","clientId":"client-1"}"#)
-    case "capability.result":
-      let id = ((object?["result"] as? [String: Any])?["requestId"] as? String) ?? ""
-      socket.send(text: #"{"type":"capability.ack","requestId":"\#(id)","ok":true}"#)
+    case "capability.declare":
+      socket.send(
+        text: #"{"type":"capability.declared","connectionId":"client-1","ops":["clipboard.read"]}"#)
     default:
       break
     }
