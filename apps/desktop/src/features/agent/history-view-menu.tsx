@@ -78,6 +78,14 @@ export function HistoryViewMenu({
           >
             {t('history.view.showCaptureTasksInAll')}
           </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem
+            checked={view.showChromeTasksInAll === true}
+            onCheckedChange={(checked) =>
+              onChange({ ...view, showChromeTasksInAll: checked === true })
+            }
+          >
+            {t('history.view.showChromeTasksInAll')}
+          </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

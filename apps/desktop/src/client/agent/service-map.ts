@@ -143,7 +143,12 @@ function mapRunSnapshot(run: ServiceRun): RunSnapshot {
     ...(run.snapshot.fromCapture ? { fromCapture: true as const } : {}),
     ...(run.snapshot.captureOutput ? { captureOutput: run.snapshot.captureOutput } : {}),
     ...(run.snapshot.computer
-      ? { computer: { bindingIds: [...run.snapshot.computer.bindingIds] } }
+      ? {
+          computer: {
+            bindingIds: [...run.snapshot.computer.bindingIds],
+            ...(run.snapshot.computer.browser ? { browser: run.snapshot.computer.browser } : {}),
+          },
+        }
       : {}),
   };
 }

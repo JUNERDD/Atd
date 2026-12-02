@@ -1,5 +1,5 @@
 import type { AgentTask, RunStatus, TaskRun } from '../../client/agent/task-schema';
-import { isCaptureTask, isCommandTask } from '../agent/history-view';
+import { isCaptureTask, isCommandTask } from '../agent/history-filters';
 
 /** A task the home lists as a card, with the latest run its card describes. */
 export interface HomeSession {

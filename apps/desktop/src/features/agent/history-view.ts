@@ -1,5 +1,4 @@
 import { Type, type Static } from 'typebox';
-import { isCaptureSnapshot } from '@atd/agent-contracts';
 import type { AgentTask, RunStatus } from '../../client/agent/task-schema';
 import { daysAgo, historySections, type HistoryPeriod } from './history-sections';
 
@@ -17,6 +16,7 @@ export const HistoryViewSchema = Type.Object(
     sort: Type.Enum(HISTORY_SORTS),
     showCommandTasksInAll: Type.Optional(Type.Boolean()),
     showCaptureTasksInAll: Type.Optional(Type.Boolean()),
+    showChromeTasksInAll: Type.Optional(Type.Boolean()),
   },
   { additionalProperties: false },
 );
@@ -27,6 +27,7 @@ export const DEFAULT_HISTORY_VIEW: HistoryView = {
   sort: 'updated',
   showCommandTasksInAll: false,
   showCaptureTasksInAll: false,
+  showChromeTasksInAll: false,
 };
 
 /**
@@ -79,63 +80,6 @@ export function modelNameOf(task: AgentTask): string | null {
   const model = task.runs.at(-1)?.snapshot.model;
   if (!model) return null;
   return 'definition' in model ? model.definition.name : model.modelId;
-}
-
-/**
- * All follows the view's command and capture visibility preferences; the other tabs independently
- * select pinned, active, failed, command-started, capture-started, or automated tasks.
- */
-export const HISTORY_FILTERS = [
-  'all',
-  'pinned',
-  'active',
-  'failed',
-  'commands',
-  'captures',
-  'automated',
-] as const;
-export type HistoryFilter = (typeof HISTORY_FILTERS)[number];
-
-/** The first run fixes the task's category, including legacy snapshots that kept the command. */
-export function isCommandTask(task: AgentTask): boolean {
-  const snapshot = task.runs[0]?.snapshot;
-  return snapshot !== undefined && (snapshot.fromCommand === true || snapshot.command !== null);
-}
-
-/** Follow-up messages do not change a task's original capture category. */
-export function isCaptureTask(task: AgentTask): boolean {
-  const snapshot = task.runs[0]?.snapshot;
-  return snapshot !== undefined && isCaptureSnapshot(snapshot);
-}
-
-export function matchesFilter(
-  task: AgentTask,
-  filter: HistoryFilter,
-  showCommandTasksInAll = false,
-  showCaptureTasksInAll = false,
-): boolean {
-  switch (filter) {
-    case 'all': {
-      const command = isCommandTask(task);
-      const capture = isCaptureTask(task);
-      if (!command && !capture) return true;
-      return (command && showCommandTasksInAll) || (capture && showCaptureTasksInAll);
-    }
-    case 'pinned':
-      return task.pinned === true;
-    case 'active': {
-      const status = statusGroupOf(task);
-      return status === 'needsInput' || status === 'inProgress';
-    }
-    case 'failed':
-      return statusGroupOf(task) === 'failed';
-    case 'commands':
-      return isCommandTask(task);
-    case 'captures':
-      return isCaptureTask(task);
-    case 'automated':
-      return originGroupOf(task) !== 'personal';
-  }
 }
 
 export type HistorySection<T> = {

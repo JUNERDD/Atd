@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
-import { HISTORY_FILTERS, type HistoryFilter } from './history-view';
+import { HISTORY_FILTERS, type HistoryFilter } from './history-filters';
 
 /**
  * The tabs under the history's search that narrow the list to one condition; `children` are the

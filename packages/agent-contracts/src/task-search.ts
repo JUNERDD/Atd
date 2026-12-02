@@ -15,6 +15,8 @@ export const TaskSearchQuerySchema = Type.Object(
     commands: Type.Optional(Type.Enum(['all', 'exclude', 'only'])),
     /** Scope by whether the first run came from a screenshot or recording; defaults to all. */
     captures: Type.Optional(Type.Enum(['all', 'exclude', 'only'])),
+    /** Scope by whether the first run was started from Atd for Chrome; defaults to all. */
+    chrome: Type.Optional(Type.Enum(['all', 'exclude', 'only'])),
   },
   { additionalProperties: false },
 );

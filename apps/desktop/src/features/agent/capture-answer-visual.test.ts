@@ -17,7 +17,7 @@ import { captureRunAnswer } from './capture-run-answer';
 import { usableAnswer } from './capture-text-progress';
 import { runs } from './capture-text-run';
 import { listenCaptureTextRuns } from './capture-text-runs';
-import { isCaptureTask, matchesFilter } from './history-view';
+import { isCaptureTask, matchesFilter } from './history-filters';
 
 let prevDesktop: unknown;
 const listeners = new Set<(event: AgentEvent) => void>();
@@ -342,8 +342,8 @@ it('classifies historical screenshot Ask and saved capture commands in history-v
   for (const task of [ask, cmd, flag]) {
     expect(isCaptureTask(task)).toBe(true);
     expect(matchesFilter(task, 'captures')).toBe(true);
-    expect(matchesFilter(task, 'all', false, false)).toBe(false);
-    expect(matchesFilter(task, 'all', false, true)).toBe(true);
+    expect(matchesFilter(task, 'all')).toBe(false);
+    expect(matchesFilter(task, 'all', { showCaptureTasksInAll: true })).toBe(true);
   }
-  expect(matchesFilter(cmd, 'all', true, false)).toBe(true);
+  expect(matchesFilter(cmd, 'all', { showCommandTasksInAll: true })).toBe(true);
 });

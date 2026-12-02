@@ -203,6 +203,17 @@ export const RunComputerSchema = Type.Object(
 export type RunComputer = Static<typeof RunComputerSchema>;
 
 /**
+ * Whether a run works in the person's own Chrome by default (`RunComputer.browser`). Only Atd for
+ * Chrome starts a task that way, and its follow-ups copy it, so a task whose first run does was
+ * started from Chrome; history lists such tasks in their own tab.
+ */
+export function isChromeSnapshot(snapshot: {
+  computer?: { browser?: Static<typeof ComputerRunBrowserSchema> | undefined } | undefined;
+}): boolean {
+  return snapshot.computer?.browser === 'chrome';
+}
+
+/**
  * Durable computer facts of one automation run, summarized for its record
  * (`AutomationRun.computer`): how many actions settled verified, partial or unknown, how many were
  * never dispatched, and which actions are still unresolved.

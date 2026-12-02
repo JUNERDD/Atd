@@ -292,7 +292,7 @@
     "cancel": "取消",
     "deleteAction": "删除任务",
     "taskGone": "该任务已被删除。",
-    "emptyDescription": "你发起的对话会显示在这里。命令执行和截图/录屏任务可在各自的分类中查看。",
+    "emptyDescription": "你发起的对话会显示在这里。命令执行、截图/录屏和浏览器扩展任务可在各自的分类中查看。",
     "noMatchesDescription": "请检查拼写，或换个关键词搜索。",
     "noModel": "未使用模型",
     "view": {
@@ -301,6 +301,7 @@
       "sortBy": "排序方式",
       "showCommandTasksInAll": "在“全部”中显示命令执行",
       "showCaptureTasksInAll": "在“全部”中显示截图/录屏任务",
+      "showChromeTasksInAll": "在“全部”中显示浏览器扩展任务",
       "groups": {
         "date": "日期",
         "status": "状态",
@@ -348,12 +349,13 @@
       "failed": "失败",
       "commands": "命令执行",
       "captures": "截图/录屏",
+      "chrome": "浏览器扩展",
       "automated": "自动运行"
     },
     "filterEmpty": {
       "all": {
         "title": "还没有普通对话",
-        "description": "命令执行和截图/录屏任务可在各自的分类中查看，也可在视图选项中设置为在“全部”中显示。"
+        "description": "命令执行、截图/录屏和浏览器扩展任务可在各自的分类中查看，也可在视图选项中设置为在“全部”中显示。"
       },
       "pinned": {
         "title": "没有置顶的任务",
@@ -374,6 +376,10 @@
       "captures": {
         "title": "还没有截图/录屏任务",
         "description": "从截图或录屏发起的提问和命令执行会显示在这里。"
+      },
+      "chrome": {
+        "title": "还没有浏览器扩展任务",
+        "description": "从浏览器扩展发起的任务会显示在这里，包括之后继续发送的消息。"
       },
       "automated": {
         "title": "没有自动运行的任务",
