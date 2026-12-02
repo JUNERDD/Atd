@@ -87,6 +87,7 @@ public enum NativeCall: Equatable, Sendable {
   case notificationsState(NotificationsStateParams)
   case notificationsSet(NotificationsSetParams)
   case notificationsOpenSystemSettings(NotificationsOpenSystemSettingsParams)
+  case statusItemsSet(StatusItemsSetParams)
   case computerApplicationIcon(ComputerApplicationIconParams)
   case computerListApplications(ComputerListApplicationsParams)
   case computerPrepareBrowser(ComputerPrepareBrowserParams)
@@ -172,6 +173,7 @@ public enum NativeCall: Equatable, Sendable {
     case .notificationsState: "notifications.state"
     case .notificationsSet: "notifications.set"
     case .notificationsOpenSystemSettings: "notifications.openSystemSettings"
+    case .statusItemsSet: "statusItems.set"
     case .computerApplicationIcon: "computer.applicationIcon"
     case .computerListApplications: "computer.listApplications"
     case .computerPrepareBrowser: "computer.prepareBrowser"

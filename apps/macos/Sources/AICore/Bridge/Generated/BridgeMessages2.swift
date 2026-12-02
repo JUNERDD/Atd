@@ -105,6 +105,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "notifications.openSystemSettings":
         call = try .notificationsOpenSystemSettings(
           container.value(.params, NotificationsOpenSystemSettingsParams.self))
+      case "statusItems.set":
+        call = try .statusItemsSet(container.value(.params, StatusItemsSetParams.self))
       case "computer.applicationIcon":
         call = try .computerApplicationIcon(
           container.value(.params, ComputerApplicationIconParams.self))

@@ -4,37 +4,40 @@ import type { InvalidateFrame, InvalidateScope } from '@atd/agent-contracts';
 /**
  * Successful writes that change shared data, by route prefix. Staging routes, tool and resource
  * calls, and task routes whose changes already travel as task events are absent on purpose.
- * Command and provider stores announce every commit, including changes made off a route.
+ * Command and provider stores announce every commit, including changes made off a route. A plugin
+ * write can change the UI contributions and status items as well as the extensions.
  */
-const PREFIX_SCOPES: ReadonlyArray<readonly [string, InvalidateScope]> = [
-  ['/v1/settings', 'settings'],
-  ['/v1/skills', 'extensions'],
-  ['/v1/roles', 'extensions'],
-  ['/v1/agents', 'extensions'],
-  ['/v1/builtins', 'extensions'],
-  ['/v1/mcp/servers', 'extensions'],
-  ['/v1/mcp/connect', 'extensions'],
-  ['/v1/mcp/disconnect', 'extensions'],
-  ['/v1/mcp/reconnect', 'extensions'],
-  ['/v1/mcp/revoke', 'extensions'],
-  ['/v1/mcp/auth/complete', 'extensions'],
-  ['/v1/mcp/refresh', 'extensions'],
-  ['/v1/mcp/logout', 'extensions'],
+const PREFIX_SCOPES: ReadonlyArray<readonly [string, readonly InvalidateScope[]]> = [
+  ['/v1/settings', ['settings']],
+  ['/v1/skills', ['extensions']],
+  ['/v1/roles', ['extensions']],
+  ['/v1/agents', ['extensions']],
+  ['/v1/builtins', ['extensions']],
+  ['/v1/mcp/servers', ['extensions']],
+  ['/v1/mcp/connect', ['extensions']],
+  ['/v1/mcp/disconnect', ['extensions']],
+  ['/v1/mcp/reconnect', ['extensions']],
+  ['/v1/mcp/revoke', ['extensions']],
+  ['/v1/mcp/auth/complete', ['extensions']],
+  ['/v1/mcp/refresh', ['extensions']],
+  ['/v1/mcp/logout', ['extensions']],
   // The shell's launch approval: the panel's approval banner and the Extensions rows show it.
-  ['/v1/admin/approvals/mcp', 'extensions'],
-  ['/v1/memory', 'memory'],
-  ['/v1/plugins', 'extensions'],
-  ['/v1/addons', 'addons'],
+  ['/v1/admin/approvals/mcp', ['extensions']],
+  ['/v1/memory', ['memory']],
+  ['/v1/plugins', ['extensions', 'contributions', 'statusItems']],
+  ['/v1/addons', ['addons']],
 ];
 
 /**
- * Writes that change nobody else's view: next-run staging a client makes for itself, and plugin
- * previews, which only fetch a bundle into short-lived staging.
+ * Writes that change nobody else's view: next-run staging a client makes for itself, plugin
+ * previews, which only fetch a bundle into short-lived staging, and host view events, which only
+ * ask one open view's plugin for its next tree.
  */
 const PRIVATE_WRITES = new Set([
   '/v1/skills/stage',
   '/v1/plugins/preview',
   '/v1/plugins/:id/update/preview',
+  '/v1/plugins/:id/views/:view/events',
 ]);
 
 /** The plugin item switch that can be the memory pause (plugins/toggle.ts). */
@@ -79,7 +82,7 @@ function routeFrames(request: FastifyRequest): InvalidateFrame[] {
     ([prefix]) => route === prefix || route.startsWith(`${prefix}/`),
   );
   if (!match) return [];
-  const frames: InvalidateFrame[] = [{ type: 'invalidate', scope: match[1] }];
+  const frames = match[1].map((scope): InvalidateFrame => ({ type: 'invalidate', scope }));
   // Personal's memory switch is the memory pause, which the Memory section also shows.
   const { kind } = request.params as { kind?: string };
   if (PLUGIN_SWITCHES.has(route) && kind === 'memory')

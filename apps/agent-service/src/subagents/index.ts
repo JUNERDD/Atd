@@ -10,7 +10,7 @@ import type { ChildModelRuntime } from './registry.js';
 /** Lifecycle and transcript readers need no delegator until a parent session opens. */
 export async function prepareSubagentsParent(
   deps: SessionFactoryDeps,
-  binding: Pick<RunBinding, 'agents' | 'mcp'>,
+  binding: Pick<RunBinding, 'agents' | 'mcp' | 'plugins'>,
   childRuntime: ChildModelRuntime,
 ): Promise<ExtensionFactory> {
   const { prepareSubagentsParent: prepare } = await import('./delegator.js');

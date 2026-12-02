@@ -29,8 +29,9 @@ import { showPanel } from './use-panel-window';
  * for a held shortcut, and the launch goes on from its answer (`composeLightRun`). A run the
  * screenshot toolbar launched whose answer is copied (`CommandLaunch.fromCapture`) runs on the
  * island as well, which confirms the copy (`startLightCopy`). It also acts on the answers of the
- * command runs the panel started (`useCommandResults`). A plugin command whose function runs in
- * its plugin (`dispatch: 'runtime'`) runs there for every launch and leaves the panel as it was.
+ * command runs the panel started (`useCommandResults`). A plugin command that does not prompt (any
+ * `dispatch`: it runs in its plugin, opens a view or a surface) goes to `runPluginCommand` for every
+ * launch, which leaves the panel as it was unless the command opens a view there.
  */
 export function useCommandLaunch({
   submit,
@@ -69,9 +70,9 @@ export function useCommandLaunch({
     const bridge = window.desktop?.agent;
     if (!bridge) return;
     return bridge.onLaunch(({ prepared, autoRun: run, choose, fromCapture }) => {
-      // A plugin command runs in its plugin, which has no input step; the panel shows only when
-      // the run is refused, with the reason.
-      if (prepared.command.dispatch === 'runtime') {
+      // A plugin command that does not prompt runs in its plugin or opens its view, with no input
+      // step (`runPluginCommand`); the panel shows only when the run is refused, with the reason.
+      if (prepared.command.dispatch !== undefined) {
         const reveal = () => setRevealCount((count) => count + 1);
         void runPluginCommand(prepared.command, prepared.input, reveal);
         return;

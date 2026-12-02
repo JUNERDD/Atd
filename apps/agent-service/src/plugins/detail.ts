@@ -9,13 +9,16 @@ import { LedgerNotFound } from '../ledger.js';
 import { automationDiagnostics } from './automations.js';
 import { mapPluginComponents } from './components.js';
 import { developmentOf } from './development-state.js';
+import { hookModeDiagnostics } from './hooks/mode-diagnostics.js';
 import type { PluginHost, PluginView } from './host.js';
 import { CORE_PLUGIN, hostItemKey, SHARED_PLUGIN } from './host-plugins.js';
 import { instructionBudgetDiagnostics } from './instructions-section.js';
 import { componentText, pluginTextLanguage, type ItemText } from './item-text.js';
 import { pluginPresets } from './presets.js';
 import { ruleTimeoutDiagnostics } from './rules-timeouts.js';
+import { PluginSettingsStore, pluginSettingsView } from './settings/index.js';
 import { themeDiagnostics } from './themes.js';
+import { layoutDiagnostics } from './contributions/layout.js';
 import { triggerDiagnostics } from './triggers/index.js';
 
 /**
@@ -97,8 +100,9 @@ function toItem(
  * set or not; non-sensitive ones with their stored value. Mapping diagnostics (skipped
  * components, substitution problems), instructions over their cap, themes whose definition
  * fails its schema, automations the automation engine cannot list, triggers that cannot run as
- * declared and presets in effect that cannot apply join the plugin's own. A plugin installed from
- * a local folder carries its development mode.
+ * declared, presets in effect that cannot apply and settings problems (settings/index.ts) join
+ * the plugin's own. A plugin installed from a local folder carries its development mode, and one
+ * that declares a settings schema its settings.
  */
 export async function pluginDetail(
   host: PluginHost,
@@ -131,15 +135,23 @@ export async function pluginDetail(
         : { set: true, value };
   }
   const development = await developmentOf(host.dataDir, installed);
+  const { settings, diagnostics: settingDiagnostics } = await pluginSettingsView(
+    await PluginSettingsStore.for(host.dataDir, host.log),
+    installed,
+    language,
+  );
   return {
     plugin: toSummary(plugin, [
       ...(mapped.diagnostics.get(id) ?? []),
       ...instructionBudgetDiagnostics(view, id),
       ...ruleTimeoutDiagnostics(id, installed.revision),
       ...themeDiagnostics(view, id),
+      ...layoutDiagnostics(view, id),
       ...automationDiagnostics(view, id),
       ...triggerDiagnostics(view, id),
+      ...hookModeDiagnostics(view, id),
       ...presetDiagnostics,
+      ...settingDiagnostics,
     ]),
     manifest: installed.plugin.manifest,
     resolved: installed.resolved,
@@ -148,5 +160,6 @@ export async function pluginDetail(
     config,
     ...(presets.length ? { presets } : {}),
     ...(development ? { development } : {}),
+    ...(settings ? { settings } : {}),
   };
 }

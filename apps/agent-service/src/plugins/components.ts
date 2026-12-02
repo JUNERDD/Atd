@@ -11,9 +11,11 @@ import type {
 import type { SkillRevisionRecord } from '../skills/versions.js';
 import { PluginHost, type PluginView } from './host.js';
 import { mapCommand } from './map-commands.js';
+import { componentIcon } from './contributions/icons.js';
 import {
   isHotkeyTrigger,
   isRuntimeCommand,
+  isViewCommand,
   mapDispatchCommand,
   type HotkeyTrigger,
 } from './map-dispatch-commands.js';
@@ -30,9 +32,9 @@ type MappedComponent = Extract<PluginComponent, { kind: MappedKind }> | HotkeyTr
 
 /**
  * Whether a caller asking for `kinds` gets `component` mapped. Every kind has its own branch: the
- * inert kinds map to nothing; a command maps with a prompt or a runtime handler, and a hotkey
- * trigger maps as a command that runs its function (C28), while view and surface handlers wait
- * for the surfaces (plan T5, T6) so no row would fail; a kind this service does not know is
+ * inert kinds map to nothing; a command maps with a prompt, a runtime or a view handler (C32),
+ * and a hotkey trigger maps as a command that runs its function (C28), while surface handlers
+ * wait for the surfaces (plan T6) so no row would fail; a kind this service does not know is
  * refused, never mapped as another kind.
  */
 function wanted(
@@ -45,10 +47,7 @@ function wanted(
     case 'mcp':
       return kinds.has(component.kind);
     case 'command':
-      return (
-        kinds.has('command') &&
-        (component.handler.kind === 'prompt' || component.handler.kind === 'runtime')
-      );
+      return kinds.has('command') && component.handler.kind !== 'surface';
     case 'trigger':
       return kinds.has('command') && isHotkeyTrigger(component);
     case 'instruction':
@@ -190,11 +189,16 @@ async function mapComponent(
     case 'command':
     case 'trigger': {
       const { command, diagnostics } =
-        component.kind === 'trigger' || isRuntimeCommand(component)
+        component.kind === 'trigger' || isRuntimeCommand(component) || isViewCommand(component)
           ? mapDispatchCommand(plugin, component, item.enabled)
           : mapCommand(plugin, component, context, item.enabled);
       report(components, plugin.id, diagnostics);
-      if (command) components.commands.push({ item, value: command });
+      if (!command) return;
+      const icon =
+        component.kind === 'command' ? await componentIcon(host, plugin, component) : undefined;
+      report(components, plugin.id, icon?.diagnostics ?? []);
+      const value = icon?.icon ? { ...command, icon: icon.icon } : command;
+      components.commands.push({ item, value });
       return;
     }
     default:

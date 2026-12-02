@@ -1,4 +1,5 @@
 import type {
+  LayoutSetting,
   ModelAlias,
   ModelSelection,
   PluginThemesResponse,
@@ -115,6 +116,8 @@ export interface SettingsSnapshot {
    * a chosen plugin theme can neither apply nor be called unavailable.
    */
   pluginThemes: PluginThemesResponse | null;
+  /** What each slot shows and in what order (Interface layout); the default until settings load. */
+  layout: LayoutSetting;
   /** Null reads screens with the task model; a selection uses a separate image model. */
   computerVisionModel: ModelSelection | null;
   shortcuts: ShortcutBindings;
@@ -246,6 +249,8 @@ export interface SettingsBridge {
   setPanelBackground: (background: PanelBackground) => Promise<SettingsSnapshot>;
   /** Chooses the color theme: the built-in one or an installed plugin's. */
   setTheme: (theme: ThemeSetting) => Promise<SettingsSnapshot>;
+  /** Replaces the whole Interface layout setting (the PATCH writes all of it). */
+  setLayout: (layout: LayoutSetting) => Promise<SettingsSnapshot>;
   setComputerVisionModel: (model: ModelSelection | null) => Promise<SettingsSnapshot>;
   saveShortcuts: (shortcuts: ShortcutBindings) => Promise<SettingsSnapshot>;
   restoreShortcuts: () => Promise<SettingsSnapshot>;

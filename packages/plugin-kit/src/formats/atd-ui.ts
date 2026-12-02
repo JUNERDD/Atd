@@ -190,6 +190,7 @@ export async function loadCommands(state: AtdState, value: unknown, at: string):
           ? {}
           : { suggestedShortcut: raw.suggestedShortcut }),
         ...(icon === undefined ? {} : { icon }),
+        ...(raw.symbol === undefined ? {} : { symbol: raw.symbol }),
         source: body.source,
       },
       body.source,

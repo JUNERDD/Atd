@@ -7,6 +7,7 @@ import type { AgentTask } from '../../client/agent/task-schema';
 import type { Chip } from '../composer-editor/draft';
 import { ApplicationIcon } from '../computer/application-icon';
 import type { ComposerEditorCommands } from '../composer-editor/editor-commands';
+import { usePluginMentionGroups } from '../plugins/host-view/mention-views';
 import type { ExtensionAgentRow, ExtensionMcpRow } from '../service/extension-rows';
 import { useMcpStateLabel } from '../service/use-mcp-state-label';
 import { orderGroups, type QuickGroup, type QuickOption, type QuickView } from './quick-options';
@@ -24,8 +25,9 @@ const CONVERSATIONS_MATCHES = 20;
 
 /**
  * The `@` panel: files, applications, conversations, MCP servers, subagents, saved commands and memories
- * (use-saved-groups.tsx). A pick inserts a chip; the
- * references themselves are derived from the chips when the draft is sent. Only conversations
+ * (use-saved-groups.tsx), and the items of views plugins place here (mention-views.tsx). A pick
+ * inserts a chip, or runs a plugin item's action; the references themselves are derived from the
+ * chips when the draft is sent. Only conversations
  * with a session transcript can be referenced, and the current task is left out. A source with
  * nothing to offer takes no room; a query that leaves only "Browse files…" gets the empty line.
  * Command instructions offer no files: a command takes them at run time through `{{files}}`.
@@ -76,6 +78,9 @@ export function useMentionView({
     attachmentCount,
   });
   const saved = useSavedGroups({ query, editor, commands, memories, accepts });
+  // Plugin views open only where files are offered: the composer, whose panel hosts the view a
+  // pick may open.
+  const plugin = usePluginMentionGroups({ active: offerFiles && trigger !== null, query, editor });
   if (!trigger || (offerFiles && !files)) return { query, groups: [], empty: null };
   const language = i18n.resolvedLanguage ?? i18n.language;
 
@@ -200,8 +205,16 @@ export function useMentionView({
     mcp.status === 'loading' ||
     agents.status === 'loading' ||
     applications.status === 'loading' ||
-    saved.loading;
-  const references = [applicationGroup, conversations, mcpGroup, agentGroup, ...saved.groups];
+    saved.loading ||
+    plugin.loading;
+  const references = [
+    applicationGroup,
+    conversations,
+    mcpGroup,
+    agentGroup,
+    ...saved.groups,
+    ...plugin.groups,
+  ];
   return {
     query,
     // "Browse files…" ends the list and is never active by default (use-quick-panel.ts), so with

@@ -180,6 +180,76 @@ public typealias NotificationsOpenSystemSettingsParams = NativeEmpty
 /// Result of the `notifications.openSystemSettings` call.
 public typealias NotificationsOpenSystemSettingsResult = NativeEmpty
 
+/// Params of the `statusItems.set` call.
+public struct StatusItemsSetParams: Codable, Equatable, Sendable {
+  public let items: [Item]
+
+  public init(items: [Item]) {
+    self.items = items
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    items = try container.array(.items, of: Item.self, maxItems: 32)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case items
+  }
+
+  public struct Item: Codable, Equatable, Sendable {
+    public let id: String
+    public let title: String?
+    public let symbol: String?
+    public let label: String
+    public let commandId: String?
+
+    public init(id: String, title: String?, symbol: String?, label: String, commandId: String?) {
+      self.id = id
+      self.title = title
+      self.symbol = symbol
+      self.label = label
+      self.commandId = commandId
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      id = try container.string(
+        .id, minLength: 1, maxLength: 64, pattern: "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$")
+      title = try container.optional(.title) {
+        try container.string($0, minLength: 1, maxLength: 64)
+      }
+      symbol = try container.optional(.symbol) {
+        try container.string($0, minLength: 1, maxLength: 128, pattern: "^[a-z0-9.]+$")
+      }
+      label = try container.string(.label, minLength: 1, maxLength: 256)
+      commandId = try container.nullable(.commandId) {
+        try container.string($0, minLength: 1, maxLength: 128)
+      }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode(id, forKey: .id)
+      try container.encodeIfPresent(title, forKey: .title)
+      try container.encodeIfPresent(symbol, forKey: .symbol)
+      try container.encode(label, forKey: .label)
+      try container.encode(commandId, forKey: .commandId)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case id
+      case title
+      case symbol
+      case label
+      case commandId
+    }
+  }
+}
+
+/// Result of the `statusItems.set` call.
+public typealias StatusItemsSetResult = NativeEmpty
+
 /// Params of the `computer.applicationIcon` call.
 public struct ComputerApplicationIconParams: Codable, Equatable, Sendable {
   public let bundleId: String
@@ -195,70 +265,5 @@ public struct ComputerApplicationIconParams: Codable, Equatable, Sendable {
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case bundleId
-  }
-}
-
-/// Result of the `computer.applicationIcon` call.
-public struct ComputerApplicationIconResult: Codable, Equatable, Sendable {
-  public let pngBase64: String?
-
-  public init(pngBase64: String?) {
-    self.pngBase64 = pngBase64
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    pngBase64 = try container.nullable(.pngBase64) { try container.string($0, maxLength: 65_536) }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(pngBase64, forKey: .pngBase64)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case pngBase64
-  }
-}
-
-/// Params of the `computer.listApplications` call.
-public typealias ComputerListApplicationsParams = NativeEmpty
-
-/// Result of the `computer.listApplications` call.
-public struct ComputerListApplicationsResult: Codable, Equatable, Sendable {
-  public let applications: [Application]
-
-  public init(applications: [Application]) {
-    self.applications = applications
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    applications = try container.array(.applications, of: Application.self, maxItems: 2_048)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case applications
-  }
-
-  public struct Application: Codable, Equatable, Sendable {
-    public let bundleId: String
-    public let name: String
-
-    public init(bundleId: String, name: String) {
-      self.bundleId = bundleId
-      self.name = name
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      bundleId = try container.string(.bundleId, minLength: 1, maxLength: 255)
-      name = try container.string(.name, minLength: 1, maxLength: 255)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case bundleId
-      case name
-    }
   }
 }

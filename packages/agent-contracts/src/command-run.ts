@@ -7,6 +7,7 @@ import { Identifier, OperationId } from './identifiers.js';
 import { RunContextChoiceSchema } from './model-aliases.js';
 import { ThinkingLevelSchema } from './models.js';
 import { ModelSelectionSchema, ServiceToolIdSchema, TaskInputSchema } from './task.js';
+import { SlotSubjectSchema } from './ui-slots.js';
 
 /**
  * How a saved command runs: the model and reasoning level it asks for, the run-time picks that
@@ -103,6 +104,11 @@ export const CommandRunRequestSchema = Type.Object(
      * describe in that grammar. Absent for every other run.
      */
     screenshotText: Type.Optional(CommandScreenshotTextSchema),
+    /**
+     * What an item menu entry runs on (`itemMenu:<entity>`), handed to a `runtime` command's
+     * function; a prompt command ignores it. Absent for every other launch.
+     */
+    subject: Type.Optional(SlotSubjectSchema),
   },
   { additionalProperties: false },
 );

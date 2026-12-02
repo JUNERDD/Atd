@@ -34,10 +34,11 @@ function memoryLine(content: string, max: number): string {
  * The `@` panel's saved commands and memories. A pick inserts a chip that hands the run the
  * command's definition or the memory's current content; neither runs nor changes anything. Only
  * enabled commands and memories are offered, like subagents: a disabled one is turned off
- * everywhere, and a turned-off memory is out of runs. A plugin command that runs in its plugin
- * (`dispatch: 'runtime'`) is left out: its instructions only describe its function, so a chip
- * would hand the run that description and nothing to act on. A memory reads as its description,
- * with its name below and its type trailing, like its row in the Memory section.
+ * everywhere, and a turned-off memory is out of runs. A plugin command that does not prompt (any
+ * `dispatch`: it runs in its plugin, opens a view or a surface) is left out: its instructions only
+ * describe it, so a chip would hand the run that description and nothing to act on. A memory reads
+ * as its description, with its name below and its type trailing, like its row in the Memory
+ * section.
  */
 export function useSavedGroups({
   query,
@@ -59,7 +60,7 @@ export function useSavedGroups({
   const offered = commands.filter(
     (command) =>
       command.enabled &&
-      command.dispatch !== 'runtime' &&
+      command.dispatch === undefined &&
       accepts({ kind: 'command', commandId: command.id, name: command.name }),
   );
   const commandGroup: QuickGroup = {

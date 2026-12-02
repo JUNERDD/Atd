@@ -1,5 +1,6 @@
 import type { ServiceBridge, ServiceEvent, ServiceRequest } from './ipc';
 import { pluginConsentBridge } from './plugin-consent-requests';
+import { pluginContributionBridge } from './plugin-contribution-requests';
 import { pluginFileHandlerBridge } from './plugin-file-handlers';
 import { pluginRuntimeBridge } from './plugin-runtime-requests';
 
@@ -50,6 +51,7 @@ export function createServiceBridge(
     setPluginEnabled: (id, enabled) => invoke({ action: 'pluginsSetEnabled', id, enabled }),
     setPluginItemEnabled: (input) => invoke({ action: 'pluginsSetItemEnabled', ...input }),
     configurePlugin: (id, values) => invoke({ action: 'pluginsConfigure', id, values }),
+    setPluginSettings: (id, values) => invoke({ action: 'pluginsSettings', id, values }),
     duplicatePluginItem: (input) => invoke({ action: 'pluginsDuplicate', ...input }),
     previewPlugin: (source) => invoke({ action: 'pluginsPreview', source }),
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
@@ -61,6 +63,7 @@ export function createServiceBridge(
     ...pluginConsentBridge(transport),
     ...pluginRuntimeBridge(transport),
     ...pluginFileHandlerBridge(transport),
+    ...pluginContributionBridge(transport),
     onChange: (listener) => listen(listener),
   };
 }

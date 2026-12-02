@@ -1,6 +1,7 @@
 import {
   DEFAULT_COMMAND_TYPING,
   DEFAULT_GLOW_EFFECTS,
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_NEXT_STEP_CLICK,
   DEFAULT_NEXT_STEPS,
@@ -23,16 +24,18 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedTheme(
-    withAddedScreenshotPreferences(
-      withAddedResultMarkdown(
-        withAddedPanelBackground(
-          withAddedTaskPreferences(
-            withAddedVisionModel(
-              withAddedAppearance(
-                withAddedCommandTypingAnimation(
-                  withAddedCommandTyping(
-                    withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedLayout(
+    withAddedTheme(
+      withAddedScreenshotPreferences(
+        withAddedResultMarkdown(
+          withAddedPanelBackground(
+            withAddedTaskPreferences(
+              withAddedVisionModel(
+                withAddedAppearance(
+                  withAddedCommandTypingAnimation(
+                    withAddedCommandTyping(
+                      withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                    ),
                   ),
                 ),
               ),
@@ -42,6 +45,14 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+/** A file written before plugins could arrange UI slots shows every slot's defaults. */
+function withAddedLayout(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { layout: structuredClone(DEFAULT_LAYOUT_SETTING), ...settings } };
 }
 
 /** A file written before plugin themes existed keeps the built-in colors. */

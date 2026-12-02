@@ -188,5 +188,56 @@
       "networkDescription": "允许后它可能访问的主机和可能运行的代码。",
       "hosts": "可能访问的主机"
     }
+  },
+  "settings": {
+    "tab": "设置",
+    "title": "插件设置",
+    "save": "保存设置",
+    "saved": "设置已保存。",
+    "note": "保存后，插件会立即收到你的更改。",
+    "unsupported": "此版本的 Atd 无法编辑 {{list}}，插件将使用它们的默认值。",
+    "choose": "请选择…",
+    "requiredLabel": "必填",
+    "set": "已设置",
+    "unset": "未设置",
+    "clear": "清除",
+    "keep": "保留",
+    "secretStored": "已存储在钥匙串中。输入新值以替换",
+    "issues": {
+      "required": "请输入值。",
+      "number": "请输入数字。",
+      "integer": "请输入整数。",
+      "minimum": "请输入不小于 {{limit}} 的值。",
+      "exclusiveMinimum": "请输入大于 {{limit}} 的数字。",
+      "maximum": "请输入不大于 {{limit}} 的值。",
+      "exclusiveMaximum": "请输入小于 {{limit}} 的数字。",
+      "minLength_one": "请至少输入 {{count}} 个字符。",
+      "minLength_other": "请至少输入 {{count}} 个字符。",
+      "maxLength_one": "最多可输入 {{count}} 个字符。",
+      "maxLength_other": "最多可输入 {{count}} 个字符。",
+      "format": "请按插件要求的格式输入。",
+      "invalid": "不允许使用此值。"
+    }
+  },
+  "hostView": {
+    "back": "返回",
+    "breadcrumb": "插件视图位置",
+    "viewActions": "视图操作",
+    "moreActions": "更多操作",
+    "moreActionsFor": "“{{title}}”的更多操作",
+    "search": "搜索",
+    "loading": "正在加载…",
+    "noMatches": "没有匹配项。",
+    "retry": "重试",
+    "submit": "提交",
+    "copied": "已复制",
+    "openInPanel": "在面板中打开",
+    "surfaceUnavailable": "此命令要打开的窗口类型 Atd 尚不支持。",
+    "failure": {
+      "title": "无法显示此视图",
+      "nodes": "插件发送的内容超出了一个视图能显示的数量。",
+      "depth": "插件发送的视图嵌套过深，无法显示。",
+      "invalid": "插件的响应不是 Atd 能显示的视图。"
+    }
   }
 }

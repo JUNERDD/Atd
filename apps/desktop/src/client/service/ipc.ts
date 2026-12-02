@@ -20,6 +20,10 @@ import {
   PluginFileHandlerRequestSchema,
   type ServicePluginFileHandlerBridge,
 } from './plugin-file-handlers';
+import {
+  PluginContributionRequestSchema,
+  type ServicePluginContributionBridge,
+} from './plugin-contribution-requests';
 import { PluginRequestSchema, type ServicePluginBridge } from './plugin-requests';
 import {
   PluginRuntimeRequestSchema,
@@ -188,6 +192,7 @@ export const ServiceRequestSchema = Type.Union([
   PluginConsentRequestSchema,
   PluginRuntimeRequestSchema,
   PluginFileHandlerRequestSchema,
+  PluginContributionRequestSchema,
 ]);
 export type ServiceRequest = Static<typeof ServiceRequestSchema>;
 
@@ -200,6 +205,10 @@ export type ServiceEvent =
   | { type: 'extensions' }
   /** A plugin consent was given, revoked or answered, or a plugin call started waiting for one. */
   | { type: 'pluginConsents' }
+  /** What the slots offer changed (`/v1/ui/contributions`): a plugin, a command or the layout. */
+  | { type: 'contributions' }
+  /** A plugin asked its open views to reload; each sends its view a `refresh` event. */
+  | { type: 'pluginViews'; pluginId: string }
   | { type: 'notice'; text: string; kind: 'info' | 'warning' | 'error' };
 
 export interface ServiceBridge
@@ -208,6 +217,7 @@ export interface ServiceBridge
     ServicePluginConsentBridge,
     ServicePluginRuntimeBridge,
     ServicePluginFileHandlerBridge,
+    ServicePluginContributionBridge,
     ServiceMcpApprovalBridge {
   syncDevelopment: () => Promise<DevelopmentSyncResponse>;
   status: () => Promise<ServiceStatusView>;

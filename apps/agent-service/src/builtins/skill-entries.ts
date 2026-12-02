@@ -123,7 +123,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // version 14 extends `annotate` to mosaics, visual shapes and plain-text card answers when no mark helps.
   // Version 15 says a plugin's suggested shortcut registers only once the user uses it in
   // Settings › Commands, and that keys taken that way can refuse another command's shortcut, and
-  // that a plugin command running the plugin's own code opens no task and offers no copy to change.
+  // that a plugin command running the plugin's own code opens no task and offers no copy to change;
+  // also that such a command may open the plugin's view, and that its plugin decides where it is offered.
   skill('create-command', 15, [
     '5ca2e75cb515fcae3111580bb88925f2213f731916d8b671a787b178f8020b00', // v0.4.0
     '10d86caf2cef8420067ecb3258e5a462fd09c2785723ba03789e6b42a9c22122', // v0.8.0

@@ -7,9 +7,11 @@ import { Type, type Static } from 'typebox';
  */
 
 /**
- * One plugin's menu bar status item as it last set it (`status.set`): short text, an SF Symbol
- * name the shell checks before showing it, or both, and the plugin's own command a click runs.
- * The service keeps one per enabled plugin and drops it when the plugin is disabled or removed.
+ * One plugin's menu bar status item: its default (its `statusItem` component, or a command placed
+ * in `statusItems`, C31) with what it last set (`status.set`) over it field by field. Short text,
+ * an SF Symbol name the shell checks before showing it, or both, and the plugin's own command a
+ * click runs. The service keeps one per enabled plugin and drops what it set when the plugin is
+ * disabled or removed.
  */
 export const StatusItemSchema = Type.Object(
   {
@@ -20,7 +22,13 @@ export const StatusItemSchema = Type.Object(
     command: Type.Optional(
       Type.String({ minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$' }),
     ),
-    updatedAt: Type.String(),
+    /**
+     * The service id of `command` (`/v1/commands`), which a click runs; absent when the item
+     * names none, or one that is not an enabled command of the plugin.
+     */
+    commandId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    /** When the plugin last set the item; absent while it shows its default. */
+    updatedAt: Type.Optional(Type.String()),
   },
   { additionalProperties: false },
 );

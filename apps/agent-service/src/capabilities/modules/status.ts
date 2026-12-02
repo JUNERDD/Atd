@@ -8,6 +8,7 @@ import type {
 import { invalidateOffRoute } from '../../invalidate.js';
 import { RENDERER_ROUTE } from '../../relay-routes.js';
 import { TrailingFlush } from '../../trailing-flush.js';
+import type { StatusDefaults } from '../../plugins/contributions/status-defaults.js';
 import type { PluginPermissionSource } from '../authorize.js';
 import { capabilityDenied } from '../errors.js';
 import type { ModuleHost } from '../registry.js';
@@ -23,10 +24,13 @@ function pluginIdOf(consumer: CapabilityConsumer): string {
 
 /**
  * Each plugin's menu bar status item as it last set it (`status.set`), in memory only: a plugin
- * sets it again once its runtime starts. Only enabled plugins' items are served, and the plugin
+ * sets it again once its runtime starts. Served over each enabled plugin's default item (its
+ * `statusItem` component or a command placed in `statusItems`, C31), field by field, with the
+ * service id of the command a click runs. Only enabled plugins' items are served, and the plugin
  * host clears a plugin's item when it disables or removes it (`clear`). Changes are announced as
- * a `statusItems` invalidation; the renderer reads `GET /v1/status-items` and hands the items to
- * the shell with the other native slots (plan T5.8).
+ * a `statusItems` invalidation (plugin and command changes are announced by the contributions
+ * routes); the renderer reads `GET /v1/status-items` and hands the items to the shell with the
+ * other native slots (plan T5.8).
  */
 export class StatusItems {
   private readonly items = new Map<string, StatusItem>();
@@ -35,6 +39,7 @@ export class StatusItems {
 
   constructor(
     private readonly plugins: PluginPermissionSource,
+    private readonly defaults: () => Promise<StatusDefaults>,
     private readonly now: () => number = Date.now,
   ) {}
 
@@ -57,7 +62,7 @@ export class StatusItems {
     this.announce = () => invalidateOffRoute(app, { type: 'invalidate', scope: 'statusItems' });
     app.addHook('onClose', async () => this.changed.cancel());
     app.get('/v1/status-items', RENDERER_ROUTE, async (): Promise<StatusItemsResponse> => ({
-      items: this.list(),
+      items: this.list(await this.defaults()),
     }));
   }
 
@@ -90,10 +95,14 @@ export class StatusItems {
     if (this.items.delete(pluginId)) this.changed.schedule();
   }
 
-  /** The items of enabled plugins. */
-  list(): StatusItem[] {
-    return [...this.items.values()].filter(
-      (item) => this.plugins.view(item.pluginId)?.enabled === true,
-    );
+  /** The items of enabled plugins: their defaults in catalog order, then items set without one. */
+  list(defaults: StatusDefaults): StatusItem[] {
+    const pluginIds = new Set([...defaults.items.keys(), ...this.items.keys()]);
+    return [...pluginIds].flatMap((pluginId): StatusItem[] => {
+      if (this.plugins.view(pluginId)?.enabled !== true) return [];
+      const item = { pluginId, ...defaults.items.get(pluginId), ...this.items.get(pluginId) };
+      const commandId = item.command && defaults.commandId(pluginId, item.command);
+      return [commandId ? { ...item, commandId } : item];
+    });
   }
 }

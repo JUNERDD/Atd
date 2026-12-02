@@ -12,6 +12,7 @@ export async function manageRequest<T>(
   body: unknown,
   decode: (json: unknown) => T,
   fetchImpl: typeof fetch = fetch,
+  signal?: AbortSignal,
 ): Promise<T> {
   const response = await fetchImpl(`${options.baseUrl}${path}`, {
     method,
@@ -20,6 +21,7 @@ export async function manageRequest<T>(
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    ...(signal === undefined ? {} : { signal }),
   });
   const json: unknown = await response.json().catch(() => null);
   if (!response.ok) throw toClientError(response.status, json);

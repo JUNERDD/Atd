@@ -242,6 +242,7 @@ export function installBridge(extras?: {
       setResultMarkdown: vi.fn(async (resultMarkdown) => writeSettings({ resultMarkdown })),
       setPanelBackground: vi.fn(async (panelBackground) => writeSettings({ panelBackground })),
       setTheme: vi.fn(async (theme) => writeSettings({ theme })),
+      setLayout: vi.fn(async (layout) => writeSettings({ layout })),
       saveShortcuts: vi.fn(async () => settings),
       setComputerVisionModel: vi.fn(async (computerVisionModel) =>
         writeSettings({ computerVisionModel }),

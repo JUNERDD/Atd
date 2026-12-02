@@ -9,6 +9,8 @@ import { resourcesModule } from './capabilities/modules/resources.js';
 import { StatusItems } from './capabilities/modules/status.js';
 import { invalidateOffRoute } from './invalidate.js';
 import type { Logger } from './logging.js';
+import { serveContributions } from './plugins/contributions/routes.js';
+import { statusDefaults } from './plugins/contributions/status-defaults.js';
 import { PluginDevelopmentMode } from './plugins/development.js';
 import { pluginStateCleanup } from './plugins/lifecycle-cleanup.js';
 import { onPluginLifecycle } from './plugins/lifecycle-events.js';
@@ -51,7 +53,7 @@ export interface PluginServices {
 export function createPluginServices(deps: PluginServicesDeps): PluginServices {
   const { modules, broker } = deps.capabilityLayer;
   const dataDir = deps.paths.root;
-  const statusItems = new StatusItems(deps.permissions);
+  const statusItems = new StatusItems(deps.permissions, () => statusDefaults(dataDir, deps.log));
   modules.register('net', netModule(), 'service');
   modules.register('notifications', deps.notices.module(), 'service');
   modules.register('status', statusItems.module(), 'service');
@@ -94,6 +96,7 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       deps.notices.serve(app);
       statusItems.serve(app);
       runtimes.serve(app);
+      serveContributions(app, { dataDir, log: deps.log, runtimes });
       const withdrawDispatcher = PluginDispatcher.serve(dataDir, dispatcher);
       servePluginTriggers(app, {
         dataDir,
@@ -109,7 +112,7 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       app.addHook('onResponse', async (request, reply) => {
         if (request.method === 'GET' || reply.statusCode >= 400) return;
         const route = request.routeOptions.url ?? '';
-        if (route === '/v1/plugins/:id/config') {
+        if (route === '/v1/plugins/:id/config' || route === '/v1/plugins/:id/settings') {
           const { id } = request.params as { id: string };
           push([id], () => settingsEvent(dataDir, id, deps.log));
         } else if (route === '/v1/settings') {

@@ -11,7 +11,7 @@ import type { CommandCreate, ServiceCommandFull } from '@atd/agent-contracts';
 import type { ArgumentValues, CommandDefinition } from './command-schema';
 
 /**
- * Maps a service command to the desktop editor shape (drops migratedAt, keeps pluginId, dispatch
+ * Maps a service command to the desktop editor shape (drops migratedAt, keeps the plugin fields
  * and the computed lastArguments).
  */
 export function toDesktopCommand(command: ServiceCommandFull): CommandDefinition {
@@ -35,6 +35,10 @@ export function toDesktopCommand(command: ServiceCommandFull): CommandDefinition
     memory: command.memory,
     ...(command.pluginId === undefined ? {} : { pluginId: command.pluginId }),
     ...(command.dispatch === undefined ? {} : { dispatch: command.dispatch }),
+    ...(command.view === undefined ? {} : { view: command.view }),
+    ...(command.surface === undefined ? {} : { surface: command.surface }),
+    ...(command.icon === undefined ? {} : { icon: structuredClone(command.icon) }),
+    ...(command.symbol === undefined ? {} : { symbol: command.symbol }),
     ...(command.lastArguments === undefined ? {} : { lastArguments: { ...command.lastArguments } }),
   };
 }

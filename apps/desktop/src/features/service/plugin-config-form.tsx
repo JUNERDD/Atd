@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginConfigRequest, PluginDetail } from '@atd/agent-contracts';
@@ -49,7 +49,6 @@ export function PluginConfigForm({
   detail,
   disabled,
   pending,
-  focus,
   onSave,
 }: {
   detail: PluginDetail;
@@ -57,13 +56,10 @@ export function PluginConfigForm({
   disabled: boolean;
   /** A write for the plugin is running: Save keeps its focus but ignores presses. */
   pending: boolean;
-  /** Scrolls the form into view when the page opens, as More › Configure asks. */
-  focus: boolean;
   onSave: (values: Values) => Promise<PluginResult<PluginDetail>>;
 }) {
   const { t } = useTranslation('settings');
   const formId = useId();
-  const sectionRef = useRef<HTMLDivElement>(null);
   const [draft, setDraftState] = useState(() => initialDraft(detail));
   const [saved, setSaved] = useState(false);
   const setDraft = (next: Draft) => {
@@ -75,9 +71,6 @@ export function PluginConfigForm({
   useSettingsUnsavedChanges(cleared.size > 0 || !sameDraft(draft, initialDraft(detail)));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState('');
-  useEffect(() => {
-    if (focus) sectionRef.current?.scrollIntoView({ block: 'start' });
-  }, [focus]);
 
   function collect(): { values: Values; errors: Record<string, string> } {
     const values: Values = {};
@@ -214,100 +207,96 @@ export function PluginConfigForm({
   };
 
   return (
-    <div ref={sectionRef}>
-      <ExtensionDetailSection label={t('extensions.plugins.config.title')}>
-        <form
-          id={formId}
-          className="editor-fields"
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!disabled && !pending) submit();
-          }}
-        >
-          <div className="field-columns">
-            {detail.userConfig.map((option) => {
-              const id = `${formId}-${option.key}`;
-              const error = errors[option.key];
-              const isSet = detail.config[option.key]?.set === true;
-              const isCleared = cleared.has(option.key);
-              return (
-                <div key={option.key} className="settings-field">
-                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                    <Label htmlFor={id}>{option.title || option.key}</Label>
-                    {option.required ? (
-                      <span className="text-xs text-muted-foreground">
-                        {t('extensions.plugins.config.requiredLabel')}
-                      </span>
-                    ) : null}
-                    {option.sensitive ? (
-                      <Badge variant="outline">
-                        {isSet && !isCleared
-                          ? t('extensions.plugins.config.set')
-                          : t('extensions.plugins.config.unset')}
-                      </Badge>
-                    ) : null}
-                  </div>
-                  <div className="flex min-w-0 items-center gap-2">
-                    <div className="min-w-0 flex-1">{control(option, id, Boolean(error))}</div>
-                    {option.sensitive && isSet ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={disabled}
-                        {...busy}
-                        className="aria-disabled:opacity-50"
-                        onClick={() => {
-                          if (pending) return;
-                          const next = new Set(cleared);
-                          if (isCleared) next.delete(option.key);
-                          else next.add(option.key);
-                          setCleared(next);
-                          setDraft({ ...draft, [option.key]: '' });
-                        }}
-                      >
-                        {isCleared
-                          ? t('extensions.plugins.config.keep')
-                          : t('extensions.plugins.config.clear')}
-                      </Button>
-                    ) : null}
-                  </div>
-                  {option.description ? (
-                    <p className="settings-field-note">{option.description}</p>
+    <ExtensionDetailSection label={t('extensions.plugins.config.title')}>
+      <form
+        id={formId}
+        className="editor-fields"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!disabled && !pending) submit();
+        }}
+      >
+        <div className="field-columns">
+          {detail.userConfig.map((option) => {
+            const id = `${formId}-${option.key}`;
+            const error = errors[option.key];
+            const isSet = detail.config[option.key]?.set === true;
+            const isCleared = cleared.has(option.key);
+            return (
+              <div key={option.key} className="settings-field">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                  <Label htmlFor={id}>{option.title || option.key}</Label>
+                  {option.required ? (
+                    <span className="text-xs text-muted-foreground">
+                      {t('extensions.plugins.config.requiredLabel')}
+                    </span>
                   ) : null}
-                  {error ? (
-                    <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
-                      {error}
-                    </p>
+                  {option.sensitive ? (
+                    <Badge variant="outline">
+                      {isSet && !isCleared
+                        ? t('extensions.plugins.config.set')
+                        : t('extensions.plugins.config.unset')}
+                    </Badge>
                   ) : null}
                 </div>
-              );
-            })}
-          </div>
-          {formError ? (
-            <p role="alert" className="settings-inline-error">
-              <CircleAlert aria-hidden />
-              <span>{formError}</span>
-            </p>
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="min-w-0 flex-1">{control(option, id, Boolean(error))}</div>
+                  {option.sensitive && isSet ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={disabled}
+                      {...busy}
+                      className="aria-disabled:opacity-50"
+                      onClick={() => {
+                        if (pending) return;
+                        const next = new Set(cleared);
+                        if (isCleared) next.delete(option.key);
+                        else next.add(option.key);
+                        setCleared(next);
+                        setDraft({ ...draft, [option.key]: '' });
+                      }}
+                    >
+                      {isCleared
+                        ? t('extensions.plugins.config.keep')
+                        : t('extensions.plugins.config.clear')}
+                    </Button>
+                  ) : null}
+                </div>
+                {option.description ? (
+                  <p className="settings-field-note">{option.description}</p>
+                ) : null}
+                {error ? (
+                  <p id={`${id}-error`} role="alert" className="text-xs text-destructive">
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+        {formError ? (
+          <p role="alert" className="settings-inline-error">
+            <CircleAlert aria-hidden />
+            <span>{formError}</span>
+          </p>
+        ) : null}
+        <div className="flex items-center justify-end gap-3">
+          {saved ? (
+            <output className="settings-field-note">{t('extensions.plugins.config.saved')}</output>
           ) : null}
-          <div className="flex items-center justify-end gap-3">
-            {saved ? (
-              <output className="settings-field-note">
-                {t('extensions.plugins.config.saved')}
-              </output>
-            ) : null}
-            <Button
-              type="submit"
-              disabled={disabled}
-              aria-disabled={pending || undefined}
-              aria-busy={pending || undefined}
-              className="aria-disabled:opacity-50"
-            >
-              {t('extensions.plugins.config.save')}
-            </Button>
-          </div>
-        </form>
-      </ExtensionDetailSection>
-    </div>
+          <Button
+            type="submit"
+            disabled={disabled}
+            aria-disabled={pending || undefined}
+            aria-busy={pending || undefined}
+            className="aria-disabled:opacity-50"
+          >
+            {t('extensions.plugins.config.save')}
+          </Button>
+        </div>
+      </form>
+    </ExtensionDetailSection>
   );
 }

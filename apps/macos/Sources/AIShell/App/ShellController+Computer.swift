@@ -36,6 +36,7 @@ extension ShellController {
       self?.installedScreenRecording?.pageDidUnload()
       self?.installedLongScreenshots?.pageDidUnload()
       self?.screenshots.textRuns?.pageDidUnload()
+      self?.pluginStatusItems.removeAll()
     }
     startChrome()
     computer.start()

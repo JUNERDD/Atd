@@ -178,6 +178,7 @@ export async function createService(
     tier,
     nextSteps,
     runtimes,
+    notices: pluginNotices,
   };
   const titles = new TaskTitles({
     ledger,

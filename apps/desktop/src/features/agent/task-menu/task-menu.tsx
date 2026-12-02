@@ -10,6 +10,8 @@ import type { AgentTask, RunStatus } from '../../../client/agent/task-schema';
 import { isActive } from '../../../client/agent/task-schema';
 import { IconButton } from '../../../components/icon-button';
 import { ItemMenuItem, ItemMenuSeparator } from '../../../components/item-menu';
+import { PluginMenuItems } from '../../plugins/plugin-source';
+import { pluginItems, runEntry, useSlotItems } from '../../plugins/slot-entries';
 
 /** What a task's menus do to it; `useTaskActions` performs them and owns the dialogs they open. */
 export type TaskMenuActions = {
@@ -29,11 +31,13 @@ function canStop(status: RunStatus | undefined): boolean {
 
 /**
  * A task's actions, shown by its More dropdown (`TaskMoreMenu`) and by the right-click menu
- * (`item-menu.tsx`) of the history row or home card that lists it.
+ * (`item-menu.tsx`) of the history row or home card that lists it. The plugin entries of the
+ * `itemMenu:session` slot follow Copy session ID in their own group, before Delete.
  */
 export function TaskMenuItems({ task, actions }: { task: AgentTask; actions: TaskMenuActions }) {
   const { t } = useTranslation('tasks');
   const status = task.runs.at(-1)?.status;
+  const plugins = pluginItems(useSlotItems('itemMenu:session'));
   return (
     <>
       {canStop(status) && (
@@ -57,6 +61,15 @@ export function TaskMenuItems({ task, actions }: { task: AgentTask; actions: Tas
         <Copy />
         {t('history.copyId')}
       </ItemMenuItem>
+      {plugins.length > 0 && (
+        <>
+          <ItemMenuSeparator />
+          <PluginMenuItems
+            items={plugins}
+            onRun={(command) => runEntry(command, { entity: 'session', id: task.id })}
+          />
+        </>
+      )}
       <ItemMenuSeparator />
       <ItemMenuItem
         variant="destructive"

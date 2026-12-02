@@ -50,6 +50,7 @@ import { ComposerLeaveContext } from './features/composer-editor/use-composer-ed
 import { draftFiles } from './features/composer-editor/draft-attachments';
 import type { FileRef } from './client/agent/task-schema';
 import { PanelModalHost } from './features/panel-modals/panel-modal-host';
+import { PluginViewLayer } from './features/plugins/host-view/plugin-view-layer';
 import './features/agent/agent.css';
 
 const NO_BLOCKS: Block[] = [];
@@ -179,7 +180,12 @@ export function App() {
     newTask,
     submit: submitDraft,
   });
-  const quickActions = { newTask, openHistory: () => setView('history') };
+  const quickActions = {
+    newTask,
+    openHistory: () => setView('history'),
+    // A prompt command the quick panel lists opens its input step, as the launch row's do.
+    chooseCommand: (id: string) => void chooseCommand(id),
+  };
   if (view !== 'new') preloadPanelView(view);
   return (
     <TooltipProvider delayDuration={350}>
@@ -303,6 +309,7 @@ export function App() {
                   </SideChatContext>
                 </SubagentContext>
               )}
+              <PluginViewLayer />
               {/* Dropped files land in the draft whichever view is open. */}
               <FileDropOverlay room={MAX_ATTACHMENTS - draftFiles(draft).length} />
               {newChat.flight && <MessageFlight {...newChat.flight} root={panelBody} />}

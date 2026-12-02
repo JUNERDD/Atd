@@ -14,7 +14,8 @@
     "releaseNotes": "Release notes",
     "releaseNotesTooltip": "View release notes for {{version}}",
     "dismissReleaseNotes": "Hide this update notification",
-    "loadingConversation": "Loading conversation…"
+    "loadingConversation": "Loading conversation…",
+    "pluginEntries": "Plugin commands"
   },
   "find": {
     "label": "Find in conversation",
@@ -484,5 +485,8 @@
       "later": "Not now",
       "showFolder": "Show folder in Finder"
     }
+  },
+  "slots": {
+    "from": "From {{name}}"
   }
 }

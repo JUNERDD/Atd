@@ -15,8 +15,10 @@ import {
   parse,
   PluginIdSchema,
   RuntimeIdSchema,
+  SlotSubjectSchema,
   TaskInputSchema,
   type McpApprovalRequestResult,
+  type SlotSubject,
   type TaskInput,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
@@ -53,6 +55,7 @@ export const PluginRuntimeRequestSchema = Type.Union([
       commandId: Identifier,
       operationId: OperationId,
       input: TaskInputSchema,
+      subject: Type.Optional(SlotSubjectSchema),
     },
     { additionalProperties: false },
   ),
@@ -88,8 +91,14 @@ export interface ServicePluginRuntimeBridge {
    * Runs a plugin command whose function runs in its plugin's runtime (`dispatch: 'runtime'`);
    * settles once the function returned, and opens no task. Rejects with the service's reason
    * (the runtime is untrusted, blocked or failed) and when the command started a task instead.
+   * `subject` is what an item menu entry was opened on (`itemMenu:session`), passed to the function.
    */
-  runPluginCommand: (commandId: string, operationId: string, input: TaskInput) => Promise<void>;
+  runPluginCommand: (
+    commandId: string,
+    operationId: string,
+    input: TaskInput,
+    subject?: SlotSubject,
+  ) => Promise<void>;
 }
 
 /** The runtime bridge methods over the service bridge's transport. */
@@ -107,8 +116,14 @@ export function pluginRuntimeBridge(
     withdrawPluginTrust: (id) => invoke({ action: 'pluginTrustWithdraw', id }),
     setPluginDevelopment: (id, follow) => invoke({ action: 'pluginDevelopmentFollow', id, follow }),
     reinstallPluginDevelopment: (id) => invoke({ action: 'pluginDevelopmentReinstall', id }),
-    runPluginCommand: async (commandId, operationId, input) => {
-      await invoke({ action: 'pluginCommandRun', commandId, operationId, input });
+    runPluginCommand: async (commandId, operationId, input, subject) => {
+      await invoke({
+        action: 'pluginCommandRun',
+        commandId,
+        operationId,
+        input,
+        ...(subject === undefined ? {} : { subject }),
+      });
     },
   };
 }
@@ -148,8 +163,12 @@ async function runPluginCommand(
   options: AgentClientOptions,
   request: Extract<PluginRuntimeRequest, { action: 'pluginCommandRun' }>,
 ): Promise<{ dispatched: true }> {
-  const { commandId, operationId, input } = request;
-  const answer = await runCommand(options, commandId, { operationId, input });
+  const { commandId, operationId, input, subject } = request;
+  const answer = await runCommand(options, commandId, {
+    operationId,
+    input,
+    ...(subject === undefined ? {} : { subject }),
+  });
   if (!('dispatched' in answer))
     throw new Error('This command started a task instead of running in its plugin.');
   return answer;

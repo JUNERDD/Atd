@@ -24,9 +24,8 @@ import {
   withLastArguments,
   withLastArgumentsOf,
 } from './last-arguments.js';
-import { answeringRuntimeFailures } from '../plugins/runtime/http-failure.js';
 import { CommandLaunchError, launchCommand, type LaunchCommandDeps } from './launch.js';
-import { dispatchPluginCommand } from './plugin-dispatch.js';
+import { answerDispatchCommand } from './plugin-dispatch.js';
 import { CommandStore } from './store.js';
 import type { Logger } from '../logging.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
@@ -117,12 +116,10 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: CommandRouteCon
     async (request, reply) => {
       const commandId = parse(Identifier, request.params.id);
       const body = parse(CommandRunRequestSchema, request.body);
-      // A plugin function runs instead of a task (C28); it remembers no arguments.
+      // A plugin command that does not prompt runs no task (C28, C32); it remembers no arguments.
       const plugin = await pluginCommand(ctx.dataDir, commandId);
-      if (plugin?.value.dispatch === 'runtime')
-        return answeringRuntimeFailures(reply, () =>
-          dispatchPluginCommand(ctx.dataDir, plugin, body.input),
-        );
+      if (plugin?.value.dispatch !== undefined)
+        return answerDispatchCommand(reply, ctx.dataDir, plugin, body);
       let response: SubmitTaskResponse;
       try {
         response = await launchCommand(ctx.launch, { ...body, commandId });

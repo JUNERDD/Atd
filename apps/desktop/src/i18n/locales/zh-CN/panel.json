@@ -14,7 +14,8 @@
     "releaseNotes": "更新日志",
     "releaseNotesTooltip": "查看 {{version}} 更新日志",
     "dismissReleaseNotes": "隐藏本次更新提示",
-    "loadingConversation": "正在加载对话…"
+    "loadingConversation": "正在加载对话…",
+    "pluginEntries": "插件命令"
   },
   "find": {
     "label": "在对话中查找",
@@ -483,5 +484,8 @@
       "later": "暂不",
       "showFolder": "在访达中显示文件夹"
     }
+  },
+  "slots": {
+    "from": "来自 {{name}}"
   }
 }

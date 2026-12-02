@@ -10,6 +10,9 @@ import { StripNav } from '../../components/strip-nav';
 import { useStripScroll } from '../../components/use-strip-scroll';
 import { preloadPanelView } from '../agent/panel-view-loaders';
 import { FirstShortcut } from '../commands/first-shortcut';
+import { PluginGlyph } from '../plugins/plugin-glyph';
+import { usePluginLabels } from '../service/use-plugin-labels';
+import { useServicePlugins } from '../service/use-service';
 import './launch-row.css';
 
 /** The full fade over a clipped end, from the scroller's edge (`--strip-fade`, launch-row.css). */
@@ -22,7 +25,8 @@ const STRIP_CLEAR_PX = 52;
  * Home/End walk its pills, each marked `data-home-pill` for the home screen's own ↑/↓/Esc
  * traversal, which the row leaves to its owner. A pill's tooltip says what it leaves out on hover
  * or keyboard focus: the command's description and first shortcut, and any name its label cannot
- * show. Tooltips stay closed while the strip is dragged or glides. Renders nothing without an
+ * show. A plugin's command shows its icon (or the plugin's initial) and says which plugin it comes
+ * from. Tooltips stay closed while the strip is dragged or glides. Renders nothing without an
  * enabled command.
  */
 export function LaunchRow({
@@ -43,6 +47,7 @@ export function LaunchRow({
     },
   });
   const available = commands.filter((command) => command.enabled);
+  const sources = usePluginNames();
   if (available.length === 0) return null;
   const quiet = motion !== null;
 
@@ -64,6 +69,9 @@ export function LaunchRow({
               <CommandPill
                 key={command.id}
                 command={command}
+                source={
+                  command.pluginId === undefined ? null : (sources.get(command.pluginId) ?? null)
+                }
                 // One tooltip shows at a time, and none while the strip moves.
                 open={tip === command.id && !quiet}
                 onOpenChange={(open) => {
@@ -81,38 +89,53 @@ export function LaunchRow({
   );
 }
 
-/** What a command's pill leaves out: its description and first shortcut's keys, or null. */
-function commandDetail(command: CommandDefinition): ReactNode {
+/** The installed plugins' names by id, for the pills of their commands. */
+function usePluginNames(): ReadonlyMap<string, string> {
+  const { plugins } = useServicePlugins();
+  const labels = usePluginLabels();
+  return new Map((plugins ?? []).map((plugin) => [plugin.id, labels.name(plugin)]));
+}
+
+/**
+ * What a command's pill leaves out: its description, the plugin it comes from (`source`) and its
+ * first shortcut's keys, or null.
+ */
+function commandDetail(command: CommandDefinition, source: string | null, from: string): ReactNode {
   const description = command.description.trim();
-  if (!description && keyedShortcuts(command).length === 0) return null;
+  if (!description && source === null && keyedShortcuts(command).length === 0) return null;
   return (
     <>
       {description && <span>{description}</span>}
+      {source !== null && <span className="text-background/70">{from}</span>}
       <FirstShortcut command={command} />
     </>
   );
 }
 
 /**
- * One command's outline pill: its name, which truncates past a set width (launch-row.css) and
- * stays its accessible name. Its tooltip, opened and closed by the row, shows the command's detail
- * and, measured as it opens, the name when the pill cannot show it all; with neither, there is no
- * tooltip.
+ * One command's outline pill: a plugin command's icon, then its name, which truncates past a set
+ * width (launch-row.css) and stays its accessible name. Its tooltip, opened and closed by the
+ * row, shows the command's detail and, measured as it opens, the name when the pill cannot show it
+ * all; with neither, there is no tooltip.
  */
 function CommandPill({
   command,
+  source,
   open,
   onOpenChange,
   onChoose,
 }: {
   command: CommandDefinition;
+  /** The name of the plugin the command comes from; null for the user's own command. */
+  source: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onChoose: (id: string) => void;
 }) {
+  const { t } = useTranslation('panel');
   const labelRef = useRef<HTMLSpanElement>(null);
   const [clipped, setClipped] = useState(false);
-  const detail = commandDetail(command);
+  const detail = commandDetail(command, source, t('slots.from', { name: source ?? '' }));
   const hasTip = detail !== null || clipped;
   return (
     <Tooltip
@@ -139,6 +162,9 @@ function CommandPill({
             onFocus={() => preloadPanelView('input')}
             onClick={() => onChoose(command.id)}
           >
+            {command.pluginId !== undefined && (
+              <PluginGlyph icon={command.icon} name={source ?? command.name} />
+            )}
             <span ref={labelRef} className="launch-pill-label min-w-0 truncate">
               {command.name}
             </span>

@@ -16,6 +16,7 @@ import {
 } from '@atd/plugin-kit/model';
 import { Type, type Static } from 'typebox';
 import { PluginPresetSchema } from './plugin-presets.js';
+import { PluginSettingsSchema } from './plugin-settings.js';
 
 /**
  * Plugin management DTOs for `/v1/plugins`. The service owns the plugin model (plugin-kit resolves
@@ -31,6 +32,7 @@ import { PluginPresetSchema } from './plugin-presets.js';
  * - `POST   /v1/plugins/:id/enabled`                         PluginEnabledRequest → PluginDetail
  * - `POST   /v1/plugins/:id/items/:kind/:name/enabled`       PluginEnabledRequest → PluginDetail
  * - `PUT    /v1/plugins/:id/config`                          PluginConfigRequest → PluginDetail
+ * - `PUT    /v1/plugins/:id/settings`                        PluginSettingsRequest → PluginDetail
  * - `POST   /v1/plugins/:id/items/:kind/:name/duplicate`     → PluginDuplicateResponse
  * - `POST   /v1/plugins/:id/review/accept`                   PluginReviewAcceptRequest → PluginDetail
  * - `POST   /v1/plugins/preview`                             PluginPreviewRequest → PluginInstallPreview
@@ -201,6 +203,8 @@ export const PluginDetailSchema = Type.Object(
     presets: Type.Optional(Type.Array(PluginPresetSchema)),
     /** Development mode; present only for plugins installed from a local folder. */
     development: Type.Optional(PluginDevelopmentSchema),
+    /** Its settings schema and stored values (plugin-settings.ts); absent when it declares none. */
+    settings: Type.Optional(PluginSettingsSchema),
   },
   { additionalProperties: false },
 );

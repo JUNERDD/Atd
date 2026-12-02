@@ -43,6 +43,7 @@ import { followShortcutState, nativeShortcuts, type GlobalShortcutState } from '
 import { nativeSocketTransport } from './socket-transport';
 import { windowMessages } from './window-messages';
 import { nativeSpeech } from './native-speech';
+import { nativeStatusItems } from './native-status-items';
 import { nativeToolbar } from './native-toolbar';
 import { nativeAbout, nativeUpdate } from './native-update';
 import { nativeViews } from './native-views';
@@ -204,6 +205,8 @@ export async function installNativeHost(
   });
   if (surface === 'panel') {
     listenNativeSessionHandoffs({ messages, native, commands, requests, emit });
+    // The plugin menu bar items have one writer, the panel, as the mini panel's list has.
+    nativeStatusItems(native, connection);
   }
 
   const serviceListeners = new Set<(event: ServiceEvent) => void>();
@@ -214,6 +217,9 @@ export async function installNativeHost(
   connection.onInvalidate((frame) => {
     if (frame.scope === 'extensions') serviceEmit({ type: 'extensions' });
     else if (frame.scope === 'pluginConsents') serviceEmit({ type: 'pluginConsents' });
+    else if (frame.scope === 'contributions') serviceEmit({ type: 'contributions' });
+    else if (frame.scope === 'pluginViews' && frame.pluginId !== undefined)
+      serviceEmit({ type: 'pluginViews', pluginId: frame.pluginId });
   });
 
   attachNativeSurfaceDom(native, surface);

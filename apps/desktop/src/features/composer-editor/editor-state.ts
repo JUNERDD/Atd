@@ -29,11 +29,15 @@ export interface EditorSettings {
   label: string;
   placeholder: string;
   aria: ComboboxAria | null;
+  /**
+   * The ids a leading `/` recognizes; they follow the plugin commands in the `/` list, so a new
+   * set (by identity) reconfigures them and the trigger reads again.
+   */
+  quickCommands: CommandIds;
 }
 
 /** React side of the editor; handlers read the latest props through it. */
 export interface EditorHost extends KeyRouting, PasteTarget {
-  quickCommands: CommandIds;
   onUpdate(update: ViewUpdate): void;
   onCompositionEnd(view: EditorView): void;
   /** Whether the draft needs more than one row (editor-overflow.ts), measured after each change. */
@@ -44,6 +48,7 @@ const wrapping = new Compartment();
 const editing = new Compartment();
 const labelling = new Compartment();
 const limiting = new Compartment();
+const commanding = new Compartment();
 
 function wrapExtension(settings: EditorSettings): Extension {
   return settings.wrap ? EditorView.lineWrapping : [];
@@ -88,7 +93,7 @@ export function createComposerState(
       inputFilters,
       pasteAsFile(host),
       triggerField,
-      quickCommandIds.of(host.quickCommands),
+      commanding.of(quickCommandIds.of(settings.quickCommands)),
       commandMarks,
       composerKeys(host),
       // CodeMirror draws the caret and selection itself. WebKit's native caret left a ghost at the
@@ -130,5 +135,7 @@ export function reconfigure(previous: EditorSettings, next: EditorSettings) {
   )
     effects.push(labelling.reconfigure(labellingExtension(next)));
   if (previous.limit !== next.limit) effects.push(limiting.reconfigure(limitExtension(next)));
+  if (previous.quickCommands !== next.quickCommands)
+    effects.push(commanding.reconfigure(quickCommandIds.of(next.quickCommands)));
   return effects;
 }

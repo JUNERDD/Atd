@@ -15,5 +15,15 @@ export const LocalizedTextSchema = Type.String({ minLength: 1, maxLength: 4000 }
 /** A JSON object the kit carries verbatim for the host to interpret (a JSON Schema, a theme). */
 export const JsonObjectSchema = Type.Record(Type.String(), Type.Unknown());
 
+/**
+ * An SF Symbol name for native placements (menu bar, toolbar). The host drops one the system
+ * does not have, so the kit checks only its form.
+ */
+export const SfSymbolSchema = Type.String({
+  minLength: 1,
+  maxLength: 128,
+  pattern: '^[a-z0-9.]+$',
+});
+
 /** Lowercase hex SHA-256. */
 export const Sha256Schema = Type.String({ pattern: '^[0-9a-f]{64}$' });

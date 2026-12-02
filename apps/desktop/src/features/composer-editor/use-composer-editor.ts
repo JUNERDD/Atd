@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import type { EditorState } from '@codemirror/state';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
 import type { ShortcutBindings } from '../../client/settings-contract';
-import type { CommandIds, TriggerState } from '../quick-panel/trigger';
+import type { TriggerState } from '../quick-panel/trigger';
 import type { QuickPanelHandle } from '../quick-panel/use-quick-panel';
 import { editorDraft } from './chip-state';
 import { normalizeDraft, sameContent, type ComposerDraft } from './draft';
@@ -42,16 +42,15 @@ export interface ComposerEditorOptions extends EditorSettings {
   panel: RefObject<QuickPanelHandle | null>;
   shortcuts: ShortcutBindings;
   platform: string;
-  /** Fixed for the editor's lifetime. */
-  quickCommands: CommandIds;
   onOverflow: (overflowing: boolean) => void;
   /** The wrap mode the view has applied, which can trail `wrap` while an IME composes. */
   onWrapApplied: (wrap: boolean) => void;
   leave: ComposerLeave | null;
 }
 
-function settingsOf({ wrap, locked, limit, label, placeholder, aria }: EditorSettings) {
-  return { wrap, locked, limit, label, placeholder, aria };
+function settingsOf(settings: EditorSettings): EditorSettings {
+  const { wrap, locked, limit, label, placeholder, aria, quickCommands } = settings;
+  return { wrap, locked, limit, label, placeholder, aria, quickCommands };
 }
 
 function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
@@ -61,7 +60,8 @@ function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
     a.limit === b.limit &&
     a.label === b.label &&
     a.placeholder === b.placeholder &&
-    a.aria === b.aria
+    a.aria === b.aria &&
+    a.quickCommands === b.quickCommands
   );
 }
 
@@ -75,7 +75,6 @@ function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
  */
 class ComposerEditor implements EditorHost {
   readonly commands: ComposerEditorCommands;
-  readonly quickCommands: CommandIds;
   readonly platform: string;
   private options: ComposerEditorOptions;
   private view: EditorView | null = null;
@@ -88,7 +87,6 @@ class ComposerEditor implements EditorHost {
 
   constructor(options: ComposerEditorOptions) {
     this.options = options;
-    this.quickCommands = options.quickCommands;
     this.platform = options.platform;
     this.content = normalizeDraft(options.draft);
     this.applied = settingsOf(options);

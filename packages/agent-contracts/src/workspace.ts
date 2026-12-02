@@ -11,6 +11,7 @@ import {
 } from './screenshot-preferences.js';
 import { SelectionToolbarSettingsSchema } from './selection-toolbar.js';
 import { ModelSelectionSchema } from './task.js';
+import { LayoutSettingSchema } from './ui-slots.js';
 import { ViewInitiativeSchema } from './views.js';
 
 /**
@@ -130,6 +131,8 @@ export const UserSettingsSchema = Type.Object(
     panelBackground: PanelBackgroundSchema,
     /** The color theme: built-in or an installed plugin's (`DEFAULT_THEME_SETTING`). */
     theme: ThemeSettingSchema,
+    /** What each UI slot shows and in what order (`LayoutSetting`, `DEFAULT_LAYOUT_SETTING`). */
+    layout: LayoutSettingSchema,
     /** Summarize lengthy or structured initial requests; short plain requests keep direct titles. */
     summaryTitles: Type.Boolean(),
     /** Null follows the current task model; a selection is only for read-only screen analysis. */
@@ -195,6 +198,7 @@ export const PatchSettingsRequestSchema = Type.Object(
     resultMarkdown: Type.Optional(Type.Boolean()),
     panelBackground: Type.Optional(PanelBackgroundSchema),
     theme: Type.Optional(ThemeSettingSchema),
+    layout: Type.Optional(LayoutSettingSchema),
     summaryTitles: Type.Optional(Type.Boolean()),
     computerVisionModel: Type.Optional(Type.Union([ModelSelectionSchema, Type.Null()])),
     permissionTier: Type.Optional(PermissionTierSchema),
@@ -259,6 +263,16 @@ export const InvalidateScopeSchema = Type.Union([
   Type.Literal('pluginConsents'),
   /** An add-on's install state changed (`/v1/addons`): a phase, the active install or an error. */
   Type.Literal('addons'),
+  /**
+   * What `/v1/ui/contributions` serves changed: a plugin, a command, or the `layout` or `language`
+   * setting.
+   */
+  Type.Literal('contributions'),
+  /**
+   * A plugin asked its open views to reload (`views.refresh`); hosts send their open views of
+   * that plugin a `refresh` event. `pluginId` names it.
+   */
+  Type.Literal('pluginViews'),
 ]);
 export type InvalidateScope = Static<typeof InvalidateScopeSchema>;
 
@@ -271,6 +285,8 @@ export const InvalidateFrameSchema = Type.Object(
     type: Type.Literal('invalidate'),
     scope: InvalidateScopeSchema,
     taskId: Type.Optional(Identifier),
+    /** The plugin a `pluginViews` frame is about. */
+    pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
   },
   { additionalProperties: false },
 );

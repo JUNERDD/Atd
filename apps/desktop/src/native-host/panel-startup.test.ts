@@ -1,5 +1,6 @@
 import { AgentHttpClient } from '@atd/agent-client';
 import {
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_PANEL_BACKGROUND,
   DEFAULT_SHORTCUTS,
   type InvalidateFrame,
@@ -31,6 +32,7 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       resultMarkdown: true,
       panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
       theme: { source: 'builtin' },
+      layout: structuredClone(DEFAULT_LAYOUT_SETTING),
       summaryTitles: true,
       computerVisionModel: null,
       permissionTier: 'manual',

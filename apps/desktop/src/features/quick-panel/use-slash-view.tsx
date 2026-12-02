@@ -14,6 +14,7 @@ import { resolveSelectedThinkingLevel, useThinkingLevels } from '../providers/us
 import type { CompactBlock } from '../agent/compaction/compact-availability';
 import { withPolicyContext } from '../agent/panel-run';
 import type { PanelAliasState } from '../agent/use-panel-aliases';
+import { usePluginSlash } from '../plugins/host-view/slash-view';
 import type { ExtensionSkillRow } from '../service/extension-rows';
 import {
   QUICK_COMMANDS,
@@ -77,8 +78,9 @@ export function skillsView(
 }
 
 /**
- * The `/` panel. A leading `/` lists quick commands and enabled skills, or the `/model`,
- * `/effort` and `/context` drill lists and the `/compact <focus>` row; an inline `/` lists skills
+ * The `/` panel. A leading `/` lists quick and plugin commands and enabled skills, or the
+ * `/model`, `/effort` and `/context` drill lists, the `/compact <focus>` row, or a plugin view
+ * command's view (`usePluginSlash`); an inline `/` lists skills
  * only, since commands act on the whole draft. Model, context, and effort changes stay on this
  * draft's policy and never touch saved connection or alias defaults. Every drill pick clears the
  * trigger text.
@@ -121,9 +123,16 @@ export function useSlashView({
   // Windows load with the levels; they gate `/context` and fill its drill list.
   const contexts = useModelContexts(leading, shownConnection);
   useCatalogRefresh(trigger?.drill?.command === 'model');
+  // Plugin commands list (and drill) only after a leading `/`, like the quick commands.
+  const plugin = usePluginSlash({
+    trigger: trigger?.placement === 'leading' ? trigger : null,
+    editor,
+    actions,
+  });
   if (!trigger) return { query: '', groups: [], empty: null };
   if (trigger.drill?.command === 'compact')
     return compactDrill({ query: trigger.drill.query, block: compact, actions, editor, t });
+  if (plugin.drill) return plugin.drill;
   const drill = trigger.drill && isDrillCommand(trigger.drill.command) ? trigger.drill : null;
 
   if (drill?.command === 'context')
@@ -265,14 +274,14 @@ export function useSlashView({
     return { command, blocked, title, description };
   });
   // The id (the row's `/model` status) and the English keywords match too, unmarked.
-  const commands = rankByQuery(rows, trigger.query, (row) => ({
+  const matched = rankByQuery(rows, trigger.query, (row) => ({
     title: row.title,
     description: row.description,
     id: row.command.id,
     keywords: row.command.keywords.join(' '),
-  })).map(({ item: { command, blocked, title, description }, match }): QuickOption => {
+  })).map(({ item: { command, blocked, title, description }, match }): [string, QuickOption] => {
     const Icon = command.icon;
-    return {
+    const option: QuickOption = {
       value: `command:${command.id}`,
       icon: <Icon />,
       title,
@@ -283,12 +292,16 @@ export function useSlashView({
       score: match?.score,
       select: () => run(command),
     };
+    return [command.id, option];
   });
+  // Matching built-in rows by name, for the slot's arrangement to order (or hide).
+  const commands = new Map(matched);
   const commandGroup = {
     id: 'commands',
     heading: t('quickPanel.groups.commands'),
     icon: <SquareSlash />,
-    options: commands,
+    // Plugin commands join them, and the slot's arrangement orders and hides them all.
+    options: plugin.rows(trigger.query, commands),
   };
   // A run in progress lists quick commands only: chips wait until the run finishes.
   if (running)

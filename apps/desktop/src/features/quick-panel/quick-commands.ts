@@ -9,7 +9,10 @@ import {
   Settings,
   type LucideIcon,
 } from 'lucide-react';
+import { useMemo } from 'react';
+import type { ContributionCommandEntry, ContributionEntry } from '@atd/agent-contracts';
 import type { CompactBlock } from '../agent/compaction/compact-availability';
+import { useContributions } from '../plugins/use-contributions';
 import type { CommandIds } from './trigger';
 
 /**
@@ -30,6 +33,11 @@ export const ARGUMENT_COMMAND_IDS = ['compact'] as const;
 export interface QuickActions {
   newTask: () => void;
   openHistory: () => void;
+  /**
+   * Opens the input step of the command `id` (a service command id), as the home launch row
+   * does: what a plugin's prompt command in the `/` list runs.
+   */
+  chooseCommand: (id: string) => void;
 }
 
 /** Composer-owned actions beyond `QuickActions`; `showQueue` reopens the approval/queue popover. */
@@ -134,11 +142,51 @@ export const QUICK_COMMANDS: readonly QuickCommand[] = [
   },
 ];
 
-/** The ids the composer editor recognizes after a leading `/`; it never imports the table above. */
-export const QUICK_COMMAND_IDS: CommandIds = {
-  all: QUICK_COMMANDS.map((command) => command.id),
-  drillable: [...DRILL_COMMAND_IDS, ...ARGUMENT_COMMAND_IDS],
-};
+/**
+ * A plugin command placed in the `/` list (`slash`, `GET /v1/ui/contributions`). `id` is the
+ * token typed after `/`: the command's item name in lower case (the editor matches typed ids in
+ * lower case), or its whole entry id `<plugin>:<item>` when that name is a built-in command's or
+ * another listed plugin command's, so no token is ever ambiguous.
+ */
+export interface PluginQuickCommand {
+  id: string;
+  entry: ContributionCommandEntry;
+}
+
+const BUILTIN_IDS: ReadonlySet<string> = new Set(QUICK_COMMANDS.map((command) => command.id));
+
+/** The plugin command entries among the `/` list's `entries`, in their order, with their tokens. */
+export function pluginQuickCommands(entries: readonly ContributionEntry[]): PluginQuickCommand[] {
+  const commands = entries.filter((entry) => entry.kind === 'command');
+  const names = commands.map((entry) => entry.id.slice(entry.pluginId.length + 1).toLowerCase());
+  return commands.map((entry, index) => {
+    const name = names[index] ?? entry.id;
+    const shared = BUILTIN_IDS.has(name) || names.indexOf(name) !== names.lastIndexOf(name);
+    return { id: shared ? entry.id.toLowerCase() : name, entry };
+  });
+}
+
+/**
+ * The ids the composer editor recognizes after a leading `/` (it never imports the table above):
+ * the built-in commands and `plugin`'s tokens. `/<id> <query>` drills into the built-in drill and
+ * argument commands and into a plugin command that opens a view.
+ */
+export function quickCommandIds(plugin: readonly PluginQuickCommand[]): CommandIds {
+  return {
+    all: [...BUILTIN_IDS, ...plugin.map((command) => command.id)],
+    drillable: [
+      ...DRILL_COMMAND_IDS,
+      ...ARGUMENT_COMMAND_IDS,
+      ...plugin.filter((command) => command.entry.handler === 'view').map(({ id }) => id),
+    ],
+  };
+}
+
+/** The editor's `/` ids for this window, following the plugin commands placed in the `/` list. */
+export function useQuickCommandIds(): CommandIds {
+  const slash = useContributions().entries('slash');
+  return useMemo(() => quickCommandIds(pluginQuickCommands(slash)), [slash]);
+}
 
 /** Narrows the editor's reported drill command to a known drill list. */
 export function isDrillCommand(command: string): command is DrillCommandId {

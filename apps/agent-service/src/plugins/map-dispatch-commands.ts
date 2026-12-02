@@ -3,6 +3,7 @@ import {
   defaultCommandPlacement,
   parse,
   ServiceCommandFullSchema,
+  type CommandInput,
   type ServiceCommandFull,
 } from '@atd/agent-contracts';
 import {
@@ -12,6 +13,7 @@ import {
   type PluginDiagnostic,
   type TriggerComponent,
 } from '@atd/plugin-kit';
+import { commandPlaces, placedInput } from './contributions/placements.js';
 import { pluginCommandId } from './map-commands.js';
 
 /** The service command name limit (commands.ts). */
@@ -39,17 +41,40 @@ export function isRuntimeCommand(component: CommandComponent): component is Runt
   return component.handler.kind === 'runtime';
 }
 
+/** A command that opens one of its plugin's views (`handler.kind === 'view'`). */
+export type ViewCommand = CommandComponent & { handler: { kind: 'view' } };
+
+export function isViewCommand(component: CommandComponent): component is ViewCommand {
+  return component.handler.kind === 'view';
+}
+
+/** What a dispatch command does, for its `instructions`. */
+function describe(
+  plugin: InstalledPlugin,
+  component: RuntimeCommand | ViewCommand | HotkeyTrigger,
+) {
+  if (component.kind === 'trigger')
+    return component.title || `Runs ${component.fn} in ${plugin.id}.`;
+  if (component.handler.kind === 'view')
+    return component.description || `Opens the view ${component.handler.view} of ${plugin.id}.`;
+  return component.description || `Runs ${component.handler.fn} in ${plugin.id}.`;
+}
+
 /**
- * A plugin component that runs a function of its plugin's runtime, as the read-only service
- * command it is listed as (C28): a `runtime`-handler command, or a hotkey trigger, whose
- * suggested keys then go through the plugin shortcut suggestions like any plugin command's
- * (plugins/shortcut-suggestions.ts). It takes no input of its own and needs no model:
- * `dispatch: 'runtime'` makes the run route call the function (commands/plugin-dispatch.ts), and
- * `instructions` only says what it does. A name over the command limit is skipped with a warning.
+ * A plugin component that does not prompt the agent, as the read-only service command it is
+ * listed as (C28, C32): a `runtime`-handler command or a hotkey trigger, which runs a function of
+ * the plugin's runtime (`dispatch: 'runtime'`, commands/plugin-dispatch.ts), or a `view`-handler
+ * command, which clients open as a host view (`dispatch: 'view'`). Hotkey triggers' suggested keys
+ * go through the plugin shortcut suggestions like any plugin command's
+ * (plugins/shortcut-suggestions.ts). It needs no model, and `instructions` only says what it
+ * does. A command placed at a selection place reads the selection as its input
+ * (contributions/placements.ts), which the function or view gets as text. A command's SF Symbol is
+ * carried for the native places; a trigger has none. A name over the command limit is skipped
+ * with a warning.
  */
 export function mapDispatchCommand(
   plugin: InstalledPlugin,
-  component: RuntimeCommand | HotkeyTrigger,
+  component: RuntimeCommand | ViewCommand | HotkeyTrigger,
   enabled: boolean,
 ): { command: ServiceCommandFull | null; diagnostics: PluginDiagnostic[] } {
   const name = installedItemName(plugin, component.name);
@@ -66,9 +91,19 @@ export function mapDispatchCommand(
         },
       ],
     };
-  const fn = kind === 'trigger' ? component.fn : component.handler.fn;
-  const label = kind === 'trigger' ? component.title : component.description;
-  const describes = (label || `Runs ${fn} in ${plugin.id}.`).slice(0, 500);
+  const places = kind === 'trigger' ? undefined : commandPlaces(component);
+  const describes = describe(plugin, component).slice(0, 500);
+  const input: CommandInput = {
+    source: 'none',
+    required: false,
+    files: false,
+    selection: false,
+    clipboard: false,
+  };
+  const target =
+    kind !== 'trigger' && component.handler.kind === 'view'
+      ? { dispatch: 'view', view: component.handler.view }
+      : { dispatch: 'runtime' };
   const command = parse(ServiceCommandFullSchema, {
     id: kind === 'trigger' ? triggerCommandId(name) : pluginCommandId(name),
     revision: 1,
@@ -78,8 +113,8 @@ export function mapDispatchCommand(
     enabled,
     shortcuts: [],
     templateId: null,
-    input: { source: 'none', required: false, files: false, selection: false, clipboard: false },
-    placement: defaultCommandPlacement('none'),
+    input: places ? placedInput(input, places) : input,
+    placement: places?.placement ?? defaultCommandPlacement('none'),
     output: defaultCommandOutput(),
     parameters: [],
     model: { mode: 'inherit' },
@@ -88,7 +123,8 @@ export function mapDispatchCommand(
     memory: 'inherit',
     migratedAt: null,
     pluginId: plugin.id,
-    dispatch: 'runtime',
+    ...target,
+    ...(kind === 'trigger' || component.symbol === undefined ? {} : { symbol: component.symbol }),
   });
-  return { command, diagnostics: [] };
+  return { command, diagnostics: places?.diagnostics ?? [] };
 }

@@ -128,7 +128,8 @@
       "panelTint": "tint hue color colour accent blue purple green sand rose graphite neutral panel background",
       "liquidGlass": "liquid glass variant regular clear material vibrancy",
       "panelBlur": "blur blurry frosted frost sharp liquid glass desktop behind",
-      "panelRefraction": "refraction refract lens distortion bend edge liquid glass"
+      "panelRefraction": "refraction refract lens distortion bend edge liquid glass",
+      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu"
     }
   },
   "providers": {
@@ -1488,6 +1489,42 @@
       "choose": "Choose vision model: {{model}}",
       "search": "Search image-capable models",
       "unavailable": "Model unavailable. Reconnect or choose another."
+    }
+  },
+  "interfaceLayout": {
+    "title": "Interface layout",
+    "description": "Choose what each place shows and in what order. Plugins add entries; your choices win over their defaults.",
+    "back": "Back to General",
+    "loading": "Loading the entries…",
+    "groups": {
+      "slash": "Quick commands",
+      "turnActions": "Turn actions",
+      "panelHeader": "Task panel header",
+      "sessionMenu": "Session menu"
+    },
+    "hiddenCount": "{{count}} hidden",
+    "meta": {
+      "builtin": "Built-in",
+      "builtinHidden": "Built-in · Hidden",
+      "alwaysShown": "Built-in · Always shown",
+      "hidden": "Hidden"
+    },
+    "move": "Move {{name}}",
+    "reorderHint": "Drag the handle to reorder, or focus it and press the up or down arrow key.",
+    "moved": "{{name}} moved to position {{position}} of {{count}}.",
+    "launchRow": {
+      "group": "Launch row",
+      "title": "Commands on the home screen",
+      "description": "Follows the order and switches in Commands"
+    },
+    "restore": "Restore plugin defaults",
+    "restoreNote": "Puts plugin entries back where their plugins place them. Built-ins you hid stay hidden until you turn them on.",
+    "saveFailed": "The interface layout couldn’t be saved. Your previous layout is still in use.",
+    "summary": {
+      "hidden": "{{count}} hidden",
+      "plugins": "{{count}} from plugins",
+      "default": "Everything shown, in the default order",
+      "loading": "Loading…"
     }
   }
 }

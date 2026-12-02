@@ -1,9 +1,16 @@
-import { Suspense } from 'react';
-import { AppWindow, History, Search, Settings } from 'lucide-react';
+import { Suspense, useSyncExternalStore } from 'react';
+import { AppWindow, Blocks, History, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TaskContextState } from '@atd/agent-contracts';
 import type { AgentTask } from '../../client/agent/task-schema';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@atd/ui/components/dropdown-menu';
 import { IconButton } from '../../components/icon-button';
+import { PluginEntryButton, PluginMenuItems } from '../plugins/plugin-source';
+import { pluginItems, runEntry, useSlotItems } from '../plugins/slot-entries';
 import { PanelTitle } from './panel-title';
 import { useConversationControls } from './transcript/conversation-controls';
 import { HintButton } from './transcript/find/hint-button';
@@ -18,7 +25,8 @@ import type { PanelView } from './use-task-panel';
  * menu, find in the conversation, My apps, Tasks and Settings. Find shows while that conversation
  * is the one on screen and uncovered (it publishes its controls). My apps shows where the host
  * offers apps, outside a conversation, whose own controls would leave its title no room in a
- * narrow panel. My apps and Tasks each toggle their view against the new chat.
+ * narrow panel. My apps and Tasks each toggle their view against the new chat. The plugin entries
+ * of the `panelHeader` slot come before Find (`HeaderPluginEntries`).
  */
 export function PanelHeader({
   view,
@@ -65,6 +73,7 @@ export function PanelHeader({
             <SessionMenu task={task} context={context} />
           </Suspense>
         )}
+        <HeaderPluginEntries />
         {find && (
           <HintButton
             label={t('header.find')}
@@ -113,5 +122,64 @@ export function PanelHeader({
         </IconButton>
       </nav>
     </header>
+  );
+}
+
+const WIDE = '(min-width: 640px)';
+const MEDIUM = '(min-width: 420px)';
+
+function subscribeWidth(listener: () => void) {
+  const queries = [WIDE, MEDIUM].map((query) => window.matchMedia(query));
+  for (const query of queries) query.addEventListener('change', listener);
+  return () => {
+    for (const query of queries) query.removeEventListener('change', listener);
+  };
+}
+
+/** How many plugin entries the header shows inline at the panel's width (T8-B). */
+function inlineCap(): number {
+  if (window.matchMedia(WIDE).matches) return 3;
+  return window.matchMedia(MEDIUM).matches ? 2 : 0;
+}
+
+/**
+ * The `panelHeader` slot's plugin entries, in their arranged order: up to three inline from 640px,
+ * two from 420px, and the rest (all of them in a narrower panel) in one menu, so the header's own
+ * controls keep their places and the title keeps its room.
+ */
+function HeaderPluginEntries() {
+  const { t } = useTranslation('panel');
+  const plugins = pluginItems(useSlotItems('panelHeader'));
+  const cap = useSyncExternalStore(subscribeWidth, inlineCap);
+  const rest = plugins.slice(cap);
+  return (
+    <>
+      {plugins.slice(0, cap).map(({ key, entry, command }) => (
+        <PluginEntryButton
+          key={key}
+          entry={entry}
+          variant="glass-ghost"
+          className="header-button"
+          onClick={() => runEntry(command)}
+        />
+      ))}
+      {rest.length > 0 && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton
+              label={t('header.pluginEntries')}
+              variant="glass-ghost"
+              className="header-button"
+              tooltip={false}
+            >
+              <Blocks />
+            </IconButton>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="bottom" align="end">
+            <PluginMenuItems items={rest} onRun={runEntry} />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </>
   );
 }

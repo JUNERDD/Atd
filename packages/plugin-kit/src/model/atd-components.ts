@@ -1,7 +1,12 @@
 import { Type, type Static } from 'typebox';
 import { CAPABILITY_OP_PATTERN, HookEventSchema, HookModeSchema, HookScopeSchema } from './atd.js';
 import { FunctionNameSchema, ItemNameSchema } from './names.js';
-import { JsonObjectSchema, LocalizedTextSchema, RelPathSchema } from './primitives.js';
+import {
+  JsonObjectSchema,
+  LocalizedTextSchema,
+  RelPathSchema,
+  SfSymbolSchema,
+} from './primitives.js';
 
 /**
  * Component kinds only the Atd extension (`extensions["best.atd"].contributes`) produces. Each is
@@ -245,7 +250,7 @@ export const StatusItemComponentSchema = Type.Object(
     name: ItemNameSchema,
     title: Type.Optional(LocalizedTextSchema),
     /** An SF Symbol name. */
-    symbol: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    symbol: Type.Optional(SfSymbolSchema),
     /** A command of this plugin to run on a click. */
     command: Type.Optional(ItemNameSchema),
     source: RelPathSchema,

@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
 import {
   defaultCommandOutput,
-  defaultCommandPlacement,
   parse,
   ServiceCommandFullSchema,
   type CommandParameter,
@@ -17,6 +16,7 @@ import {
   type SubstitutionContext,
 } from '@atd/plugin-kit';
 import { validateCommandShape } from '../commands/templates.js';
+import { commandPlaces, placedInput } from './contributions/placements.js';
 import { mapToolNames } from './map.js';
 
 /** The command tools a run gets when the source names none: what a Claude command inherits. */
@@ -145,8 +145,11 @@ function renderSegments(
 /**
  * A plugin command as a read-only service command (B2): deterministic id, qualified name,
  * inherited model and memory, and `enabled` as resolved. The source `model` hint is not carried:
- * a fixed command model names a saved connection, which a plugin cannot know. Its placement is
- * the default of its input source: a plugin command reads no selection, so it is placed nowhere.
+ * a fixed command model names a saved connection, which a plugin cannot know. It is placed only
+ * where its `placements` ask (contributions/placements.ts): a selection place makes its
+ * `$ARGUMENTS` read the selection; the other places are UI slots and the status item, which the
+ * contributions read from the component itself. Its SF Symbol is carried for the native places,
+ * which cannot draw its SVG icon.
  */
 export function mapCommand(
   plugin: InstalledPlugin,
@@ -163,6 +166,7 @@ export function mapCommand(
   const rendered = renderSegments(plugin, component, context);
   if (typeof rendered === 'string')
     return { command: null, diagnostics: [problem(component, rendered)] };
+  const places = commandPlaces(component);
   try {
     const command = parse(ServiceCommandFullSchema, {
       id: pluginCommandId(name),
@@ -170,7 +174,8 @@ export function mapCommand(
       name,
       description: (component.description || component.argumentHint || '').slice(0, 500),
       ...rendered,
-      placement: defaultCommandPlacement(rendered.input.source),
+      input: placedInput(rendered.input, places),
+      placement: places.placement,
       output: defaultCommandOutput(),
       enabled,
       shortcuts: [],
@@ -181,9 +186,10 @@ export function mapCommand(
       memory: 'inherit',
       migratedAt: null,
       pluginId: plugin.id,
+      ...(component.symbol === undefined ? {} : { symbol: component.symbol }),
     });
     validateCommandShape(command);
-    return { command, diagnostics: [] };
+    return { command, diagnostics: places.diagnostics };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'it is not a valid command';
     return { command: null, diagnostics: [problem(component, message)] };

@@ -35,6 +35,7 @@ import { PluginHost } from './host.js';
 import { HOST_PLUGIN_IDS } from './host-plugins.js';
 import { pluginTextLanguage } from './item-text.js';
 import { collectRenderedSkills } from './rendered.js';
+import { registerPluginSettingsRoutes } from './settings/routes.js';
 import { registerPluginShortcutRoutes } from './shortcut-routes.js';
 import { setItemEnabled, setPluginEnabled, type PluginActions } from './toggle.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
@@ -127,6 +128,7 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
   };
 
   registerPluginShortcutRoutes(app, ctx.dataDir);
+  registerPluginSettingsRoutes(app, { dataDir: ctx.dataDir, log: ctx.log, host, detail });
 
   app.get('/v1/plugins', RENDERER_ROUTE, async (): Promise<PluginListResponse> => {
     const view = await (await host()).view();

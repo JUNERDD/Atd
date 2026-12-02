@@ -212,7 +212,7 @@ export function commandRefusal(
 ): string | undefined {
   if (!command) return 'The command no longer exists.';
   if (!command.enabled) return 'The command is turned off.';
-  if (command.dispatch === 'runtime') return 'The command runs in its plugin and starts no task.';
+  if (command.dispatch !== undefined) return 'The command runs in its plugin and starts no task.';
   const { input } = command;
   if (input.source === 'selection' || input.selection)
     return 'The command reads selected text, which nobody selects while an automation runs.';

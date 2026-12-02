@@ -10,6 +10,7 @@ import {
   previewPluginUpdate,
   setPluginEnabled,
   setPluginItemEnabled,
+  setPluginSettings,
   uninstallPlugin,
   type AgentClientOptions,
 } from '@atd/agent-client';
@@ -20,10 +21,12 @@ import {
   PluginInstallRequestSchema,
   PluginItemKindSchema,
   PluginPreviewRequestSchema,
+  PluginSettingsRequestSchema,
   PluginShortcutDecisionRequestSchema,
   type PluginConfigRequest,
   type PluginItemKind,
   type PluginPreviewRequest,
+  type PluginSettingsRequest,
   type PluginShortcutDecisionRequest,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
@@ -61,6 +64,14 @@ export const PluginRequestSchema = Type.Union([
       action: Type.Literal('pluginsConfigure'),
       id: PluginIdSchema,
       values: PluginConfigRequestSchema.properties.values,
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      action: Type.Literal('pluginsSettings'),
+      id: PluginIdSchema,
+      values: PluginSettingsRequestSchema.properties.values,
     },
     { additionalProperties: false },
   ),
@@ -127,6 +138,8 @@ export interface ServicePluginBridge {
   }) => Promise<unknown>;
   /** Saves user config values (`null` clears one); answers the `PluginDetail`. */
   configurePlugin: (id: string, values: PluginConfigRequest['values']) => Promise<unknown>;
+  /** Saves schema settings values (`null` clears one); answers the `PluginDetail`. */
+  setPluginSettings: (id: string, values: PluginSettingsRequest['values']) => Promise<unknown>;
   /** Copies an item into Personal; answers `PluginDuplicateResponse`. */
   duplicatePluginItem: (input: {
     id: string;
@@ -170,6 +183,8 @@ export function handlePluginRequest(
       });
     case 'pluginsConfigure':
       return configurePlugin(options, request.id, request.values);
+    case 'pluginsSettings':
+      return setPluginSettings(options, request.id, request.values);
     case 'pluginsDuplicate':
       return duplicatePluginItem(options, {
         id: request.id,

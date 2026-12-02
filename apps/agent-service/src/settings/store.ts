@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   DEFAULT_COMMAND_TYPING,
   DEFAULT_GLOW_EFFECTS,
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_NEXT_STEP_CLICK,
   DEFAULT_NEXT_STEPS,
@@ -120,6 +121,7 @@ export class SettingsStore {
         resultMarkdown: DEFAULT_RESULT_MARKDOWN,
         panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
         theme: structuredClone(DEFAULT_THEME_SETTING),
+        layout: structuredClone(DEFAULT_LAYOUT_SETTING),
         summaryTitles: DEFAULT_SUMMARY_TITLES,
         computerVisionModel: null,
         permissionTier: defaultTier,

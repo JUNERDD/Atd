@@ -1,6 +1,11 @@
 import { Type, type Static } from 'typebox';
 import { FunctionNameSchema, ItemNameSchema } from './names.js';
-import { JsonObjectSchema, LocalizedTextSchema, RelPathSchema } from './primitives.js';
+import {
+  JsonObjectSchema,
+  LocalizedTextSchema,
+  RelPathSchema,
+  SfSymbolSchema,
+} from './primitives.js';
 
 /**
  * The component kinds every format can produce: skills, agents, commands and MCP servers. The
@@ -84,11 +89,14 @@ export const CommandHandlerSchema = Type.Union([
 ]);
 export type CommandHandler = Static<typeof CommandHandlerSchema>;
 
-/** A host entry point a command asks to appear in (`slash`, `selectionToolbar`); host-validated. */
+/**
+ * A host entry point a command asks to appear in (`slash`, `selectionToolbar`), optionally scoped
+ * to one entity (`itemMenu:session`); host-validated.
+ */
 export const PlacementIdSchema = Type.String({
   minLength: 1,
   maxLength: 64,
-  pattern: '^[a-z][A-Za-z0-9]*$',
+  pattern: '^[a-z][A-Za-z0-9]*(:[a-z][A-Za-z0-9]*)?$',
 });
 
 /** A slash command / prompt template with its body parsed into segments. */
@@ -122,6 +130,8 @@ export const CommandComponentSchema = Type.Object(
     suggestedShortcut: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
     /** An SVG inside the plugin. */
     icon: Type.Optional(RelPathSchema),
+    /** An SF Symbol for native placements, which cannot draw `icon`. */
+    symbol: Type.Optional(SfSymbolSchema),
     source: RelPathSchema,
   },
   { additionalProperties: false },

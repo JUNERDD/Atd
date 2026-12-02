@@ -265,6 +265,9 @@ final class ShellBridge {
       return try await Self.setNotifications(params, shell: shell)
     case .notificationsOpenSystemSettings:
       return try Self.openNotificationSettings(shell: shell)
+    case .statusItemsSet(let params):
+      try shell.setPluginStatusItems(params, from: host)
+      return try Self.encode(NativeEmpty())
     case .computerPreviewShow(let params):
       return try await Self.handleComputer(
         .previewShow(params, document: document), from: host, shell: shell)

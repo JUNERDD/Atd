@@ -13,6 +13,8 @@ import {
 import type { TaskContextState } from '@atd/agent-contracts';
 import type { AgentTask } from '../../client/agent/task-schema';
 import { IconButton } from '../../components/icon-button';
+import { PluginMenuItems } from '../plugins/plugin-source';
+import { pluginItems, runEntry, useSlotItems } from '../plugins/slot-entries';
 import { compactBlock } from './compaction/compact-availability';
 import { useCompactTask } from './compaction/use-compact-task';
 import { RenameTaskDialog } from './rename-task-dialog';
@@ -22,7 +24,9 @@ import { useTaskFolders } from './use-task-folders';
 /**
  * The session's actions: rename, copy its id, compact its context, and the folders it may read,
  * each of which a click revokes for later runs (the running one keeps reading). The folder group
- * shows only while the task has folders, labeled in place like the other grouped menus.
+ * shows only while the task has folders, labeled in place like the other grouped menus. The plugin
+ * entries of the `itemMenu:session` slot follow Compact in their own group, as in the session's
+ * menu in Tasks (`TaskMenuItems`).
  */
 export function SessionMenu({
   task,
@@ -39,6 +43,7 @@ export function SessionMenu({
   const { folders, revoke, revoking } = useTaskFolders(task.id);
   // A blocked item stays listed with its reason, like the matching quick command.
   const blocked = compactBlock(task, context);
+  const plugins = pluginItems(useSlotItems('itemMenu:session'));
 
   return (
     <>
@@ -81,6 +86,15 @@ export function SessionMenu({
             <ArrowsToAxisDashedHorizontal />
             {t('session.compact')}
           </DropdownMenuItem>
+          {plugins.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <PluginMenuItems
+                items={plugins}
+                onRun={(command) => runEntry(command, { entity: 'session', id: task.id })}
+              />
+            </>
+          )}
           {folders.length > 0 && (
             <>
               <DropdownMenuSeparator />

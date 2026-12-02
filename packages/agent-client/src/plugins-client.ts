@@ -11,6 +11,7 @@ import {
   type PluginItemKind,
   type PluginListResponse,
   type PluginPreviewRequest,
+  type PluginSettingsRequest,
 } from '@atd/agent-contracts';
 import { Type } from 'typebox';
 import { manageRequest } from './manage-request.js';
@@ -94,6 +95,16 @@ export function configurePlugin(
   fetchImpl?: typeof fetch,
 ): Promise<PluginDetail> {
   return manageRequest(options, `${pluginPath(id)}/config`, 'PUT', { values }, detail, fetchImpl);
+}
+
+/** Saves schema settings values (`plugin-settings.ts`); `null` clears one. */
+export function setPluginSettings(
+  options: AgentClientOptions,
+  id: string,
+  values: PluginSettingsRequest['values'],
+  fetchImpl?: typeof fetch,
+): Promise<PluginDetail> {
+  return manageRequest(options, `${pluginPath(id)}/settings`, 'PUT', { values }, detail, fetchImpl);
 }
 
 /** Copies a read-only plugin item into Personal; answers the copy's kind and name. */

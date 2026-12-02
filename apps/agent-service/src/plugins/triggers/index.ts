@@ -11,6 +11,7 @@ import type { CapabilityBroker } from '../../capabilities/broker.js';
 import type { Logger } from '../../logging.js';
 import type { ResourceStore } from '../../resources.js';
 import { PluginHost, type PluginView } from '../host.js';
+import { changesPlugins } from '../interaction-routes.js';
 import { componentsOfKind } from '../kind-components.js';
 import { onPluginLifecycle } from '../lifecycle-events.js';
 import type { Dispatch, PluginDispatcher } from './dispatcher.js';
@@ -219,9 +220,8 @@ export function servePluginTriggers(app: FastifyInstance, deps: PluginTriggersDe
   });
   let timer: NodeJS.Timeout | undefined;
   app.addHook('onResponse', async (request, reply) => {
-    const route = request.routeOptions.url ?? '';
-    if (request.method === 'GET' || reply.statusCode >= 400) return;
-    if (route === '/v1/plugins' || route.startsWith('/v1/plugins/')) void triggers.refresh();
+    if (reply.statusCode >= 400) return;
+    if (changesPlugins(request.method, request.routeOptions.url ?? '')) void triggers.refresh();
   });
   app.addHook('onListen', async () => {
     void triggers.refresh();

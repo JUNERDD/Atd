@@ -14,7 +14,12 @@ import {
 } from '../model/atd.js';
 import { PlacementIdSchema } from '../model/components.js';
 import { FunctionNameSchema, ItemNameSchema } from '../model/names.js';
-import { JsonObjectSchema, LocalizedTextSchema, RelPathSchema } from '../model/primitives.js';
+import {
+  JsonObjectSchema,
+  LocalizedTextSchema,
+  RelPathSchema,
+  SfSymbolSchema,
+} from '../model/primitives.js';
 
 /**
  * The `extensions["best.atd"]` input as authors write it (design §1). Every object is closed:
@@ -112,6 +117,7 @@ export const RawCommandSchema = Type.Object(
     description: Type.Optional(Type.String({ maxLength: 4000 })),
     argumentHint: Type.Optional(Type.String({ maxLength: 512 })),
     icon: Type.Optional(RelPathSchema),
+    symbol: Type.Optional(SfSymbolSchema),
     handler: RawCommandHandlerSchema,
     placements: Type.Optional(Type.Array(PlacementIdSchema, { maxItems: 16 })),
     suggestedShortcut: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
@@ -147,7 +153,7 @@ export const RawStatusItemSchema = Type.Object(
   {
     name: Name,
     title: Type.Optional(Text),
-    symbol: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    symbol: Type.Optional(SfSymbolSchema),
     command: Type.Optional(Name),
   },
   closed,

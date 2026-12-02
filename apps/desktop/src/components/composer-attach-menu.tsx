@@ -5,11 +5,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
+import type { CommandDefinition } from '../client/agent/command-schema';
 import { screenshotChip, type AttachedChip } from '../features/composer-editor/draft-attachments';
 import { captureScreen } from '../features/agent/capture-screen';
 import { agentApi } from '../features/agent/use-agent';
+import { PluginMenuItems } from '../features/plugins/plugin-source';
+import { pluginItems, runEntry, useSlotItems } from '../features/plugins/slot-entries';
 import { IconButton } from './icon-button';
 import { showErrorToast } from './toast-store';
 import { receiveImported } from './use-imported-files';
@@ -23,7 +27,8 @@ import { receiveImported } from './use-imported-files';
  * running task does not offer. `attach` is the composer's path for picked, dropped and pasted
  * files and enforces the attachment limit; `room` is how many more files the draft takes, so a
  * confirmed screenshot with no room is refused, and its context is left out when only the image
- * fits. Questions, commands and recordings do not need room in this draft.
+ * fits. Questions, commands and recordings do not need room in this draft. The plugin entries of
+ * the `composerAttach` slot follow Mention and run once the menu has closed, like the rest.
  */
 export function ComposerAttachMenu({
   disabled,
@@ -49,7 +54,10 @@ export function ComposerAttachMenu({
    * or deactivate the panel, which pauses the menu's exit animation and left it on screen until
    * they were done. Mention also puts focus in the editor instead of on the trigger.
    */
-  const chosen = useRef<'capture' | 'upload' | 'folder' | 'mention' | null>(null);
+  const chosen = useRef<'capture' | 'upload' | 'folder' | 'mention' | CommandDefinition | null>(
+    null,
+  );
+  const plugins = pluginItems(useSlotItems('composerAttach'));
   // The handlers catch every error and reset `busy` after the try statement (see `Composer`).
   async function upload() {
     setBusy(true);
@@ -110,6 +118,7 @@ export function ComposerAttachMenu({
           } else if (item === 'capture') void capture();
           else if (item === 'upload') void upload();
           else if (item === 'folder') void addFolders();
+          else if (item) runEntry(item);
         }}
       >
         <DropdownMenuItem onSelect={() => (chosen.current = 'capture')}>
@@ -128,6 +137,8 @@ export function ComposerAttachMenu({
           <AtSign />
           {t('composer.attachMenu.mention')}
         </DropdownMenuItem>
+        {plugins.length > 0 && <DropdownMenuSeparator />}
+        <PluginMenuItems items={plugins} onRun={(command) => (chosen.current = command)} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

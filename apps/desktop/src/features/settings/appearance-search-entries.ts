@@ -26,8 +26,9 @@ const panelBackgroundEntries = (
 }));
 
 /**
- * General › Appearance, in page order (`appearance-row.tsx`, `color-theme-row.tsx`,
- * `panel-background-summary-row.tsx`, `glow-effects-row.tsx` and `result-markdown-row.tsx`), with
+ * General › Appearance, in page order (`appearance-row.tsx`, `color-theme-row.tsx`, the Interface
+ * layout row (`interface-layout-page.tsx`), `panel-background-summary-row.tsx`,
+ * `glow-effects-row.tsx` and `result-markdown-row.tsx`), with
  * the panel background's sub-page after its row.
  */
 export const appearanceSearchEntries: readonly SettingsSearchEntry[] = [
@@ -46,6 +47,14 @@ export const appearanceSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'colorTheme.title',
     description: 'colorTheme.description',
     keywords: 'search.keywords.colorTheme',
+  },
+  {
+    id: 'appearance-interface-layout',
+    section: 'general',
+    anchor: 'settings-interface-layout',
+    label: 'interfaceLayout.title',
+    description: 'interfaceLayout.description',
+    keywords: 'search.keywords.interfaceLayout',
   },
   {
     id: 'appearance-panel-background',

@@ -15,7 +15,6 @@ import {
   type DetailField,
 } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
-import { PluginConfigForm } from './plugin-config-form';
 import { PluginConsentAlerts } from './plugin-consent-alerts';
 import { PluginDevelopmentCard, PluginReinstallAlert } from './plugin-development-card';
 import { PluginDiagnostics } from './plugin-diagnostics';
@@ -23,6 +22,7 @@ import { PluginItemTabs } from './plugin-item-tabs';
 import { PluginPermissionsSection } from './plugin-permissions-section';
 import { presetRows } from './plugin-preset-rows';
 import { PluginRuntimeBlock } from './plugin-runtime-block';
+import { PluginSettingsTab } from './plugin-settings-tab';
 import { PluginBadges, PluginUninstallDialog } from './plugin-card';
 import {
   fetchableSource,
@@ -85,9 +85,9 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
  * from its source folder failed), where it came from, its runtime and development mode when it has
  * them, its permissions (with what an update changed and the calls waiting for an answer), then
  * what it contributes in one tab per kind (Commands, Skills, Subagents, MCP servers, and
- * Personal's Memory) with a note naming the kinds this version does not use yet, what could not
- * be imported (for Personal, also the ~/.atd/agents files that did not load), and its
- * configuration. A newly installed plugin is off, so its page offers to turn it on unless it
+ * Personal's Memory) and its settings in a Settings tab, with a note naming the kinds this version
+ * does not use yet, then what could not be imported (for Personal, also the ~/.atd/agents files
+ * that did not load). A newly installed plugin is off, so its page offers to turn it on unless it
  * cannot be. Items of a plugin that is off keep their own switches, locked until the plugin is on.
  */
 export function ExtensionPluginPage({
@@ -278,6 +278,20 @@ export function ExtensionPluginPage({
         onPatch={patchItem}
         memory={Boolean(memory)}
         presets={presets}
+        openSettings={focus === 'config'}
+        settings={
+          // A Settings tab when the plugin declares settings or asks for config values.
+          detail.settings || detail.userConfig.length > 0 ? (
+            <PluginSettingsTab
+              detail={detail}
+              connected={connected}
+              pending={pluginBusy}
+              focus={focus === 'config'}
+              configure={pluginMutations.configure}
+              onReplace={replace}
+            />
+          ) : null
+        }
       />
       {!hasItems ? <ExtensionDetailStatus text={t('extensions.plugins.page.noItems')} /> : null}
       {unused ? (
@@ -293,20 +307,6 @@ export function ExtensionPluginPage({
             : plugin.diagnostics
         }
       />
-      {detail.userConfig.length ? (
-        <PluginConfigForm
-          key={`${plugin.id}\n${plugin.revision ?? ''}`}
-          detail={detail}
-          disabled={!connected}
-          pending={pluginBusy}
-          focus={focus === 'config'}
-          onSave={async (values) => {
-            const result = await pluginMutations.configure(plugin.id, values);
-            if (result.ok) replace(result.value);
-            return result;
-          }}
-        />
-      ) : null}
       <PluginUninstallDialog
         name={uninstalling ? name : null}
         onCancel={() => setUninstalling(false)}

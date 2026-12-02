@@ -188,5 +188,56 @@
       "networkDescription": "Hosts it may reach and code it may run once allowed.",
       "hosts": "Hosts it may reach"
     }
+  },
+  "settings": {
+    "tab": "Settings",
+    "title": "Plugin settings",
+    "save": "Save settings",
+    "saved": "Settings saved.",
+    "note": "The plugin gets your changes as soon as you save.",
+    "unsupported": "This version of Atd can’t edit {{list}}; the plugin uses their defaults.",
+    "choose": "Choose…",
+    "requiredLabel": "Required",
+    "set": "Set",
+    "unset": "Not set",
+    "clear": "Clear",
+    "keep": "Keep",
+    "secretStored": "Stored in your keychain. Enter a new value to replace it",
+    "issues": {
+      "required": "Enter a value.",
+      "number": "Enter a number.",
+      "integer": "Enter a whole number.",
+      "minimum": "Enter {{limit}} or more.",
+      "exclusiveMinimum": "Enter a number greater than {{limit}}.",
+      "maximum": "Enter {{limit}} or less.",
+      "exclusiveMaximum": "Enter a number less than {{limit}}.",
+      "minLength_one": "Enter at least {{count}} character.",
+      "minLength_other": "Enter at least {{count}} characters.",
+      "maxLength_one": "Enter no more than {{count}} character.",
+      "maxLength_other": "Enter no more than {{count}} characters.",
+      "format": "Enter a value in the format the plugin expects.",
+      "invalid": "This value isn’t allowed."
+    }
+  },
+  "hostView": {
+    "back": "Back",
+    "breadcrumb": "Plugin view location",
+    "viewActions": "View actions",
+    "moreActions": "More actions",
+    "moreActionsFor": "More actions for {{title}}",
+    "search": "Search",
+    "loading": "Loading…",
+    "noMatches": "No matches.",
+    "retry": "Try again",
+    "submit": "Submit",
+    "copied": "Copied",
+    "openInPanel": "Open in panel",
+    "surfaceUnavailable": "This command opens a kind of window Atd doesn’t support yet.",
+    "failure": {
+      "title": "Can’t show this view",
+      "nodes": "The plugin sent more than one view can show.",
+      "depth": "The plugin sent a view nested too deeply to show.",
+      "invalid": "The plugin’s answer isn’t a view Atd can show."
+    }
   }
 }

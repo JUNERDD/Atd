@@ -6,6 +6,7 @@ import {
   CommandShortcutSchema,
   CommandThinkingLevelSchema,
   MAX_COMMAND_SHORTCUTS,
+  ServiceCommandFullSchema,
 } from '@atd/agent-contracts';
 
 export const Identifier = Type.String({
@@ -157,10 +158,16 @@ export const CommandSchema = Type.Object(
      */
     pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
     /**
-     * Set on a plugin command that runs a function of its plugin's runtime instead of a prompt
-     * (`ServiceCommandFull.dispatch`): running it opens no task (`plugin-command-run.ts`).
+     * Set on a plugin command that does not prompt (`ServiceCommandFull.dispatch`): `runtime` runs
+     * a function of its plugin's runtime and opens no task (`plugin-command-run.ts`); `view` and
+     * `surface` open the plugin view or surface that `view` or `surface` names.
      */
-    dispatch: Type.Optional(Type.Literal('runtime')),
+    dispatch: ServiceCommandFullSchema.properties.dispatch,
+    view: ServiceCommandFullSchema.properties.view,
+    surface: ServiceCommandFullSchema.properties.surface,
+    /** A plugin command's normalized icon and its SF Symbol for native places. */
+    icon: ServiceCommandFullSchema.properties.icon,
+    symbol: ServiceCommandFullSchema.properties.symbol,
     /**
      * The argument values the user's last run from the app used (`ServiceCommandFull`), computed
      * by the service and never sent back with a write. A run starts from them over the parameter

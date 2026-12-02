@@ -27,6 +27,7 @@ import {
 import type { ServiceRequest } from './ipc';
 import { handleMcpApprovalRequest, type RequestMcpApproval } from './mcp-approval-requests';
 import { handlePluginConsentRequest } from './plugin-consent-requests';
+import { handlePluginContributionRequest } from './plugin-contribution-requests';
 import { handlePluginFileHandlerRequest } from './plugin-file-handlers';
 import { handlePluginRequest } from './plugin-requests';
 import { handlePluginRuntimeRequest, type RequestPluginTrust } from './plugin-runtime-requests';
@@ -142,6 +143,7 @@ export async function handleExtensionRequest(
     case 'pluginsSetEnabled':
     case 'pluginsSetItemEnabled':
     case 'pluginsConfigure':
+    case 'pluginsSettings':
     case 'pluginsDuplicate':
     case 'pluginsPreview':
     case 'pluginsUpdatePreview':
@@ -171,6 +173,9 @@ export async function handleExtensionRequest(
     case 'pluginFileHandlers':
     case 'pluginFileHandoff':
       return handlePluginFileHandlerRequest(options, request);
+    case 'uiContributions':
+    case 'pluginViewEvent':
+      return handlePluginContributionRequest(options, request);
     default: {
       const _exhaustive: never = request;
       throw new Error(`Unsupported service action: ${JSON.stringify(_exhaustive)}`);

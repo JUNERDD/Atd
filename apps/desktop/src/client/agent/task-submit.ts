@@ -113,8 +113,9 @@ async function runSavedCommand<S>(
     throw new Error('This command changed or was disabled. Review before running.');
   // A command run starts from its template, so it never replaces an earlier message.
   if (request.branchBefore) throw new Error('A command cannot replace an earlier message.');
-  // A plugin command running in its plugin opens no task; its launchers run it apart.
-  if (command.dispatch === 'runtime') throw new Error('This command runs in its plugin.');
+  // A plugin command that does not prompt (runs in its plugin, opens a view or a surface) opens no
+  // task; its launchers run it apart.
+  if (command.dispatch !== undefined) throw new Error('This command runs in its plugin.');
   const options = context.options();
   if (!options) throw notConnected();
   const { policy } = request;

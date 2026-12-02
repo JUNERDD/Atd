@@ -4,6 +4,71 @@
 
 import Foundation
 
+/// Result of the `computer.applicationIcon` call.
+public struct ComputerApplicationIconResult: Codable, Equatable, Sendable {
+  public let pngBase64: String?
+
+  public init(pngBase64: String?) {
+    self.pngBase64 = pngBase64
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    pngBase64 = try container.nullable(.pngBase64) { try container.string($0, maxLength: 65_536) }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(pngBase64, forKey: .pngBase64)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case pngBase64
+  }
+}
+
+/// Params of the `computer.listApplications` call.
+public typealias ComputerListApplicationsParams = NativeEmpty
+
+/// Result of the `computer.listApplications` call.
+public struct ComputerListApplicationsResult: Codable, Equatable, Sendable {
+  public let applications: [Application]
+
+  public init(applications: [Application]) {
+    self.applications = applications
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    applications = try container.array(.applications, of: Application.self, maxItems: 2_048)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case applications
+  }
+
+  public struct Application: Codable, Equatable, Sendable {
+    public let bundleId: String
+    public let name: String
+
+    public init(bundleId: String, name: String) {
+      self.bundleId = bundleId
+      self.name = name
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      bundleId = try container.string(.bundleId, minLength: 1, maxLength: 255)
+      name = try container.string(.name, minLength: 1, maxLength: 255)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case bundleId
+      case name
+    }
+  }
+}
+
 /// Params of the `computer.prepareBrowser` call.
 public struct ComputerPrepareBrowserParams: Codable, Equatable, Sendable {
   public let label: String

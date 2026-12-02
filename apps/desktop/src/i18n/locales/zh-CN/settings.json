@@ -128,7 +128,8 @@
       "panelTint": "色调 色相 颜色 强调色 蓝 紫 绿 沙 玫瑰 石墨 中性",
       "liquidGlass": "液态玻璃 玻璃 变体 常规 透明 材质",
       "panelBlur": "模糊 毛玻璃 磨砂 清晰 背后",
-      "panelRefraction": "折射 透镜 扭曲 弯折 边缘"
+      "panelRefraction": "折射 透镜 扭曲 弯折 边缘",
+      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单"
     }
   },
   "providers": {
@@ -1481,6 +1482,42 @@
       "choose": "选择视觉模型：{{model}}",
       "search": "搜索支持图像的模型",
       "unavailable": "模型不可用，请重新连接或更换。"
+    }
+  },
+  "interfaceLayout": {
+    "title": "界面布局",
+    "description": "选择每个位置显示哪些条目以及它们的顺序。插件可以添加条目，你的选择优先于插件的默认设置。",
+    "back": "返回通用",
+    "loading": "正在加载条目…",
+    "groups": {
+      "slash": "快捷指令",
+      "turnActions": "轮次操作",
+      "panelHeader": "任务面板标题栏",
+      "sessionMenu": "会话菜单"
+    },
+    "hiddenCount": "已隐藏 {{count}} 项",
+    "meta": {
+      "builtin": "内置",
+      "builtinHidden": "内置 · 已隐藏",
+      "alwaysShown": "内置 · 始终显示",
+      "hidden": "已隐藏"
+    },
+    "move": "移动“{{name}}”",
+    "reorderHint": "拖动手柄以调整顺序，或聚焦手柄后按上箭头或下箭头键。",
+    "moved": "“{{name}}”已移到第 {{position}} 位，共 {{count}} 项。",
+    "launchRow": {
+      "group": "启动栏",
+      "title": "主屏幕上的命令",
+      "description": "沿用“命令”中的顺序和开关"
+    },
+    "restore": "恢复插件默认设置",
+    "restoreNote": "把插件条目放回插件指定的位置。你隐藏的内置项会保持隐藏，直到你重新打开它们。",
+    "saveFailed": "界面布局未能保存，仍在使用之前的布局。",
+    "summary": {
+      "hidden": "已隐藏 {{count}} 项",
+      "plugins": "{{count}} 项来自插件",
+      "default": "全部显示，使用默认顺序",
+      "loading": "正在加载…"
     }
   }
 }

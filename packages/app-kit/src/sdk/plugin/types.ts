@@ -1,8 +1,15 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ResourceRef } from '@atd/agent-contracts';
 import type { RuntimeEvent, RuntimeShutdownReason } from '../../contracts.ts';
 import type { AppFiles, AppLog, KeyValueStore } from '../server/types.ts';
 import type { PluginCapabilities, PluginCapabilityFacades } from './capabilities.ts';
+import type {
+  PluginCommandInput,
+  PluginHandler,
+  PluginHookHandlers,
+  PluginToolHandler,
+  PluginTriggerInput,
+  PluginViewHandler,
+} from './handlers.ts';
 
 /*
  * What plugin code sees. `runtime/context.mjs` implements it inside the runtime child and
@@ -71,29 +78,6 @@ export interface PluginContext extends PluginAtd {
   readonly signal: AbortSignal;
 }
 
-/** What a `runtime`-handler command's function receives. */
-export interface PluginCommandInput {
-  /** The text typed after the command. */
-  text: string;
-  /** Its argument values. */
-  args: Readonly<Record<string, string | number | boolean>>;
-}
-
-/** What a trigger's function receives, by the source that started it. */
-export type PluginTriggerInput =
-  | { on: 'hotkey' }
-  | { on: 'schedule'; scheduledFor: string }
-  | { on: 'event'; event: string; data: unknown }
-  /** Copies of the files the user sent, which only this plugin can read (`resources.read`). */
-  | { on: 'fileOpen'; files: ResourceRef[] };
-
-/**
- * A plugin function. It returns a value, or an async iterable whose items stream to a caller that
- * asked for a stream (a generator's return value becomes the result). Inputs and results are JSON
- * plus `Uint8Array`s.
- */
-export type PluginHandler<Input = never> = (input: Input, atd: PluginContext) => unknown;
-
 /**
  * A plugin runtime's functions. Each name must be declared in the manifest (`best.atd`); the
  * service refuses a runtime that registers one it did not declare.
@@ -103,14 +87,14 @@ export interface PluginDefinition {
   onStart?: (atd: PluginAtd) => void | Promise<void>;
   /** Runs when the service stops the runtime (bounded by a short timeout). */
   onStop?: (atd: PluginAtd, reason: RuntimeShutdownReason) => void | Promise<void>;
-  /** Agent hooks by event (`tool.before`, `prompt.compose`, …); payloads are the event's. */
-  hooks?: Record<string, PluginHandler<never>>;
-  /** Tools the agent calls; the input is the tool's declared input. */
-  tools?: Record<string, PluginHandler<never>>;
-  /** `runtime`-handler commands. */
+  /** Agent hooks by event (`tool.before`, `prompt.compose`, …), each with its event's payload. */
+  hooks?: PluginHookHandlers;
+  /** Tools the agent calls, by tool name; each answers a tool result. */
+  tools?: Record<string, PluginToolHandler>;
+  /** `runtime`-handler commands, by function name. */
   commands?: Record<string, PluginHandler<PluginCommandInput>>;
-  /** Host views' data and their events. */
-  views?: Record<string, PluginHandler<never>>;
+  /** Host views by name: each answers the events of its open copies. */
+  views?: Record<string, PluginViewHandler>;
   /** Trigger functions (hotkey, schedule, event, fileOpen). */
   triggers?: Record<string, PluginHandler<PluginTriggerInput>>;
   /** Functions the plugin's own surfaces call. */

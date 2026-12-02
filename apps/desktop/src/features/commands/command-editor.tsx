@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CircleAlert, Copy, Puzzle, Sparkles } from 'lucide-react';
+import { CircleAlert, Puzzle } from 'lucide-react';
 import { Alert, AlertDescription } from '@atd/ui/components/alert';
 import { Button } from '@atd/ui/components/button';
 import { Input } from '@atd/ui/components/input';
@@ -11,11 +11,10 @@ import { CommandSchema, type CommandDefinition } from '../../client/agent/comman
 import { parse } from '../../client/agent/validation';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import type { AgentTask } from '../../client/agent/task-schema';
-import { BarAction } from '../../components/bar-action';
-import { useActionFooter } from '../../components/use-overlay-footer';
 import { agentApi } from '../agent/use-agent';
 import { showErrorToast } from '../../components/toast-store';
 import { messageOf } from '../../lib/errors';
+import { CommandEditorFooter } from './command-editor-footer';
 import { InputResultSettings } from './input-result-settings';
 import { InstructionEditor } from './instruction-editor';
 import { FieldError } from './field-error';
@@ -26,7 +25,6 @@ import { PluginShortcutSuggestion } from './plugin-shortcut-suggestion';
 import { LAUNCH_GROUP_ID, LaunchSettings } from './launch-settings';
 import { withExistingPins } from './shortcut-drafts';
 import { RunSettings } from './run-settings';
-import { useCommandAiSession } from './use-command-ai-session';
 import { errorId, useCommandProblems, useRegistrationError } from './use-command-problems';
 import { SettingsGroup } from '../settings/settings-group';
 import { SettingsHeading } from '../settings/settings-heading';
@@ -71,8 +69,9 @@ export function CommandEditor({
   const { t } = useTranslation('commands');
   // A plugin command is shown, never edited: the fieldset below disables every control.
   const plugin = initial.pluginId;
-  // A plugin command that runs in its plugin has no Personal copy, so its page has no action bar.
-  const bar = !plugin || initial.dispatch !== 'runtime';
+  // A plugin command that does not prompt (runs in its plugin, opens a view or a surface) has no
+  // Personal copy, so its page has no action bar.
+  const bar = !plugin || initial.dispatch === undefined;
   const [draft, setDraft] = useState(initial);
   // What the draft started from: the opened command, or the latest version after a reload.
   const [baseline, setBaseline] = useState(initial);
@@ -86,9 +85,6 @@ export function CommandEditor({
   const registrationError = useRegistrationError(draft);
   const nameError = problems.text('name');
   const errorMessage = useRef<HTMLDivElement>(null);
-  const footerRef = useActionFooter<HTMLElement>();
-  // Hands the work to a fresh panel session where the agent edits the command with its tools.
-  const startSession = useCommandAiSession();
   function showError(message: string) {
     setError(message);
     if (message)
@@ -292,57 +288,15 @@ export function CommandEditor({
         </div>
       </ScrollArea>
       {bar && (
-        <footer ref={footerRef} className="editor-footer overlay-footer">
-          {plugin ? (
-            <div>
-              <BarAction
-                variant="glass"
-                icon={<Copy data-icon="inline-start" />}
-                label={t('list.duplicateToPersonal')}
-                onClick={onDuplicate}
-              />
-            </div>
-          ) : (
-            <>
-              <BarAction
-                type="button"
-                variant="glass"
-                disabled={!window.desktop?.settings}
-                aria-disabled={pending || undefined}
-                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                icon={<Sparkles data-icon="inline-start" />}
-                label={baseRevision ? t('session.triggerEdit') : t('session.trigger')}
-                onClick={() => {
-                  if (!pending) void startSession(baseRevision ? draft.id : null);
-                }}
-              />
-              <div>
-                <Button
-                  variant="glass"
-                  aria-disabled={pending || undefined}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                  onClick={() => {
-                    if (!pending) onCancel();
-                  }}
-                >
-                  {t('common.cancel')}
-                </Button>
-                <Button
-                  aria-disabled={pending || undefined}
-                  aria-busy={pending || undefined}
-                  className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
-                  onClick={() => void save()}
-                >
-                  {pending
-                    ? t('editor.saving')
-                    : baseRevision
-                      ? t('editor.saveChanges')
-                      : t('editor.create')}
-                </Button>
-              </div>
-            </>
-          )}
-        </footer>
+        <CommandEditorFooter
+          commandId={draft.id}
+          plugin={Boolean(plugin)}
+          pending={pending}
+          saved={baseRevision > 0}
+          onDuplicate={onDuplicate}
+          onCancel={onCancel}
+          onSave={() => void save()}
+        />
       )}
     </section>
   );

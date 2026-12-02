@@ -70,6 +70,8 @@ public final class ShellController {
   lazy var taskActivity = ShellTaskActivity(shell: self)
   /// The status menu's plugin runtimes, read again on every `extensions` invalidation.
   lazy var backgroundRuntimes = BackgroundRuntimes(services: services)
+  /// Plugins' menu bar items, as the panel's page last listed them (`statusItems.set`).
+  lazy var pluginStatusItems = makePluginStatusItems()
   /// Atd for Chrome's channel; it starts with computer use (``startChrome()``).
   lazy var chrome = makeChromeChannel()
   /// Generated apps' windows (`userApp.*`).

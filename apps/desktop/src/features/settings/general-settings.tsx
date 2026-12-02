@@ -5,6 +5,10 @@ import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
 import { ItemGroup } from '@atd/ui/components/item';
 import type { SettingsSnapshot } from '../../client/settings-contract';
+import {
+  InterfaceLayoutPage,
+  InterfaceLayoutRow,
+} from '../plugins/layout-settings/interface-layout-page';
 import { AppearanceRow } from './appearance-row';
 import { ColorThemePage } from './color-theme-page';
 import { ColorThemeRow } from './color-theme-row';
@@ -28,11 +32,19 @@ import { useSettingsPageHistory } from './use-settings-page-history';
 import { useShortcutSettings } from './use-shortcut-settings';
 import { DevelopmentSyncSettings } from './development-sync-settings';
 
-/** General's pages: the overview, and the color theme's and panel background's that rows open. */
+/**
+ * General's pages: the overview, and the color theme's, interface layout's and panel background's
+ * that rows open.
+ */
 const OVERVIEW = { page: 'overview' } as const;
 const COLOR_THEME = { page: 'colorTheme' } as const;
+const INTERFACE_LAYOUT = { page: 'interfaceLayout' } as const;
 const PANEL_BACKGROUND = { page: 'panelBackground' } as const;
-type GeneralRoute = typeof OVERVIEW | typeof COLOR_THEME | typeof PANEL_BACKGROUND;
+type GeneralRoute =
+  | typeof OVERVIEW
+  | typeof COLOR_THEME
+  | typeof INTERFACE_LAYOUT
+  | typeof PANEL_BACKGROUND;
 const SEARCH_PAGES: Partial<Record<SettingsSearchPage, GeneralRoute>> = {
   panelBackground: PANEL_BACKGROUND,
 };
@@ -106,14 +118,15 @@ export function GeneralSettings({
   }
   if (history.route === PANEL_BACKGROUND) return <PanelBackgroundPage settings={panelBackground} />;
   if (history.route === COLOR_THEME) return <ColorThemePage snapshot={snapshot} />;
+  if (history.route === INTERFACE_LAYOUT) return <InterfaceLayoutPage snapshot={snapshot} />;
 
   return (
     <>
       <SettingsHeading title={t('general.title')} description={t('general.description')} />
       <div className="settings-shortcut-groups">
         {import.meta.env.DEV && <DevelopmentSyncSettings />}
-        {/* The color scheme and theme, panel background, glows and result Markdown are the desktop
-            app's: the shell mirrors them onto its windows. */}
+        {/* The color scheme and theme, interface layout, panel background, glows and result
+            Markdown are the desktop app's: the shell mirrors them onto its windows. */}
         {desktopApp && (
           <section className="settings-shortcut-group" aria-labelledby="settings-appearance-group">
             <h3 id="settings-appearance-group" className="settings-section-title">
@@ -123,6 +136,10 @@ export function GeneralSettings({
               <ItemGroup>
                 <AppearanceRow snapshot={snapshot} />
                 <ColorThemeRow snapshot={snapshot} onOpen={() => history.open(COLOR_THEME)} />
+                <InterfaceLayoutRow
+                  snapshot={snapshot}
+                  onOpen={() => history.open(INTERFACE_LAYOUT)}
+                />
                 <PanelBackgroundSummaryRow
                   settings={panelBackground}
                   onOpen={() => history.open(PANEL_BACKGROUND)}

@@ -4,6 +4,7 @@ import type { CapabilityBroker } from '../../capabilities/broker.js';
 import { invalidateOffRoute } from '../../invalidate.js';
 import type { Logger } from '../../logging.js';
 import { retainPluginRevisions } from '../host.js';
+import { changesPlugins } from '../interaction-routes.js';
 import { onPluginLifecycle } from '../lifecycle-events.js';
 import { RuntimeActivation } from './activation.js';
 import type { RuntimeLease } from './instance.js';
@@ -46,7 +47,10 @@ export interface PluginRuntimes {
   subscribe(pluginId: string, listener: RuntimeListener): () => void;
   /** Pushes a settings, language or surface event to the plugin's ready runtimes. */
   push(pluginId: string, event: RuntimeEvent): void;
-  /** A run that may use plugins starts (task-runner.ts): warms `onRun` runtimes meanwhile. */
+  /**
+   * A run that may use plugins starts (task-runner.ts): warms meanwhile the runtimes that ask for
+   * it (`onRun`) or that its hooks and tools may wait on (activation.ts).
+   */
   onRun(runId: string): void;
   /** The run ended, however it ended. */
   endRun(runId: string): void;
@@ -82,11 +86,10 @@ export function createPluginRuntimes(deps: PluginRuntimesDeps): PluginRuntimes {
       });
       // Item switches and settings writes announce no lifecycle event (the plugin's switch, the
       // resident grant, installs and updates do); every successful plugin write is followed, as
-      // invalidate.ts follows it for clients.
+      // invalidate.ts follows it for clients, except interactions that change no plugin.
       app.addHook('onResponse', async (request, reply) => {
-        const route = request.routeOptions.url ?? '';
-        if (request.method === 'GET' || reply.statusCode >= 400) return;
-        if (route === '/v1/plugins' || route.startsWith('/v1/plugins/')) void activation.sync();
+        if (reply.statusCode >= 400) return;
+        if (changesPlugins(request.method, request.routeOptions.url ?? '')) void activation.sync();
       });
       // Residents start again after a service restart once the service is reachable.
       app.addHook('onListen', async () => {

@@ -3,8 +3,9 @@
  * schemas their params and results use; the file calls and their records live in `file-calls.ts`,
  * the window and app presence calls in `window-calls.ts`, the command options in
  * `command-options.ts`, the app's identity and updates in `update-calls.ts`, the selection
- * toolbar's in `selection-toolbar-calls.ts`, the capture overlay's in `capture-calls.ts`, and the
- * questions about a screen recording in `recording-calls.ts`.
+ * toolbar's in `selection-toolbar-calls.ts`, the capture overlay's in `capture-calls.ts`, the
+ * questions about a screen recording in `recording-calls.ts`, and the plugin menu bar items in
+ * `status-item-calls.ts`.
  * Like the rest of the contract, the export script loads this file with Node's type stripping, so
  * it imports nothing but TypeBox and its sibling contract files (by their `.ts` names) and uses only
  * erasable TypeScript syntax.
@@ -29,6 +30,7 @@ import { NativePanelModalCalls } from './panel-modal-calls.ts';
 import { NativeRecordingCalls } from './recording-calls.ts';
 import { NativeSelectionToolbarCalls } from './selection-toolbar-calls.ts';
 import { NativeShortcutRecordingCalls } from './shortcut-recording.ts';
+import { NativeStatusItemCalls } from './status-item-calls.ts';
 import { NativeTextCalls } from './text-calls.ts';
 import { NativeUpdateCalls } from './update-calls.ts';
 import { NativeWindowCalls } from './window-calls.ts';
@@ -243,6 +245,7 @@ export const NativeCalls = {
   ...NativeCommandOptionsCalls,
   ...NativeUpdateCalls,
   ...NativeNotificationCalls,
+  ...NativeStatusItemCalls,
   ...NativeComputerCalls,
   ...NativeChromeCalls,
   ...NativeComputerPreviewCalls,
