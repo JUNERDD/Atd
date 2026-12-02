@@ -1,8 +1,10 @@
 import {
   configurePlugin,
+  decidePluginShortcut,
   duplicatePluginItem,
   getPlugin,
   installPlugin,
+  listPluginShortcuts,
   listPlugins,
   previewPlugin,
   previewPluginUpdate,
@@ -12,14 +14,17 @@ import {
   type AgentClientOptions,
 } from '@atd/agent-client';
 import {
+  Identifier,
   PluginConfigRequestSchema,
   PluginIdSchema,
   PluginInstallRequestSchema,
   PluginItemKindSchema,
   PluginPreviewRequestSchema,
+  PluginShortcutDecisionRequestSchema,
   type PluginConfigRequest,
   type PluginItemKind,
   type PluginPreviewRequest,
+  type PluginShortcutDecisionRequest,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 
@@ -90,6 +95,15 @@ export const PluginRequestSchema = Type.Union([
     { action: Type.Literal('pluginsUninstall'), id: PluginIdSchema },
     { additionalProperties: false },
   ),
+  Type.Object({ action: Type.Literal('pluginShortcuts') }, { additionalProperties: false }),
+  Type.Object(
+    {
+      action: Type.Literal('pluginShortcutsDecide'),
+      commandId: Identifier,
+      decision: PluginShortcutDecisionRequestSchema.properties.decision,
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type PluginRequest = Static<typeof PluginRequestSchema>;
 
@@ -126,6 +140,13 @@ export interface ServicePluginBridge {
   /** Installs (or updates) from a preview; answers the plugin's `PluginDetail`. */
   installPlugin: (previewId: string) => Promise<unknown>;
   uninstallPlugin: (id: string) => Promise<{ removed: true }>;
+  /** `PluginShortcutListResponse`: every plugin command's suggested shortcut and its state. */
+  pluginShortcuts: () => Promise<unknown>;
+  /** Accepts or declines one suggestion; answers the `PluginShortcutListResponse`. */
+  decidePluginShortcut: (
+    commandId: string,
+    decision: PluginShortcutDecisionRequest['decision'],
+  ) => Promise<unknown>;
 }
 
 /** Runs one validated plugin action against the service. */
@@ -163,6 +184,13 @@ export function handlePluginRequest(
       return installPlugin(options, request.previewId);
     case 'pluginsUninstall':
       return uninstallPlugin(options, request.id);
+    case 'pluginShortcuts':
+      return listPluginShortcuts(options);
+    case 'pluginShortcutsDecide':
+      return decidePluginShortcut(options, {
+        commandId: request.commandId,
+        decision: request.decision,
+      });
     default: {
       const _exhaustive: never = request;
       throw new Error(`Unsupported plugin action: ${JSON.stringify(_exhaustive)}`);

@@ -241,6 +241,7 @@ export function installBridge(extras?: {
       setGlowEffects: vi.fn(async (glowEffects) => writeSettings({ glowEffects })),
       setResultMarkdown: vi.fn(async (resultMarkdown) => writeSettings({ resultMarkdown })),
       setPanelBackground: vi.fn(async (panelBackground) => writeSettings({ panelBackground })),
+      setTheme: vi.fn(async (theme) => writeSettings({ theme })),
       saveShortcuts: vi.fn(async () => settings),
       setComputerVisionModel: vi.fn(async (computerVisionModel) =>
         writeSettings({ computerVisionModel }),
@@ -287,6 +288,7 @@ export function installBridge(extras?: {
       onOpenCommand: () => () => {},
       onOpenSection: () => () => {},
       onOpenItem: () => () => {},
+      onOpenPlugin: () => () => {},
     },
   };
   return { api, setPinned, setPanelPlacement, hide, open, openCommand, askSelection };

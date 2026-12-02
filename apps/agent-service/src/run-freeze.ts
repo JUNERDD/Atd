@@ -16,7 +16,14 @@ import {
   type RunMemory,
 } from './memory/run-memory.js';
 import { inSnapshot, mapPluginComponents } from './plugins/components.js';
+import { pluginTextLanguage } from './plugins/item-text.js';
 import type { PluginAgent } from './plugins/map.js';
+import type { FrozenRule } from './plugins/rules.js';
+import {
+  freezePluginContent,
+  NO_PLUGIN_CONTENT,
+  type RunPluginContent,
+} from './plugins/run-content.js';
 import { freezeRunPlugins, releaseRunPlugins } from './plugins/run-snapshot.js';
 import type { PluginSkillSet } from './plugins/skill-set.js';
 import {
@@ -62,6 +69,10 @@ export interface FrozenSelections {
   agents: RuntimeAgent[];
   /** Whether the run has the `computer` tool (computer/tool-set.ts `computerToolFor`). */
   computer: boolean;
+  /** The run's plugin instructions section (plugins/instructions-section.ts); empty for none. */
+  pluginInstructions: string;
+  /** The plugin rules applied to the run's tool calls (plugins/rules-policy.ts). */
+  pluginRules: FrozenRule[];
 }
 
 /**
@@ -92,8 +103,10 @@ export async function freezeRunSelections(
     readAgentHarness(deps.ctx.paths.root),
   ]);
   const { disabled: disabledAgents, permissions: agentPermissions } = harness;
-  // Memory takes what the run's input and skills leave of the budget, before references.
-  const chars = skillChars(run.id, skills.loaded, catalog);
+  // Memory, then references, take what the run's input, skills and plugin instructions leave of the
+  // budget; references get the instructions' share within `skillChars`, the sections taken first.
+  const chars =
+    skillChars(run.id, skills.loaded, catalog) + plugins.content.instructions.text.length;
   const room = CONTEXT_BUDGET - runInputSize(run.snapshot) - chars;
   const memory = await freezeMemory(deps, run, (store) =>
     freezeRunMemory(store, run.snapshot.memory, room),
@@ -112,7 +125,16 @@ export async function freezeRunSelections(
     agents: catalogAgents,
   });
   const agents = catalogAgents.registered.map(({ agent }) => agent);
-  return { references, skills, catalog, memory, agents, computer };
+  return {
+    references,
+    skills,
+    catalog,
+    memory,
+    agents,
+    computer,
+    pluginInstructions: plugins.content.instructions.text,
+    pluginRules: plugins.content.rules,
+  };
 }
 
 /**
@@ -199,14 +221,19 @@ export async function releaseRunSelections(deps: RunFreezeDeps, runId: string): 
 }
 
 /**
- * Freezes the run's plugin snapshot (plugins/run-snapshot.ts) and answers what skills and agent
- * references read from it. A plugin failure never fails the run: it runs as before plugins, with
- * host skills only and no plugin agents or servers, and the audit says so.
+ * Freezes the run's plugin snapshot (plugins/run-snapshot.ts) and answers what skills, agent
+ * references, instructions and rules read from it; instructions and rules by content
+ * (plugins/run-content.ts). A plugin failure never fails the run: it runs as before plugins, with
+ * host skills only and no plugin agents, servers, instructions or rules, and the audit says so.
  */
 async function freezePlugins(
   deps: RunFreezeDeps,
   run: TaskRun,
-): Promise<{ skills: PluginSkillSet; agents: ReadonlyMap<string, PluginAgent> }> {
+): Promise<{
+  skills: PluginSkillSet;
+  agents: ReadonlyMap<string, PluginAgent>;
+  content: RunPluginContent;
+}> {
   try {
     const plugins = await freezeRunPlugins(deps.ctx.paths.root, run.id);
     const components = await mapPluginComponents(plugins.host, plugins.view, new Set(['agent']));
@@ -215,6 +242,13 @@ async function freezePlugins(
         .filter(({ item }) => inSnapshot(plugins.snapshot, item))
         .map(({ value }) => [value.name, value]),
     );
+    const language = await pluginTextLanguage(deps.ctx.paths.root, deps.ctx.log);
+    const content = freezePluginContent(plugins.view, plugins.snapshot, language);
+    if (content.missing.length)
+      deps.ctx.log.warn('Plugin content this run froze earlier is gone; the run goes without it.', {
+        taskId: deps.taskId,
+        items: content.missing,
+      });
     deps.audit({
       taskId: deps.taskId,
       runId: run.id,
@@ -222,8 +256,12 @@ async function freezePlugins(
       pluginItems: Object.fromEntries(
         Object.entries(plugins.snapshot.items).map(([kind, names]) => [kind, names.length]),
       ),
+      ...(content.instructions.truncated.length
+        ? { pluginInstructionsCut: content.instructions.truncated }
+        : {}),
+      ...(content.missing.length ? { pluginContentMissing: content.missing } : {}),
     });
-    return { skills: plugins.skills, agents };
+    return { skills: plugins.skills, agents, content };
   } catch (error) {
     recordRunPrepDegradation(run.id, 'freeze_plugins', 'plugins_degraded');
     deps.ctx.log.warn('Plugin freeze degraded: plugins are unavailable to this run.', {
@@ -240,6 +278,7 @@ async function freezePlugins(
         hostSkills: null,
       },
       agents: new Map(),
+      content: NO_PLUGIN_CONTENT,
     };
   }
 }

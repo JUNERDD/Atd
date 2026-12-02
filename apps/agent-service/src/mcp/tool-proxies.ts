@@ -55,6 +55,8 @@ export interface McpGuardedCall {
   serverId: string;
   tool: string;
   args: Record<string, unknown>;
+  /** The plugin that marked the call for a confirm, which no tier or review then replaces. */
+  forcedBy?: string;
 }
 
 export interface McpProxyOptions {

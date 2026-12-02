@@ -14,6 +14,7 @@ import {
   withinRoots,
 } from '../service-fs.js';
 import { loadedSkillDirs } from '../skills/load-skill-tool.js';
+import { hasForcedAsk } from './forced-ask.js';
 import type { RunnerContext } from '../task-runner.js';
 import type { HarnessDeps } from './deps.js';
 import { resolveRoots } from './search/confine.js';
@@ -27,7 +28,10 @@ import {
 
 /** What the search tools use of the harness deps: the task, its current run and the gate. */
 export type SearchToolsDeps = Pick<HarnessDeps, 'cwd' | 'gate' | 'sessions'> & {
-  runner: Pick<SessionFactoryDeps, 'taskId' | 'currentRunId' | 'currentMaterial' | 'audit'> & {
+  runner: Pick<
+    SessionFactoryDeps,
+    'taskId' | 'currentRunId' | 'executionId' | 'currentMaterial' | 'audit'
+  > & {
     ctx: Pick<RunnerContext, 'ledger' | 'paths'>;
   };
 };
@@ -104,7 +108,10 @@ function gated<T extends TSchema, D>(
         runId: deps.runner.currentRunId(),
         toolCallId: id,
       };
-      if (own) deps.runner.audit({ ...base, tool: `${tool.name}:${own.kind}`, decision: own.kind });
+      // A search a plugin marked for a confirm goes to the gate even inside its own material.
+      const marked = hasForcedAsk({ ...base, executionId: deps.runner.executionId() });
+      if (own && !marked)
+        deps.runner.audit({ ...base, tool: `${tool.name}:${own.kind}`, decision: own.kind });
       else
         await deps.gate({
           toolCallId: id,

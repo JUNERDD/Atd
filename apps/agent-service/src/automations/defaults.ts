@@ -3,6 +3,7 @@ import path from 'node:path';
 import { MAX_AUTOMATIONS, type AppLanguage, type Automation } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
 import { automationsDir, emptyAutomationState } from './files.js';
+import { ownAutomations } from './plugin-layer.js';
 import { processTimeZone } from './schedule.js';
 import type { AutomationStore } from './store.js';
 
@@ -85,7 +86,7 @@ export async function seedDefaultAutomations(
     const fresh = defaultAutomations(options.language, options.now).filter(
       (item) => !held.has(item.id),
     );
-    const room = MAX_AUTOMATIONS - data.definitions.automations.length;
+    const room = MAX_AUTOMATIONS - ownAutomations(data.definitions.automations).length;
     const taken = fresh.slice(0, Math.max(0, room));
     for (const automation of taken) {
       data.definitions.automations.push(automation);

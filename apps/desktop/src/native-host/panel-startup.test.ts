@@ -30,6 +30,7 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       glowEffects: true,
       resultMarkdown: true,
       panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
+      theme: { source: 'builtin' },
       summaryTitles: true,
       computerVisionModel: null,
       permissionTier: 'manual',

@@ -1,4 +1,9 @@
-import type { ModelAlias, ModelSelection } from '@atd/agent-contracts';
+import type {
+  ModelAlias,
+  ModelSelection,
+  PluginThemesResponse,
+  ThemeSetting,
+} from '@atd/agent-contracts';
 import type { Connection, ProviderBridge } from './providers/schema';
 import type { AutomationSessionTarget, ExtensionSessionKind } from './agent/session-handoff';
 import type { PermissionTier } from './agent/permission-schema';
@@ -103,6 +108,13 @@ export interface SettingsSnapshot {
   resultMarkdown: boolean;
   /** The panel's and floating surfaces' fill and glass; the service's default until it loads. */
   panelBackground: PanelBackground;
+  /** The chosen color theme; the built-in one until the service's settings load. */
+  theme: ThemeSetting;
+  /**
+   * The installed plugin themes (`GET /v1/plugin-themes`); null until the list first loads, while
+   * a chosen plugin theme can neither apply nor be called unavailable.
+   */
+  pluginThemes: PluginThemesResponse | null;
   /** Null reads screens with the task model; a selection uses a separate image model. */
   computerVisionModel: ModelSelection | null;
   shortcuts: ShortcutBindings;
@@ -232,6 +244,8 @@ export interface SettingsBridge {
   setResultMarkdown: (enabled: boolean) => Promise<SettingsSnapshot>;
   /** Replaces the whole panel background setting. */
   setPanelBackground: (background: PanelBackground) => Promise<SettingsSnapshot>;
+  /** Chooses the color theme: the built-in one or an installed plugin's. */
+  setTheme: (theme: ThemeSetting) => Promise<SettingsSnapshot>;
   setComputerVisionModel: (model: ModelSelection | null) => Promise<SettingsSnapshot>;
   saveShortcuts: (shortcuts: ShortcutBindings) => Promise<SettingsSnapshot>;
   restoreShortcuts: () => Promise<SettingsSnapshot>;
@@ -292,4 +306,9 @@ export interface SettingsBridge {
    * for it while it was not open yet, then each one asked while it is open.
    */
   onOpenItem: (listener: (item: SettingsItemLink) => void) => () => void;
+  /**
+   * A plugin page the shell asked this open settings window to show (`settings.openPlugin`, a click
+   * on a plugin notice); a new window reads it from its URL hash instead.
+   */
+  onOpenPlugin: (listener: (pluginId: string) => void) => () => void;
 }

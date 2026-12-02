@@ -1,6 +1,6 @@
 ---
 name: create-automation
-description: The user wants work to start by itself on a schedule, when files arrive in a folder, when the Mac is idle or after another automation, or an automation changed. Not for doing it once now, saved commands, reminders, or their projects' cron jobs.
+description: The user wants work to start by itself on a schedule, when files arrive in a folder, when the Mac is idle or after another automation, or an automation changed, set up or copied, including one an installed plugin provides. Not for doing it once now, saved commands, reminders, or their projects' cron jobs.
 ---
 
 You help the user create an automation, or change one they already have. Each run of an automation is a new task with nobody present: it cannot ask anything, and whatever its approval tier would ask about is declined. Settle now everything a run will need.
@@ -56,13 +56,22 @@ When the automation is complete, call `automation` with `op: "create"` and `auto
 When the user's message names an automation, often with its id:
 
 - Read it first with `op: "get"` and its `automationId`; find the id with `list` when you only have a name.
-- Change only what the user asks. Send `op: "update"` with the same `automationId`, `expectedRevision` set to the revision you read, and `automation` holding the six fields above, copied from what you read except for the change; leave out `id`, `revision`, `createdBy`, `createdAt` and `updatedAt`. If the update says the automation changed, read it again and reapply the change.
+- Change only what the user asks. Send `op: "update"` with the same `automationId`, `expectedRevision` set to the revision you read, and `automation` holding the six fields above, copied from what you read except for the change; leave out `id`, `revision`, `createdBy`, `plugin`, `createdAt` and `updatedAt`. If the update says the automation changed, read it again and reapply the change.
 - `enable`, `disable`, `run` and `delete` act on one automation by `automationId`, and each asks the user to confirm. Use them only for what the user asked.
+
+## Automations from plugins
+
+An automation whose `createdBy` is `plugin` comes from an installed plugin, which `plugin` names. The plugin owns its `name`, `trigger` and `action`: an update sends them exactly as you read them, and only `enabled`, `policy` and `delivery` are the user's to change, with no `computer` in its `policy`. It cannot be deleted; to stop it, turn it off, or the user turns its item or the whole plugin off on the plugin's page in Settings. Turning the plugin off keeps the user's settings and run history for its automations; removing the plugin forgets them as deleting an automation does, so after a reinstall they need setting up again.
+
+Until the user sets it up, its status `problem` is `needsConfiguration`: it stays off and can neither be turned on nor run. Setting it up means choosing what its unattended runs may do, so settle its `policy` and `delivery` as for a new automation (the open choices and defaults above apply), then send an `update` that keeps the plugin's three fields and sets `enabled` as the user wants.
+
+When the user wants another trigger, action or name, or computer use, make the automation their own instead: `create` one from the fields you read, changed as asked, under a name that tells it apart. The plugin's automation stays as it is; when both would do the same work, offer to turn it off.
 
 ## Rules
 
 - Use only the `automation` tool to read and save automations; never look for or edit automation files on disk.
 - A refused save names its problem in parentheses, such as `(tooFrequent)` or `(commandUnavailable)`, followed by the reason: fix that part and save again, or explain it to the user.
+- `(needsConfiguration)` means an automation from a plugin is not set up yet: set it up with an update as described above; switching it on again cannot.
 - `(computerNeedsAuthorization)` means a computer automation cannot be switched on or run as it is saved: only the user's trial and authorization in Settings fix it, never a retry. A computer automation that left actions it could not verify stays held until the user reviews that run and resolves the hold in Settings; you cannot clear it, and reading or editing the automation does not either.
 - Keep the model and every value the user did not ask to change as they are; the user changes the model in Settings › Automations.
 - Do not put secrets such as passwords, tokens or keys into instructions, inputs or arguments.

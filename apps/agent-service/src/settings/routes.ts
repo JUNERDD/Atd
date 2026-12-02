@@ -11,6 +11,7 @@ import { assertSettingsShortcutsFree } from '../commands/shortcuts.js';
 import { syncStarterCommands } from '../commands/starters.js';
 import { CommandStore } from '../commands/store.js';
 import type { Logger } from '../logging.js';
+import { shortcutHoldingCommands } from '../plugins/shortcut-suggestions.js';
 import { warnInvalidOperatorShellEntries } from '../shell-policy.js';
 import { effectiveLanguage } from './language.js';
 import type { SettingsStore } from './store.js';
@@ -20,10 +21,12 @@ import { RENDERER_ROUTE } from '../relay-routes.js';
  * `GET/PATCH /v1/settings`: the shared user settings. `PUT /v1/settings/shell-allowlist` stays for
  * clients that replace only the allowlist; it writes through the same store, so the list persists
  * and every client sees it. Neither answer echoes the operator's `AI_AGENT_SHELL_ALLOWLIST`.
- * A PATCH that changes an application shortcut to keys a saved command's shortcut or the selection
+ * A PATCH that changes an application shortcut to keys a command's shortcut or the selection
  * toolbar's double-tap holds, or the toolbar's double-tap to one an application shortcut or a
- * saved command's shortcut holds, answers 409. A PATCH that changes the language the clients show brings the starter
- * commands the user never saved into it (`syncStarterCommands`).
+ * command's shortcut holds, answers 409. The commands are the saved ones and the plugin commands
+ * holding shortcuts the person accepted from their plugins (`shortcutHoldingCommands`). A PATCH that
+ * changes the language the clients show brings the starter commands the user never saved into it
+ * (`syncStarterCommands`).
  */
 export function registerSettingsRoutes(
   app: FastifyInstance,
@@ -40,7 +43,11 @@ export function registerSettingsRoutes(
     const response = await settings.patch(
       parse(PatchSettingsRequestSchema, request.body),
       async (next, previous) =>
-        assertSettingsShortcutsFree(next, previous, (await CommandStore.load(dataDir)).list()),
+        assertSettingsShortcutsFree(
+          next,
+          previous,
+          await shortcutHoldingCommands(dataDir, await CommandStore.load(dataDir)),
+        ),
     );
     const { language } = response.settings;
     if (language !== before) {

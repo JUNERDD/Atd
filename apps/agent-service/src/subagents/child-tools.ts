@@ -11,8 +11,10 @@ import { loaderReadTool, type HintResolver } from '../file-loader/read-tool.js';
 import { createAtdEditToolDefinition } from '../file-tools/edit-tool.js';
 import { observedPath } from '../file-view/call.js';
 import { FileViews } from '../file-view/tools.js';
+import { CHILD_CONFIRMING_TOOLS } from '../harness/forced-ask-tools.js';
 import { childSearchTools } from '../harness/search/tools.js';
 import { childWebTools } from '../harness/web-extension.js';
+import { registerPluginRules } from '../plugins/rules-policy.js';
 import { resourceIdAt } from '../service-fs.js';
 import { authorizeShellCommand } from '../shell-policy.js';
 import { boundedExec, createBoundedBashToolDefinition } from '../shell-tool.js';
@@ -112,6 +114,15 @@ export function registerChildTools(pi: ChildPi, host: ChildToolHost): void {
     executionId: host.executionId,
     agent: host.agent,
   });
+  // After the ceiling: the parent run's plugin rules decide a child's calls as they do its own.
+  registerPluginRules(pi, {
+    taskId: host.taskId,
+    runId: () => host.parentRunId,
+    executionId: () => host.executionId,
+    rules: approvals.rules,
+    confirming: CHILD_CONFIRMING_TOOLS,
+    audit: host.audit,
+  });
   const allow = (tool: string, decision = 'allow') =>
     host.audit({
       taskId: host.taskId,
@@ -145,6 +156,8 @@ export function registerChildTools(pi: ChildPi, host: ChildToolHost): void {
         signal?.throwIfAborted();
         await authorizeShellCommand({
           command: args.command,
+          taskId: host.taskId,
+          executionId: host.executionId,
           toolCallId: id,
           tier: approvals.tier,
           gate: approvals.gate,

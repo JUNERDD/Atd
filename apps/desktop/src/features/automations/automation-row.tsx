@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Blocks,
   CircleAlert,
   CirclePause,
   Copy,
@@ -8,6 +9,7 @@ import {
   MoreHorizontal,
   Pencil,
   Play,
+  Settings2,
   Trash2,
 } from 'lucide-react';
 import type { AutomationItem } from '@atd/agent-contracts';
@@ -31,7 +33,7 @@ import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
 import { formatWhen } from './automation-time';
-import { outcomeTone, outcomeWords, problemWords } from './automation-words';
+import { outcomeTone, outcomeWords, problemWords, runBlockWords } from './automation-words';
 import { OutcomeIcon, TriggerIcon } from './run-outcome';
 import '../../components/open-row.css';
 
@@ -60,6 +62,9 @@ function useStatusLine(item: AutomationItem, paused: boolean): StatusLine {
   const { t, i18n } = useTranslation('automations');
   const [now] = useState(() => new Date());
   const { automation, status } = item;
+  // A plugin's automation waiting to be set up has nothing wrong with it yet.
+  if (status.problem === 'needsConfiguration')
+    return { tone: null, icon: <Settings2 />, text: problemWords(status.problem, t) };
   if (status.problem)
     return { tone: 'error', icon: <CircleAlert />, text: problemWords(status.problem, t) };
   if (status.running)
@@ -92,8 +97,9 @@ function useStatusLine(item: AutomationItem, paused: boolean): StatusLine {
 
 /**
  * One row anatomy for every automation (the Commands row's): the trigger's icon, the name with
- * its unread results, the trigger in words and the status line, then Run, the switch and More in
- * fixed positions. Run stays focusable while it cannot run, so its tooltip says why.
+ * its plugin's and its unread results' badges, the trigger in words and the status line, then
+ * Run, the switch and More in fixed positions. Run stays focusable while it cannot run, so its
+ * tooltip says why. A plugin's automation cannot be deleted; More offers its personal copy.
  */
 export function AutomationRow({
   item,
@@ -119,14 +125,10 @@ export function AutomationRow({
   const { t } = useTranslation('automations');
   const { automation, status } = item;
   const line = useStatusLine(item, paused);
-  const runBlocked = unavailable || status.running || Boolean(status.problem);
-  const runLabel = unavailable
-    ? t('list.runUnavailable')
-    : status.running
-      ? t('list.runRunning')
-      : status.problem
-        ? t('list.runProblem')
-        : t('list.run');
+  const blocked = runBlockWords(status, unavailable, t);
+  const runBlocked = blocked !== null;
+  const runLabel = blocked ?? t('list.run');
+  const { plugin } = automation;
   // More's items, which a right-click on the row opens too.
   const menu = (
     <>
@@ -140,13 +142,17 @@ export function AutomationRow({
       </ItemMenuItem>
       <ItemMenuItem disabled={unavailable} onSelect={() => onDuplicate(item)}>
         <Copy />
-        {t('list.duplicate')}
+        {plugin ? t('list.duplicateToPersonal') : t('list.duplicate')}
       </ItemMenuItem>
-      <ItemMenuSeparator />
-      <ItemMenuItem variant="destructive" onSelect={() => onDelete(item)}>
-        <Trash2 />
-        {t('list.delete')}
-      </ItemMenuItem>
+      {!plugin && (
+        <>
+          <ItemMenuSeparator />
+          <ItemMenuItem variant="destructive" onSelect={() => onDelete(item)}>
+            <Trash2 />
+            {t('list.delete')}
+          </ItemMenuItem>
+        </>
+      )}
     </>
   );
   return (
@@ -168,6 +174,16 @@ export function AutomationRow({
                 <span className="truncate" title={automation.name}>
                   <HighlightedText text={automation.name} ranges={match?.ranges.name} />
                 </span>
+                {plugin && (
+                  <Badge
+                    variant="outline"
+                    className="max-w-32"
+                    title={t('plugin.source', { name: plugin.pluginName })}
+                  >
+                    <Blocks data-icon="inline-start" aria-hidden="true" />
+                    <span className="truncate">{plugin.pluginName}</span>
+                  </Badge>
+                )}
                 {status.unread > 0 && (
                   <Badge
                     variant="secondary"

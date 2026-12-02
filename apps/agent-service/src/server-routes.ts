@@ -13,6 +13,7 @@ import { registerManageRoutes } from './manage.js';
 import type { McpAuthorityDeps } from './mcp/authority.js';
 import { registerMcpRoutes } from './mcp/routes.js';
 import { registerPluginRoutes } from './plugins/routes.js';
+import { registerPluginThemeRoutes } from './plugins/themes.js';
 import { scheduleResourceSweeps } from './resources/gc.js';
 import { registerResourceUpload } from './resources/routes.js';
 import type { ServerDeps } from './server.js';
@@ -75,6 +76,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     log: deps.log,
     mcp: resolveMcp,
   });
+  registerPluginThemeRoutes(app, { dataDir: deps.config.paths.root, log: deps.log });
 
   // Live MCP mounts. Nothing at boot needs the authority (it reads the server records, launch
   // approvals and saved sign-ins), so the routes take a lazy resolver and it loads on first MCP
@@ -86,10 +88,13 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
 
 /**
  * The MCP authority identity for this service profile. `authorityFor` caches on
- * dataDir alone, so the plugin and MCP route resolvers must describe the same
- * profile from one place or the first caller would silently win.
+ * dataDir alone, so the plugin and MCP route resolvers and the capability layer's
+ * `mcp` module must describe the same profile from one place or the first caller
+ * would silently win.
  */
-function mcpAuthorityDeps(deps: ServerDeps): McpAuthorityDeps {
+export function mcpAuthorityDeps(
+  deps: Pick<ServerDeps, 'config' | 'events' | 'confirms' | 'resources' | 'log'>,
+): McpAuthorityDeps {
   return {
     serviceId: deps.config.serviceId,
     dataDir: deps.config.paths.root,

@@ -14,13 +14,8 @@ import {
   startComputerTrial,
   updateAutomation,
 } from '@atd/agent-client';
-import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import {
-  AUTOMATION_RUN_HISTORY,
-  AutomationTriggerProblemSchema,
-  ComputerStatusProblemSchema,
-} from '@atd/agent-contracts';
+import { AUTOMATION_RUN_HISTORY, AutomationProblemSchema } from '@atd/agent-contracts';
 import {
   AutomationConflictError,
   AutomationProblemError,
@@ -29,15 +24,6 @@ import {
 import type { NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
 import type { WindowMessages } from './window-messages';
-
-/** The codes a refused save or switch names (`AutomationStatus['problem']`). */
-const ProblemSchema = Type.Union([
-  AutomationTriggerProblemSchema,
-  Type.Literal('commandUnavailable'),
-  Type.Literal('folderUnavailable'),
-  Type.Literal('modelUnavailable'),
-  ...ComputerStatusProblemSchema.anyOf,
-]);
 
 /**
  * Failures pages tell apart by type: a 409 means the automation moved on (or already runs), and a
@@ -50,7 +36,8 @@ async function typed<T>(request: Promise<T>): Promise<T> {
     if (!(error instanceof AgentClientError)) throw error;
     if (error.status === 409) throw new AutomationConflictError(error.message);
     const code = /^Invalid automation \(([A-Za-z]+)\)/.exec(error.message)?.[1];
-    if (error.status === 400 && Value.Check(ProblemSchema, code))
+    // The codes a refused save or switch names are those of `AutomationStatus['problem']`.
+    if (error.status === 400 && Value.Check(AutomationProblemSchema, code))
       throw new AutomationProblemError(code, error.message);
     throw error;
   }

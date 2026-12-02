@@ -1,0 +1,192 @@
+{
+  "shortcutSuggestion": {
+    "title": "Suggested shortcut",
+    "description": "{{plugin}} suggests keys for this command. They are not registered until you use them.",
+    "use": "Use",
+    "dismiss": "Dismiss",
+    "remove": "Remove",
+    "state": {
+      "offered": {
+        "title": "Suggested by {{plugin}}",
+        "description": "Not registered yet."
+      },
+      "accepted": {
+        "title": "In use",
+        "description": "Registered for this command. Removing it, or turning off {{plugin}}, gives the keys back."
+      },
+      "declined": {
+        "title": "Dismissed",
+        "description": "You dismissed this suggestion, so the keys stay unregistered unless you use them."
+      }
+    }
+  },
+  "presets": {
+    "tab": "Presets",
+    "note": "Presets are shown here only; no model picker offers them yet.",
+    "model": "Model: {{model}}",
+    "thinking": "Effort: {{level}}",
+    "off": "Off",
+    "problem": {
+      "role": "No model alias is named “{{value}}”.",
+      "model": "No connected provider offers “{{value}}”.",
+      "thinking": "“{{value}}” is not an effort level this app supports."
+    }
+  },
+  "themes": {
+    "off": "Can’t be used: it’s turned off in Plugins.",
+    "invalid": "Can’t be used: its definition isn’t valid. The plugin’s page lists the problem.",
+    "missing": "Can’t be used: its plugin isn’t installed."
+  },
+  "consent": {
+    "anyHost": "any website",
+    "unsupported": "This version of Atd doesn’t know {{list}}; they allow nothing.",
+    "tiers": {
+      "sensitive": {
+        "title": "Sensitive access",
+        "description": "Reads personal data or acts for you. Atd asks when you turn the plugin on, shows when it’s in use, and you can revoke it."
+      },
+      "grant": {
+        "title": "Allowed once",
+        "description": "Atd asks once, when you turn the plugin on or it first needs one. You can revoke each later."
+      },
+      "gesture": {
+        "title": "Only when you act",
+        "description": "Happens only when you click or choose something, each time."
+      },
+      "open": {
+        "title": "No permission needed",
+        "description": "Can’t reach your data or change the system."
+      }
+    },
+    "badges": {
+      "sensitive": "Sensitive",
+      "grant": "Asked once",
+      "gesture": "When you act",
+      "open": "No permission",
+      "hook": "Hook",
+      "new": "New"
+    },
+    "modules": {
+      "ai": "Use AI",
+      "agent": "Run agent tasks",
+      "memory": "Use your memory",
+      "web": "Search and read the web",
+      "net": "Fetch from the web",
+      "mcp": "Use MCP tools",
+      "files": "Choose files",
+      "clipboard": "Use your clipboard",
+      "selection": "Read selected text",
+      "links": "Open links",
+      "notifications": "Show notifications",
+      "status": "Update its menu bar item",
+      "resources": "Store its own data",
+      "computer": "Control your computer"
+    },
+    "hooks": {
+      "promptCompose": "Add to the system prompt",
+      "turnEnd": "Act when a turn ends",
+      "runEnd": "Act when a run ends",
+      "modelSelect": "Choose the model for a run",
+      "inputTransform": "Change your messages before they’re sent",
+      "contextInject": "Add context before each prompt",
+      "toolBefore": "Check tool calls before they run",
+      "toolAfter": "Check tool results after they run",
+      "compactBefore": "Read the conversation before it’s compacted"
+    },
+    "hookModes": {
+      "policy": "Can change or stop what the agent does.",
+      "observe": "Only watches; it can’t change anything."
+    },
+    "scopes": {
+      "parent": "main run",
+      "subagent": "subagents",
+      "codemode": "code mode"
+    },
+    "resident": {
+      "title": "Keep running in the background",
+      "description": "Starts with Atd so its triggers and menu bar item respond right away. Uses memory while idle."
+    },
+    "note": {
+      "gestures": "{{list}} happen only when you act. Everything else it adds needs no permission.",
+      "none": "Everything else it adds needs no permission.",
+      "gesturesOnly": "{{list}} happen only when you act.",
+      "openOnly": "{{list}} need no permission."
+    },
+    "dialog": {
+      "grantTitle": "Allow {{name}} to use these?",
+      "grantDescription": "Atd asks once. You can revoke each one on the plugin’s page.",
+      "sensitiveTitle": "Allow sensitive access for {{name}}?",
+      "sensitiveDescription": "While it’s on, it can read personal data or act for you. Atd shows when it does, and you can revoke this on the plugin’s page.",
+      "pendingTitle": "{{name}} is waiting for your answer",
+      "pendingDescription": "It asked to use this just now. Atd asks once; you can revoke it on the plugin’s page.",
+      "subject": "For {{label}}",
+      "keepOff": "Keep off",
+      "allowAndTurnOn": "Allow and turn on",
+      "cancel": "Cancel",
+      "allow": "Allow",
+      "dontAllow": "Don’t allow",
+      "allowing": "Allowing…"
+    },
+    "section": {
+      "title": "Permissions",
+      "description": "Allowed when you turned it on. Turn off anything you no longer want it to use; features that need it stop working.",
+      "loadFailed": "Couldn’t load its permissions.",
+      "none": "It asks for nothing you need to allow.",
+      "hooks": "Hooks follow the plugin’s switch: turning the plugin off stops them.",
+      "switch": "Allow: {{name}}"
+    },
+    "pending": {
+      "title": "{{name}} is waiting for permission",
+      "description_one": "A request is waiting for your answer.",
+      "description_other": "{{count}} requests are waiting for your answer.",
+      "review": "Review"
+    },
+    "review": {
+      "title": "Changes since you approved",
+      "keep": "Keep previous permissions",
+      "accept": "Accept changes",
+      "sections": {
+        "permissions": "Permissions",
+        "hooks": "Hooks",
+        "code": "Code it runs",
+        "kinds": "Kinds of content"
+      },
+      "markers": {
+        "added": "Added",
+        "removed": "Removed",
+        "changed": "Changed"
+      },
+      "code": {
+        "runtime": "Its runtime",
+        "tool": "A tool",
+        "command": "A command",
+        "trigger": "A trigger",
+        "other": "Code"
+      },
+      "kind": "Kind of content"
+    },
+    "install": {
+      "runtime": "Runtime and trust",
+      "isolation": "Isolation",
+      "sandboxed": "Sandboxed",
+      "starts": "Starts",
+      "startsWhen": "When {{list}} needs it",
+      "activation": {
+        "onRun": "a run",
+        "onCommand": "a command",
+        "onView": "a view",
+        "onSurface": "a surface",
+        "onTrigger": "a trigger"
+      },
+      "background": "Background",
+      "resident": "Asks to keep running",
+      "notResident": "Runs only while it’s needed",
+      "entry": "Entry",
+      "note": "Atd asks for these when you turn the plugin on. Nothing runs during install.",
+      "none": "Asks for no permissions.",
+      "network": "Network and code",
+      "networkDescription": "Hosts it may reach and code it may run once allowed.",
+      "hosts": "Hosts it may reach"
+    }
+  }
+}

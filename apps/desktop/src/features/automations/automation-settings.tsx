@@ -22,8 +22,8 @@ import './automations.css';
 /**
  * A page of the Automations section: the list, a saved automation's editor (`turnOn` when its
  * switch asked to turn on a one-time automation whose time has passed, which needs a new time
- * first), a new, copied or command-started automation's editor until it is saved, or a saved
- * automation's run history.
+ * first, or a plugin's automation that needs its settings first), a new, copied or
+ * command-started automation's editor until it is saved, or a saved automation's run history.
  */
 type AutomationRoute =
   | { page: 'list' }
@@ -88,6 +88,9 @@ export function AutomationSettings({
   // A link to an unknown id, or an automation deleted meanwhile, falls back to the list.
   if (id !== null && items && !shown) history.discard();
   const run = (item: AutomationItem) => startRun(item, t);
+  // A plugin's automation becomes an automation of the person's own this way, as any copy does.
+  const duplicate = (item: AutomationItem) =>
+    openDraft(copyDraft(item.automation, (name) => t('list.copyName', { name })));
 
   /**
    * An editor page: a draft's until it is saved (`saved` null), else a saved automation's, which
@@ -111,6 +114,7 @@ export function AutomationSettings({
         automations={items}
         commands={commands}
         onCancel={history.back}
+        onDuplicate={duplicate}
         onSaved={(item, then) => {
           // A saved draft becomes its automation, which Forward then reopens.
           if (saved) history.leave(from);
@@ -129,7 +133,7 @@ export function AutomationSettings({
   if (route.page === 'draft') return editor(route, route.key, route.draft, null);
   if (route.page === 'automation' && shown) {
     const stored = draftOf(shown.automation);
-    // Opened to turn a past one-time automation on: switched on, waiting for its new time.
+    // Opened to turn it on: switched on, waiting for a new time or a plugin automation's settings.
     return route.turnOn
       ? editor(route, `${route.id}:on`, stored, shown, { ...stored, enabled: true })
       : editor(route, route.id, stored, shown);
@@ -166,12 +170,10 @@ export function AutomationSettings({
       onOpen={(item) => history.open({ page: 'automation', id: item.automation.id })}
       onRuns={(item) => history.open({ page: 'runs', id: item.automation.id })}
       onRun={run}
-      onReschedule={(item) =>
+      onTurnOnInEditor={(item) =>
         history.open({ page: 'automation', id: item.automation.id, turnOn: true })
       }
-      onDuplicate={(item) =>
-        openDraft(copyDraft(item.automation, (name) => t('list.copyName', { name })))
-      }
+      onDuplicate={duplicate}
     />
   );
 }

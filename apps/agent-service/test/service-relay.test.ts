@@ -60,15 +60,17 @@ const SHELL_APP_PATHS = new Set([
 ]);
 
 /**
- * Automation and task notices: the shell pulls and acknowledges them once for all windows, so a
- * page cannot swallow a notification before it is posted. Only the shell reports how long the Mac
- * has been idle, so a page cannot make idle triggers fire.
+ * Automation, task and plugin notices: the shell pulls and acknowledges them once for all windows,
+ * so a page cannot swallow a notification before it is posted. Only the shell reports how long
+ * the Mac has been idle, so a page cannot make idle triggers fire.
  */
 const SHELL_AUTOMATION_PATHS = new Set([
   '/v1/automation-notices',
   '/v1/automation-notices/ack',
   '/v1/task-notices',
   '/v1/task-notices/ack',
+  '/v1/plugin-notices',
+  '/v1/plugin-notices/ack',
   '/v1/system-activity',
 ]);
 
@@ -79,7 +81,6 @@ function isShellPath(pathPattern: string): boolean {
     SHELL_APP_PATHS.has(pathPattern) ||
     SHELL_MCP_PATHS.has(pathPattern) ||
     SHELL_AUTOMATION_PATHS.has(pathPattern) ||
-    pathPattern === '/v1/capabilities/result' ||
     pathPattern === '/v1/resources/import' ||
     pathPattern === '/v1/folders/register' ||
     pathPattern === '/v1/computer/bindings' ||

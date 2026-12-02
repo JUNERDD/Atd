@@ -2,8 +2,10 @@ import path from 'node:path';
 import { Type, type Static } from 'typebox';
 import {
   AUTOMATION_RUN_HISTORY,
+  AutomationDeliverySchema,
   AutomationNoticeSchema,
   AutomationPauseReasonSchema,
+  AutomationPolicySchema,
   AutomationRunSchema,
   AutomationSchema,
   ComputerHoldSchema,
@@ -34,6 +36,25 @@ export function stateFile(dataDir: string): string {
   return path.join(automationsDir(dataDir), 'state.json');
 }
 
+/**
+ * What this Mac keeps of a plugin automation (plugin-layer.ts): the person's switch, policy and
+ * delivery. Its name, trigger and action stay the plugin's and are never saved here.
+ */
+export const PluginAutomationLocalSchema = Type.Object(
+  {
+    /** The plugin it comes from, whose removal forgets it (a skill-format name carries none). */
+    pluginId: Type.String({ minLength: 1, maxLength: 200 }),
+    revision: Type.Integer({ minimum: 1 }),
+    enabled: Type.Boolean(),
+    policy: AutomationPolicySchema,
+    delivery: AutomationDeliverySchema,
+    createdAt: Type.String(),
+    updatedAt: Type.String(),
+  },
+  { additionalProperties: false },
+);
+export type PluginAutomationLocal = Static<typeof PluginAutomationLocalSchema>;
+
 /** `automations.json`: the definitions and the global pause; only saves and auto-pauses write it. */
 export const AutomationsFileSchema = Type.Object(
   {
@@ -43,6 +64,12 @@ export const AutomationsFileSchema = Type.Object(
     /** Nothing fires while it is on (`PATCH /v1/automation-settings`). */
     paused: Type.Boolean(),
     automations: Type.Array(AutomationSchema, { maxItems: MAX_AUTOMATIONS }),
+    /**
+     * Plugin automations the person set up, by qualified item name (`<plugin>:<item>`). An entry
+     * outlives its plugin being turned off, so turning it on again needs no new set-up; removing
+     * the plugin forgets it, as deleting an automation does (plugin-sync.ts).
+     */
+    plugins: Type.Optional(Type.Record(Type.String(), PluginAutomationLocalSchema)),
   },
   { additionalProperties: false },
 );

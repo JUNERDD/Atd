@@ -24,6 +24,11 @@ export interface OperationContext {
    */
   preapprove?: (signal?: AbortSignal) => Promise<McpPreapproval>;
   /**
+   * The plugin whose rule marked the call for a confirm (harness/forced-ask.ts): the server policy
+   * does not let it through unguarded, and neither does `preapprove`. Runner proxies set it.
+   */
+  forcedBy?: string;
+  /**
    * Shows the operation's run as `awaiting_confirmation` while its per-operation confirm waits
    * and as `running` once it settles (approval.ts). Runner proxies pass it; HTTP callers never do.
    */

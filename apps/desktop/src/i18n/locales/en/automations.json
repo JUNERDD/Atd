@@ -18,6 +18,7 @@
     "runFor": "Run {{name}} now",
     "runRunning": "Already running",
     "runProblem": "Fix its problem to run it",
+    "runNeedsSetup": "Set it up to run it",
     "runUnavailable": "Automations can’t be read right now",
     "enableFor": "Turn on {{name}}",
     "editFor": "Edit {{name}}",
@@ -26,6 +27,7 @@
     "edit": "Edit",
     "runHistory": "Run history",
     "duplicate": "Duplicate",
+    "duplicateToPersonal": "Duplicate as personal automation",
     "delete": "Delete",
     "copyName": "{{name}} copy",
     "deleteTitle": "Delete {{name}}?",
@@ -67,7 +69,8 @@
     "folderUnavailable": "A folder it uses is no longer available.",
     "modelUnavailable": "Its model isn’t available. Choose another model or connect its provider.",
     "computerNeedsAuthorization": "Its computer actions aren’t authorized for this version. Run a trial and authorize it.",
-    "computerHold": "An earlier run left computer actions unresolved. Review that run to continue."
+    "computerHold": "An earlier run left computer actions unresolved. Review that run to continue.",
+    "needsConfiguration": "It comes from a plugin and isn’t set up yet. Choose what its runs may do, then save."
   },
   "summary": {
     "once": "Once, {{when}}",
@@ -316,6 +319,12 @@
     "saveAndRun": "Save and run",
     "reload": "Reload latest version",
     "conflict": "This automation changed since you opened it. Reload to continue from the latest version."
+  },
+  "plugin": {
+    "title": "From a plugin",
+    "description": "The {{name}} plugin decides when this automation runs and what it does. You choose what its runs may do and how results reach you; duplicate it to change the rest.",
+    "source": "From the {{name}} plugin",
+    "commandInput": "{{name}}, with the input “{{input}}”"
   },
   "session": {
     "trigger": "Create with AI",

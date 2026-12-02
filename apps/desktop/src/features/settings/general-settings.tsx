@@ -6,6 +6,8 @@ import { Card } from '@atd/ui/components/card';
 import { ItemGroup } from '@atd/ui/components/item';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { AppearanceRow } from './appearance-row';
+import { ColorThemePage } from './color-theme-page';
+import { ColorThemeRow } from './color-theme-row';
 import { GlowEffectsRow } from './glow-effects-row';
 import { MiniPanelOpenRow } from './mini-panel-open-row';
 import { NotificationSettings } from './notification-settings';
@@ -26,10 +28,11 @@ import { useSettingsPageHistory } from './use-settings-page-history';
 import { useShortcutSettings } from './use-shortcut-settings';
 import { DevelopmentSyncSettings } from './development-sync-settings';
 
-/** General's pages: the overview, and the panel background's page that its row opens. */
+/** General's pages: the overview, and the color theme's and panel background's that rows open. */
 const OVERVIEW = { page: 'overview' } as const;
+const COLOR_THEME = { page: 'colorTheme' } as const;
 const PANEL_BACKGROUND = { page: 'panelBackground' } as const;
-type GeneralRoute = typeof OVERVIEW | typeof PANEL_BACKGROUND;
+type GeneralRoute = typeof OVERVIEW | typeof COLOR_THEME | typeof PANEL_BACKGROUND;
 const SEARCH_PAGES: Partial<Record<SettingsSearchPage, GeneralRoute>> = {
   panelBackground: PANEL_BACKGROUND,
 };
@@ -102,14 +105,15 @@ export function GeneralSettings({
     else history.reset();
   }
   if (history.route === PANEL_BACKGROUND) return <PanelBackgroundPage settings={panelBackground} />;
+  if (history.route === COLOR_THEME) return <ColorThemePage snapshot={snapshot} />;
 
   return (
     <>
       <SettingsHeading title={t('general.title')} description={t('general.description')} />
       <div className="settings-shortcut-groups">
         {import.meta.env.DEV && <DevelopmentSyncSettings />}
-        {/* The color scheme, panel background, glows and result Markdown are the desktop app's:
-            the shell mirrors them onto its windows. */}
+        {/* The color scheme and theme, panel background, glows and result Markdown are the desktop
+            app's: the shell mirrors them onto its windows. */}
         {desktopApp && (
           <section className="settings-shortcut-group" aria-labelledby="settings-appearance-group">
             <h3 id="settings-appearance-group" className="settings-section-title">
@@ -118,6 +122,7 @@ export function GeneralSettings({
             <Card size="sm" className="settings-card">
               <ItemGroup>
                 <AppearanceRow snapshot={snapshot} />
+                <ColorThemeRow snapshot={snapshot} onOpen={() => history.open(COLOR_THEME)} />
                 <PanelBackgroundSummaryRow
                   settings={panelBackground}
                   onOpen={() => history.open(PANEL_BACKGROUND)}

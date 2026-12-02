@@ -1,0 +1,86 @@
+/*
+ * General › Color theme (color-theme-*.tsx). Each theme is a radio row in the Themes card: the
+ * radio on the title's line, the text, and the light and dark previews, which wrap below the text
+ * once it reaches its minimum width. The whole row chooses its radio, through its label.
+ */
+.color-theme-option:has([data-slot='radio-group-item']:not(:disabled)) {
+  cursor: pointer;
+}
+.color-theme-option:hover:has([data-slot='radio-group-item']:not(:disabled)) {
+  background: var(--ata-surface-ghost-hover);
+}
+.color-theme-option [data-slot='label'] {
+  cursor: inherit;
+}
+/* The radio centers on the title's first line. */
+.color-theme-radio {
+  display: flex;
+  flex-shrink: 0;
+  width: 16px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.color-theme-label {
+  flex: 1 0 0;
+  min-width: min(150px, 100%);
+  align-items: flex-start;
+}
+.color-theme-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 6px;
+}
+.color-theme-meta > [data-slot='item-description'] {
+  flex: 1 0 0;
+  min-width: min(120px, 100%);
+}
+.color-theme-reason {
+  padding-top: 2px;
+  font-size: 14px;
+}
+/* A theme that cannot be chosen: its radio is disabled, its title quiet and its previews faded. */
+.color-theme-option:has([data-slot='radio-group-item']:disabled) [data-slot='item-title'] {
+  color: var(--muted-foreground);
+}
+.color-theme-option:has([data-slot='radio-group-item']:disabled) .color-theme-preview {
+  opacity: 0.5;
+}
+.color-theme-preview {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+/* The theme's page in miniature, from its own colors (`ThemePreview`); the edge is drawn inside,
+ * so the bars keep the full inner height. */
+.color-theme-swatch {
+  display: flex;
+  width: 44px;
+  height: 30px;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--theme-swatch-background);
+  box-shadow: inset 0 0 0 1px var(--theme-swatch-border);
+}
+.color-theme-swatch > span {
+  height: 3px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.color-theme-swatch-text {
+  width: 18px;
+  background: var(--theme-swatch-foreground);
+}
+.color-theme-swatch-secondary {
+  width: 26px;
+  background: var(--theme-swatch-secondary);
+}
+.color-theme-swatch > .color-theme-swatch-primary {
+  width: 12px;
+  height: 6px;
+  background: var(--theme-swatch-primary);
+}

@@ -12,7 +12,7 @@ import { atdAgentsDir, atdSkillsDir } from '../service-fs.js';
 import { discoverAtdSkills } from '../skills/atd-skills.js';
 import { discoverUserAgentSkills } from '../skills/user-agents.js';
 import type { SkillRevisionRecord } from '../skills/versions.js';
-import { mapPluginComponents } from './components.js';
+import { mapPluginComponents, unknownKind } from './components.js';
 import { findPlugin } from './detail.js';
 import { CORE_PLUGIN, SHARED_PLUGIN, USER_PLUGIN } from './host-plugins.js';
 import { findItem, type PluginActions } from './toggle.js';
@@ -180,7 +180,11 @@ async function duplicateServer(
   return { name: serverId, omitted };
 }
 
-/** Duplicates one plugin item into the Personal plugin (D8) and answers its Personal name. */
+/**
+ * Duplicates one plugin item into the Personal plugin (D8) and answers its Personal name. Skills,
+ * subagents and MCP servers have a Personal store to copy into; every other kind is refused by
+ * name, so no kind falls through to another kind's copy.
+ */
 export async function duplicateItem(
   actions: PluginActions,
   pluginId: string,
@@ -191,18 +195,35 @@ export async function duplicateItem(
   findItem(actions.view, pluginId, kind, name);
   if (pluginId === USER_PLUGIN)
     throw new TypeError('Invalid request: this item is already in Personal.');
-  if (kind === 'command' || kind === 'memory')
-    throw new TypeError(`Invalid request: ${kind} items cannot be duplicated.`);
   const base = toItemName(name) ?? 'copy';
-  if (kind === 'skill') {
-    const record = await sourceSkill(actions, pluginId, name);
-    if (!record) throw new TypeError(`Invalid request: skill "${name}" could not be read.`);
-    return { kind, name: await duplicateSkill(record, base), omitted: [] };
+  switch (kind) {
+    case 'skill': {
+      const record = await sourceSkill(actions, pluginId, name);
+      if (!record) throw new TypeError(`Invalid request: skill "${name}" could not be read.`);
+      return { kind, name: await duplicateSkill(record, base), omitted: [] };
+    }
+    case 'agent': {
+      const agent = await sourceAgent(actions, pluginId, name);
+      if (!agent) throw new TypeError(`Invalid request: subagent "${name}" could not be read.`);
+      return { kind, name: await duplicateAgent(agent, base), omitted: [] };
+    }
+    case 'mcp':
+      return { kind, ...(await duplicateServer(actions, pluginId, name)) };
+    case 'command':
+    case 'memory':
+    case 'instruction':
+    case 'rule':
+    case 'theme':
+    case 'tool':
+    case 'hook':
+    case 'view':
+    case 'surface':
+    case 'automation':
+    case 'preset':
+    case 'trigger':
+    case 'statusItem':
+      throw new TypeError(`Invalid request: ${kind} items cannot be duplicated.`);
+    default:
+      return unknownKind(kind);
   }
-  if (kind === 'agent') {
-    const agent = await sourceAgent(actions, pluginId, name);
-    if (!agent) throw new TypeError(`Invalid request: subagent "${name}" could not be read.`);
-    return { kind, name: await duplicateAgent(agent, base), omitted: [] };
-  }
-  return { kind, ...(await duplicateServer(actions, pluginId, name)) };
 }

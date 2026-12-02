@@ -8,6 +8,7 @@ import {
   type McpCallResult,
   type McpToolRef,
 } from '@atd/agent-contracts';
+import { takeForcedAsk } from '../harness/forced-ask.js';
 import { McpError, type McpUpdate, type OperationContext } from './errors.js';
 import { toPiContent } from './model-content.js';
 import { isJsonObject, normalizeInputSchema } from './policy.js';
@@ -69,14 +70,19 @@ export function mcpProxyTool(
     executionMode: 'sequential',
     async execute(id, args, signal, onUpdate, _ctx) {
       signal?.throwIfAborted();
+      const executionId = host.executionId();
+      // A call a plugin marked is confirmed whatever the server policy and the tier say (C19).
+      const forced = takeForcedAsk({ taskId: host.taskId, executionId, toolCallId: id });
+      const forcedBy = forced ? { forcedBy: forced.pluginId } : {};
       const op: OperationContext = {
         operationId: randomUUID(),
         taskId: host.taskId,
         runId: host.runId(),
-        executionId: host.executionId(),
+        executionId,
         toolCallId: id,
         configRevision: binding.revision,
         setStatus: host.setStatus,
+        ...forcedBy,
       };
       const input = args ?? {};
       if (!isJsonObject(input)) {
@@ -89,6 +95,7 @@ export function mcpProxyTool(
           serverId: binding.serverId,
           tool: binding.tool,
           args: input,
+          ...forcedBy,
         };
         op.preapprove = (callSignal) => preapprove(call, callSignal);
       }

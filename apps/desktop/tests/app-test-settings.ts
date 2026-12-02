@@ -32,6 +32,8 @@ export function initialTestSettings(): SettingsSnapshot {
     glowEffects: true,
     resultMarkdown: true,
     panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
+    theme: { source: 'builtin' },
+    pluginThemes: { themes: [], unavailable: [] },
     computerVisionModel: null,
     shortcuts: { ...DEFAULT_SHORTCUTS },
     pinned: true,

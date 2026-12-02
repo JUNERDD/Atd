@@ -18,6 +18,21 @@ import type { ProviderStores } from './runtime.js';
 
 type AliasParams = { Params: { aliasId: string } };
 
+/**
+ * The alias called `name` the way alias names are unique: trimmed and ignoring case. Also how a
+ * plugin preset's model role finds its alias (plugins/presets.ts).
+ */
+export function aliasNamed(
+  aliases: readonly ModelAlias[],
+  name: string,
+  ignoreAliasId?: string,
+): ModelAlias | undefined {
+  const key = name.trim().toLowerCase();
+  return aliases.find(
+    (item) => item.id !== ignoreAliasId && item.name.trim().toLowerCase() === key,
+  );
+}
+
 /** Validates and normalizes an alias draft against saved connections and existing alias names. */
 function normalizeAliasDraft(
   raw: ModelAliasDraft,
@@ -31,11 +46,8 @@ function normalizeAliasDraft(
   if (!data.connections.some((item) => item.connectionId === raw.connectionId)) {
     throw new TypeError('The selected provider connection does not exist.');
   }
-  const key = name.toLowerCase();
-  const conflict = (data.aliases ?? []).some(
-    (item) => item.id !== ignoreAliasId && item.name.trim().toLowerCase() === key,
-  );
-  if (conflict) throw new ConflictError('A model alias with that name already exists.');
+  if (aliasNamed(data.aliases ?? [], name, ignoreAliasId))
+    throw new ConflictError('A model alias with that name already exists.');
   return {
     name,
     connectionId: raw.connectionId,

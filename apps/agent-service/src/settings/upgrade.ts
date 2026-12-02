@@ -10,6 +10,7 @@ import {
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   LONG_SCREENSHOT_CONFIRM_ACTIONS,
   SCREENSHOT_CONFIRM_ACTIONS,
@@ -22,15 +23,17 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedScreenshotPreferences(
-    withAddedResultMarkdown(
-      withAddedPanelBackground(
-        withAddedTaskPreferences(
-          withAddedVisionModel(
-            withAddedAppearance(
-              withAddedCommandTypingAnimation(
-                withAddedCommandTyping(
-                  withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedTheme(
+    withAddedScreenshotPreferences(
+      withAddedResultMarkdown(
+        withAddedPanelBackground(
+          withAddedTaskPreferences(
+            withAddedVisionModel(
+              withAddedAppearance(
+                withAddedCommandTypingAnimation(
+                  withAddedCommandTyping(
+                    withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                  ),
                 ),
               ),
             ),
@@ -39,6 +42,14 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+/** A file written before plugin themes existed keeps the built-in colors. */
+function withAddedTheme(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { theme: structuredClone(DEFAULT_THEME_SETTING), ...settings } };
 }
 
 /**

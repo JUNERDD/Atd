@@ -36,6 +36,7 @@ import { FolderSnapshots } from './folder-snapshots.js';
 import type { FolderScanner } from './folder-watch.js';
 import type { CommandLauncher } from './launch-run.js';
 import { liveNotices } from './outcome.js';
+import { PluginAutomations, type PluginAutomationReader } from './plugin-sync.js';
 import { upcoming } from './schedule.js';
 import { AutomationStore } from './store.js';
 
@@ -66,6 +67,8 @@ export interface AutomationServiceDeps {
    * the computer routes answer 409.
    */
   computer?: AutomationComputer;
+  /** The automations installed plugins contribute (plugins/automations.ts); else none are listed. */
+  pluginAutomations?: PluginAutomationReader;
 }
 
 /**
@@ -104,7 +107,12 @@ export class AutomationService {
       },
     );
     const trials = deps.computer ? await ComputerTrials.load(deps.paths.root) : undefined;
-    const service = new AutomationService(deps, store, trials);
+    // Before settling: a run of a plugin automation must find its automation listed.
+    const read = deps.pluginAutomations;
+    const sync = { dataDir: deps.paths.root, store, log: deps.log, now: deps.now ?? Date.now };
+    const cancel = (taskId: string, runId: string) => deps.manager.cancel(taskId, runId);
+    const plugins = read ? await PluginAutomations.open({ ...sync, read, cancel }) : undefined;
+    const service = new AutomationService(deps, store, trials, plugins);
     // Never fatal at boot: records left `running` settle at the next start instead.
     await service.engine.reconcile().catch((error: unknown) => {
       deps.log.warn('Automation runs from before the restart could not be settled.', {
@@ -127,6 +135,7 @@ export class AutomationService {
     private readonly deps: AutomationServiceDeps,
     readonly store: AutomationStore,
     private readonly trials: ComputerTrials | undefined,
+    private readonly plugins: PluginAutomations | undefined,
   ) {
     this.now = deps.now ?? Date.now;
     this.announcer = new TrailingFlush(() => this.announce(), ANNOUNCE_MS);
@@ -179,6 +188,7 @@ export class AutomationService {
   /** Stops the engine and lets the store settle; runs in flight belong to the manager's drain. */
   async stop(): Promise<void> {
     this.stopBindings?.();
+    this.plugins?.close();
     this.trialRuns?.close();
     await this.engine.stop();
     await this.trialRuns?.idle();
@@ -233,6 +243,7 @@ export class AutomationService {
       lookups: lookups(this.deps.paths.root),
       now: this.now(),
       hold: (id) => this.store.data.state.automations[id]?.computerHold,
+      unconfigured: (id) => this.store.unconfigured(id),
       ...(this.deps.computer ? { computer: this.deps.computer } : {}),
     };
   }

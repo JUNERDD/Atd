@@ -251,7 +251,8 @@ export class McpFacade {
   /**
    * The server policy's say on one call: tools it does not guard run; a guarded one runs when
    * the task tier preapproves it, else the user confirms it (a decline throws `forbidden`), or in
-   * an unattended run the approval refuses it at once.
+   * an unattended run the approval refuses it at once. A call a plugin marked for a confirm
+   * (`OperationContext.forcedBy`) is guarded whatever the policy says.
    */
   private async approve(
     op: OperationContext,
@@ -261,7 +262,10 @@ export class McpFacade {
     signal?: AbortSignal,
   ): Promise<void> {
     const serverId = record.serverId;
-    if (!McpApprovalBroker.approvalRequired(record.approveTools, toolName)) {
+    if (
+      op.forcedBy === undefined &&
+      !McpApprovalBroker.approvalRequired(record.approveTools, toolName)
+    ) {
       this.deps.audit({
         ...this.base(op),
         server: serverId,

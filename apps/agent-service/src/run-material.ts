@@ -3,6 +3,7 @@ import type { ViewInitiative } from '@atd/agent-contracts';
 import type { ExtractionEntry } from './file-loader/extraction-store.js';
 import type { RunFolder } from './folders/material.js';
 import { EMPTY_RUN_MEMORY, type RunMemory } from './memory/run-memory.js';
+import type { FrozenRule } from './plugins/rules.js';
 import type { LoadedSkill } from './skills/run-skills.js';
 import { EMPTY_SKILL_CATALOG, type RunSkillCatalog } from './skills/skill-catalog.js';
 
@@ -74,6 +75,13 @@ export interface RunMaterial {
    * first run; without a level the model is told nothing about views.
    */
   viewInitiative: ViewInitiative | null;
+  /**
+   * The plugin instructions frozen with the run, as their system prompt section
+   * (plugins/instructions-section.ts); empty when none apply.
+   */
+  pluginInstructions: string;
+  /** The plugin rules frozen with the run, applied to its and its subagents' tool calls. */
+  pluginRules: readonly FrozenRule[];
 }
 
 /** The material before a runner's first run; a run replaces it before its session is bound. */
@@ -87,4 +95,6 @@ export const NO_RUN_MATERIAL: RunMaterial = {
   memory: EMPTY_RUN_MEMORY,
   computer: false,
   viewInitiative: null,
+  pluginInstructions: '',
+  pluginRules: [],
 };

@@ -18,6 +18,16 @@ import { Type, type Static } from 'typebox';
  * - `needs-config`: a required user config value is missing.
  * - `collision`: two plugins resolve to the same qualified name (resolution only).
  * - `invalid-manifest`: the manifest is unusable; the whole plugin is rejected.
+ * - `engine-mismatch`: `engines.atd` does not accept the host's API version; the plugin cannot be
+ *   enabled (resolution and the installer only).
+ * - `needs-review`: the plugin's permissions, executables or kinds grew beyond what the user last
+ *   reviewed; only the reviewed scope runs until the review is accepted (resolution only).
+ * - `effect-collision`: two contributions have the same effect (a suggested shortcut, a layout
+ *   slot, a rule on the same input); one of them applies (resolution only).
+ * - `instructions-truncated`: a plugin's instructions exceed what a run may take from one plugin;
+ *   the run gets them cut at the limit (host only).
+ * - `preset-unavailable`: a model preset names a model or role the host cannot offer now; the
+ *   preset stays listed but cannot be picked (host only).
  */
 export const PluginDiagnosticCodeSchema = Type.Union([
   Type.Literal('unknown-field'),
@@ -31,6 +41,11 @@ export const PluginDiagnosticCodeSchema = Type.Union([
   Type.Literal('needs-config'),
   Type.Literal('collision'),
   Type.Literal('invalid-manifest'),
+  Type.Literal('engine-mismatch'),
+  Type.Literal('needs-review'),
+  Type.Literal('effect-collision'),
+  Type.Literal('instructions-truncated'),
+  Type.Literal('preset-unavailable'),
 ]);
 export type PluginDiagnosticCode = Static<typeof PluginDiagnosticCodeSchema>;
 

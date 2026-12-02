@@ -9,8 +9,6 @@ import {
   type FolderRef,
 } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { Input } from '@atd/ui/components/input';
-import { Label } from '@atd/ui/components/label';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import type { CommandDefinition } from '../../client/agent/command-schema';
 import { AutomationConflictError } from '../../client/automations-contract';
@@ -19,7 +17,6 @@ import { showErrorToast } from '../../components/toast-store';
 import { BarAction } from '../../components/bar-action';
 import { useActionFooter } from '../../components/use-overlay-footer';
 import { messageOf } from '../../lib/errors';
-import { FieldError } from '../commands/field-error';
 import { SettingsHeading } from '../settings/settings-heading';
 import { useSettingsUnsavedChanges } from '../settings/settings-unsaved-changes';
 import { ActionFields } from './action-fields';
@@ -29,13 +26,15 @@ import { ComputerScopeFields } from './computer-scope-fields';
 import { comparable, draftOf, savedDraft, type DraftPatch } from './automation-draft';
 import { failureWords, folderNameOf, runBlockWords } from './automation-words';
 import { DeliveryFields } from './delivery-fields';
+import { NAME_INPUT_ID, NameField } from './name-field';
 import { PermissionFields } from './permission-fields';
+import { PluginAutomationFacts } from './plugin-automation-facts';
 import { PolicyFields } from './policy-fields';
 import { RunNowButton } from './run-now-button';
 import { AutomationStatusNotice } from './status-notice';
 import { TRIGGER_ERROR_ID, TriggerFields } from './trigger-fields';
 import { useAutomationAiSession } from './use-automation-ai-session';
-import { errorId, useAutomationProblems } from './use-automation-problems';
+import { useAutomationProblems } from './use-automation-problems';
 import { automationsBridge, startRun, useTriggerPreview } from './use-automations';
 
 /**
@@ -51,6 +50,8 @@ export type SaveFollowUp = 'run' | 'authorize' | 'authorizeAndEnable';
  * conflict stays inline with Reload. Run now runs the saved automation; with unsaved edits, or
  * before the first save, it saves and then runs, which is how a new automation is tried out.
  * Create or Edit with AI hands the work to a new panel session, as the command editor's does.
+ * A plugin's automation shows its plugin's name, trigger and action read-only, without computer
+ * use, and is set up by saving the rest.
  */
 export function AutomationEditor({
   initial,
@@ -61,6 +62,7 @@ export function AutomationEditor({
   automations,
   commands,
   onCancel,
+  onDuplicate,
   onSaved,
 }: {
   initial: AutomationDraft;
@@ -79,6 +81,8 @@ export function AutomationEditor({
   /** Saved commands, for a command action. */
   commands: readonly CommandDefinition[];
   onCancel: () => void;
+  /** Opens a copy of the person's own; a plugin's automation offers it to change what it keeps. */
+  onDuplicate: (item: AutomationItem) => void;
   /** After a save; `then` asks for the saved automation to run now, or to be authorized. */
   onSaved: (item: AutomationItem, then?: SaveFollowUp) => void;
 }) {
@@ -102,13 +106,18 @@ export function AutomationEditor({
   // which leave out the name of one that is no longer registered.
   const [picked, setPicked] = useState<Readonly<Record<string, string>>>({});
   const folderName = (id: string) => picked[id] ?? folderNameOf(automations, id);
-  const problems = useAutomationProblems(draft, commands, folderName);
+  const fromPlugin = saved?.automation.createdBy === 'plugin';
+  const problems = useAutomationProblems(
+    draft,
+    commands,
+    folderName,
+    fromPlugin ? ['folders'] : undefined,
+  );
   const preview = useTriggerPreview(draft.trigger, automationId);
   const footerRef = useActionFooter<HTMLElement>();
   const failureRef = useRef<HTMLDivElement>(null);
   // The panel session edits the saved automation with the agent's tools, not this draft.
   const startSession = useAutomationAiSession();
-  const nameError = problems.text('name');
 
   function change(next: AutomationDraft) {
     latest.current = next;
@@ -182,7 +191,7 @@ export function AutomationEditor({
       problems.recheck(next);
       setGeneration((value) => value + 1);
       // Reload leaves with the error it answered; the form's first field takes the focus.
-      requestAnimationFrame(() => document.getElementById('automation-name')?.focus());
+      requestAnimationFrame(() => document.getElementById(NAME_INPUT_ID)?.focus());
     } catch (error) {
       showErrorToast(error);
     }
@@ -207,38 +216,42 @@ export function AutomationEditor({
         <div key={generation} className="editor-fields settings-groups min-w-0 p-0.75">
           {saved && <AutomationStatusNotice status={saved.status} />}
           {saved && <ComputerHoldNotice item={saved} />}
-          <div className="settings-field">
-            <Label htmlFor="automation-name">{t('editor.name')}</Label>
-            <Input
-              id="automation-name"
-              value={draft.name}
-              maxLength={120}
-              placeholder={t('editor.namePlaceholder')}
-              aria-invalid={Boolean(nameError) || undefined}
-              aria-describedby={nameError ? errorId('name') : undefined}
-              onChange={(event) => set({ name: event.target.value })}
+          {saved && fromPlugin ? (
+            <PluginAutomationFacts
+              item={saved}
+              automations={automations}
+              commands={commands}
+              preview={preview}
+              onDuplicate={onDuplicate}
             />
-            {nameError && <FieldError id={errorId('name')}>{nameError}</FieldError>}
-          </div>
-          <TriggerFields
-            trigger={draft.trigger}
-            onChange={(trigger) => set({ trigger })}
-            patch={patch}
-            automationId={automationId}
-            automations={automations}
-            folderName={folderName}
-            onFoldersPicked={learnFolders}
-            problems={problems}
-            preview={preview}
-          />
-          <ActionFields
-            action={draft.action}
-            trigger={draft.trigger}
-            onChange={(action) => set({ action })}
-            patch={patch}
-            commands={commands}
-            problems={problems}
-          />
+          ) : (
+            <>
+              <NameField
+                name={draft.name}
+                error={problems.text('name')}
+                onChange={(name) => set({ name })}
+              />
+              <TriggerFields
+                trigger={draft.trigger}
+                onChange={(trigger) => set({ trigger })}
+                patch={patch}
+                automationId={automationId}
+                automations={automations}
+                folderName={folderName}
+                onFoldersPicked={learnFolders}
+                problems={problems}
+                preview={preview}
+              />
+              <ActionFields
+                action={draft.action}
+                trigger={draft.trigger}
+                onChange={(action) => set({ action })}
+                patch={patch}
+                commands={commands}
+                problems={problems}
+              />
+            </>
+          )}
           <PermissionFields
             draft={draft}
             onChange={change}
@@ -247,17 +260,19 @@ export function AutomationEditor({
             onFoldersPicked={learnFolders}
             problems={problems}
           />
-          <ComputerScopeFields
-            draft={draft}
-            onChange={change}
-            saved={saved}
-            dirty={dirty}
-            pending={pending}
-            // Unsaved edits are saved first: an authorization covers only what is saved.
-            onSaveAndAuthorize={() =>
-              saved && !dirty ? authorizeComputer(saved, t) : void save('authorize')
-            }
-          />
+          {!fromPlugin && (
+            <ComputerScopeFields
+              draft={draft}
+              onChange={change}
+              saved={saved}
+              dirty={dirty}
+              pending={pending}
+              // Unsaved edits are saved first: an authorization covers only what is saved.
+              onSaveAndAuthorize={() =>
+                saved && !dirty ? authorizeComputer(saved, t) : void save('authorize')
+              }
+            />
+          )}
           <PolicyFields draft={draft} onChange={change} settings={settings} commands={commands} />
           <DeliveryFields delivery={draft.delivery} onChange={(delivery) => set({ delivery })} />
           {failure && (

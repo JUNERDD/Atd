@@ -14,6 +14,8 @@ import { leadingSystemMessage, runMaterialContext } from './prompt-context.js';
 import { markInvocation } from './invocation-marker.js';
 import type { LiveState } from './live-state.js';
 import { mcpServersSection } from './mcp/servers-section.js';
+import { sessionPluginInstructions } from './plugins/instructions-section.js';
+import { pluginRulesExtension } from './plugins/rules-policy.js';
 import { ResourceStore } from './resources.js';
 import { DEFERRED_SERVICE_TOOLS, type RunBinding } from './run-binding.js';
 import { rewindSession } from './session-rewind.js';
@@ -26,6 +28,7 @@ import { sessionSkills } from './skills/session-skills.js';
 import type { RunnerContext } from './task-runner.js';
 import { effectiveTaskTier } from './tasks/tier.js';
 import { isUnattendedRun } from './unattended.js';
+import { PARENT_CONFIRMING_TOOLS } from './harness/forced-ask-tools.js';
 import { createGate, prepareHarness } from './harness/index.js';
 import type { Reviewer } from './harness/auto-review.js';
 import { serviceTools, type ServiceToolHost } from './tool-proxies.js';
@@ -101,7 +104,7 @@ export async function createLiveState(
     unattended: () => isUnattendedRun(ctx.ledger, taskId, deps.currentRunId()),
     sessions: manager,
     confirms: ctx.confirms,
-    capabilities: ctx.capabilities,
+    broker: ctx.capabilityLayer.broker,
     audit: deps.audit,
     log: ctx.log,
     setStatus: (status) => deps.setStatus(deps.currentRunId(), status),
@@ -156,6 +159,15 @@ export async function createLiveState(
       ),
     ].join(' '),
     extensionFactories: [
+      // First, so a plugin rule decides a call before any other extension's `tool_call` handler.
+      pluginRulesExtension({
+        taskId,
+        runId: deps.currentRunId,
+        executionId: deps.executionId,
+        rules: () => deps.currentMaterial().pluginRules,
+        confirming: PARENT_CONFIRMING_TOOLS,
+        audit: deps.audit,
+      }),
       serviceTools(host),
       captureAnswerExtension(() => ({
         ledger: ctx.ledger,
@@ -174,8 +186,10 @@ export async function createLiveState(
         log: ctx.log,
       }),
       subagentsFactory,
-      // Before the harness, so the memory sections render after the skill catalog.
+      // Before the harness, so the memory sections render after the skill catalog and the plugin
+      // instructions.
       sessionSkillCatalog(() => deps.currentMaterial().catalog),
+      sessionPluginInstructions(() => deps.currentMaterial().pluginInstructions),
       sessionSkills({ runId: deps.currentRunId, skills: () => deps.currentMaterial().skills }),
       loadSkillTool({ catalog: () => deps.currentMaterial().catalog }),
       // Before the harness: it marks a compaction prepared ahead of the memory learner's hook.

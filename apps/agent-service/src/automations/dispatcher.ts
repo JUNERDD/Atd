@@ -22,6 +22,7 @@ import { launchRun, launchSettlement, type LaunchDeps } from './launch-run.js';
 import type { RunEnd } from './outcome.js';
 import { fireFacts, type FireFacts, type Upstream } from './prompt.js';
 import {
+  AUTOMATION_GONE,
   previousDelivered,
   recordFire,
   settleRun,
@@ -202,12 +203,13 @@ export class Dispatcher {
     this.dispatching += 1;
     try {
       const automation = this.definition(entry.automationId);
-      // Deleted while it waited, its records went with it; once stopped, nothing more starts.
-      if (!automation || this.shutdown.signal.aborted) return;
-      // Only non-manual fires skip while paused; Run now still starts.
-      const paused = !automation.enabled || this.deps.store.data.definitions.paused;
+      // Once stopped, nothing more starts.
+      if (this.shutdown.signal.aborted) return;
       const settleEntry = (s: Settlement) =>
         this.settle(entry.automationId, entry.record.id, s, entry.depth, '');
+      if (!automation) return await settleEntry(AUTOMATION_GONE);
+      // Only non-manual fires skip while paused; Run now still starts.
+      const paused = !automation.enabled || this.deps.store.data.definitions.paused;
       if (paused && entry.record.source !== 'manual') {
         await settleEntry({ outcome: 'skipped', reason: 'paused' });
         return;
@@ -238,7 +240,7 @@ export class Dispatcher {
       }
       if (!this.definition(entry.automationId)) {
         await this.deps.manager.cancel(accepted.taskId, accepted.runId).catch(() => undefined);
-        return;
+        return await settleEntry(AUTOMATION_GONE);
       }
       await this.attach(entry, accepted);
       if (this.shutdown.signal.aborted) return;

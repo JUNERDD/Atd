@@ -10,6 +10,7 @@ import {
 import type { ConfirmStore } from '../confirms.js';
 import { auditUnattended, UNATTENDED_DECLINED } from '../unattended.js';
 import { confirmReview, type Reviewer } from './auto-review.js';
+import { takeForcedAsk } from './forced-ask.js';
 
 /** What the approval gate needs from the task runner; `ServiceToolHost` satisfies it. */
 export interface GateHost {
@@ -73,7 +74,9 @@ const DECLINED = 'The user declined this action.';
  * The service's approval gate, shared by every guarded tool (file tools, grep/find/ls, bash,
  * command saves, web). Order: session grant, then tier, then under `auto` a review of the call,
  * then one confirm; a flagged or failed review falls through to the confirm, and an `askAlways`
- * request goes straight to it. An unattended run raises no confirm: the call is declined at once
+ * request goes straight to it. A call a plugin marked (harness/forced-ask.ts) is asked like an
+ * `askAlways` request once no session grant covers it; its audit lines carry `forcedBy`, the
+ * plugin's id. An unattended run raises no confirm: the call is declined at once
  * and audited as `unattended`. A session answer grants the scope (tool, plus location for file
  * tools) for the rest of the task, including confirms already waiting on it. While a confirm
  * waits its run is `awaiting_confirmation`; once it ends, the run takes the status its other
@@ -97,25 +100,33 @@ export function createGate(host: GateHost): Gate {
     const key = grantKey(scope);
     const askAlways = request.askAlways ?? false;
     const sessionGrant = !askAlways && (request.sessionGrant ?? true);
+    const executionId = host.executionId();
+    // Taken whether or not it decides this call, so no later call with the same id inherits it.
+    const forced = takeForcedAsk({ taskId: host.taskId, executionId, toolCallId });
     const base = {
       taskId: host.taskId,
       runId: host.runId(),
-      executionId: host.executionId(),
+      executionId,
       tool: key,
       toolCallId,
       ...(askAlways && { askAlways }),
+      ...(forced && { forcedBy: forced.pluginId }),
     };
     if (sessionGrant && host.grants.has(key)) {
       host.audit({ ...base, decision: 'grant' });
       return 'grant';
     }
-    if (!askAlways && tierAllows(host.tier, scope)) {
+    // Past the session grant a forced ask asks like `askAlways`: neither the tier nor the review
+    // lets the call through, and the answer never becomes a session grant.
+    const asks = askAlways || forced !== null;
+    const caches = sessionGrant && forced === null;
+    if (!asks && tierAllows(host.tier, scope)) {
       host.audit({ ...base, decision: 'tier' });
       return 'tier';
     }
     let review: ConfirmReview | undefined;
     const unattended = host.unattended();
-    if (!askAlways && host.tier === 'auto') {
+    if (!asks && host.tier === 'auto') {
       const verdict = await host.review(
         { scope, detail: request.detail, unattended },
         request.signal,
@@ -149,7 +160,7 @@ export function createGate(host: GateHost): Gate {
         request.signal,
         {
           // A request no session grant answers is not settled by another call's grant either.
-          ownAnswerOnly: !sessionGrant,
+          ownAnswerOnly: !caches,
           // Once listed, so a parallel call whose confirm ends meanwhile sees this one waiting.
           listed: () => host.setStatus('awaiting_confirmation'),
         },
@@ -159,7 +170,7 @@ export function createGate(host: GateHost): Gate {
         record(toolCallId, scope, 'declined');
         throw new Error(request.declinedMessage ?? DECLINED);
       }
-      const outcome = answer.decision === 'session' && sessionGrant ? 'session' : 'once';
+      const outcome = answer.decision === 'session' && caches ? 'session' : 'once';
       host.audit({ ...base, decision: outcome });
       record(toolCallId, scope, outcome);
       // Only the answer that creates the grant sweeps: the confirms it settles come back here as

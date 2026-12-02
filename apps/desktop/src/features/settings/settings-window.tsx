@@ -14,8 +14,9 @@ import { TooltipProvider } from '@atd/ui/components/tooltip';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { ToastHost } from '../../components/toast';
 import { useAppLanguage } from '../../i18n/use-app-language';
-import { usePanelSurfaces } from '../../theme/panel-background/apply';
+import { useAppTheme } from '../../theme/plugin-theme/apply';
 import '../agent/agent.css';
+import { PluginConsentHost } from '../service/plugin-consent-host';
 import { GeneralSettings } from './general-settings';
 import { LanguageSelector } from './language-selector';
 import {
@@ -84,6 +85,7 @@ export function SettingsWindow() {
     memoryTarget,
     automationTarget,
     extensionTarget,
+    pluginTarget,
     pageTarget,
     drawer,
     setDrawer,
@@ -105,7 +107,7 @@ export function SettingsWindow() {
   const bridge = window.desktop?.settings;
   const currentSection = findSettingsSection(section) ?? settingsSections[0];
   useAppLanguage(snapshot?.language);
-  usePanelSurfaces(snapshot?.panelBackground);
+  useAppTheme(snapshot);
 
   // The sections share one scroller: each opens at its top, unless a search reveal scrolls later.
   const viewport = useRef<HTMLDivElement>(null);
@@ -247,7 +249,13 @@ export function SettingsWindow() {
                             <>
                               {page('permissions', <PermissionsSettings snapshot={snapshot} />)}
                               {page('computer', <ComputerSettings snapshot={snapshot} />)}
-                              {page('extensions', <ServiceSettings activeItem={extensionTarget} />)}
+                              {page(
+                                'extensions',
+                                <ServiceSettings
+                                  activeItem={extensionTarget}
+                                  activePlugin={pluginTarget}
+                                />,
+                              )}
                               {page(
                                 'providers',
                                 <ProviderSettingsForm
@@ -302,6 +310,7 @@ export function SettingsWindow() {
                     onKeepEditing={unsaved.keepEditing}
                     onDiscard={unsaved.discard}
                   />
+                  <PluginConsentHost />
                   <ToastHost top={52} />
                 </SettingsUnsavedChangesContext>
               </SettingsPageHistoryContext>

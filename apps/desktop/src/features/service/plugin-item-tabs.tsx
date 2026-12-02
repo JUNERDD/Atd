@@ -5,27 +5,33 @@ import { TabStrip } from '../../components/tab-strip';
 import { PluginItemGroups, type PluginGroupKind } from './plugin-item-groups';
 import { useMemorySnapshot } from '../memory/use-memory-snapshot';
 import { PluginMemoryGroup } from './plugin-memory-group';
+import type { PluginPresetRow } from './plugin-preset-rows';
+import { PluginPresetsGroup } from './plugin-presets';
 
-/** A plugin page's tabs: the item kinds in page order, then Personal's memory. */
-type PluginKindTab = PluginGroupKind | 'memory';
+/** A plugin page's tabs: the item kinds in page order, then Personal's memory, then presets. */
+type PluginKindTab = PluginGroupKind | 'memory' | 'preset';
 
 type GroupProps = Omit<ComponentProps<typeof PluginItemGroups>, 'only' | 'titlePrefix'>;
 
 /**
  * What one plugin contributes, one tab per kind it has: Commands, Skills, Subagents, MCP servers,
- * and Memory for Personal. Each tab names its kind and count (Memory's counts saved memories once
+ * Memory for Personal, and Presets. Each tab names its kind and count (Memory's counts saved memories once
  * they are read), so its group drops its own title.
  * The first tab opens by default; when the open kind empties (its last item left the plugin), the
  * first remaining one shows instead.
  */
 export function PluginItemTabs({
   memory,
+  presets,
   ...groups
 }: GroupProps & {
   /** The plugin is Personal and holds the memory item: it gets the Memory tab. */
   memory: boolean;
+  /** The plugin's model presets, shown read-only in their own tab. */
+  presets: readonly PluginPresetRow[];
 }) {
   const { t } = useTranslation('settings');
+  const { t: tPlugins } = useTranslation('plugins');
   const { items } = groups;
   // Only Personal reads its memories; other plugins have no Memory tab.
   const { snapshot } = useMemorySnapshot(memory);
@@ -35,6 +41,7 @@ export function PluginItemTabs({
     ['agent', items.agents.length],
     ['mcp', items.mcp.length],
     ['memory', memory ? 1 : 0],
+    ['preset', presets.length],
   ];
   const tabs = counts.filter(([, count]) => count > 0);
   const [chosen, setChosen] = useState<PluginKindTab | null>(null);
@@ -52,7 +59,7 @@ export function PluginItemTabs({
       <TabStrip label={t('extensions.plugins.page.kindsLabel')}>
         {tabs.map(([kind, count]) => (
           <TabsTrigger key={kind} value={kind} className="flex-none px-2.5">
-            {t(`extensions.plugins.kinds.${kind}`)}
+            {kind === 'preset' ? tPlugins('presets.tab') : t(`extensions.plugins.kinds.${kind}`)}
             {kind === 'memory' && !snapshot ? null : (
               <span className="text-muted-foreground tabular-nums">
                 {kind === 'memory' ? snapshot?.units.length : count}
@@ -65,6 +72,8 @@ export function PluginItemTabs({
         <TabsContent key={kind} value={kind} className="plugin-item-tab">
           {kind === 'memory' ? (
             <PluginMemoryGroup snapshot={snapshot} showTitle={false} />
+          ) : kind === 'preset' ? (
+            <PluginPresetsGroup title={tPlugins('presets.tab')} rows={presets} />
           ) : (
             <PluginItemGroups {...groups} only={kind} />
           )}

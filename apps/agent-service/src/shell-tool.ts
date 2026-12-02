@@ -26,6 +26,7 @@ import type { ToolInvocation } from './tool-proxies.js';
 export interface ShellToolHost {
   taskId: string;
   runId: () => string;
+  executionId: () => string;
   cwd: string;
   tier: PermissionTier;
   audit: (entry: Record<string, unknown>) => void;
@@ -121,6 +122,8 @@ export function bashToolDefinition(
       signal?.throwIfAborted();
       await authorizeShellCommand({
         command: args.command,
+        taskId: host.taskId,
+        executionId: host.executionId(),
         toolCallId: id,
         tier: host.tier,
         gate,

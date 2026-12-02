@@ -4,6 +4,7 @@ import { Identifier } from './identifiers.js';
 import { ShellAllowlistSchema } from './shell.js';
 import { NextStepClickSchema } from './next-steps.js';
 import { PanelBackgroundSchema } from './panel-background.js';
+import { ThemeSettingSchema } from './plugin-theme.js';
 import {
   LongScreenshotConfirmActionSchema,
   ScreenshotConfirmActionSchema,
@@ -127,6 +128,8 @@ export const UserSettingsSchema = Type.Object(
     resultMarkdown: Type.Boolean(),
     /** The panel's and floating surfaces' fill and glass (`DEFAULT_PANEL_BACKGROUND`). */
     panelBackground: PanelBackgroundSchema,
+    /** The color theme: built-in or an installed plugin's (`DEFAULT_THEME_SETTING`). */
+    theme: ThemeSettingSchema,
     /** Summarize lengthy or structured initial requests; short plain requests keep direct titles. */
     summaryTitles: Type.Boolean(),
     /** Null follows the current task model; a selection is only for read-only screen analysis. */
@@ -191,6 +194,7 @@ export const PatchSettingsRequestSchema = Type.Object(
     glowEffects: Type.Optional(Type.Boolean()),
     resultMarkdown: Type.Optional(Type.Boolean()),
     panelBackground: Type.Optional(PanelBackgroundSchema),
+    theme: Type.Optional(ThemeSettingSchema),
     summaryTitles: Type.Optional(Type.Boolean()),
     computerVisionModel: Type.Optional(Type.Union([ModelSelectionSchema, Type.Null()])),
     permissionTier: Type.Optional(PermissionTierSchema),
@@ -244,6 +248,15 @@ export const InvalidateScopeSchema = Type.Union([
   Type.Literal('automations'),
   /** The pending task notices changed (`/v1/task-notices`); only the shell reads them. */
   Type.Literal('taskNotices'),
+  /** The pending plugin notices changed (`/v1/plugin-notices`); only the shell reads them. */
+  Type.Literal('pluginNotices'),
+  /** A plugin's menu bar status item changed (`/v1/status-items`). */
+  Type.Literal('statusItems'),
+  /**
+   * A plugin consent or waiting consent request changed (`/v1/plugins/:id/permissions`,
+   * `/v1/plugin-consents/pending`); settings windows reload them and show new requests.
+   */
+  Type.Literal('pluginConsents'),
   /** An add-on's install state changed (`/v1/addons`): a phase, the active install or an error. */
   Type.Literal('addons'),
 ]);

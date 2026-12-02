@@ -7,6 +7,7 @@ import type { McpAuthority } from '../mcp/index.js';
 import type { MemoryAuthority } from '../memory/index.js';
 import { setSkillHarnessEnabled } from '../skills/harness.js';
 import { skillProfilePaths } from '../skills/profile.js';
+import { unknownKind } from './components.js';
 import { findPlugin } from './detail.js';
 import type { PluginHost, PluginView } from './host.js';
 
@@ -33,7 +34,8 @@ export function findItem(
 
 /**
  * Turns a whole plugin on or off. An installed or shared plugin's switch is installer state; System
- * and Personal have no switch.
+ * and Personal have no switch. Turning on a plugin whose engine range rejects this host throws
+ * plugin-kit `PluginEngineError`.
  */
 export async function setPluginEnabled(
   actions: PluginActions,
@@ -43,14 +45,15 @@ export async function setPluginEnabled(
   const plugin = findPlugin(actions.view, pluginId);
   if (!plugin.toggleable)
     throw new TypeError(`Invalid request: the ${plugin.name} plugin cannot be turned off.`);
-  await actions.host.installer.setPluginEnabled(pluginId, enabled);
+  await actions.host.setPluginEnabled(pluginId, enabled);
 }
 
 /**
  * Turns one item on or off in the store that owns its switch: installer state for installed
  * plugins; for host plugins the skill or agent harness, the command's `enabled`, the MCP record's
  * `disabled` (through the MCP authority, which disconnects it), or, for Personal's memory, the
- * learning pause of Memory settings (D5), never a copy of it.
+ * learning pause of Memory settings (D5), never a copy of it. Only installed plugins carry the
+ * Atd-only kinds, so a host item of one of those kinds has no store and is refused.
  */
 export async function setItemEnabled(
   actions: PluginActions,
@@ -84,5 +87,21 @@ export async function setItemEnabled(
     case 'mcp':
       await (await actions.mcp()).setEnabled(name, enabled);
       return;
+    case 'instruction':
+    case 'rule':
+    case 'theme':
+    case 'tool':
+    case 'hook':
+    case 'view':
+    case 'surface':
+    case 'automation':
+    case 'preset':
+    case 'trigger':
+    case 'statusItem':
+      throw new TypeError(
+        `Invalid request: ${kind} items have no switch outside installed plugins.`,
+      );
+    default:
+      return unknownKind(kind);
   }
 }

@@ -50,7 +50,7 @@ export function AutomationOverview({
   onOpen,
   onRuns,
   onRun,
-  onReschedule,
+  onTurnOnInEditor,
   onDuplicate,
 }: {
   list: ReturnType<typeof useAutomations>;
@@ -58,8 +58,12 @@ export function AutomationOverview({
   onOpen: (item: AutomationItem) => void;
   onRuns: (item: AutomationItem) => void;
   onRun: (item: AutomationItem) => void;
-  /** Turning on a one-time automation whose time has passed: its editor, for a new time. */
-  onReschedule: (item: AutomationItem) => void;
+  /**
+   * Turning on what the service refuses as saved: a one-time automation whose time has passed,
+   * or a plugin's automation nobody set up yet. Its editor opens switched on, for a new time or
+   * for the settings its runs need.
+   */
+  onTurnOnInEditor: (item: AutomationItem) => void;
   onDuplicate: (item: AutomationItem) => void;
 }) {
   const { t } = useTranslation('automations');
@@ -129,9 +133,9 @@ export function AutomationOverview({
               }}
               onOpen={onOpen}
               onToggle={(item, enabled) =>
-                // The service refuses a one-time time that has passed; the editor asks for a new one.
-                enabled && needsNewTime(item.automation)
-                  ? onReschedule(item)
+                enabled &&
+                (needsNewTime(item.automation) || item.status.problem === 'needsConfiguration')
+                  ? onTurnOnInEditor(item)
                   : toggle(item.automation.id, enabled)
               }
               onRun={onRun}

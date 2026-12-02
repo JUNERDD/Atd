@@ -26,9 +26,9 @@ const panelBackgroundEntries = (
 }));
 
 /**
- * General › Appearance, in page order (`appearance-row.tsx`, `panel-background-summary-row.tsx`,
- * `glow-effects-row.tsx` and `result-markdown-row.tsx`), with the panel background's sub-page
- * after its row.
+ * General › Appearance, in page order (`appearance-row.tsx`, `color-theme-row.tsx`,
+ * `panel-background-summary-row.tsx`, `glow-effects-row.tsx` and `result-markdown-row.tsx`), with
+ * the panel background's sub-page after its row.
  */
 export const appearanceSearchEntries: readonly SettingsSearchEntry[] = [
   {
@@ -38,6 +38,14 @@ export const appearanceSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'shortcuts.appearance.title',
     description: 'shortcuts.appearance.description',
     keywords: 'search.keywords.appearance',
+  },
+  {
+    id: 'appearance-color-theme',
+    section: 'general',
+    anchor: 'settings-color-theme',
+    label: 'colorTheme.title',
+    description: 'colorTheme.description',
+    keywords: 'search.keywords.colorTheme',
   },
   {
     id: 'appearance-panel-background',
