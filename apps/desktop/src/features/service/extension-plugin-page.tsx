@@ -7,6 +7,7 @@ import { Button } from '@atd/ui/components/button';
 import { Switch } from '@atd/ui/components/switch';
 import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showToast } from '../../components/toast-store';
+import { hasPluginSettings } from '../plugins/surfaces/settings-surface';
 import {
   ExtensionDetailFields,
   ExtensionDetailFieldsPlaceholder,
@@ -280,8 +281,9 @@ export function ExtensionPluginPage({
         presets={presets}
         openSettings={focus === 'config'}
         settings={
-          // A Settings tab when the plugin declares settings or asks for config values.
-          detail.settings || detail.userConfig.length > 0 ? (
+          // A Settings tab when the plugin declares settings, asks for config values or brings an
+          // enabled settings surface.
+          hasPluginSettings(detail) ? (
             <PluginSettingsTab
               detail={detail}
               connected={connected}

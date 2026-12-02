@@ -10,6 +10,7 @@ import { SettingsHeading } from '../../settings/settings-heading';
 import { useSettingsNavigation } from '../../settings/settings-navigation';
 import { useContributions } from '../use-contributions';
 import { layoutCounts, layoutPageSlots } from './layout-edits';
+import { LayoutHomeGroup } from './layout-home-group';
 import { LayoutLinkRow } from './layout-link-row';
 import { LayoutSlotGroup } from './layout-slot-group';
 import { useLayoutSetting } from './use-layout-setting';
@@ -17,9 +18,10 @@ import { useLayoutSetting } from './use-layout-setting';
 /**
  * General › Interface layout, a sub-page of General's history (T8-B): one card per slot it lists
  * (quick commands, turn actions, the panel header, a session's menu) with every entry, hidden ones
- * included, then the launch row, whose order and switches Commands owns, as a link there, and
- * "Restore plugin defaults", which puts plugin entries back where their plugins place them while
- * built-ins the user hid stay hidden. Every change saves at once.
+ * included, then what fills the home screen (`LayoutHomeGroup`), then the launch row, whose order
+ * and switches Commands owns, as a link there, and "Restore plugin defaults", which puts plugin
+ * entries back where their plugins place them while built-ins the user hid stay hidden. Every
+ * change saves at once.
  */
 export function InterfaceLayoutPage({ snapshot }: { snapshot: SettingsSnapshot | null }) {
   const { t } = useTranslation('settings');
@@ -47,6 +49,7 @@ export function InterfaceLayoutPage({ snapshot }: { snapshot: SettingsSnapshot |
         {layoutPageSlots(slots).map((contributions) => (
           <LayoutSlotGroup key={contributions.slot} contributions={contributions} layout={layout} />
         ))}
+        <LayoutHomeGroup snapshot={snapshot} />
         <section className="settings-shortcut-group" aria-labelledby="settings-layout-launch-row">
           <h3 id="settings-layout-launch-row" className="settings-section-title">
             {t('interfaceLayout.launchRow.group')}

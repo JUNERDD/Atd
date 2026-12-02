@@ -2,7 +2,9 @@ import { Type } from 'typebox';
 import {
   AutomationActionSchema,
   RuleEffectSchema,
+  SurfaceMaterialSchema,
   SurfaceTypeSchema,
+  SurfaceWindowSchema,
 } from '../model/atd-components.js';
 import {
   CapabilityDeclarationSchema,
@@ -126,12 +128,28 @@ export const RawCommandSchema = Type.Object(
 );
 
 export const RawViewSchema = Type.Object(
-  { name: Name, title: Text, description: Type.Optional(Text), icon: Type.Optional(RelPathSchema) },
+  {
+    name: Name,
+    title: Text,
+    description: Type.Optional(Text),
+    icon: Type.Optional(RelPathSchema),
+    /** Offer the view as a choice for the empty home screen. */
+    home: Type.Optional(Type.Boolean()),
+  },
   closed,
 );
 
 export const RawSurfaceSchema = Type.Object(
-  { name: Name, kind: SurfaceTypeSchema, document: RelPathSchema, title: Type.Optional(Text) },
+  {
+    name: Name,
+    kind: SurfaceTypeSchema,
+    document: RelPathSchema,
+    title: Type.Optional(Text),
+    window: Type.Optional(SurfaceWindowSchema),
+    material: Type.Optional(SurfaceMaterialSchema),
+    /** `<mcp server>/<tool>` entries; validated by the loader, not the schema. */
+    tools: Type.Optional(Type.Array(Type.String({ maxLength: 512 }), { maxItems: 64 })),
+  },
   closed,
 );
 

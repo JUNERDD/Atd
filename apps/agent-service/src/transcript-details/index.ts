@@ -24,7 +24,12 @@ import { projectCodemodeDetails, type CodemodeDetailsInput, type StepList } from
 import { projectComputerDetails } from './computer.js';
 import { projectEditDetails } from './edit.js';
 import { projectMcpApprovalDetails } from './mcp-approval.js';
-import { isPluginToolName, projectPluginToolDetails } from '../plugins/tools/details.js';
+import { mcpProxyNamespace } from '../mcp/proxy-names.js';
+import {
+  isPluginToolName,
+  projectPluginToolDetails,
+  projectRenderedMcpDetails,
+} from '../plugins/tools/details.js';
 import { projectSubagentDetails, subagentRows, type SubagentRow } from './subagent.js';
 import { isSubagentDefine, projectSubagentDefineDetails } from './subagent-define.js';
 import { projectTodoDetails } from './todo.js';
@@ -39,8 +44,8 @@ const ProductArtifactValidator = Compile(ProductArtifactSchema);
 /**
  * Per-tool projectors from a result's raw `details` (Pi `ToolResultMessage.details`, untrusted
  * JSON) to the whitelisted `ServiceBlock` details. Tools missing here never carry details, except
- * plugin tools (`projectToolDetails`) and `subagent` and `codemode` calls, whose rows need more
- * than the result (`projectBlockDetails`).
+ * plugin tools and MCP proxies (`projectorOf`) and `subagent` and `codemode` calls, whose rows
+ * need more than the result (`projectBlockDetails`).
  */
 const PROJECTORS: ReadonlyMap<string, Projector> = new Map<string, Projector>([
   [TODO_TOOL, projectTodoDetails],
@@ -64,11 +69,21 @@ export function projectToolDetails(
   raw: unknown,
   log?: Pick<Logger, 'debug'>,
 ): ToolBlockDetails | undefined {
-  const project =
-    PROJECTORS.get(tool) ?? (isPluginToolName(tool) ? projectPluginToolDetails : undefined);
+  const project = projectorOf(tool);
   if (!project || raw === undefined) return undefined;
   const details = project(raw);
   return details ? checked(tool, details, log) : undefined;
+}
+
+/**
+ * A tool's projector: its own, a plugin tool's, or for an MCP proxy the plugin details of a tool
+ * a `toolRenderer` surface draws (mcp/proxy-tool.ts); other MCP calls carry none.
+ */
+function projectorOf(tool: string): Projector | undefined {
+  const own = PROJECTORS.get(tool);
+  if (own) return own;
+  if (isPluginToolName(tool)) return projectPluginToolDetails;
+  return mcpProxyNamespace(tool) === null ? undefined : projectRenderedMcpDetails;
 }
 
 /** One tool call of an assistant message, as its block reports it (transcript-blocks.ts). */

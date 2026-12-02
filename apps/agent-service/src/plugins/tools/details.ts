@@ -18,3 +18,13 @@ export function isPluginToolName(name: string): boolean {
 export function projectPluginToolDetails(raw: unknown): PluginToolDetails | undefined {
   return Details.Check(raw) ? raw : undefined;
 }
+
+/**
+ * A plugin MCP tool's block details: the plugin details its proxy put beside the call's own
+ * (mcp/proxy-tool.ts) when a `toolRenderer` surface of the plugin draws the tool (C36).
+ */
+export function projectRenderedMcpDetails(raw: unknown): PluginToolDetails | undefined {
+  const plugin: unknown =
+    typeof raw === 'object' && raw !== null ? Reflect.get(raw, 'plugin') : undefined;
+  return projectPluginToolDetails(plugin);
+}

@@ -7,6 +7,8 @@ import {
   SubagentNameSchema,
   SubagentPermissionsSchema,
   type DevelopmentSyncResponse,
+  type PluginOpenContext,
+  type PluginOpenTarget,
   type ServiceUnavailableCode,
   type SubagentPermissions,
 } from '@atd/agent-contracts';
@@ -29,6 +31,10 @@ import {
   PluginRuntimeRequestSchema,
   type ServicePluginRuntimeBridge,
 } from './plugin-runtime-requests';
+import {
+  PluginSurfaceRequestSchema,
+  type ServicePluginSurfaceBridge,
+} from './plugin-surface-requests';
 
 export const ServiceStateSchema = Type.Union([
   Type.Literal('disconnected'),
@@ -193,6 +199,7 @@ export const ServiceRequestSchema = Type.Union([
   PluginRuntimeRequestSchema,
   PluginFileHandlerRequestSchema,
   PluginContributionRequestSchema,
+  PluginSurfaceRequestSchema,
 ]);
 export type ServiceRequest = Static<typeof ServiceRequestSchema>;
 
@@ -209,6 +216,13 @@ export type ServiceEvent =
   | { type: 'contributions' }
   /** A plugin asked its open views to reload; each sends its view a `refresh` event. */
   | { type: 'pluginViews'; pluginId: string }
+  /** A plugin channel has a new value; mounted surfaces following it read it again. */
+  | { type: 'pluginSurfaces'; pluginId: string; channel: string }
+  /**
+   * A plugin's runtime opened its own view or surface during a command the user started; only
+   * the panel window gets it and opens it.
+   */
+  | { type: 'pluginOpen'; pluginId: string; target: PluginOpenTarget; context?: PluginOpenContext }
   | { type: 'notice'; text: string; kind: 'info' | 'warning' | 'error' };
 
 export interface ServiceBridge
@@ -218,6 +232,7 @@ export interface ServiceBridge
     ServicePluginRuntimeBridge,
     ServicePluginFileHandlerBridge,
     ServicePluginContributionBridge,
+    ServicePluginSurfaceBridge,
     ServiceMcpApprovalBridge {
   syncDevelopment: () => Promise<DevelopmentSyncResponse>;
   status: () => Promise<ServiceStatusView>;

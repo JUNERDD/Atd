@@ -196,6 +196,7 @@ function proxyDetails(
     })),
     limitsNote,
     ...(progress ? { progress } : {}),
+    ...(binding.plugin ? { plugin: binding.plugin } : {}),
   };
 }
 

@@ -5,6 +5,10 @@ import {
   ErrorEnvelopeSchema,
   Identifier,
   parse,
+  PLUGIN_SURFACE_API_ROUTE,
+  PLUGIN_SURFACE_DOCUMENT_ROUTE,
+  PLUGIN_SURFACE_EVENTS_ROUTE,
+  PLUGIN_SURFACE_HOST_ROUTE,
   RELAY_EPOCH_CURRENT_HEADER,
   RouteManifestResponseSchema,
 } from '@atd/agent-contracts';
@@ -74,6 +78,17 @@ const SHELL_AUTOMATION_PATHS = new Set([
   '/v1/system-activity',
 ]);
 
+/**
+ * Plugin surfaces (C36): only the shell fetches an embedded surface's document, for the view origin
+ * it serves, and hosts standalone surfaces (their host description, `api` calls and events).
+ */
+const SHELL_SURFACE_PATHS = new Set([
+  PLUGIN_SURFACE_DOCUMENT_ROUTE,
+  PLUGIN_SURFACE_HOST_ROUTE,
+  PLUGIN_SURFACE_API_ROUTE,
+  PLUGIN_SURFACE_EVENTS_ROUTE,
+]);
+
 /** The routes only direct main-token clients may call (the relay refuses them). */
 function isShellPath(pathPattern: string): boolean {
   return (
@@ -81,6 +96,7 @@ function isShellPath(pathPattern: string): boolean {
     SHELL_APP_PATHS.has(pathPattern) ||
     SHELL_MCP_PATHS.has(pathPattern) ||
     SHELL_AUTOMATION_PATHS.has(pathPattern) ||
+    SHELL_SURFACE_PATHS.has(pathPattern) ||
     pathPattern === '/v1/resources/import' ||
     pathPattern === '/v1/folders/register' ||
     pathPattern === '/v1/computer/bindings' ||
@@ -157,6 +173,10 @@ test('the route manifest classifies every route the service serves', async () =>
     // origin it serves.
     'GET /v1/tasks/:taskId/views/:callId',
     'GET /v1/tasks/:taskId/views/:callId/widget',
+    `GET ${PLUGIN_SURFACE_DOCUMENT_ROUTE}`,
+    `GET ${PLUGIN_SURFACE_HOST_ROUTE}`,
+    `POST ${PLUGIN_SURFACE_API_ROUTE}`,
+    `GET ${PLUGIN_SURFACE_EVENTS_ROUTE}`,
     ...[...SHELL_MCP_PATHS].map((pathPattern) =>
       pathPattern === '/v1/mcp/snapshot' ? `GET ${pathPattern}` : `POST ${pathPattern}`,
     ),

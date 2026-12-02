@@ -3,6 +3,7 @@ import { pluginConsentBridge } from './plugin-consent-requests';
 import { pluginContributionBridge } from './plugin-contribution-requests';
 import { pluginFileHandlerBridge } from './plugin-file-handlers';
 import { pluginRuntimeBridge } from './plugin-runtime-requests';
+import { pluginSurfaceBridge } from './plugin-surface-requests';
 
 /**
  * The service bridge over a transport, which the host (`native-host`) routes to the service. The
@@ -64,6 +65,7 @@ export function createServiceBridge(
     ...pluginRuntimeBridge(transport),
     ...pluginFileHandlerBridge(transport),
     ...pluginContributionBridge(transport),
+    ...pluginSurfaceBridge(transport),
     onChange: (listener) => listen(listener),
   };
 }

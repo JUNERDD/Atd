@@ -247,25 +247,3 @@ public struct PanelBackgroundSetPost: Codable, Equatable, Sendable {
     case clear
   }
 }
-
-/// Params of the `typing.set` post.
-public struct TypingSetPost: Codable, Equatable, Sendable {
-  public let typing: Bool
-  public let animation: Bool
-
-  public init(typing: Bool, animation: Bool) {
-    self.typing = typing
-    self.animation = animation
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    typing = try container.boolean(.typing)
-    animation = try container.boolean(.animation)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case typing
-    case animation
-  }
-}

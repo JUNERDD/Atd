@@ -315,6 +315,7 @@ export class McpAuthority {
       {
         facade: this.facade,
         records: await this.runServers(host.runId()),
+        rendered: (serverId, tool) => this.servers.renderedTool(serverId, tool),
         ...(selection ? { selected: selection.tools } : {}),
       },
       signal,

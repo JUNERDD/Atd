@@ -179,7 +179,19 @@ struct RelayHTTPTests {
     #expect(widget.response?.statusCode == 404)
     #expect(
       h.stub.hits.last.map { "\($0.method) \($0.path)" } == "GET /v1/tasks/t1/views/c1/widget")
+    let revision = "0123456789abcdef"
+    let plugin = await Self.view(h, "ai-view://plugin/acme.notes/\(revision)/card?theme=dark")
+    #expect(plugin.response?.statusCode == 200)
+    for (name, value) in ViewOrigin.documentHeaders {
+      #expect(plugin.response?.value(forHTTPHeaderField: name) == value)
+    }
+    #expect(
+      h.stub.hits.last.map { "\($0.method) \($0.path)" }
+        == "GET /v1/plugins/acme.notes/revisions/\(revision)/surfaces/card/document")
     let hits = h.stub.hits.count
+    #expect(
+      await Self.view(h, "ai-view://plugin/acme.notes/\(revision)/c%61rd").response?.statusCode
+        == 404)
     #expect(await Self.view(h, "ai-view://view/t1/c1", method: "POST").response?.statusCode == 405)
     #expect(await Self.view(h, "ai-view://view/t1/c1", document: nil).response?.statusCode == 403)
     #expect(await Self.view(h, "ai-view://view/t1").response?.statusCode == 404)

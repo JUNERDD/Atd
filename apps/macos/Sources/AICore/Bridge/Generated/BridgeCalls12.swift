@@ -249,21 +249,3 @@ public struct StatusItemsSetParams: Codable, Equatable, Sendable {
 
 /// Result of the `statusItems.set` call.
 public typealias StatusItemsSetResult = NativeEmpty
-
-/// Params of the `computer.applicationIcon` call.
-public struct ComputerApplicationIconParams: Codable, Equatable, Sendable {
-  public let bundleId: String
-
-  public init(bundleId: String) {
-    self.bundleId = bundleId
-  }
-
-  public init(from decoder: any Decoder) throws {
-    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    bundleId = try container.string(.bundleId, minLength: 1, maxLength: 255)
-  }
-
-  private enum CodingKeys: String, CodingKey, CaseIterable {
-    case bundleId
-  }
-}

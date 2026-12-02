@@ -15,7 +15,9 @@ import { queryClient } from './query-client';
  * under `serviceLists`, so one invalidation reloads them all; a plugin's detail sits under
  * `plugins`, so it reloads with the plugin list, and its permissions and the waiting consent
  * requests sit under `pluginConsents`, which a consent change alone reloads. The slots' plugin
- * entries sit under `contributions`, which a `contributions` event reloads.
+ * entries sit under `contributions`, which a `contributions` event reloads. Plugin surface
+ * descriptions sit under `pluginSurfaces` (`pluginSurfaceKey`), so a plugin switched on or off
+ * reloads them with every other list.
  */
 export const bridgeKeys = {
   agentSnapshot: ['agent', 'snapshot'],
@@ -26,7 +28,13 @@ export const bridgeKeys = {
   plugins: ['service', 'lists', 'plugins'],
   pluginConsents: ['service', 'lists', 'consents'],
   contributions: ['service', 'lists', 'contributions'],
+  pluginSurfaces: ['service', 'lists', 'pluginSurfaces'],
 } as const satisfies Record<string, QueryKey>;
+
+/** One surface's description: the active revision's, or that of `revision` (a tool call's). */
+export function pluginSurfaceKey(pluginId: string, surface: string, revision?: string): QueryKey {
+  return [...bridgeKeys.pluginSurfaces, pluginId, surface, revision ?? null];
+}
 
 /** How many pushes each cached snapshot took, so a read can tell one landed while it ran. */
 const pushes = new Map<string, number>();
@@ -134,8 +142,8 @@ export function wireSettingsBridge(bridge: SettingsBridge) {
  * Service pushes: the connection status. The service's `extensions` event (another client may
  * have changed them) and a (re)connect, which may reach another service, reload every list; a
  * `pluginConsents` event reloads plugin permissions and waiting consent requests, and a
- * `contributions` event the slots' entries. `pluginViews` is for open host views, which follow
- * `onChange` themselves.
+ * `contributions` event the slots' entries. `pluginViews`, `pluginSurfaces` and `pluginOpen` are
+ * for open host views, mounted surfaces and the panel's opener, which follow `onChange` themselves.
  */
 export function wireServiceBridge(bridge: ServiceBridge) {
   wireOnce('service', bridge, () =>

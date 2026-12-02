@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { RuntimeEvent, RuntimeShutdownReason } from '../../contracts.ts';
 import type { AppFiles, AppLog, KeyValueStore } from '../server/types.ts';
-import type { PluginCapabilities, PluginCapabilityFacades } from './capabilities.ts';
+import type { PluginCapabilities, PluginCapabilityFacades, PluginOpInput } from './capabilities.ts';
 import type {
   PluginCommandInput,
   PluginHandler,
@@ -44,6 +44,15 @@ export interface PluginSettings {
   onChange(listener: (values: Readonly<Record<string, unknown>>) => void): () => void;
 }
 
+/**
+ * How `views.open` and `surfaces.open` open their target. `context` is what the opened UI acts on
+ * (a subject, a text): a view gets it in its `load` event and an `overlay` surface as `atd.context`;
+ * a `window` or `panel` page gets none and asks its own runtime through `api` instead.
+ */
+export interface PluginOpenOptions {
+  context?: NonNullable<PluginOpInput<'ui.open'>['context']>;
+}
+
 /** What every plugin function gets as `atd`. */
 export interface PluginAtd extends PluginCapabilityFacades {
   readonly pluginId: string;
@@ -60,15 +69,40 @@ export interface PluginAtd extends PluginCapabilityFacades {
    */
   t(key: string, params?: Readonly<Record<string, string | number | boolean>>): string;
   readonly log: AppLog;
-  /** Pushes from the service (settings, language, surface messages); answers the unsubscribe. */
+  /**
+   * Pushes from the service (settings, language, and `{kind: 'surface', surface, data}` for each
+   * `atd.send(data)` of one of the plugin's embedded surfaces); answers the unsubscribe.
+   */
   onEvent(listener: (event: RuntimeEvent) => void): () => void;
   readonly events: {
-    /** Delivers `data` to the plugin's open surfaces subscribed to `channel`. */
+    /**
+     * Publishes `data` on `channel` (`[A-Za-z0-9_.:-]`, 1–64 characters) to the plugin's open
+     * surfaces: an embedded surface follows it with `atd.subscribe(channel, …)` and gets the last
+     * value then each newer one (at most 4 MiB as JSON, or it is not delivered); a `window` or
+     * `panel` page receives it through `events.subscribe` of `@atd/app-kit/client`. Nothing is
+     * kept for a surface that is not open.
+     */
     publish(channel: string, data?: unknown): void;
   };
   readonly views: {
     /** Asks open copies of view `view` to load its data again. */
     refresh(view: string): void;
+    /**
+     * Opens this plugin's host view `view` over the panel. Allowed only while a command of this
+     * plugin that the user started is still running, so call it from that command's function
+     * before it returns; from a trigger, an event, a hook or background work it fails with
+     * `capability_denied`. The view must be on. Declare `ui.open` in `permissions.capabilities`.
+     */
+    open(view: string, options?: PluginOpenOptions): Promise<void>;
+  };
+  readonly surfaces: {
+    /**
+     * Opens this plugin's `overlay`, `window` or `panel` surface, under the same rule as
+     * `views.open` (only while a command the user started runs; `ui.open` declared). Other
+     * surface types are refused: the host places them itself. Only an overlay receives
+     * `options.context`.
+     */
+    open(surface: string, options?: PluginOpenOptions): Promise<void>;
   };
   readonly capabilities: PluginCapabilities;
 }
@@ -97,6 +131,10 @@ export interface PluginDefinition {
   views?: Record<string, PluginViewHandler>;
   /** Trigger functions (hotkey, schedule, event, fileOpen). */
   triggers?: Record<string, PluginHandler<PluginTriggerInput>>;
-  /** Functions the plugin's own surfaces call. */
+  /**
+   * Functions the plugin's own surfaces call: an embedded surface with `atd.call(name, input)`, a
+   * `window` or `panel` page through `api` of `@atd/app-kit/client`. Input and result are JSON;
+   * one call carries at most 4 MiB. Names are function names (`[A-Za-z_][A-Za-z0-9_]*`).
+   */
   api?: Record<string, PluginHandler<never>>;
 }

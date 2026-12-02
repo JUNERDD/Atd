@@ -4,6 +4,78 @@
 
 import Foundation
 
+/// Params of the `socket.open` post.
+public struct SocketOpenPost: Codable, Equatable, Sendable {
+  public let socketId: String
+
+  public init(socketId: String) {
+    self.socketId = socketId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    socketId = try container.string(.socketId, minLength: 1, maxLength: 64)
+    try container.literal(.path, "/v1/stream")
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(socketId, forKey: .socketId)
+    try container.encode("/v1/stream", forKey: .path)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case socketId
+    case path
+  }
+}
+
+/// Params of the `socket.send` post.
+public struct SocketSendPost: Codable, Equatable, Sendable {
+  public let socketId: String
+  public let data: String
+
+  public init(socketId: String, data: String) {
+    self.socketId = socketId
+    self.data = data
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    socketId = try container.string(.socketId, minLength: 1, maxLength: 64)
+    data = try container.string(.data)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case socketId
+    case data
+  }
+}
+
+/// Params of the `update.check` post.
+public typealias UpdateCheckPost = NativeEmpty
+
+/// Params of the `update.install` post.
+public typealias UpdateInstallPost = NativeEmpty
+
+/// Params of the `update.releaseNotesShown` post.
+public struct UpdateReleaseNotesShownPost: Codable, Equatable, Sendable {
+  public let version: String
+
+  public init(version: String) {
+    self.version = version
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    version = try container.string(.version, maxLength: 64)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case version
+  }
+}
+
 /// Params of the `update.dismissReleaseNotes` post.
 public struct UpdateDismissReleaseNotesPost: Codable, Equatable, Sendable {
   public let version: String

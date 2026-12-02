@@ -1,6 +1,7 @@
 import {
   DEFAULT_COMMAND_TYPING,
   DEFAULT_GLOW_EFFECTS,
+  DEFAULT_HOME_EMPTY_SETTING,
   DEFAULT_LAYOUT_SETTING,
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_NEXT_STEP_CLICK,
@@ -24,17 +25,19 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedLayout(
-    withAddedTheme(
-      withAddedScreenshotPreferences(
-        withAddedResultMarkdown(
-          withAddedPanelBackground(
-            withAddedTaskPreferences(
-              withAddedVisionModel(
-                withAddedAppearance(
-                  withAddedCommandTypingAnimation(
-                    withAddedCommandTyping(
-                      withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedHomeEmpty(
+    withAddedLayout(
+      withAddedTheme(
+        withAddedScreenshotPreferences(
+          withAddedResultMarkdown(
+            withAddedPanelBackground(
+              withAddedTaskPreferences(
+                withAddedVisionModel(
+                  withAddedAppearance(
+                    withAddedCommandTypingAnimation(
+                      withAddedCommandTyping(
+                        withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                      ),
                     ),
                   ),
                 ),
@@ -45,6 +48,14 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+/** A file written before plugins could fill the empty home screen shows the welcome block. */
+function withAddedHomeEmpty(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { homeEmpty: DEFAULT_HOME_EMPTY_SETTING, ...settings } };
 }
 
 /** A file written before plugins could arrange UI slots shows every slot's defaults. */

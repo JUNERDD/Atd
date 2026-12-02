@@ -64,6 +64,8 @@
       "notifications.set",
       "notifications.openSystemSettings",
       "statusItems.set",
+      "pluginSurface.open",
+      "pluginSurface.close",
       "computer.applicationIcon",
       "computer.listApplications",
       "computer.prepareBrowser",
@@ -103,6 +105,7 @@
       "resultMarkdown.set",
       "screenshotPreferences.set",
       "panelBackground.set",
+      "pluginTheme.set",
       "typing.set",
       "window.dragRegions",
       "onboarding.surface",
@@ -143,6 +146,7 @@
       "task.open",
       "task.queueWithdrawn",
       "settings.openPlugin",
+      "pluginSurface.state",
       "commandProgress.action",
       "text.writeOffer",
       "commandOptions.picked",
@@ -2786,6 +2790,109 @@
             },
             "method": {
               "type": "string",
+              "const": "pluginSurface.open"
+            },
+            "params": {
+              "type": "object",
+              "required": ["pluginId", "surface"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                },
+                "context": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "required": ["entity", "id"],
+                      "properties": {
+                        "entity": {
+                          "type": "string",
+                          "const": "session"
+                        },
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[a-zA-Z0-9_-]+$"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "pluginSurface.close"
+            },
+            "params": {
+              "type": "object",
+              "required": ["pluginId", "surface"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
               "const": "computer.applicationIcon"
             },
             "params": {
@@ -4918,6 +5025,62 @@
             },
             "method": {
               "type": "string",
+              "const": "pluginTheme.set"
+            },
+            "params": {
+              "type": "object",
+              "required": ["theme"],
+              "properties": {
+                "theme": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": ["light", "dark"],
+                      "properties": {
+                        "light": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "dark": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
               "const": "typing.set"
             },
             "params": {
@@ -6849,6 +7012,43 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "pluginSurface.state"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["pluginId", "surface", "open"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                },
+                "open": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -12248,6 +12448,81 @@
       "properties": {},
       "additionalProperties": false
     },
+    "PluginSurfaceOpenParams": {
+      "type": "object",
+      "required": ["pluginId", "surface"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "object",
+              "required": ["entity", "id"],
+              "properties": {
+                "entity": {
+                  "type": "string",
+                  "const": "session"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceOpenResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PluginSurfaceCloseParams": {
+      "type": "object",
+      "required": ["pluginId", "surface"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceCloseResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
     "ComputerApplicationIconParams": {
       "type": "object",
       "required": ["bundleId"],
@@ -14749,6 +15024,47 @@
       },
       "additionalProperties": false
     },
+    "PluginThemeSetPost": {
+      "type": "object",
+      "required": ["theme"],
+      "properties": {
+        "theme": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["light", "dark"],
+              "properties": {
+                "light": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "dark": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "TypingSetPost": {
       "type": "object",
       "required": ["typing", "animation"],
@@ -16084,6 +16400,28 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceStateEvent": {
+      "type": "object",
+      "required": ["pluginId", "surface", "open"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "open": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

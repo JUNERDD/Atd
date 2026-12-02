@@ -38,6 +38,7 @@ public enum UserAppPost: Equatable, Sendable {
   case appReady(UserAppAppReadyPost)
   case appError(UserAppAppErrorPost)
   case windowDragRegions(UserAppWindowDragRegionsPost)
+  case surfaceClose(UserAppSurfaceClosePost)
 
   /// The contract name.
   public var name: String {
@@ -45,6 +46,7 @@ public enum UserAppPost: Equatable, Sendable {
     case .appReady: "app.ready"
     case .appError: "app.error"
     case .windowDragRegions: "window.dragRegions"
+    case .surfaceClose: "surface.close"
     }
   }
 }
@@ -80,6 +82,8 @@ public enum UserAppMessage: Decodable, Equatable, Sendable {
       case "app.error": post = try .appError(container.value(.params, UserAppAppErrorPost.self))
       case "window.dragRegions":
         post = try .windowDragRegions(container.value(.params, UserAppWindowDragRegionsPost.self))
+      case "surface.close":
+        post = try .surfaceClose(container.value(.params, UserAppSurfaceClosePost.self))
       default:
         throw DecodingError.dataCorruptedError(
           forKey: .method, in: container, debugDescription: "Unknown method \(method).")

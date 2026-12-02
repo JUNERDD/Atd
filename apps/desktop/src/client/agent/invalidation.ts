@@ -33,7 +33,8 @@ export async function routeInvalidation(
     // apps and automations); no page shows widgets, only the shell reads task and plugin
     // notices, status items reach no page until plugin status rendering lands (plan T5.8), and
     // the add-on lists follow this frame through their own subscription (native-addons.ts). The
-    // UI contributions and open plugin views have no reader yet (plan T5.4, T5.6).
+    // UI contributions and open plugin views have no reader yet (plan T5.4, T5.6). Plugin surface
+    // channels and runtime-opened UI reach pages as service events (native-service.ts).
     case 'addons':
     case 'apps':
     case 'automations':
@@ -47,6 +48,8 @@ export async function routeInvalidation(
     case 'settings':
     case 'contributions':
     case 'pluginViews':
+    case 'pluginSurfaces':
+    case 'pluginOpen':
       return;
   }
 }

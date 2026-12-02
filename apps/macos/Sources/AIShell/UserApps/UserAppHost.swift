@@ -4,48 +4,39 @@ import AppKit
 import OSLog
 import WebKit
 
-/// A user app's web view. Edit › Paste sends `pasteAttachingFiles:` (the renderer's paste,
-/// ``ShellWebView``); here it is WebKit's plain paste, so ⌘V works in an app's fields. A glass
-/// window moves from the drag regions its page reports (``WindowDraggingWebView``).
-final class UserAppWebView: WindowDraggingWebView {
-  @objc func pasteAttachingFiles(_ sender: Any?) {
-    NSApp.sendAction(#selector(NSText.paste(_:)), to: self, from: sender)
-  }
-}
-
-/// The state of a glass page's window that its styles key off (``UserAppPageScripts``).
-private struct WindowState: Equatable {
-  var active: Bool
-  var reduceTransparency: Bool
-}
-
-/// Hosts one user app's page. Its configuration is built here and nowhere else, and holds none
-/// of the renderer's: no `ai-app` handler, no `aiNative` bridge, no relay or virtual sockets. It
-/// has instead:
+/// Hosts one user-app page: a legacy app's current version or a plugin's standalone surface
+/// (``UserAppContent``, decision C36). Its configuration is built by ``UserAppWebConfiguration``
+/// and nowhere else, and holds none of the renderer's: no `ai-app` handler, no `aiNative` bridge,
+/// no relay or virtual sockets. It has instead:
 /// - the shared ``UserAppSchemeHandler`` for `ai-userapp`, which answers this web view as
-///   ``appId`` because the registry says so;
-/// - the app's own persistent `WKWebsiteDataStore(forIdentifier:)`, so its storage survives
-///   relaunches and stays apart from every other app and the renderer;
-/// - the app's content rule list (``UserAppContentPolicy``);
-/// - the `atdApp` bridge (``UserAppMessageHandler``) and the document-start error capture.
+///   ``key`` because the registry says so;
+/// - the app's or plugin's own persistent `WKWebsiteDataStore(forIdentifier:)`, so its storage
+///   survives relaunches and stays apart from every other origin and the renderer;
+/// - the origin's content rule list (``UserAppContentPolicy``);
+/// - the `atdApp` bridge (``UserAppMessageHandler``) and the document-start error capture;
+/// - from the isolated `.defaultClient` world, the page's theme and language on its root element
+///   (``UserAppPageTheme``), kept current by the registry.
 ///
 /// A glass window's page (``UserAppRuntime/Surface/glass``) also gets what the renderer's pages
 /// get on the same window material: the two private WebKit settings (``WebKitPrivate``), so the
 /// page is transparent over the window's glass and its overlays render WebKit's in-page system
-/// glass; from the isolated `.defaultClient` world, the window state on its root element and the
-/// report of its color scheme, which the window's glass takes (``UserAppGlass``); and the drag
-/// regions of its title bar strip (``UserAppPageScripts``). An opaque window's page gets none of
-/// them.
+/// glass; from the `.defaultClient` world, the window state on its root element and the report of
+/// its color scheme, which the window's glass takes (``UserAppGlass``); and the drag regions of
+/// its title bar strip (``UserAppPageScripts``). An opaque window's page gets none of them.
 ///
-/// Navigation is locked: the main frame stays on `ai-userapp://<appId>/`, subframes never load,
-/// new windows are never created, and a clicked web link goes to the browser only after the
+/// Navigation is locked: the main frame stays on `ai-userapp://<runtimeId>/`, subframes never
+/// load, new windows are never created, and a clicked web link goes to the browser only after the
 /// user confirms (``onExternalLink``).
 final class UserAppHost: NSObject {
-  let appId: String
-  /// The window material, fixed for the host's life: a version on another surface opens in a
-  /// new window (``UserAppWindows``).
-  let surface: UserAppRuntime.Surface
-  private(set) var runtime: UserAppRuntime
+  /// Which window of which origin this is.
+  let key: UserAppSurfaceKey
+  /// The window material, fixed for the host's life: content on another material opens in a new
+  /// window (``UserAppWindows``).
+  let material: UserAppRuntime.Surface
+  /// The host instance a plugin surface's capability calls name (R3's `instance`).
+  let instance = UUID().uuidString.lowercased()
+  /// What the host shows now; a newer version or revision of the same key replaces it.
+  private(set) var runtime: UserAppContent
   /// What the scheme handler serves for this web view.
   private(set) var session: UserAppSession
   private(set) var webView: UserAppWebView
@@ -58,49 +49,55 @@ final class UserAppHost: NSObject {
   var onFirstReady: (() -> Void)?
   /// A glass page's color scheme whenever it reports another: true for dark.
   var onColorScheme: ((_ dark: Bool) -> Void)? {
-    get { colorScheme.onChange }
-    set { colorScheme.onChange = newValue }
+    get { parts.colorScheme.onChange }
+    set { parts.colorScheme.onChange = newValue }
   }
 
-  private let schemeHandler: UserAppSchemeHandler
-  private let rules: WKContentRuleList
-  private let bridge: UserAppBridge
-  private let colorScheme: UserAppColorSchemeHandler
+  private let parts: UserAppWebConfiguration.Parts
   private var crashes: [ContinuousClock.Instant] = []
-  /// A glass page's window state; inactive until the window first becomes key.
-  private var state: WindowState
+  /// The page's theme and, on glass, its window's state; inactive until the window is key.
+  private var state: UserAppPageState
   private var reduceTransparency: ReduceTransparencyObserver?
   private static let log = Logger(subsystem: "com.junerdd.ai", category: "user-apps")
 
   init(
-    runtime: UserAppRuntime, dataStore: UUID, rules: WKContentRuleList,
+    content: UserAppContent, dataStore: UUID, theme: UserAppPageTheme, rules: WKContentRuleList,
     schemeHandler: UserAppSchemeHandler, bridge: UserAppBridge
   ) {
-    appId = runtime.appId
-    surface = runtime.surface
-    self.runtime = runtime
-    session = UserAppSession(appId: runtime.appId, webRoot: runtime.webRootURL)
-    self.schemeHandler = schemeHandler
-    self.rules = rules
-    self.bridge = bridge
-    colorScheme = UserAppColorSchemeHandler(appId: runtime.appId)
-    state = WindowState(active: false, reduceTransparency: ReduceTransparencyObserver.isReduced)
-    webView = Self.makeWebView(
-      surface: runtime.surface, state: state, dataStore: dataStore, rules: rules,
-      schemeHandler: schemeHandler, bridge: bridge, colorScheme: colorScheme)
+    key = content.key
+    material = content.material
+    runtime = content
+    session = UserAppSession(content)
+    parts = UserAppWebConfiguration.Parts(
+      dataStore: dataStore, rules: rules, schemeHandler: schemeHandler, bridge: bridge,
+      colorScheme: UserAppColorSchemeHandler(appId: content.runtimeId))
+    state = UserAppPageState(
+      theme: theme,
+      window: UserAppWindowState(
+        active: false, reduceTransparency: ReduceTransparencyObserver.isReduced))
+    webView = UserAppWebConfiguration.makeWebView(parts, content: content, state: state)
     super.init()
     install(webView)
-    if surface == .glass {
+    if material == .glass {
       reduceTransparency = ReduceTransparencyObserver { [weak self] reduce in
         guard let self else { return }
-        setState(WindowState(active: state.active, reduceTransparency: reduce))
+        setState { $0.window.reduceTransparency = reduce }
       }
     }
   }
 
-  /// Loads the app's page, at `route` when given (``UserAppOrigin/pageURL(appId:route:)``).
+  /// The origin's host: the app's id or the plugin's.
+  var runtimeId: String { key.runtimeId }
+
+  /// A plugin surface's identity for its capability calls; nil for a legacy app.
+  var pluginCaller: PluginSurfaceCaller? {
+    guard case .pluginSurface(let host) = runtime else { return nil }
+    return PluginSurfaceCaller(host: host, instance: instance)
+  }
+
+  /// Loads the page, an app's at `route` when given (``UserAppContent/pageURL(route:)``).
   func load(route: String? = nil) {
-    webView.load(URLRequest(url: UserAppOrigin.pageURL(appId: appId, route: route)))
+    webView.load(URLRequest(url: runtime.pageURL(route: route)))
   }
 
   /// `app.ready` from the current page.
@@ -112,18 +109,25 @@ final class UserAppHost: NSObject {
     ready?()
   }
 
-  /// A new version: serve its files and reload. The same version only updates the name.
-  func update(_ next: UserAppRuntime) {
-    let reload = next.version != runtime.version || next.webRoot != runtime.webRoot
+  /// Newer content for the same key: serve its files and reload when they changed; otherwise
+  /// only the name or title moves.
+  func update(_ next: UserAppContent) {
+    let reload = runtime.reloads(for: next)
     runtime = next
     guard reload else { return }
-    session = UserAppSession(appId: appId, webRoot: next.webRootURL)
+    session = UserAppSession(next)
     load()
   }
 
-  /// The window became key or resigned it.
+  /// The window became key or resigned it; only a glass page keys off it.
   func setWindowActive(_ active: Bool) {
-    setState(WindowState(active: active, reduceTransparency: state.reduceTransparency))
+    guard material == .glass else { return }
+    setState { $0.window.active = active }
+  }
+
+  /// The app's appearance, its language or the plugin theme changed.
+  func setPageTheme(_ theme: UserAppPageTheme) {
+    setState { $0.theme = theme }
   }
 
   /// `window.dragRegions` from the current page.
@@ -133,22 +137,38 @@ final class UserAppHost: NSObject {
     }
   }
 
-  /// Gives a glass page its window's state: the current page at once, and every later page at
-  /// document start, since each load runs the scripts as they were when it started.
-  private func setState(_ next: WindowState) {
-    guard surface == .glass, next != state else { return }
+  /// Gives the page its new state: the current page at once, and every later page at document
+  /// start, since each load runs the scripts as they were when it started.
+  private func setState(_ change: (inout UserAppPageState) -> Void) {
+    var next = state
+    change(&next)
+    guard next != state else { return }
+    let previous = state
     state = next
     let controller = webView.configuration.userContentController
     controller.removeAllUserScripts()
-    Self.addUserScripts(to: controller, surface: surface, state: next)
-    pushState()
+    UserAppWebConfiguration.addUserScripts(to: controller, content: runtime, state: next)
+    if next.theme != previous.theme { pushTheme() }
+    if next.window != previous.window { pushWindowState() }
   }
 
-  /// Writes the state into the current page.
-  private func pushState() {
+  /// Writes the theme and language into the current page.
+  private func pushTheme() {
+    webView.callAsyncJavaScript(
+      UserAppPageTheme.apply,
+      arguments: state.theme.arguments(pluginSurface: runtime.isPluginSurface),
+      in: nil, in: .defaultClient)
+  }
+
+  /// Writes a glass page's window state into the current page.
+  private func pushWindowState() {
+    guard material == .glass else { return }
     webView.callAsyncJavaScript(
       UserAppPageScripts.applyWindowState,
-      arguments: ["active": String(state.active), "reduce": String(state.reduceTransparency)],
+      arguments: [
+        "active": String(state.window.active),
+        "reduce": String(state.window.reduceTransparency),
+      ],
       in: nil, in: .defaultClient)
   }
 
@@ -171,66 +191,6 @@ final class UserAppHost: NSObject {
     webView.removeFromSuperview()
   }
 
-  private static func makeWebView(
-    surface: UserAppRuntime.Surface, state: WindowState, dataStore: UUID,
-    rules: WKContentRuleList, schemeHandler: UserAppSchemeHandler, bridge: UserAppBridge,
-    colorScheme: UserAppColorSchemeHandler
-  ) -> UserAppWebView {
-    let configuration = WKWebViewConfiguration()
-    configuration.websiteDataStore = WKWebsiteDataStore(forIdentifier: dataStore)
-    configuration.setURLSchemeHandler(schemeHandler, forURLScheme: UserAppSchemeHandler.scheme)
-    let controller = configuration.userContentController
-    controller.add(rules)
-    controller.addScriptMessageHandler(
-      UserAppMessageHandler(bridge: bridge), contentWorld: .page,
-      name: UserAppBridge.messageHandler)
-    addUserScripts(to: controller, surface: surface, state: state)
-    if surface == .glass {
-      // Only the shell's isolated world, where its script runs, has this handler.
-      controller.add(
-        colorScheme, contentWorld: .defaultClient, name: UserAppPageScripts.colorSchemeHandler)
-    }
-    configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
-    // A glass page: in-page Liquid Glass for its overlays (set before the view exists), and a
-    // transparent page over the window's glass, as the renderer's (spike S5, decision R5).
-    if surface == .glass { WebKitPrivate.enableSystemAppearance(configuration.preferences) }
-    let webView = UserAppWebView(frame: .zero, configuration: configuration)
-    if surface == .glass {
-      WebKitPrivate.disableBackground(webView)
-      webView.underPageBackgroundColor = .clear
-    }
-    webView.allowsBackForwardNavigationGestures = false
-    #if DEBUG
-      webView.isInspectable = true
-    #endif
-    webView.autoresizingMask = [.width, .height]
-    return webView
-  }
-
-  private static let errorCapture = UserAppErrorCapture.script(
-    messageHandler: UserAppBridge.messageHandler)
-  private static let dragRegions = UserAppPageScripts.dragRegions(
-    messageHandler: UserAppBridge.messageHandler)
-
-  /// The document-start scripts: the error capture on every page; on a glass page also the drag
-  /// regions of its title bar strip, its window's `state` and the report of its color scheme.
-  private static func addUserScripts(
-    to controller: WKUserContentController, surface: UserAppRuntime.Surface, state: WindowState
-  ) {
-    let atStart = { (source: String, world: WKContentWorld) in
-      controller.addUserScript(
-        WKUserScript(
-          source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: world))
-    }
-    atStart(errorCapture, .page)
-    guard surface == .glass else { return }
-    atStart(dragRegions, .page)
-    atStart(
-      UserAppPageScripts.windowState(
-        active: state.active, reduceTransparency: state.reduceTransparency), .defaultClient)
-    atStart(UserAppPageScripts.colorScheme, .defaultClient)
-  }
-
   private func install(_ webView: UserAppWebView) {
     webView.navigationDelegate = self
     webView.uiDelegate = self
@@ -245,15 +205,12 @@ final class UserAppHost: NSObject {
     let now = ContinuousClock.now
     crashes = crashes.filter { now - $0 < .seconds(60) } + [now]
     guard crashes.count <= 3 else {
-      return Self.log.fault("The app \(self.appId, privacy: .public) keeps crashing.")
+      return Self.log.fault("The app \(self.key.storageKey, privacy: .public) keeps crashing.")
     }
-    guard let dataStore = runtime.dataStore else { return }
     let old = webView
     let wasFirstResponder = old.window?.firstResponder === old
     tearDown()
-    let replacement = Self.makeWebView(
-      surface: surface, state: state, dataStore: dataStore, rules: rules,
-      schemeHandler: schemeHandler, bridge: bridge, colorScheme: colorScheme)
+    let replacement = UserAppWebConfiguration.makeWebView(parts, content: runtime, state: state)
     replacement.dragRegions = old.dragRegions
     webView = replacement
     install(replacement)
@@ -268,7 +225,7 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
   ) async -> WKNavigationActionPolicy {
     let url = navigationAction.request.url
     let isMainFrame = navigationAction.targetFrame?.isMainFrame == true
-    if UserAppOrigin.allowsNavigation(to: url, targetIsMainFrame: isMainFrame, appId: appId) {
+    if UserAppOrigin.allowsNavigation(to: url, targetIsMainFrame: isMainFrame, appId: runtimeId) {
       return .allow
     }
     if isMainFrame { offerExternalLink(navigationAction) }
@@ -276,9 +233,11 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
   }
 
   /// A state change while this load was starting may have missed both its document-start script
-  /// and the previous page, so a glass page gets the state again once committed.
+  /// and the previous page, so the page gets the state again once committed.
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-    if webView === self.webView, surface == .glass { pushState() }
+    guard webView === self.webView else { return }
+    pushTheme()
+    pushWindowState()
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -303,7 +262,8 @@ extension UserAppHost: WKNavigationDelegate, WKUIDelegate {
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     guard webView === self.webView else { return }
-    Self.log.error("The app \(self.appId, privacy: .public) WebContent process terminated.")
+    Self.log.error(
+      "The app \(self.key.storageKey, privacy: .public) WebContent process terminated.")
     rebuild()
   }
 

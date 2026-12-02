@@ -67,7 +67,7 @@ export interface ViewHost {
  * out of view (in a turn the transcript skips, or scrolled away), so a view cannot report its size
  * there; only the time on screen counts. Returns the stop.
  */
-function handshakeClock(frame: HTMLIFrameElement, expire: () => void): () => void {
+export function handshakeClock(frame: HTMLIFrameElement, expire: () => void): () => void {
   let remaining = HANDSHAKE_MS;
   let since = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;

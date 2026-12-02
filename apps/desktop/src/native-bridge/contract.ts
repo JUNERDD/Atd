@@ -26,6 +26,7 @@ import { NativeDiagnosticsEvents } from './diagnostics-calls.ts';
 import { ImportFailureSchema, NativeFileRefSchema, NativeFolderRefSchema } from './file-calls.ts';
 import { NativeNotificationPosts } from './notification-calls.ts';
 import { NativePanelModalEvents } from './panel-modal-calls.ts';
+import { NativePluginSurfaceEvents } from './plugin-surface-calls.ts';
 import { Empty, Text } from './primitives.ts';
 import { NativePreferencePosts } from './preference-posts.ts';
 import { NativeRecordingEvents } from './recording-calls.ts';
@@ -294,6 +295,7 @@ export const NativeEvents = {
   ),
   ...NativeTaskEvents,
   ...NativeSettingsEvents,
+  ...NativePluginSurfaceEvents,
   ...NativeTextEvents,
   ...NativeCommandOptionsEvents,
   ...NativeRecordingEvents,

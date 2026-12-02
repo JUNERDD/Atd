@@ -27,6 +27,7 @@ import {
 import { NativeFileCalls } from './file-calls.ts';
 import { NativeNotificationCalls } from './notification-calls.ts';
 import { NativePanelModalCalls } from './panel-modal-calls.ts';
+import { NativePluginSurfaceCalls } from './plugin-surface-calls.ts';
 import { NativeRecordingCalls } from './recording-calls.ts';
 import { NativeSelectionToolbarCalls } from './selection-toolbar-calls.ts';
 import { NativeShortcutRecordingCalls } from './shortcut-recording.ts';
@@ -246,6 +247,7 @@ export const NativeCalls = {
   ...NativeUpdateCalls,
   ...NativeNotificationCalls,
   ...NativeStatusItemCalls,
+  ...NativePluginSurfaceCalls,
   ...NativeComputerCalls,
   ...NativeChromeCalls,
   ...NativeComputerPreviewCalls,

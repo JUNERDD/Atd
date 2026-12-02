@@ -47,12 +47,15 @@ export type ContributionBuiltinEntry = Static<typeof ContributionBuiltinEntrySch
 
 /**
  * How a command entry runs: `prompt` and `runtime` through `POST /v1/commands/:commandId/run`;
- * `view` by opening the plugin's view `view` (`POST /v1/plugins/:pluginId/views/:view/events`).
+ * `view` by opening the plugin's view `view` (`POST /v1/plugins/:pluginId/views/:view/events`);
+ * `surface` by opening the plugin's surface `surface`, an `overlay` in the panel's overlay layer
+ * and a `window` or `panel` through the bridge's `pluginSurface.open`.
  */
 export const ContributionHandlerSchema = Type.Union([
   Type.Literal('prompt'),
   Type.Literal('runtime'),
   Type.Literal('view'),
+  Type.Literal('surface'),
 ]);
 export type ContributionHandler = Static<typeof ContributionHandlerSchema>;
 
@@ -75,6 +78,8 @@ export const ContributionCommandEntrySchema = Type.Object(
     handler: ContributionHandlerSchema,
     /** The view a `view` handler opens, one of the plugin's own. */
     view: Type.Optional(ItemNameSchema),
+    /** The surface a `surface` handler opens: a `window`, `panel` or `overlay` of the plugin's. */
+    surface: Type.Optional(ItemNameSchema),
   },
   { additionalProperties: false },
 );
@@ -100,11 +105,39 @@ export const SlotContributionsSchema = Type.Object(
 );
 export type SlotContributions = Static<typeof SlotContributionsSchema>;
 
+const homeEmptyFields = {
+  pluginId: PluginIdSchema,
+  pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+  /** The view's title, or the surface's (the plugin's name when it has none). */
+  title: Type.String({ minLength: 1, maxLength: 256 }),
+  /** Absent without a usable icon; the host shows the plugin's initial badge. */
+  icon: Type.Optional(PluginIconSchema),
+};
+
+/**
+ * Something that can fill the home screen's empty state (the `homeEmpty` slot, C37): a view an
+ * enabled plugin declares with `home`, or an enabled plugin's `homeEmpty` surface. The user picks
+ * one in the Interface layout page's Home group (`UserSettings.homeEmpty`).
+ */
+export const HomeEmptyCandidateSchema = Type.Union([
+  Type.Object(
+    { kind: Type.Literal('view'), ...homeEmptyFields, view: ItemNameSchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    { kind: Type.Literal('surface'), ...homeEmptyFields, surface: ItemNameSchema },
+    { additionalProperties: false },
+  ),
+]);
+export type HomeEmptyCandidate = Static<typeof HomeEmptyCandidateSchema>;
+
 export const UiContributionsResponseSchema = Type.Object(
   {
     language: AppLanguageSchema,
     /** One per contribution slot, in `CONTRIBUTION_SLOTS` order. */
     slots: Type.Array(SlotContributionsSchema),
+    /** The `homeEmpty` slot's candidates, by plugin name and then title. */
+    homeEmpty: Type.Array(HomeEmptyCandidateSchema),
   },
   { additionalProperties: false },
 );

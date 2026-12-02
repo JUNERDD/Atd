@@ -147,126 +147,30 @@ public struct SettingsOpenPluginEvent: Codable, Equatable, Sendable {
   }
 }
 
-/// Payload of the `commandProgress.action` event.
-public struct CommandProgressActionEvent: Codable, Equatable, Sendable {
-  public let target: String
-  public let action: Action
-  public let arguments: CommandArguments?
-  public let compose: Compose?
-  public let adjust: Adjust?
-  public let version: Int?
+/// Payload of the `pluginSurface.state` event.
+public struct PluginSurfaceStateEvent: Codable, Equatable, Sendable {
+  public let pluginId: String
+  public let surface: String
+  public let open: Bool
 
-  public init(
-    target: String, action: Action, arguments: CommandArguments?, compose: Compose?,
-    adjust: Adjust?, version: Int?
-  ) {
-    self.target = target
-    self.action = action
-    self.arguments = arguments
-    self.compose = compose
-    self.adjust = adjust
-    self.version = version
+  public init(pluginId: String, surface: String, open: Bool) {
+    self.pluginId = pluginId
+    self.surface = surface
+    self.open = open
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    target = try container.string(.target, minLength: 1, maxLength: 128)
-    action = try container.value(.action, Action.self)
-    arguments = try container.optional(.arguments) {
-      try container.value($0, CommandArguments.self)
-    }
-    compose = try container.optional(.compose) { try container.value($0, Compose.self) }
-    adjust = try container.optional(.adjust) { try container.value($0, Adjust.self) }
-    version = try container.optional(.version) {
-      try container.integer($0, minimum: 1, maximum: 20)
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    var container = encoder.container(keyedBy: CodingKeys.self)
-    try container.encode(target, forKey: .target)
-    try container.encode(action, forKey: .action)
-    try container.encodeIfPresent(arguments, forKey: .arguments)
-    try container.encodeIfPresent(compose, forKey: .compose)
-    try container.encodeIfPresent(adjust, forKey: .adjust)
-    try container.encodeIfPresent(version, forKey: .version)
+    pluginId = try container.string(
+      .pluginId, minLength: 1, maxLength: 64, pattern: "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$")
+    surface = try container.string(
+      .surface, minLength: 1, maxLength: 128, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$")
+    open = try container.boolean(.open)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case target
-    case action
-    case arguments
-    case compose
-    case adjust
-    case version
-  }
-
-  public enum Action: String, Codable, Equatable, Sendable {
-    case cancel
+    case pluginId
+    case surface
     case open
-    case change
-    case run
-    case edit
-    case pick
-    case regenerate
-    case adjust
-    case version
-    case stop
-    case close
-  }
-
-  public struct Compose: Codable, Equatable, Sendable {
-    public let text: String
-    public let files: [FileRef]
-
-    public init(text: String, files: [FileRef]) {
-      self.text = text
-      self.files = files
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      text = try container.string(.text, maxLength: 100_000)
-      files = try container.array(.files, of: FileRef.self, maxItems: 10)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case text
-      case files
-    }
-  }
-
-  public struct Adjust: Codable, Equatable, Sendable {
-    public let text: String
-    public let adjustments: [String]
-    public let arguments: CommandArguments?
-
-    public init(text: String, adjustments: [String], arguments: CommandArguments?) {
-      self.text = text
-      self.adjustments = adjustments
-      self.arguments = arguments
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      text = try container.string(.text, maxLength: 2_000)
-      adjustments = try container.array(.adjustments, of: String.self, maxItems: 8)
-      arguments = try container.optional(.arguments) {
-        try container.value($0, CommandArguments.self)
-      }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(text, forKey: .text)
-      try container.encode(adjustments, forKey: .adjustments)
-      try container.encodeIfPresent(arguments, forKey: .arguments)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case text
-      case adjustments
-      case arguments
-    }
   }
 }

@@ -92,3 +92,6 @@ public struct UserAppWindowDragRegionsPost: Codable, Equatable, Sendable {
     }
   }
 }
+
+/// Params of the `surface.close` post.
+public typealias UserAppSurfaceClosePost = NativeEmpty

@@ -92,6 +92,7 @@ export class NativeBridge {
     'task.open': new Set(),
     'task.queueWithdrawn': new Set(),
     'settings.openPlugin': new Set(),
+    'pluginSurface.state': new Set(),
     'commandProgress.action': new Set(),
     'commandOptions.picked': new Set(),
     'text.writeOffer': new Set(),

@@ -63,6 +63,13 @@ export interface BuildAppOptions {
    * which resolve from it. Absent or null for an app that declares none, which builds as before.
    */
   deps?: Pick<DependencyTree, 'root' | 'names'> | null;
+  /**
+   * Embedded plugin surfaces to build besides the page, by item name: each from
+   * `surfaces/<name>/index.html` into `<outDir>/surfaces/<name>/` as `index.html`, `index.js` and
+   * at most an `index.css`, every asset a `data:` URL, so the service inlines the document into
+   * one file (C36). Absent or empty for an app.
+   */
+  surfaces?: readonly string[];
 }
 
 /** The tree packages each bundle took modules from, by name (built with `deps` only). */
@@ -81,14 +88,20 @@ export type BuildResult =
     }
   | { ok: false; durationMs: number; errors: BuildError[]; log: string };
 
+/** A plugin item name (plugin-kit `ITEM_NAME_PATTERN`), which is also one path segment. */
+const SURFACE_NAME = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+/** What one surface's build may leave in its folder; anything else would be fetched at run time. */
+const SURFACE_FILES = new Set(['index.html', 'index.js', 'index.css']);
+
 /**
  * Vite 8 probes every ancestor of its root for `package.json`/`pnpm-workspace.yaml` while looking
  * for the workspace root; under `--permission` the first probe outside the granted paths throws.
  * It stops at the first directory holding a marker, so the service writes both into each Vite
  * root (staging refuses agent files with these names).
  */
-async function writeRootMarkers(app: StagedApp) {
-  for (const dir of [app.dir, path.join(app.dir, 'web')]) {
+async function writeRootMarkers(app: StagedApp, surfaces: readonly string[]) {
+  const roots = surfaces.map((name) => path.join(app.dir, 'surfaces', name));
+  for (const dir of [app.dir, path.join(app.dir, 'web'), ...roots]) {
     await fs.writeFile(path.join(dir, 'package.json'), '{ "private": true }\n');
     await fs.writeFile(path.join(dir, 'pnpm-workspace.yaml'), '');
   }
@@ -143,6 +156,30 @@ function readReport(
   return null;
 }
 
+/** The surfaces whose source page is missing, as build errors; names must be item names. */
+async function missingSurfaces(app: StagedApp, surfaces: readonly string[]): Promise<BuildError[]> {
+  const errors: BuildError[] = [];
+  for (const name of surfaces) {
+    if (!SURFACE_NAME.test(name)) throw new TypeError(`"${name}" is not a surface name.`);
+    const file = `surfaces/${name}/index.html`;
+    const stat = await fs.stat(path.join(app.dir, file)).catch(() => null);
+    if (!stat?.isFile())
+      errors.push({ code: 'build_failed', message: `The surface ${name} has no ${file}.`, file });
+  }
+  return errors;
+}
+
+/** A surface build that left more than its document, one script and one stylesheet. */
+async function surfaceOutputError(outDir: string, name: string): Promise<BuildError | null> {
+  const files = await fs.readdir(path.join(outDir, 'surfaces', name)).catch((): string[] => []);
+  const extra = files.filter((file) => !SURFACE_FILES.has(file));
+  if (files.includes('index.html') && files.includes('index.js') && extra.length === 0) return null;
+  const message = extra.length
+    ? `The surface ${name} built to more than one script and one stylesheet: ${extra.join(', ')}.`
+    : `The build produced no surfaces/${name}/index.html and index.js.`;
+  return { code: 'missing_output', message };
+}
+
 /**
  * Builds a staged app inside the builder sandbox: Seatbelt (no network, writes only to `outDir`,
  * reads under `/Users` only the app, the toolchain and Node) around `node --permission
@@ -150,7 +187,7 @@ function readReport(
  * The environment is built from scratch; the build is killed after `timeoutMs` (120 s). The
  * manifest's `accentColor` and `window.surface` theme the page's `@atd/ui` styles (`theme.ts`).
  * A dependency tree joins the reads and the load fence, and the module policy resolves the
- * declared names from it.
+ * declared names from it. Plugin `surfaces` build after the page, each into its own folder.
  */
 export async function buildApp(options: BuildAppOptions): Promise<BuildResult> {
   const started = performance.now();
@@ -172,7 +209,10 @@ export async function buildApp(options: BuildAppOptions): Promise<BuildResult> {
     const errors: BuildError[] = [{ code: 'invalid_manifest', message, file: 'atd-app.json' }];
     return { ok: false, durationMs: elapsed(), errors, log: '' };
   }
-  await writeRootMarkers(options.app);
+  const surfaces = [...new Set(options.surfaces ?? [])];
+  const missing = await missingSurfaces(options.app, surfaces);
+  if (missing.length) return { ok: false, durationMs: elapsed(), errors: missing, log: '' };
+  await writeRootMarkers(options.app, surfaces);
   const styles = await pageStyles(outDir, toolchain.cssAliases, accentColor, surface);
   const deps = options.deps ?? null;
   const readRoots = deps ? [...toolchain.readRoots, deps.root] : toolchain.readRoots;
@@ -198,6 +238,7 @@ export async function buildApp(options: BuildAppOptions): Promise<BuildResult> {
       names: deps.names,
     },
     provided: PROVIDED_PACKAGES,
+    surfaces,
   };
   const reads = [stagingDir, outDir, ...readRoots];
   const run = await runSandboxed({
@@ -252,6 +293,10 @@ export async function buildApp(options: BuildAppOptions): Promise<BuildResult> {
     const stat = await fs.stat(path.join(outDir, file)).catch(() => null);
     if (!stat?.isFile())
       return fail([{ code: 'missing_output', message: `The build produced no ${file}.` }]);
+  }
+  for (const name of surfaces) {
+    const error = await surfaceOutputError(outDir, name);
+    if (error) return fail([error]);
   }
   const done = { ok: true as const, durationMs: elapsed(), hasServer: options.app.hasServer, log };
   return report.depsUsed ? { ...done, depsUsed: report.depsUsed } : done;

@@ -1,10 +1,16 @@
 import { Type, type Static } from 'typebox';
+import { AppEventChannelSchema } from './apps.js';
 import { PermissionTierSchema } from './confirms.js';
 import { Identifier } from './identifiers.js';
 import { ShellAllowlistSchema } from './shell.js';
 import { NextStepClickSchema } from './next-steps.js';
 import { PanelBackgroundSchema } from './panel-background.js';
 import { ThemeSettingSchema } from './plugin-theme.js';
+import {
+  HomeEmptySettingSchema,
+  PluginOpenContextSchema,
+  PluginOpenTargetSchema,
+} from './plugin-ui-targets.js';
 import {
   LongScreenshotConfirmActionSchema,
   ScreenshotConfirmActionSchema,
@@ -133,6 +139,11 @@ export const UserSettingsSchema = Type.Object(
     theme: ThemeSettingSchema,
     /** What each UI slot shows and in what order (`LayoutSetting`, `DEFAULT_LAYOUT_SETTING`). */
     layout: LayoutSettingSchema,
+    /**
+     * The plugin view or surface that fills the home screen's empty state; null for the built-in
+     * welcome block (`DEFAULT_HOME_EMPTY_SETTING`).
+     */
+    homeEmpty: HomeEmptySettingSchema,
     /** Summarize lengthy or structured initial requests; short plain requests keep direct titles. */
     summaryTitles: Type.Boolean(),
     /** Null follows the current task model; a selection is only for read-only screen analysis. */
@@ -199,6 +210,7 @@ export const PatchSettingsRequestSchema = Type.Object(
     panelBackground: Type.Optional(PanelBackgroundSchema),
     theme: Type.Optional(ThemeSettingSchema),
     layout: Type.Optional(LayoutSettingSchema),
+    homeEmpty: Type.Optional(HomeEmptySettingSchema),
     summaryTitles: Type.Optional(Type.Boolean()),
     computerVisionModel: Type.Optional(Type.Union([ModelSelectionSchema, Type.Null()])),
     permissionTier: Type.Optional(PermissionTierSchema),
@@ -273,6 +285,16 @@ export const InvalidateScopeSchema = Type.Union([
    * that plugin a `refresh` event. `pluginId` names it.
    */
   Type.Literal('pluginViews'),
+  /**
+   * A channel of a plugin with an active embedded surface has a new value
+   * (`/v1/plugins/:id/channels/:channel`); `pluginId` and `channel` name it.
+   */
+  Type.Literal('pluginSurfaces'),
+  /**
+   * A plugin runtime opened its own view or surface (`ui.open`) during a command the user started;
+   * `pluginId`, `target` and `context` describe it. Only the panel window acts on it.
+   */
+  Type.Literal('pluginOpen'),
 ]);
 export type InvalidateScope = Static<typeof InvalidateScopeSchema>;
 
@@ -285,8 +307,14 @@ export const InvalidateFrameSchema = Type.Object(
     type: Type.Literal('invalidate'),
     scope: InvalidateScopeSchema,
     taskId: Type.Optional(Identifier),
-    /** The plugin a `pluginViews` frame is about. */
+    /** The plugin a `pluginViews`, `pluginSurfaces` or `pluginOpen` frame is about. */
     pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    /** The channel a `pluginSurfaces` frame names. */
+    channel: Type.Optional(AppEventChannelSchema),
+    /** What a `pluginOpen` frame opens, one of the plugin's own. */
+    target: Type.Optional(PluginOpenTargetSchema),
+    /** What a `pluginOpen` frame's view or surface acts on. */
+    context: Type.Optional(PluginOpenContextSchema),
   },
   { additionalProperties: false },
 );

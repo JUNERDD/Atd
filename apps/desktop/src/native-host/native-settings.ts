@@ -198,6 +198,7 @@ export function nativeSettings(
     setPanelBackground: (panelBackground) => write({ panelBackground }),
     setTheme: (theme) => write({ theme }),
     setLayout: (layout) => write({ layout }),
+    setHomeEmpty: (homeEmpty) => write({ homeEmpty }),
     saveShortcuts: (shortcuts) => write({ shortcuts: parseShortcutBindings(shortcuts, 'darwin') }),
     setComputerVisionModel: (computerVisionModel) => write({ computerVisionModel }),
     restoreShortcuts: () => write({ shortcuts: { ...DEFAULT_SHORTCUTS } }),

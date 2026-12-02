@@ -4,11 +4,14 @@ import {
   type McpServerConfig,
   type McpServerStatus,
   type McpServerStatusRow,
+  type PluginToolDetails,
 } from '@atd/agent-contracts';
-import type { InstalledPlugin } from '@atd/plugin-kit';
+import { installedItemName, type InstalledPlugin } from '@atd/plugin-kit';
 import type { Logger } from '../logging.js';
 import { currentPluginComponents } from '../plugins/components.js';
+import type { PluginView } from '../plugins/host.js';
 import { USER_PLUGIN } from '../plugins/host-plugins.js';
+import { componentsOfKind } from '../plugins/kind-components.js';
 import { loadRunPluginSnapshot } from '../plugins/run-snapshot.js';
 import { McpError } from './errors.js';
 
@@ -27,6 +30,11 @@ export interface PluginServerLayer {
   sources: ReadonlyMap<string, PluginServerSource>;
   /** Plugin state still lists approvals from before the service owned them (plugin-kit `approved`). */
   legacyApprovals: boolean;
+  /**
+   * The transcript details of the plugin tools a `toolRenderer` surface draws, by
+   * `renderedToolKey` (`renderedTools`).
+   */
+  rendered: ReadonlyMap<string, PluginToolDetails>;
 }
 
 /** The installed plugin revision one plugin server comes from. */
@@ -46,6 +54,7 @@ export const EMPTY_PLUGIN_LAYER: PluginServerLayer = {
   owners: new Map(),
   sources: new Map(),
   legacyApprovals: false,
+  rendered: new Map(),
 };
 
 /**
@@ -64,16 +73,57 @@ export async function loadPluginServerLayer(
       const plugin = plugins.get(item.pluginId);
       if (plugin) sources.set(value.serverId, serverSource(plugin, item.localName));
     }
+    const owners = new Map(
+      components.mcp.map(({ item, value }) => [value.serverId, item.pluginId]),
+    );
     return {
       records: components.mcp.map(({ value }) => value),
-      owners: new Map(components.mcp.map(({ item, value }) => [value.serverId, item.pluginId])),
+      owners,
       sources,
       legacyApprovals: Object.values(view.state.approved ?? {}).some((names) => names.length > 0),
+      rendered: renderedTools(view, owners),
     };
   } catch (error) {
     log.warn('Plugin MCP servers could not be loaded.', { error: errorMessage(error) });
     return EMPTY_PLUGIN_LAYER;
   }
+}
+
+/** The key of one plugin server's tool in `PluginServerLayer.rendered`. */
+export function renderedToolKey(serverId: string, tool: string): string {
+  return `${serverId}\0${tool}`;
+}
+
+/**
+ * The plugin MCP tools `toolRenderer` surfaces draw (C36): each surface's `<server>/<tool>`
+ * references, with the details the call's transcript row then carries. A reference reaches only an
+ * MCP server of the surface's own plugin (plugin-kit drops others; the owner check keeps it so),
+ * and the first surface that names a tool draws it. A surface counts whether or not it is on, as a
+ * runtime tool's `renderer` does: the renderer asks whether it can show the surface (C36 R2).
+ */
+function renderedTools(
+  view: PluginView,
+  owners: ReadonlyMap<string, string>,
+): Map<string, PluginToolDetails> {
+  const rendered = new Map<string, PluginToolDetails>();
+  for (const { plugin, component } of componentsOfKind(view, 'surface')) {
+    if (component.type !== 'toolRenderer') continue;
+    for (const ref of component.tools ?? []) {
+      const slash = ref.indexOf('/');
+      const serverId = installedItemName(plugin, ref.slice(0, slash));
+      const key = renderedToolKey(serverId, ref.slice(slash + 1));
+      if (owners.get(serverId) !== plugin.id || rendered.has(key)) continue;
+      rendered.set(key, {
+        type: 'plugin',
+        pluginId: plugin.id,
+        pluginName: plugin.plugin.manifest.displayName ?? plugin.id,
+        tool: ref,
+        renderer: component.name,
+        revision: plugin.revision,
+      });
+    }
+  }
+  return rendered;
 }
 
 /**

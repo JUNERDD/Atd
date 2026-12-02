@@ -37,44 +37,58 @@ export function triggerCommandId(qualifiedName: string): string {
 /** A runtime command component (`handler.kind === 'runtime'`). */
 export type RuntimeCommand = CommandComponent & { handler: { kind: 'runtime' } };
 
-export function isRuntimeCommand(component: CommandComponent): component is RuntimeCommand {
-  return component.handler.kind === 'runtime';
-}
-
 /** A command that opens one of its plugin's views (`handler.kind === 'view'`). */
 export type ViewCommand = CommandComponent & { handler: { kind: 'view' } };
 
-export function isViewCommand(component: CommandComponent): component is ViewCommand {
-  return component.handler.kind === 'view';
+/** A command that opens one of its plugin's surfaces (`handler.kind === 'surface'`). */
+export type SurfaceCommand = CommandComponent & { handler: { kind: 'surface' } };
+
+/** The components `mapDispatchCommand` lists: every command that does not prompt the agent. */
+export type DispatchComponent = RuntimeCommand | ViewCommand | SurfaceCommand | HotkeyTrigger;
+
+export function isDispatchComponent(
+  component: CommandComponent | HotkeyTrigger,
+): component is DispatchComponent {
+  return component.kind === 'trigger' || component.handler.kind !== 'prompt';
 }
 
 /** What a dispatch command does, for its `instructions`. */
-function describe(
-  plugin: InstalledPlugin,
-  component: RuntimeCommand | ViewCommand | HotkeyTrigger,
-) {
+function describe(plugin: InstalledPlugin, component: DispatchComponent) {
   if (component.kind === 'trigger')
     return component.title || `Runs ${component.fn} in ${plugin.id}.`;
-  if (component.handler.kind === 'view')
-    return component.description || `Opens the view ${component.handler.view} of ${plugin.id}.`;
-  return component.description || `Runs ${component.handler.fn} in ${plugin.id}.`;
+  const { handler } = component;
+  if (handler.kind === 'view')
+    return component.description || `Opens the view ${handler.view} of ${plugin.id}.`;
+  if (handler.kind === 'surface')
+    return component.description || `Opens the surface ${handler.surface} of ${plugin.id}.`;
+  return component.description || `Runs ${handler.fn} in ${plugin.id}.`;
+}
+
+/** The `dispatch` fields of the command a component is listed as. */
+function dispatchOf(component: DispatchComponent) {
+  if (component.kind === 'trigger') return { dispatch: 'runtime' };
+  const { handler } = component;
+  if (handler.kind === 'view') return { dispatch: 'view', view: handler.view };
+  if (handler.kind === 'surface') return { dispatch: 'surface', surface: handler.surface };
+  return { dispatch: 'runtime' };
 }
 
 /**
  * A plugin component that does not prompt the agent, as the read-only service command it is
  * listed as (C28, C32): a `runtime`-handler command or a hotkey trigger, which runs a function of
- * the plugin's runtime (`dispatch: 'runtime'`, commands/plugin-dispatch.ts), or a `view`-handler
- * command, which clients open as a host view (`dispatch: 'view'`). Hotkey triggers' suggested keys
+ * the plugin's runtime (`dispatch: 'runtime'`, commands/plugin-dispatch.ts), a `view`-handler
+ * command, which clients open as a host view (`dispatch: 'view'`), or a `surface`-handler command,
+ * which clients open as a plugin surface (`dispatch: 'surface'`, plan T6). Hotkey triggers' suggested keys
  * go through the plugin shortcut suggestions like any plugin command's
  * (plugins/shortcut-suggestions.ts). It needs no model, and `instructions` only says what it
  * does. A command placed at a selection place reads the selection as its input
- * (contributions/placements.ts), which the function or view gets as text. A command's SF Symbol is
+ * (contributions/placements.ts), which the function, view or overlay gets as text. A command's SF Symbol is
  * carried for the native places; a trigger has none. A name over the command limit is skipped
  * with a warning.
  */
 export function mapDispatchCommand(
   plugin: InstalledPlugin,
-  component: RuntimeCommand | ViewCommand | HotkeyTrigger,
+  component: DispatchComponent,
   enabled: boolean,
 ): { command: ServiceCommandFull | null; diagnostics: PluginDiagnostic[] } {
   const name = installedItemName(plugin, component.name);
@@ -100,10 +114,6 @@ export function mapDispatchCommand(
     selection: false,
     clipboard: false,
   };
-  const target =
-    kind !== 'trigger' && component.handler.kind === 'view'
-      ? { dispatch: 'view', view: component.handler.view }
-      : { dispatch: 'runtime' };
   const command = parse(ServiceCommandFullSchema, {
     id: kind === 'trigger' ? triggerCommandId(name) : pluginCommandId(name),
     revision: 1,
@@ -123,7 +133,7 @@ export function mapDispatchCommand(
     memory: 'inherit',
     migratedAt: null,
     pluginId: plugin.id,
-    ...target,
+    ...dispatchOf(component),
     ...(kind === 'trigger' || component.symbol === undefined ? {} : { symbol: component.symbol }),
   });
   return { command, diagnostics: places?.diagnostics ?? [] };

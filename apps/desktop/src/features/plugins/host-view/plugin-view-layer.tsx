@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LayerHeader } from '../../agent/transcript/layer-header';
+import { PluginSurfacePane } from '../surfaces/surface-overlay-pane';
+import { usePluginOpen } from '../surfaces/use-plugin-open';
 import { useContributions } from '../use-contributions';
 import { usePluginView } from '../use-plugin-view';
 import {
@@ -12,6 +14,7 @@ import {
 import { runViewAction, type ViewActionHost } from './view-actions';
 import { ViewActionsButton } from './view-menu';
 import { ViewNode } from './view-node';
+import { usePaneEscape } from './use-pane-escape';
 import { ViewFailureMessage, ViewLoading } from './view-states';
 import './host-view.css';
 
@@ -37,7 +40,7 @@ function PluginViewPane({
   covered,
   pluginName,
 }: {
-  open: OpenPluginView;
+  open: Extract<OpenPluginView, { kind: 'view' }>;
   covered: boolean;
   pluginName: string;
 }) {
@@ -61,18 +64,7 @@ function PluginViewPane({
       pane.current.querySelector<HTMLElement>('.child-header button');
     target?.focus({ preventScroll: true });
   }, [state.status]);
-  // Escape goes back, unless a control inside (a menu, a field) used it first.
-  useEffect(() => {
-    const element = pane.current;
-    if (!element) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      event.preventDefault();
-      close();
-    };
-    element.addEventListener('keydown', onKey);
-    return () => element.removeEventListener('keydown', onKey);
-  }, [close]);
+  usePaneEscape(pane, close);
   return (
     <div
       ref={pane}
@@ -110,24 +102,41 @@ function PluginViewPane({
 }
 
 /**
- * The plugin views open in the task panel (plugin-system T5.6): a layer over the panel body that
- * hides what it covers, the composer included, until its last view closes. Each view keeps its
- * own instance; a pushed view covers the one it came from, which shows again as it was.
+ * The plugin views and `overlay` surfaces open in the task panel (plugin-system T5.6, T6.4): a
+ * layer over the panel body that hides what it covers, the composer included, until its last
+ * pane closes. Each keeps its own instance; a pushed view covers the one it came from, which
+ * shows again as it was. A surface's messages go to `taskId`, the task the panel shows, or start
+ * a new one that `onOpenTask` shows. The layer also opens what plugin runtimes ask the panel to (`usePluginOpen`).
  */
-export function PluginViewLayer() {
+export function PluginViewLayer({
+  taskId,
+  onOpenTask,
+}: {
+  taskId: string | null;
+  onOpenTask: (taskId: string) => void;
+}) {
+  usePluginOpen();
   const stack = usePluginViewStack();
   const names = usePluginNames();
   if (stack.length === 0) return null;
   return (
     <div className="plugin-view-layer">
-      {stack.map((open, index) => (
-        <PluginViewPane
-          key={open.key}
-          open={open}
-          covered={index < stack.length - 1}
-          pluginName={names.get(open.target.pluginId) ?? open.target.pluginId}
-        />
-      ))}
+      {stack.map((open, index) => {
+        const covered = index < stack.length - 1;
+        const pluginName = names.get(open.target.pluginId) ?? open.target.pluginId;
+        return open.kind === 'view' ? (
+          <PluginViewPane key={open.key} open={open} covered={covered} pluginName={pluginName} />
+        ) : (
+          <PluginSurfacePane
+            key={open.key}
+            open={open}
+            covered={covered}
+            pluginName={pluginName}
+            taskId={taskId}
+            onOpenTask={onOpenTask}
+          />
+        );
+      })}
     </div>
   );
 }

@@ -2,17 +2,34 @@ import AICore
 import Foundation
 import WebKit
 
-/// What the handler knows about the app a web view shows. The shell's window registry answers
-/// it per web view, so the app id comes from which window asked, never from the page.
+/// What the handler knows about the page a web view shows. The shell's window registry answers
+/// it per web view, so the origin and the surface come from which window asked, never from the
+/// page.
 public struct UserAppSession: Sendable {
+  /// The origin's host: the app's id or the plugin's.
   public let appId: String
-  /// The current version's `web/` directory.
+  /// The current version's `web/` directory, or the plugin surface's web root.
   public let files: StaticFileResolver
+  /// Where the page's calls and event stream go: the app's routes, or the plugin surface's R6 and
+  /// R7 (decision C36), whose path names the surface so the service's caller is that surface.
+  private let backend: String
 
-  public init(appId: String, webRoot: URL) {
-    self.appId = appId
-    files = StaticFileResolver(root: webRoot)
+  public init(_ content: UserAppContent) {
+    appId = content.runtimeId
+    files = StaticFileResolver(root: content.webRootURL)
+    switch content {
+    case .app(let runtime): backend = "/v1/apps/\(runtime.appId)"
+    case .pluginSurface(let host):
+      backend = "/v1/plugins/\(host.runtimeId)/surfaces/\(host.surface)"
+    }
   }
+
+  /// `POST /api/<name>`: `/v1/apps/:appId/api/:name`, or for a plugin surface
+  /// `/v1/plugins/:id/surfaces/:surface/api/:name` (R6).
+  func callPath(_ name: String) -> String { "\(backend)/api/\(RelayPath.encodeSegment(name))" }
+
+  /// `GET /api/events`: `/v1/apps/:appId/events` or `/v1/plugins/:id/surfaces/:surface/events`.
+  var eventsPath: String { "\(backend)/events" }
 }
 
 /// The `ai-userapp://<appId>/` handler of every user app's web view. It never serves the
@@ -26,8 +43,9 @@ public struct UserAppSession: Sendable {
 ///    be that app (403); the URL is normalized once (403); routing by method and path (404, 405);
 ///    a call needs `x-ai-relay: 1` (403), a body under 4 MiB (413) that is not a stream and not a
 ///    dropped `Blob` (400).
-/// 3. Files come from the current version's `web/` (404 when missing), HTML with the app CSP.
-///    Calls and the event stream go to `/v1/apps/:appId/api/:name` and `/v1/apps/:appId/events`.
+/// 3. Files come from the current version's `web/` or the plugin surface's web root (404 when
+///    missing), HTML with the app CSP. Calls and the event stream go to the session's backend
+///    (``UserAppSession/callPath(_:)``, ``UserAppSession/eventsPath``).
 ///
 /// Answers stream back as the service sends them. When WebKit stops a task (the page aborted or
 /// went away), the responder goes quiet and the upstream request is cancelled, which ends the
@@ -63,10 +81,9 @@ public final class UserAppSchemeHandler: NSObject, WKURLSchemeHandler {
     case .success(.asset(let path)):
       serve(path, from: app, to: responder)
     case .success(.call(let name, let query)):
-      let path = "/v1/apps/\(app.appId)/api/\(RelayPath.encodeSegment(name))"
-      forward(checked, path: path, query: query, to: responder)
+      forward(checked, path: app.callPath(name), query: query, to: responder)
     case .success(.events(let query)):
-      forward(checked, path: "/v1/apps/\(app.appId)/events", query: query, to: responder)
+      forward(checked, path: app.eventsPath, query: query, to: responder)
     }
   }
 

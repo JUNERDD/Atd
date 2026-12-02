@@ -71,10 +71,11 @@ function ToolRow({
   const { t } = useTranslation('tasks');
   const [open, setOpen] = useState(Boolean(forceOpen));
   const expanded = Boolean(forceOpen) || open;
-  // An MCP call reads as its own tool on its server, like the card it expands into; a plugin's
-  // tool by its title on its plugin.
-  const proxy = mcpProxy(block.name);
-  const plugin = proxy ? null : pluginToolLabel(block);
+  // A plugin's tool reads by its title on its plugin, and an MCP call as its own tool on its
+  // server, like the card each expands into. The details decide before the name: a plugin's MCP
+  // tool carries plugin details once it completes.
+  const plugin = pluginToolLabel(block);
+  const proxy = plugin ? null : mcpProxy(block.name);
   const Icon = proxy ? Plug : plugin ? Blocks : toolIcon(block.name);
   const label = toolStepKey(block.name, block.args);
   // A computer call reads by its operation and the host's live phase (use-computer-row.ts).

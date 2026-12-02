@@ -4,6 +4,184 @@
 
 import Foundation
 
+/// Result of the `computer.primeCaptureConsent` call.
+public enum ComputerPrimeCaptureConsentResult: Codable, Equatable, Sendable {
+  case prepared(Prepared)
+  case denied(Denied)
+  case unavailable(Unavailable)
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Discriminator.self)
+    switch try container.decode(String.self, forKey: .state) {
+    case "prepared": self = try .prepared(Prepared(from: decoder))
+    case "denied": self = try .denied(Denied(from: decoder))
+    case "unavailable": self = try .unavailable(Unavailable(from: decoder))
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .state, in: container,
+        debugDescription: "Unknown ComputerPrimeCaptureConsentResult state.")
+    }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .prepared(let value): try value.encode(to: encoder)
+    case .denied(let value): try value.encode(to: encoder)
+    case .unavailable(let value): try value.encode(to: encoder)
+    }
+  }
+
+  private enum Discriminator: String, CodingKey {
+    case state
+  }
+
+  public struct Prepared: Codable, Equatable, Sendable {
+    public let primedAt: String
+
+    public init(primedAt: String) {
+      self.primedAt = primedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.state, "prepared")
+      primedAt = try container.dateTime(.primedAt, maxLength: 64)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("prepared", forKey: .state)
+      try container.encode(primedAt, forKey: .primedAt)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case state
+      case primedAt
+    }
+  }
+
+  public struct Denied: Codable, Equatable, Sendable {
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.state, "denied")
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("denied", forKey: .state)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case state
+    }
+  }
+
+  public struct Unavailable: Codable, Equatable, Sendable {
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.state, "unavailable")
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("unavailable", forKey: .state)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case state
+    }
+  }
+}
+
+/// Params of the `computer.chrome.disconnect` call.
+public struct ComputerChromeDisconnectParams: Codable, Equatable, Sendable {
+  public let installationId: String
+
+  public init(installationId: String) {
+    self.installationId = installationId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    installationId = try container.string(
+      .installationId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case installationId
+  }
+}
+
+/// Result of the `computer.chrome.disconnect` call.
+public struct ComputerChromeDisconnectResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.chrome.refresh` call.
+public typealias ComputerChromeRefreshParams = NativeEmpty
+
+/// Result of the `computer.chrome.refresh` call.
+public struct ComputerChromeRefreshResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.chrome.revealFolder` call.
+public typealias ComputerChromeRevealFolderParams = NativeEmpty
+
+/// Result of the `computer.chrome.revealFolder` call.
+public struct ComputerChromeRevealFolderResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.chrome.openExtensions` call.
+public typealias ComputerChromeOpenExtensionsParams = NativeEmpty
+
 /// Result of the `computer.chrome.openExtensions` call.
 public struct ComputerChromeOpenExtensionsResult: Codable, Equatable, Sendable {
   public init() {}
@@ -57,163 +235,5 @@ public struct ComputerPreviewShowResult: Codable, Equatable, Sendable {
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
     case shown
-  }
-}
-
-/// Params of the `approval.request` call.
-public enum ApprovalRequestParams: Codable, Equatable, Sendable {
-  case mcpServer(McpServer)
-  case pluginTrust(PluginTrust)
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(String.self, forKey: .kind) {
-    case "mcpServer": self = try .mcpServer(McpServer(from: decoder))
-    case "pluginTrust": self = try .pluginTrust(PluginTrust(from: decoder))
-    default:
-      throw DecodingError.dataCorruptedError(
-        forKey: .kind, in: container, debugDescription: "Unknown ApprovalRequestParams kind.")
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .mcpServer(let value): try value.encode(to: encoder)
-    case .pluginTrust(let value): try value.encode(to: encoder)
-    }
-  }
-
-  private enum Discriminator: String, CodingKey {
-    case kind
-  }
-
-  public struct McpServer: Codable, Equatable, Sendable {
-    public let serverId: String
-
-    public init(serverId: String) {
-      self.serverId = serverId
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.kind, "mcpServer")
-      serverId = try container.string(
-        .serverId, minLength: 1, maxLength: 193,
-        pattern:
-          "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
-      )
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("mcpServer", forKey: .kind)
-      try container.encode(serverId, forKey: .serverId)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case kind
-      case serverId
-    }
-  }
-
-  public struct PluginTrust: Codable, Equatable, Sendable {
-    public let pluginId: String
-
-    public init(pluginId: String) {
-      self.pluginId = pluginId
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.kind, "pluginTrust")
-      pluginId = try container.string(
-        .pluginId, minLength: 1, maxLength: 64, pattern: "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$")
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("pluginTrust", forKey: .kind)
-      try container.encode(pluginId, forKey: .pluginId)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case kind
-      case pluginId
-    }
-  }
-}
-
-/// Result of the `approval.request` call.
-public enum ApprovalRequestResult: Codable, Equatable, Sendable {
-  case approved(Approved)
-  case notApproved(NotApproved)
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(Bool.self, forKey: .approved) {
-    case true: self = try .approved(Approved(from: decoder))
-    case false: self = try .notApproved(NotApproved(from: decoder))
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .approved(let value): try value.encode(to: encoder)
-    case .notApproved(let value): try value.encode(to: encoder)
-    }
-  }
-
-  private enum Discriminator: String, CodingKey {
-    case approved
-  }
-
-  public struct Approved: Codable, Equatable, Sendable {
-    public init() {}
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.approved, true)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(true, forKey: .approved)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case approved
-    }
-  }
-
-  public struct NotApproved: Codable, Equatable, Sendable {
-    public let reason: Reason
-
-    public init(reason: Reason) {
-      self.reason = reason
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.approved, false)
-      reason = try container.value(.reason, Reason.self)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(false, forKey: .approved)
-      try container.encode(reason, forKey: .reason)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case approved
-      case reason
-    }
-
-    public enum Reason: String, Codable, Equatable, Sendable {
-      case cancelled
-      case changed
-      case unavailable
-      case busy
-    }
   }
 }

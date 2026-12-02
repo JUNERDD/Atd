@@ -88,6 +88,8 @@ public enum NativeCall: Equatable, Sendable {
   case notificationsSet(NotificationsSetParams)
   case notificationsOpenSystemSettings(NotificationsOpenSystemSettingsParams)
   case statusItemsSet(StatusItemsSetParams)
+  case pluginSurfaceOpen(PluginSurfaceOpenParams)
+  case pluginSurfaceClose(PluginSurfaceCloseParams)
   case computerApplicationIcon(ComputerApplicationIconParams)
   case computerListApplications(ComputerListApplicationsParams)
   case computerPrepareBrowser(ComputerPrepareBrowserParams)
@@ -174,6 +176,8 @@ public enum NativeCall: Equatable, Sendable {
     case .notificationsSet: "notifications.set"
     case .notificationsOpenSystemSettings: "notifications.openSystemSettings"
     case .statusItemsSet: "statusItems.set"
+    case .pluginSurfaceOpen: "pluginSurface.open"
+    case .pluginSurfaceClose: "pluginSurface.close"
     case .computerApplicationIcon: "computer.applicationIcon"
     case .computerListApplications: "computer.listApplications"
     case .computerPrepareBrowser: "computer.prepareBrowser"
@@ -217,6 +221,7 @@ public enum NativePost: Equatable, Sendable {
   case resultMarkdownSet(ResultMarkdownSetPost)
   case screenshotPreferencesSet(ScreenshotPreferencesSetPost)
   case panelBackgroundSet(PanelBackgroundSetPost)
+  case pluginThemeSet(PluginThemeSetPost)
   case typingSet(TypingSetPost)
   case windowDragRegions(WindowDragRegionsPost)
   case onboardingSurface(OnboardingSurfacePost)
@@ -241,6 +246,7 @@ public enum NativePost: Equatable, Sendable {
     case .resultMarkdownSet: "resultMarkdown.set"
     case .screenshotPreferencesSet: "screenshotPreferences.set"
     case .panelBackgroundSet: "panelBackground.set"
+    case .pluginThemeSet: "pluginTheme.set"
     case .typingSet: "typing.set"
     case .windowDragRegions: "window.dragRegions"
     case .onboardingSurface: "onboarding.surface"

@@ -39,6 +39,7 @@ export function initialTestSettings(): SettingsSnapshot {
     theme: { source: 'builtin' },
     pluginThemes: { themes: [], unavailable: [] },
     layout: structuredClone(DEFAULT_LAYOUT_SETTING),
+    homeEmpty: null,
     computerVisionModel: null,
     shortcuts: { ...DEFAULT_SHORTCUTS },
     pinned: true,

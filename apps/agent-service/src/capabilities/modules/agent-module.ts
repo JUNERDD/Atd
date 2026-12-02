@@ -3,6 +3,7 @@ import type { CapabilityConsumer, TaskOrigin } from '@atd/agent-contracts';
 import { CapabilityFailure, capabilityDenied } from '../errors.js';
 import type { ModuleHost } from '../registry.js';
 import { agentRun, submitPrompt, type AgentRunDeps } from './agent.js';
+import { agentMessage } from './agent-message.js';
 
 /**
  * The task origin of a plugin caller: every task a plugin starts names it, which marks its first
@@ -23,6 +24,8 @@ function pluginOrigin(consumer: CapabilityConsumer): Extract<TaskOrigin, { kind:
  *   is accepted, without waiting for it.
  * - `agent.tasks.continue`: a follow-up run of a task the same plugin created; another plugin's
  *   or the user's task reads as one that does not exist.
+ * - `agent.message`: the user's words from a plugin surface, to the task its host names
+ *   (agent-message.ts).
  * Each run passes the task's gate at its tier like any other, and its confirms show in the panel.
  */
 export function agentModule(deps: AgentRunDeps): ModuleHost<'agent'> {
@@ -52,6 +55,7 @@ export function agentModule(deps: AgentRunDeps): ModuleHost<'agent'> {
           return submitPrompt(deps, { taskId, input: { prompt } });
         },
       },
+      'agent.message': agentMessage(deps),
     },
   };
 }

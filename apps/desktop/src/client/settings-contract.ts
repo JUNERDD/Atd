@@ -1,4 +1,5 @@
 import type {
+  HomeEmptySetting,
   LayoutSetting,
   ModelAlias,
   ModelSelection,
@@ -118,6 +119,8 @@ export interface SettingsSnapshot {
   pluginThemes: PluginThemesResponse | null;
   /** What each slot shows and in what order (Interface layout); the default until settings load. */
   layout: LayoutSetting;
+  /** The plugin view or surface filling the empty home screen; null for the welcome block. */
+  homeEmpty: HomeEmptySetting;
   /** Null reads screens with the task model; a selection uses a separate image model. */
   computerVisionModel: ModelSelection | null;
   shortcuts: ShortcutBindings;
@@ -251,6 +254,8 @@ export interface SettingsBridge {
   setTheme: (theme: ThemeSetting) => Promise<SettingsSnapshot>;
   /** Replaces the whole Interface layout setting (the PATCH writes all of it). */
   setLayout: (layout: LayoutSetting) => Promise<SettingsSnapshot>;
+  /** Chooses what fills the empty home screen; null restores the built-in welcome block. */
+  setHomeEmpty: (homeEmpty: HomeEmptySetting) => Promise<SettingsSnapshot>;
   setComputerVisionModel: (model: ModelSelection | null) => Promise<SettingsSnapshot>;
   saveShortcuts: (shortcuts: ShortcutBindings) => Promise<SettingsSnapshot>;
   restoreShortcuts: () => Promise<SettingsSnapshot>;

@@ -67,3 +67,19 @@
     padding: 12px 16px 8px;
   }
 }
+
+/* A plugin's view or surface in the welcome's place (`HomePlugin`). A view fills the height the
+   tasks leave and scrolls its own list; a surface takes the height it reports, within its range,
+   and yields it on short panels. */
+.home-plugin {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.home-plugin[data-kind='view'] {
+  flex: 1 1 0;
+}
+.home-plugin[data-kind='surface'] {
+  flex: 0 1 auto;
+}

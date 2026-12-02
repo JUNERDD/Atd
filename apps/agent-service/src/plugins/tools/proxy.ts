@@ -74,6 +74,7 @@ export function pluginToolDetails(tool: FrozenPluginTool): PluginToolDetails {
     tool: tool.localName,
     ...(tool.title ? { title: tool.title.slice(0, 256) } : {}),
     ...(tool.renderer ? { renderer: tool.renderer } : {}),
+    revision: tool.revision,
   };
 }
 

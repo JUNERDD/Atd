@@ -270,17 +270,20 @@ final class WebViewHost: NSObject {
 }
 
 extension WebViewHost: WKNavigationDelegate, WKUIDelegate {
-  /// Plan decision R6, widened for generative views: the main frame stays on the renderer origin,
-  /// a subframe may load only a view's document (`ai-view://view/<taskId>/<callId>`, sandboxed
-  /// and network-less by its own CSP), and an action without a target frame (a new window) is
-  /// cancelled.
+  /// Plan decision R6, widened for the view origin: the main frame stays on the renderer origin,
+  /// a subframe may load only a view's document (`ai-view://view/<taskId>/<callId>`) or, when the
+  /// main frame started the navigation, a plugin's embedded surface
+  /// (`ai-view://plugin/<runtimeId>/<revision>/<surface>`), both sandboxed and network-less by
+  /// their own CSP; an action without a target frame (a new window) is cancelled.
+  /// `sourceFrame` is declared non-null but WebKit can leave it nil; the message to nil reads
+  /// false, which refuses a plugin document.
   func webView(
     _ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction
   ) async -> WKNavigationActionPolicy {
     let target: RendererOrigin.NavigationTarget =
       switch navigationAction.targetFrame?.isMainFrame {
       case true?: .mainFrame
-      case false?: .subframe
+      case false?: .subframe(fromMainFrame: navigationAction.sourceFrame.isMainFrame)
       case nil: .newWindow
       }
     let allowed = RendererOrigin.allowsNavigation(to: navigationAction.request.url, target: target)

@@ -1,8 +1,8 @@
 import AICore
 import AppKit
 
-/// One user app's window, titled with the app's name, in the material its version asks for
-/// (``UserAppRuntime/Surface``):
+/// One user-app host's window, titled with the app's name or the surface's title, in the material
+/// its content asks for (``UserAppRuntime/Surface``):
 /// - glass: the settings window's layout on the computer-use monitor's glass. The window glass,
 ///   pinned to the page's color scheme (``UserAppGlass``), owns the clipping, edge, shadow and
 ///   desktop blur; the transparent 52pt unified title bar (``UnifiedTitleBar``) lies over the
@@ -12,43 +12,52 @@ import AppKit
 /// - opaque: a standard titled, resizable, opaque window; the page paints its own surface below
 ///   the native title bar.
 ///
-/// Its frame is remembered per app and kept inside the current work area. Closing releases the
+/// A plugin's `panel` surface is a nonactivating floating panel (``PluginSurfacePanel``) in the
+/// same material instead of a foreground window. Its frame is remembered per key
+/// (``UserAppSurfaceKey/storageKey``) and kept inside the current work area. Closing releases the
 /// window and its web view.
 final class UserAppWindowController: NSObject, NSWindowDelegate {
   let host: UserAppHost
   private let window: NSWindow
+  /// The window when it is a plugin's panel.
+  private let panel: PluginSurfacePanel?
   private let storage: UserAppStorage
   /// A glass window's background; nil for an opaque one.
   private var glassBackground: UserAppGlass?
   /// Runs once the window closed and its web view is down.
-  var onClose: ((_ appId: String) -> Void)?
+  var onClose: ((_ key: UserAppSurfaceKey) -> Void)?
 
   init(host: UserAppHost, storage: UserAppStorage) {
     self.host = host
     self.storage = storage
-    let runtime = host.runtime
-    let glass = host.surface == .glass
-    var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
-    if glass { style.insert(.fullSizeContentView) }
-    if let remembered = storage.frame(appId: host.appId) {
-      let workArea = Screens.workArea(containing: remembered)
-      window = ShellForegroundWindow(
-        contentRect: .zero, styleMask: style, backing: .buffered, defer: false)
-      window.setFrame(
-        NSRect(UserAppGeometry.frame(remembered: remembered, window: runtime.window, in: workArea)),
-        display: false)
+    let content = host.runtime
+    let glass = host.material == .glass
+    let remembered = storage.frame(key: host.key.storageKey)
+    // The size is the content size: below an opaque window's title bar, which comes on top, or
+    // the whole glass window. A remembered frame is the whole window.
+    let workArea =
+      remembered.map { Screens.workArea(containing: $0) } ?? Screens.workAreaUnderCursor()
+    let contentRect =
+      remembered == nil
+      ? NSRect(UserAppGeometry.frame(remembered: nil, window: content.window, in: workArea))
+      : .zero
+    if content.isPanel {
+      let panel = PluginSurfacePanel(contentRect: contentRect, glass: glass)
+      self.panel = panel
+      window = panel
     } else {
-      // The app's size is its content size: below an opaque window's title bar, which comes on
-      // top, or the whole glass window. Then the frame is fitted into the work area.
-      let workArea = Screens.workAreaUnderCursor()
-      let content = UserAppGeometry.frame(remembered: nil, window: runtime.window, in: workArea)
+      var style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
+      if glass { style.insert(.fullSizeContentView) }
+      panel = nil
       window = ShellForegroundWindow(
-        contentRect: NSRect(content), styleMask: style, backing: .buffered, defer: false)
-      let fitted = PanelGeometry.constrain(ScreenRect(window.frame), to: workArea)
-      window.setFrame(NSRect(fitted), display: false)
+        contentRect: contentRect, styleMask: style, backing: .buffered, defer: false)
     }
+    let frame =
+      remembered.map { UserAppGeometry.frame(remembered: $0, window: content.window, in: workArea) }
+      ?? PanelGeometry.constrain(ScreenRect(window.frame), to: workArea)
+    window.setFrame(NSRect(frame), display: false)
     super.init()
-    window.title = runtime.name
+    window.title = content.name
     window.isReleasedWhenClosed = false
     window.tabbingMode = .disallowed
     if glass {
@@ -56,7 +65,7 @@ final class UserAppWindowController: NSObject, NSWindowDelegate {
       window.isOpaque = false
       window.backgroundColor = .clear
       window.hasShadow = true
-      window.collectionBehavior = [.fullScreenNone]
+      if panel == nil { window.collectionBehavior = [.fullScreenNone] }
       let background = UserAppGlass(content: host.container)
       host.onColorScheme = { [weak background] dark in background?.pin(dark: dark) }
       window.contentView = background.view
@@ -73,19 +82,23 @@ final class UserAppWindowController: NSObject, NSWindowDelegate {
 
   var isKey: Bool { window.isKeyWindow }
 
+  /// A window comes forward with Atd active; a panel orders in over the frontmost app.
   func show() {
+    if let panel { return panel.present() }
     NSApp.activate()
     if window.isMiniaturized { window.deminiaturize(nil) }
     window.makeKeyAndOrderFront(nil)
   }
 
-  /// A newer runtime: the title follows the name, the page reloads on a new version.
-  func update(_ runtime: UserAppRuntime) {
-    window.title = runtime.name
-    host.update(runtime)
+  /// Newer content: the title follows the name, the page reloads on new files.
+  func update(_ content: UserAppContent) {
+    window.title = content.name
+    host.update(content)
     applyMinimumSize()
   }
 
+  /// `steppingAside: false` when another window of the same key replaces this one; a panel always
+  /// gives its keyboard back (``PluginSurfacePanel/close()``).
   func close(steppingAside: Bool = true) {
     (window as? ShellForegroundWindow)?.stepsAsideOnClose = steppingAside
     window.close()
@@ -97,7 +110,7 @@ final class UserAppWindowController: NSObject, NSWindowDelegate {
     host.close()
     window.contentView = nil
     window.delegate = nil
-    onClose?(host.appId)
+    onClose?(host.key)
   }
 
   func windowDidBecomeKey(_ notification: Notification) { host.setWindowActive(true) }
@@ -110,10 +123,10 @@ final class UserAppWindowController: NSObject, NSWindowDelegate {
 
   private func remember() {
     guard !window.isZoomed, !window.styleMask.contains(.fullScreen) else { return }
-    storage.rememberFrame(ScreenRect(window.frame), appId: host.appId)
+    storage.rememberFrame(ScreenRect(window.frame), key: host.key.storageKey)
   }
 
-  /// The app's minimum content size, never larger than the work area.
+  /// The minimum content size, never larger than the work area.
   private func applyMinimumSize() {
     let workArea = Screens.workArea(containing: ScreenRect(window.frame))
     let minimum = UserAppGeometry.minimumSize(host.runtime.window, in: workArea)

@@ -110,7 +110,7 @@ function kitJs(order: readonly OrderedBlock[], kit: ViewKit): string {
 }
 
 /** Text as an inline style may hold it: `</style` would end the element early. */
-function inlineStyle(css: string): string {
+export function inlineStyle(css: string): string {
   return css.replace(/<\/(style)/gi, '<\\/$1');
 }
 
@@ -118,11 +118,11 @@ function inlineStyle(css: string): string {
  * Text as an inline script may hold it: `</script` would end the element early. `<\/` reads as
  * `</` in JavaScript strings, templates and regular expressions alike.
  */
-function inlineScript(js: string): string {
+export function inlineScript(js: string): string {
   return js.replace(/<\/(script)/gi, '<\\/$1');
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')

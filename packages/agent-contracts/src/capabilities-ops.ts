@@ -1,6 +1,8 @@
 import { Type, type Static } from 'typebox';
 import { Identifier } from './identifiers.js';
+import { PluginOpenContextSchema, PluginOpenTargetSchema } from './plugin-ui-targets.js';
 import { ResourceRefSchema } from './resources.js';
+import { VIEW_MESSAGE_MAX } from './views.js';
 
 /**
  * Input and answer schemas of the capability ops the app capability set (`app-capability-ops.ts`)
@@ -31,6 +33,29 @@ export const AgentTaskContinueInputSchema = Type.Object(
   { additionalProperties: false },
 );
 export type AgentTaskContinueInput = Static<typeof AgentTaskContinueInputSchema>;
+
+/**
+ * `agent.message`: the user's message from a plugin surface, sent while the user is engaged with
+ * it. The host, never the surface, picks the task: a tool renderer's goes to its transcript's
+ * task, an overlay's to the panel's current task or a new one, a `homeEmpty` surface's to a new
+ * task; a settings surface cannot message. It answers with the task and run it reached.
+ */
+export const AgentMessageInputSchema = Type.Object(
+  { text: Type.String({ minLength: 1, maxLength: VIEW_MESSAGE_MAX }) },
+  { additionalProperties: false },
+);
+export type AgentMessageInput = Static<typeof AgentMessageInputSchema>;
+
+/**
+ * `ui.open` (C37): a runtime opens one of its plugin's own views or surfaces, only while a
+ * `dispatch: 'runtime'` command of that plugin the user started is running. Embedded-only types
+ * other than `overlay` are refused. The service announces it as `invalidate {scope: 'pluginOpen'}`.
+ */
+export const UiOpenInputSchema = Type.Object(
+  { target: PluginOpenTargetSchema, context: Type.Optional(PluginOpenContextSchema) },
+  { additionalProperties: false },
+);
+export type UiOpenInput = Static<typeof UiOpenInputSchema>;
 
 /** Largest response body `net.fetch` returns, so the answer fits the default transport bound. */
 export const NET_FETCH_MAX_BODY_BYTES = 2 * 1024 * 1024;

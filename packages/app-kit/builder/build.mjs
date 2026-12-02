@@ -7,6 +7,9 @@
  * Tailwind and the module policy. It builds the page (`<out>/web`) and, when the app has one, the
  * backend as a single ESM file (`<out>/server/index.mjs`, every package inlined), then reports
  * `{t:'buildResult'}`, naming the dependency tree packages each bundle used when it has a tree.
+ * Each embedded plugin surface it is given (`surfaces/<name>/index.html`) builds like the page,
+ * into `<out>/surfaces/<name>/` as one document, one script and at most one stylesheet, with
+ * every asset a `data:` URL, which the service inlines into a single file.
  */
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -28,6 +31,7 @@ import { modulePolicy } from './resolver.mjs';
  * @property {string} toolchainPackageJson
  * @property {{ root: string, packageJson: string, names: string[] } | null} deps
  * @property {string[]} provided
+ * @property {string[]} surfaces
  */
 
 /** @type {BuilderConfig} */
@@ -89,6 +93,37 @@ async function buildWeb() {
   });
 }
 
+/**
+ * One embedded surface: no code splitting, no preload helper, no public files, CSS in one file
+ * and every asset inlined, so the document loads nothing but `index.js` and `index.css`.
+ * @param {string} name
+ */
+async function buildSurface(name) {
+  const root = path.join(config.stagingDir, 'surfaces', name);
+  await build({
+    ...common,
+    root,
+    base: './',
+    plugins: [policy('web', root), react(), tailwind()],
+    build: {
+      outDir: path.join(config.outDir, 'surfaces', name),
+      emptyOutDir: false,
+      target: 'safari18',
+      copyPublicDir: false,
+      modulePreload: false,
+      cssCodeSplit: false,
+      assetsInlineLimit: () => true,
+      rolldownOptions: {
+        output: {
+          entryFileNames: 'index.js',
+          assetFileNames: 'index[extname]',
+          codeSplitting: false,
+        },
+      },
+    },
+  });
+}
+
 async function buildServer() {
   await build({
     ...common,
@@ -119,6 +154,7 @@ function finish(message) {
 try {
   const started = performance.now();
   await buildWeb();
+  for (const name of config.surfaces) await buildSurface(name);
   const web = performance.now();
   if (config.hasServer) await buildServer();
   const sorted = (/** @type {Set<string>} */ names) =>

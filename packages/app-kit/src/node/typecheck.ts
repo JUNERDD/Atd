@@ -68,7 +68,8 @@ const TSCONFIG = {
     allowJs: true,
     types: ['node'],
   },
-  include: ['web/src', 'server', 'shared', 'atd-env.d.ts'],
+  // `surfaces` holds a plugin's embedded surface pages (`buildApp` `surfaces`).
+  include: ['web/src', 'server', 'shared', 'surfaces', 'atd-env.d.ts'],
 };
 
 /**

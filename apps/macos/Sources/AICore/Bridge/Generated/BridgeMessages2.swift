@@ -107,6 +107,10 @@ public enum JsMessage: Decodable, Equatable, Sendable {
           container.value(.params, NotificationsOpenSystemSettingsParams.self))
       case "statusItems.set":
         call = try .statusItemsSet(container.value(.params, StatusItemsSetParams.self))
+      case "pluginSurface.open":
+        call = try .pluginSurfaceOpen(container.value(.params, PluginSurfaceOpenParams.self))
+      case "pluginSurface.close":
+        call = try .pluginSurfaceClose(container.value(.params, PluginSurfaceCloseParams.self))
       case "computer.applicationIcon":
         call = try .computerApplicationIcon(
           container.value(.params, ComputerApplicationIconParams.self))
@@ -208,6 +212,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
           container.value(.params, ScreenshotPreferencesSetPost.self))
       case "panelBackground.set":
         post = try .panelBackgroundSet(container.value(.params, PanelBackgroundSetPost.self))
+      case "pluginTheme.set":
+        post = try .pluginThemeSet(container.value(.params, PluginThemeSetPost.self))
       case "typing.set": post = try .typingSet(container.value(.params, TypingSetPost.self))
       case "window.dragRegions":
         post = try .windowDragRegions(container.value(.params, WindowDragRegionsPost.self))

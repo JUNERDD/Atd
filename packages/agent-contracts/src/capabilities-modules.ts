@@ -7,6 +7,7 @@ import {
   streamingCapabilityLimits,
 } from './capabilities-descriptors.js';
 import {
+  AgentMessageInputSchema,
   AgentTaskContinueInputSchema,
   AgentTaskRefSchema,
   CapabilityEmptySchema,
@@ -17,6 +18,7 @@ import {
   ResourceReadOutputSchema,
   ResourceWriteInputSchema,
   StatusSetInputSchema,
+  UiOpenInputSchema,
 } from './capabilities-ops.js';
 import { CAPABILITY_SHELL_MODULES } from './capabilities-shell-modules.js';
 import { ResourceRefSchema } from './resources.js';
@@ -91,6 +93,15 @@ export const CAPABILITY_MODULES = {
         output: AgentTaskRefSchema,
         tier: 'grant',
         effect: 'act',
+        limits: capabilityLimits(MINUTE),
+      },
+      // A surface's message is the user's own words, sent on a gesture in the frame (C36).
+      'agent.message': {
+        input: AgentMessageInputSchema,
+        output: AgentTaskRefSchema,
+        tier: 'gesture',
+        effect: 'act',
+        consumers: ['plugin-surface'],
         limits: capabilityLimits(MINUTE),
       },
     }),
@@ -218,6 +229,23 @@ export const CAPABILITY_MODULES = {
         output: CapabilityEmptySchema,
         tier: 'open',
         effect: 'write',
+        limits: capabilityLimits(MINUTE),
+      },
+    }),
+  }),
+  // A runtime opens its own view or surface only while a command the user started runs (U6); the
+  // service host checks that, so the op itself needs no consent.
+  ui: capabilityModule({
+    id: 'ui',
+    host: 'service',
+    consumers: ['plugin-runtime'],
+    events: {},
+    ops: capabilityOps('ui', {
+      'ui.open': {
+        input: UiOpenInputSchema,
+        output: CapabilityEmptySchema,
+        tier: 'open',
+        effect: 'act',
         limits: capabilityLimits(MINUTE),
       },
     }),

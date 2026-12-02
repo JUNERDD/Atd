@@ -16,8 +16,6 @@ export function PluginToolBody({ block }: { block: BlockOf<'tool'> }) {
   const label = pluginToolLabel(block);
   const details = pluginToolDetails(block);
   const renderer = details?.renderer;
-  const drawn =
-    render && details && renderer ? render({ block, details: { ...details, renderer } }) : null;
   const generic = label ? (
     <GenericBody
       block={block}
@@ -26,5 +24,9 @@ export function PluginToolBody({ block }: { block: BlockOf<'tool'> }) {
   ) : (
     <GenericBody block={block} />
   );
+  const drawn =
+    render && details && renderer
+      ? render({ block, details: { ...details, renderer }, fallback: generic })
+      : null;
   return drawn ?? generic;
 }

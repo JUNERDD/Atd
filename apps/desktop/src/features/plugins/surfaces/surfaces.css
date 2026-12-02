@@ -1,0 +1,73 @@
+/*
+ * An embedded plugin surface (`PluginSurfaceFrame`, `App / Plugin surface frame · Rhea`): the
+ * card fill with the large radius, which clips the document, and in inline places a hairline
+ * inside it. The document's own frame is transparent, so the fill shows through wherever the
+ * surface paints nothing.
+ */
+.plugin-surface {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--ata-surface-card);
+}
+.plugin-surface[data-bordered] {
+  border: 1px solid var(--border);
+}
+/* An overlay fills its layer; the home's surface yields height to the page around it. */
+.plugin-surface[data-type='overlay'] {
+  min-height: 0;
+  flex: 1;
+}
+.plugin-surface[data-type='homeEmpty'] {
+  min-height: 0;
+  flex: 0 1 auto;
+}
+
+.plugin-surface-stage {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.plugin-surface-frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+/*
+ * Until a surface reports its height (`atd/plugin/resize`, clamped by `surfaceHeight`, which sets
+ * it on the element), an inline frame takes its type's default; an overlay fills the layer.
+ */
+.plugin-surface[data-type='toolRenderer'] .plugin-surface-frame {
+  height: 120px;
+}
+.plugin-surface[data-type='settings'] .plugin-surface-frame {
+  height: 240px;
+}
+.plugin-surface[data-type='homeEmpty'] .plugin-surface-frame {
+  height: 240px;
+  max-height: 100%;
+}
+.plugin-surface[data-type='overlay'] .plugin-surface-frame {
+  min-height: 0;
+  flex: 1;
+}
+/*
+ * Until the handshake ends the frame loads unseen under the placeholder, laid out where it will
+ * show, so it measures itself there, and transparent rather than hidden, so WebKit keeps
+ * rendering it and its messages arrive.
+ */
+.plugin-surface-stage:not([data-ready]) > .plugin-surface-frame {
+  opacity: 0;
+  pointer-events: none;
+}
+.plugin-surface-cover {
+  position: absolute;
+  inset: 0;
+}

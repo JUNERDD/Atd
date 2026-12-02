@@ -14,7 +14,11 @@ export interface PluginToolLabel {
   plugin: string | null;
 }
 
-/** A plugin tool call's details, which name its plugin and tool; null for any other call. */
+/**
+ * A plugin tool call's details, which name its plugin and tool; null for any other call. A
+ * runtime tool (`plugin__…`) and a plugin's MCP tool (`mcp__…`, `tool` `<server>/<tool>`) both
+ * carry them, whatever the call's name.
+ */
 export function pluginToolDetails(block: BlockOf<'tool'>): PluginToolDetails | null {
   const data = block.details.data;
   return data?.type === 'plugin' ? data : null;
@@ -23,8 +27,9 @@ export function pluginToolDetails(block: BlockOf<'tool'>): PluginToolDetails | n
 /**
  * The label of a plugin tool's call, or null for any other tool. A settled call's details name
  * the plugin and the tool's title; before they arrive (a running call, or a failed one from a
- * service that records none) the row reads the tool part of its model-visible name, and the plugin
- * as its permission names it.
+ * service that records none) a runtime tool's row reads the tool part of its model-visible name,
+ * and the plugin as its permission names it. A plugin's MCP tool has details only once it
+ * completes, and reads as an MCP call until then.
  */
 export function pluginToolLabel(block: BlockOf<'tool'>): PluginToolLabel | null {
   const details = pluginToolDetails(block);

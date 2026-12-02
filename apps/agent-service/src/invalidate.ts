@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { InvalidateFrame, InvalidateScope } from '@atd/agent-contracts';
+import {
+  PLUGIN_SURFACE_API_ROUTE,
+  PLUGIN_SURFACE_INVOKE_ROUTE,
+  type InvalidateFrame,
+  type InvalidateScope,
+} from '@atd/agent-contracts';
 
 /**
  * Successful writes that change shared data, by route prefix. Staging routes, tool and resource
@@ -30,14 +35,17 @@ const PREFIX_SCOPES: ReadonlyArray<readonly [string, readonly InvalidateScope[]]
 
 /**
  * Writes that change nobody else's view: next-run staging a client makes for itself, plugin
- * previews, which only fetch a bundle into short-lived staging, and host view events, which only
- * ask one open view's plugin for its next tree.
+ * previews, which only fetch a bundle into short-lived staging, host view events, which only ask
+ * one open view's plugin for its next tree, and a plugin surface's invokes and `api` calls, which
+ * only talk to its plugin (what they change, the plugin announces itself).
  */
 const PRIVATE_WRITES = new Set([
   '/v1/skills/stage',
   '/v1/plugins/preview',
   '/v1/plugins/:id/update/preview',
   '/v1/plugins/:id/views/:view/events',
+  PLUGIN_SURFACE_INVOKE_ROUTE,
+  PLUGIN_SURFACE_API_ROUTE,
 ]);
 
 /** The plugin item switch that can be the memory pause (plugins/toggle.ts). */

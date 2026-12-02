@@ -1505,6 +1505,18 @@
     "move": "移动“{{name}}”",
     "reorderHint": "拖动手柄以调整顺序，或聚焦手柄后按上箭头或下箭头键。",
     "moved": "“{{name}}”已移到第 {{position}} 位，共 {{count}} 项。",
+    "home": {
+      "group": "主屏幕",
+      "builtin": "内置欢迎语",
+      "builtinMeta": "内置 · 默认",
+      "kind": {
+        "view": "视图",
+        "surface": "页面"
+      },
+      "note": "插件可以为新任务的主屏幕提供视图或页面，显示在欢迎语的位置。",
+      "unavailable": "所选的视图或页面目前不可用，因此主屏幕显示内置欢迎语。",
+      "saveFailed": "主屏幕选择未能保存，仍在使用之前的选择。"
+    },
     "launchRow": {
       "group": "启动栏",
       "title": "主屏幕上的命令",

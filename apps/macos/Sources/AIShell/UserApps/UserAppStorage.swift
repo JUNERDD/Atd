@@ -5,7 +5,9 @@ import WebKit
 
 /// What the shell keeps per user app outside the service: its compiled content rule list, its
 /// website data store, and its window frame. Clearing an app's data empties the store; deleting
-/// the app removes all three.
+/// the app removes all three. A plugin's surfaces share its origin's rule list and data store
+/// (keyed by the plugin id, as an app's by its id) and keep a frame each
+/// (``UserAppSurfaceKey/storageKey``).
 ///
 /// The service forgets an app's `dataStoreId` when the app is deleted, so the shell remembers
 /// the id of every app it opened; that is how it finds the store to remove afterwards. An app
@@ -51,15 +53,16 @@ final class UserAppStorage {
     defaults.set(stores, forKey: Self.dataStoresKey)
   }
 
-  func frame(appId: String) -> ScreenRect? {
+  /// The frame last left for a window's ``UserAppSurfaceKey/storageKey``.
+  func frame(key: String) -> ScreenRect? {
     let frames = defaults.dictionary(forKey: Self.framesKey) as? [String: [Double]] ?? [:]
-    guard let values = frames[appId], values.count == 4 else { return nil }
+    guard let values = frames[key], values.count == 4 else { return nil }
     return ScreenRect(x: values[0], y: values[1], width: values[2], height: values[3])
   }
 
-  func rememberFrame(_ frame: ScreenRect, appId: String) {
+  func rememberFrame(_ frame: ScreenRect, key: String) {
     var frames = defaults.dictionary(forKey: Self.framesKey) as? [String: [Double]] ?? [:]
-    frames[appId] = [frame.x, frame.y, frame.width, frame.height]
+    frames[key] = [frame.x, frame.y, frame.width, frame.height]
     defaults.set(frames, forKey: Self.framesKey)
   }
 

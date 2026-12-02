@@ -3,7 +3,8 @@ import Foundation
 /// The one origin the shell trusts: `ai-app://renderer`, served by the relay's scheme handler.
 /// Plan decision R6 replaces `frame-ancestors` (which WebKit ignores for custom schemes) with
 /// navigation lockdown, and the bridge accepts only this origin's main frame. The page's only
-/// subframes are generative views (``ViewOrigin``), which are never trusted.
+/// subframes are the view origin's documents (``ViewOrigin``): generative views and plugins'
+/// embedded surfaces, which are never trusted.
 public enum RendererOrigin {
   public static let scheme = "ai-app"
   public static let host = "renderer"
@@ -11,7 +12,10 @@ public enum RendererOrigin {
   /// Where a navigation of the renderer's web view would load.
   public enum NavigationTarget: Sendable {
     case mainFrame
-    case subframe
+    /// A frame inside the page; `fromMainFrame` is whether the page's main frame started the
+    /// navigation (`WKNavigationAction.sourceFrame`) rather than a subframe moving itself or
+    /// another one.
+    case subframe(fromMainFrame: Bool)
     /// No frame of the web view: `window.open` or a `target=_blank` link.
     case newWindow
   }
@@ -27,12 +31,21 @@ public enum RendererOrigin {
     return components.url!
   }
 
-  /// The main frame stays on the renderer origin, a subframe may load only a view's document
-  /// (``ViewOrigin/document(of:)``), and nothing opens in a new window.
+  /// The main frame stays on the renderer origin, and nothing opens in a new window. A subframe
+  /// may load only a document of the view origin (``ViewOrigin/resolve(_:)``): a generative view's
+  /// from any navigation, as before plugins; a plugin's embedded surface only when the main frame
+  /// started the navigation (decision C36). The renderer names a plugin frame's identity by the
+  /// frame element it made, so a frame that moved itself to another plugin's document must not
+  /// load it.
   public static func allowsNavigation(to url: URL?, target: NavigationTarget) -> Bool {
     switch target {
     case .mainFrame: isRenderer(url)
-    case .subframe: ViewOrigin.document(of: url) != nil
+    case .subframe(let fromMainFrame):
+      switch ViewOrigin.resolve(url) {
+      case .view?: true
+      case .plugin?: fromMainFrame
+      case nil: false
+      }
     case .newWindow: false
     }
   }

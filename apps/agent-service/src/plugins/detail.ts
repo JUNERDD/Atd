@@ -1,9 +1,15 @@
-import type { PluginDetail, PluginItem, PluginSummary } from '@atd/agent-contracts';
 import type {
-  InstalledPlugin,
-  PluginDiagnostic,
-  ResolvedItem,
-  ResolvedPlugin,
+  PluginDetail,
+  PluginItem,
+  PluginSummary,
+  PluginSurfaceSummary,
+} from '@atd/agent-contracts';
+import {
+  localize,
+  type InstalledPlugin,
+  type PluginDiagnostic,
+  type ResolvedItem,
+  type ResolvedPlugin,
 } from '@atd/plugin-kit';
 import { LedgerNotFound } from '../ledger.js';
 import { automationDiagnostics } from './automations.js';
@@ -95,6 +101,34 @@ function toItem(
   };
 }
 
+/** The plugin's surfaces in manifest order, each with its item's own switch (C36). */
+function surfaceSummaries(
+  view: PluginView,
+  installed: InstalledPlugin,
+  language: string,
+): PluginSurfaceSummary[] {
+  const items = new Map(
+    view.catalog.items
+      .filter((item) => item.pluginId === installed.id && item.kind === 'surface')
+      .map((item) => [item.localName, item]),
+  );
+  return installed.plugin.components.flatMap((component) => {
+    const item = component.kind === 'surface' ? items.get(component.name) : undefined;
+    if (component.kind !== 'surface' || !item) return [];
+    const { title } = component;
+    const text =
+      title === undefined ? '' : localize(installed.plugin.atd?.locales, title, language);
+    return [
+      {
+        name: component.name,
+        type: component.type,
+        ...(text ? { title: text.slice(0, 4000) } : {}),
+        enabled: item.itemEnabled,
+      },
+    ];
+  });
+}
+
 /**
  * One plugin with its items, user config and config state. Sensitive values are reported only as
  * set or not; non-sensitive ones with their stored value. Mapping diagnostics (skipped
@@ -102,7 +136,7 @@ function toItem(
  * fails its schema, automations the automation engine cannot list, triggers that cannot run as
  * declared, presets in effect that cannot apply and settings problems (settings/index.ts) join
  * the plugin's own. A plugin installed from a local folder carries its development mode, and one
- * that declares a settings schema its settings.
+ * that declares a settings schema its settings, and one with surfaces lists them.
  */
 export async function pluginDetail(
   host: PluginHost,
@@ -135,6 +169,7 @@ export async function pluginDetail(
         : { set: true, value };
   }
   const development = await developmentOf(host.dataDir, installed);
+  const surfaces = surfaceSummaries(view, installed, language);
   const { settings, diagnostics: settingDiagnostics } = await pluginSettingsView(
     await PluginSettingsStore.for(host.dataDir, host.log),
     installed,
@@ -161,5 +196,6 @@ export async function pluginDetail(
     ...(presets.length ? { presets } : {}),
     ...(development ? { development } : {}),
     ...(settings ? { settings } : {}),
+    ...(surfaces.length ? { surfaces } : {}),
   };
 }

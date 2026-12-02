@@ -4,27 +4,33 @@ import AppKit
 import OSLog
 import WebKit
 
-/// The registry of user app windows: at most one per app, keyed by app id. It is the authority
-/// the scheme handler and the `atdApp` bridge ask which app a web view shows, so an app's id
-/// always comes from the window that made a request, never from the page.
+/// The registry of user-app windows: at most one per legacy app, keyed by its id, and one per
+/// standalone surface of a plugin, keyed by the plugin id and the surface (``UserAppSurfaceKey``,
+/// decision C36). It is the authority the scheme handler and the `atdApp` bridge ask which origin
+/// and surface a web view shows, so that identity always comes from the window that made a
+/// request, never from the page.
 ///
-/// Opening asks the service for the app's runtime (`GET /v1/apps/:appId/runtime`) every time:
-/// an open window comes to the front and reloads when the version changed, and the app's data
-/// store id is remembered, since after a deletion only the shell still knows it. Clearing an
-/// app's data and deleting it are the renderer's `userApp.clearData`, sent after the service's
-/// own reset or deletion (``clearData(appId:forget:)``).
+/// Opening asks the service for the content every time (`GET /v1/apps/:appId/runtime` for an
+/// app, R5 for a plugin surface): an open window comes to the front and reloads when its files
+/// changed, and the data store id is remembered, since after a deletion only the shell still knows
+/// it. Clearing an app's data and deleting it are the renderer's `userApp.clearData`, sent after
+/// the service's own reset or deletion (``clearData(appId:forget:)``). Every page shows the
+/// current theme and language (``UserAppThemeSource``).
 final class UserAppWindows {
   private let services: ShellServices
   let storage: UserAppStorage
   private let modules: ShellModules
-  private var windows: [String: UserAppWindowController] = [:]
-  /// Apps whose runtime is being fetched, so a double click opens one window.
-  private var opening: Set<String> = []
+  private let themes = UserAppThemeSource()
+  private var windows: [UserAppSurfaceKey: UserAppWindowController] = [:]
+  /// Windows whose content is being fetched, so a double click opens one window.
+  private var opening: Set<UserAppSurfaceKey> = []
   private static let log = Logger(subsystem: "com.junerdd.ai", category: "user-apps")
 
   /// `userApp.state` for the renderer's pages: whether the app's window is open and the version
   /// it shows (nil while closed).
   var onState: ((_ appId: String, _ open: Bool, _ version: Int?) -> Void)?
+  /// `pluginSurface.state` for the renderer's pages: whether the surface's window is open.
+  var onSurfaceState: ((_ pluginId: String, _ surface: String, _ open: Bool) -> Void)?
 
   private(set) lazy var schemeHandler = UserAppSchemeHandler(link: services.link) {
     [weak self] webView in self?.host(for: webView)?.session
@@ -35,6 +41,10 @@ final class UserAppWindows {
     self.services = services
     self.storage = storage
     self.modules = modules
+    themes.onChange = { [weak self] theme in
+      guard let self else { return }
+      for window in windows.values { window.host.setPageTheme(theme) }
+    }
   }
 
   /// The host whose current web view is `webView`; nil for any other web view.
@@ -43,109 +53,144 @@ final class UserAppWindows {
     return windows.values.first { $0.host.webView === webView }?.host
   }
 
-  /// The app window that is key, for the Edit menu.
+  /// The user-app window that is key, for the Edit menu.
   var keyHost: UserAppHost? { windows.values.first(where: \.isKey)?.host }
 
   /// `userApp.open`: focuses the app's window or opens one, reloading it when the version
   /// changed, or replacing it when the version asks for another window surface. A widget tap
   /// passes the route to show (already checked by ``WidgetLink``).
   func open(appId: String, route: String? = nil) async throws(BridgeError) {
-    guard UserAppOrigin.isValidAppId(appId) else {
-      throw BridgeError(ShellStrings.shared.text(.userAppOpenFailed))
+    let failed = ShellStrings.shared.text(.userAppOpenFailed)
+    guard UserAppOrigin.isValidAppId(appId) else { throw BridgeError(failed) }
+    try await open(.app(appId), route: route) { client in
+      .app(try await client.appRuntime(appId: appId))
+    } failure: { error in
+      Self.status(of: error) == 404 ? ShellStrings.shared.text(.userAppOpenMissing) : failed
     }
-    guard !opening.contains(appId) else { return }
-    opening.insert(appId)
-    defer { opening.remove(appId) }
-    let runtime: UserAppRuntime
+  }
+
+  /// `pluginSurface.open`: focuses the surface's window or panel or opens one. The service
+  /// refuses an unknown or embedded surface (404) and a plugin or surface that is off (409).
+  func openPluginSurface(pluginId: String, surface: String) async throws(BridgeError) {
+    let strings = ShellStrings.shared
+    guard RuntimeId.isValid(pluginId), PluginSurfaceOrigin.isSurfaceName(surface) else {
+      throw BridgeError(strings.text(PluginSurfaceStringKey.openMissing))
+    }
+    try await open(.pluginSurface(pluginId, surface)) { client in
+      .pluginSurface(try await client.pluginSurfaceHost(pluginId: pluginId, surface: surface))
+    } failure: { error in
+      switch Self.status(of: error) {
+      case 404: strings.text(PluginSurfaceStringKey.openMissing)
+      case 409: strings.text(PluginSurfaceStringKey.openOff)
+      default: strings.text(PluginSurfaceStringKey.openFailed)
+      }
+    }
+  }
+
+  /// Fetches the content of `key` and shows it; `failure` names what went wrong, from the
+  /// service's error or, for a failure of the shell's own, nil.
+  private func open(
+    _ key: UserAppSurfaceKey, route: String? = nil,
+    fetch: (ShellClient) async throws -> UserAppContent,
+    failure: (_ error: (any Error)?) -> String
+  ) async throws(BridgeError) {
+    guard opening.insert(key).inserted else { return }
+    defer { opening.remove(key) }
+    let content: UserAppContent
     do {
-      runtime = try await services.client().appRuntime(appId: appId)
+      content = try await fetch(try await services.client())
     } catch {
-      Self.log.error("An app's runtime failed: \(String(describing: error), privacy: .public)")
-      throw BridgeError(
-        ShellStrings.shared.text(Self.isGone(error) ? .userAppOpenMissing : .userAppOpenFailed))
+      let reason = String(describing: error)
+      Self.log.error("A user-app window's content failed: \(reason, privacy: .public)")
+      throw BridgeError(failure(error))
     }
-    guard let dataStore = runtime.dataStore else {
-      throw BridgeError(ShellStrings.shared.text(.userAppOpenFailed))
+    guard content.key == key, let dataStore = content.dataStore else {
+      throw BridgeError(failure(nil))
     }
-    storage.rememberDataStore(dataStore, appId: appId)
-    if let window = windows[appId], window.host.surface == runtime.surface {
-      window.update(runtime)
+    storage.rememberDataStore(dataStore, appId: content.runtimeId)
+    if let window = windows[key], window.host.runtime.fitsWindow(of: content) {
+      window.update(content)
       if let route { window.host.load(route: route) }
       window.show()
-      return notify(appId)
+      return notify(key)
     }
     let rules: WKContentRuleList
     do {
-      rules = try await storage.ruleList(appId: appId)
+      rules = try await storage.ruleList(appId: content.runtimeId)
     } catch {
-      Self.log.error("An app's rule list failed: \(String(describing: error), privacy: .public)")
-      throw BridgeError(ShellStrings.shared.text(.userAppOpenFailed))
+      Self.log.error("A rule list failed: \(String(describing: error), privacy: .public)")
+      throw BridgeError(failure(nil))
     }
-    // Another open of the same app may have finished while this one waited.
-    if let window = windows[appId], window.host.surface == runtime.surface {
+    // Another open of the same window may have finished while this one waited.
+    if let window = windows[key], window.host.runtime.fitsWindow(of: content) {
       window.show()
       return
     }
-    if let window = windows[appId] {
-      // A version on another window surface: a live window cannot swap its material and title
-      // bar, so it closes, remembering its frame, and the new one opens there. The app stays
-      // open for the renderer throughout.
+    if let window = windows[key] {
+      // Content on another material or presentation: a live window cannot swap its material and
+      // title bar or become a panel, so it closes, remembering its frame, and the new one opens
+      // there. It stays open for the renderer throughout.
       window.onClose = nil
       window.close(steppingAside: false)
     }
     let host = UserAppHost(
-      runtime: runtime, dataStore: dataStore, rules: rules, schemeHandler: schemeHandler,
-      bridge: bridge)
+      content: content, dataStore: dataStore, theme: themes.current, rules: rules,
+      schemeHandler: schemeHandler, bridge: bridge)
     host.onExternalLink = { [weak self, weak host] url in
       guard let self, let host else { return }
-      Task { await self.openExternalLink(url, from: host) }
+      Task { await self.bridge.openClickedLink(url, from: host) }
     }
     let window = UserAppWindowController(host: host, storage: storage)
-    window.onClose = { [weak self] appId in
-      self?.windows[appId] = nil
-      self?.notify(appId)
+    window.onClose = { [weak self] key in
+      self?.windows[key] = nil
+      self?.notify(key)
     }
     host.onFirstReady = { [weak window] in window?.show() }
-    windows[appId] = window
+    windows[key] = window
     host.load(route: route)
-    notify(appId)
+    notify(key)
+  }
+
+  /// `pluginSurface.close`, a page's `surface.close`: closes the window if open.
+  func close(_ key: UserAppSurfaceKey) {
+    windows[key]?.close()
   }
 
   /// `userApp.close`: closes the app's window if open.
-  func close(appId: String) {
-    windows[appId]?.close()
+  func close(appId: String) { close(.app(appId)) }
+
+  /// `pluginTheme.set`: every page takes the active plugin theme's colors (nil: built-in).
+  func setPluginTheme(_ colors: PluginThemeColors?) {
+    themes.setPluginTheme(colors)
   }
 
-  /// `userApp.clearData`: closes the app's window, which releases its web view, then clears
-  /// its website data; with `forget` (a deleted app) removes the store, rule list and frame.
+  /// `userApp.clearData`: closes the windows on the app's origin, which releases their web views,
+  /// then clears its website data; with `forget` (a deleted app) removes the store, rule list and
+  /// frame.
   func clearData(appId: String, forget: Bool) async throws(BridgeError) {
     guard UserAppOrigin.isValidAppId(appId) else {
       throw BridgeError(ShellStrings.shared.text(.userAppClearFailed))
     }
-    windows[appId]?.close()
+    for window in windows.values where window.host.runtimeId == appId { window.close() }
     guard await storage.clearData(appId: appId, forget: forget) else {
       throw BridgeError(ShellStrings.shared.text(.userAppClearFailed))
     }
   }
 
-  /// Opens a web link the app's page navigated to (a click) as its `link.open` does: once the
-  /// user confirms it, seeing exactly where it goes.
-  func openExternalLink(_ url: URL, from host: UserAppHost) async {
-    do throws(ShellFailure) {
-      try await modules.openLink(url.absoluteString, for: .userApp(host))
-    } catch {
-      Self.log.info("An app's link was not opened: \(error.message, privacy: .public)")
+  private func notify(_ key: UserAppSurfaceKey) {
+    let content = windows[key]?.host.runtime
+    if let surface = key.surface {
+      onSurfaceState?(key.runtimeId, surface, content != nil)
+    } else if case .app(let runtime) = content {
+      onState?(key.runtimeId, true, runtime.version)
+    } else {
+      onState?(key.runtimeId, false, nil)
     }
   }
 
-  private func notify(_ appId: String) {
-    let version = windows[appId]?.host.runtime.version
-    onState?(appId, version != nil, version)
-  }
-
-  /// The service no longer has the app.
-  private static func isGone(_ error: any Error) -> Bool {
-    if case .http(let status, _, _) = error as? ShellClientError { return status == 404 }
-    return false
+  /// The service's status for a failed request; nil for anything else.
+  private static func status(of error: (any Error)?) -> Int? {
+    if case .http(let status, _, _) = error as? ShellClientError { return status }
+    return nil
   }
 }

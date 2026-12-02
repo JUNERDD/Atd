@@ -79,6 +79,7 @@
       "links": "Open links",
       "notifications": "Show notifications",
       "status": "Update its menu bar item",
+      "ui": "Open its views and windows",
       "resources": "Store its own data",
       "computer": "Control your computer"
     },
@@ -232,12 +233,35 @@
     "submit": "Submit",
     "copied": "Copied",
     "openInPanel": "Open in panel",
-    "surfaceUnavailable": "This command opens a kind of window Atd doesn’t support yet.",
     "failure": {
       "title": "Can’t show this view",
       "nodes": "The plugin sent more than one view can show.",
       "depth": "The plugin sent a view nested too deeply to show.",
       "invalid": "The plugin’s answer isn’t a view Atd can show."
+    }
+  },
+  "surface": {
+    "loading": "Loading the page…",
+    "breadcrumb": "Plugin page location",
+    "retry": "Retry",
+    "notOpenable": "This command opens a kind of window Atd can’t show.",
+    "failure": {
+      "title": "This plugin view can’t be shown",
+      "tooLarge": "The page is larger than 2 MB.",
+      "invalid": "The page couldn’t be loaded.",
+      "unavailable": "{{plugin}} isn’t running."
+    },
+    "refused": {
+      "engage": "Interact with the page first.",
+      "tooSoon": "Wait a moment, then try again.",
+      "tooMany": "This page made too many requests. Try again in a minute.",
+      "link": "Only web links can be opened.",
+      "message": "This page can’t send messages to the agent.",
+      "close": "Only a page open in the panel can close itself."
+    },
+    "settingsSection": {
+      "title": "{{plugin}} page",
+      "description": "{{plugin}} draws this page itself. It runs in a sandboxed frame and saves through the plugin."
     }
   }
 }

@@ -33,6 +33,7 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
       theme: { source: 'builtin' },
       layout: structuredClone(DEFAULT_LAYOUT_SETTING),
+      homeEmpty: null,
       summaryTitles: true,
       computerVisionModel: null,
       permissionTier: 'manual',

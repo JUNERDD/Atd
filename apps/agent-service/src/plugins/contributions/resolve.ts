@@ -27,6 +27,7 @@ import {
   type PluginLayoutClaim,
   type SlotDefault,
 } from './layout.js';
+import { homeEmptyCandidates } from './home-candidates.js';
 import { commandPlaces } from './placements.js';
 
 /**
@@ -35,7 +36,8 @@ import { commandPlaces } from './placements.js';
  * setting (`layout.ts`), with plugin text resolved for one language (`%key%` from the plugin's
  * locale tables, falling back to English and then to the text as written) and icons normalized.
  * Only listed, enabled commands appear: one that failed to map is reported on its plugin's page
- * instead. Computed on every request from the catalog, like the command list.
+ * instead. The `homeEmpty` slot's candidates come from `home-candidates.ts`. Computed on every
+ * request from the catalog, like the command list.
  */
 
 /** A command entry before its slot decides its key and visibility. */
@@ -68,7 +70,7 @@ async function placedCommands(
     const { plugin, component } = found;
     const { handler } = component;
     const { slots } = commandPlaces(component);
-    if (!slots.length || handler.kind === 'surface') continue;
+    if (!slots.length) continue;
     const text = (source: string) => localize(plugin.plugin.atd?.locales, source, language);
     const title = component.title === undefined ? '' : text(component.title);
     placed.push({
@@ -84,6 +86,7 @@ async function placedCommands(
         ...(value.symbol === undefined ? {} : { symbol: value.symbol }),
         handler: handler.kind,
         ...(handler.kind === 'view' ? { view: handler.view } : {}),
+        ...(handler.kind === 'surface' ? { surface: handler.surface } : {}),
       },
     });
   }
@@ -147,10 +150,14 @@ export async function uiContributions(
     lang ?? pluginTextLanguage(dataDir, log),
     readLayout(dataDir, log),
   ]);
-  const commands = await placedCommands(host, view, language);
+  const [commands, homeEmpty] = await Promise.all([
+    placedCommands(host, view, language),
+    homeEmptyCandidates(host, view, language),
+  ]);
   const claims = pluginLayoutClaims(view);
   return {
     language,
     slots: CONTRIBUTION_SLOTS.map((slot) => slotContributions(slot, commands, claims, user)),
+    homeEmpty,
   };
 }

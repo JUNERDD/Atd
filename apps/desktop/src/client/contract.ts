@@ -15,6 +15,7 @@ import type { Screenshot } from './agent/screenshot-input';
 import type { CaptureBridge } from './capture-bridge';
 import type { FileRef } from './agent/task-schema';
 import type { NotificationsBridge } from './notifications-contract';
+import type { PluginSurfacesBridge } from './plugin-surfaces-contract';
 import type {
   SaveLocationBridge,
   SaveLocationFolder,
@@ -216,6 +217,8 @@ export interface DesktopBridge {
   readonly saveLocation?: SaveLocationBridge;
   /** Generative views' windows; absent in tests that need none. */
   readonly views?: ViewsBridge;
+  /** Standalone plugin surfaces; absent in tests that need none. */
+  readonly pluginSurfaces?: PluginSurfacesBridge;
   show: () => Promise<void>;
   hide: () => Promise<void>;
   getState: () => Promise<DesktopState>;

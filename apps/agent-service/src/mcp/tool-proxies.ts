@@ -11,6 +11,7 @@ import {
   type McpServerConfig,
   type McpServerExposure,
   type McpToolRef,
+  type PluginToolDetails,
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { McpApprovalBroker } from './approval.js';
@@ -68,6 +69,8 @@ export interface McpProxyOptions {
    * behavior); present binds exactly the listed connectionId+tool pairs.
    */
   selected?: { connectionId: string; tool: string }[];
+  /** A plugin tool's transcript details when a `toolRenderer` surface draws it (C36). */
+  rendered?: (serverId: string, tool: string) => PluginToolDetails | undefined;
 }
 
 export interface McpProxyDetails {
@@ -77,6 +80,8 @@ export interface McpProxyDetails {
   attachments: Array<{ artifactId: string | null; kind: string; note: string }>;
   limitsNote: string;
   progress?: { progress: number; total?: number; message?: string };
+  /** The binding's `plugin`, which the transcript shows (plugins/tools/details.ts). */
+  plugin?: PluginToolDetails;
 }
 
 export interface McpToolBinding {
@@ -94,6 +99,8 @@ export interface McpToolBinding {
   exposure: Extract<ToolExposure, 'direct' | 'deferred'>;
   /** The server's policy asks the user about each call (`approveTools`), unless the tier allows it. */
   guarded: boolean;
+  /** The plugin tool a `toolRenderer` surface draws, as its calls' details name it. */
+  plugin?: PluginToolDetails;
 }
 
 /**
@@ -196,6 +203,7 @@ export async function prepareMcpTools(
     for (const { ref, annotations } of bound) {
       const proxyName = mcpProxyName(record.serverId, ref.name, used);
       used.add(proxyName);
+      const plugin = options.rendered?.(record.serverId, ref.name);
       bindings.push({
         proxyName,
         serverId: record.serverId,
@@ -207,6 +215,7 @@ export async function prepareMcpTools(
         namespace,
         exposure,
         guarded: McpApprovalBroker.approvalRequired(record.approveTools, ref.name),
+        ...(plugin ? { plugin } : {}),
       });
     }
   }

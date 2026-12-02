@@ -11559,6 +11559,60 @@
         }
       }
     },
+    "pluginSurface.open.failed" : {
+      "comment" : "Error the panel shows when a plugin's window or panel could not open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plugin window could not be opened."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开这个插件窗口。"
+          }
+        }
+      }
+    },
+    "pluginSurface.open.missing" : {
+      "comment" : "Error the panel shows when the plugin or its window to open no longer exists",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This plugin window no longer exists."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个插件窗口已不存在。"
+          }
+        }
+      }
+    },
+    "pluginSurface.open.off" : {
+      "comment" : "Error the panel shows when the plugin whose window was asked for is switched off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the plugin on to open this window."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启这个插件后才能打开这个窗口。"
+          }
+        }
+      }
+    },
     "pointer.phase.clicking" : {
       "comment" : "Live operation pointer label beside its arrow while an input was sent to the target",
       "extractionState" : "manual",

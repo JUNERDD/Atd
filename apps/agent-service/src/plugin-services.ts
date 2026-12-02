@@ -11,6 +11,7 @@ import { invalidateOffRoute } from './invalidate.js';
 import type { Logger } from './logging.js';
 import { serveContributions } from './plugins/contributions/routes.js';
 import { statusDefaults } from './plugins/contributions/status-defaults.js';
+import { serveSurfaces } from './plugins/surfaces/index.js';
 import { PluginDevelopmentMode } from './plugins/development.js';
 import { pluginStateCleanup } from './plugins/lifecycle-cleanup.js';
 import { onPluginLifecycle } from './plugins/lifecycle-events.js';
@@ -97,6 +98,7 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       statusItems.serve(app);
       runtimes.serve(app);
       serveContributions(app, { dataDir, log: deps.log, runtimes });
+      serveSurfaces(app, { dataDir, log: deps.log, capabilities: deps.capabilityLayer, runtimes });
       const withdrawDispatcher = PluginDispatcher.serve(dataDir, dispatcher);
       servePluginTriggers(app, {
         dataDir,

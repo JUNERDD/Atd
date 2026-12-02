@@ -22,6 +22,7 @@ export * from './plugin-consents-client.js';
 export * from './plugin-runtime-client.js';
 export * from './plugin-file-handlers-client.js';
 export * from './plugin-contributions-client.js';
+export * from './plugin-surfaces-client.js';
 export * from './files-client.js';
 export * from './apps-client.js';
 export * from './automations-client.js';

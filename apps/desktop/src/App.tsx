@@ -51,6 +51,8 @@ import { draftFiles } from './features/composer-editor/draft-attachments';
 import type { FileRef } from './client/agent/task-schema';
 import { PanelModalHost } from './features/panel-modals/panel-modal-host';
 import { PluginViewLayer } from './features/plugins/host-view/plugin-view-layer';
+import { renderPluginSurfaceTool } from './features/plugins/surfaces/surface-tool-renderer';
+import { PluginToolRendererContext } from './features/agent/transcript/plugin-tool-renderer';
 import './features/agent/agent.css';
 
 const NO_BLOCKS: Block[] = [];
@@ -218,6 +220,7 @@ export function App() {
                   commands={agent.snapshot?.commands ?? []}
                   tasks={agent.snapshot?.tasks ?? []}
                   activity={agent.snapshot?.activity ?? NO_ACTIVITY}
+                  homeEmpty={snapshot?.homeEmpty ?? null}
                   onOpenTask={openTask}
                   onChooseCommand={(id) =>
                     chooseOrRunCommand(agent.snapshot?.commands ?? [], id, chooseCommand)
@@ -256,23 +259,25 @@ export function App() {
                     <Suspense
                       fallback={<ConversationPlaceholder label={t('header.loadingConversation')} />}
                     >
-                      <TaskStage
-                        detail={current.detail}
-                        subagents={subagents}
-                        child={child}
-                        side={side}
-                        requests={requests}
-                        policy={policy}
-                        pending={pending}
-                        connections={snapshot?.connections ?? []}
-                        model={model}
-                        nextSteps={nextSteps}
-                        onAttach={attachToDraft}
-                        onNewTask={newTask}
-                        onOpenTask={openTask}
-                        onRemember={remember}
-                        onQuote={quoteToDraft}
-                      />
+                      <PluginToolRendererContext value={renderPluginSurfaceTool}>
+                        <TaskStage
+                          detail={current.detail}
+                          subagents={subagents}
+                          child={child}
+                          side={side}
+                          requests={requests}
+                          policy={policy}
+                          pending={pending}
+                          connections={snapshot?.connections ?? []}
+                          model={model}
+                          nextSteps={nextSteps}
+                          onAttach={attachToDraft}
+                          onNewTask={newTask}
+                          onOpenTask={openTask}
+                          onRemember={remember}
+                          onQuote={quoteToDraft}
+                        />
+                      </PluginToolRendererContext>
                     </Suspense>
                   ) : (
                     <ConversationPlaceholder label={t('header.loadingConversation')} />
@@ -309,7 +314,7 @@ export function App() {
                   </SideChatContext>
                 </SubagentContext>
               )}
-              <PluginViewLayer />
+              <PluginViewLayer taskId={conversationId} onOpenTask={openTask} />
               {/* Dropped files land in the draft whichever view is open. */}
               <FileDropOverlay room={MAX_ATTACHMENTS - draftFiles(draft).length} />
               {newChat.flight && <MessageFlight {...newChat.flight} root={panelBody} />}

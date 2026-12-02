@@ -22,6 +22,7 @@ import {
   skip,
   type AtdState,
 } from './atd-state.js';
+import { surfaceNamed, surfaceOptions } from './atd-surfaces.js';
 
 /**
  * Loaders for the Atd contributions that reference each other. They run in dependency order
@@ -36,13 +37,6 @@ const OPENABLE_SURFACES: ReadonlySet<SurfaceComponent['type']> = new Set([
   'overlay',
 ]);
 
-function surfaceNamed(state: AtdState, name: string): SurfaceComponent | undefined {
-  return state.ctx.components.find(
-    (component): component is SurfaceComponent =>
-      component.kind === 'surface' && component.name === name,
-  );
-}
-
 /** An optional plugin file: its path, undefined when absent, or null when it is unusable. */
 async function optionalFile(
   state: AtdState,
@@ -54,6 +48,8 @@ async function optionalFile(
 
 export async function loadSurfaces(state: AtdState, value: unknown, at: string): Promise<void> {
   for (const raw of readClosedList(state.ctx, RawSurfaceSchema, value, at, MANIFEST)) {
+    const options = surfaceOptions(state, raw);
+    if (options === null) continue;
     const document = await bundleFile(state, raw.document, `${at} "${raw.name}"`);
     if (document === null) continue;
     addComponent(
@@ -64,6 +60,7 @@ export async function loadSurfaces(state: AtdState, value: unknown, at: string):
         type: raw.kind,
         document,
         ...(raw.title === undefined ? {} : { title: raw.title }),
+        ...options,
         source: MANIFEST,
       },
       MANIFEST,
@@ -83,6 +80,7 @@ export async function loadViews(state: AtdState, value: unknown, at: string): Pr
         title: raw.title,
         ...(raw.description === undefined ? {} : { description: raw.description }),
         ...(icon === undefined ? {} : { icon }),
+        ...(raw.home === true ? { home: true } : {}),
         source: MANIFEST,
       },
       MANIFEST,

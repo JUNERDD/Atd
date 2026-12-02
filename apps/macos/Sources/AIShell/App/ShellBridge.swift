@@ -40,6 +40,7 @@ final class ShellBridge {
     case .glowEffectsSet(let post): GlowEffects.shared.apply(post.enabled)
     case .resultMarkdownSet(let post): ResultMarkdown.shared.apply(post.enabled)
     case .panelBackgroundSet(let post): PanelBackground.shared.apply(post)
+    case .pluginThemeSet(let post): Self.setPluginTheme(post, shell: shell)
     case .screenshotPreferencesSet(let post): ScreenshotPreferences.shared.apply(post)
     case .typingSet(let post):
       shell?.summoner.writeTargets.animatesTyping = post.animation
@@ -256,6 +257,10 @@ final class ShellBridge {
       return try await Self.handleUserApp(.pin(params), from: host, shell: shell)
     case .userAppUnpin(let params):
       return try await Self.handleUserApp(.unpin(params), from: host, shell: shell)
+    case .pluginSurfaceOpen(let params):
+      return try await Self.handlePluginSurface(.open(params), shell: shell)
+    case .pluginSurfaceClose(let params):
+      return try await Self.handlePluginSurface(.close(params), shell: shell)
     case .viewOpen(let params):
       try shell.openView(params)
       return try Self.encode(NativeEmpty())

@@ -13,7 +13,8 @@
 /// What survives the page going away (a navigation or a WebContent crash):
 /// - **States** (`window.active`, `window.visibility`): only the latest value per event, sent
 ///   once per change and again to every page that becomes ready. `userApp.state` is one state
-///   per app (``NativeEvent/stateKey``), so every app window's state is replayed.
+///   per app and `pluginSurface.state` one per plugin surface (``NativeEvent/stateKey``), so
+///   every app window's and surface's state is replayed.
 /// - **App messages** (a command shortcut, imported attachments, an edit command): kept in order
 ///   until a ready page received them.
 /// - **Document messages** (call results and errors, socket frames): dropped, since they belong
@@ -198,9 +199,12 @@ extension SocketFrame {
 
 extension NativeEvent {
   /// What a state event replaces: the previous value of the same event, or for `userApp.state`
-  /// the previous value for the same app.
+  /// and `pluginSurface.state` the previous value for the same app or plugin surface.
   public var stateKey: String {
     if case .userAppState(let state) = self { return "\(name):\(state.appId)" }
+    if case .pluginSurfaceState(let state) = self {
+      return "\(name):\(state.pluginId)/\(state.surface)"
+    }
     return name
   }
 }

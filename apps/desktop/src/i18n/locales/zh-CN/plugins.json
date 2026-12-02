@@ -79,6 +79,7 @@
       "links": "打开链接",
       "notifications": "显示通知",
       "status": "更新其菜单栏项目",
+      "ui": "打开其视图和窗口",
       "resources": "存储自己的数据",
       "computer": "控制你的电脑"
     },
@@ -232,12 +233,35 @@
     "submit": "提交",
     "copied": "已复制",
     "openInPanel": "在面板中打开",
-    "surfaceUnavailable": "此命令要打开的窗口类型 Atd 尚不支持。",
     "failure": {
       "title": "无法显示此视图",
       "nodes": "插件发送的内容超出了一个视图能显示的数量。",
       "depth": "插件发送的视图嵌套过深，无法显示。",
       "invalid": "插件的响应不是 Atd 能显示的视图。"
+    }
+  },
+  "surface": {
+    "loading": "正在加载页面…",
+    "breadcrumb": "插件页面位置",
+    "retry": "重试",
+    "notOpenable": "此命令要打开的窗口类型 Atd 无法显示。",
+    "failure": {
+      "title": "无法显示此插件视图",
+      "tooLarge": "页面超过 2 MB。",
+      "invalid": "页面无法加载。",
+      "unavailable": "{{plugin}} 未在运行。"
+    },
+    "refused": {
+      "engage": "请先与此页面交互。",
+      "tooSoon": "请稍候再试。",
+      "tooMany": "此页面的请求过多，请一分钟后再试。",
+      "link": "只能打开网页链接。",
+      "message": "此页面无法向智能体发送消息。",
+      "close": "只有在面板中打开的页面才能关闭自己。"
+    },
+    "settingsSection": {
+      "title": "{{plugin}} 页面",
+      "description": "此页面由 {{plugin}} 自己绘制，在沙箱框架中运行，并通过插件保存。"
     }
   }
 }

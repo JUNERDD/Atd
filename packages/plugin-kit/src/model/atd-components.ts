@@ -115,20 +115,48 @@ export const ViewComponentSchema = Type.Object(
     title: LocalizedTextSchema,
     description: Type.Optional(LocalizedTextSchema),
     icon: Type.Optional(RelPathSchema),
+    /** Offered as a choice for the empty home screen; present only when declared. */
+    home: Type.Optional(Type.Literal(true)),
     source: RelPathSchema,
   },
   { additionalProperties: false },
 );
 
-/** Where an embedded surface document is shown. */
+/**
+ * Where a surface document is shown. `window` and `panel` stand alone in a native window; the
+ * others are embedded in a host page (`homeEmpty` on the empty home screen when the user picks it).
+ */
 export const SurfaceTypeSchema = Type.Union([
   Type.Literal('toolRenderer'),
   Type.Literal('settings'),
   Type.Literal('overlay'),
+  Type.Literal('homeEmpty'),
   Type.Literal('window'),
   Type.Literal('panel'),
 ]);
 export type SurfaceType = Static<typeof SurfaceTypeSchema>;
+
+/** A window edge length in points. */
+const WindowLengthSchema = Type.Integer({ minimum: 200, maximum: 4000 });
+
+/** The size a standalone surface opens at; the host applies its defaults to absent fields. */
+export const SurfaceWindowSchema = Type.Object(
+  {
+    width: WindowLengthSchema,
+    height: WindowLengthSchema,
+    minWidth: Type.Optional(WindowLengthSchema),
+    minHeight: Type.Optional(WindowLengthSchema),
+  },
+  { additionalProperties: false },
+);
+export type SurfaceWindow = Static<typeof SurfaceWindowSchema>;
+
+/** The native fill behind a standalone surface. */
+export const SurfaceMaterialSchema = Type.Union([Type.Literal('glass'), Type.Literal('opaque')]);
+export type SurfaceMaterial = Static<typeof SurfaceMaterialSchema>;
+
+/** `<mcp server item>/<tool>`: an MCP tool of the same plugin a `toolRenderer` draws. */
+export const SURFACE_TOOL_REF_PATTERN = '^[A-Za-z0-9][A-Za-z0-9_-]{0,127}/[A-Za-z0-9_.-]{1,128}$';
 
 /** A plugin-authored HTML document the host embeds in a sandbox (design §6). */
 export const SurfaceComponentSchema = Type.Object(
@@ -139,6 +167,17 @@ export const SurfaceComponentSchema = Type.Object(
     /** The HTML entry inside the plugin. */
     document: RelPathSchema,
     title: Type.Optional(LocalizedTextSchema),
+    /** `window` and `panel` only. */
+    window: Type.Optional(SurfaceWindowSchema),
+    /** `window` and `panel` only. */
+    material: Type.Optional(SurfaceMaterialSchema),
+    /** `toolRenderer` only: the plugin's own MCP tools it draws, beside its `renderer` tools. */
+    tools: Type.Optional(
+      Type.Array(Type.String({ maxLength: 257, pattern: SURFACE_TOOL_REF_PATTERN }), {
+        minItems: 1,
+        maxItems: 64,
+      }),
+    ),
     source: RelPathSchema,
   },
   { additionalProperties: false },

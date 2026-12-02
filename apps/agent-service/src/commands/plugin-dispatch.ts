@@ -1,7 +1,6 @@
 import type { FastifyReply } from 'fastify';
 import type {
   CommandRunRequest,
-  ErrorEnvelope,
   ServiceCommandFull,
   SlotSubject,
   TaskInput,
@@ -72,6 +71,21 @@ function hotkeyDispatch(view: PluginView, item: ResolvedItem): Dispatch {
   };
 }
 
+/** Per dataDir and plugin, how many runs the user started are in flight (`userCommandRunning`). */
+const running = new Map<string, number>();
+const runningKey = (dataDir: string, pluginId: string) => `${dataDir}\0${pluginId}`;
+
+/**
+ * Whether a command of `pluginId` that the user started (a `/run` of a `dispatch: 'runtime'`
+ * command or hotkey trigger) is running now, from its call's start to its answer: the window in
+ * which the plugin's runtime may open its own UI (`ui.open`, C37 U6). Triggers, events and
+ * background work never open one; a runtime call made by other code of the same plugin during
+ * that window is not told apart, since a capability call does not name the function it runs in.
+ */
+export function userCommandRunning(dataDir: string, pluginId: string): boolean {
+  return (running.get(runningKey(dataDir, pluginId)) ?? 0) > 0;
+}
+
 /**
  * Runs a plugin command whose handler is a function of its plugin's runtime (`dispatch:
  * 'runtime'`, C28): a `runtime`-handler command gets `RuntimeCommandInput`, and a hotkey trigger
@@ -91,15 +105,23 @@ export async function dispatchPluginCommand(
     item.kind === 'trigger'
       ? hotkeyDispatch(view, item)
       : commandDispatch(view, item, input, subject);
-  await PluginDispatcher.for(dataDir).run(dispatch);
+  const key = runningKey(dataDir, dispatch.pluginId);
+  running.set(key, (running.get(key) ?? 0) + 1);
+  try {
+    await PluginDispatcher.for(dataDir).run(dispatch);
+  } finally {
+    const left = (running.get(key) ?? 1) - 1;
+    if (left > 0) running.set(key, left);
+    else running.delete(key);
+  }
   return { dispatched: true };
 }
 
 /**
  * The run route's answer for a plugin command that does not prompt the agent (`dispatch`, C32):
  * a `runtime` one runs its function (`dispatchPluginCommand`, runtime failures as C26 maps them);
- * a `view` one is a 409, since clients open the view themselves (`POST
- * /v1/plugins/:id/views/:view/events`); a `surface` one is a 501 until plugin surfaces exist (T6).
+ * a `view` or `surface` one is a 409, since clients open the view (`POST
+ * /v1/plugins/:id/views/:view/events`) or the surface (C36) themselves.
  */
 export async function answerDispatchCommand(
   reply: FastifyReply,
@@ -109,16 +131,8 @@ export async function answerDispatchCommand(
 ): Promise<{ dispatched: true } | FastifyReply> {
   if (mapped.value.dispatch === 'view')
     throw new ConflictError('This command opens a plugin view, which Atd shows in its panel.');
-  if (mapped.value.dispatch === 'surface') {
-    const envelope: ErrorEnvelope = {
-      error: {
-        code: 'not_implemented',
-        message: 'Plugin surfaces are not available yet.',
-        owner: 'T6',
-      },
-    };
-    return reply.code(501).send(envelope);
-  }
+  if (mapped.value.dispatch === 'surface')
+    throw new ConflictError('This command opens a plugin surface, which Atd shows itself.');
   return answeringRuntimeFailures(reply, () =>
     dispatchPluginCommand(dataDir, mapped, request.input, request.subject),
   );

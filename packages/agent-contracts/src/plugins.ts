@@ -2,6 +2,7 @@ import {
   FetchableSourceSpecSchema,
   InstalledPluginSchema,
   InstallPreviewSchema,
+  ItemNameSchema,
   PluginCountsSchema,
   PluginDiagnosticSchema,
   PluginFormatSchema,
@@ -11,6 +12,7 @@ import {
   PluginSourceSpecSchema,
   ResolvedSourceSchema,
   Sha256Schema,
+  SurfaceTypeSchema,
   UserConfigOptionSchema,
   type ItemBlocker,
 } from '@atd/plugin-kit/model';
@@ -191,6 +193,20 @@ export const PluginDevelopmentRequestSchema = Type.Object(
   { additionalProperties: false },
 );
 
+/** One of a plugin's surfaces as its settings page lists it (plugin-system plan T6). */
+export const PluginSurfaceSummarySchema = Type.Object(
+  {
+    name: ItemNameSchema,
+    type: SurfaceTypeSchema,
+    /** In the service's language; absent when the manifest names none. */
+    title: Type.Optional(Type.String({ minLength: 1, maxLength: 4000 })),
+    /** The `surface:<name>` item's switch. */
+    enabled: Type.Boolean(),
+  },
+  { additionalProperties: false },
+);
+export type PluginSurfaceSummary = Static<typeof PluginSurfaceSummarySchema>;
+
 export const PluginDetailSchema = Type.Object(
   {
     plugin: PluginSummarySchema,
@@ -205,6 +221,8 @@ export const PluginDetailSchema = Type.Object(
     development: Type.Optional(PluginDevelopmentSchema),
     /** Its settings schema and stored values (plugin-settings.ts); absent when it declares none. */
     settings: Type.Optional(PluginSettingsSchema),
+    /** Its surfaces in manifest order; absent when it has none. */
+    surfaces: Type.Optional(Type.Array(PluginSurfaceSummarySchema)),
   },
   { additionalProperties: false },
 );

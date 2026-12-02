@@ -6,7 +6,7 @@
  * its revision directory. Every capability goes through `capabilities.call/stream/subscribe(op, …)`,
  * which the typed facades wrap; the service answers each as a `plugin-runtime` caller of this
  * plugin, so a facade adds types, never authority. `net.fetch` is the only network a sandboxed
- * runtime has (D15).
+ * runtime has (D15). `views.open` and `surfaces.open` are `ui.open` calls (U6).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -113,6 +113,18 @@ export function createPluginAtd({ runtimeId, dataDir, versionDir, storage, logge
   const call = (op) => (/** @type {unknown} */ input) => capCall(op, input);
   /** @param {string} op */
   const stream = (op) => (/** @type {unknown} */ input) => capStream(op, input);
+  /**
+   * `ui.open` for one of the plugin's own views or surfaces; the service allows it only while a
+   * command the user started is running.
+   * @param {'view' | 'surface'} kind
+   */
+  const open =
+    (kind) =>
+    (/** @type {string} */ name, /** @type {{ context?: unknown } | undefined} */ options) =>
+      capCall('ui.open', {
+        target: kind === 'view' ? { kind, view: name } : { kind, surface: name },
+        ...(options?.context === undefined ? {} : { context: options.context }),
+      }).then(() => undefined);
 
   const atd = {
     pluginId: runtimeId,
@@ -141,7 +153,9 @@ export function createPluginAtd({ runtimeId, dataDir, versionDir, storage, logge
     events: { publish },
     views: {
       refresh: (/** @type {string} */ view) => send({ t: 'publish', kind: 'view', view }),
+      open: open('view'),
     },
+    surfaces: { open: open('surface') },
     capabilities: { call: capCall, stream: capStream, subscribe: capSubscribe },
     ai: { generate: call('ai.generate'), stream: stream('ai.stream') },
     agent: {

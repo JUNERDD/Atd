@@ -1,4 +1,5 @@
 import {
+  AppWindow,
   Bell,
   Bot,
   Brain,
@@ -43,6 +44,7 @@ export const MODULE_ICONS: Record<CapabilityModuleId, LucideIcon> = {
   links: Link,
   notifications: Bell,
   status: PanelTop,
+  ui: AppWindow,
   resources: Database,
   computer: MousePointerClick,
 };

@@ -6,6 +6,8 @@ import type {
   PluginSettingsRequest,
 } from '@atd/agent-contracts';
 import { messageOf } from '../../lib/errors';
+import { PluginSettingsSurface } from '../plugins/surfaces/plugin-settings-surface';
+import { settingsSurfaceOf } from '../plugins/surfaces/settings-surface';
 import { queryClient } from '../../lib/query-client';
 import { extensionWrite, serviceApi } from './extension-writes';
 import { PluginConfigForm } from './plugin-config-form';
@@ -23,7 +25,9 @@ const saveSettings = extensionWrite(
 
 /**
  * A plugin page's Settings tab: the plugin's own settings (`PluginSettingsForm`), then the values
- * a Claude plugin asks for (`PluginConfigForm`). A save's answer replaces the page's detail.
+ * a Claude plugin asks for (`PluginConfigForm`), then the page the plugin draws itself
+ * (`PluginSettingsSurface`), alone when it has neither. A save's answer replaces the page's
+ * detail.
  */
 export function PluginSettingsTab({
   detail,
@@ -58,6 +62,7 @@ export function PluginSettingsTab({
   };
   // A new revision may declare other fields, so the forms start over with it.
   const key = `${plugin.id}\n${plugin.revision ?? ''}`;
+  const surface = settingsSurfaceOf(detail);
   return (
     <div ref={ref} className="flex flex-col gap-6">
       {detail.settings ? (
@@ -85,6 +90,7 @@ export function PluginSettingsTab({
           onSave={(values) => replaced(configure(plugin.id, values))}
         />
       ) : null}
+      {surface ? <PluginSettingsSurface key={key} detail={detail} surface={surface} /> : null}
     </div>
   );
 }

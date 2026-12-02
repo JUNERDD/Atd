@@ -9,6 +9,7 @@ extension ShellController {
     userApps.onState = { [weak self] appId, open, version in
       self?.broadcast(.userAppState(.init(appId: appId, open: open, version: version)))
     }
+    wirePluginSurfaces()
     userApps.storage.retryPendingRemovals()
   }
 

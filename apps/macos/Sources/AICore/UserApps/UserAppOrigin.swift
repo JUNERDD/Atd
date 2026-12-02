@@ -29,6 +29,18 @@ public enum UserAppOrigin {
     return components.url!
   }
 
+  /// A plugin surface's page: its entry file at the root of the plugin's origin. The entry is a
+  /// checked file name (``PluginSurfaceHost/isEntry(_:)``) that needs no escaping.
+  public static func pageURL(appId: String, entry: String) -> URL {
+    precondition(isValidAppId(appId), "Not an app id: \(appId)")
+    precondition(PluginSurfaceHost.isEntry(entry), "Not an entry: \(entry)")
+    var components = URLComponents()
+    components.scheme = scheme
+    components.host = appId
+    components.path = "/\(entry)"
+    return components.url!
+  }
+
   /// Whether `url` lies on `ai-userapp://<appId>/`, with no user, password or port.
   public static func isOwn(_ url: URL?, appId: String) -> Bool {
     guard let url, let components = URLComponents(url: url, resolvingAgainstBaseURL: false)

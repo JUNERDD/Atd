@@ -26,6 +26,7 @@ export const CAPABILITY_MODULE_IDS = [
   'links',
   'notifications',
   'status',
+  'ui',
   'resources',
   'computer',
 ] as const;
@@ -43,6 +44,7 @@ export const CapabilityModuleIdSchema = Type.Union([
   Type.Literal('links'),
   Type.Literal('notifications'),
   Type.Literal('status'),
+  Type.Literal('ui'),
   Type.Literal('resources'),
   Type.Literal('computer'),
 ]);

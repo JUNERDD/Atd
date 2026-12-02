@@ -77,6 +77,8 @@ export const UserAppPosts = {
     { rects: Type.Array(RectSchema, { maxItems: 64 }) },
     { additionalProperties: false },
   ),
+  /** A plugin surface's page asks to close its window; app pages are refused. */
+  'surface.close': Empty,
 } satisfies Record<string, TSchema>;
 
 /** Calls: requests the shell answers with `result`. */
