@@ -3,6 +3,7 @@ import type { ViewInitiative } from '@atd/agent-contracts';
 import type { ExtractionEntry } from './file-loader/extraction-store.js';
 import type { RunFolder } from './folders/material.js';
 import { EMPTY_RUN_MEMORY, type RunMemory } from './memory/run-memory.js';
+import { NO_PLUGIN_AGENT_SET, type PluginAgentSet } from './plugins/hooks/frozen-set.js';
 import type { FrozenRule } from './plugins/rules.js';
 import type { LoadedSkill } from './skills/run-skills.js';
 import { EMPTY_SKILL_CATALOG, type RunSkillCatalog } from './skills/skill-catalog.js';
@@ -82,6 +83,11 @@ export interface RunMaterial {
   pluginInstructions: string;
   /** The plugin rules frozen with the run, applied to its and its subagents' tool calls. */
   pluginRules: readonly FrozenRule[];
+  /**
+   * The plugin hooks and tools frozen with the run (plugins/hooks/frozen-set.ts); the session
+   * binding keys on them, so a session's handlers and tools always match its run's.
+   */
+  pluginAgent: PluginAgentSet;
 }
 
 /** The material before a runner's first run; a run replaces it before its session is bound. */
@@ -97,4 +103,25 @@ export const NO_RUN_MATERIAL: RunMaterial = {
   viewInitiative: null,
   pluginInstructions: '',
   pluginRules: [],
+  pluginAgent: NO_PLUGIN_AGENT_SET,
 };
+
+/**
+ * What of a run's material outlives the run: the catalog, the memory sections, the view level and
+ * the plugin content. A prompt the idle session sends (a manual compaction's) keeps its system
+ * prompt sections (skills/session-catalog.ts, memory/session-memory.ts, views/tools.ts,
+ * plugins/instructions-section.ts), tool policy and hooks; attachment and skill text are let go.
+ */
+export function keptMaterial(material: RunMaterial): RunMaterial {
+  const { catalog, memory, viewInitiative, pluginInstructions, pluginRules, pluginAgent } =
+    material;
+  return {
+    ...NO_RUN_MATERIAL,
+    catalog,
+    memory,
+    viewInitiative,
+    pluginInstructions,
+    pluginRules,
+    pluginAgent,
+  };
+}

@@ -16,6 +16,7 @@ import type {
   PluginPermissionEntry,
   PluginPermissionGroup,
 } from './plugin-consent-ui.js';
+import { isPluginHookEvent, PLUGIN_HOOK_EVENT_SPECS, PLUGIN_HOOK_EVENTS } from './plugin-hooks.js';
 
 /**
  * How a plugin's declared permissions read by tier (design §3), for the install preview, the
@@ -25,20 +26,13 @@ import type {
 
 /**
  * Hook events by tier (design §3): the ones that can read the conversation or tool content are
- * `sensitive`. The hook host owns which events exist (plan T4); an event missing here is one this
- * build does not dispatch, so it is listed as unsupported rather than guessed into a tier.
+ * `sensitive`. Derived from the hook host's event table (plugin-hooks.ts), so an event missing
+ * here is one this build does not dispatch, listed as unsupported rather than guessed into a tier.
  */
-export const PLUGIN_HOOK_TIERS: Readonly<Record<string, 'grant' | 'sensitive'>> = {
-  'prompt.compose': 'grant',
-  'turn.end': 'grant',
-  'run.end': 'grant',
-  'model.select': 'grant',
-  'input.transform': 'sensitive',
-  'context.inject': 'sensitive',
-  'tool.before': 'sensitive',
-  'tool.after': 'sensitive',
-  'compact.before': 'sensitive',
-};
+export const PLUGIN_HOOK_TIERS: Readonly<Record<string, 'grant' | 'sensitive'>> =
+  Object.fromEntries(
+    PLUGIN_HOOK_EVENTS.map((event) => [event, PLUGIN_HOOK_EVENT_SPECS[event].tier]),
+  );
 
 /** The order tier groups are shown in: what needs the most care first. */
 export const PERMISSION_TIER_ORDER: readonly CapabilityTier[] = [
@@ -74,6 +68,15 @@ export interface DeclaredCapability {
   hosts?: readonly string[] | undefined;
   /** As shown: the service resolves `%key%` references before grouping. */
   purpose: string;
+}
+
+/**
+ * Whether a hook subscription names an event this build dispatches, in the mode that event never
+ * runs in (C35). Such a hook never runs: it is a mistake the plugin's diagnostics report, not a
+ * permission to consent to, so the permission list leaves it out.
+ */
+export function hookModeMismatch(hook: { event: string; mode: HookMode }): boolean {
+  return isPluginHookEvent(hook.event) && PLUGIN_HOOK_EVENT_SPECS[hook.event].mode !== hook.mode;
 }
 
 /** A declared hook subscription (plugin-kit `HookDeclaration`). */
@@ -143,6 +146,7 @@ function hookEntries(input: PermissionDeclarations, unsupported: string[]) {
       unsupported.push(hook.event);
       return [];
     }
+    if (hookModeMismatch(hook)) return [];
     return [
       {
         kind: 'hook',

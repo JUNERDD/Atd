@@ -1,4 +1,9 @@
-import type { ConfirmReview, McpConnectionState, McpServerConfig } from '@atd/agent-contracts';
+import type {
+  ConfirmReview,
+  ForcedAsk,
+  McpConnectionState,
+  McpServerConfig,
+} from '@atd/agent-contracts';
 import { McpAuthRequiredError, McpHttpError, McpSessionExpiredError } from '@earendil-works/pi-mcp';
 import { McpOAuthAuthorizationRequiredError } from '@earendil-works/pi-mcp/oauth';
 import type { Logger } from '../logging.js';
@@ -24,10 +29,11 @@ export interface OperationContext {
    */
   preapprove?: (signal?: AbortSignal) => Promise<McpPreapproval>;
   /**
-   * The plugin whose rule marked the call for a confirm (harness/forced-ask.ts): the server policy
-   * does not let it through unguarded, and neither does `preapprove`. Runner proxies set it.
+   * The plugin whose rule or hook marked the call for a confirm (harness/forced-ask.ts): the server
+   * policy does not let it through unguarded, neither does `preapprove`, and the confirm names it.
+   * Runner proxies set it.
    */
-  forcedBy?: string;
+  forcedBy?: ForcedAsk;
   /**
    * Shows the operation's run as `awaiting_confirmation` while its per-operation confirm waits
    * and as `running` once it settles (approval.ts). Runner proxies pass it; HTTP callers never do.

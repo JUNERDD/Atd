@@ -67,6 +67,7 @@ export function isLiveBlock(block: Block, request: PermissionRequest | undefined
       return block.status === 'running';
     case 'user':
     case 'system':
+    case 'pluginEffect':
       return false;
     case 'compaction':
       return block.status === 'running';
@@ -109,6 +110,7 @@ export function showsAgentOutput(block: Block): boolean {
     case 'system':
     case 'compaction':
     case 'retry':
+    case 'pluginEffect':
       return false;
   }
 }
@@ -133,11 +135,39 @@ function cachedTurn(blocks: Block[], requests: RequestIndex, index: number): Tur
   return reuseProjection(turnCache, blocks[0], inputs, () => foldTurn(blocks, requests, index));
 }
 
+/**
+ * How many blocks at the end of `blocks` are plugin effects of `runId`'s run. The service saves
+ * what plugins did to a run's prompt (`input.transform`, context they added for it) before the
+ * prompt itself, so these belong under it.
+ */
+function trailingEffectsOf(blocks: readonly Block[], runId: string): number {
+  let count = 0;
+  for (let index = blocks.length - 1; index >= 0; index--) {
+    const block = blocks[index];
+    if (block?.kind !== 'pluginEffect' || block.runId !== runId) break;
+    count += 1;
+  }
+  return count;
+}
+
+/**
+ * Splits the transcript at user messages. A plugin effect of a run the turn so far does not hold
+ * starts its run's turn (a prompt a plugin answered itself leaves its run no user message), and
+ * the effects saved before a run's prompt move under the prompt once it arrives.
+ */
 export function deriveTurns(blocks: Block[], requests: RequestIndex): Turn[] {
   const groups: Block[][] = [];
   let current: Block[] = [];
   for (const block of blocks) {
-    if (block.kind === 'user' && current.length > 0) {
+    if (block.kind === 'user') {
+      const carried = block.prompt ? trailingEffectsOf(current, block.runId) : 0;
+      const earlier = current.slice(0, current.length - carried);
+      if (earlier.length > 0) groups.push(earlier);
+      current = [block, ...current.slice(earlier.length)];
+      continue;
+    }
+    const last = current.at(-1);
+    if (block.kind === 'pluginEffect' && last && last.runId !== block.runId) {
       groups.push(current);
       current = [];
     }

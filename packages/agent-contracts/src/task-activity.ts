@@ -3,6 +3,7 @@ import { ComputerEffectSchema } from './computer-actions.js';
 import { ComputerActivitySchema } from './computer-activity.js';
 import { ComputerHostStateSchema } from './computer-http.js';
 import { Identifier } from './identifiers.js';
+import { ForcedAskSchema } from './plugin-rules.js';
 import { RunStatusSchema } from './task.js';
 
 /** Recent terminal results stay visible briefly; subscriptions never renew their lifetime. */
@@ -93,6 +94,15 @@ export const TaskActivityGrantSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // A plugin's tools (`GrantScope` `plugin`), named for the card.
+  Type.Object(
+    {
+      kind: Type.Literal('plugin'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
   Type.Object(
     {
       kind: Type.Literal('computerAccess'),
@@ -126,8 +136,9 @@ export type TaskActivityGrant = Static<typeof TaskActivityGrantSchema>;
  * answer from answering a newer request. `subagent` names the subagent that asked, absent for the
  * task's own. An approval carries what the conversation's approval shows: the scope, the service's
  * title, the detail (cut at `TASK_ACTIVITY_DETAIL_CHARS`), a bash command's suggested allowlist
- * entry and the auto tier's review. A question carries its suggested answers; `viewCallId` marks
- * one a `show_ui` view waits on, answered in that view's window (`ViewOpenParams.callId`).
+ * entry, the auto tier's review and the plugin that forced the confirm (`forcedBy`, C30), so the
+ * card names it. A question carries its suggested answers; `viewCallId` marks one a `show_ui` view
+ * waits on, answered in that view's window (`ViewOpenParams.callId`).
  */
 export const TaskActivityRequestSchema = Type.Union([
   Type.Object(
@@ -152,6 +163,7 @@ export const TaskActivityRequestSchema = Type.Union([
           { additionalProperties: false },
         ),
       ),
+      forcedBy: Type.Optional(ForcedAskSchema),
     },
     { additionalProperties: false },
   ),

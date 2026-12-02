@@ -24,6 +24,7 @@ import { projectCodemodeDetails, type CodemodeDetailsInput, type StepList } from
 import { projectComputerDetails } from './computer.js';
 import { projectEditDetails } from './edit.js';
 import { projectMcpApprovalDetails } from './mcp-approval.js';
+import { isPluginToolName, projectPluginToolDetails } from '../plugins/tools/details.js';
 import { projectSubagentDetails, subagentRows, type SubagentRow } from './subagent.js';
 import { isSubagentDefine, projectSubagentDefineDetails } from './subagent-define.js';
 import { projectTodoDetails } from './todo.js';
@@ -38,7 +39,8 @@ const ProductArtifactValidator = Compile(ProductArtifactSchema);
 /**
  * Per-tool projectors from a result's raw `details` (Pi `ToolResultMessage.details`, untrusted
  * JSON) to the whitelisted `ServiceBlock` details. Tools missing here never carry details, except
- * `subagent` and `codemode` calls, whose rows need more than the result (`projectBlockDetails`).
+ * plugin tools (`projectToolDetails`) and `subagent` and `codemode` calls, whose rows need more
+ * than the result (`projectBlockDetails`).
  */
 const PROJECTORS: ReadonlyMap<string, Projector> = new Map<string, Projector>([
   [TODO_TOOL, projectTodoDetails],
@@ -51,7 +53,8 @@ const PROJECTORS: ReadonlyMap<string, Projector> = new Map<string, Projector>([
 ]);
 
 /**
- * Details for one successfully completed tool call; the caller passes only non-error results.
+ * Details for one successfully completed tool call; the caller passes only non-error results,
+ * except a plugin tool's, whose details only name its plugin (`projectBlockDetails`).
  * The projected object is checked against the contract before it leaves the service, so a
  * projector bug drops the details (the row falls back to the output text) instead of
  * publishing a block the desktop would reject.
@@ -61,7 +64,8 @@ export function projectToolDetails(
   raw: unknown,
   log?: Pick<Logger, 'debug'>,
 ): ToolBlockDetails | undefined {
-  const project = PROJECTORS.get(tool);
+  const project =
+    PROJECTORS.get(tool) ?? (isPluginToolName(tool) ? projectPluginToolDetails : undefined);
   if (!project || raw === undefined) return undefined;
   const details = project(raw);
   return details ? checked(tool, details, log) : undefined;
@@ -98,12 +102,15 @@ export interface DetailsSources {
 }
 
 /**
- * Raw result details stop here: a tool gets the whitelisted projection once completed, with three
+ * Raw result details stop here: a tool gets the whitelisted projection once completed, with four
  * exceptions. A launching `subagent` call carries its child cards in every status, because they
  * track children the call started (subagent.ts). A `codemode` call does too: its nested calls show
  * as rows while the script runs, and a failed script keeps the calls it made before it failed
  * (codemode.ts). A `subagent` define call shows the definitions its `app-agent` entries recorded
- * once it completed (subagent-define.ts); one that recorded none has none.
+ * once it completed (subagent-define.ts); one that recorded none has none. A plugin tool call
+ * names its plugin whatever its outcome (C35): its proxy answers a declined, failed or refused
+ * call with the same details (plugins/tools/proxy.ts). A call blocked before it ran (a rule or a
+ * `tool.before` hook), or one without a result, has none: nothing on the branch names its plugin.
  */
 export function projectBlockDetails(
   call: DetailsCall,
@@ -125,6 +132,8 @@ export function projectBlockDetails(
     const { permissions } = lookups;
     return checked(name, projectCodemodeDetails({ status, result, live, permissions }), log);
   }
+  if (isPluginToolName(name))
+    return result ? projectToolDetails(name, result.details, log) : undefined;
   return result && status === 'completed'
     ? projectToolDetails(name, result.details, log)
     : undefined;

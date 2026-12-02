@@ -1,3 +1,4 @@
+import { isPluginHookEvent } from '@atd/agent-contracts';
 import type { Logger } from '../../logging.js';
 import type { PluginLifecycleEvent } from '../lifecycle-events.js';
 import { toRuntimeFailure, type RuntimeLease } from './instance.js';
@@ -12,8 +13,20 @@ interface OpenRun {
 }
 
 /**
+ * Whether a run's start warms the runtime (C35): it asks for it (`onRun`), or it declares plugin
+ * tools or hooks on events this build dispatches, which the run's agent waits on under a deadline
+ * that a cold start would spend. The run freezes its hooks and tools while it is prepared, so this
+ * is read from the revision's declarations: a plugin whose hook and tool items are all switched
+ * off, or whose hooks are all in the wrong mode, is warmed too and only idles.
+ */
+function warmsForRun(spec: RuntimeSpec): boolean {
+  if (spec.activation.includes('onRun') || spec.declared.tools.size) return true;
+  return [...spec.declared.hooks].some(isPluginHookEvent);
+}
+
+/**
  * When runtimes start and stop besides their consumers' leases: a run's start warms the runtimes
- * that ask for it (`onRun`) while the run is prepared, and holds them until the run ends; a
+ * it may wait on (`warmsForRun`) while the run is prepared, and holds them until the run ends; a
  * read of the installed plugins (service start, a plugin change) brings the processes in line with
  * it (residents started, blocked or replaced revisions stopped, changed trust enforced); and the
  * plugin lifecycle stops what was turned off or removed.
@@ -38,8 +51,9 @@ export class RuntimeActivation {
 
   /**
    * At the start of a run that may use plugins, in parallel with its preparation (which freezes
-   * the same current revisions): remembers them for the run and warms the runtimes whose
-   * activation includes `onRun`. Never throws; a runtime that cannot start fails its first use.
+   * the same current revisions): remembers them for the run and warms the runtimes it may wait on
+   * (`warmsForRun`). A blocked plugin, or one whose trusted code changed, is not started. Never
+   * throws; a runtime that cannot start fails its first use.
    */
   onRun(runId: string): void {
     const run: OpenRun = { revisions: new Set(), leases: [] };
@@ -49,15 +63,7 @@ export class RuntimeActivation {
         if (this.runs.get(runId) !== run) return;
         for (const spec of specs) {
           run.revisions.add(RuntimeSpecs.key(spec));
-          if (spec.blocked !== null || !spec.activation.includes('onRun')) continue;
-          this.manager.acquire(spec.pluginId, spec.revision).then(
-            (lease) => (this.runs.get(runId) === run ? run.leases.push(lease) : lease.release()),
-            (error: unknown) =>
-              this.log.debug('A plugin runtime did not warm up for a run.', {
-                pluginId: spec.pluginId,
-                error: toRuntimeFailure(error).message,
-              }),
-          );
+          if (spec.blocked === null && warmsForRun(spec)) void this.warm(runId, run, spec);
         }
       },
       (error: unknown) =>
@@ -65,6 +71,22 @@ export class RuntimeActivation {
           error: toRuntimeFailure(error).message,
         }),
     );
+  }
+
+  /** Holds `spec`'s runtime for the run once it started; never rejects. */
+  private async warm(runId: string, run: OpenRun, spec: RuntimeSpec): Promise<void> {
+    try {
+      // `changed` trust never starts (manager.ts); skipping it saves a refused start per run.
+      if ((await this.manager.trust.state(spec)) === 'changed') return;
+      const lease = await this.manager.acquire(spec.pluginId, spec.revision);
+      if (this.runs.get(runId) === run) run.leases.push(lease);
+      else lease.release();
+    } catch (error) {
+      this.log.debug('A plugin runtime did not warm up for a run.', {
+        pluginId: spec.pluginId,
+        error: toRuntimeFailure(error).message,
+      });
+    }
   }
 
   /** When the run ends, however it ended: its warm-up leases and revisions are let go. */

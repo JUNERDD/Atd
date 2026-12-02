@@ -29,8 +29,8 @@ import { AuditWriter } from './audit.js';
 import { finalAnswer } from './automations/outcome.js';
 import type { RunFolders } from './folders/material.js';
 import { createReviewer } from './harness/auto-review.js';
-import type { SessionFactoryDeps } from './pi-session.js';
-import { NO_RUN_MATERIAL, type RunAttachment, type RunMaterial } from './run-material.js';
+import type { RunAttachment, SessionFactoryDeps } from './pi-session.js';
+import { keptMaterial, NO_RUN_MATERIAL, type RunMaterial } from './run-material.js';
 import { runPromptOptions, runPromptText } from './run-prompt.js';
 import { releaseRunSelections } from './run-freeze.js';
 import type { LiveState } from './live-state.js';
@@ -41,6 +41,9 @@ import {
   rebindSubagentsForRun,
 } from './subagents/index.js';
 import { LiveSlot } from './session-release.js';
+import type { PluginNotices } from './capabilities/modules/notifications.js';
+import { compactInstructions } from './plugins/hooks/compact-before.js';
+import { fireRunEnd } from './plugins/hooks/run-end.js';
 import type { PluginRuntimes } from './plugins/runtime/index.js';
 import type { NextStepJobs } from './tasks/next-steps.js';
 import { writeRunStatus } from './tasks/run-status.js';
@@ -69,6 +72,8 @@ export interface RunnerContext {
   nextSteps: NextStepJobs;
   /** Warmed for a run while it is prepared, and held until it ends (plugins/runtime). */
   runtimes: PluginRuntimes;
+  /** Plugin notices; the service queues one when it pauses a plugin's hooks (plugins/hooks). */
+  notices: Pick<PluginNotices, 'show'>;
 }
 
 /**
@@ -187,7 +192,7 @@ export class TaskRunner {
         await this.slot.settled();
         return this.slot.live ?? this.slot.hold(await createCompactionState(this.session, run));
       },
-      instructions,
+      instructions: (live) => compactInstructions(this.session, live, instructions),
       onEnd: () => {
         this.compacting = false;
       },
@@ -216,6 +221,7 @@ export class TaskRunner {
     folders: RunFolders,
   ): Promise<void> {
     this.currentRunId = run.id;
+    const startedAt = Date.now();
     this.runAbort = new AbortController();
     // A lite session answers only its own prompt; what is queued meanwhile waits (held-queue.ts).
     if (run.snapshot.lite) this.pending.held.start();
@@ -276,13 +282,9 @@ export class TaskRunner {
         await this.setStatus(run.id, 'failed', errorMessage(error));
     } finally {
       finishRunPreparation(this.isStopping(run.id) ? 'stopped' : 'error');
-      // Only the catalog, the memory sections, the view level and the plugin instructions and rules
-      // outlive the run: a prompt the idle session sends keeps its system prompt sections
-      // (skills/session-catalog.ts, memory/session-memory.ts, views/tools.ts,
-      // plugins/instructions-section.ts) and tool policy; attachment and skill text are let go.
-      const { catalog, memory, viewInitiative, pluginInstructions, pluginRules } = this.material;
-      const kept = { catalog, memory, viewInitiative, pluginInstructions, pluginRules };
-      this.material = { ...NO_RUN_MATERIAL, ...kept };
+      // Before its runtimes are let go below; it never delays the run's end.
+      fireRunEnd(this.session, run, this.slot.live, startedAt);
+      this.material = keptMaterial(this.material);
       // A lite run froze nothing (run-prepare.ts).
       if (!run.snapshot.lite) await releaseRunSelections(this.session, run.id);
       this.ctx.runtimes.endRun(run.id);

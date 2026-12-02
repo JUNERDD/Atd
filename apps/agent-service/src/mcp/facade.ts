@@ -290,6 +290,7 @@ export class McpFacade {
         args: input,
         ...(preapproval?.review ? { review: preapproval.review } : {}),
         ...(preapproval?.unattended ? { unattended: true } : {}),
+        ...(op.forcedBy ? { forcedBy: op.forcedBy } : {}),
         ...(op.setStatus ? { setStatus: op.setStatus } : {}),
       },
       signal,

@@ -218,22 +218,20 @@ function adaptBlock(block: Block, requests: RequestIndex): ViewBlock {
         status: null,
         tool: null,
       };
-    // A compaction is a system event in the view model; `CompactionBlock` renders its source.
+    // A compaction, a retry and a plugin effect without a call are system events in the view
+    // model; `CompactionBlock`, `RetryBlock` and `PluginEffectBlock` render their source.
     case 'compaction':
-      return {
-        ...base,
-        role: 'system',
-        text: block.summary,
-        streaming: false,
-        status: null,
-        tool: null,
-      };
-    // So is a retry; `RetryBlock` renders its source.
     case 'retry':
+    case 'pluginEffect':
       return {
         ...base,
         role: 'system',
-        text: block.error,
+        text:
+          block.kind === 'compaction'
+            ? block.summary
+            : block.kind === 'retry'
+              ? block.error
+              : (block.reason ?? ''),
         streaming: false,
         status: null,
         tool: null,

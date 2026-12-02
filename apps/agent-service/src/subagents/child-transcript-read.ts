@@ -10,7 +10,7 @@ import {
 import type { Logger } from '../logging.js';
 import { inside } from '../service-fs.js';
 import { isMissing, readSessionBranch } from '../session-branch-read.js';
-import { collectBlockLookups } from '../transcript-blocks.js';
+import { collectBlockLookups } from '../transcript-lookups.js';
 import { fromServiceBranch, projectServiceBlocks } from '../transcript.js';
 import { liveChildTranscript } from './child-transcript.js';
 

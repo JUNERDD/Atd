@@ -14,13 +14,14 @@ import {
   runningBlock,
   type RunningCompaction,
 } from './compaction/records.js';
+import { messageUsage, projectAssistantServiceBlocks } from './transcript-blocks.js';
 import {
   collectBlockLookups,
-  messageUsage,
-  projectAssistantServiceBlocks,
+  pluginEffectOf,
+  toolPluginEffect,
   type BlockLookups,
   type PermissionLookup,
-} from './transcript-blocks.js';
+} from './transcript-lookups.js';
 import type { StepList } from './transcript-details/codemode.js';
 import { retryBlock, type RetryingRequest } from './transcript-retry.js';
 import type { SubagentRow } from './transcript-details/subagent.js';
@@ -141,6 +142,7 @@ export function projectServiceBlocks(input: ProjectServiceBlocksInput): ServiceB
   const codemodeProgress = input.codemodeProgress ?? new Map<string, StepList>();
   const userCounts = new Map<number, number>();
   const compactionCounts = new Map<number, number>();
+  const effectCounts = new Map<number, number>();
   const completed = collectCompleted(branch);
   let runId = input.firstRunId;
   // The first user message after a run's invocation marker is that run's prompt; the run's later
@@ -161,6 +163,13 @@ export function projectServiceBlocks(input: ProjectServiceBlocksInput): ServiceB
       if (record?.status === 'failed') {
         const id = `cmp:failed:${record.at}:${stampSequence(compactionCounts, record.at)}`;
         blocks.push(failedBlock({ id, runId, timestamp: record.at, endedAt: record.at }, record));
+      }
+      // Effects on a call join its tool block (transcript-lookups.ts); the rest stand here (C30).
+      const effect = pluginEffectOf(item.customType, item.data);
+      if (effect && effect.toolCallId === undefined) {
+        const id = `fx:${effect.at}:${stampSequence(effectCounts, effect.at)}`;
+        const base = { id, runId, timestamp: effect.at, endedAt: effect.at };
+        blocks.push({ kind: 'pluginEffect', ...base, ...toolPluginEffect(effect) });
       }
       continue;
     }

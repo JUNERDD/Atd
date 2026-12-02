@@ -39,7 +39,7 @@ enum TaskActivityPresentation {
           .init(
             scope: confirmation.scope, detail: confirmation.detail,
             clipped: confirmation.detailClipped, allowlistEntry: confirmation.allowlistEntry,
-            review: confirmation.review, asksAlways: asksAlways)))
+            review: confirmation.review, forcedBy: confirmation.forcedBy, asksAlways: asksAlways)))
     case .input(let input):
       let kind: TaskActivityPendingRequest.Kind =
         input.viewCallId.map { .view(callID: $0, title: input.title) }

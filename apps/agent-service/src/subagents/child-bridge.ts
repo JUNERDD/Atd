@@ -3,7 +3,7 @@
  * foreground child via the required-extension snapshot. It resolves the
  * child's own task/run/execution identity from the shared registry, fails
  * closed without it, and registers confined tool proxies plus the memory read
- * tools (no writes) and frozen MCP proxies. No re-delegation, role,
+ * tools (no writes), frozen MCP proxies and the run's plugin hooks and tools. No re-delegation, role,
  * scheduling or mission tools. It also records the generation time of each
  * assistant message and the reasoning time of its thoughts in the child's
  * session (generation.ts), as the parent's live transcript does in the
@@ -11,6 +11,7 @@
  */
 
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent';
+import { errorMessage } from '@atd/agent-contracts';
 import { GenerationClock, type GenerationEvent } from '../generation.js';
 import { childBySessionFile, hostForTask, parentForChildCwd } from './registry.js';
 import { registerChildTools } from './child-tools.js';
@@ -57,6 +58,20 @@ export default function serviceChildBridge(rawPi: ExtensionAPI): void {
       resourceIds: host.resourceIds,
       audit: host.audit,
     });
+    try {
+      // After the ceiling and the plugin rules, which decide a call first.
+      host.pluginBuilder({ runId: parentRunId, executionId, agent: child.agent })(pi);
+    } catch (error) {
+      // The run's plugin hooks and tools stay off for this child; it never runs without its ceiling.
+      host.audit({
+        taskId: parent.taskId,
+        runId: parentRunId,
+        executionId,
+        tool: 'service.child-plugins',
+        decision: 'unavailable',
+        reason: errorMessage(error).slice(0, 500),
+      });
+    }
     // Pi only reports a throw from this handler; the trigger runs the child once this is set.
     child.bridged = true;
     // The memory read tools (a child execution never learns) and MCP proxies

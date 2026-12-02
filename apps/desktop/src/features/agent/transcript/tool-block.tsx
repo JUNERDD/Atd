@@ -1,5 +1,5 @@
 import { createElement, useState } from 'react';
-import { Plug } from 'lucide-react';
+import { Blocks, Plug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Shimmer } from '@atd/ui/components/ai-elements/shimmer';
 import { cn } from '@atd/ui/lib/utils';
@@ -11,6 +11,8 @@ import { NestedConfirmation } from './codemode-call';
 import { ComputerForegroundTag } from './computer-outcome';
 import { mcpProxy } from './mcp-proxy';
 import { outcomeKey } from './permission-copy';
+import { PluginEffectLines } from './plugin-effect-line';
+import { pluginToolLabel } from './plugin-tool';
 import { PermissionNote, ToolBody } from './tool-body';
 import {
   appDetails,
@@ -38,6 +40,7 @@ const CHIP_TOOLS: ReadonlySet<string> = new Set(['read', 'write', 'edit', 'grep'
  * A completed row adds a compact trailing summary of what the call did (`toolSummary`), so rows
  * of different tools read differently at a glance; commands and patterns read in the code face.
  * A computer action the host completed in the foreground adds a Foreground tag at the same edge.
+ * What plugins did to the call reads in a line each under the row, expanded or not.
  */
 interface ToolBlockProps {
   block: BlockOf<'tool'>;
@@ -68,12 +71,14 @@ function ToolRow({
   const { t } = useTranslation('tasks');
   const [open, setOpen] = useState(Boolean(forceOpen));
   const expanded = Boolean(forceOpen) || open;
-  // An MCP call reads as its own tool on its server, like the card it expands into.
+  // An MCP call reads as its own tool on its server, like the card it expands into; a plugin's
+  // tool by its title on its plugin.
   const proxy = mcpProxy(block.name);
-  const Icon = proxy ? Plug : toolIcon(block.name);
+  const plugin = proxy ? null : pluginToolLabel(block);
+  const Icon = proxy ? Plug : plugin ? Blocks : toolIcon(block.name);
   const label = toolStepKey(block.name, block.args);
   // A computer call reads by its operation and the host's live phase (use-computer-row.ts).
-  const title = computer?.title ?? (label ? t(label) : (proxy?.tool ?? block.name));
+  const title = computer?.title ?? (label ? t(label) : (proxy?.tool ?? plugin?.tool ?? block.name));
   // A published app reads by its name and version (`Daily notes · v3`); its card follows at the
   // turn's end with the turn's other saved items (artifact-cards.tsx).
   const app = appDetails(block);
@@ -82,6 +87,7 @@ function ToolRow({
     (app ? `${app.name} · v${app.version}` : null) ??
     toolTarget(block.name, block.args) ??
     proxy?.server ??
+    plugin?.plugin ??
     null;
   // What the call looked at or changed — a file, a search pattern, a folder — sits in a chip.
   const chip = CHIP_TOOLS.has(block.name) && target !== null;
@@ -169,6 +175,7 @@ function ToolRow({
             </ActivityRow.Icon>
             {heading}
           </div>
+          <PluginEffectLines effects={block.pluginEffects} />
         </ActivityRow.Root>
       </div>
     );
@@ -182,6 +189,7 @@ function ToolRow({
           </ActivityRow.Icon>
           {heading}
         </ActivityRow.Trigger>
+        <PluginEffectLines effects={block.pluginEffects} />
         <ActivityRow.Content>
           <ActivityRow.Body className="tool-body">
             <NestedConfirmation value={nested}>

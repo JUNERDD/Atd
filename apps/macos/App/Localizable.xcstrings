@@ -15249,6 +15249,57 @@
         }
       }
     },
+    "taskActivity.forcedAsk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认：%@"
+          }
+        }
+      }
+    },
+    "taskActivity.forcedAskNoReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认。"
+          }
+        }
+      }
+    },
+    "taskActivity.forcedAskShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认"
+          }
+        }
+      }
+    },
     "taskActivity.rowAccessibility" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15436,6 +15487,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用桌面能力"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.plugin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@'s tools"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「%@」的工具"
           }
         }
       }

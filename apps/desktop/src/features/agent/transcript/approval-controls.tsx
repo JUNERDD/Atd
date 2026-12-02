@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Kbd, KbdGroup } from '@atd/ui/components/kbd';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
+import type { ForcedAsk } from '@atd/agent-contracts';
 import type { ConfirmationRequest } from '../../../client/agent/permission-schema';
 import { agentApi } from '../use-agent';
 import { messageOf } from '../../../lib/errors';
@@ -11,7 +12,8 @@ import { isTextEntryFocused } from '../../../lib/text-entry';
 import { HitlActions } from '../../../components/hitl-actions';
 import { ComputerApprovalNote } from './computer-approval-note';
 import { DetailBox } from './detail-box';
-import { scopeKey } from './permission-copy';
+import { scopeKey, scopeValues } from './permission-copy';
+import { PluginLink } from './plugin-link';
 import { useComputerActTarget } from './use-computer-act-target';
 
 /** Display cap for the approval detail; the full value stays one copy click away. */
@@ -26,6 +28,21 @@ export function ShortcutHint({ accelerator }: { accelerator: string }) {
         <Kbd key={key}>{key}</Kbd>
       ))}
     </KbdGroup>
+  );
+}
+
+/**
+ * Which plugin demanded this confirm and why, first in the card: "<Plugin> asks you to confirm:
+ * <reason>". The name links to the plugin's page; the reason is the plugin's own text.
+ */
+function ForcedAskNote({ forcedBy }: { forcedBy: ForcedAsk }) {
+  const { t } = useTranslation('tasks');
+  const reason = forcedBy.reason?.trim();
+  return (
+    <p className="text-xs wrap-anywhere text-muted-foreground">
+      <PluginLink pluginId={forcedBy.pluginId} name={forcedBy.pluginName} className="align-top" />{' '}
+      {reason ? t('permission.forced.reason', { reason }) : t('permission.forced.noReason')}
+    </p>
   );
 }
 
@@ -58,13 +75,19 @@ export function ApprovalControls({
   // Shell commands off the allowlist get allow once / add to allowlist / deny. A session grant
   // (the same tool, allowed for the rest of the task) is offered only where the service caches
   // one: never for bash or MCP, which it would downgrade to once, nor for a submit in the person's
-  // own Chrome, which always asks.
+  // own Chrome, which always asks. A plugin's forced ask counts once whatever the tool (the
+  // command may even be on the allowlist), so it offers neither.
+  const forced = request.forcedBy;
   const bash = request.scope.tool === 'bash';
-  const allowlistEntry = bash ? request.allowlistEntry : undefined;
+  const allowlistEntry = bash && !forced ? request.allowlistEntry : undefined;
   const access = request.scope.tool === 'computerAccess' ? request.scope : null;
   const act = useComputerActTarget(request.scope);
   const sessionGrant =
-    !bash && request.scope.tool !== 'mcp' && !access && !(act?.chrome && act.effect === 'submit');
+    !forced &&
+    !bash &&
+    request.scope.tool !== 'mcp' &&
+    !access &&
+    !(act?.chrome && act.effect === 'submit');
   // Why the auto tier's review handed this call to the user. The reason is model-written runtime
   // text in the user's language, so it is shown as-is and wraps inside the card.
   const review = request.review;
@@ -129,8 +152,13 @@ export function ApprovalControls({
 
   return (
     <div className="approval-controls">
-      {hideTitle ? null : <p className="text-sm font-medium">{t(scopeKey(request.scope))}</p>}
-      {bash && (
+      {hideTitle ? null : (
+        <p className="text-sm font-medium">
+          {t(scopeKey(request.scope), scopeValues(request.scope))}
+        </p>
+      )}
+      {forced && <ForcedAskNote forcedBy={forced} />}
+      {bash && !forced && (
         <p className="text-xs text-muted-foreground">{t('permission.bash.notAllowlisted')}</p>
       )}
       <ComputerApprovalNote scope={request.scope} act={act} />

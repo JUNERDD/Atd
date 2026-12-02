@@ -15,6 +15,7 @@ import { markInvocation } from './invocation-marker.js';
 import type { LiveState } from './live-state.js';
 import { mcpServersSection } from './mcp/servers-section.js';
 import { sessionPluginInstructions } from './plugins/instructions-section.js';
+import { parentPluginExtensions } from './plugins/hooks/session-plugins.js';
 import { pluginRulesExtension } from './plugins/rules-policy.js';
 import { ResourceStore } from './resources.js';
 import { DEFERRED_SERVICE_TOOLS, type RunBinding } from './run-binding.js';
@@ -123,6 +124,9 @@ export async function createLiveState(
     upsertMcp: binding.mcp.upsertMcp,
     listMcp: binding.mcp.listMcp,
   };
+  const gate = createGate(host);
+  // The run's plugin hooks and tools, as its binding froze them (run-binding.ts).
+  const plugins = parentPluginExtensions(deps, binding.plugins, { manager, tier: host.tier, gate });
   // The memory learner reviews this session's model and branch, also while it shuts down.
   let session: AgentSession | null = null;
   // Set once the session is followed; the full reprojection that ends its build covers before.
@@ -135,7 +139,7 @@ export async function createLiveState(
       binding,
       cwd,
       sessions: manager,
-      gate: createGate(host),
+      gate,
       reproject: () => state?.transcript.reproject(false),
       source: () =>
         session && {
@@ -168,7 +172,10 @@ export async function createLiveState(
         confirming: PARENT_CONFIRMING_TOOLS,
         audit: deps.audit,
       }),
+      // Plugin `tool.before` hooks decide a call next, then `input.transform` changes the prompt.
+      plugins.policy,
       serviceTools(host),
+      plugins.tools,
       captureAnswerExtension(() => ({
         ledger: ctx.ledger,
         taskId,
@@ -198,6 +205,9 @@ export async function createLiveState(
       runMaterialContext(deps.currentMaterial),
       leadingSystemMessage(),
       ...harness,
+      // Last: plugin sections and context follow the app's own, and results reach them as the
+      // harness left them.
+      plugins.context,
     ],
     tools: binding.tools,
     bindingKey: binding.key,

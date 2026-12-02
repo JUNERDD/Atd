@@ -35,15 +35,17 @@ export function compactRefused(code: CompactRefusal, message: string): ConflictE
  */
 export async function startManualCompaction(input: {
   live: () => Promise<LiveState>;
-  instructions: string | undefined;
+  /** The summary's instructions for the session: the person's, and what plugin hooks add. */
+  instructions: (live: LiveState) => Promise<string | undefined>;
   onEnd: () => void;
 }): Promise<{ done: Promise<void> }> {
   const accepted = Promise.withResolvers<void>();
   const done = (async () => {
     try {
       const live = await input.live();
+      const instructions = await input.instructions(live);
       void live.compaction.nextPrepared().then(accepted.resolve);
-      await live.session.compact(input.instructions);
+      await live.session.compact(instructions);
     } catch (error) {
       // Settling again is a no-op once the compaction was accepted.
       accepted.reject(refusal(error));

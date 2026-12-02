@@ -307,6 +307,24 @@ export const AppBuildDetailsSchema = Type.Object(
 );
 export type AppBuildDetails = Static<typeof AppBuildDetailsSchema>;
 
+/**
+ * A plugin's tool (`plugin__<plugin>__<tool>`, plugin-system design §5): which plugin answered,
+ * the tool's name within it and its title in the run's language, and the plugin's `toolRenderer`
+ * surface that may draw the call. Names are user data, never translated.
+ */
+export const PluginToolDetailsSchema = Type.Object(
+  {
+    type: Type.Literal('plugin'),
+    pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+    pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    tool: Type.String({ minLength: 1, maxLength: 128 }),
+    title: Type.Optional(Type.String({ maxLength: 256 })),
+    renderer: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+  },
+  { additionalProperties: false },
+);
+export type PluginToolDetails = Static<typeof PluginToolDetailsSchema>;
+
 export const ToolBlockDetailsSchema = Type.Union([
   TodoDetailsSchema,
   EditDiffDetailsSchema,
@@ -318,5 +336,6 @@ export const ToolBlockDetailsSchema = Type.Union([
   CodemodeDetailsSchema,
   AppBuildDetailsSchema,
   ComputerDetailsSchema,
+  PluginToolDetailsSchema,
 ]);
 export type ToolBlockDetails = Static<typeof ToolBlockDetailsSchema>;

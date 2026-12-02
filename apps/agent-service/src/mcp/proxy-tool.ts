@@ -73,7 +73,7 @@ export function mcpProxyTool(
       const executionId = host.executionId();
       // A call a plugin marked is confirmed whatever the server policy and the tier say (C19).
       const forced = takeForcedAsk({ taskId: host.taskId, executionId, toolCallId: id });
-      const forcedBy = forced ? { forcedBy: forced.pluginId } : {};
+      const forcedBy = forced ? { forcedBy: forced } : {};
       const op: OperationContext = {
         operationId: randomUUID(),
         taskId: host.taskId,

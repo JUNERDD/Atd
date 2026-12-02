@@ -164,7 +164,8 @@
         "clipboard": "Use the clipboard",
         "selection": "Read the selected text",
         "other": "Use a desktop capability"
-      }
+      },
+      "plugin": "Use {{plugin}}'s tools"
     },
     "outcome": {
       "once": "Allowed once",
@@ -200,6 +201,10 @@
       "flagged": "Auto review flagged this: {{reason}}",
       "flaggedNoReason": "Auto review flagged this action.",
       "unavailable": "Auto review is unavailable; decide this one yourself."
+    },
+    "forced": {
+      "reason": "asks you to confirm: {{reason}}",
+      "noReason": "asks you to confirm this call."
     },
     "allowAccess": "Allow access",
     "accessSaved": "Allow access to {{target}} and save it in Computer use settings for later tasks. Remove it there at any time.",
@@ -246,6 +251,23 @@
   },
   "retry": {
     "running": "Request failed · Retrying ({{attempt}}/{{max}})…"
+  },
+  "pluginEffect": {
+    "blocked": "blocked this call.",
+    "blockedReason": "blocked this call: {{reason}}",
+    "asked": "asked you to confirm this call.",
+    "askedReason": "asked you to confirm this call: {{reason}}",
+    "changedInput": "changed the input.",
+    "changedInputReason": "changed the input: {{reason}}",
+    "changedResult": "changed the result.",
+    "changedResultReason": "changed the result: {{reason}}",
+    "addedContext": "added context.",
+    "addedContextReason": "added context: {{reason}}",
+    "changedMessage": "changed your message.",
+    "changedMessageReason": "answered your message: {{reason}}",
+    "paused": "is responding slowly. Its hooks are paused.",
+    "pausedReason": "is responding slowly, so its hooks are paused: {{reason}}",
+    "openPlugin": "Open {{name}} in Settings"
   },
   "requestTooLarge": {
     "message": "The model provider refused this request as too large, most likely because of the images in this conversation. Older images are now left out of what the model sees. Send your message again; if it still fails, compact the context or start a new task.",

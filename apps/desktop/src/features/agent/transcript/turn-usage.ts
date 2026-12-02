@@ -14,7 +14,8 @@ function usageOf(block: Block): AssistantUsage | undefined {
     block.kind === 'user' ||
     block.kind === 'system' ||
     block.kind === 'compaction' ||
-    block.kind === 'retry'
+    block.kind === 'retry' ||
+    block.kind === 'pluginEffect'
   )
     return;
   return block.usage;

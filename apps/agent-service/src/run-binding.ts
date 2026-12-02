@@ -19,6 +19,7 @@ import { APP_TOOL } from './apps/tool-name.js';
 import { isRestrictedComputerRun, restrictedComputerTools } from './computer/tool-set.js';
 import type { SessionFactoryDeps } from './pi-session.js';
 import { prepareSessionMcp, type SessionMcpPrep } from './pi-session-mcp.js';
+import { pluginBindingKey, type PluginAgentSet } from './plugins/hooks/frozen-set.js';
 import { skillProfilePaths } from './skills/profile.js';
 import { effectiveTaskTier } from './tasks/tier.js';
 import { loadRunRole } from './skills/roles.js';
@@ -77,6 +78,11 @@ export interface RunBinding {
   mcp: SessionMcpPrep;
   /** The runtime agents the session registers: its enabled catalog subagents, possibly none. */
   agents: RuntimeAgent[];
+  /**
+   * The plugin hooks and tools the session registers, as the run froze them: the parent's and,
+   * through the child bridge, its children's (plugins/hooks/session-plugins.ts).
+   */
+  plugins: PluginAgentSet;
 }
 
 /**
@@ -116,6 +122,8 @@ export async function prepareRunBinding(
     ? MEMORY_READ_TOOLS
     : [...MEMORY_READ_TOOLS, ...MEMORY_WRITE_TOOLS];
   const captureTools = run.snapshot.captureOutput !== undefined ? [CAPTURE_ANSWER_TOOL] : [];
+  // A restricted computer run keeps its exact tool set: its plugin hooks run, its tools do not.
+  const plugins = restricted ? { ...material.pluginAgent, tools: [] } : material.pluginAgent;
   const tools = restricted
     ? restrictedComputerTools(run.snapshot, { loadable, computer })
     : [
@@ -129,6 +137,7 @@ export async function prepareRunBinding(
           ...(loadable ? [LOAD_SKILL_TOOL] : []),
           SUBAGENT_TOOL,
           ...mcp.tools,
+          ...plugins.tools.map((tool) => tool.proxyName),
         ]),
       ];
   const deferred = DEFERRED_SERVICE_TOOLS.filter((name) => tools.includes(name));
@@ -158,6 +167,8 @@ export async function prepareRunBinding(
     computer: (computer && run.snapshot.computer) || null,
     // A child's approval binds once per session (subagents/approvals.ts), beside the definition.
     agents: agents.map((agent) => [agent.name, agent.definition, agent.approval]),
+    // The session registers handlers for exactly these hooks and proxies for these tools.
+    plugins: pluginBindingKey(plugins),
   });
-  return { key, tools, mcp, agents };
+  return { key, tools, mcp, agents, plugins };
 }

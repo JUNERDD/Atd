@@ -177,15 +177,17 @@ export function useSettingsSection(
     () => window.desktop?.settings.onOpenSection?.((target) => navigate(target)),
     [navigate],
   );
-  // A turn's artifact card in the task panel asks for one saved item's page.
+  // A turn's artifact card in the task panel asks for one saved item's page, and a plugin's line
+  // in the transcript for that plugin's page.
   useEffect(
     () =>
       window.desktop?.settings.onOpenItem?.((item) => {
         if (item.section === 'memory') showMemory(item.id);
         else if (item.section === 'automations') showAutomation({ automationId: item.id });
+        else if ('plugin' in item) showPlugin(item.plugin);
         else showExtension({ pluginId: USER_PLUGIN_ID, kind: item.kind, name: item.name });
       }),
-    [showMemory, showAutomation, showExtension],
+    [showMemory, showAutomation, showPlugin, showExtension],
   );
   // A click on a plugin notice asks this open window for that plugin's page.
   useEffect(() => window.desktop?.settings.onOpenPlugin?.(showPlugin), [showPlugin]);

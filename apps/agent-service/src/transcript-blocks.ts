@@ -1,51 +1,14 @@
 import type { AssistantMessage, ToolResultMessage } from '@earendil-works/pi-ai';
 import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
-import {
-  GrantScopeSchema,
-  PermissionOutcomeSchema,
-  SUBAGENT_CHILD_ENTRY,
-  SubagentChildEntrySchema,
-  type GrantScope,
-  type MessageUsage,
-  type PermissionOutcome,
-  type ProductArtifact,
-  type ServiceBlock,
-  type ServiceToolStatus,
-  type SubagentAgentEntry,
-  type SubagentChildEntry,
-} from '@atd/agent-contracts';
-import { artifactEntryOf } from './catalog-artifacts.js';
-import { withCurrentScope } from './computer/retired.js';
-import { readGenerationRecord, readThinkingRecord, thinkingBlockId } from './generation.js';
+import type { MessageUsage, ServiceBlock, ServiceToolStatus } from '@atd/agent-contracts';
+import { thinkingBlockId } from './generation.js';
 import type { Logger } from './logging.js';
 import type { StepList } from './transcript-details/codemode.js';
 import { projectBlockArtifact, projectBlockDetails } from './transcript-details/index.js';
 import type { SubagentRow } from './transcript-details/subagent.js';
-import { agentEntryOf } from './transcript-details/subagent-define.js';
 import { isToolCallStreaming } from './transcript-tool-streaming.js';
-import type { ServiceBranchItem } from './transcript.js';
-
-const PermissionRecordSchema = Type.Object(
-  {
-    toolCallId: Type.String(),
-    runId: Type.String(),
-    scope: GrantScopeSchema,
-    outcome: PermissionOutcomeSchema,
-    at: Type.Number(),
-  },
-  { additionalProperties: false },
-);
-
-const QuestionRecordSchema = Type.Object(
-  {
-    toolCallId: Type.String(),
-    runId: Type.String(),
-    answer: Type.Union([Type.String(), Type.Null()]),
-    at: Type.Number(),
-  },
-  { additionalProperties: false },
-);
+import type { BlockLookups } from './transcript-lookups.js';
 
 /**
  * The part of pi-ai's `Usage` a block reports. A stored message is untrusted: files written by
@@ -59,10 +22,7 @@ const StoredUsageSchema = Type.Object({
   cost: Type.Object({ total: Type.Number({ minimum: 0 }) }),
 });
 
-// Compiled once: every live reprojection checks each record on the branch.
-const PermissionRecordValidator = Compile(PermissionRecordSchema);
-const QuestionRecordValidator = Compile(QuestionRecordSchema);
-const SubagentChildEntryValidator = Compile(SubagentChildEntrySchema);
+// Compiled once: every live reprojection checks each settled message.
 const StoredUsageValidator = Compile(StoredUsageSchema);
 
 /**
@@ -81,98 +41,6 @@ export function messageUsage(
 }
 
 export const ASK_USER_TOOL = 'ask_user';
-
-export interface PermissionLookup {
-  scope: GrantScope;
-  outcome: PermissionOutcome;
-}
-
-/** Recorded permission outcomes (`app-permission`) by tool call id. */
-export type PermissionLookups = Map<string, PermissionLookup>;
-
-export interface BlockLookups {
-  results: Map<string, ToolResultMessage>;
-  resultEnds: Map<string, number>;
-  permissions: PermissionLookups;
-  questions: Map<string, string | null>;
-  /** `app-child` entries by the launching `subagent` call id, in `seq` order. */
-  children: Map<string, SubagentChildEntry[]>;
-  /** `app-agent` entries by the defining `subagent` call id, in entry order. */
-  agents: Map<string, SubagentAgentEntry[]>;
-  /** Measured generation time (`app-generation` entries) by assistant message `timestamp`. */
-  generations: Map<number, number>;
-  /** Measured reasoning time (`app-thinking` entries) by thinking block id. */
-  thoughts: Map<string, number>;
-  /** Personal skills and subagents saved by write and edit (`app-artifact` entries) by call id. */
-  artifacts: Map<string, ProductArtifact>;
-}
-
-/** The permission outcomes a session branch recorded; older records read as current ones. */
-export function collectPermissionLookups(branch: readonly ServiceBranchItem[]): PermissionLookups {
-  const permissions: PermissionLookups = new Map();
-  for (const item of branch) {
-    if (item.type !== 'custom' || item.customType !== 'app-permission') continue;
-    const record = withCurrentScope(item.data);
-    if (PermissionRecordValidator.Check(record))
-      permissions.set(record.toolCallId, { scope: record.scope, outcome: record.outcome });
-  }
-  return permissions;
-}
-
-/**
- * Collects tool results and app records so blocks can join them by call id. `permissions` adds
- * outcomes recorded in another session: a child's approvals land in its parent's session.
- */
-export function collectBlockLookups(
-  branch: readonly ServiceBranchItem[],
-  permissions?: ReadonlyMap<string, PermissionLookup>,
-): BlockLookups {
-  const results = new Map<string, ToolResultMessage>();
-  const resultEnds = new Map<string, number>();
-  const own = collectPermissionLookups(branch);
-  const merged: PermissionLookups = new Map([...(permissions ?? []), ...own]);
-  const questions = new Map<string, string | null>();
-  const children = new Map<string, SubagentChildEntry[]>();
-  const agents = new Map<string, SubagentAgentEntry[]>();
-  const generations = new Map<number, number>();
-  const thoughts = new Map<string, number>();
-  const artifacts = new Map<string, ProductArtifact>();
-  for (const item of branch) {
-    if (item.type === 'custom') {
-      if (item.customType === 'app-question' && QuestionRecordValidator.Check(item.data))
-        questions.set(item.data.toolCallId, item.data.answer);
-      const generation = readGenerationRecord(item.customType, item.data);
-      if (generation) generations.set(generation.timestamp, generation.durationMs);
-      const thought = readThinkingRecord(item.customType, item.data);
-      if (thought) thoughts.set(thought.blockId, thought.durationMs);
-      if (item.customType === SUBAGENT_CHILD_ENTRY && SubagentChildEntryValidator.Check(item.data))
-        children.set(item.data.toolCallId, [
-          ...(children.get(item.data.toolCallId) ?? []),
-          item.data,
-        ]);
-      const agent = agentEntryOf(item.customType, item.data);
-      if (agent) agents.set(agent.toolCallId, [...(agents.get(agent.toolCallId) ?? []), agent]);
-      const saved = artifactEntryOf(item.customType, item.data);
-      if (saved) artifacts.set(saved.toolCallId, saved.artifact);
-      continue;
-    }
-    if (item.type !== 'message' || item.message.role !== 'toolResult') continue;
-    results.set(item.message.toolCallId, item.message);
-    if (item.endedAt !== undefined) resultEnds.set(item.message.toolCallId, item.endedAt);
-  }
-  for (const entries of children.values()) entries.sort((a, b) => a.seq - b.seq);
-  return {
-    results,
-    resultEnds,
-    permissions: merged,
-    questions,
-    children,
-    agents,
-    generations,
-    thoughts,
-    artifacts,
-  };
-}
 
 function resolveStatus(
   result: ToolResultMessage | undefined,
@@ -317,6 +185,7 @@ export function projectAssistantServiceBlocks(input: AssistantBlockInput): Servi
         const call = { id: part.id, name: part.name, args, status, result };
         const details = projectBlockDetails(call, input);
         const artifact = projectBlockArtifact(call, lookups.artifacts, input.log);
+        const effects = lookups.pluginEffects.get(part.id);
         blocks.push({
           kind: 'tool',
           id: `tool:${part.id}`,
@@ -333,6 +202,7 @@ export function projectAssistantServiceBlocks(input: AssistantBlockInput): Servi
           permission: permission ? { scope: permission.scope, outcome: permission.outcome } : null,
           ...(details ? { details } : {}),
           ...(artifact ? { artifact } : {}),
+          ...(effects ? { pluginEffects: effects } : {}),
           ...shared,
         });
         return;

@@ -167,6 +167,7 @@ export function mapRequest(request: ServiceRequest): PermissionRequest {
       detail: request.detail,
       ...(request.allowlistEntry ? { allowlistEntry: request.allowlistEntry } : {}),
       ...(request.review ? { review: request.review } : {}),
+      ...(request.forcedBy ? { forcedBy: { ...request.forcedBy } } : {}),
     };
   }
   return {
@@ -264,6 +265,9 @@ export function mapBlock(block: ServiceBlock): Block {
         permission: block.permission
           ? { scope: block.permission.scope, outcome: block.permission.outcome }
           : null,
+        ...(block.pluginEffects?.length
+          ? { pluginEffects: block.pluginEffects.map((effect) => ({ ...effect })) }
+          : {}),
         ...messageFields(block),
       };
     case 'question':
@@ -298,6 +302,15 @@ export function mapBlock(block: ServiceBlock): Block {
         attempt: block.attempt,
         maxAttempts: block.maxAttempts,
         error: block.error,
+      };
+    case 'pluginEffect':
+      return {
+        kind: 'pluginEffect',
+        ...base,
+        effect: block.effect,
+        pluginId: block.pluginId,
+        pluginName: block.pluginName,
+        ...(block.reason ? { reason: block.reason } : {}),
       };
     default: {
       const _exhaustive: never = block;

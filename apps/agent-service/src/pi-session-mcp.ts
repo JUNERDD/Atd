@@ -183,7 +183,7 @@ export function mcpPreapproval(
       executionId: execution.executionId(),
       tool: `mcp:${call.serverId}/${call.tool}`,
       toolCallId: call.toolCallId,
-      ...(call.forcedBy === undefined ? {} : { forcedBy: call.forcedBy }),
+      ...(call.forcedBy === undefined ? {} : { forcedBy: call.forcedBy.pluginId }),
     };
     const forced = call.forcedBy !== undefined;
     if (!forced && execution.tier === 'always') {

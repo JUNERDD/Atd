@@ -7,6 +7,7 @@ import Foundation
 public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
   case file(File)
   case tool(Tool)
+  case plugin(Plugin)
   case computerAccess(ComputerAccess)
   case computerAct(ComputerAct)
 
@@ -15,6 +16,7 @@ public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
     switch try container.decode(String.self, forKey: .kind) {
     case "file": self = try .file(File(from: decoder))
     case "tool": self = try .tool(Tool(from: decoder))
+    case "plugin": self = try .plugin(Plugin(from: decoder))
     case "computerAccess": self = try .computerAccess(ComputerAccess(from: decoder))
     case "computerAct": self = try .computerAct(ComputerAct(from: decoder))
     default:
@@ -27,6 +29,7 @@ public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
     switch self {
     case .file(let value): try value.encode(to: encoder)
     case .tool(let value): try value.encode(to: encoder)
+    case .plugin(let value): try value.encode(to: encoder)
     case .computerAccess(let value): try value.encode(to: encoder)
     case .computerAct(let value): try value.encode(to: encoder)
     }
@@ -113,6 +116,38 @@ extension TaskActivityGrantWire {
       case app
       case automation
       case capability
+    }
+  }
+}
+
+extension TaskActivityGrantWire {
+  public struct Plugin: Codable, Equatable, Sendable {
+    public let pluginId: String
+    public let pluginName: String
+
+    public init(pluginId: String, pluginName: String) {
+      self.pluginId = pluginId
+      self.pluginName = pluginName
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "plugin")
+      pluginId = try container.string(.pluginId, minLength: 1, maxLength: 128)
+      pluginName = try container.string(.pluginName, minLength: 1, maxLength: 256)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("plugin", forKey: .kind)
+      try container.encode(pluginId, forKey: .pluginId)
+      try container.encode(pluginName, forKey: .pluginName)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case pluginId
+      case pluginName
     }
   }
 }
@@ -226,32 +261,5 @@ extension TaskActivityGrantWire {
       case invoke
       case submit
     }
-  }
-}
-
-public enum TaskActivityRequestWire: Codable, Equatable, Sendable {
-  case confirmation(Confirmation)
-  case input(Input)
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(String.self, forKey: .kind) {
-    case "confirmation": self = try .confirmation(Confirmation(from: decoder))
-    case "input": self = try .input(Input(from: decoder))
-    default:
-      throw DecodingError.dataCorruptedError(
-        forKey: .kind, in: container, debugDescription: "Unknown TaskActivityRequestWire kind.")
-    }
-  }
-
-  public func encode(to encoder: any Encoder) throws {
-    switch self {
-    case .confirmation(let value): try value.encode(to: encoder)
-    case .input(let value): try value.encode(to: encoder)
-    }
-  }
-
-  private enum Discriminator: String, CodingKey {
-    case kind
   }
 }

@@ -36,6 +36,9 @@ const LITE_CAPTURE_BINDING_KEY = 'lite:capture';
  * file, model, request and compaction policies as the full session (session-base.ts), so its
  * ledger, transcript, events and audit are the same, with no skills, MCP servers, subagents or
  * harness, and `mark_screenshot` only when `RunSnapshot.captureOutput` lands on the screenshot.
+ * It runs no plugin hooks and offers no plugin tools either: a lite run freezes no plugin content
+ * (run-prepare.ts) and starts no plugin runtime, since an inline answer must not wait for one;
+ * its only possible tool is the app's own `mark_screenshot`.
  */
 export async function createLiteState(deps: SessionFactoryDeps, run: TaskRun): Promise<LiveState> {
   const base = await openSessionBase(deps, run);

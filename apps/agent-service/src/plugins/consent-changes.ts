@@ -5,6 +5,7 @@ import {
   type PluginPermissionChange,
 } from '@atd/agent-contracts';
 import type { CapabilityDeclaration, HookDeclaration, PermissionDiff } from '@atd/plugin-kit';
+import { hasWrongMode } from './hooks/mode-diagnostics.js';
 
 /** The executables a hook adds; hooks are listed as hooks, not again as code. */
 const HOOK_EXECUTABLE = 'hook:';
@@ -57,7 +58,13 @@ function capabilityChanges(
   ];
 }
 
+/**
+ * The hook rows. A subscription in a mode its event never runs in grants nothing, so it is no row:
+ * its plugin's page reports it (hooks/mode-diagnostics.ts).
+ */
 function hookChanges(diff: PermissionDiff): PluginPermissionChange[] {
+  const added = diff.hooks.added.filter((hook) => !hasWrongMode(hook));
+  const removed = diff.hooks.removed.filter((hook) => !hasWrongMode(hook));
   // A changed declaration appears once in each list; it reads as one change.
   const row = (change: PluginPermissionChange['change'], hook: HookDeclaration) => {
     const tier = hookTierOf(hook.event);
@@ -69,12 +76,11 @@ function hookChanges(diff: PermissionDiff): PluginPermissionChange[] {
       hook,
     };
   };
-  const changed = (hook: HookDeclaration) =>
-    diff.hooks.removed.some((before) => sameHook(before, hook));
+  const changed = (hook: HookDeclaration) => removed.some((before) => sameHook(before, hook));
   return [
-    ...diff.hooks.added.map((hook) => row(changed(hook) ? 'changed' : 'added', hook)),
-    ...diff.hooks.removed
-      .filter((hook) => !diff.hooks.added.some((after) => sameHook(after, hook)))
+    ...added.map((hook) => row(changed(hook) ? 'changed' : 'added', hook)),
+    ...removed
+      .filter((hook) => !added.some((after) => sameHook(after, hook)))
       .map((hook) => row('removed', hook)),
   ];
 }

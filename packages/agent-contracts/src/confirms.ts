@@ -2,6 +2,7 @@ import { ComputerAccessScopeSchema } from './computer-access.js';
 import { Type, type Static } from 'typebox';
 import { ComputerEffectSchema } from './computer-actions.js';
 import { Identifier } from './identifiers.js';
+import { ForcedAskSchema } from './plugin-rules.js';
 import { ShellAllowlistEntrySchema } from './shell.js';
 
 /**
@@ -66,6 +67,18 @@ export const GrantScopeSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // Plugin tools (`plugin__<plugin>__<tool>`, plugin-system plan T4.8): any tool of one plugin, so
+  // a session grant covers that plugin's tools only. The tier decides as for other tools.
+  // `pluginName` is the plugin's display name as the run froze it, so a card can name it; the
+  // grant key uses only the id.
+  Type.Object(
+    {
+      tool: Type.Literal('plugin'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type GrantScope = Static<typeof GrantScopeSchema>;
 
@@ -78,6 +91,7 @@ export function grantKey(scope: GrantScope): string {
   if (scope.tool === 'computer')
     return `computer:${scope.bindingId}@${scope.revision}:${scope.effect}`;
   if (scope.tool === 'capability') return `capability:${scope.module}`;
+  if (scope.tool === 'plugin') return `plugin:${scope.pluginId}`;
   return 'location' in scope ? `${scope.tool}:${scope.location}` : scope.tool;
 }
 
@@ -111,7 +125,9 @@ export type ConfirmReview = Static<typeof ConfirmReviewSchema>;
  *
  * C1 additive: a bash `confirmation` may carry `allowlistEntry`, the entry the
  * service suggests adding to the user's shell allowlist (shell.ts); absent when
- * the command has no safe suggestion. A confirmation reached under `auto` carries `review`.
+ * the command has no safe suggestion. A confirmation reached under `auto` carries `review`. A
+ * confirmation a plugin forced (a rule or a `tool.before` hook answering `ask`) carries `forcedBy`,
+ * so the card can name the plugin and its reason.
  */
 export const PermissionRequestSchema = Type.Union([
   Type.Object(
@@ -128,6 +144,7 @@ export const PermissionRequestSchema = Type.Union([
       detail: Type.String({ maxLength: 200000 }),
       allowlistEntry: Type.Optional(ShellAllowlistEntrySchema),
       review: Type.Optional(ConfirmReviewSchema),
+      forcedBy: Type.Optional(ForcedAskSchema),
       createdAt: Type.String(),
     },
     { additionalProperties: false },

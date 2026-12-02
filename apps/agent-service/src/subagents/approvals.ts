@@ -8,7 +8,7 @@ import {
   collectPermissionLookups,
   type PermissionLookup,
   type PermissionLookups,
-} from '../transcript-blocks.js';
+} from '../transcript-lookups.js';
 import { fromServiceBranch } from '../transcript.js';
 import { isUnattendedRun } from '../unattended.js';
 import type { RuntimeAgent } from './agents.js';

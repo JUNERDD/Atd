@@ -243,7 +243,8 @@ export type RowDetails = Exclude<
  * children ran as (task-agents/task-agents.ts); a define that recorded none (each name already
  * held that definition) reads like any call, by its arguments and result. A settled `computer`
  * call renders its outcome or refusal, steps, evidence and latest view (computer-body.tsx); one
- * that recorded none of them reads like any call rather than as an empty card.
+ * that recorded none of them reads like any call rather than as an empty card. A plugin tool's
+ * call names its plugin and tool above its arguments and result (plugin-tool-body.tsx).
  */
 export function structuredDetails(block: BlockOf<'tool'>): RowDetails | null {
   const data = block.details.data;
@@ -262,6 +263,7 @@ export function structuredDetails(block: BlockOf<'tool'>): RowDetails | null {
     case 'diff':
     case 'webFetch':
     case 'webSearch':
+    case 'plugin':
       return data;
   }
 }

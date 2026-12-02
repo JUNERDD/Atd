@@ -42,6 +42,7 @@ struct TaskActivityPendingRequest: Equatable, Identifiable {
 /// What a guarded call would do, with what the conversation's approval shows for it.
 struct TaskActivityApproval: Equatable {
   typealias Review = TaskActivityRequestWire.Confirmation.Review
+  typealias ForcedBy = TaskActivityRequestWire.Confirmation.ForcedBy
 
   let scope: TaskActivityGrantWire
   /// The guarded call in full, as far as the service sent it (`detailClipped` past its limit).
@@ -49,6 +50,9 @@ struct TaskActivityApproval: Equatable {
   let clipped: Bool
   let allowlistEntry: String?
   let review: Review?
+  /// The plugin that made this call ask (a plugin rule or `tool.before` hook answering `ask`,
+  /// C30). The service asks for such a call every time, whatever the session's grants.
+  let forcedBy: ForcedBy?
   /// The service asks for this call every time, so an answer never becomes a grant: a submit on
   /// a site of the person's own Chrome (Atd for Chrome).
   var asksAlways = false
@@ -77,18 +81,29 @@ struct TaskActivityApproval: Equatable {
     access?.targetLabel ?? act?.targetLabel ?? String(detail.prefix { $0 != "\n" })
   }
 
-  /// Read before deciding: the review spoke, access to the computer is granted, or the detail
-  /// runs past one line (more lines, more characters than a row shows, or cut by the service).
+  /// The reason the plugin that forced this call gave, when it gave one.
+  var forcedReason: String? {
+    guard let reason = forcedBy?.reason?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !reason.isEmpty
+    else { return nil }
+    return reason
+  }
+
+  /// Read before deciding: the review spoke, a plugin said why it asks, access to the computer
+  /// is granted, or the detail runs past one line (more lines, more characters than a row
+  /// shows, or cut by the service).
   var needsDetail: Bool {
-    review != nil || access != nil || detail.contains("\n")
+    review != nil || forcedReason != nil || access != nil || detail.contains("\n")
       || detail.count > Self.rowTargetLimit || clipped
   }
 
   /// The grant broader than Allow once, as the panel offers it: a bash command's suggested
   /// allowlist entry, or the tool for the session. Bash without an entry, MCP, computer access
   /// and a call that always asks have none, since the service would narrow a session grant to
-  /// this call.
+  /// this call. A call a plugin forced has none either: the plugin would ask for the next one
+  /// whatever the allowlist or the session grants.
   var broader: TaskActivityControl? {
+    if forcedBy != nil { return nil }
     if isBash { return allowlistEntry == nil ? nil : .always }
     if access != nil || asksAlways { return nil }
     if case .tool(let tool) = scope, tool.tool == .mcp { return nil }

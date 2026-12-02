@@ -34,7 +34,8 @@ export function PhaseStep({ view, requests }: { view: ViewBlock; requests: Reque
       // Unreachable: `foldTurn` keeps compactions standalone, rendered by `BlockView`.
       return <CompactionBlock block={block} />;
     case 'retry':
-      // Unreachable: `foldTurn` keeps retries standalone, rendered by `BlockView`.
+    case 'pluginEffect':
+      // Unreachable: `foldTurn` keeps retries and plugin effects standalone (`BlockView`).
       return null;
     default: {
       const _exhaustive: never = block;

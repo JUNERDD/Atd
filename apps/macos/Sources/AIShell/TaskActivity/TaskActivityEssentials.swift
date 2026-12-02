@@ -24,8 +24,8 @@ enum TaskActivityRequestStyle {
   static let error = Color(nsColor: .systemRed)
 }
 
-/// A request's essentials: what it asks, who asked, and its target on one line, with the
-/// review's warning when there is one. A question shows its first line, a view says it waits in
+/// A request's essentials: what it asks, who asked, and its target on one line, with the plugin
+/// that made it ask and the review's warning when there are. A question shows its first line, a view says it waits in
 /// its window.
 struct TaskActivityEssentials: View {
   let request: TaskActivityPendingRequest
@@ -41,6 +41,9 @@ struct TaskActivityEssentials: View {
         if !approval.target.isEmpty {
           Text(verbatim: approval.target).font(TaskActivityRequestStyle.target)
             .lineLimit(1).truncationMode(.tail)
+        }
+        if let plugin = approval.forcedBy {
+          TaskActivityPluginNote(name: plugin.pluginName, labels: labels).lineLimit(1)
         }
         if let review = approval.review {
           Text(
@@ -80,6 +83,40 @@ struct TaskActivitySubagent: View {
   var body: some View {
     Text(verbatim: labels.format(.activityFromSubagent, name))
       .font(TaskActivityRequestStyle.note).foregroundStyle(.secondary).lineLimit(1)
+  }
+}
+
+/// Which plugin made a call ask (C30), as the panel's approval card names it (T8-C row C): the
+/// plugin's own name, never translated, in the medium weight and primary colour, the rest in the
+/// notes' secondary colour. A row says only who asks; the request's page adds the reason.
+struct TaskActivityPluginNote: View {
+  let name: String
+  let labels: TaskActivityLabels
+  /// On the request's page: the note ends with the plugin's reason, or a full stop without one.
+  var complete = false
+  var reason: String?
+
+  var body: some View {
+    Text(note).font(TaskActivityRequestStyle.note).foregroundStyle(.secondary)
+  }
+
+  private var note: AttributedString {
+    // The name goes in as a marker the catalog's word order places, then becomes its own run.
+    let marker = "\u{FFFC}"
+    let text =
+      if !complete {
+        labels.format(.activityForcedAskShort, marker)
+      } else if let reason {
+        labels.format(.activityForcedAsk, marker, reason)
+      } else {
+        labels.format(.activityForcedAskNoReason, marker)
+      }
+    guard let range = text.range(of: marker) else { return AttributedString(text) }
+    var name = AttributedString(self.name)
+    name.font = TaskActivityRequestStyle.note.weight(.medium)
+    name.foregroundColor = .primary
+    return AttributedString(text[..<range.lowerBound]) + name
+      + AttributedString(text[range.upperBound...])
   }
 }
 

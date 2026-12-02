@@ -44,8 +44,11 @@ export function mcpProxyName(
   return candidate;
 }
 
-/** `name` when it fits the limit, else its first 55 characters, `_` and the hash of `seed`. */
-function fitProxyName(name: string, seed: string): string {
+/**
+ * `name` when it fits the limit, else its first 55 characters, `_` and the hash of `seed`. Plugin
+ * tool proxies (plugins/tools/names.ts) follow the same rule.
+ */
+export function fitProxyName(name: string, seed: string): string {
   if (name.length <= MAX_NAME_LENGTH) return name;
   const hash = createHash('sha256').update(seed).digest('hex').slice(0, NAME_HASH_LENGTH);
   return `${name.slice(0, KEPT_NAME_LENGTH)}_${hash}`;
@@ -93,7 +96,7 @@ export function mcpProxyNamespace(name: string): string | null {
 }
 
 /** Runs of characters outside the tool alphabet become one `_`; the callers bound the length. */
-function cleanProxyPart(value: string): string {
+export function cleanProxyPart(value: string): string {
   return value.replace(/[^A-Za-z0-9_]+/g, '_') || 'x';
 }
 

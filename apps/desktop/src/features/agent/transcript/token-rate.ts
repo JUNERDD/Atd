@@ -36,7 +36,10 @@ function estimateTokens(text: string): number {
   return cjk + Math.ceil((text.length - cjk) / 4);
 }
 
-type MessageBlock = Exclude<Block, { kind: 'user' | 'system' | 'compaction' | 'retry' }>;
+type MessageBlock = Exclude<
+  Block,
+  { kind: 'user' | 'system' | 'compaction' | 'retry' | 'pluginEffect' }
+>;
 
 function isMessageBlock(block: Block): block is MessageBlock {
   return (

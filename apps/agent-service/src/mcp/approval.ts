@@ -1,4 +1,9 @@
-import { errorMessage, mcpCapabilityId, type ConfirmReview } from '@atd/agent-contracts';
+import {
+  errorMessage,
+  mcpCapabilityId,
+  type ConfirmReview,
+  type ForcedAsk,
+} from '@atd/agent-contracts';
 import type { ConfirmStore } from '../confirms.js';
 import type { Logger } from '../logging.js';
 import { unattendedMcpCall } from '../unattended.js';
@@ -29,6 +34,8 @@ export interface McpApprovalContext {
    * audit records the refusal (pi-session-mcp.ts `mcpPreapproval`).
    */
   unattended?: boolean;
+  /** The plugin that marked the call for this confirm (`OperationContext.forcedBy`); the card names it. */
+  forcedBy?: ForcedAsk;
   /** The operation's run status while the confirm waits (`OperationContext.setStatus`). */
   setStatus?: (status: 'awaiting_confirmation' | 'running') => void;
 }
@@ -93,6 +100,7 @@ export class McpApprovalBroker {
             args: ctx.args,
           }).slice(0, 20000),
           ...(ctx.review ? { review: ctx.review } : {}),
+          ...(ctx.forcedBy ? { forcedBy: ctx.forcedBy } : {}),
         },
         signal,
       );

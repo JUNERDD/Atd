@@ -74,8 +74,11 @@ export interface ChildTool {
   execute: (id: string, args: unknown, signal?: AbortSignal) => Promise<ChildToolResult>;
 }
 
-/** What the child tools use of a child's `pi`; the bridge hands over the real one. */
-export type ChildPi = Pick<ExtensionAPI, 'on' | 'registerTool'>;
+/**
+ * What the child tools use of a child's `pi`; the bridge hands over the real one. Plugin rules
+ * write their effects into the child's session (`appendEntry`).
+ */
+export type ChildPi = Pick<ExtensionAPI, 'on' | 'registerTool' | 'appendEntry'>;
 
 function denied(host: ChildToolHost, tool: string, reason: string): Error {
   host.audit({

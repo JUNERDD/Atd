@@ -110,6 +110,7 @@ public enum TaskActivityStringKey: String, CaseIterable, Sendable {
   case activityScopeApp = "taskActivity.scope.app"
   case activityScopeAutomation = "taskActivity.scope.automation"
   case activityScopeCapability = "taskActivity.scope.capability"
+  case activityScopePlugin = "taskActivity.scope.plugin"
   /// One `%@` argument, the target's label, for each computer action approval below.
   case activityScopeComputerAct = "taskActivity.scope.computerAct"
   case activityScopeComputerSubmit = "taskActivity.scope.computerAct.submit"
@@ -151,6 +152,9 @@ public enum TaskActivityStringKey: String, CaseIterable, Sendable {
   case activityReviewUnavailable = "taskActivity.review.unavailable"
   case activityReviewFlaggedShort = "taskActivity.review.flaggedShort"
   case activityReviewUnavailableShort = "taskActivity.review.unavailableShort"
+  case activityForcedAsk = "taskActivity.forcedAsk"
+  case activityForcedAskNoReason = "taskActivity.forcedAskNoReason"
+  case activityForcedAskShort = "taskActivity.forcedAskShort"
   case activityBusyAllowing = "taskActivity.busy.allowing"
   case activityBusyDeclining = "taskActivity.busy.declining"
   case activityBusySending = "taskActivity.busy.sending"

@@ -7,6 +7,7 @@ import type {
 import {
   errorMessage,
   MCP_DEFERRED_TOOL_THRESHOLD,
+  type ForcedAsk,
   type McpServerConfig,
   type McpServerExposure,
   type McpToolRef,
@@ -56,7 +57,7 @@ export interface McpGuardedCall {
   tool: string;
   args: Record<string, unknown>;
   /** The plugin that marked the call for a confirm, which no tier or review then replaces. */
-  forcedBy?: string;
+  forcedBy?: ForcedAsk;
 }
 
 export interface McpProxyOptions {

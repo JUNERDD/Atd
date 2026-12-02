@@ -7,6 +7,7 @@ import {
   PermissionRequestSchema,
 } from './confirms.js';
 import { MessageUsageSchema } from './message-usage.js';
+import { ToolPluginEffectSchema } from './plugin-hooks.js';
 import { AgentTaskSchema } from './task.js';
 import { ProductArtifactSchema } from './product-artifact.js';
 import { ToolBlockDetailsSchema } from './tool-details.js';
@@ -122,6 +123,8 @@ export const ServiceBlockSchema = Type.Union([
       details: Type.Optional(ToolBlockDetailsSchema),
       /** The product item a completed call created or changed, beside its details. */
       artifact: Type.Optional(ProductArtifactSchema),
+      /** What plugins did to this call (C30), in the order they did it; absent for none. */
+      pluginEffects: Type.Optional(Type.Array(ToolPluginEffectSchema)),
       ...messageFields,
     },
     { additionalProperties: false },
@@ -176,6 +179,14 @@ export const ServiceBlockSchema = Type.Union([
       /** Why a `failed` compaction failed; empty otherwise. */
       error: Type.String(),
     },
+    { additionalProperties: false },
+  ),
+  /**
+   * A plugin effect that belongs to no tool call (C30): the plugin changed the user's message or
+   * what the model sees, or its hooks were paused. It stands where the plugin had the effect.
+   */
+  Type.Object(
+    { kind: Type.Literal('pluginEffect'), ...blockBase, ...ToolPluginEffectSchema.properties },
     { additionalProperties: false },
   ),
   /**

@@ -31,7 +31,8 @@ export type ScopeKey =
   | 'permission.scope.computerAccess'
   | 'permission.scope.capability.clipboard'
   | 'permission.scope.capability.selection'
-  | 'permission.scope.capability.other';
+  | 'permission.scope.capability.other'
+  | 'permission.scope.plugin';
 
 export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
   switch (outcome) {
@@ -53,6 +54,11 @@ export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
       return 'permission.outcome.declined';
     }
   }
+}
+
+/** What a scope's label interpolates: a plugin scope names its plugin, as the run froze it. */
+export function scopeValues(scope: GrantScope): { plugin?: string } {
+  return scope.tool === 'plugin' ? { plugin: scope.pluginName } : {};
 }
 
 export function scopeKey(scope: GrantScope): ScopeKey {
@@ -81,6 +87,8 @@ export function scopeKey(scope: GrantScope): ScopeKey {
       return scope.module === 'clipboard' || scope.module === 'selection'
         ? `permission.scope.capability.${scope.module}`
         : 'permission.scope.capability.other';
+    case 'plugin':
+      return 'permission.scope.plugin';
     default: {
       const _exhaustive: never = scope;
       void _exhaustive;

@@ -1,0 +1,37 @@
+/*
+ * One line per thing a plugin did (`App / Plugin effect line · Rhea`): a 16px icon slot and a 6px
+ * gap put the plugin name in the column where step titles start (row icon 14px + gap 8px), so the
+ * line needs no indent. The sentence wraps under itself, never under the name, and the line hugs
+ * its height so it adds no gap of its own to the turn.
+ */
+.plugin-effect-line {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+.plugin-effect-icon {
+  display: flex;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+.plugin-effect-icon svg {
+  width: 12px;
+  height: 12px;
+}
+/* Paused hooks are a state the person may want to act on, in the shared warning tint. */
+.plugin-effect-line[data-effect='paused'] .plugin-effect-icon {
+  color: var(--ata-status-warning);
+}
+.plugin-effect-text {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}

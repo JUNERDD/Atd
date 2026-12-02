@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { QueueState } from '../client/agent/transcript-schema';
 import type { HitlStatus } from '../features/agent/progress/progress-pill';
-import { scopeKey } from '../features/agent/transcript/permission-copy';
+import { scopeKey, scopeValues } from '../features/agent/transcript/permission-copy';
 import type { HitlRequest } from './hitl-request';
 
 export interface HitlSummary {
@@ -50,7 +50,7 @@ export function useHitlSummary(
   const single = first?.kind === 'confirmation' ? first : null;
   const subject =
     single !== null
-      ? t(scopeKey(single.scope))
+      ? t(scopeKey(single.scope), scopeValues(single.scope))
       : first?.kind === 'appConsent'
         ? ta('consent.title', {
             app: first.consent.appName,

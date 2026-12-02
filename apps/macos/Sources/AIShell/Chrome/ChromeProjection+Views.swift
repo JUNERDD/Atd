@@ -138,7 +138,7 @@ extension ChromeProjection {
       case .computerAccess(let access):
         guard access.channel == .chrome else { return nil }
         effect = nil
-      case .file, .tool:
+      case .file, .tool, .plugin:
         return nil
       }
       return .confirmation(

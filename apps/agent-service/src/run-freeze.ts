@@ -73,6 +73,8 @@ export interface FrozenSelections {
   pluginInstructions: string;
   /** The plugin rules applied to the run's tool calls (plugins/rules-policy.ts). */
   pluginRules: FrozenRule[];
+  /** The plugin hooks and tools of the run's agent (plugins/hooks/frozen-set.ts). */
+  pluginAgent: RunPluginContent['agent'];
 }
 
 /**
@@ -134,6 +136,7 @@ export async function freezeRunSelections(
     computer,
     pluginInstructions: plugins.content.instructions.text,
     pluginRules: plugins.content.rules,
+    pluginAgent: plugins.content.agent,
   };
 }
 
@@ -260,6 +263,7 @@ async function freezePlugins(
         ? { pluginInstructionsCut: content.instructions.truncated }
         : {}),
       ...(content.missing.length ? { pluginContentMissing: content.missing } : {}),
+      ...(content.ignoredHooks.length ? { pluginHooksIgnored: content.ignoredHooks } : {}),
     });
     return { skills: plugins.skills, agents, content };
   } catch (error) {

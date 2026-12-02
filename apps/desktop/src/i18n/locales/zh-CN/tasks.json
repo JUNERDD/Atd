@@ -163,7 +163,8 @@
         "clipboard": "使用剪贴板",
         "selection": "读取选中的文本",
         "other": "使用桌面能力"
-      }
+      },
+      "plugin": "使用 {{plugin}} 的工具"
     },
     "outcome": {
       "once": "已允许一次",
@@ -199,6 +200,10 @@
       "flagged": "自动审查认为有风险：{{reason}}",
       "flaggedNoReason": "自动审查认为此操作有风险。",
       "unavailable": "自动审查暂不可用，请你来决定。"
+    },
+    "forced": {
+      "reason": "要求你确认：{{reason}}",
+      "noReason": "要求你确认此调用。"
     },
     "allowAccess": "允许访问",
     "accessSaved": "允许访问 {{target}}，并保存到“电脑操作”设置供后续任务使用。你可以随时在设置中移除授权。",
@@ -245,6 +250,23 @@
   },
   "retry": {
     "running": "请求失败 · 正在重试（{{attempt}}/{{max}}）…"
+  },
+  "pluginEffect": {
+    "blocked": "拦截了此调用。",
+    "blockedReason": "拦截了此调用：{{reason}}",
+    "asked": "要求你确认此调用。",
+    "askedReason": "要求你确认此调用：{{reason}}",
+    "changedInput": "改写了输入。",
+    "changedInputReason": "改写了输入：{{reason}}",
+    "changedResult": "改写了结果。",
+    "changedResultReason": "改写了结果：{{reason}}",
+    "addedContext": "注入了上下文。",
+    "addedContextReason": "注入了上下文：{{reason}}",
+    "changedMessage": "改写了你的消息。",
+    "changedMessageReason": "回复了你的消息：{{reason}}",
+    "paused": "响应过慢，已暂停其钩子。",
+    "pausedReason": "响应过慢，已暂停其钩子：{{reason}}",
+    "openPlugin": "在设置中打开 {{name}}"
   },
   "requestTooLarge": {
     "message": "模型服务商以请求过大为由拒绝了这次请求，原因多半是对话中的图片太多。之后发给模型的内容将不再包含较早的图片。请重新发送消息；如果仍然失败，请整理上下文或新建任务。",

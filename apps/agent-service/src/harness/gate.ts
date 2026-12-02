@@ -156,6 +156,8 @@ export function createGate(host: GateHost): Gate {
           detail: request.detail.slice(0, CONFIRM_DETAIL_CHARS),
           ...(request.allowlistEntry ? { allowlistEntry: request.allowlistEntry } : {}),
           ...(review ? { review } : {}),
+          // The card names the plugin that asked and its reason (C30).
+          ...(forced ? { forcedBy: forced } : {}),
         },
         request.signal,
         {

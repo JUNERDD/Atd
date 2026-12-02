@@ -88,6 +88,7 @@ struct TaskActivityLabels: Equatable {
         }
       return format(key, act.targetLabel)
     }
+    if case .plugin(let plugin) = scope { return format(.activityScopePlugin, plugin.pluginName) }
     let key: TaskActivityStringKey =
       switch scope {
       case .file(let file):
@@ -112,8 +113,9 @@ struct TaskActivityLabels: Equatable {
       case .computerAccess(let access):
         access.channel == .chrome
           ? .activityScopeComputerAccessChrome : .activityScopeComputerAccess
-      // Titled with its target above.
+      // Titled with its target or its plugin above.
       case .computerAct: .activityScopeComputerAct
+      case .plugin: .activityScopePlugin
       }
     return text(key)
   }

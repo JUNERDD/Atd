@@ -80,6 +80,7 @@ export async function prepareRun(
     ),
     pluginInstructions: frozen.pluginInstructions,
     pluginRules: frozen.pluginRules,
+    pluginAgent: frozen.pluginAgent,
   };
   return { blocked: null, material, agents: frozen.agents };
 }
