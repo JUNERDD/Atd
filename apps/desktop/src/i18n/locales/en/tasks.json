@@ -165,7 +165,8 @@
         "selection": "Read the selected text",
         "other": "Use a desktop capability"
       },
-      "plugin": "Use {{plugin}}'s tools"
+      "plugin": "Use {{plugin}}'s tools",
+      "pluginBuild": "Build or restart {{plugin}}"
     },
     "outcome": {
       "once": "Allowed once",

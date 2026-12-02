@@ -13,6 +13,7 @@
     "template/web/src",
     "template/server",
     "template/shared",
+    "template-plugin/runtime",
     "types"
   ]
 }

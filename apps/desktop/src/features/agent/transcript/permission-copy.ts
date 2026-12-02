@@ -32,7 +32,8 @@ export type ScopeKey =
   | 'permission.scope.capability.clipboard'
   | 'permission.scope.capability.selection'
   | 'permission.scope.capability.other'
-  | 'permission.scope.plugin';
+  | 'permission.scope.plugin'
+  | 'permission.scope.pluginBuild';
 
 export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
   switch (outcome) {
@@ -56,9 +57,14 @@ export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
   }
 }
 
-/** What a scope's label interpolates: a plugin scope names its plugin, as the run froze it. */
+/**
+ * What a scope's label interpolates: a plugin scope names its plugin, as the run froze it; a
+ * build scope names the plugin as the build asked for it.
+ */
 export function scopeValues(scope: GrantScope): { plugin?: string } {
-  return scope.tool === 'plugin' ? { plugin: scope.pluginName } : {};
+  return scope.tool === 'plugin' || scope.tool === 'pluginBuild'
+    ? { plugin: scope.pluginName }
+    : {};
 }
 
 export function scopeKey(scope: GrantScope): ScopeKey {
@@ -89,6 +95,8 @@ export function scopeKey(scope: GrantScope): ScopeKey {
         : 'permission.scope.capability.other';
     case 'plugin':
       return 'permission.scope.plugin';
+    case 'pluginBuild':
+      return 'permission.scope.pluginBuild';
     default: {
       const _exhaustive: never = scope;
       void _exhaustive;

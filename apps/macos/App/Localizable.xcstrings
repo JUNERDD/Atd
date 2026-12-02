@@ -15562,6 +15562,23 @@
         }
       }
     },
+    "taskActivity.scope.pluginBuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build or restart %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建或重启「%@」"
+          }
+        }
+      }
+    },
     "taskActivity.scope.command" : {
       "extractionState" : "manual",
       "localizations" : {

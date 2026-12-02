@@ -18,6 +18,32 @@ import { runtimeList, runtimeStatus } from './status.js';
 
 const Params = Type.Object({ id: PluginIdSchema });
 
+/** The plugin's current runtime spec; `LedgerNotFound` (404) when it declares no runtime. */
+async function currentSpec(manager: RuntimeManager, id: string): Promise<RuntimeSpec> {
+  await manager.specs.read();
+  const spec = manager.specs.currentOf(id);
+  if (!spec) throw new LedgerNotFound('Plugin runtime', id);
+  return spec;
+}
+
+/**
+ * Restarts the plugin's runtime: stops its processes and clears the failure circuit; a resident
+ * starts again at once, also after the user stopped it. The restart route and the agent's
+ * `plugin` tool (`PluginRuntimes.restart`) both run it.
+ */
+export async function restartRuntime(
+  manager: RuntimeManager,
+  activation: RuntimeActivation,
+  id: string,
+): Promise<PluginRuntimeStatus> {
+  const spec = await currentSpec(manager, id);
+  await manager.stop(spec.pluginId, 'restart');
+  manager.reset(spec.pluginId);
+  activation.resume(spec.pluginId);
+  await activation.sync(spec.pluginId);
+  return runtimeStatus(manager, spec);
+}
+
 /**
  * The runtime routes. Trusting is shell-only, like MCP launch approval: the shell shows its native
  * dialog with `GET /v1/admin/approvals/plugin-trust/:id` and answers `POST` with the hash it
@@ -30,12 +56,7 @@ export function registerRuntimeRoutes(
   manager: RuntimeManager,
   activation: RuntimeActivation,
 ): void {
-  const specOf = async (id: string): Promise<RuntimeSpec> => {
-    await manager.specs.read();
-    const spec = manager.specs.currentOf(id);
-    if (!spec) throw new LedgerNotFound('Plugin runtime', id);
-    return spec;
-  };
+  const specOf = (id: string) => currentSpec(manager, id);
 
   app.get('/v1/plugin-runtimes', RENDERER_ROUTE, async (): Promise<PluginRuntimeListResponse> =>
     runtimeList(manager),
@@ -48,18 +69,10 @@ export function registerRuntimeRoutes(
       runtimeStatus(manager, await specOf(parse(Params, request.params).id)),
   );
 
-  /**
-   * Stops its processes and clears the failure circuit; a resident starts again at once, also
-   * after the user stopped it.
-   */
-  app.post('/v1/plugins/:id/runtime/restart', RENDERER_ROUTE, async (request) => {
-    const spec = await specOf(parse(Params, request.params).id);
-    await manager.stop(spec.pluginId, 'restart');
-    manager.reset(spec.pluginId);
-    activation.resume(spec.pluginId);
-    await activation.sync(spec.pluginId);
-    return runtimeStatus(manager, spec);
-  });
+  /** Restarts the runtime (`restartRuntime`). */
+  app.post('/v1/plugins/:id/runtime/restart', RENDERER_ROUTE, async (request) =>
+    restartRuntime(manager, activation, parse(Params, request.params).id),
+  );
 
   /**
    * Stops its processes now (C24): requests in flight fail `cancelled`, and the runtime starts

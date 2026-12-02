@@ -19,9 +19,10 @@ import type { PluginOpId, PluginOpInput, PluginOpOutput } from './capabilities.t
  * Atd turns the document into one file: it inlines its local `<script src>` and
  * `<link rel="stylesheet">` files and refuses remote URLs, `<base>`, frames and meta refresh. The
  * result may be at most 2 MiB, and it may load nothing at run time, so images and fonts must be
- * `data:` URLs. app-kit's builder produces such a build of each surface it is given
- * (`BuildAppOptions.surfaces`). The page talks to Atd through `window.atd` (`PluginSurfaceAtd`),
- * which Atd defines before the plugin's own scripts run.
+ * `data:` URLs. app-kit's builder produces such a build of each surface it is given: `buildPlugin`
+ * builds every `surfaces/<name>/index.html` of a plugin source (the manifest's `document`), and
+ * `buildApp` the surfaces named in `BuildAppOptions.surfaces`. The page talks to Atd through
+ * `window.atd` (`PluginSurfaceAtd`), which Atd defines before the plugin's own scripts run.
  *
  * Standalone surfaces (`window`, and `panel`, a floating panel that does not take focus) are
  * loaded in a native window from the plugin's files, like an app page, at

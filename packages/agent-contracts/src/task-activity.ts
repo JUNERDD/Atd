@@ -103,6 +103,15 @@ export const TaskActivityGrantSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // The agent building, publishing or restarting one plugin it wrote (`GrantScope` `pluginBuild`).
+  Type.Object(
+    {
+      kind: Type.Literal('pluginBuild'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
   Type.Object(
     {
       kind: Type.Literal('computerAccess'),

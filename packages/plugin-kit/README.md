@@ -49,6 +49,11 @@ the kit never reads host stores.
   hook and tool. The runtime counts as one executable by entry path only (`runtime:<entry>`), so
   code that changes within the declared permissions needs no new review; the content hash of the
   entry's directory is kept apart as `runtimeContentHash` for the host's trusted tier.
+- The trusted tier is the host's to grant, record and enforce; the kit only marks which runtimes
+  are eligible: those from `local` and `agent` sources (`InstallReview.runtime.trustedEligible`),
+  code the user or their own agent put there. Atd asks for trust in a native dialog, runs a trusted
+  runtime outside its sandbox, and binds the trust to `runtimeContentHash`: once the code changes,
+  the runtime stays stopped until the user trusts it again or withdraws trust.
 - `state.reviews` keeps the scope the user last reviewed per plugin; a fresh install from a local,
   git or npm source records it. A revision outside that scope (or, without a record, outside the
   baseline of skills, agents, commands and MCP servers with no permissions) is `needs-review`:
@@ -56,8 +61,9 @@ the kit never reads host stores.
   `acceptReview` with the revision and hash the user saw. A narrower revision stays reviewed.
 - `engines.atd` is checked with semver against the host's `hostApiVersion`; a plugin whose range
   rejects it cannot be turned on (`PluginEngineError`) and all its items are blocked.
-- An agent publish is never reviewed implicitly and cannot be updated from its source; the task
-  publishes again instead.
+- An agent publish records no review of its own: the host calls `acceptReview` for it (Atd does
+  once the user approves the build). It cannot be updated from its source; the task publishes again
+  instead.
 - Imported but never executed: Claude hooks, `bin/`, LSP, output styles, `` !`cmd` `` prompt
   blocks, pi extensions and themes. They are reported as diagnostics.
 
@@ -67,6 +73,11 @@ Items of installed plugins are qualified as `<plugin>:<item>` (`installedItemNam
 cannot shadow each other or the host. A `skill`-format plugin (a bare Agent Skills folder) keeps its
 skill's bare name. Nested component paths are flattened with `-` (`commands/db/migrate.md` becomes
 `db-migrate`). Hosts find an item's plugin through `pluginId`, never by parsing names.
+
+Plugin names of the form `app-` followed by ten lowercase letters or digits
+(`AGENT_RESERVED_NAME_PATTERN`, `isAgentReservedName`) are reserved for `agent` sources: they are
+the ids Atd gives the apps its agent builds, which become plugins under the same id. A preview from
+any other source refuses such a name, so no installed plugin can take over an app's id.
 
 ## Format notes
 
@@ -82,6 +93,25 @@ skill's bare name. Nested component paths are flattened with `-` (`commands/db/m
   as `%key%` resolve with `localize`, `en` is required). Each hook becomes a `hook` item named
   `<event-with-dashes>-<mode>`. Hooks, tools, triggers and runtime commands need a runtime.
   Rules, shortcuts and layout entries that collide across plugins are reported as `conflicts`.
+  - **Commands** take one `handler`: `prompt` (exactly one of `template`, in pi syntax, or a
+    markdown `file`), `runtime` (`fn`, a function the runtime exports), `view` (a view of the
+    plugin) or `surface` (one of its `window`, `panel` or `overlay` surfaces; the host places the
+    other surface types itself). A `view` or `surface` handler that names no such item of the
+    plugin skips the command.
+  - **Views** are drawn by the host and filled by the runtime; `home: true` offers one as a choice
+    for the empty home screen.
+  - **Surfaces** (`{name, kind, document, title?, window?, material?, tools?}`) are HTML documents.
+    `toolRenderer`, `settings` (at most one per plugin), `overlay` and `homeEmpty` are embedded in
+    a host page; `window` and `panel` stand alone, and only they take `window` (sizes of 200–4000
+    points) and `material` (`glass` or `opaque`). A standalone document's file name must be one
+    segment of letters, digits, `.`, `_` or `-` (no leading dot, not `api`), or the surface is
+    skipped. `tools` (`<mcp server>/<tool>` of the plugin's own MCP servers) applies only to a
+    `toolRenderer`. A field on the wrong type is reported and dropped.
+  - **Settings** (`{schema}`) name a JSON Schema file the host renders as the plugin's settings.
+    Atd treats a string property with `writeOnly: true` as a secret: it keeps the value in the
+    keychain through the `SecretStore` under the key `settings.<key>` (a Claude `userConfig` key
+    cannot contain a dot, so the two never share an entry), reports only whether it is set, and
+    passes it to the runtime.
 - **Claude Code**: `$ARGUMENTS[N]` and `$N` are 0-based in Claude's docs and become 1-based argument
   segments. `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`, `${user_config.KEY}` and
   `${VAR:-default}` are substituted; sensitive config values are redacted from model-visible text.
@@ -101,6 +131,11 @@ skill's bare name. Nested component paths are flattened with `-` (`commands/db/m
 Symlinks that resolve outside the plugin are dropped before publishing. Limits: 50 MiB and 5000
 files per bundle by default. `publish({ dir, taskId })` copies an agent-built directory like a
 local source and records it as `{ kind: 'agent', taskId }`.
+
+Development mode is the host's: Atd can follow a plugin installed from a local folder, and after
+each change it installs the folder again as a new revision through the same install path. A
+reinstall that fails keeps the running revision. Installing only copies files, so the author's own
+tools build the plugin's code.
 
 ## Store
 

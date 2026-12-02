@@ -164,7 +164,8 @@
         "selection": "读取选中的文本",
         "other": "使用桌面能力"
       },
-      "plugin": "使用 {{plugin}} 的工具"
+      "plugin": "使用 {{plugin}} 的工具",
+      "pluginBuild": "构建或重启 {{plugin}}"
     },
     "outcome": {
       "once": "已允许一次",

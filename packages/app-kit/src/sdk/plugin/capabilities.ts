@@ -86,12 +86,11 @@ export interface PluginCapabilityFacades {
   readonly notifications: { show: CallOp<'notifications.show'> };
   readonly status: { set: CallOp<'status.set'> };
   readonly resources: { read: CallOp<'resources.read'>; write: CallOp<'resources.write'> };
-  /** The user's files through the system's panels (not the plugin's own `storage.files`). */
-  readonly files: {
-    pick: CallOp<'files.pick'>;
-    save: CallOp<'files.save'>;
-    import: CallOp<'files.import'>;
-  };
+  /**
+   * The user's files through the system's panels (not the plugin's own `storage.files`).
+   * `files.import` is not offered to plugins until imports can land in their own resources.
+   */
+  readonly files: { pick: CallOp<'files.pick'>; save: CallOp<'files.save'> };
   readonly clipboard: { read: CallOp<'clipboard.read'>; write: CallOp<'clipboard.write'> };
   readonly selection: { read: CallOp<'selection.read'> };
   readonly links: { open: CallOp<'links.open'> };

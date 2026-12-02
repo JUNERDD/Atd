@@ -13,6 +13,7 @@ import { serveContributions } from './plugins/contributions/routes.js';
 import { statusDefaults } from './plugins/contributions/status-defaults.js';
 import { serveSurfaces } from './plugins/surfaces/index.js';
 import { PluginDevelopmentMode } from './plugins/development.js';
+import { serveAuthoringLogs } from './plugins/authoring/logs.js';
 import { pluginStateCleanup } from './plugins/lifecycle-cleanup.js';
 import { onPluginLifecycle } from './plugins/lifecycle-events.js';
 import { releaseAppsMigrationGate } from './plugins/apps-migration-gate.js';
@@ -124,6 +125,7 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
         log: deps.log,
       });
       development.serve(app);
+      serveAuthoringLogs(app, { dataDir, runtimes, log: deps.log });
       const stopAnnouncing = onPluginLifecycle(dataDir, () =>
         invalidateOffRoute(app, { type: 'invalidate', scope: 'extensions' }),
       );

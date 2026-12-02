@@ -1,11 +1,11 @@
 import { useId, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Blocks, CircleAlert } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import type { PluginThemeDefinition } from '@atd/agent-contracts';
-import { Badge } from '@atd/ui/components/badge';
 import { Item, ItemContent, ItemDescription, ItemTitle } from '@atd/ui/components/item';
 import { Label } from '@atd/ui/components/label';
 import { RadioGroupItem } from '@atd/ui/components/radio-group';
+import { PluginSourceBadge } from '../plugins/plugin-source';
 import { themeSwatch } from '../../theme/plugin-theme/preview';
 import { MINIMUM_TEXT_CONTRAST } from '../../theme/plugin-theme/contrast';
 import type { ColorThemeOption, ColorThemeProblem } from './color-theme-options';
@@ -102,17 +102,7 @@ export function ColorThemeOptionRow({ option }: { option: ColorThemeOption }) {
             {plugin ? plugin.title : t('colorTheme.default.title')}
           </ItemTitle>
           <div className="color-theme-meta">
-            {plugin && (
-              <Badge
-                id={`${ids}-source`}
-                variant="secondary"
-                className="max-w-32"
-                title={plugin.pluginName}
-              >
-                <Blocks data-icon="inline-start" aria-hidden="true" />
-                <span className="truncate">{plugin.pluginName}</span>
-              </Badge>
-            )}
+            {plugin && <PluginSourceBadge id={`${ids}-source`} name={plugin.pluginName} />}
             {description && (
               <ItemDescription id={`${ids}-description`} className="whitespace-normal">
                 {description}

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ATD_HOST_API_VERSION } from '@atd/agent-contracts';
 import {
@@ -19,7 +20,7 @@ import {
 } from '@atd/plugin-kit/node';
 import { createLogger, type Logger } from '../logging.js';
 import { readServiceId, servicePaths } from '../storage.js';
-import { loadHostPlugins, type HostCatalog } from './host-plugins.js';
+import { HOST_PLUGIN_IDS, loadHostPlugins, type HostCatalog } from './host-plugins.js';
 import { emitPluginLifecycle, type PluginLifecycleEvent } from './lifecycle-events.js';
 import { migrateLegacySkills } from './migrate.js';
 import { applyPluginPermissions, clearPluginPermissions, permissionTicket } from './permissions.js';
@@ -27,8 +28,27 @@ import { keyringSecretStore } from './secrets.js';
 import { readPluginShortcutPolicy } from './shortcut-policy.js';
 
 /**
+ * Refuses an agent bundle named like a built-in plugin, as the install preview does (routes.ts
+ * `checkedPreview`). A missing or unreadable manifest is left to the installer to report.
+ */
+async function refuseHostPluginName(dir: string): Promise<void> {
+  const text = await readFile(path.join(dir, 'plugin.json'), 'utf8').catch(() => null);
+  let manifest: unknown;
+  try {
+    manifest = text === null ? null : JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return;
+  }
+  const name = typeof manifest === 'object' && manifest && 'name' in manifest && manifest.name;
+  if (typeof name === 'string' && HOST_PLUGIN_IDS.includes(name))
+    throw new TypeError(`Invalid plugin: "${name}" is the name of a built-in plugin.`);
+}
+
+/**
  * A path under `<dataDir>/plugin-host`, the host's own plugin files (rendered skills, run
- * snapshots, the migration marker). The installer owns `<dataDir>/plugins` alone.
+ * snapshots, the migration marker). The installer owns `<dataDir>/plugins` except its `.work`
+ * folder, the agent's authoring work area (build folders and build records,
+ * `authoring/results.ts`), which the installer never lists.
  */
 export function pluginHostPath(dataDir: string, ...parts: string[]): string {
   return path.join(dataDir, 'plugin-host', ...parts);
@@ -239,10 +259,11 @@ export class PluginHost {
   /**
    * Publishes a bundle an agent task built in `dir` as a revision of an `agent` source (plugin-kit
    * `publish`). A new plugin starts off and unreviewed; nothing beyond what installing always
-   * allowed runs until the user accepts its review. App builds publish through it
-   * (apps/plugin/revision.ts), and so will the tasks that build plugins.
+   * allowed runs until the user accepts its review. App builds (apps/plugin/revision.ts) and the
+   * `plugin` tool (authoring/build.ts) publish through it; a built-in plugin's name is refused.
    */
   async publishAgentPlugin(input: { dir: string; taskId: string }): Promise<InstalledPlugin> {
+    await refuseHostPluginName(input.dir);
     const installed = await this.installer.publish(input);
     await this.changed({ type: 'installed', pluginId: installed.id });
     return installed;

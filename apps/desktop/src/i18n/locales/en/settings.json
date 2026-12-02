@@ -1151,7 +1151,7 @@
         "lastError": "Last error:",
         "restart": "Restart",
         "stop": "Stop",
-        "retry": "Retry",
+        "startAgain": "Start again",
         "trustAgain": "Trust again…",
         "resident": {
           "title": "Keep running in the background",

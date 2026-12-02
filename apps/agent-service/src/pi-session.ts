@@ -18,7 +18,11 @@ import { sessionPluginInstructions } from './plugins/instructions-section.js';
 import { parentPluginExtensions } from './plugins/hooks/session-plugins.js';
 import { pluginRulesExtension } from './plugins/rules-policy.js';
 import { ResourceStore } from './resources.js';
-import { DEFERRED_SERVICE_TOOLS, type RunBinding } from './run-binding.js';
+import {
+  DEFERRED_SERVICE_TOOL_SUBJECTS,
+  DEFERRED_SERVICE_TOOLS,
+  type RunBinding,
+} from './run-binding.js';
 import { rewindSession } from './session-rewind.js';
 import { reuseRunModel } from './run-model.js';
 import type { RunMaterial } from './run-material.js';
@@ -159,7 +163,7 @@ export async function createLiveState(
         : []),
       ...DEFERRED_SERVICE_TOOLS.filter((name) => binding.tools.includes(name)).map(
         (name) =>
-          `The ${name} management tool loads on demand: if it is not declared, use tool_search with query: "${name}" and limit: 1 before managing ${name === 'command' ? 'saved commands' : 'automations'}.`,
+          `The ${name} management tool loads on demand: if it is not declared, use tool_search with query: "${name}" and limit: 1 before managing ${DEFERRED_SERVICE_TOOL_SUBJECTS[name]}.`,
       ),
     ].join(' '),
     extensionFactories: [

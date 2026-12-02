@@ -111,6 +111,7 @@ public enum TaskActivityStringKey: String, CaseIterable, Sendable {
   case activityScopeAutomation = "taskActivity.scope.automation"
   case activityScopeCapability = "taskActivity.scope.capability"
   case activityScopePlugin = "taskActivity.scope.plugin"
+  case activityScopePluginBuild = "taskActivity.scope.pluginBuild"
   /// One `%@` argument, the target's label, for each computer action approval below.
   case activityScopeComputerAct = "taskActivity.scope.computerAct"
   case activityScopeComputerSubmit = "taskActivity.scope.computerAct.submit"

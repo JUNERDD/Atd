@@ -113,7 +113,7 @@ function grant(scope: GrantScope, label: TargetLabel): TaskActivityGrant {
       targetLabel: clip(label(scope.bindingId) ?? scope.bindingId, 256),
       effect: scope.effect,
     };
-  if (scope.tool === 'plugin')
-    return { kind: 'plugin', pluginId: scope.pluginId, pluginName: clip(scope.pluginName, 256) };
+  if (scope.tool === 'plugin' || scope.tool === 'pluginBuild')
+    return { kind: scope.tool, pluginId: scope.pluginId, pluginName: clip(scope.pluginName, 256) };
   return { kind: 'tool', tool: scope.tool };
 }

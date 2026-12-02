@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hello",
+  "version": "0.1.0",
+  "description": "A starter plugin: one command whose function runs in the plugin runtime and greets you with a notification.",
+  "extensions": {
+    "best.atd": {
+      "engines": { "atd": "^1.0.0" },
+      "runtime": { "entry": "runtime/index.mjs" },
+      "permissions": {
+        "capabilities": [
+          { "op": "notifications.show", "purpose": "Shows the greeting when you run Say hello." }
+        ]
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "say-hello",
+            "title": "Say hello",
+            "description": "Greets you with a notification and counts how often it ran.",
+            "argumentHint": "[name]",
+            "handler": { "kind": "runtime", "fn": "sayHello" }
+          }
+        ]
+      }
+    }
+  }
+}

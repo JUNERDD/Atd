@@ -2,14 +2,16 @@
 /**
  * The builder's module policy, as a Vite plugin. App source (files under the staging directory)
  * may import only relative files inside the app, the allow-listed packages of its side, the
- * packages it declares, its SDK entry, and (backend only) `node:` builtins; allow-listed imports
- * resolve from app-kit's own toolchain and declared ones from the app's dependency tree, never
- * from anything near the app. Inside the tree, imports of a provided package resolve to the
- * toolchain's copy too, so a page never bundles a second React. Two hooks back that up where
- * `resolveId` is not consulted: a load fence (rolldown and Tailwind's oxide are native addons that
- * read files themselves, so `--allow-fs-read` does not limit what gets bundled; T1 saw an outside
- * file bundled) and a check of CSS: app `@import`s (Tailwind resolves those without plugin
- * `resolveId` hooks) and, in package CSS, the directives the tree audit already refused.
+ * packages it declares, its SDK entry, and (backend only) `node:` builtins; a plugin's source
+ * follows the same rules without declared packages, its runtime in the backend's place and its
+ * surfaces in the page's (C40 §7). Allow-listed imports resolve from app-kit's own toolchain and
+ * declared ones from the app's dependency tree, never from anything near the app. Inside the
+ * tree, imports of a provided package resolve to the toolchain's copy too, so a page never bundles
+ * a second React. Two hooks back that up where `resolveId` is not consulted: a load fence
+ * (rolldown and Tailwind's oxide are native addons that read files themselves, so
+ * `--allow-fs-read` does not limit what gets bundled; T1 saw an outside file bundled) and a check
+ * of CSS: app `@import`s (Tailwind resolves those without plugin `resolveId` hooks) and, in
+ * package CSS, the directives the tree audit already refused.
  */
 import fs from 'node:fs';
 import { isBuiltin } from 'node:module';
@@ -18,7 +20,9 @@ import path from 'node:path';
 /** @typedef {{ code: string, message: string, file?: string }} BuildError */
 /**
  * @typedef {object} PolicyOptions
- * @property {'web' | 'server'} side
+ * @property {'web' | 'server'} side Browser code (a page, a surface) or Node code (a backend, a
+ *   plugin runtime).
+ * @property {'app' | 'plugin'} subject What is built, as the messages name it.
  * @property {string} appRoot The staging directory (a realpath).
  * @property {string} viteRoot This build's Vite root (root-relative `/x` imports resolve here).
  * @property {string[]} allow Bare packages app code may import on this side.
@@ -53,6 +57,16 @@ function inside(file, root) {
 /** @param {string} id */
 const withoutQuery = (id) => id.split('?')[0] ?? id;
 
+/**
+ * How the messages name the source and the place code runs in.
+ * @param {'app' | 'plugin'} subject @param {'web' | 'server'} side
+ */
+function wording(subject, side) {
+  if (subject === 'app')
+    return { owner: 'the app', place: side === 'web' ? 'on the page' : 'on the backend' };
+  return { owner: 'the plugin', place: side === 'web' ? 'in surfaces' : 'in the runtime' };
+}
+
 /** The package of a file inside a dependency tree: its last `node_modules/<name>`. */
 function treePackage(/** @type {string} */ file, /** @type {string} */ root) {
   const parts = path.relative(root, file).split(path.sep);
@@ -66,7 +80,8 @@ function treePackage(/** @type {string} */ file, /** @type {string} */ root) {
  * @returns {import('vite').Plugin}
  */
 export function modulePolicy(options) {
-  const { appRoot, side, report, deps } = options;
+  const { appRoot, side, subject, report, deps } = options;
+  const { owner, place } = wording(subject, side);
   const allow = new Set(options.allow);
   const declared = new Set(deps?.names ?? []);
   const provided = new Set(options.provided);
@@ -110,7 +125,7 @@ export function modulePolicy(options) {
         if (side === 'server') return null;
         return fail(
           'import_not_allowed',
-          `Import "${source}"${where}: Node built-ins are only available to the backend.`,
+          `Import "${source}"${where}: Node built-ins are only available ${subject === 'app' ? 'to the backend' : 'in the runtime'}.`,
           importerName,
         );
       }
@@ -131,7 +146,7 @@ export function modulePolicy(options) {
         if (inside(target, appRoot)) return null;
         return fail(
           'outside_app',
-          `Import "${source}"${where} points outside the app.`,
+          `Import "${source}"${where} points outside ${owner}.`,
           importerName,
         );
       }
@@ -143,21 +158,25 @@ export function modulePolicy(options) {
           return null;
         return fail(
           'outside_app',
-          `Import "${source}"${where} points outside the app.`,
+          `Import "${source}"${where} points outside ${owner}.`,
           importerName,
         );
       }
       if (allow.has(name)) return fromToolchain();
       if (deps && declared.has(name))
         return this.resolve(source, deps.packageJson, { ...resolveOptions, skipSelf: true });
-      const allowed = [...allow, ...declared, options.sdk.specifier].sort().join(', ');
+      const builtins = side === 'server' && subject === 'plugin' ? ['node: built-ins'] : [];
+      const allowed = [...allow, ...declared, options.sdk.specifier].sort();
       const declarable = !provided.has(name) && !name.startsWith('@atd/');
-      const hint = declarable
-        ? ' To use another npm package, declare it in atd-app.json "dependencies".'
-        : '';
+      const hint =
+        subject === 'plugin'
+          ? ' Plugins cannot use other npm packages.'
+          : declarable
+            ? ' To use another npm package, declare it in atd-app.json "dependencies".'
+            : '';
       return fail(
         'import_not_allowed',
-        `Import "${source}"${where} is not available to apps. Allowed on the ${side === 'web' ? 'page' : 'backend'}: ${allowed}.${hint}`,
+        `Import "${source}"${where} is not available to ${subject}s. Allowed ${place}: ${[...allowed, ...builtins].join(', ')}.${hint}`,
         importerName,
       );
     },
@@ -168,7 +187,10 @@ export function modulePolicy(options) {
         const file = withoutQuery(id);
         if (!path.isAbsolute(file)) return null;
         if (options.fence.some((root) => inside(file, root))) return null;
-        return fail('load_outside', `Refusing to load ${file}: outside the app and the toolchain.`);
+        return fail(
+          'load_outside',
+          `Refusing to load ${file}: outside ${owner} and the toolchain.`,
+        );
       },
     },
     transform: {
@@ -200,7 +222,7 @@ export function modulePolicy(options) {
           if (!ok) {
             fail(
               'css_import',
-              `${relativeName(file)}: CSS import "${specifier}" is not available to apps.`,
+              `${relativeName(file)}: CSS import "${specifier}" is not available to ${subject}s.`,
               relativeName(file),
             );
           }

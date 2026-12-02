@@ -15,10 +15,20 @@ import type { CommandEntry, PluginItem } from './slot-entries';
  * with the plugin mark and its name, which truncates. Plugin text arrives resolved from the
  * service, so the name is never translated.
  */
-export function PluginSourceBadge({ name, className }: { name: string; className?: string }) {
+export function PluginSourceBadge({
+  name,
+  id,
+  className,
+}: {
+  name: string;
+  /** For a row that names the badge in its accessible description. */
+  id?: string;
+  className?: string;
+}) {
   const { t } = useTranslation('panel');
   return (
     <Badge
+      id={id}
       variant="secondary"
       className={cn('max-w-32 min-w-0', className)}
       title={t('slots.from', { name })}

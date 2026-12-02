@@ -9,6 +9,7 @@
     "runtime",
     "src",
     "template",
+    "template-plugin",
     "types",
     "vendor"
   ],
@@ -37,7 +38,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && tsc -p tsconfig.build.json --noEmit",
-    "lint": "oxlint src runtime builder template types"
+    "lint": "oxlint src runtime builder template template-plugin types"
   },
   "dependencies": {
     "@atd/agent-contracts": "workspace:*",

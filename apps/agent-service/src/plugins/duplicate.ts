@@ -95,6 +95,13 @@ async function duplicateAgent(
     throw new TypeError(
       `Invalid request: its prompt is longer than the ${MAX_AGENT_PROMPT} characters a Personal subagent may have.`,
     );
+  // A file naming no tools gets every tool the run allows, so a subagent limited to tools a file
+  // cannot name would gain access through its copy.
+  const tools = (agent.tools ?? []).filter((tool) => AGENT_FILE_TOOLS.has(tool));
+  if (agent.tools !== null && tools.length === 0)
+    throw new TypeError(
+      'Invalid request: a Personal subagent cannot be limited to its tools, so a copy would get every tool.',
+    );
   const existing = new Set((await listAtdAgents()).agents.map((entry) => entry.name));
   // A file that does not load still holds its name: writing `<name>.md` would replace it.
   const name = await freeName(
@@ -105,7 +112,7 @@ async function duplicateAgent(
   await putAtdAgent({
     name,
     description: agent.description.slice(0, MAX_AGENT_DESCRIPTION) || name,
-    tools: (agent.tools ?? []).filter((tool) => AGENT_FILE_TOOLS.has(tool)),
+    tools,
     model: null,
     systemPrompt: agent.systemPrompt,
   });

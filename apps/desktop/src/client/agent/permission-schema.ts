@@ -78,6 +78,15 @@ export const GrantScopeSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // C40: the `plugin` tool building or restarting one plugin the agent wrote.
+  Type.Object(
+    {
+      tool: Type.Literal('pluginBuild'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type GrantScope = Static<typeof GrantScopeSchema>;
 

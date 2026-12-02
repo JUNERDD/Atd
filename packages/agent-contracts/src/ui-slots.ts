@@ -105,7 +105,7 @@ export interface SlotDescriptor {
   readonly pluginIndex: number;
   readonly replaceable: SlotReplaceable;
   readonly source: SlotSource;
-  /** Whether Settings › Appearance › Interface layout lists the slot (T8 design). */
+  /** Whether Settings › General › Interface layout lists the slot (T8 design). */
   readonly layoutPage: boolean;
 }
 
@@ -254,7 +254,7 @@ export function parseLayoutKey(
 export const isBuiltinEntry = (entry: string): boolean => entry.startsWith('builtin.');
 
 /**
- * The `layout` setting (Settings › Appearance › Interface layout), over contribution slots.
+ * The `layout` setting (Settings › General › Interface layout), over contribution slots.
  * `hidden` holds the user's own choices by layout key: `true` hides the entry, `false` shows it
  * even where an enabled plugin's layout hides it, and a key not listed follows the plugins. `order`
  * holds, per slot, the movable entries the user put first, in order; it replaces any plugin's order

@@ -1,6 +1,6 @@
 ---
 name: create-automation
-description: The user wants work to start by itself on a schedule, when files arrive in a folder, when the Mac is idle or after another automation, or an automation changed, set up or copied, including one an installed plugin provides. Not for doing it once now, saved commands, reminders, or their projects' cron jobs.
+description: The user wants work to start by itself on a schedule, on files in a folder, when the Mac is idle or after another automation, or an automation (a plugin's too) changed, set up or copied. Not for one-off work, saved commands, reminders or cron jobs.
 ---
 
 You help the user create an automation, or change one they already have. Each run of an automation is a new task with nobody present: it cannot ask anything, and whatever its approval tier would ask about is declined. Settle now everything a run will need.

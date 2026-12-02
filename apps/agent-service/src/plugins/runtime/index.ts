@@ -1,5 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import type { RuntimeEvent, RuntimeShutdownReason } from '@atd/agent-contracts';
+import type {
+  PluginRuntimeStatus,
+  RuntimeEvent,
+  RuntimeShutdownReason,
+} from '@atd/agent-contracts';
 import type { CapabilityBroker } from '../../capabilities/broker.js';
 import type { CapabilityConsents } from '../../capabilities/consents.js';
 import { invalidateOffRoute } from '../../invalidate.js';
@@ -11,7 +15,8 @@ import { RuntimeActivation } from './activation.js';
 import type { RuntimeLease } from './instance.js';
 import { RuntimeManager, type RuntimeListener } from './manager.js';
 import type { RuntimeReporter } from './reporters.js';
-import { registerRuntimeRoutes } from './routes.js';
+import { registerRuntimeRoutes, restartRuntime } from './routes.js';
+import { runtimeStatus } from './status.js';
 
 export { RuntimeFailure } from './errors.js';
 export type { RuntimeLease } from './instance.js';
@@ -63,6 +68,14 @@ export interface PluginRuntimes {
    */
   stop(pluginId: string, reason: RuntimeShutdownReason): Promise<void>;
   /**
+   * Restarts the plugin's runtime as `POST /v1/plugins/:id/runtime/restart` does (a resident the
+   * user stopped starts again) and answers its status. Rejects with `LedgerNotFound` when the
+   * plugin declares no runtime.
+   */
+  restart(pluginId: string): Promise<PluginRuntimeStatus>;
+  /** The plugin's runtime status, or null when it declares no runtime. */
+  status(pluginId: string): Promise<PluginRuntimeStatus | null>;
+  /**
    * Makes `reporter` hear the plugin's processes (readiness, output, widget reloads, exits)
    * instead of the service log; answers the detach.
    */
@@ -105,6 +118,12 @@ export function createPluginRuntimes(deps: PluginRuntimesDeps): PluginRuntimes {
     async stop(pluginId, reason) {
       await manager.stop(pluginId, reason);
       manager.reset(pluginId);
+    },
+    restart: (pluginId) => restartRuntime(manager, activation, pluginId),
+    async status(pluginId) {
+      await manager.specs.read();
+      const spec = manager.specs.currentOf(pluginId);
+      return spec ? runtimeStatus(manager, spec) : null;
     },
     report: (pluginId, reporter) => manager.report(pluginId, reporter),
     onRun: (runId) => activation.onRun(runId),

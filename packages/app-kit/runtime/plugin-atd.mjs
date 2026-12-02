@@ -173,7 +173,7 @@ export function createPluginAtd({ runtimeId, dataDir, versionDir, storage, logge
     notifications: { show: call('notifications.show') },
     status: { set: call('status.set') },
     resources: { read: call('resources.read'), write: call('resources.write') },
-    files: { pick: call('files.pick'), save: call('files.save'), import: call('files.import') },
+    files: { pick: call('files.pick'), save: call('files.save') },
     clipboard: { read: call('clipboard.read'), write: call('clipboard.write') },
     selection: { read: call('selection.read') },
     links: { open: call('links.open') },

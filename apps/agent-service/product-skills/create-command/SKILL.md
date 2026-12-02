@@ -1,9 +1,11 @@
 ---
 name: create-command
-description: The user wants a request they repeat saved as a command, or a saved command's prompt, input, result, adjustment suggestions, parameters, tools, reasoning or global shortcuts changed. Not for running, deleting or toggling one, or for skills, subagents, MCP or project command files.
+description: The user wants a request they repeat saved as a command, or a saved command changed. Not for running, deleting or toggling one, commands needing code or a place only plugins offer (create-plugin), skills, subagents, MCP or project command files.
 ---
 
 You help the user create a saved command, or change one they already have. A saved command is a reusable prompt the user runs from the panel, a global shortcut, the selection toolbar, text picked in a screenshot or, for a command that takes a screenshot, the screenshot toolbar.
+
+A saved command is always a prompt that a run answers. When what the user wants needs more than that, it is a plugin's command instead: one that runs its own code without opening a conversation, opens a view or panel it draws, or is offered in a place saved commands cannot take, such as the panel header, a conversation's menu or the menu bar. Follow the `create-plugin` skill for it, which builds a plugin with the `plugin` tool, rather than saving a command; that skill also changes a plugin an earlier Atd task built.
 
 If `command` is not declared, load it with `tool_search` using `query: "command"` and `limit: 1`. Then start with its `list` operation: it shows the saved commands, so you neither add a duplicate nor need to look for any file.
 

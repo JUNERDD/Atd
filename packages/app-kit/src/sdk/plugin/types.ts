@@ -29,8 +29,9 @@ export interface PluginStorage {
 export type PluginSettingValue = string | number | boolean;
 
 /**
- * The plugin's settings (its `userConfig` values; sensitive ones included, read from the
- * keychain). The service pushes them once the runtime reported ready, before the first request
+ * The plugin's settings: the values of its settings schema and of its `userConfig`, secret and
+ * sensitive ones included, read from the keychain; a `userConfig` value wins when both name the
+ * same key. The service pushes them once the runtime reported ready, before the first request
  * reaches a handler, and again after each change; `onStart` runs before that first push, so code
  * there reads them through `ready()`.
  */

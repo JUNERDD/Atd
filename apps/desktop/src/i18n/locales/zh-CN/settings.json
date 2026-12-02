@@ -1149,7 +1149,7 @@
         "lastError": "上次错误：",
         "restart": "重新启动",
         "stop": "停止",
-        "retry": "重试",
+        "startAgain": "再次启动",
         "trustAgain": "再次信任…",
         "resident": {
           "title": "在后台保持运行",

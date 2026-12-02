@@ -8,6 +8,7 @@ public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
   case file(File)
   case tool(Tool)
   case plugin(Plugin)
+  case pluginBuild(PluginBuild)
   case computerAccess(ComputerAccess)
   case computerAct(ComputerAct)
 
@@ -17,6 +18,7 @@ public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
     case "file": self = try .file(File(from: decoder))
     case "tool": self = try .tool(Tool(from: decoder))
     case "plugin": self = try .plugin(Plugin(from: decoder))
+    case "pluginBuild": self = try .pluginBuild(PluginBuild(from: decoder))
     case "computerAccess": self = try .computerAccess(ComputerAccess(from: decoder))
     case "computerAct": self = try .computerAct(ComputerAct(from: decoder))
     default:
@@ -30,6 +32,7 @@ public enum TaskActivityGrantWire: Codable, Equatable, Sendable {
     case .file(let value): try value.encode(to: encoder)
     case .tool(let value): try value.encode(to: encoder)
     case .plugin(let value): try value.encode(to: encoder)
+    case .pluginBuild(let value): try value.encode(to: encoder)
     case .computerAccess(let value): try value.encode(to: encoder)
     case .computerAct(let value): try value.encode(to: encoder)
     }
@@ -153,6 +156,38 @@ extension TaskActivityGrantWire {
 }
 
 extension TaskActivityGrantWire {
+  public struct PluginBuild: Codable, Equatable, Sendable {
+    public let pluginId: String
+    public let pluginName: String
+
+    public init(pluginId: String, pluginName: String) {
+      self.pluginId = pluginId
+      self.pluginName = pluginName
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "pluginBuild")
+      pluginId = try container.string(.pluginId, minLength: 1, maxLength: 128)
+      pluginName = try container.string(.pluginName, minLength: 1, maxLength: 256)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("pluginBuild", forKey: .kind)
+      try container.encode(pluginId, forKey: .pluginId)
+      try container.encode(pluginName, forKey: .pluginName)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case pluginId
+      case pluginName
+    }
+  }
+}
+
+extension TaskActivityGrantWire {
   public struct ComputerAccess: Codable, Equatable, Sendable {
     public let targetKind: TargetKind
     public let channel: Channel?
@@ -213,53 +248,6 @@ extension TaskActivityGrantWire {
     public enum Persistence: String, Codable, Equatable, Sendable {
       case run
       case saved
-    }
-  }
-}
-
-extension TaskActivityGrantWire {
-  public struct ComputerAct: Codable, Equatable, Sendable {
-    public let bindingId: String
-    public let targetLabel: String
-    public let effect: Effect
-
-    public init(bindingId: String, targetLabel: String, effect: Effect) {
-      self.bindingId = bindingId
-      self.targetLabel = targetLabel
-      self.effect = effect
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.kind, "computerAct")
-      bindingId = try container.string(
-        .bindingId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
-      targetLabel = try container.string(.targetLabel, maxLength: 256)
-      effect = try container.value(.effect, Effect.self)
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("computerAct", forKey: .kind)
-      try container.encode(bindingId, forKey: .bindingId)
-      try container.encode(targetLabel, forKey: .targetLabel)
-      try container.encode(effect, forKey: .effect)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case kind
-      case bindingId
-      case targetLabel
-      case effect
-    }
-
-    public enum Effect: String, Codable, Equatable, Sendable {
-      case read
-      case navigate
-      case input
-      case click
-      case invoke
-      case submit
     }
   }
 }

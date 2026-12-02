@@ -123,6 +123,7 @@ const ACTION_KIND: Record<GrantScope['tool'], string> = {
   computer: 'Act on a registered browser page or app window',
   capability: "Use a desktop capability, such as writing text to the user's clipboard",
   plugin: 'Call a tool an installed plugin provides',
+  pluginBuild: 'Build and publish, or restart, a plugin the agent wrote',
 };
 
 /**

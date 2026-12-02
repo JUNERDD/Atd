@@ -240,7 +240,7 @@ export function PluginRuntimeStatusRow({
               {action(
                 'restart',
                 <RotateCw data-icon="inline-start" />,
-                t('extensions.plugins.runtime.retry'),
+                t('extensions.plugins.runtime.startAgain'),
               )}
             </ItemActions>
           ) : view === 'changed' ? (

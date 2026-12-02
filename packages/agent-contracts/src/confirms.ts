@@ -79,6 +79,17 @@ export const GrantScopeSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // The agent's `plugin` tool building, publishing or restarting one agent-built plugin (plan
+  // T9.1). Unlike `app`, no tier passes it unseen: a plugin's hooks, rules and instructions
+  // change every later task. A session grant covers rebuilding that plugin only.
+  Type.Object(
+    {
+      tool: Type.Literal('pluginBuild'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type GrantScope = Static<typeof GrantScopeSchema>;
 
@@ -92,6 +103,7 @@ export function grantKey(scope: GrantScope): string {
     return `computer:${scope.bindingId}@${scope.revision}:${scope.effect}`;
   if (scope.tool === 'capability') return `capability:${scope.module}`;
   if (scope.tool === 'plugin') return `plugin:${scope.pluginId}`;
+  if (scope.tool === 'pluginBuild') return `pluginBuild:${scope.pluginId}`;
   return 'location' in scope ? `${scope.tool}:${scope.location}` : scope.tool;
 }
 

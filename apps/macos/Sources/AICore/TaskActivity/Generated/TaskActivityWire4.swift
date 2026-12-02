@@ -4,6 +4,90 @@
 
 import Foundation
 
+extension TaskActivityRequestWire {
+  public struct Input: Codable, Equatable, Sendable {
+    public let requestId: String
+    public let revision: Int
+    public let createdAt: String
+    public let subagent: String?
+    public let title: String
+    public let options: [String]
+    public let viewCallId: String?
+
+    public init(
+      requestId: String, revision: Int, createdAt: String, subagent: String?, title: String,
+      options: [String], viewCallId: String?
+    ) {
+      self.requestId = requestId
+      self.revision = revision
+      self.createdAt = createdAt
+      self.subagent = subagent
+      self.title = title
+      self.options = options
+      self.viewCallId = viewCallId
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "input")
+      requestId = try container.string(
+        .requestId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+      revision = try container.integer(.revision, minimum: 1)
+      createdAt = try container.string(.createdAt)
+      subagent = try container.optional(.subagent) { try container.string($0, maxLength: 1_024) }
+      title = try container.string(.title, maxLength: 4_000)
+      options = try container.array(.options, of: String.self, maxItems: 8)
+      viewCallId = try container.optional(.viewCallId) {
+        try container.string($0, minLength: 1, maxLength: 256)
+      }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("input", forKey: .kind)
+      try container.encode(requestId, forKey: .requestId)
+      try container.encode(revision, forKey: .revision)
+      try container.encode(createdAt, forKey: .createdAt)
+      try container.encodeIfPresent(subagent, forKey: .subagent)
+      try container.encode(title, forKey: .title)
+      try container.encode(options, forKey: .options)
+      try container.encodeIfPresent(viewCallId, forKey: .viewCallId)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case requestId
+      case revision
+      case createdAt
+      case subagent
+      case title
+      case options
+      case viewCallId
+    }
+  }
+}
+
+public struct TaskActivityReplyWire: Codable, Equatable, Sendable {
+  public let text: String
+  public let clipped: Bool
+
+  public init(text: String, clipped: Bool) {
+    self.text = text
+    self.clipped = clipped
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    text = try container.string(.text, minLength: 1, maxLength: 2_000)
+    clipped = try container.boolean(.clipped)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case text
+    case clipped
+  }
+}
+
 public struct TaskActivityRunWire: Codable, Equatable, Sendable {
   public let taskId: String
   public let runId: String
