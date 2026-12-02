@@ -36,9 +36,6 @@ const automations = lazyWithPreload(() =>
 const memory = lazyWithPreload(() =>
   import('../memory/memory-settings').then((module) => module.MemorySettings),
 );
-const apps = lazyWithPreload(() =>
-  import('../apps/app-settings').then((module) => module.AppSettings),
-);
 const extensions = lazyWithPreload(() =>
   import('../service/service-settings').then((module) => module.ServiceSettings),
 );
@@ -56,7 +53,6 @@ export const ComputerSettings = computer.Component;
 export const CommandSettings = commands.Component;
 export const AutomationSettings = automations.Component;
 export const MemorySettings = memory.Component;
-export const AppSettings = apps.Component;
 export const ServiceSettings = extensions.Component;
 export const DiagnosticsSettings = diagnostics.Component;
 export const AboutSettings = about.Component;
@@ -69,7 +65,8 @@ const sectionPreloaders: Partial<Record<SettingsSectionId, () => Promise<unknown
   commands: commands.preload,
   automations: automations.preload,
   memory: memory.preload,
-  apps: apps.preload,
+  // Apps shows the Extensions list at its Apps filter.
+  apps: extensions.preload,
   extensions: extensions.preload,
   diagnostics: diagnostics.preload,
   about: about.preload,

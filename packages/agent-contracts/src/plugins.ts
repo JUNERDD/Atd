@@ -112,6 +112,13 @@ export const PluginSummarySchema = Type.Object(
     resident: Type.Optional(
       Type.Object({ granted: Type.Boolean() }, { additionalProperties: false }),
     ),
+    /**
+     * A user app that became a plugin (T7): its current app version, for the "Agent · v4" label
+     * and the app menu. Its `displayName` is the app's name.
+     */
+    app: Type.Optional(
+      Type.Object({ version: Type.Integer({ minimum: 1 }) }, { additionalProperties: false }),
+    ),
   },
   { additionalProperties: false },
 );

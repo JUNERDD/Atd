@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { registerAppRoutes } from './apps/routes.js';
+import type { CapabilityConsents } from './capabilities/index.js';
 import { registerCommandRoutes } from './commands/routes.js';
 import type { ServiceConfig } from './config.js';
 import type { EventLog } from './event-log.js';
@@ -29,6 +30,8 @@ export interface ManageContext {
   events: EventLog;
   /** The profile's MCP authority, loaded on first use (server.ts). */
   mcp: () => Promise<McpAuthority>;
+  /** The live capability consents, which hold a migrated app's grants. */
+  capabilityConsents: CapabilityConsents;
 }
 
 /**
@@ -67,6 +70,7 @@ export function registerManageRoutes(app: FastifyInstance, ctx: ManageContext): 
     events: ctx.events,
     log: ctx.log,
     mcp: ctx.mcp,
+    capabilityConsents: ctx.capabilityConsents,
   });
   registerViewRoutes(app, { ledger: ctx.ledger });
 }

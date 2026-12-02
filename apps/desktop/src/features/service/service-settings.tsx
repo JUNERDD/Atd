@@ -2,17 +2,21 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCompositionQuery } from '@atd/ui/lib/ime';
 import { useMemoryCreate } from '../memory/use-memory-create';
-import { showToast } from '../../components/toast-store';
+import { showErrorToast, showToast } from '../../components/toast-store';
+import { ExtensionAppPage } from '../apps/app-extension-page';
+import { useApps } from '../apps/use-apps';
 import {
   useSettingsNavigation,
   useSettingsSectionExit,
   type SettingsExtensionItem,
 } from '../settings/settings-navigation';
+import type { SettingsAppsTarget } from '../settings/use-settings-section';
 import type { PersonalCreateKind } from './extension-add-menu';
 import { ExtensionItemRoute } from './extension-item-route';
 import { ExtensionOverview } from './extension-overview';
 import { PluginInstallPage } from './extension-plugin-install-page';
 import { ExtensionPluginPage } from './extension-plugin-page';
+import type { PluginListFilter } from './plugin-list-filter';
 import { useExtensionAiSession } from './use-extension-ai-session';
 import { useExtensionRoute } from './use-extension-route';
 import { useExtensions } from './use-extensions';
@@ -21,27 +25,39 @@ import { usePluginLabels } from './use-plugin-labels';
 
 /**
  * The Extensions settings section: plugins and what they contribute. The list, one plugin's page,
- * one item's page, the install page and the Personal add forms replace each other as pages of the
- * section's history (`useExtensionRoute`); commands and memory open their own sections. The search
- * text survives visiting a page and returning, and resets with the history when the section is
- * left. `activeItem` is a link from another section to one item's page; each link carries a new
- * nonce and opens that page with its plugin's page behind it. `activePlugin` is a link to one
- * plugin's page (a plugin notice), opened the same way.
+ * one item's page, one app's page, the install page and the Personal add forms replace each other
+ * as pages of the section's history (`useExtensionRoute`); commands and memory open their own
+ * sections. The search text survives visiting a page and returning, and resets with the history
+ * when the section is left. `activeItem` is a link from another section to one item's page; each
+ * link carries a new nonce and opens that page with its plugin's page behind it. `activePlugin` is
+ * a link to one plugin's page (a plugin notice), opened the same way. `activeApps` is a link to the
+ * list's Apps filter (Settings › Apps), or to one app's page with that filter behind it (an app's
+ * "show in Settings"). The filter, like the search, resets when the section is left.
  */
 export function ServiceSettings({
   activeItem,
   activePlugin,
+  activeApps,
 }: {
   activeItem?: (SettingsExtensionItem & { nonce: number }) | null;
   activePlugin?: { pluginId: string; nonce: number } | null;
+  activeApps?: SettingsAppsTarget | null;
 }) {
   const { t } = useTranslation('settings');
   const labels = usePluginLabels();
   const navigateSection = useSettingsNavigation();
   const search = useCompositionQuery();
-  useSettingsSectionExit(() => search.change(''));
+  const [filter, setFilter] = useState<PluginListFilter>('all');
+  useSettingsSectionExit(() => {
+    search.change('');
+    setFilter('all');
+  });
   const extensions = useExtensions();
-  const { route, open, back, leave, replace, openItem } = useExtensionRoute(extensions);
+  const apps = useApps();
+  const { route, open, back, leave, replace, discard, reset, openItem } = useExtensionRoute(
+    extensions,
+    apps.apps,
+  );
   const [linked, setLinked] = useState(0);
   if (activeItem && activeItem.nonce !== linked) {
     setLinked(activeItem.nonce);
@@ -53,6 +69,16 @@ export function ServiceSettings({
     setLinkedPlugin(activePlugin.nonce);
     open({ level: 'plugin', pluginId: activePlugin.pluginId });
   }
+  const [linkedApps, setLinkedApps] = useState(0);
+  if (activeApps && activeApps.nonce !== linkedApps) {
+    setLinkedApps(activeApps.nonce);
+    setFilter('apps');
+    if (activeApps.appId) reset({ level: 'app', appId: activeApps.appId });
+    else reset();
+  }
+  // An app deleted while its page is shown, here or elsewhere, leaves the page.
+  if (route.level === 'app' && apps.apps && !apps.apps.some(({ id }) => id === route.appId))
+    discard();
   // A page's Cancel steps back through `back`, which first asks about an editor's unsaved changes.
   // A save, delete or uninstall leaves through `close` once it finishes: never asked, and only if
   // that page is still shown.
@@ -66,6 +92,7 @@ export function ServiceSettings({
     if (kind === 'command') navigateSection('commands');
     else if (kind === 'memory') memoryCreate.start(null);
     else if (kind === 'skill') void startAi('skill', null);
+    else if (kind === 'app') void window.desktop?.apps?.createInPanel().catch(showErrorToast);
     else open({ level: 'create', kind });
   }
 
@@ -76,6 +103,9 @@ export function ServiceSettings({
           extensions={extensions}
           search={search}
           actions={actions}
+          filter={filter}
+          onFilterChange={setFilter}
+          onOpenApp={(appId) => open({ level: 'app', appId })}
           onOpenPlugin={(pluginId, focus) =>
             open({ level: 'plugin', pluginId, ...(focus ? { focus } : {}) })
           }
@@ -127,6 +157,18 @@ export function ServiceSettings({
           onBack={close}
           onOpenItem={(kind, name) => open({ level: 'item', pluginId: route.pluginId, kind, name })}
           onUpdate={() => open({ level: 'install', updateOf: route.pluginId })}
+          onOpenApp={() => open({ level: 'app', appId: route.pluginId })}
+        />
+      );
+    case 'app':
+      return (
+        <ExtensionAppPage
+          key={route.appId}
+          appId={route.appId}
+          apps={apps.apps}
+          error={apps.error}
+          onRetry={apps.retry}
+          onOpenPlugin={() => open({ level: 'plugin', pluginId: route.appId })}
         />
       );
     case 'item':

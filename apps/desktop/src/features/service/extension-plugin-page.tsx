@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { AppWindow, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginSummary } from '@atd/agent-contracts';
 import { Alert, AlertAction, AlertDescription } from '@atd/ui/components/alert';
@@ -7,6 +7,7 @@ import { Button } from '@atd/ui/components/button';
 import { Switch } from '@atd/ui/components/switch';
 import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showToast } from '../../components/toast-store';
+import { useAppDelete } from '../apps/use-app-delete';
 import { hasPluginSettings } from '../plugins/surfaces/settings-surface';
 import {
   ExtensionDetailFields,
@@ -90,6 +91,8 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
  * does not use yet, then what could not be imported (for Personal, also the ~/.atd/agents files
  * that did not load). A newly installed plugin is off, so its page offers to turn it on unless it
  * cannot be. Items of a plugin that is off keep their own switches, locked until the plugin is on.
+ * An app's plugin links to the app's own page (`onOpenApp`), with its versions and data, and its
+ * Delete runs the app's delete (`useAppDelete`) where another plugin has Uninstall.
  */
 export function ExtensionPluginPage({
   pluginId,
@@ -99,6 +102,7 @@ export function ExtensionPluginPage({
   onBack,
   onOpenItem,
   onUpdate,
+  onOpenApp,
 }: {
   pluginId: string;
   focus?: 'config' | undefined;
@@ -107,10 +111,13 @@ export function ExtensionPluginPage({
   onBack: () => void;
   onOpenItem: (kind: ExtensionItemKind, name: string) => void;
   onUpdate: () => void;
+  onOpenApp: () => void;
 }) {
   const { t } = useTranslation('settings');
+  const { t: tApps } = useTranslation('apps');
   const labels = usePluginLabels();
   const { connected, busy, pluginMutations } = extensions;
+  const appDelete = useAppDelete(onBack);
   const { loaded, replace, setItemEnabled: patchItem, retry } = usePluginDetail(pluginId);
   const [uninstalling, setUninstalling] = useState(false);
   const detail = loaded && 'detail' in loaded ? loaded.detail : null;
@@ -211,17 +218,19 @@ export function ExtensionPluginPage({
       description={labels.description(plugin) || t('extensions.detailNoDescription')}
       backLabel={backLabel}
       actions={
-        installed && (plugin.updatable || plugin.removable) ? (
+        installed && (plugin.updatable || plugin.removable || plugin.app) ? (
           <>
-            {plugin.removable ? (
+            {plugin.app || plugin.removable ? (
               <Button
                 type="button"
                 variant="glass"
-                disabled={locked}
-                onClick={() => setUninstalling(true)}
+                disabled={locked || appDelete.busy(plugin.id)}
+                onClick={() =>
+                  plugin.app ? appDelete.confirm({ id: plugin.id, name }) : setUninstalling(true)
+                }
               >
                 <Trash2 data-icon="inline-start" />
-                {t('extensions.plugins.uninstall')}
+                {plugin.app ? tApps('panel.delete') : t('extensions.plugins.uninstall')}
               </Button>
             ) : null}
             {plugin.updatable ? (
@@ -250,6 +259,12 @@ export function ExtensionPluginPage({
         </Alert>
       ) : null}
       <ExtensionDetailFields fields={metadata} />
+      {plugin.app ? (
+        <Button type="button" variant="link" size="xs" className="self-start" onClick={onOpenApp}>
+          <AppWindow data-icon="inline-start" />
+          {t('extensions.plugins.page.appDetails')}
+        </Button>
+      ) : null}
       {plugin.runtime ? (
         <PluginRuntimeBlock plugin={plugin} name={name} connected={connected} locked={pluginBusy} />
       ) : null}
@@ -321,6 +336,7 @@ export function ExtensionPluginPage({
           });
         }}
       />
+      {appDelete.dialog}
     </ExtensionPage>
   );
 }

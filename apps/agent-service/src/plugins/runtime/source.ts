@@ -1,17 +1,25 @@
 import {
   checkEngine,
   currentScope,
+  NET_FETCH_OP,
   residentGranted,
   reviewStatus,
   runtimeExecutable,
+  type AllowedScope,
   type InstalledPlugin,
   type PluginSourceSpec,
   type PluginStateFile,
   type RuntimeActivation,
 } from '@atd/plugin-kit';
-import { ATD_HOST_API_VERSION, type RuntimeRegistry } from '@atd/agent-contracts';
+import {
+  ATD_HOST_API_VERSION,
+  CAPABILITY_ANY_HOST,
+  type RuntimeRegistry,
+} from '@atd/agent-contracts';
+import { isAppPlugin } from '../../apps/app-plugin.js';
 import type { Logger } from '../../logging.js';
 import { PluginHost } from '../host.js';
+import { displayNameOf } from '../permissions.js';
 import { RuntimeFailure } from './errors.js';
 
 /** What the manifest lets a runtime register; `ready` may report nothing beyond it. */
@@ -29,6 +37,7 @@ export interface DeclaredRegistry {
 /** One installed revision's runtime, as the manager starts it. */
 export interface RuntimeSpec {
   pluginId: string;
+  /** What the user knows it by: an app's own name for a user app (`displayNameOf`). */
   name: string;
   version?: string;
   revision: string;
@@ -45,6 +54,13 @@ export interface RuntimeSpec {
   blocked: string | null;
   /** Asks to keep running and the user granted it for the current permissions (C12). */
   resident: boolean;
+  /** A user app that became a plugin (`isAppPlugin`): its runtime is the app's backend. */
+  app: boolean;
+  /**
+   * A user app whose reviewed scope declares `net.fetch` for any host (the migration grant, C6):
+   * its backend may run with direct internet while the user's grant for it stands (sandbox.ts).
+   */
+  anyHost: boolean;
 }
 
 function own<T>(record: Readonly<Record<string, T>>, key: string): T | undefined {
@@ -73,17 +89,26 @@ function declaredOf(plugin: InstalledPlugin): DeclaredRegistry {
  * authorization's view (plugins/permissions.ts), and the reviewed scope, which must include the
  * runtime entry (`runtime:<entry>`, C3 v2) for it to run at all (D7).
  */
-function blockedOf(plugin: InstalledPlugin, state: PluginStateFile, entry: string): string | null {
+function blockedOf(
+  plugin: InstalledPlugin,
+  state: PluginStateFile,
+  allowed: AllowedScope,
+  entry: string,
+): string | null {
   if (checkEngine(plugin.plugin, ATD_HOST_API_VERSION)?.compatible === false)
     return 'Its engine range does not accept this version of Atd.';
   if (state.disabled.includes(plugin.id)) return 'The plugin is turned off.';
-  const review = reviewStatus(
-    currentScope(plugin.plugin, plugin.fingerprint),
-    own(state.reviews, plugin.id),
-  );
-  if (!review.allowed.executables.includes(runtimeExecutable(entry)))
+  if (!allowed.executables.includes(runtimeExecutable(entry)))
     return 'Its runtime has not been reviewed yet.';
   return null;
+}
+
+/** Whether the reviewed scope lets the plugin reach any host through `net.fetch` (C6). */
+function reachesAnyHost(allowed: AllowedScope): boolean {
+  return allowed.capabilities.some(
+    (capability) =>
+      capability.op === NET_FETCH_OP && (capability.hosts ?? []).includes(CAPABILITY_ANY_HOST),
+  );
 }
 
 /**
@@ -120,10 +145,15 @@ export class RuntimeSource {
     const runtime = plugin.plugin.atd?.runtime;
     if (!runtime) return null;
     const { manifest } = plugin.plugin;
-    const blocked = blockedOf(plugin, state, runtime.entry);
+    const { allowed } = reviewStatus(
+      currentScope(plugin.plugin, plugin.fingerprint),
+      own(state.reviews, plugin.id),
+    );
+    const blocked = blockedOf(plugin, state, allowed, runtime.entry);
+    const app = isAppPlugin(plugin);
     return {
       pluginId: plugin.id,
-      name: manifest.displayName ?? plugin.id,
+      name: displayNameOf(this.dataDir, plugin.id) ?? manifest.displayName ?? plugin.id,
       ...(manifest.version === undefined ? {} : { version: manifest.version }),
       revision: plugin.revision,
       source: plugin.source,
@@ -137,6 +167,8 @@ export class RuntimeSource {
       declared: declaredOf(plugin),
       blocked,
       resident: blocked === null && runtime.resident && residentGranted(plugin, state),
+      app,
+      anyHost: app && reachesAnyHost(allowed),
     };
   }
 }

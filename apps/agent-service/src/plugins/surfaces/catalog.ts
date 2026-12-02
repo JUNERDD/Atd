@@ -6,6 +6,7 @@ import {
   type PluginComponent,
   type SurfaceComponent,
 } from '@atd/plugin-kit';
+import { isAppPlugin } from '../../apps/app-plugin.js';
 import { LedgerNotFound } from '../../ledger.js';
 import type { PluginHost, PluginView } from '../host.js';
 
@@ -99,6 +100,8 @@ async function readRevisionSurfaces(
  * surface neither the revision nor (when the revision was collected) the installed one declares.
  * Whether it is effective comes from its catalog item; a surface only an older revision declares
  * has none, so it follows its plugin and the item switch the user may have left for its name.
+ * A user app's window is declared only so the plugin model knows its size: it opens through the
+ * app routes (C38 §2), so every surface route reads an app plugin's surfaces as unknown.
  */
 export async function findSurface(
   host: PluginHost,
@@ -108,6 +111,7 @@ export async function findSurface(
   const installed = view.installed.find((plugin) => plugin.id === ref.pluginId);
   const resolved = view.catalog.plugins.find((plugin) => plugin.id === ref.pluginId);
   if (!installed || !resolved) throw new LedgerNotFound('Plugin', ref.pluginId);
+  if (isAppPlugin(installed)) throw new LedgerNotFound('Surface', ref.surface);
   const revision = ref.revision ?? installed.revision;
   const declared = await revisionSurfaces(host, installed, revision);
   const named = (component: SurfaceComponent) => component.name === ref.surface;

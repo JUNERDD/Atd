@@ -1,24 +1,11 @@
-/* The Apps settings section keeps its heading fixed above a scrolling list, like Memory: the
-   section fills the page (settings.css lets it), and the list scrolls under the heading with room
-   for the cards' rings, shadows and focus rings. */
+/* An app's page in Extensions (app-extension-page.tsx) fills the section, as the page it holds
+   scrolls inside itself (settings.css lets it). */
 .app-settings {
   display: flex;
   flex: 1;
   min-width: 0;
   min-height: 0;
   flex-direction: column;
-}
-.app-settings-scroll {
-  --settings-scroll-ring: 4px;
-}
-/* Cards, or an empty state that fills the rest. */
-.app-settings-list {
-  display: flex;
-  flex: 1 0 auto;
-  min-width: 0;
-  flex-direction: column;
-  gap: 8px;
-  padding: 4px 4px 16px;
 }
 /* The icon tile's inner hairline sits over the icon, so light and dark icons keep an edge. */
 .app-icon-tile {

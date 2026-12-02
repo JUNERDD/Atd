@@ -11,6 +11,8 @@ import {
   type ResolvedItem,
   type ResolvedPlugin,
 } from '@atd/plugin-kit';
+import { isAppPlugin } from '../apps/app-plugin.js';
+import { AppOverlayStore } from '../apps/plugin/overlay-store.js';
 import { LedgerNotFound } from '../ledger.js';
 import { automationDiagnostics } from './automations.js';
 import { mapPluginComponents } from './components.js';
@@ -27,16 +29,27 @@ import { themeDiagnostics } from './themes.js';
 import { layoutDiagnostics } from './contributions/layout.js';
 import { triggerDiagnostics } from './triggers/index.js';
 
+/** The app overlays a summary reads (apps/plugin/overlay-store.ts). */
+export type AppOverlayLookup = Pick<AppOverlayStore, 'find'>;
+
 /**
  * The wire summary of one resolved plugin, with mapping diagnostics when there are any. The
- * runtime's content hash binds only the trusted tier (C3 v2), which no client shows yet.
+ * runtime's content hash binds only the trusted tier (C3 v2), which no client shows yet. A user
+ * app that became a plugin shows its app's name and current version (C38 §4), which only its
+ * overlay knows: its `plugin.json` names it by app id.
  */
 export function toSummary(
   plugin: ResolvedPlugin,
+  apps: AppOverlayLookup,
   extra: readonly PluginDiagnostic[] = [],
 ): PluginSummary {
   const { runtimeContentHash: _trustedOnly, ...summary } = plugin;
-  return { ...summary, diagnostics: [...plugin.diagnostics, ...extra] };
+  const app = plugin.origin === 'installed' ? apps.find(plugin.id) : undefined;
+  return {
+    ...summary,
+    ...(app ? { displayName: app.name, app: { version: app.currentVersion } } : {}),
+    diagnostics: [...plugin.diagnostics, ...extra],
+  };
 }
 
 export function findPlugin(view: PluginView, id: string): ResolvedPlugin {
@@ -101,12 +114,17 @@ function toItem(
   };
 }
 
-/** The plugin's surfaces in manifest order, each with its item's own switch (C36). */
+/**
+ * The plugin's surfaces in manifest order, each with its item's own switch (C36). A user app has
+ * none to switch: its one window opens through the app (C38 §2), so its `surface:main` item stays
+ * a read-only item of the page.
+ */
 function surfaceSummaries(
   view: PluginView,
   installed: InstalledPlugin,
   language: string,
 ): PluginSurfaceSummary[] {
+  if (isAppPlugin(installed)) return [];
   const items = new Map(
     view.catalog.items
       .filter((item) => item.pluginId === installed.id && item.kind === 'surface')
@@ -149,7 +167,8 @@ export async function pluginDetail(
   const items = view.catalog.items
     .filter((item) => item.pluginId === id)
     .map((item) => toItem(view, plugin, installed, item, language));
-  if (!installed) return { plugin: toSummary(plugin), items, userConfig: [], config: {} };
+  const apps = await AppOverlayStore.for(host.dataDir, host.log);
+  if (!installed) return { plugin: toSummary(plugin, apps), items, userConfig: [], config: {} };
   const scoped: PluginView = { ...view, installed: [installed] };
   const mapped = await mapPluginComponents(
     host,
@@ -176,7 +195,7 @@ export async function pluginDetail(
     language,
   );
   return {
-    plugin: toSummary(plugin, [
+    plugin: toSummary(plugin, apps, [
       ...(mapped.diagnostics.get(id) ?? []),
       ...instructionBudgetDiagnostics(view, id),
       ...ruleTimeoutDiagnostics(id, installed.revision),

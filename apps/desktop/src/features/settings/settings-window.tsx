@@ -22,7 +22,6 @@ import { LanguageSelector } from './language-selector';
 import {
   AboutSettings,
   AgentSettings,
-  AppSettings,
   AutomationSettings,
   CommandSettings,
   ComputerSettings,
@@ -86,6 +85,7 @@ export function SettingsWindow() {
     automationTarget,
     extensionTarget,
     pluginTarget,
+    appsTarget,
     pageTarget,
     drawer,
     setDrawer,
@@ -251,9 +251,11 @@ export function SettingsWindow() {
                               {page('computer', <ComputerSettings snapshot={snapshot} />)}
                               {page(
                                 'extensions',
+                                // Settings › Apps shows this list at its Apps filter.
                                 <ServiceSettings
                                   activeItem={extensionTarget}
                                   activePlugin={pluginTarget}
+                                  activeApps={appsTarget}
                                 />,
                               )}
                               {page(
@@ -287,7 +289,6 @@ export function SettingsWindow() {
                                   <MemorySettings activeEntry={memoryTarget} />
                                 </SettingsExtensionLinkContext>,
                               )}
-                              {page('apps', <AppSettings />)}
                               {page('diagnostics', <DiagnosticsSettings />)}
                               {page('about', <AboutSettings />)}
                               {page('agent', <AgentSettings snapshot={snapshot} />)}

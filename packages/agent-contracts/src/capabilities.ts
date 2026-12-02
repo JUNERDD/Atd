@@ -237,12 +237,15 @@ export type CapabilityError = Static<typeof CapabilityErrorSchema>;
  */
 export const CAPABILITY_ANY_HOST = '*';
 
-/**
- * C2 host pattern of a `net.fetch` declaration: a lowercase hostname, optionally with a leading
- * `*.` wildcard, or `CAPABILITY_ANY_HOST` alone (C6); no scheme, port or path.
- */
-export const CAPABILITY_HOST_PATTERN =
-  '^(?:\\*|(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*)$';
+/** A lowercase hostname, optionally with a leading `*.` wildcard; no scheme, port or path. */
+const NAMED_HOST =
+  '(?:\\*\\.)?[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*';
+
+/** C2 host pattern of a `net.fetch` declaration: a named host, or `CAPABILITY_ANY_HOST` alone (C6). */
+export const CAPABILITY_HOST_PATTERN = `^(?:\\*|${NAMED_HOST})$`;
+
+/** A host pattern that names hosts, without `CAPABILITY_ANY_HOST` (an app's declared hosts, U9). */
+export const CAPABILITY_NAMED_HOST_PATTERN = `^${NAMED_HOST}$`;
 export const CapabilityHostPatternSchema = Type.String({
   maxLength: 255,
   pattern: CAPABILITY_HOST_PATTERN,

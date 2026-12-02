@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { CapabilityConsumer, TaskOrigin } from '@atd/agent-contracts';
+import { isLegacyAppId, type CapabilityConsumer, type TaskOrigin } from '@atd/agent-contracts';
 import { CapabilityFailure, capabilityDenied } from '../errors.js';
 import type { ModuleHost } from '../registry.js';
 import { agentRun, submitPrompt, type AgentRunDeps } from './agent.js';
@@ -17,8 +17,19 @@ function pluginOrigin(consumer: CapabilityConsumer): Extract<TaskOrigin, { kind:
 }
 
 /**
+ * The origin of an `agent.run` task: a user app that became a plugin (an app id, which only an
+ * agent source may publish under) keeps the app origin its tasks had, so history and task
+ * activity still show the app (C9).
+ */
+function runOrigin(consumer: CapabilityConsumer): TaskOrigin {
+  const origin = pluginOrigin(consumer);
+  return isLegacyAppId(origin.pluginId) ? { kind: 'app', appId: origin.pluginId } : origin;
+}
+
+/**
  * The `agent` module as the service hosts it for plugins (plan T3.7), registered once the run
- * manager exists. Apps keep their own path (apps/capabilities/broker.ts) with the app origin.
+ * manager exists. Apps that did not migrate keep their own path (apps/capabilities/broker.ts);
+ * both give an app's tasks the app origin.
  * - `agent.run`: a background task run to its end, streaming its progress (`agentRun`).
  * - `agent.tasks.create`: a task the user sees and continues in the panel; answers once the run
  *   is accepted, without waiting for it.
@@ -33,7 +44,7 @@ export function agentModule(deps: AgentRunDeps): ModuleHost<'agent'> {
     ops: {
       'agent.run': {
         run: (input, { consumer, signal, emit }) =>
-          agentRun(deps, pluginOrigin(consumer), input, signal, emit),
+          agentRun(deps, runOrigin(consumer), input, signal, emit),
       },
       'agent.tasks.create': {
         run: (input, { consumer, signal }) => {

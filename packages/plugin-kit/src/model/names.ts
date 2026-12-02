@@ -48,6 +48,20 @@ export function isPluginName(name: string): boolean {
   return PLUGIN_NAME.test(name) && !name.includes('--') && !name.includes('..');
 }
 
+/**
+ * Plugin names only an `agent` source may publish: `app-` and ten lowercase alphanumerics, the
+ * shape of the ids the host gives agent-built apps, which become plugins under the same id. A
+ * plugin from any other source cannot take one, so it never takes over an app's id.
+ */
+export const AGENT_RESERVED_NAME_PATTERN = '^app-[a-z0-9]{10}$';
+
+const AGENT_RESERVED_NAME = new RegExp(AGENT_RESERVED_NAME_PATTERN);
+
+/** Whether `name` is reserved for plugins an agent publishes (`AGENT_RESERVED_NAME_PATTERN`). */
+export function isAgentReservedName(name: string): boolean {
+  return AGENT_RESERVED_NAME.test(name);
+}
+
 /** Whether `name` is a valid unqualified item name. */
 export function isItemName(name: string): boolean {
   return ITEM_NAME.test(name);

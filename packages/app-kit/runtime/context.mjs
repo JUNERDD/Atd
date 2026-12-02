@@ -4,13 +4,15 @@
  * runtimes (`definePlugin`). Storage (db, kv, files) and logging run here in the child, on
  * `node:sqlite` and `fs` inside the data directory, which is all the sandbox lets it write;
  * capabilities (ai, agent, memory, mcp, web, net…) go to the service over IPC, where grants are
- * checked and credentials stay.
+ * checked and credentials stay. `ctx.net.fetch` is the app's way to the network when its runtime
+ * has no direct access (net.mjs).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { format } from 'node:util';
 import { capCall, capStream, send } from './ipc.mjs';
+import { netFetch } from './net.mjs';
 import { createPluginAtd } from './plugin-atd.mjs';
 import { fromWire, toWire } from './wire.mjs';
 
@@ -176,6 +178,7 @@ export function createContext({ runtimeId, dataDir, versionDir }) {
       search: (input) => capCall('web.search', input),
       fetch: (input) => capCall('web.fetch', input),
     },
+    net: { fetch: netFetch },
     get db() {
       return storage.db;
     },

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createContext } from './context.mjs';
 import { answerCap, send, toWireError, WireFailure } from './ipc.mjs';
+import { guardFetch } from './net.mjs';
 import { fromWire, toWire } from './wire.mjs';
 
 /** @typedef {import('../src/sdk/server/types.ts').CallContext} CallContext */
@@ -80,6 +81,7 @@ const [versionDir, entryPath] = process.argv.slice(2);
 if (!versionDir || !entryPath || !process.send) {
   throw new Error('Usage: bootstrap.mjs <versionDir> <entry>, spawned with an IPC channel.');
 }
+guardFetch();
 const loaded = await import(pathToFileURL(path.join(versionDir, entryPath)).href);
 const exported = loaded.default;
 const plugin = isObject(exported) && Reflect.get(exported, PLUGIN_MARK) === true;

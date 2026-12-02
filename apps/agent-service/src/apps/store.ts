@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { APP_ID_PATTERN, parse } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
@@ -14,11 +14,6 @@ export function newAppId(): string {
   let id = 'app-';
   for (let index = 0; index < 10; index += 1) id += ID_ALPHABET[randomInt(ID_ALPHABET.length)];
   return id;
-}
-
-/** The app's `WKWebsiteDataStore` id: an uppercase canonical UUID, fixed for the app's life. */
-export function newDataStoreId(): string {
-  return randomUUID().toUpperCase();
 }
 
 export function isAppId(value: string): boolean {
@@ -42,8 +37,15 @@ export class AppStore {
     private readonly records: Map<string, AppRecord>,
   ) {}
 
-  /** Loads every readable `app.json`; an unreadable app is skipped and left on disk. */
-  static async load(paths: AppPaths, warn: (message: string, appId: string) => void) {
+  /**
+   * Loads every readable `app.json`; an unreadable app is skipped and left on disk, and so is an
+   * app `skip` names: one that became a plugin, whose legacy directory stays as its backup.
+   */
+  static async load(
+    paths: AppPaths,
+    warn: (message: string, appId: string) => void,
+    skip: (appId: string) => boolean,
+  ) {
     await mkdir(paths.root, { recursive: true });
     let revision = 0;
     try {
@@ -57,7 +59,7 @@ export class AppStore {
     }
     const records = new Map<string, AppRecord>();
     for (const entry of await readdir(paths.root, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !isAppId(entry.name)) continue;
+      if (!entry.isDirectory() || !isAppId(entry.name) || skip(entry.name)) continue;
       try {
         const record = readRecord(JSON.parse(await readFile(paths.appFile(entry.name), 'utf8')));
         if (record.id === entry.name) records.set(record.id, record);

@@ -16,7 +16,7 @@ import './apps.css';
  * the app's icon, what it asks for and what that capability does, the purpose the app declared,
  * and that Atd remembers the answer. Allow (Return) and Deny (Escape) store the answer for the
  * app (`PATCH /v1/apps/:id/grants`), which settles every request waiting on that capability.
- * There is no allow-once: Settings › Apps changes the answer later.
+ * There is no allow-once: Settings › Extensions changes the answer later.
  */
 export function AppConsentControls({
   consent,

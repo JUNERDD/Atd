@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import type { AppSummary } from '@atd/agent-contracts';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
 import type { Extensions } from './use-extensions';
 
@@ -9,22 +10,29 @@ export type ExtensionItemKind = 'skill' | 'agent' | 'mcp';
  * One page of the Extensions section. `list` is the plugin overview; `install` fetches and
  * installs a bundle (`updateOf` previews an installed plugin's update instead); `create` adds a
  * Personal subagent or MCP server with its form; `plugin` is one plugin's page (`focus` scrolls to
- * its configuration); `item` is one skill, subagent or MCP server of a plugin.
+ * its configuration); `item` is one skill, subagent or MCP server of a plugin; `app` is one user
+ * app's page (the Apps filter's details, which an unmigrated app has in place of a plugin page).
  */
 export type ExtensionRoute =
   | { level: 'list' }
   | { level: 'install'; updateOf?: string }
   | { level: 'create'; kind: 'agent' | 'mcp' }
   | { level: 'plugin'; pluginId: string; focus?: 'config' }
-  | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string };
+  | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string }
+  | { level: 'app'; appId: string };
 
 const LIST: ExtensionRoute = { level: 'list' };
 
 /**
- * Whether a route's plugin and item are still there, for Forward. A catalog that has not loaded
+ * Whether a route's plugin, item or app is still there, for Forward. A catalog that has not loaded
  * (null or, like the item pages read it, empty) cannot tell, so it counts as there.
  */
-function routeAvailable(route: ExtensionRoute, extensions: Extensions): boolean {
+function routeAvailable(
+  route: ExtensionRoute,
+  extensions: Extensions,
+  apps: readonly Pick<AppSummary, 'id'>[] | null,
+): boolean {
+  if (route.level === 'app') return !apps || apps.some((app) => app.id === route.appId);
   const pluginId =
     route.level === 'install'
       ? route.updateOf
@@ -48,11 +56,14 @@ function routeAvailable(route: ExtensionRoute, extensions: Extensions): boolean 
  * The Extensions section's page history (`useSettingsPageHistory`) over the list. A search hit
  * enters at its item with the item's plugin page behind it, so Back lands on that plugin.
  */
-export function useExtensionRoute(extensions: Extensions) {
-  // The list, plugin, item and install pages replace one another rather than nest.
-  const { route, open, back, leave, replace, reset } = useSettingsPageHistory(
+export function useExtensionRoute(
+  extensions: Extensions,
+  apps: readonly Pick<AppSummary, 'id'>[] | null,
+) {
+  // The list, plugin, item, app and install pages replace one another rather than nest.
+  const { route, open, back, leave, replace, discard, reset } = useSettingsPageHistory(
     LIST,
-    (next) => routeAvailable(next, extensions),
+    (next) => routeAvailable(next, extensions, apps),
     { exclusivePages: true },
   );
   /** Opens an item from the list (a search hit) with its plugin page behind it. */
@@ -61,5 +72,5 @@ export function useExtensionRoute(extensions: Extensions) {
       reset({ level: 'plugin', pluginId: item.pluginId }, { level: 'item', ...item }),
     [reset],
   );
-  return { route, open, back, leave, replace, openItem };
+  return { route, open, back, leave, replace, discard, reset, openItem };
 }

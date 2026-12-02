@@ -1,4 +1,4 @@
-import { BookOpen, Bot, Brain, Command, PackagePlus, Plug, Plus } from 'lucide-react';
+import { AppWindow, BookOpen, Bot, Brain, Command, PackagePlus, Plug, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import {
@@ -11,15 +11,19 @@ import {
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 
-/** What Create makes in Personal; commands open the Commands section's own editor. */
-export type PersonalCreateKind = 'skill' | 'agent' | 'mcp' | 'command' | 'memory';
+/**
+ * What Create makes: in Personal, or an app (built by the agent in the task panel); commands open
+ * the Commands section's own editor.
+ */
+export type PersonalCreateKind = 'skill' | 'agent' | 'mcp' | 'command' | 'memory' | 'app';
 
 /**
  * The Extensions heading's Add menu: Install plugin (a folder, Git repository or npm package), then
  * the Create group, which makes things in Personal: a skill (Create with AI), a subagent or MCP
- * server (their forms, which also offer Create with AI), a command (the Commands section), or a
- * memory (Create with AI, as the Memory section offers). The group is labeled in place rather than
- * nested, so every choice stays one step away at any window width.
+ * server (their forms, which also offer Create with AI), a command (the Commands section), a
+ * memory (Create with AI, as the Memory section offers), or an app (the task panel's Create app,
+ * as the Apps filter's empty list offers). The group is labeled in place rather than nested, so
+ * every choice stays one step away at any window width.
  */
 export function ExtensionAddMenu({
   disabled,
@@ -66,6 +70,10 @@ export function ExtensionAddMenu({
           <DropdownMenuItem onSelect={() => onCreate('memory')}>
             <Brain />
             {t('extensions.plugins.create.memory')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onCreate('app')}>
+            <AppWindow />
+            {t('extensions.plugins.create.app')}
           </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>

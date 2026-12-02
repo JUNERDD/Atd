@@ -163,11 +163,17 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // app's page in Settings.
   // Version 5 states the DuckDuckGo budget `ctx.web.search` shares with the agent's searches since
   // pi-web-access 0.48, so apps search on user actions and keep the results.
-  skill('create-app', 5, [
+  // Version 6 follows apps into plugins: a backend reaches the internet only through
+  // `ctx.net.fetch` for the hosts `network.hosts` names (asked on first use, refusals answer
+  // `app_capability_denied`), an edited app moves its global `fetch` calls over, the build approval
+  // lists capabilities and hosts as the app's review, apps live under Settings › Extensions, and
+  // native panels and link prompts open one at a time.
+  skill('create-app', 6, [
     'b06fa40069a44df38a73d234f70d1eb7a6fb8167c78f2d16dae3e3f07183a17b', // v0.7.0
     'e83225d07c69498f669a4e203b521d9915382a7c79cf2aa520205baf191f7c9b', // v0.8.0
     '320c51d014765e1071682461c9bfb465a34aa9051547f2812907d3739f7522d9', // v0.9.0
     'cf67645980ffdd7d7d8449f379d1b08ba6bb4de0670c7e58107aed18ad8544cc', // v0.10.2
+    '2f27c7b042f0d2bffd495396164d88dd7facbae710187b9010f8a8ee562dcfb4', // v0.12.1
   ]),
   // Teaches the `computer` tool: act only on targets approved for the run, observe
   // before and after every change, prove completion with an explicit postcondition rather than a

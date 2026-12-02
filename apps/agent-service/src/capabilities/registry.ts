@@ -47,7 +47,7 @@ export interface TaskApproval {
  *   `sensitive` op (it is denied, never let through).
  * - `host`: the hostname the call reaches, checked against the plugin's declared hosts.
  * - `consentSubject`: a subject inside the module that needs its own consent (an MCP tool the
- *   server's policy guards).
+ *   server's policy guards), for this caller.
  */
 export interface OpHandler<Input, Output, Chunk> {
   run(input: Input, context: OpContext<Chunk>): Promise<Output>;
@@ -56,6 +56,7 @@ export interface OpHandler<Input, Output, Chunk> {
   consentSubject?(
     input: Input,
     signal: AbortSignal | undefined,
+    consumer: CapabilityConsumer,
   ): Promise<CapabilityConsentSubject | undefined>;
 }
 

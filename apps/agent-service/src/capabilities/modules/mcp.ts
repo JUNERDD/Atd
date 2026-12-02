@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   errorMessage,
+  isLegacyAppId,
   type AppMcpTool,
   type CapabilityConsumer,
   type McpCallToolInput,
@@ -129,23 +130,60 @@ function executionIdOf(consumer: CapabilityConsumer): string {
 }
 
 /**
+ * The app a user app that became a plugin is (an app id, which only an agent source may publish
+ * under), or undefined for any other caller.
+ */
+function appOf(consumer: CapabilityConsumer): string | undefined {
+  return 'pluginId' in consumer && isLegacyAppId(consumer.pluginId) ? consumer.pluginId : undefined;
+}
+
+/**
+ * A user app's call as apps make it (apps/capabilities/broker.ts), whoever runs its backend: the
+ * user's servers only, and no tool the server's policy guards, which needs a confirm an app call
+ * has no place to show.
+ */
+function appCallTool(
+  authority: McpAuthority,
+  appId: string,
+  input: McpCallToolInput,
+  signal: AbortSignal,
+): Promise<McpCallToolOutput> {
+  const record = enabledServer(authority.configured(), input.serverId);
+  if (isGuarded(record, input.name))
+    throw capabilityDenied(
+      `MCP server ${input.serverId} asks for approval before ${input.name} runs, which an app call cannot ask for. Use agent.run for it.`,
+    );
+  return mcpCallTool(
+    authority,
+    { record, executionId: `app:${appId}`, approved: false },
+    input,
+    signal,
+  );
+}
+
+/**
  * The `mcp` module for plugins: every enabled server, the user's and the plugin layer's. A tool
  * the server's policy guards needs the plugin's consent for that tool (subject `<server>/<tool>`)
  * on top of the module's; the broker asks for it before the call runs, and the call then runs on
- * the server revision that decision saw.
+ * the server revision that decision saw. A user app that became a plugin keeps the apps' policy
+ * (`appCallTool`): it lists and calls the user's servers only.
  */
 export function mcpModule(mcp: () => Promise<McpAuthority>): ModuleHost<'mcp'> {
   const decided = new WeakMap<McpCallToolInput, McpServerConfig>();
   return {
     ops: {
       'mcp.listTools': {
-        run: async (input, { signal }) => {
+        run: async (input, { signal, consumer }) => {
           const authority = await mcp();
-          return mcpListTools(authority, authority.allServers(), input, signal);
+          const servers =
+            appOf(consumer) === undefined ? authority.allServers() : authority.configured();
+          return mcpListTools(authority, servers, input, signal);
         },
       },
       'mcp.callTool': {
-        consentSubject: async (input) => {
+        // An app never runs a guarded tool (`appCallTool`), so it is never asked to allow one.
+        consentSubject: async (input, _signal, consumer) => {
+          if (appOf(consumer) !== undefined) return undefined;
           const record = enabledServer((await mcp()).allServers(), input.serverId);
           decided.set(input, record);
           if (!isGuarded(record, input.name)) return undefined;
@@ -155,6 +193,8 @@ export function mcpModule(mcp: () => Promise<McpAuthority>): ModuleHost<'mcp'> {
           };
         },
         run: async (input, { signal, consumer }) => {
+          const appId = appOf(consumer);
+          if (appId !== undefined) return appCallTool(await mcp(), appId, input, signal);
           const record = decided.get(input);
           // Authorization resolves the server first; a call it did not see is not run.
           if (!record) throw capabilityDenied(`mcp.callTool ${input.name} was not authorized.`);

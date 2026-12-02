@@ -11,7 +11,6 @@ import {
 } from '@atd/app-kit/node';
 import {
   APP_ICON_MAX_BYTES,
-  APP_SUMMARY_MAX_LENGTH,
   AppManifestSchema,
   errorMessage,
   parse,
@@ -26,11 +25,13 @@ import {
   type DependencyReport,
 } from './dependencies.js';
 import type { AppDiagnostics, DiagnosticInput } from './diagnostics.js';
+import type { AppDirectory, AppEntry } from './directory.js';
 import { buildFailed } from './errors.js';
 import type { AppPaths } from './paths.js';
-import { runtimeWindow, type AppRecord } from './records.js';
-import { newAppId, newDataStoreId, type AppStore } from './store.js';
-import { installVersion, runVersion, versionDraft } from './versions.js';
+import { recordLegacyBuild } from './publish-legacy.js';
+import { recordPluginBuild, type PluginPublishDeps } from './publish-plugin.js';
+import type { AppStore } from './store.js';
+import { versionDraft } from './versions.js';
 
 /** Typecheck errors written to diagnostics per build (the result lists up to 200). */
 const TYPECHECK_DIAGNOSTICS = 50;
@@ -45,21 +46,38 @@ export interface PublishRequest {
   summary: string;
 }
 
-export interface PublishResult {
-  app: AppRecord;
+/** A build that succeeded, ready to publish: its validated manifest and its assembled files. */
+export interface Built {
+  manifest: AppManifest;
+  typecheck: AppTypecheck;
+  /** The assembled build directory, which the publish consumes. */
+  draft: string;
+  /** The build has a backend, the only thing that reports widget declarations. */
+  hasServer: boolean;
+}
+
+/** What publishing a build recorded. */
+export interface RecordedBuild {
+  app: { id: string; name: string };
   version: AppVersion;
-  created: boolean;
   /** The build replaced the files of the version an earlier build of its run published. */
   updated: boolean;
+}
+
+export interface PublishResult extends RecordedBuild {
+  created: boolean;
   typecheck: TypecheckResult;
   /** Non-fatal notes for the agent (an icon left out, a typecheck that did not run). */
   notes: string[];
+  hasServer: boolean;
   /** The app's npm packages; absent when its manifest declares none. */
   dependencies?: DependencyReport;
 }
 
-export interface PublishDeps {
+export interface PublishDeps extends PluginPublishDeps {
   paths: AppPaths;
+  directory: AppDirectory;
+  /** The legacy records, which an app that has not migrated keeps publishing to. */
   store: AppStore;
   diagnostics: AppDiagnostics;
 }
@@ -72,8 +90,11 @@ export interface PublishDeps {
  * and throws `app_build_failed` with every error. A build that succeeded publishes the built
  * `web/` and `server/`, the source snapshot, the icon and the dependency files (`deps/`) as the
  * app's next build revision: the run's first build as the next version, its later builds in
- * place of that version (versions.ts). The first build of a task creates its app. Type errors
- * never block.
+ * place of that version. The first build of a task creates its app. Type errors never block.
+ *
+ * Where it publishes follows the app (C38 §8): a new app and a migrated one as a plugin revision
+ * (publish-plugin.ts); an app that has not migrated yet stays a legacy app and publishes a legacy
+ * version (publish-legacy.ts), which the next start's migration moves with the rest.
  */
 export async function publishFromTask(
   deps: PublishDeps,
@@ -83,7 +104,7 @@ export async function publishFromTask(
   const source = path.resolve(output, request.dir);
   if (path.isAbsolute(request.dir) || !source.startsWith(output + path.sep))
     throw buildFailed(`"${request.dir}" must be a folder inside the task folder.`);
-  const existing = deps.store.bySourceTask(request.taskId);
+  const existing = deps.directory.bySourceTask(request.taskId);
   const work = path.join(deps.paths.workDir, `build-${randomUUID()}`);
   await mkdir(work, { recursive: true });
   try {
@@ -97,9 +118,10 @@ export async function publishFromTask(
     const manifest = await readManifest(staged.app).catch((error: unknown) =>
       refuse(deps, existing, [`atd-app.json: ${errorMessage(error)}`]),
     );
+    const previous = existing ? await deps.directory.buildDir(existing) : null;
     const prepared = await prepareAppDependencies(
       deps.paths,
-      existing,
+      previous,
       manifest,
       path.join(work, 'deps'),
     );
@@ -118,19 +140,30 @@ export async function publishFromTask(
       const notes: string[] = [];
       if (typecheck.failure)
         notes.push(`The type check did not run to completion: ${typecheck.failure}`);
-      const draft = await assemble(deps.paths, existing?.id, staged.app, { out, tree }, notes);
+      // A legacy version is assembled beside its versions, so publishing it is one rename.
+      const draft =
+        existing?.kind === 'legacy'
+          ? await versionDraft(deps.paths, existing.app.id)
+          : path.join(work, 'draft');
+      await assemble(draft, staged.app, { out, tree }, notes);
+      const { hasServer } = staged.app;
+      const ready: Built = {
+        manifest,
+        typecheck: { ok: typecheck.ok, errorCount: typecheck.errorCount },
+        draft,
+        hasServer,
+      };
+      const recorded =
+        existing?.kind === 'legacy'
+          ? await recordLegacyBuild(deps, request, existing.app, ready)
+          : await recordPluginBuild(deps, request, existing?.app, ready);
+      const { id } = recorded.app;
+      await deps.diagnostics.append(id, typecheckDiagnostics(typecheck, recorded.version.n));
+      const result = { ...recorded, created: !existing, typecheck, notes, hasServer };
       const dependencies =
         tree &&
         dependencyReport(tree, manifest.dependencies ?? {}, built.depsUsed, prepared.durationMs);
-      return await record(deps, request, {
-        existing,
-        manifest,
-        typecheck,
-        notes,
-        draft,
-        dependencies,
-        hasServer: staged.app.hasServer,
-      });
+      return dependencies ? { ...result, dependencies } : result;
     } finally {
       prepared.release();
     }
@@ -152,7 +185,7 @@ function errorText(error: { code: string; message: string; file?: string }): str
 /** Records a refused build in the app's diagnostics (when it has an app) and throws. */
 async function refuse(
   deps: PublishDeps,
-  existing: AppRecord | undefined,
+  existing: AppEntry | undefined,
   errors: string[],
   log?: string,
 ): Promise<never> {
@@ -164,26 +197,21 @@ async function refuse(
       message,
       ...(log ? { detail: log.slice(-16000) } : {}),
     }));
-    await deps.diagnostics.append(existing.id, entries);
+    await deps.diagnostics.append(existing.app.id, entries);
   }
   throw buildFailed(`The build published nothing:\n- ${errors.join('\n- ')}`);
 }
 
 /**
- * Lays out a version draft: built `web/` (and `server/`), the source snapshot without the
- * builder's marker files, the icon, and `deps/` for an app with packages. A first build has no app
- * id yet, so its draft waits in the scratch area and moves when the app is created.
+ * Lays out a build in `draft`: built `web/` (and `server/`), the source snapshot without the
+ * builder's marker files, the icon, and `deps/` for an app with packages.
  */
 async function assemble(
-  paths: AppPaths,
-  appId: string | undefined,
+  draft: string,
   app: StagedApp,
   { out, tree }: { out: string; tree: DependencyTree | null },
   notes: string[],
-): Promise<string> {
-  const draft = appId
-    ? await versionDraft(paths, appId)
-    : path.join(paths.workDir, `draft-${randomUUID()}`);
+): Promise<void> {
   await mkdir(draft, { recursive: true });
   await rename(path.join(out, 'web'), path.join(draft, 'web'));
   if (app.hasServer) await rename(path.join(out, 'server'), path.join(draft, 'server'));
@@ -201,88 +229,6 @@ async function assemble(
     notes.push('icon.svg is larger than 256 KiB and was left out.');
   else await cp(icon, path.join(draft, 'icon.svg'));
   if (tree) await recordDeps(draft, tree);
-  return draft;
-}
-
-interface Built {
-  existing: AppRecord | undefined;
-  manifest: AppManifest;
-  typecheck: TypecheckResult;
-  notes: string[];
-  draft: string;
-  dependencies: DependencyReport | null;
-  /** The build has a backend, the only thing that reports widget declarations. */
-  hasServer: boolean;
-}
-
-/**
- * Publishes the draft in the store change that records it: in place of the current version when
- * this run published that one (`runVersion`), otherwise as the next version.
- */
-async function record(deps: PublishDeps, request: PublishRequest, built: Built) {
-  const { manifest, typecheck } = built;
-  const appId = built.existing?.id ?? newAppId();
-  const summary: AppTypecheck = { ok: typecheck.ok, errorCount: typecheck.errorCount };
-  let version: AppVersion | undefined;
-  let updated = false;
-  try {
-    const app = await deps.store.change(appId, async (draft) => {
-      const now = new Date().toISOString();
-      let source = built.draft;
-      if (!draft) {
-        // A new app: its versions directory exists only now.
-        source = await versionDraft(deps.paths, appId);
-        await rm(source, { recursive: true });
-        await rename(built.draft, source);
-      }
-      const replace = draft
-        ? await runVersion(deps.paths, appId, draft.currentVersion, request.runId)
-        : null;
-      version = await installVersion(
-        deps.paths,
-        appId,
-        source,
-        {
-          ...(request.runId ? { runId: request.runId } : {}),
-          summary: request.summary.slice(0, APP_SUMMARY_MAX_LENGTH),
-          typecheck: summary,
-        },
-        {
-          current: { version: draft?.currentVersion ?? 0, revision: draft?.revision ?? 0 },
-          replace,
-        },
-      );
-      updated = replace !== null;
-      return {
-        id: appId,
-        name: manifest.name,
-        description: manifest.description,
-        ...(manifest.accentColor ? { accentColor: manifest.accentColor } : {}),
-        sourceTaskId: draft?.sourceTaskId ?? request.taskId,
-        currentVersion: version.n,
-        revision: version.revision,
-        dataStoreId: draft?.dataStoreId ?? newDataStoreId(),
-        window: runtimeWindow(manifest),
-        capabilities: manifest.capabilities,
-        ...(manifest.purposes ? { purposes: manifest.purposes } : {}),
-        grants: draft?.grants ?? {},
-        // The last reported declarations stay until this build's backend reports its own, so the
-        // widget catalog keeps the app through a rebuild; a build without a backend never reports.
-        widgets: built.hasServer ? (draft?.widgets ?? []) : [],
-        widgetsRevision: built.hasServer ? (draft?.widgetsRevision ?? null) : null,
-        createdAt: draft?.createdAt ?? now,
-        updatedAt: now,
-      };
-    });
-    if (!version) throw new Error('The version was not recorded.');
-    await deps.diagnostics.append(appId, typecheckDiagnostics(typecheck, version.n));
-    const { notes, dependencies } = built;
-    const result = { app, version, created: !built.existing, updated, typecheck, notes };
-    return dependencies ? { ...result, dependencies } : result;
-  } catch (error) {
-    await rm(built.draft, { recursive: true, force: true });
-    throw error;
-  }
 }
 
 function typecheckDiagnostics(result: TypecheckResult, version: number): DiagnosticInput[] {

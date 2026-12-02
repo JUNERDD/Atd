@@ -1,6 +1,11 @@
-import { isStandaloneSurfaceType, type PluginOpenContext } from '@atd/agent-contracts';
+import {
+  isLegacyAppId,
+  isStandaloneSurfaceType,
+  type PluginOpenContext,
+} from '@atd/agent-contracts';
 import i18n from '../../../i18n';
 import { showPanel } from '../../agent/use-panel-window';
+import { appsBridge } from '../../apps/use-apps';
 import { openOverlaySurface } from '../host-view/plugin-view-store';
 import { fetchSurfaceDescription } from './use-surface-description';
 
@@ -18,6 +23,8 @@ export async function openPluginSurface(
   context: PluginOpenContext,
   title: string,
 ): Promise<void> {
+  // An app's plugin (its id is the app's) opens its one window on the app's own path (C38 §2).
+  if (isLegacyAppId(pluginId)) return appsBridge().open(pluginId);
   const description = await fetchSurfaceDescription(pluginId, surface);
   if (description.state === 'unavailable')
     throw new Error(

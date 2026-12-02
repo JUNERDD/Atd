@@ -30,13 +30,50 @@ function indexOf(dataDir: string): PermissionIndex {
   return created;
 }
 
+/** Names features give their plugins, per profile (`provideDisplayNames`). */
+const namers = new Map<string, Set<(pluginId: string) => string | undefined>>();
+
+/**
+ * Lets a feature name the plugins it owns wherever authorization and the runtime name a plugin:
+ * consent prompts and failures, the authorization view, runtime status and the trust dialog. An
+ * app that became a plugin is named by its overlay (C38 §3), which a rename changes without a new
+ * revision, never by the app id its manifest carries. Answers the withdrawal.
+ */
+export function provideDisplayNames(
+  dataDir: string,
+  name: (pluginId: string) => string | undefined,
+): () => void {
+  const set = namers.get(dataDir) ?? new Set();
+  set.add(name);
+  namers.set(dataDir, set);
+  return () => {
+    set.delete(name);
+    if (!set.size && namers.get(dataDir) === set) namers.delete(dataDir);
+  };
+}
+
+/** The name a feature gives the plugin, when one names it. */
+export function displayNameOf(dataDir: string, pluginId: string): string | undefined {
+  for (const name of namers.get(dataDir) ?? []) {
+    const named = name(pluginId);
+    if (named !== undefined) return named;
+  }
+  return undefined;
+}
+
 /**
  * The plugin permission source of the profile at `dataDir`. Until its plugin host first built
  * the view, and after the host closed, no plugin is installed as far as authorization knows, so
- * every plugin call is refused.
+ * every plugin call is refused. A plugin a feature names (`provideDisplayNames`) shows that name.
  */
 export function pluginPermissionSource(dataDir: string): PluginPermissionSource {
-  return { view: (pluginId) => indexes.get(dataDir)?.views.get(pluginId) };
+  return {
+    view: (pluginId) => {
+      const view = indexes.get(dataDir)?.views.get(pluginId);
+      const name = view && displayNameOf(dataDir, pluginId);
+      return view && name !== undefined ? { ...view, name } : view;
+    },
+  };
 }
 
 /** A ticket for a rebuild about to read the registry and state. */

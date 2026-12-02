@@ -1,14 +1,15 @@
 import type { RuntimeCapReply } from '@atd/agent-contracts';
 import type { CapabilityBroker } from '../../capabilities/broker.js';
-import { toCapabilityFailure } from '../../capabilities/errors.js';
 import type { RuntimeCapCall, RuntimeProcess, RuntimeSubscribe } from './process.js';
+import type { CapabilityWireError } from './wire-errors.js';
 
 /**
  * A plugin runtime's capability requests (IPC v2 `capCall` and `subscribe`) through the broker,
  * as consumer `plugin-runtime`. The plugin id comes from the spawn closure, never from a message,
  * so a runtime can only ever act as itself; the broker then applies the plugin's reviewed
  * declarations and consents. Each request has its own abort controller: the child's `cancel`,
- * its exit or its stop ends the request's flight in the broker at once.
+ * its exit or its stop ends the request's flight in the broker at once. Failures reach the child
+ * as `wireError` words them: a plugin's as they are, a user app's in its SDK's codes.
  */
 export class RuntimeCapabilities {
   private readonly requests = new Map<string, AbortController>();
@@ -20,6 +21,7 @@ export class RuntimeCapabilities {
     private readonly broker: CapabilityBroker,
     pluginId: string,
     private readonly child: () => RuntimeProcess | undefined,
+    private readonly wireError: CapabilityWireError,
   ) {
     this.caller = { kind: 'plugin-runtime', pluginId } as const;
   }
@@ -89,10 +91,7 @@ export class RuntimeCapabilities {
     pending.then(
       (result) => this.reply({ t: 'capResult', id, ok: true, value: value(result) ?? null }, op),
       (error: unknown) =>
-        this.reply(
-          { t: 'capResult', id, ok: false, error: toCapabilityFailure(error).toWire() },
-          op,
-        ),
+        this.reply({ t: 'capResult', id, ok: false, error: this.wireError(error, op) }, op),
     );
   }
 

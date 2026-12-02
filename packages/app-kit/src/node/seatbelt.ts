@@ -78,8 +78,8 @@ function internetOnly(): string[] {
 
 /**
  * A sandboxed runtime's network: `denied` for plugin runtimes, which reach hosts only through the
- * service's `net.fetch` (D15), and `internet` for app backends until plan T7 moves them onto
- * plugin runtimes; a migrated app's `net:*` grant becomes a `net.fetch` consent, never this.
+ * service's `net.fetch` (D15); `internet` for the legacy app backends, and for an app plugin while
+ * its current revision declares `net.fetch` for any host and the user's grant for it stands (C39).
  */
 export type RuntimeNetwork = 'denied' | 'internet';
 

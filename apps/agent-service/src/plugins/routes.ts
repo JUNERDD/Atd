@@ -23,6 +23,7 @@ import {
   PluginStoreError,
 } from '@atd/plugin-kit/node';
 import { Type } from 'typebox';
+import { AppOverlayStore } from '../apps/plugin/overlay-store.js';
 import { ConflictError } from '../errors.js';
 import type { Logger } from '../logging.js';
 import type { McpAuthority } from '../mcp/authority.js';
@@ -132,7 +133,8 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
 
   app.get('/v1/plugins', RENDERER_ROUTE, async (): Promise<PluginListResponse> => {
     const view = await (await host()).view();
-    return { plugins: view.catalog.plugins.map((plugin) => toSummary(plugin)) };
+    const apps = await AppOverlayStore.for(ctx.dataDir, ctx.log);
+    return { plugins: view.catalog.plugins.map((plugin) => toSummary(plugin, apps)) };
   });
   app.get('/v1/plugins/:id', RENDERER_ROUTE, async (request) =>
     detail(parse(Params.id, request.params).id),
@@ -150,6 +152,9 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
   app.post('/v1/plugins/:id/items/:kind/:name/enabled', RENDERER_ROUTE, async (request) => {
     const { id, kind, name } = parse(Params.item, request.params);
     const { enabled } = parse(PluginEnabledRequestSchema, request.body);
+    // A user app's window is its app, which the plugin's own switch turns on and off (C38 §2).
+    if (kind === 'surface' && (await AppOverlayStore.for(ctx.dataDir, ctx.log)).find(id))
+      throw new ConflictError(`${id} is an app. Turn the app on or off instead of its window.`);
     await setItemEnabled(await actions(), id, kind, name, enabled);
     await changed();
     return detail(id);
@@ -215,6 +220,12 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     const view = await plugins.view();
     findPlugin(view, id);
     findInstalled(view, id);
+    // A user app's plugin goes with its app (`DELETE /v1/apps/:id`), which also removes its
+    // versions, data and backup; uninstalling the plugin alone would leave those behind.
+    if ((await AppOverlayStore.for(ctx.dataDir, ctx.log)).find(id))
+      throw new ConflictError(
+        `${id} is an app. Delete the app instead, which also removes its versions and data.`,
+      );
     await plugins.uninstall(id);
     await changed();
     await collectRenderedSkills(plugins);

@@ -127,6 +127,7 @@ export function toSummary(record: AppRecord, consents: AppCapabilityConsent[]): 
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     consents,
+    migrated: false,
   };
 }
 

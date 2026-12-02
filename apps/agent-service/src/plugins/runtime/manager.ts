@@ -1,8 +1,7 @@
-import { selfCheckSandbox, type SandboxSelfCheck } from '@atd/app-kit/node';
 import type { RuntimeEvent, RuntimeShutdownReason } from '@atd/agent-contracts';
 import type { CapabilityBroker } from '../../capabilities/broker.js';
+import type { CapabilityConsents } from '../../capabilities/consents.js';
 import type { Logger } from '../../logging.js';
-import { pluginHostPath } from '../host.js';
 import { RuntimeFailure } from './errors.js';
 import { RuntimeHealth } from './health.js';
 import {
@@ -13,6 +12,8 @@ import {
 } from './instance.js';
 import { LimitSampler, type Watched } from './limits.js';
 import type { RuntimePublication } from './process.js';
+import { RuntimeReporters, type RuntimeReporter } from './reporters.js';
+import { RuntimeSandbox } from './sandbox.js';
 import { startEvents } from './settings-events.js';
 import { RuntimeSource, type RuntimeSpec } from './source.js';
 import { RuntimeSpecs } from './specs.js';
@@ -24,6 +25,8 @@ const IDLE_GRACE_MS = 5 * 60_000;
 export interface RuntimeManagerDeps {
   dataDir: string;
   broker: CapabilityBroker;
+  /** The `net` grants that let a user app's backend run online (sandbox.ts). */
+  consents: Pick<CapabilityConsents, 'find' | 'onChanged'>;
   log: Logger;
 }
 
@@ -56,29 +59,33 @@ export class RuntimeManager {
   private readonly sampler: LimitSampler;
   private readonly statusListeners = new Set<(pluginId: string) => void>();
   private readonly owner: InstanceOwner;
-  private sandbox: Promise<SandboxSelfCheck> | undefined;
+  private readonly reporters: RuntimeReporters;
+  private readonly sandbox: RuntimeSandbox;
   private closed = false;
 
   constructor(private readonly deps: RuntimeManagerDeps) {
     this.specs = new RuntimeSpecs(new RuntimeSource(deps.dataDir, deps.log));
     this.trust = new RuntimeTrust(deps.dataDir, deps.log);
     this.sampler = new LimitSampler(() => this.watched());
+    this.reporters = new RuntimeReporters(deps.log);
+    this.sandbox = new RuntimeSandbox(deps, () =>
+      [...this.slots.values()].flatMap((slot) => slot.instances),
+    );
     this.owner = {
       broker: deps.broker,
       dataDir: deps.dataDir,
-      ended: (instance, failure) => this.ended(instance, failure),
+      ready: (instance, registry) => this.reporters.ready(instance, registry),
+      ended: (instance, failure, exit) => {
+        this.ended(instance, failure);
+        this.reporters.ended(instance, failure, exit);
+      },
       startEvents: (pluginId) => startEvents(deps.dataDir, pluginId, deps.log),
       publish: (instance, publication) => {
         for (const listener of this.slot(instance.pluginId).listeners)
           listener(publication, instance.revision);
       },
-      // Plugin widgets render on request; a reload request has no consumer before T3-B.
-      widgetReload: () => undefined,
-      log: (instance, level, message) => {
-        const fields = { pluginId: instance.pluginId, revision: instance.revision, message };
-        if (level === 'info') deps.log.debug('Plugin runtime output.', fields);
-        else deps.log.warn('Plugin runtime reported a problem.', fields);
-      },
+      widgetReload: (instance, widgetId) => this.reporters.widgetReload(instance, widgetId),
+      log: (instance, level, message) => this.reporters.output(instance, level, message),
     };
   }
 
@@ -121,6 +128,11 @@ export class RuntimeManager {
         error: toRuntimeFailure(error).message,
       });
     });
+  }
+
+  /** Makes `reporter` hear the plugin's processes instead of the service log; answers the detach. */
+  report(pluginId: string, reporter: RuntimeReporter): () => void {
+    return this.reporters.attach(pluginId, reporter);
   }
 
   /** Stops every runtime of the plugin. */
@@ -213,6 +225,7 @@ export class RuntimeManager {
   /** Stops every runtime (service stop); nothing starts afterwards. */
   async close(): Promise<void> {
     this.closed = true;
+    this.sandbox.close();
     this.sampler.stop();
     await Promise.all([...this.slots.keys()].map((pluginId) => this.stop(pluginId, 'service')));
   }
@@ -237,13 +250,15 @@ export class RuntimeManager {
         'trust_required',
         'The plugin’s code changed since you trusted it; trust it again or withdraw trust.',
       );
-    if (tier === 'sandboxed') await this.sandboxReady();
+    // The trusted tier runs outside the sandbox, so a network has no meaning there.
+    const network = tier === 'sandboxed' ? this.sandbox.network(spec) : 'denied';
+    if (tier === 'sandboxed') await this.sandbox.ready(network);
     if (this.closed) throw new RuntimeFailure('runtime_unavailable', 'The service is stopping.');
     if (slot.generation !== generation)
       throw new RuntimeFailure('runtime_unavailable', 'The plugin runtime was stopped meanwhile.');
     let instance: RuntimeInstance;
     try {
-      instance = new RuntimeInstance(spec, tier, this.owner);
+      instance = new RuntimeInstance(spec, tier, network, this.owner);
     } catch (error) {
       const failure = toRuntimeFailure(error);
       slot.health.record(failure, spec.revision);
@@ -291,23 +306,6 @@ export class RuntimeManager {
     const held = new Set(this.held());
     for (const { id, revision } of this.revisionsInUse()) held.add(`${id}@${revision}`);
     this.specs.prune(held);
-  }
-
-  private sandboxReady(): Promise<void> {
-    this.sandbox ??= selfCheckSandbox({
-      workDir: pluginHostPath(this.deps.dataDir, 'runtime', 'selfcheck'),
-      network: 'denied',
-    }).catch((error: unknown): SandboxSelfCheck => ({ ok: false, reason: String(error) }));
-    return this.sandbox.then((check) => {
-      if (check.ok) return;
-      this.deps.log.error('The plugin runtime sandbox self-check failed.', {
-        reason: check.reason,
-      });
-      throw new RuntimeFailure(
-        'runtime_unavailable',
-        `Plugin runtimes cannot run safely on this system: ${check.reason}`,
-      );
-    });
   }
 
   private watched(): Watched[] {

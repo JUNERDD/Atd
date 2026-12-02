@@ -1,4 +1,4 @@
-import { runtimeSpawnSpec } from '@atd/app-kit/node';
+import { runtimeSpawnSpec, type RuntimeNetwork } from '@atd/app-kit/node';
 import type {
   RuntimeCallTarget,
   RuntimeEvent,
@@ -13,25 +13,30 @@ import { PLUGIN_RUNTIME_ERRORS, RuntimeFailure } from './errors.js';
 import { LimitWatch, RUNTIME_LIMITS, type Watched } from './limits.js';
 import {
   RuntimeProcess,
+  type RuntimeExit,
   type RuntimeHookMode,
   type RuntimeHooks,
   type RuntimePublication,
   type RuntimeWidgetFamily,
 } from './process.js';
+import type { RuntimeLogLevel } from './reporters.js';
 import type { RequestOptions } from './requests.js';
 import { checkRegistry, type RuntimeSpec } from './source.js';
+import { appWireError, pluginWireError } from './wire-errors.js';
 
 /** What an instance tells the manager that owns it. */
 export interface InstanceOwner {
   broker: CapabilityBroker;
   dataDir: string;
-  /** The process is gone; `failure` is set when it went against its will. */
-  ended: (instance: RuntimeInstance, failure: RuntimeFailure | null) => void;
+  /** Ready and checked, before any lease can call. */
+  ready: (instance: RuntimeInstance, registry: RuntimeRegistry) => void;
+  /** The process is gone; `failure` is set when it went against its will, `exit` says how. */
+  ended: (instance: RuntimeInstance, failure: RuntimeFailure | null, exit: RuntimeExit) => void;
   /** What the runtime receives once ready, before its first request (settings-events.ts). */
   startEvents: (pluginId: string) => Promise<RuntimeEvent[]>;
   publish: (instance: RuntimeInstance, publication: RuntimePublication) => void;
   widgetReload: (instance: RuntimeInstance, widgetId: string | undefined) => void;
-  log: (instance: RuntimeInstance, level: 'info' | 'warn' | 'error', message: string) => void;
+  log: (instance: RuntimeInstance, level: RuntimeLogLevel, message: string) => void;
 }
 
 /**
@@ -68,10 +73,10 @@ export function toRuntimeFailure(error: unknown): RuntimeFailure {
 }
 
 /**
- * One running revision of one plugin's runtime: its process (sandboxed or trusted, without
- * network, heap-capped, at background QoS), its capability bridge and limit watch, and the
- * leases that keep it running. `ready` settles once the runtime reported what it registered and
- * that matched its manifest; a mismatch stops it and fails the start.
+ * One running revision of one plugin's runtime: its process (sandboxed or trusted, heap-capped,
+ * at background QoS; a sandboxed one has `network`, sandbox.ts), its capability bridge and limit
+ * watch, and the leases that keep it running. `ready` settles once the runtime reported what it
+ * registered and that matched its manifest; a mismatch stops it and fails the start.
  */
 export class RuntimeInstance {
   readonly process: RuntimeProcess;
@@ -88,6 +93,7 @@ export class RuntimeInstance {
   constructor(
     readonly spec: RuntimeSpec,
     readonly tier: RuntimeTier,
+    readonly network: RuntimeNetwork,
     private readonly owner: InstanceOwner,
   ) {
     // Throws when the entry is missing or leaves the revision directory.
@@ -98,13 +104,14 @@ export class RuntimeInstance {
       dataDir: spec.dataDir,
       profileDir: pluginHostPath(owner.dataDir, 'runtime', 'profiles'),
       tier,
-      network: 'denied',
+      network,
       maxOldSpaceMiB: RUNTIME_LIMITS.heapMiB,
       background: true,
     });
     // The bridge answers the child it belongs to, which exists once the constructor returns.
     let child: RuntimeProcess | undefined;
-    this.caps = new RuntimeCapabilities(owner.broker, spec.pluginId, () => child);
+    const wireError = spec.app ? appWireError : pluginWireError;
+    this.caps = new RuntimeCapabilities(owner.broker, spec.pluginId, () => child, wireError);
     child = new RuntimeProcess(spawn, this.hooks(), PLUGIN_RUNTIME_ERRORS);
     this.process = child;
     this.ready = child.ready.then(
@@ -117,6 +124,7 @@ export class RuntimeInstance {
         });
         for (const event of events) this.process.push(event);
         this.registry = registry;
+        owner.ready(this, registry);
         return registry;
       },
       (error: unknown) => {
@@ -214,7 +222,7 @@ export class RuntimeInstance {
       publish: (publication) => this.owner.publish(this, publication),
       log: (level, message) => this.owner.log(this, level, message),
       widgetReload: (widgetId) => this.owner.widgetReload(this, widgetId),
-      protocolError: (message) => this.owner.log(this, 'warn', message),
+      protocolError: (message) => this.owner.log(this, 'error', message),
       exit: (info) => {
         this.stopping = true;
         this.caps.endAll();
@@ -222,7 +230,7 @@ export class RuntimeInstance {
         const crashed = info.expected
           ? null
           : new RuntimeFailure('runtime_failed', `The plugin runtime exited (${how}).`);
-        this.owner.ended(this, this.failure ?? crashed);
+        this.owner.ended(this, this.failure ?? crashed, info);
       },
     };
   }

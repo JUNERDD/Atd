@@ -96,31 +96,50 @@ export const CAP_CALL_TIMEOUT_MS = 30 * 60 * 1000;
 
 /**
  * A capability op that answers once (`net.fetch`, `ai.generate`…). The parent validates the
- * input and the answer against the op's schemas, so the caller states the type it gets.
+ * input and the answer against the op's schemas, so the caller states the type it gets. Aborting
+ * `signal` stops waiting and cancels the request, rejecting with the signal's reason as `fetch`
+ * does.
  * @template T
  * @param {string} op
  * @param {unknown} input
+ * @param {{ signal?: AbortSignal }} [options]
  * @returns {Promise<T>}
  */
-export function capCall(op, input) {
+export function capCall(op, input, options = {}) {
+  const { signal } = options;
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason);
+      return;
+    }
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
+    const done = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+    };
     const id = request((id) => ({ t: 'capCall', id, op, input: toWire(input) }), {
       chunk: () => {},
       resolve: (value) => {
-        clearTimeout(timer);
+        done();
         resolve(/** @type {T} */ (value));
       },
       reject: (error) => {
-        clearTimeout(timer);
+        done();
         reject(error);
       },
     });
+    function onAbort() {
+      done();
+      abandon(id);
+      reject(signal?.reason);
+    }
     // A request that could not be sent has already failed.
     if (!pending.has(id)) return;
+    signal?.addEventListener('abort', onAbort, { once: true });
     timer = setTimeout(() => {
       if (!pending.has(id)) return;
+      done();
       abandon(id);
       reject(new WireFailure('timeout', `${op} did not answer within 30 minutes.`));
     }, CAP_CALL_TIMEOUT_MS);

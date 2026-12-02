@@ -1009,11 +1009,17 @@
         "agent": "Subagent",
         "mcp": "MCP server",
         "command": "Command",
-        "memory": "Memory"
+        "memory": "Memory",
+        "app": "App"
       },
       "sections": {
         "builtin": "Built-in",
         "personal": "Personal & shared"
+      },
+      "filter": {
+        "label": "Filter plugins",
+        "all": "All",
+        "apps": "Apps"
       },
       "resultsPlugins": "Plugins",
       "loadFailed": "Couldn't load plugins. {{message}}",
@@ -1192,6 +1198,7 @@
         "openInCommandsFor": "Open {{name}} in Commands",
         "readOnlyNote": "Items from this plugin are read-only. Duplicate one to Personal to change it.",
         "versionLabel": "v{{version}}",
+        "appDetails": "View app details",
         "kindsLabel": "Item kinds",
         "needsReviewTitle": "{{name}} asks for more",
         "needsReview": "Until you review the changes, it runs with only what you approved.",

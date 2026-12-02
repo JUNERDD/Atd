@@ -49,8 +49,11 @@ export interface RuntimeSpawnOptions {
 /**
  * A fresh environment, never `process.env` (the user's shell environment holds API keys) and never
  * `NODE_OPTIONS`, which can widen the permission model (T1: `NODE_OPTIONS=--allow-fs-read=*`).
- * `ATD_APP_ID` repeats the id for app backends; the trusted tier also gets `PATH`, `HOME` and
- * `TMPDIR`, as an approved stdio MCP server does, so the tools it may run resolve.
+ * `ATD_APP_ID` repeats the id for app backends. `ATD_RUNTIME_NETWORK` tells the bootstrap whether
+ * the process can reach the network itself (`internet`, also for the trusted tier) or not
+ * (`denied`), so its global `fetch` can fail with a pointer to `net.fetch` instead of a socket
+ * error. The trusted tier also gets `PATH`, `HOME` and `TMPDIR`, as an approved stdio MCP server
+ * does, so the tools it may run resolve.
  */
 export type RuntimeEnv = Record<string, string>;
 
@@ -117,12 +120,13 @@ function entryInside(versionDir: string, entry: string): string {
 }
 
 /**
- * One profile per runtime and code directory, so two revisions of a plugin starting at once never
- * overwrite each other's profile before `sandbox-exec` reads it.
+ * One profile per runtime, code directory and network, so two processes starting at once (two
+ * revisions, or one revision before and after its network grant changed) never overwrite each
+ * other's profile before `sandbox-exec` reads it.
  */
-function profileName(runtimeId: string, versionDir: string): string {
+function profileName(runtimeId: string, versionDir: string, network: RuntimeNetwork): string {
   const digest = createHash('sha256').update(versionDir).digest('hex').slice(0, 12);
-  return `runtime-${runtimeId}-${digest}.sb`;
+  return `runtime-${runtimeId}-${digest}-${network}.sb`;
 }
 
 /** Writes the sandboxed runtime's profile if it needs one and returns how to spawn the runtime. */
@@ -141,6 +145,7 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
     TZ: options.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     ATD_RUNTIME_ID: options.runtimeId,
     ...(isLegacyAppId(options.runtimeId) ? { ATD_APP_ID: options.runtimeId } : {}),
+    ATD_RUNTIME_NETWORK: options.tier === 'trusted' ? 'internet' : options.network,
   };
   let command: string;
   let args: string[];
@@ -155,7 +160,7 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
   } else {
     profilePath = writeBackendProfile(
       options.profileDir,
-      profileName(options.runtimeId, versionDir),
+      profileName(options.runtimeId, versionDir, options.network),
       { versionDir, runtimeDir, dataDir, network: options.network },
       options.nodePath,
     );

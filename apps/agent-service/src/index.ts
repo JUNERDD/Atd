@@ -1,5 +1,6 @@
 import { DEFAULT_PERMISSION_TIER, errorMessage, type PermissionTier } from '@atd/agent-contracts';
 import { AddonRegistry } from './addons/index.js';
+import { AppOverlayStore } from './apps/plugin/overlay-store.js';
 import { AutomationService } from './automations/service.js';
 import { createCapabilityLayer } from './capabilities/index.js';
 import { PluginNotices } from './capabilities/modules/notifications.js';
@@ -250,7 +251,8 @@ export async function createService(
   // close ends every MCP connection (base and per-task aliases) and its
   // stdio children. The plugin host settles after everything that reaches it,
   // so its creation (started with the service, unawaited) stops writing under
-  // the dataDir; only then does the lock free the profile for a new service.
+  // the dataDir, and the app overlays after it, which its creation may write;
+  // only then does the lock free the profile for a new service.
   // Clearing the endpoint tells the native supervisor the stop has finished
   // (`ServiceStopper`): it gives the process a short grace to exit, then kills it.
   const stopService = async () => {
@@ -266,6 +268,7 @@ export async function createService(
     const { McpAuthority } = await import('./mcp/authority.js');
     await McpAuthority.closeFor(config.paths.root);
     await PluginHost.closeFor(config.paths.root);
+    await AppOverlayStore.closeFor(config.paths.root);
     await systemProxy.close();
     await clearEndpoint(config.paths);
     await releaseLock(config.paths);

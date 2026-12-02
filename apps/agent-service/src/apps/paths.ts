@@ -23,6 +23,10 @@ export const REVISION_PREFIX = '.rev-';
  *     widgets/               the latest widget snapshots
  *     diagnostics.jsonl      the diagnostics ring
  * ```
+ *
+ * An app that became a plugin (C38) lives in its plugin and overlay instead
+ * (apps/plugin/overlay-records.ts). Its `<appId>/` here stays as the backup of what migrated, which
+ * nothing lists or sweeps; deleting the app removes it.
  */
 export class AppPaths {
   readonly root: string;

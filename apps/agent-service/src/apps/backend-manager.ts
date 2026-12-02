@@ -16,9 +16,11 @@ import {
   type BackendBuild,
   type ReadyInfo,
 } from './backend-process.js';
-import type { AppDiagnostics, DiagnosticInput } from './diagnostics.js';
+import type { AppDiagnostics } from './diagnostics.js';
 import { backendUnavailable } from './errors.js';
 import type { AppPaths } from './paths.js';
+import type { AppBackendPort } from './plugin/backend-port.js';
+import { backendLogSink, crashMessage, diagnoseBackend } from './plugin/runtime-logs.js';
 import type { AppRecord } from './records.js';
 import type { AppStore } from './store.js';
 import { currentBuild } from './versions.js';
@@ -30,8 +32,6 @@ const WIDGET_IDLE_STOP_MS = 60 * 1000;
 /** Crash backoff: at most this many crashes per window, then starts are refused until it passes. */
 const CRASH_LIMIT = 3;
 const CRASH_WINDOW_MS = 60 * 1000;
-/** Backend log lines written per batch; the rest of a larger burst is dropped. */
-const LOG_BATCH = 50;
 /** Default limit of a non-streaming api call; streaming calls have none. */
 export const API_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -72,7 +72,7 @@ interface Entry {
  * Unexpected exits are crashes: written to diagnostics, and after three within a minute starts
  * are refused until the minute has passed. Events the backends publish fan out to subscribers.
  */
-export class AppBackends {
+export class AppBackends implements AppBackendPort {
   private readonly entries = new Map<string, Entry>();
   private readonly subscribers = new Map<string, Set<(channel: string, data: unknown) => void>>();
   private sandbox: Promise<SandboxSelfCheck> | null = null;
@@ -243,8 +243,7 @@ export class AppBackends {
     entry: Entry,
     caps: AppCapabilityRequests,
   ): RuntimeHooks {
-    const logs: DiagnosticInput[] = [];
-    let flush: NodeJS.Timeout | null = null;
+    const logs = backendLogSink(this.deps.diagnostics, appId, version);
     return {
       capCall: (call) => caps.call(call),
       subscribe: (request) => caps.subscribe(request),
@@ -257,18 +256,7 @@ export class AppBackends {
       },
       log: (level: 'info' | 'warn' | 'error', message: string) => {
         if (level === 'info') return this.deps.log.debug('App backend output.', { appId, message });
-        logs.push({
-          source: 'backend',
-          level: level === 'warn' ? 'warning' : 'error',
-          version,
-          message,
-        });
-        // Batched: a burst of stderr lines becomes one write of the ring.
-        flush ??= setTimeout(() => {
-          flush = null;
-          void this.deps.diagnostics.append(appId, logs.splice(0, LOG_BATCH));
-          logs.length = 0;
-        }, 200);
+        logs(level, message);
       },
       widgetReload: (widgetId: string | undefined) => this.deps.widgetReload(appId, widgetId),
       protocolError: (message: string) => void this.diagnose(appId, version, message),
@@ -280,8 +268,7 @@ export class AppBackends {
         if (running?.build.revision === revision && !running.child.alive) entry.process = null;
         if (info.expected) return;
         entry.crashes.push(Date.now());
-        const how = info.signal ? `signal ${info.signal}` : `exit code ${info.code}`;
-        void this.diagnose(appId, version, `The app backend crashed (${how}).`, info.stderr);
+        void this.diagnose(appId, version, crashMessage(info), info.stderr);
       },
     };
   }
@@ -317,8 +304,6 @@ export class AppBackends {
   }
 
   private diagnose(appId: string, version: number, message: string, detail?: string) {
-    return this.deps.diagnostics.append(appId, [
-      { source: 'backend', level: 'error', version, message, ...(detail ? { detail } : {}) },
-    ]);
+    return diagnoseBackend(this.deps.diagnostics, appId, version, message, detail);
   }
 }

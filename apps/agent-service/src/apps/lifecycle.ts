@@ -1,19 +1,15 @@
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { cp, mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  AppManifestSchema,
-  errorMessage,
-  parse,
-  type AppBuildDetails,
-  type AppDetail,
-} from '@atd/agent-contracts';
+import { errorMessage, type AppBuildDetails, type AppDetail } from '@atd/agent-contracts';
 import { ensureSkillProfile, skillProfilePaths } from '../skills/profile.js';
 import { stageTaskSkills } from '../skills/staging.js';
+import { deletePluginApp, pluginDataDir, revertPluginApp } from './plugin-lifecycle.js';
+import { readAppManifest } from './plugin-versions.js';
 import { publishFromTask, type PublishRequest } from './publish.js';
 import { runtimeWindow } from './records.js';
 import type { AppService } from './service.js';
-import { copyVersionDraft, currentBuild, installVersion } from './versions.js';
+import { copyVersionDraft, installVersion } from './versions.js';
 
 /** Builds of one task run one at a time; two would race for the same version and revision. */
 const building = new Map<string, Promise<unknown>>();
@@ -47,20 +43,17 @@ export function buildFromTask(service: AppService, request: PublishRequest): Pro
 
 async function build(service: AppService, request: PublishRequest): Promise<BuildOutcome> {
   const published = await publishFromTask(service, request);
-  const { app, version, typecheck, updated, dependencies } = published;
+  const { app, version, typecheck, updated, dependencies, hasServer } = published;
   // An install may have grown the dependency cache past its limits.
   if (dependencies && dependencies.from !== 'tree') service.pruneDependencies();
   await service.backends.stop(app.id);
   let widgets = 0;
   let backend = 'none';
-  const hasServer = await stat(path.join(await currentBuild(service.paths, app), 'server'))
-    .then((info) => info.isDirectory())
-    .catch(() => false);
   if (hasServer) {
     try {
       await service.backends.ensure(app.id);
       backend = 'started';
-      widgets = service.store.get(app.id).widgets.length;
+      widgets = service.directory.get(app.id).app.widgets.length;
     } catch (error) {
       backend = `failed to start: ${errorMessage(error)} (see app diagnostics)`;
     }
@@ -100,17 +93,21 @@ async function build(service: AppService, request: PublishRequest): Promise<Buil
 }
 
 /**
- * Publishes a copy of `n` as the next version, with that version's manifest. Its draft is removed
- * when the publish failed (a published one was renamed away).
+ * Publishes a copy of `n` as the next version, with that version's manifest: a migrated app's
+ * revision as it is (plugin-lifecycle.ts), a legacy app's from a draft that is removed when the
+ * publish failed (a published one was renamed away).
  */
 export async function revertApp(service: AppService, appId: string, n: number): Promise<AppDetail> {
-  service.store.get(appId);
+  if (service.directory.get(appId).kind === 'plugin') await revertPluginApp(service, appId, n);
+  else await revertLegacyApp(service, appId, n);
+  await service.backends.stop(appId);
+  return service.detail(appId);
+}
+
+async function revertLegacyApp(service: AppService, appId: string, n: number): Promise<void> {
   const { draft, old } = await copyVersionDraft(service.paths, appId, n);
   try {
-    const manifest = parse(
-      AppManifestSchema,
-      JSON.parse(await readFile(path.join(draft, 'source', 'atd-app.json'), 'utf8')),
-    );
+    const manifest = await readAppManifest(path.join(draft, 'source', 'atd-app.json'));
     await service.store.change(appId, async (record) => {
       if (!record) throw new Error('The app is gone.');
       const version = await installVersion(
@@ -140,24 +137,27 @@ export async function revertApp(service: AppService, appId: string, n: number): 
   } finally {
     await rm(draft, { recursive: true, force: true });
   }
-  await service.backends.stop(appId);
-  return service.detail(appId);
 }
 
-/** Stops the backend, then removes the app with every version, its data and its widgets. */
+/**
+ * Stops the backend, then removes the app with every version, its data and its widgets; a
+ * migrated app's plugin and legacy backup go too (plugin-lifecycle.ts).
+ */
 export async function deleteApp(service: AppService, appId: string): Promise<void> {
-  service.store.get(appId);
-  await service.backends.forget(appId);
-  service.consents.forget(appId);
-  await service.store.remove(appId);
+  if (service.directory.get(appId).kind === 'plugin') await deletePluginApp(service, appId);
+  else {
+    await service.backends.forget(appId);
+    service.consents.forget(appId);
+    await service.store.remove(appId);
+  }
   service.widgets.forget(appId);
 }
 
 /** Stops the backend and empties the app's data directory (the directory itself stays). */
 export async function clearAppData(service: AppService, appId: string): Promise<AppDetail> {
-  service.store.get(appId);
+  const migrated = service.directory.get(appId).kind === 'plugin';
   await service.backends.stop(appId);
-  const dir = service.paths.data(appId);
+  const dir = migrated ? await pluginDataDir(service, appId) : service.paths.data(appId);
   await mkdir(dir, { recursive: true });
   for (const entry of await readdir(dir))
     await rm(path.join(dir, entry), { recursive: true, force: true });
@@ -171,24 +171,26 @@ export async function clearAppData(service: AppService, appId: string): Promise<
  * publish new versions of this app.
  */
 export async function editApp(service: AppService, appId: string): Promise<{ taskId: string }> {
-  const app = service.store.get(appId);
+  const entry = service.directory.get(appId);
+  const { app } = entry;
   const { ledger, manager, paths } = service.deps;
   if (ledger.data.tasks.some((task) => task.id === app.sourceTaskId))
     return { taskId: app.sourceTaskId };
   const taskId = randomUUID();
   const target = path.join(service.paths.taskOutput(taskId), 'app');
   await mkdir(path.dirname(target), { recursive: true });
-  await cp(path.join(await currentBuild(service.paths, app), 'source'), target, {
+  await cp(path.join(await service.directory.buildDir(entry), 'source'), target, {
     recursive: true,
   });
   const profile = skillProfilePaths(paths.root, paths.agentDir);
   await ensureSkillProfile(profile);
   await stageTaskSkills(profile, taskId, [{ name: 'create-app' }]);
   const moveTo = (sourceTaskId: string) =>
-    service.store.change(appId, (record) => {
-      if (!record) throw new Error('The app is gone.');
-      return { ...record, sourceTaskId, updatedAt: new Date().toISOString() };
-    });
+    service.directory.update(appId, (record) => ({
+      ...record,
+      sourceTaskId,
+      updatedAt: new Date().toISOString(),
+    }));
   // Moved before the run exists, so its first build already finds this app.
   await moveTo(taskId);
   const submitted = manager.submit({

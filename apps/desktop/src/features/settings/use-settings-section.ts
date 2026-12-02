@@ -7,7 +7,12 @@ import type {
   SettingsPageTarget,
   SettingsSearchPage,
 } from './settings-navigation';
-import { findSettingsSection, settingsSections, type SettingsSectionId } from './settings-sections';
+import {
+  findSettingsSection,
+  settingsSections,
+  shownSettingsSection,
+  type SettingsSectionId,
+} from './settings-sections';
 
 /** A new settings window carries its editor or section target in the URL hash. */
 function readHashParam(name: 'commandId' | 'section' | 'plugin'): string | null {
@@ -36,7 +41,17 @@ function readPluginFromHash(): string | null {
 export function initialSettingsSection(): SettingsSectionId {
   if (readCommandIdFromHash()) return 'commands';
   if (readPluginFromHash()) return 'extensions';
-  return readSectionFromHash() ?? settingsSections[0].id;
+  return shownSettingsSection(readSectionFromHash() ?? settingsSections[0].id);
+}
+
+/**
+ * What a link asks of the Extensions list's Apps filter (`apps` section links, an app's "show in
+ * Settings"): the filter alone (`appId` null) or one app's page in front of it. Each request has a
+ * new nonce, as the other section links do.
+ */
+export interface SettingsAppsTarget {
+  appId: string | null;
+  nonce: number;
 }
 
 /** How the drawer is shown: closed, or open with focus on the section list or on the search. */
@@ -73,19 +88,30 @@ export function useSettingsSection(
       return pluginId ? { pluginId, nonce: 1 } : null;
     },
   );
+  // A window opened at the Apps destination starts on the Apps filter: nonce 1 is above the one
+  // the Extensions section starts having handled (0), so its first render opens it.
+  const [appsTarget, setAppsTarget] = useState<SettingsAppsTarget | null>(() =>
+    readSectionFromHash() === 'apps' ? { appId: null, nonce: 1 } : null,
+  );
   const [pageTarget, setPageTarget] = useState<SettingsPageTarget | null>(null);
   const [drawer, setDrawer] = useState<SettingsDrawerState>(null);
   // Every way into a section (the list, search, a link) mounts it on its first visit.
   if (!visited.includes(section)) setVisited([...visited, section]);
 
-  /** Shows a section, then runs `then`; staying on the shown section never asks. */
+  /**
+   * Shows a section, then runs `then`; staying on the shown section never asks. Apps shows
+   * Extensions at the list's Apps filter, which leaves any Extensions page, so it always asks.
+   */
   const navigate = useCallback(
     (next: string, then?: () => void) => {
       const target = findSettingsSection(next);
       if (locked || !target) return;
+      const shown = shownSettingsSection(target.id);
       const show = () => {
-        setSection(target.id);
+        setSection(shown);
         setDrawer(null);
+        if (shown !== target.id)
+          setAppsTarget((current) => ({ appId: null, nonce: (current?.nonce ?? 1) + 1 }));
         then?.();
       };
       if (target.id === section) show();
@@ -167,6 +193,21 @@ export function useSettingsSection(
     },
     [locked, leave],
   );
+  /** Shows one app's page in Extensions, over the list's Apps filter. */
+  const showApp = useCallback(
+    (appId: string) => {
+      if (locked) return;
+      leave(-1, () => {
+        setSection('extensions');
+        setDrawer(null);
+        setAppsTarget((current) => ({ appId, nonce: (current?.nonce ?? 1) + 1 }));
+      });
+    },
+    [locked, leave],
+  );
+  // An app's "show in Settings" (the panel's My apps, the transcript's app card) asks for its page;
+  // a window it opens receives the request on subscribing.
+  useEffect(() => window.desktop?.apps?.onShowInSettings(showApp), [showApp]);
   // The task panel can request the editor for one command while this window is already open.
   useEffect(
     () => window.desktop?.settings.onOpenCommand?.((commandId) => showCommand(commandId)),
@@ -199,6 +240,7 @@ export function useSettingsSection(
     automationTarget,
     extensionTarget,
     pluginTarget,
+    appsTarget,
     pageTarget,
     drawer,
     setDrawer,

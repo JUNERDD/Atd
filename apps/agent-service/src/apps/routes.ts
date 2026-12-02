@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import {
   parse,
@@ -13,27 +12,36 @@ import { appRoute, AppFailure } from './errors.js';
 import { clearAppData, deleteApp, editApp, revertApp } from './lifecycle.js';
 import { appIdOf, registerAppRuntimeRoutes, type AppRequest } from './runtime-routes.js';
 import { AppService, type AppServiceDeps } from './service.js';
-import { currentBuild, listVersions } from './versions.js';
 
 /**
  * The renderer's `/v1/apps` routes (DECISIONS "Service routes"), and the shell's runtime and
- * widget routes (runtime-routes.ts). The app service loads once per profile in the background;
- * routes wait for it. Changes reach clients as `apps` / `widgets` invalidates sent by the store
- * and the widget publisher, whoever made them (a route, the agent's tool, a backend), so no
- * route-prefix entry exists for them in invalidate.ts. On close, open streams end and every
- * backend stops before the server waits for its connections.
+ * widget routes (runtime-routes.ts), with the same paths and bodies for apps of either kind: an
+ * app that became a plugin answers from its overlay and plugin, one that has not from the legacy
+ * app code (C38 §8). The app service loads once per profile in the background, after the apps
+ * migration settled; routes wait for it. Changes reach clients as `apps` / `widgets` invalidates
+ * sent by the stores and the widget publisher, whoever made them (a route, the agent's tool, a
+ * backend), so no route-prefix entry exists for them in invalidate.ts. On close, a load still
+ * waiting ends, open streams end and every backend stops before the server waits for its
+ * connections.
  */
 export function registerAppRoutes(
   app: FastifyInstance,
-  deps: Omit<AppServiceDeps, 'notify'>,
+  deps: Omit<AppServiceDeps, 'notify' | 'stopping'>,
 ): void {
-  const loading = AppService.create({ ...deps, notify: (frame) => invalidateOffRoute(app, frame) });
-  loading.catch((error: unknown) =>
-    deps.log.error('Apps could not be loaded.', { error: String(error) }),
-  );
+  const stopping = new AbortController();
+  const loading = AppService.create({
+    ...deps,
+    notify: (frame) => invalidateOffRoute(app, frame),
+    stopping: stopping.signal,
+  });
+  loading.catch((error: unknown) => {
+    if (!stopping.signal.aborted)
+      deps.log.error('Apps could not be loaded.', { error: String(error) });
+  });
   const service = () => loading;
   const streams = registerAppRuntimeRoutes(app, service);
   app.addHook('preClose', async () => {
+    stopping.abort();
     for (const end of streams) end();
     await (await loading.catch(() => null))?.close();
   });
@@ -71,10 +79,7 @@ export function registerAppRoutes(
     '/v1/apps/:appId/versions',
     RENDERER_ROUTE,
     appRoute(async (request: AppRequest, _reply: FastifyReply) => {
-      const apps = await service();
-      const appId = appIdOf(request);
-      apps.store.get(appId);
-      return { versions: await listVersions(apps.paths, appId) };
+      return { versions: await (await service()).versions(appIdOf(request)) };
     }),
   );
 
@@ -118,9 +123,7 @@ export function registerAppRoutes(
     '/v1/apps/:appId/icon',
     RENDERER_ROUTE,
     appRoute(async (request: AppRequest, reply: FastifyReply) => {
-      const apps = await service();
-      const appId = appIdOf(request);
-      const file = path.join(await currentBuild(apps.paths, apps.store.get(appId)), 'icon.svg');
+      const file = await (await service()).iconFile(appIdOf(request));
       const svg = await readFile(file).catch(() => null);
       if (!svg) throw new AppFailure(404, 'not_found', 'This version of the app has no icon.');
       // Agent-written SVG: shown as an image only, never as a document that runs scripts.

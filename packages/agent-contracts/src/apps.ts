@@ -100,6 +100,12 @@ const appSummaryFields = {
   updatedAt: Type.String(),
   /** Pending consents, at most one per capability, oldest first. */
   consents: Type.Array(AppCapabilityConsentSchema, { maxItems: 5 }),
+  /**
+   * Whether the app now lives as a plugin (plugin-system T7). A migrated app's `grants` are its
+   * module consents and its prompts go through the capability prompts, so `consents` is empty;
+   * an unmigrated one still runs on the legacy app code and shows "Migration not finished".
+   */
+  migrated: Type.Boolean(),
 };
 
 /** One app in `GET /v1/apps`. Its icon is `GET /v1/apps/:appId/icon` (the current version's). */

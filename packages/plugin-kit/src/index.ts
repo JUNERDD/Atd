@@ -3,6 +3,7 @@ export * from './ports.js';
 export * from './formats/index.js';
 export * from './formats/command-template.js';
 export { ATD_NAMESPACE } from './formats/atd.js';
+export { AGENT_PLUGINS_SCHEMA } from './formats/agent-plugins.js';
 export * from './substitute/index.js';
 export * from './resolve/catalog.js';
 export * from './resolve/snapshot.js';

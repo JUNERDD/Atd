@@ -34,22 +34,34 @@ export function pluginHostPath(dataDir: string, ...parts: string[]): string {
   return path.join(dataDir, 'plugin-host', ...parts);
 }
 
-/** Per dataDir, the revisions the profile's runtimes hold (plugins/runtime), kept from collection. */
-const retainers = new Map<string, () => Iterable<RevisionRef>>();
+/**
+ * Per dataDir, every holder of revisions outside runs (the profile's runtimes, the app versions),
+ * kept from collection.
+ */
+const retainers = new Map<string, Set<() => Iterable<RevisionRef>>>();
 
 /**
  * Keeps the revisions `retained` names from plugin-kit's revision collection for `dataDir` until
- * the returned release runs. Runs keep theirs through run references; this covers revisions a
- * process still runs after an update, which no run references.
+ * the returned release runs; collection keeps the union of every holder's. Runs keep theirs
+ * through run references; this covers revisions a process still runs after an update and the
+ * revisions an app's versions name, which no run references.
  */
 export function retainPluginRevisions(
   dataDir: string,
   retained: () => Iterable<RevisionRef>,
 ): () => void {
-  retainers.set(dataDir, retained);
+  const holders = retainers.get(dataDir) ?? new Set();
+  holders.add(retained);
+  retainers.set(dataDir, holders);
   return () => {
-    if (retainers.get(dataDir) === retained) retainers.delete(dataDir);
+    holders.delete(retained);
+    if (!holders.size && retainers.get(dataDir) === holders) retainers.delete(dataDir);
   };
+}
+
+/** Every revision the holders of `dataDir` retain now. */
+function retainedRevisions(dataDir: string): RevisionRef[] {
+  return [...(retainers.get(dataDir) ?? [])].flatMap((retained) => [...retained()]);
 }
 
 /** Everything one resolution pass saw: the catalog and the inputs it was computed from. */
@@ -120,7 +132,7 @@ export class PluginHost {
       secrets,
       logger: { info: log.info, warn: log.warn },
       hostApiVersion: ATD_HOST_API_VERSION,
-      retainedRevisions: () => retainers.get(dataDir)?.() ?? [],
+      retainedRevisions: () => retainedRevisions(dataDir),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
     await installer.renormalize().then(
@@ -227,8 +239,8 @@ export class PluginHost {
   /**
    * Publishes a bundle an agent task built in `dir` as a revision of an `agent` source (plugin-kit
    * `publish`). A new plugin starts off and unreviewed; nothing beyond what installing always
-   * allowed runs until the user accepts its review. For the shards that let tasks build plugins;
-   * no route calls it yet.
+   * allowed runs until the user accepts its review. App builds publish through it
+   * (apps/plugin/revision.ts), and so will the tasks that build plugins.
    */
   async publishAgentPlugin(input: { dir: string; taskId: string }): Promise<InstalledPlugin> {
     const installed = await this.installer.publish(input);

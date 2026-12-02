@@ -113,7 +113,8 @@ export class CapabilityBroker {
           taskApproval: () => handler.taskApproval?.(input),
           host: () => asked(handler.host?.(input)),
           consentSubject: (signal) =>
-            handler.consentSubject?.(input, signal) ?? Promise.resolve(undefined),
+            handler.consentSubject?.(input, signal, consumerOf(caller)) ??
+            Promise.resolve(undefined),
         },
         options.signal,
       );

@@ -15,6 +15,8 @@ import { serveSurfaces } from './plugins/surfaces/index.js';
 import { PluginDevelopmentMode } from './plugins/development.js';
 import { pluginStateCleanup } from './plugins/lifecycle-cleanup.js';
 import { onPluginLifecycle } from './plugins/lifecycle-events.js';
+import { releaseAppsMigrationGate } from './plugins/apps-migration-gate.js';
+import { startAppsMigration } from './plugins/migrate-apps.js';
 import type { PluginPermissionSource } from './capabilities/authorize.js';
 import { createPluginRuntimes, type PluginRuntimes } from './plugins/runtime/index.js';
 import { languageEvent, settingsEvent } from './plugins/runtime/settings-events.js';
@@ -46,7 +48,8 @@ export interface PluginServices {
 /**
  * Plugin-scoped service modules (net, notifications, status, resources), the cleanup of a plugin
  * turned off or removed (plugins/lifecycle-cleanup.ts), the runtimes, and what dispatches into
- * them: commands and triggers (one audited dispatcher), and development mode. Runtimes receive
+ * them: commands and triggers (one audited dispatcher), development mode, and the per-start move
+ * of user apps into plugins (plugins/migrate-apps.ts). Runtimes receive
  * their settings and language once ready (settings-events.ts) and again after a config write or a
  * settings change. Every lifecycle event, wherever it came from (a route, a reinstall, a task
  * publishing a plugin, a consent answer), is announced to clients as `extensions`.
@@ -68,13 +71,26 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       resources: deps.resources,
     }),
   );
-  const runtimes = createPluginRuntimes({ dataDir, broker, log: deps.log });
+  const runtimes = createPluginRuntimes({
+    dataDir,
+    broker,
+    consents: deps.capabilityLayer.consents,
+    log: deps.log,
+  });
   const dispatcher = new PluginDispatcher({
     runtimes,
     auditDir: deps.paths.auditDir,
     log: deps.log,
   });
   const development = new PluginDevelopmentMode({ dataDir, log: deps.log });
+  // User apps become plugins once per start, after the plugin host's own steps and with every
+  // lifecycle listener above in place; the app service waits for it (C38 §5, C39).
+  const appsMigration = startAppsMigration({
+    dataDir,
+    log: deps.log,
+    consents: deps.capabilityLayer.consents,
+    permissions: deps.permissions,
+  });
 
   const push = (pluginIds: Iterable<string>, event: () => Promise<RuntimeEvent>) => {
     void event().then(
@@ -111,6 +127,11 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       const stopAnnouncing = onPluginLifecycle(dataDir, () =>
         invalidateOffRoute(app, { type: 'invalidate', scope: 'extensions' }),
       );
+      void appsMigration.done.then((migrated) => {
+        if (!migrated) return;
+        invalidateOffRoute(app, { type: 'invalidate', scope: 'apps' });
+        invalidateOffRoute(app, { type: 'invalidate', scope: 'extensions' });
+      });
       app.addHook('onResponse', async (request, reply) => {
         if (request.method === 'GET' || reply.statusCode >= 400) return;
         const route = request.routeOptions.url ?? '';
@@ -123,6 +144,9 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
         }
       });
       app.addHook('onClose', async () => {
+        // Before the capability layer and the plugin host close: the app in progress lands whole.
+        await appsMigration.stop();
+        releaseAppsMigrationGate(dataDir);
         stopAnnouncing();
         withdrawDispatcher();
         await dispatcher.flush();

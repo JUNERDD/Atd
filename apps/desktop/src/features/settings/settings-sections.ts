@@ -73,3 +73,12 @@ export type SettingsSectionId = SettingsSection['id'];
 export function findSettingsSection(id: string): SettingsSection | undefined {
   return settingsSections.find((section) => section.id === id);
 }
+
+/**
+ * The section that shows a destination. Apps is the Extensions plugin list with its Apps filter
+ * (plugin system C21), so its navigation row, search entry and `section=apps` links keep working
+ * while the window shows Extensions; every other destination is its own section.
+ */
+export function shownSettingsSection(id: SettingsSectionId): SettingsSectionId {
+  return id === 'apps' ? 'extensions' : id;
+}

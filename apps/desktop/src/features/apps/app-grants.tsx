@@ -9,6 +9,7 @@ import {
   ItemMedia,
   ItemTitle,
 } from '@atd/ui/components/item';
+import { Button } from '@atd/ui/components/button';
 import { Switch } from '@atd/ui/components/switch';
 import { IconButton } from '../../components/icon-button';
 import { AppDetailRowsPlaceholder, AppDetailSection, AppDetailStatusRow } from './app-detail-group';
@@ -94,7 +95,9 @@ function AppGrantRow({
 
 /**
  * What the app may use beyond its own storage: one row per declared capability, or a single row
- * saying it uses none. The rows wait for the app's details, loading in place.
+ * saying it uses none. The rows wait for the app's details, loading in place. Once the app became
+ * a plugin (C38 §10), its plugin page lists the permissions as the plugin holds them, and the
+ * group's title row links there (`pluginPage`); these rows keep their meaning beside it.
  */
 export function AppPermissionsSection({
   detail,
@@ -103,6 +106,7 @@ export function AppPermissionsSection({
   busy,
   pending,
   onChange,
+  pluginPage,
 }: {
   /** Null until the first read answers. */
   detail: AppDetail | null;
@@ -111,6 +115,8 @@ export function AppPermissionsSection({
   busy: boolean;
   pending: AppIntent | null;
   onChange: (capability: Capability, state: GrantState | null) => void;
+  /** The migrated app's plugin page, named for the link's accessible name. */
+  pluginPage?: { appName: string; onOpen: () => void } | undefined;
 }) {
   const { t } = useTranslation('apps');
   const waiting = new Set(detail?.consents.map((consent) => consent.capability));
@@ -119,6 +125,19 @@ export function AppPermissionsSection({
     <AppDetailSection
       title={t('detail.permissions.title')}
       footer={none ? undefined : t('detail.permissions.footer')}
+      action={
+        pluginPage && (
+          <Button
+            type="button"
+            variant="link"
+            size="xs"
+            aria-label={t('detail.permissions.pluginLinkLabel', { name: pluginPage.appName })}
+            onClick={pluginPage.onOpen}
+          >
+            {t('detail.permissions.pluginLink')}
+          </Button>
+        )
+      }
     >
       {!detail ? (
         error !== null ? (
