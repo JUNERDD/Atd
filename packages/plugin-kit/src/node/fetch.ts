@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { PluginSourceSpec, ResolvedSource } from '../model/manifest.js';
+import type { FetchableSourceSpec, PluginSourceSpec, ResolvedSource } from '../model/manifest.js';
 import type { FetchLimits } from './installer.js';
 import { fetchGit, normalizeSubdir, repositoryName, type GitClone } from './fetch-git.js';
 import { fetchLocal } from './fetch-local.js';
@@ -8,7 +8,10 @@ import { parseNpmSpec } from './npm-spec.js';
 
 /** What a fetcher left in its staging tree. */
 export interface FetchedSource {
-  /** The spec to record: local paths become real absolute paths, git subdirs are normalized. */
+  /**
+   * The spec to record: local paths become real absolute paths, git subdirs are normalized, and a
+   * publish records its agent source.
+   */
   source: PluginSourceSpec;
   resolved: ResolvedSource;
   /** Integrity weaknesses worth logging (for example an npm SHA-1-only checksum). */
@@ -24,7 +27,7 @@ export interface FetchContext {
 
 /** Fetches `spec` into `tree` (created by the fetcher), using `workDir` for temporary files. */
 export function fetchSource(
-  spec: PluginSourceSpec,
+  spec: FetchableSourceSpec,
   paths: { tree: string; workDir: string },
   context: FetchContext,
 ): Promise<FetchedSource> {
@@ -54,6 +57,9 @@ export function sourceIdentity(source: PluginSourceSpec): string {
       return `npm:${parseNpmSpec(source.spec).name}`;
     case 'git':
       return `git:${source.url}#${normalizeSubdir(source.subdir)}`;
+    case 'agent':
+      // Every publish of an agent-built plugin updates the same plugin, whichever task built it.
+      return 'agent';
   }
 }
 
@@ -72,5 +78,8 @@ export function sourceFallbackName(source: PluginSourceSpec): string {
       const subdir = normalizeSubdir(source.subdir);
       return subdir === '' ? repositoryName(source.url) : path.posix.basename(subdir);
     }
+    case 'agent':
+      // Agent bundles are Agent Plugins bundles, whose manifest always names the plugin.
+      return 'agent-plugin';
   }
 }

@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { kindRecord } from '../../src/model/kinds.js';
 import type { UserConfigOption } from '../../src/model/manifest.js';
 import type { InstalledPlugin } from '../../src/model/records.js';
 import { PluginConfigError } from '../../src/node/config.js';
@@ -27,7 +28,8 @@ const OPTIONS: UserConfigOption[] = [
 const REV_A = 'a'.repeat(32);
 const REV_B = 'b'.repeat(32);
 
-function record(id: string, revision: string): InstalledPlugin {
+/** A registry record as schema version 1 stored it (no fingerprint or history). */
+function record(id: string, revision: string): Omit<InstalledPlugin, 'fingerprint' | 'history'> {
   return {
     id,
     source: { kind: 'local', path: `/plugins/${id}` },
@@ -49,7 +51,7 @@ function record(id: string, revision: string): InstalledPlugin {
 async function seeded() {
   const root = await tempDir();
   const secrets = memorySecrets();
-  const installer = createPluginInstaller({ root, secrets });
+  const installer = createPluginInstaller({ root, secrets, hostApiVersion: '1.0.0' });
   await writeFile(
     path.join(root, 'registry.json'),
     JSON.stringify({ version: 1, plugins: [record('crafted', REV_A)] }),
@@ -68,10 +70,11 @@ describe('plugin state', () => {
     await installer.setPluginEnabled('crafted', false);
     await installer.setPluginEnabled('crafted', true);
     expect(await installer.readState()).toEqual({
-      version: 1,
+      version: 2,
       disabled: ['shared:agents-skills'],
       items: { 'shared:agents-skills': ['skill:review'] },
       config: {},
+      reviews: {},
     });
     await installer.setItemEnabled('shared:agents-skills', 'skill:review', true);
     expect(await installer.readState()).toMatchObject({ items: {} });
@@ -128,10 +131,11 @@ describe('plugin state', () => {
     await installer.uninstall('crafted');
     expect(await installer.list()).toEqual([]);
     expect(await installer.readState()).toEqual({
-      version: 1,
+      version: 2,
       disabled: [],
       items: {},
       config: {},
+      reviews: {},
     });
     expect(secrets.values.size).toBe(0);
     expect(await readdir(path.join(root, 'data'))).toEqual([]);
@@ -145,7 +149,8 @@ describe('plugin state', () => {
       readdir(path.join(root, 'revisions', 'crafted')).then((names) => names.sort());
     await installer.retain('run-1', {
       plugins: [{ id: 'crafted', revision: REV_B }],
-      items: { skill: [], agent: [], command: [], mcp: [], memory: [] },
+      items: kindRecord(() => []),
+      content: { instruction: [], rule: [], hook: [], tool: [] },
     });
     await installer.release('run-other');
     expect(await revisions()).toEqual([REV_A, REV_B]);

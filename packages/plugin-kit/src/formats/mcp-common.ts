@@ -1,4 +1,4 @@
-import type { McpTransport } from '../model/manifest.js';
+import type { McpTransport } from '../model/components.js';
 import { addComponent, itemName, report, type AdapterContext } from './context.js';
 
 /** Why a server entry was not normalized; the adapter reports it and skips the server. */

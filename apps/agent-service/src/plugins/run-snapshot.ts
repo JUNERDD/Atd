@@ -1,5 +1,7 @@
 import { readFile, rm } from 'node:fs/promises';
-import type { PluginRunSnapshot } from '@atd/plugin-kit';
+import { parseRunSnapshot, type PluginRunSnapshot } from '@atd/plugin-kit';
+import { Type } from 'typebox';
+import { Value } from 'typebox/value';
 import { atomicWrite } from '../config.js';
 import { PluginHost, pluginHostPath, type PluginView } from './host.js';
 import { collectRenderedSkills, renderedHashes } from './rendered.js';
@@ -20,25 +22,45 @@ interface RunFile {
   rendered: string[];
 }
 
+/**
+ * The stored envelope. Its snapshot is read by plugin-kit `parseRunSnapshot`, which gives a run
+ * frozen before the Atd-only kinds existed empty sets of them, so an old run gains nothing new.
+ */
+const RunFileEnvelope = Type.Object({
+  version: Type.Literal(1),
+  runId: Type.String(),
+  frozenAt: Type.String(),
+  snapshot: Type.Unknown(),
+  rendered: Type.Array(Type.String()),
+});
+
 function runFile(dataDir: string, runId: string): string {
   if (!/^[a-zA-Z0-9_-]{1,128}$/.test(runId)) throw new Error('Invalid run id.');
   return pluginHostPath(dataDir, 'runs', `${runId}.json`);
 }
 
-/** The frozen snapshot of `runId`, or null for a run frozen before plugins existed. */
+/**
+ * The frozen snapshot of `runId`, or null for a run frozen before plugins existed (no file). A
+ * file that is not a run snapshot of `runId` is refused rather than read as an empty catalog, and
+ * left where it is.
+ */
 export async function loadRunPluginSnapshot(
   dataDir: string,
   runId: string,
 ): Promise<PluginRunSnapshot | null> {
+  const unreadable = () =>
+    new Error('A run plugin snapshot could not be read. The original file is preserved.');
+  let raw: unknown;
   try {
-    const raw: unknown = JSON.parse(await readFile(runFile(dataDir, runId), 'utf8'));
-    if (typeof raw !== 'object' || raw === null) return null;
-    const snapshot = Reflect.get(raw, 'snapshot') as PluginRunSnapshot | undefined;
-    return snapshot && typeof snapshot.items === 'object' ? snapshot : null;
+    raw = JSON.parse(await readFile(runFile(dataDir, runId), 'utf8'));
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return null;
-    throw new Error('A run plugin snapshot could not be read. The original file is preserved.');
+    throw unreadable();
   }
+  if (!Value.Check(RunFileEnvelope, raw) || raw.runId !== runId) throw unreadable();
+  const snapshot = parseRunSnapshot(raw.snapshot);
+  if (!snapshot) throw unreadable();
+  return snapshot;
 }
 
 /**

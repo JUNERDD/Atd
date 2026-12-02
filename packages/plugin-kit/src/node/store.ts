@@ -5,11 +5,13 @@ import { Type, type Static, type TSchema } from 'typebox';
 import { Value } from 'typebox/value';
 import { isPluginName } from '../model/names.js';
 import {
+  PLUGIN_STORE_VERSION,
   PluginRegistryFileSchema,
   PluginStateFileSchema,
   type PluginRegistryFile,
   type PluginStateFile,
 } from '../model/records.js';
+import { backupLegacyFile, storedVersion, upgradeRegistry, upgradeState } from './store-migrate.js';
 
 /** Revisions each active run froze (`refs.json`); GC keeps every revision listed here. */
 export const PluginRefsFileSchema = Type.Object(
@@ -64,30 +66,56 @@ export function storePaths(root: string) {
 }
 export type StorePaths = ReturnType<typeof storePaths>;
 
+/** Parses a JSON file; undefined when it does not exist. */
+async function readJsonValue(file: string): Promise<unknown> {
+  let text: string;
+  try {
+    text = await readFile(file, 'utf8');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  try {
+    return JSON.parse(text) as unknown;
+  } catch (error) {
+    throw new PluginStoreError(file, (error as Error).message);
+  }
+}
+
+function validated<S extends TSchema>(file: string, schema: S, value: unknown): Static<S> {
+  if (!Value.Check(schema, value)) {
+    const [first] = [...Value.Errors(schema, value)];
+    throw new PluginStoreError(file, first ? `${first.instancePath} ${first.message}` : 'invalid');
+  }
+  return value;
+}
+
 /** Reads and validates a JSON file; a missing file yields `empty()`. */
 export async function readJsonFile<S extends TSchema, E = Static<S>>(
   file: string,
   schema: S,
   empty: () => E,
 ): Promise<Static<S> | E> {
-  let text: string;
-  try {
-    text = await readFile(file, 'utf8');
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return empty();
-    throw error;
-  }
-  let value: unknown;
-  try {
-    value = JSON.parse(text);
-  } catch (error) {
-    throw new PluginStoreError(file, (error as Error).message);
-  }
-  if (!Value.Check(schema, value)) {
-    const [first] = [...Value.Errors(schema, value)];
-    throw new PluginStoreError(file, first ? `${first.instancePath} ${first.message}` : 'invalid');
-  }
-  return value as Static<S>;
+  const value = await readJsonValue(file);
+  return value === undefined ? empty() : validated(file, schema, value);
+}
+
+/**
+ * Reads a versioned store file: a version 1 file is backed up once (`<name>.v1.json`) and
+ * upgraded in memory by `upgrade`; the result must match the current schema.
+ */
+async function readStoreFile<S extends TSchema>(
+  file: string,
+  schema: S,
+  empty: () => Static<S>,
+  upgrade: (value: unknown) => unknown,
+): Promise<{ value: Static<S>; migrated: boolean }> {
+  const stored = await readJsonValue(file);
+  if (stored === undefined) return { value: empty(), migrated: false };
+  if (storedVersion(stored) !== 1)
+    return { value: validated(file, schema, stored), migrated: false };
+  await backupLegacyFile(file);
+  return { value: validated(file, schema, await upgrade(stored)), migrated: true };
 }
 
 /** Writes JSON through a synced temporary file and a rename, so readers never see a torn file. */
@@ -109,29 +137,48 @@ export async function writeJsonFile(file: string, value: unknown): Promise<void>
   }
 }
 
-export const emptyRegistry = (): PluginRegistryFile => ({ version: 1, plugins: [] });
+export const emptyRegistry = (): PluginRegistryFile => ({
+  version: PLUGIN_STORE_VERSION,
+  plugins: [],
+});
 export const emptyState = (): PluginStateFile => ({
-  version: 1,
+  version: PLUGIN_STORE_VERSION,
   disabled: [],
   items: {},
   config: {},
+  reviews: {},
 });
 export const emptyRefs = (): PluginRefsFile => ({ version: 1, runs: {} });
 
 /** Typed access to the three installer files. Callers serialize read-modify-write cycles. */
 export function createStore(paths: StorePaths) {
+  const registry = () =>
+    readStoreFile(paths.registry, PluginRegistryFileSchema, emptyRegistry, (value) =>
+      upgradeRegistry(value, (id, revision) => paths.revision(id, revision)),
+    );
+  const state = () => readStoreFile(paths.state, PluginStateFileSchema, emptyState, upgradeState);
   return {
-    readRegistry: () => readJsonFile(paths.registry, PluginRegistryFileSchema, emptyRegistry),
+    readRegistry: async () => (await registry()).value,
     writeRegistry: (value: PluginRegistryFile) => writeJsonFile(paths.registry, value),
-    readState: () => readJsonFile(paths.state, PluginStateFileSchema, emptyState),
+    readState: async () => (await state()).value,
     writeState: (value: PluginStateFile) => writeJsonFile(paths.state, value),
     readRefs: () => readJsonFile(paths.refs, PluginRefsFileSchema, emptyRefs),
     writeRefs: (value: PluginRefsFile) => writeJsonFile(paths.refs, value),
     /** Applies `change` to a fresh copy of the state and writes it. */
     async updateState(change: (state: PluginStateFile) => void): Promise<void> {
-      const state = await readJsonFile(paths.state, PluginStateFileSchema, emptyState);
-      change(state);
-      await writeJsonFile(paths.state, state);
+      const { value } = await state();
+      change(value);
+      await writeJsonFile(paths.state, value);
+    },
+    /**
+     * Rewrites version 1 registry and state files as version 2 (after their one-time backup).
+     * Callers hold the installer mutex; files already at version 2 are left untouched.
+     */
+    async migrate(): Promise<void> {
+      const currentRegistry = await registry();
+      if (currentRegistry.migrated) await writeJsonFile(paths.registry, currentRegistry.value);
+      const currentState = await state();
+      if (currentState.migrated) await writeJsonFile(paths.state, currentState.value);
     },
   };
 }

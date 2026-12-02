@@ -1,12 +1,19 @@
 import { mkdir } from 'node:fs/promises';
-import type { UserConfigOption, PluginSourceSpec } from '../model/manifest.js';
+import { Value } from 'typebox/value';
+import {
+  SourceTaskIdSchema,
+  type FetchableSourceSpec,
+  type UserConfigOption,
+} from '../model/manifest.js';
+import type { InstallPreview } from '../model/preview.js';
 import type {
   ConfigValues,
-  InstallPreview,
   InstalledPlugin,
-  PluginRunSnapshot,
   PluginStateFile,
+  ResidentGrant,
 } from '../model/records.js';
+import type { ReviewedScope } from '../model/review.js';
+import type { PluginRunSnapshot } from '../model/snapshot.js';
 import {
   silentLogger,
   systemClock,
@@ -18,19 +25,30 @@ import {
 import { applyConfig, collectConfig } from './config.js';
 import { isomorphicGitClone, type GitClone } from './fetch-git.js';
 import { createNodeFs } from './fs.js';
+import type { RevisionRef } from './gc.js';
 import {
   installPreview,
-  previewSource,
   runGarbageCollection,
   uninstallPlugin,
   type InstallerContext,
 } from './lifecycle.js';
 import { DEFAULT_LIMITS } from './limits.js';
 import { createMutex } from './mutex.js';
-import { renormalizeInstalled } from './renormalize.js';
+import { previewPublish, previewSource } from './preview.js';
+import { renormalizeInstalled, type RenormalizeResult } from './renormalize.js';
+import {
+  acceptPluginReview,
+  assertEnableable,
+  setResidentGrant,
+  type ReviewedRevision,
+} from './reviews.js';
 import { createStore, storePaths } from './store.js';
 
 export { PluginConflictError } from './lifecycle.js';
+export { PluginEngineError, PluginReviewConflictError } from './reviews.js';
+export type { ReviewedRevision } from './reviews.js';
+export type { RenormalizeResult } from './renormalize.js';
+export type { RevisionRef } from './gc.js';
 export type { GitClone, GitCloneInput } from './fetch-git.js';
 
 /** Fetch and size limits applied to every staging generation. */
@@ -45,6 +63,16 @@ export interface PluginInstallerOptions {
   /** Directory the installer owns: registry.json, state.json, refs.json, revisions/, data/, staging/. */
   root: string;
   secrets: SecretStore;
+  /**
+   * The host API version (`ATD_HOST_API_VERSION`, C4) that `engines.atd` ranges are checked
+   * against in previews and when a plugin is turned on.
+   */
+  hostApiVersion: string;
+  /**
+   * Revisions the host still uses outside runs, such as resident runtimes; garbage collection
+   * keeps them. Called on every collection.
+   */
+  retainedRevisions?: () => Iterable<RevisionRef>;
   clock?: Clock;
   logger?: Logger;
   /** npm registry base URL (default https://registry.npmjs.org). */
@@ -70,17 +98,39 @@ export interface PluginInstaller {
   /**
    * Fetches `source` into staging (local copy, git clone at the resolved commit, or npm tarball
    * verified against its SRI integrity; no lifecycle scripts ever run), normalizes it and keeps
-   * the staging for `previewTtlMs`. Throws `InvalidPluginError` for an unusable bundle.
+   * the staging for `previewTtlMs`. Throws `InvalidPluginError` for an unusable bundle. The
+   * preview carries the review document, the permissions hash and diff, and the engine check.
    */
-  preview(source: PluginSourceSpec): Promise<InstallPreview>;
+  preview(source: FetchableSourceSpec): Promise<InstallPreview>;
   /**
-   * Publishes a preview as an immutable revision. A new plugin lands disabled. An existing
-   * plugin with the same id is updated in place (state, config and approvals kept) only when
-   * its source has the same identity; otherwise this throws `PluginConflictError`.
+   * Publishes a preview as an immutable revision. A new plugin lands disabled, with the scope its
+   * preview showed recorded as reviewed. An existing plugin with the same id is updated in place
+   * (state, config, approvals and the reviewed scope kept, so anything new waits for
+   * `acceptReview`) only when its source has the same identity; otherwise this throws
+   * `PluginConflictError`.
    */
   install(previewId: string): Promise<InstalledPlugin>;
-  /** Re-fetches an installed plugin's recorded source into a new preview. */
+  /**
+   * Publishes a bundle an agent task built in `dir` (an Agent Plugins bundle; nothing in it is
+   * run or built here) as an immutable revision of an `agent` source recording `taskId`. A new
+   * plugin lands disabled with no reviewed scope, so only what installing always allowed runs
+   * until `acceptReview`; publishing again updates it and keeps the newest
+   * `MAX_PUBLISHED_REVISIONS` revisions (rollback publishes `revisionDir` of an older one).
+   * Throws `PluginConflictError` when a plugin of another source has the same id.
+   */
+  publish(input: { dir: string; taskId: string }): Promise<InstalledPlugin>;
+  /** Re-fetches an installed plugin's recorded source into a new preview (not `agent` sources). */
   previewUpdate(pluginId: string): Promise<InstallPreview>;
+  /**
+   * Records the installed revision's whole scope as reviewed. Throws `PluginReviewConflictError`
+   * when `reviewed` no longer names the installed revision and permissions hash.
+   */
+  acceptReview(pluginId: string, reviewed: ReviewedRevision): Promise<ReviewedScope>;
+  /**
+   * Records whether the installed runtime may keep running (C12), bound to its current
+   * permissions hash. Granting throws unless the runtime declares `resident: true`.
+   */
+  setResidentGrant(pluginId: string, granted: boolean): Promise<ResidentGrant>;
   /** Removes the record, state, secrets and data dir; revision dirs go when unreferenced. */
   uninstall(pluginId: string): Promise<void>;
   /**
@@ -91,9 +141,11 @@ export interface PluginInstaller {
    * and secrets stay, and an item switch whose component no longer loads is kept for a later
    * revision that brings it back. A revision that no longer loads as its plugin keeps no
    * components and reports an `invalid-manifest` error until it is updated or reinstalled, or
-   * until a later call loads it again.
+   * until a later call loads it again. It first migrates version 1 store files (backing each up
+   * once as `<name>.v1.json`), recomputes fingerprints, and reports which plugins changed and
+   * which now need review; it never changes a review.
    */
-  renormalize(): Promise<void>;
+  renormalize(): Promise<RenormalizeResult>;
 
   list(): Promise<InstalledPlugin[]>;
   get(pluginId: string): Promise<InstalledPlugin | null>;
@@ -105,6 +157,7 @@ export interface PluginInstaller {
   revisionFs(pluginId: string, revision: string): ReadonlyFs;
 
   readState(): Promise<PluginStateFile>;
+  /** Throws `PluginEngineError` when turning on an installed plugin whose engine range rejects the host. */
   setPluginEnabled(pluginId: string, enabled: boolean): Promise<void>;
   setItemEnabled(pluginId: string, itemKey: string, enabled: boolean): Promise<void>;
   /**
@@ -156,6 +209,8 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
     },
     previewTtlMs: options.previewTtlMs ?? 15 * 60 * 1000,
     fetching: new Set(),
+    hostApiVersion: options.hostApiVersion,
+    retainedRevisions: options.retainedRevisions ?? (() => []),
   };
   const updateState = (change: (state: PluginStateFile) => void) =>
     mutex.run(() => store.updateState(change));
@@ -163,11 +218,23 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
   return {
     preview: (source) => previewSource(context, source),
     install: (previewId) => installPreview(context, previewId),
+    async publish({ dir, taskId }) {
+      if (!Value.Check(SourceTaskIdSchema, taskId)) throw new Error('The task id is not valid.');
+      const preview = await previewPublish(context, dir, taskId);
+      return installPreview(context, preview.previewId);
+    },
     async previewUpdate(pluginId) {
       const record = (await store.readRegistry()).plugins.find((plugin) => plugin.id === pluginId);
       if (record === undefined) throw new Error(`The plugin "${pluginId}" is not installed.`);
+      if (record.source.kind === 'agent') {
+        throw new Error(
+          `The plugin "${pluginId}" was built by an agent; publish it again instead.`,
+        );
+      }
       return previewSource(context, record.source);
     },
+    acceptReview: (pluginId, reviewed) => acceptPluginReview(context, pluginId, reviewed),
+    setResidentGrant: (pluginId, granted) => setResidentGrant(context, pluginId, granted),
     uninstall: (pluginId) => uninstallPlugin(context, pluginId),
     renormalize: () => renormalizeInstalled(context),
 
@@ -184,8 +251,11 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
 
     readState: () => store.readState(),
     setPluginEnabled: (pluginId, enabled) =>
-      updateState((state) => {
-        state.disabled = setMembership(state.disabled, pluginId, !enabled);
+      mutex.run(async () => {
+        if (enabled) await assertEnableable(context, pluginId);
+        await store.updateState((state) => {
+          state.disabled = setMembership(state.disabled, pluginId, !enabled);
+        });
       }),
     setItemEnabled: (pluginId, itemKey, enabled) =>
       updateState((state) => {

@@ -6,7 +6,10 @@ import type {
   ResolvedItem,
   ResolvedPlugin,
 } from '../model/records.js';
+import { effectConflicts, type ShortcutPolicy } from './effects.js';
 import { hostEntry, installedEntry, type CatalogEntry } from './entries.js';
+
+export type { ShortcutPolicy } from './effects.js';
 
 /** Inputs to one resolution pass. */
 export interface ResolveInput {
@@ -15,6 +18,10 @@ export interface ResolveInput {
   state: PluginStateFile;
   /** Keys of sensitive config values that are set in the SecretStore, per plugin. */
   secretsSet: Record<string, string[]>;
+  /** The host API version `engines.atd` ranges are checked against (C4). */
+  hostApiVersion: string;
+  /** How suggested shortcuts and hotkey triggers are compared with the host's and each other. */
+  shortcuts: ShortcutPolicy;
 }
 
 /**
@@ -22,20 +29,27 @@ export interface ResolveInput {
  * order, then installed plugins by name. Effective enablement per item is: plugin enabled
  * (state.disabled; non-toggleable host plugins are always on) AND item enabled (host item flag,
  * or not in state.items for installed plugins) AND, for installed plugins, no required user config
- * missing. Launching an MCP server is not decided here: the host approves each launch itself. Two items of one kind with the
- * same qualified name: the first keeps it, later ones are blocked with `collision` and a
- * diagnostic on their plugin. `counts` counts every item, effective or not.
+ * missing, a compatible engine range and, while the plugin needs review, the reviewed scope (see
+ * `installedEntry`). Launching an MCP server is not decided here: the host approves each launch
+ * itself. Two items of one kind with the same qualified name: the first keeps it, later ones are
+ * blocked with `collision` and a diagnostic on their plugin. Effect collisions between effective
+ * items are reported in `conflicts` (see `effectConflicts`). `counts` counts every item,
+ * effective or not.
  */
 export function resolveCatalog(input: ResolveInput): ResolvedCatalog {
   const installed = [...input.installed].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const entries = [
     ...input.host.map((plugin) => hostEntry(plugin, input.state)),
-    ...installed.map((plugin) => installedEntry(plugin, input.state, input.secretsSet)),
+    ...installed.map((plugin) =>
+      installedEntry(plugin, input.state, input.secretsSet, input.hostApiVersion),
+    ),
   ];
   applyCollisions(entries);
+  const conflicts = effectConflicts(entries, input.shortcuts);
   return {
     plugins: entries.map((entry) => entry.plugin),
     items: entries.flatMap((entry) => entry.items),
+    conflicts,
   };
 }
 

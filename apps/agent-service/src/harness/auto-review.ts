@@ -121,6 +121,7 @@ const ACTION_KIND: Record<GrantScope['tool'], string> = {
   automation: 'Save, delete or run an automation',
   computerAccess: 'Authorize access to a specific installed application or website',
   computer: 'Act on a registered browser page or app window',
+  capability: "Use a desktop capability, such as writing text to the user's clipboard",
 };
 
 /**

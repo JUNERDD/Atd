@@ -15,7 +15,7 @@ import { Label } from '@atd/ui/components/label';
 import { ExtensionDetailStatus } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
 import { PluginInstallPreviewView } from './plugin-install-preview';
-import { pluginSourceText, type PluginSourceSpec } from './plugin-rows';
+import { fetchableSource, pluginSourceText, type PluginSourceSpec } from './plugin-rows';
 import { parsePluginSource } from './plugin-source';
 import type { PluginResult } from './use-plugin-mutations';
 
@@ -64,7 +64,9 @@ export function PluginInstallPage({
       setFetching(false);
       if (result.ok) {
         setPreview(result.value);
-        setText(pluginSourceText(result.value.source));
+        // The service refuses to re-fetch an agent-built plugin, so an update always has one.
+        const fetchable = fetchableSource(result.value.source);
+        if (fetchable) setText(pluginSourceText(fetchable));
       } else setError(result.error);
     });
     return () => {

@@ -1,32 +1,7 @@
 import { readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { Type, type Static } from 'typebox';
-import {
-  NormalizedPluginSchema,
-  PluginSourceSpecSchema,
-  ResolvedSourceSchema,
-} from '../model/manifest.js';
-import type { InstallPreview } from '../model/records.js';
+import { InstallPreviewSchema, type InstallPreview } from '../model/preview.js';
 import { readJsonFile, writeJsonFile } from './store.js';
-
-/** `staging/<previewId>/preview.json`: an `InstallPreview` as stored between preview and install. */
-const PreviewFileSchema = Type.Object({
-  previewId: Type.String(),
-  expiresAt: Type.String(),
-  source: PluginSourceSpecSchema,
-  resolved: ResolvedSourceSchema,
-  revision: Type.String({ pattern: '^[0-9a-f]{16,64}$' }),
-  plugin: NormalizedPluginSchema,
-  existing: Type.Optional(Type.Object({ revision: Type.String(), source: PluginSourceSpecSchema })),
-  review: Type.Object({
-    stdio: Type.Array(
-      Type.Object({ name: Type.String(), command: Type.String(), args: Type.Array(Type.String()) }),
-    ),
-    urls: Type.Array(Type.Object({ name: Type.String(), url: Type.String() })),
-    scripts: Type.Array(Type.String()),
-  }),
-});
-type PreviewFile = Static<typeof PreviewFileSchema>;
 
 /**
  * One staging generation: `tree/` is the fetched plugin root, `work/` holds fetch temporaries,
@@ -53,8 +28,7 @@ export async function readPreview(
 ): Promise<InstallPreview | null> {
   if (!/^[A-Za-z0-9-]{1,64}$/.test(previewId)) return null;
   const file = stagingPaths(stagingRoot, previewId).metadata;
-  const preview: PreviewFile | null = await readJsonFile(file, PreviewFileSchema, () => null);
-  return preview;
+  return readJsonFile(file, InstallPreviewSchema, () => null);
 }
 
 /**

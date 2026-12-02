@@ -94,3 +94,11 @@ export function toPluginName(raw: string): string | null {
     .replace(/[.-]+$/g, '');
   return isPluginName(cleaned) ? cleaned : null;
 }
+
+/** A function a plugin runtime exports (command handlers, triggers): a JavaScript identifier. */
+export const FUNCTION_NAME_PATTERN = '^[A-Za-z_$][A-Za-z0-9_$]{0,127}$';
+export const FunctionNameSchema = Type.String({
+  minLength: 1,
+  maxLength: 128,
+  pattern: FUNCTION_NAME_PATTERN,
+});

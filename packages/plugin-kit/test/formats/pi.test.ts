@@ -69,6 +69,8 @@ describe('pi adapter', () => {
         { type: 'arguments' },
       ],
       allowedTools: [],
+      handler: { kind: 'prompt' },
+      placements: [],
       source: 'prompts/review.md',
     });
     expect(plugin.diagnostics.map((d) => `${d.code}:${d.path}`)).toEqual([

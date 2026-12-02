@@ -35,7 +35,7 @@ export interface PluginServerSource {
   name: string;
   version: string | null;
   revision: string;
-  /** `npm <name>@<version>`, `git <url>@<commit>` or `local <path>`. */
+  /** `npm <name>@<version>`, `git <url>@<commit>`, `local <path>` or `agent task <taskId>`. */
   source: string;
   /** The server's name inside its plugin. */
   localName: string;
@@ -126,20 +126,27 @@ export function withPluginOwners(
   });
 }
 
+/** Where the installed revision came from, pinned: one branch per source kind. */
+function pinnedSource({ source, resolved }: InstalledPlugin): string {
+  switch (source.kind) {
+    case 'npm':
+      return `npm ${packageName(source.spec)}@${resolved.version ?? 'unknown'}`;
+    case 'git':
+      return `git ${source.url}${source.subdir ? `#${source.subdir}` : ''}@${resolved.commit ?? source.ref ?? 'unknown'}`;
+    case 'local':
+      return `local ${source.path}`;
+    case 'agent':
+      return `agent task ${source.taskId}`;
+  }
+}
+
 function serverSource(plugin: InstalledPlugin, localName: string): PluginServerSource {
-  const { source, resolved } = plugin;
-  const pinned =
-    source.kind === 'npm'
-      ? `npm ${packageName(source.spec)}@${resolved.version ?? 'unknown'}`
-      : source.kind === 'git'
-        ? `git ${source.url}${source.subdir ? `#${source.subdir}` : ''}@${resolved.commit ?? source.ref ?? 'unknown'}`
-        : `local ${source.path}`;
   return {
     id: plugin.id,
     name: plugin.plugin.manifest.displayName ?? plugin.id,
     version: plugin.plugin.manifest.version ?? null,
     revision: plugin.revision,
-    source: pinned,
+    source: pinnedSource(plugin),
     localName,
   };
 }

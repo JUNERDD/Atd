@@ -1,4 +1,5 @@
 import type { PluginDiagnostic } from '../model/diagnostics.js';
+import type { AtdPlugin } from '../model/atd.js';
 import type { NormalizedPlugin } from '../model/manifest.js';
 import { isPluginName } from '../model/names.js';
 import type { ReadonlyFs } from '../ports.js';
@@ -13,6 +14,7 @@ import {
   statPath,
   type AdapterContext,
 } from './context.js';
+import { ATD_NAMESPACE, loadAtdExtension } from './atd.js';
 import { InvalidPluginError, invalidManifest } from './errors.js';
 import { readMetadata } from './metadata.js';
 import { scanSkillDir } from './skill.js';
@@ -91,7 +93,7 @@ export async function normalizeAgentPlugin(fs: ReadonlyFs): Promise<NormalizedPl
     authorString: false,
   });
   if (problems.length > 0) throw manifestError(problems);
-  readExtensions(ctx, manifest.extensions);
+  const atd = await readExtensions(ctx, manifest.extensions);
 
   await scanSkillDir(ctx, 'skills', {
     allowSelf: false,
@@ -101,6 +103,8 @@ export async function normalizeAgentPlugin(fs: ReadonlyFs): Promise<NormalizedPl
   });
   for (const entry of await listDir(ctx, '')) {
     if (entry.kind !== 'dir' || !REVERSE_DOMAIN.test(entry.name)) continue;
+    // The Atd extension keeps its larger files in its namespace directory (D2).
+    if (atd !== undefined && entry.name === ATD_NAMESPACE) continue;
     report(
       ctx,
       'info',
@@ -117,14 +121,22 @@ export async function normalizeAgentPlugin(fs: ReadonlyFs): Promise<NormalizedPl
     components: ctx.components,
     userConfig: [],
     diagnostics: ctx.diagnostics,
+    ...(atd === undefined ? {} : { atd }),
   };
 }
 
-/** `extensions` is keyed by reverse-domain namespace; the kit supports none of them. */
-function readExtensions(ctx: AdapterContext, extensions: unknown): void {
-  if (extensions === undefined) return;
+/**
+ * `extensions` is keyed by reverse-domain namespace. Only the Atd extension (`best.atd`) is
+ * read; every other namespace is reported as unsupported.
+ */
+async function readExtensions(
+  ctx: AdapterContext,
+  extensions: unknown,
+): Promise<AtdPlugin | undefined> {
+  if (extensions === undefined) return undefined;
   if (!isRecord(extensions)) throw manifestError(['"extensions" must be an object.']);
   for (const namespace of Object.keys(extensions)) {
+    if (namespace === ATD_NAMESPACE) continue;
     report(
       ctx,
       'info',
@@ -133,4 +145,7 @@ function readExtensions(ctx: AdapterContext, extensions: unknown): void {
       { path: MANIFEST },
     );
   }
+  return Object.hasOwn(extensions, ATD_NAMESPACE)
+    ? loadAtdExtension(ctx, extensions[ATD_NAMESPACE])
+    : undefined;
 }

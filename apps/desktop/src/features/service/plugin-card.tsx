@@ -18,7 +18,12 @@ import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { ListCard } from '../../components/list-card';
 import { ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
 import { ExtensionMenu, ExtensionRowActions } from './extension-row';
-import { USER_PLUGIN_ID, pluginSourceBadge } from './plugin-rows';
+import {
+  USER_PLUGIN_ID,
+  pluginIncompatible,
+  pluginNeedsReview,
+  pluginSourceBadge,
+} from './plugin-rows';
 import { usePluginLabels } from './use-plugin-labels';
 
 /** The icon a plugin shows: what the host plugins are, or a bundle for installed ones. */
@@ -28,15 +33,24 @@ export function PluginIcon({ plugin }: { plugin: Pick<PluginSummary, 'id' | 'ori
   return plugin.id.startsWith('builtin:') ? <Box /> : <FolderSymlink />;
 }
 
-/** What keeps a plugin from working: it needs configuration, or it is turned off. */
+/**
+ * What keeps a plugin from working: its engine range rejects this app, it asks for more than the
+ * user approved, it needs configuration, or it is turned off.
+ */
 export function PluginStateBadges({ plugin }: { plugin: PluginSummary }) {
   const { t } = useTranslation('settings');
   return (
     <>
+      {pluginIncompatible(plugin) ? (
+        <Badge variant="secondary">{t('extensions.plugins.incompatible')}</Badge>
+      ) : null}
+      {pluginNeedsReview(plugin) ? (
+        <Badge variant="secondary">{t('extensions.plugins.needsReview')}</Badge>
+      ) : null}
       {plugin.needsConfig ? (
         <Badge variant="secondary">{t('extensions.plugins.needsConfig')}</Badge>
       ) : null}
-      {plugin.toggleable && !plugin.enabled ? (
+      {plugin.toggleable && plugin.enableable && !plugin.enabled ? (
         <Badge variant="secondary">{t('extensions.plugins.disabled')}</Badge>
       ) : null}
     </>
@@ -58,9 +72,10 @@ export function PluginBadges({ plugin }: { plugin: PluginSummary }) {
 /**
  * One plugin in the Extensions list, as a `ListCard`: its icon and name (with the source and
  * version of an installed plugin) over the description, and what it contributes at the foot beside
- * what keeps it from working. The switch (unless the plugin cannot be turned off) and More, when
- * the plugin has Update, Configure or Uninstall, sit at the top right. A click anywhere else on
- * the card (and More › View details) opens the plugin's page.
+ * what keeps it from working. The switch (unless the plugin cannot be turned off; locked while
+ * its engine range rejects this app) and More, when the plugin has Update, Configure or
+ * Uninstall, sit at the top right. A click anywhere else on the card (and More › View details)
+ * opens the plugin's page.
  */
 export function PluginCard({
   plugin,
@@ -120,7 +135,7 @@ export function PluginCard({
         <ExtensionRowActions
           name={name}
           enabled={plugin.enabled}
-          disabled={!connected}
+          disabled={!connected || !plugin.enableable}
           pending={busy}
           showSwitch={plugin.toggleable}
           reserveMore={false}

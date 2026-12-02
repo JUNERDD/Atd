@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { kindRecord } from '../../src/model/kinds.js';
 import type { PluginComponent, UserConfigOption } from '../../src/model/manifest.js';
 import type { HostPlugin, InstalledPlugin, PluginStateFile } from '../../src/model/records.js';
 import { resolveCatalog, type ResolveInput } from '../../src/resolve/catalog.js';
 
 function state(overrides: Partial<PluginStateFile> = {}): PluginStateFile {
-  return { version: 1, disabled: [], items: {}, config: {}, ...overrides };
+  return { version: 2, disabled: [], items: {}, config: {}, reviews: {}, ...overrides };
 }
 
 function skill(name: string): PluginComponent {
@@ -43,6 +44,8 @@ function installed(
     resolved: {},
     revision: '0123456789abcdef',
     plugin: { format: 'claude', manifest, components, userConfig, diagnostics: [] },
+    fingerprint: { permissionsHash: 'f'.repeat(64), executables: [], content: {} },
+    history: [],
     installedAt: '2026-09-28T00:00:00.000Z',
     updatedAt: '2026-09-28T00:00:00.000Z',
   };
@@ -53,7 +56,15 @@ function host(id: string, items: HostPlugin['items'], toggleable = true): HostPl
 }
 
 function resolve(input: Partial<ResolveInput>) {
-  return resolveCatalog({ host: [], installed: [], state: state(), secretsSet: {}, ...input });
+  return resolveCatalog({
+    host: [],
+    installed: [],
+    state: state(),
+    secretsSet: {},
+    hostApiVersion: '1.0.0',
+    shortcuts: { reserved: [], keyOf: (shortcut) => shortcut },
+    ...input,
+  });
 }
 
 describe('resolveCatalog', () => {
@@ -86,11 +97,12 @@ describe('resolveCatalog', () => {
       name: 'builtin:core',
       description: 'builtin:core items',
       enabled: true,
+      enableable: true,
       toggleable: false,
       removable: false,
       updatable: false,
       needsConfig: false,
-      counts: { skill: 1, agent: 0, command: 0, mcp: 0, memory: 1 },
+      counts: { ...kindRecord(() => 0), skill: 1, memory: 1 },
       diagnostics: [],
     });
     expect(catalog.items).toEqual([
@@ -143,12 +155,14 @@ describe('resolveCatalog', () => {
       license: 'MIT',
       installedAt: '2026-09-28T00:00:00.000Z',
       enabled: true,
+      enableable: true,
       toggleable: true,
       removable: true,
       updatable: true,
       needsConfig: false,
-      counts: { skill: 1, agent: 0, command: 0, mcp: 2, memory: 0 },
+      counts: { ...kindRecord(() => 0), skill: 1, mcp: 2 },
       diagnostics: [{ level: 'info', code: 'unknown-field', message: 'x' }],
+      review: expect.objectContaining({ state: 'reviewed', permissionsHash: 'f'.repeat(64) }),
     });
     expect(catalog.items.map((i) => [i.name, i.localName, i.itemEnabled, i.blockedBy])).toEqual([
       ['demo:a', 'a', false, 'item'],

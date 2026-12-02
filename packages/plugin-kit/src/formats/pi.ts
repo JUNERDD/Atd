@@ -87,6 +87,8 @@ async function loadPrompt(ctx: AdapterContext, path: string): Promise<void> {
       arguments: [],
       segments: parseCommandTemplate(document.body, 'pi', []),
       allowedTools: [],
+      handler: { kind: 'prompt' },
+      placements: [],
       source: path,
     },
     path,

@@ -11,7 +11,7 @@ import {
 import { acceptServer, invalid, unsupported, type ServerResult } from './mcp-common.js';
 import { readManifestPath } from './paths.js';
 import { parseAbsoluteUrl } from './url.js';
-import type { McpOAuthClient } from '../model/manifest.js';
+import type { McpOAuthClient } from '../model/components.js';
 
 const MANIFEST = '.claude-plugin/plugin.json';
 const DEFAULT_FILE = '.mcp.json';

@@ -1,6 +1,8 @@
-import type { NormalizedPlugin } from '../model/manifest.js';
-import type { InstallPreview } from '../model/records.js';
+import { ANY_HOST } from '../model/atd.js';
+import type { NormalizedPlugin, PluginSourceSpec } from '../model/manifest.js';
+import type { InstallReview, PluginFingerprint } from '../model/review.js';
 import { PathEscapeError, type ReadonlyFs } from '../ports.js';
+import { pluginPermissions } from '../resolve/executables.js';
 
 const SCRIPT_EXTENSIONS = new Set([
   '.sh',
@@ -56,15 +58,48 @@ async function collectScripts(
   }
 }
 
+/** Sources whose runtime may run trusted (D6): code the user or their own agent put there. */
+function trustedEligible(source: PluginSourceSpec): boolean {
+  switch (source.kind) {
+    case 'local':
+    case 'agent':
+      return true;
+    case 'npm':
+    case 'git':
+      return false;
+  }
+}
+
 /**
  * What the user should look at before confirming: stdio commands the host may later run, remote
- * MCP endpoints, and executable-looking files shipped inside skill folders.
+ * MCP endpoints, executable-looking files shipped inside skill folders and, for the Atd
+ * extension, its runtime and trust tier, the capabilities it asks for with their purposes, its
+ * hooks, the hosts it may reach (`anyHost` for `*`) and every executable entry point.
  */
 export async function buildReview(
   plugin: NormalizedPlugin,
   fs: ReadonlyFs,
-): Promise<InstallPreview['review']> {
-  const review: InstallPreview['review'] = { stdio: [], urls: [], scripts: [] };
+  source: PluginSourceSpec,
+  fingerprint: PluginFingerprint,
+): Promise<InstallReview> {
+  const permissions = pluginPermissions(plugin);
+  const netHosts = [
+    ...new Set(permissions.capabilities.flatMap((capability) => capability.hosts ?? [])),
+  ].sort();
+  const runtime = plugin.atd?.runtime;
+  const review: InstallReview = {
+    stdio: [],
+    urls: [],
+    scripts: [],
+    ...(runtime === undefined
+      ? {}
+      : { runtime: { ...runtime, trustedEligible: trustedEligible(source) } }),
+    capabilities: permissions.capabilities,
+    hooks: permissions.hooks,
+    netHosts,
+    anyHost: netHosts.includes(ANY_HOST),
+    executables: fingerprint.executables,
+  };
   const scripts = new Set<string>();
   for (const component of plugin.components) {
     if (component.kind === 'mcp') {

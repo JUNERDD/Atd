@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { kindRecord } from '../../src/model/kinds.js';
 import type {
   PluginItemKind,
   ResolvedCatalog,
@@ -14,11 +15,12 @@ function plugin(id: string, origin: ResolvedPlugin['origin'], enabled = true): R
     name: id,
     description: '',
     enabled,
+    enableable: true,
     toggleable: true,
     removable: origin === 'installed',
     updatable: origin === 'installed',
     needsConfig: false,
-    counts: { skill: 0, agent: 0, command: 0, mcp: 0, memory: 0 },
+    counts: kindRecord(() => 0),
     diagnostics: [],
   };
 }
@@ -61,6 +63,7 @@ const catalog: ResolvedCatalog = {
     item('off', 'skill', 'off:s', 'plugin'),
     item('unpinned', 'agent', 'unpinned:helper'),
   ],
+  conflicts: [],
 };
 
 const revisions = {
@@ -81,6 +84,7 @@ describe('createRunSnapshot', () => {
 
   it('lists effective items by kind in catalog order, with every kind present', () => {
     expect(createRunSnapshot(catalog, revisions).items).toEqual({
+      ...kindRecord(() => []),
       skill: ['plan', 'beta:z', 'beta:a'],
       agent: ['unpinned:helper'],
       command: ['alpha:go'],
@@ -100,9 +104,10 @@ describe('createRunSnapshot', () => {
   });
 
   it('returns empty groups for an empty catalog', () => {
-    expect(createRunSnapshot({ plugins: [], items: [] }, {})).toEqual({
+    expect(createRunSnapshot({ plugins: [], items: [], conflicts: [] }, {})).toEqual({
       plugins: [],
-      items: { skill: [], agent: [], command: [], mcp: [], memory: [] },
+      items: kindRecord(() => []),
+      content: { instruction: [], rule: [], hook: [], tool: [] },
     });
   });
 });

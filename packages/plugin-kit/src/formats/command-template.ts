@@ -1,4 +1,4 @@
-import type { CommandSegment } from '../model/manifest.js';
+import type { CommandSegment } from '../model/components.js';
 
 /**
  * Parses a command body into segments. Argument segments are always 1-based.

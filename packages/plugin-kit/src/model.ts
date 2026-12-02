@@ -5,5 +5,10 @@
  */
 export * from './model/names.js';
 export * from './model/diagnostics.js';
+export * from './model/primitives.js';
+export * from './model/atd.js';
 export * from './model/manifest.js';
+export * from './model/review.js';
 export * from './model/records.js';
+export * from './model/snapshot.js';
+export * from './model/preview.js';

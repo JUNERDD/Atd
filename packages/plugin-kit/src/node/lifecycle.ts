@@ -1,17 +1,17 @@
-import { randomUUID } from 'node:crypto';
 import { mkdir, rename, rm, stat } from 'node:fs/promises';
-import { normalizePlugin } from '../formats/index.js';
 import type { PluginSourceSpec } from '../model/manifest.js';
-import { isPluginName } from '../model/names.js';
-import type { InstallPreview, InstalledPlugin } from '../model/records.js';
+import type { InstallPreview } from '../model/preview.js';
+import {
+  MAX_PUBLISHED_REVISIONS,
+  type InstalledPlugin,
+  type PublishedRevision,
+} from '../model/records.js';
 import type { Clock, Logger, SecretStore } from '../ports.js';
-import { fetchSource, sourceFallbackName, sourceIdentity, type FetchContext } from './fetch.js';
-import { createNodeFs } from './fs.js';
-import { collectGarbage } from './gc.js';
-import { hashTree } from './hash.js';
+import { currentScope, reviewRecord } from '../resolve/review.js';
+import { sourceIdentity, type FetchContext } from './fetch.js';
+import { collectGarbage, type RevisionRef } from './gc.js';
 import type { Mutex } from './mutex.js';
-import { buildReview } from './review.js';
-import { readPreview, removeExpiredStaging, stagingPaths, writePreview } from './staging.js';
+import { readPreview, removeExpiredStaging, stagingPaths } from './staging.js';
 import type { Store, StorePaths } from './store.js';
 
 /** Everything the install lifecycle shares with the installer facade. */
@@ -26,6 +26,10 @@ export interface InstallerContext {
   previewTtlMs: number;
   /** Staging generations still being fetched, which expiry cleanup must skip. */
   fetching: Set<string>;
+  /** The host API version `engines.atd` is checked against (C4). */
+  hostApiVersion: string;
+  /** Revisions the host still uses outside runs (resident runtimes); GC keeps them. */
+  retainedRevisions: () => Iterable<RevisionRef>;
 }
 
 /** Same plugin id, different source identity. */
@@ -47,6 +51,8 @@ function describeSource(source: PluginSourceSpec): string {
       return `npm ${source.spec}`;
     case 'git':
       return source.subdir === undefined ? source.url : `${source.url} (${source.subdir})`;
+    case 'agent':
+      return 'an agent task';
   }
 }
 
@@ -54,62 +60,13 @@ function describeSource(source: PluginSourceSpec): string {
 export async function runGarbageCollection(context: InstallerContext): Promise<void> {
   const registry = await context.store.readRegistry();
   const refs = await context.store.readRefs();
-  const removed = await collectGarbage(context.paths.revisions, registry, refs);
+  const removed = await collectGarbage(
+    context.paths.revisions,
+    registry,
+    refs,
+    context.retainedRevisions(),
+  );
   if (removed.length > 0) context.logger.info('Removed unused plugin revisions', { removed });
-}
-
-/**
- * Fetches and normalizes `source` into a fresh staging generation. The fetch runs outside the
- * mutex so slow downloads do not block state changes; only the expiry sweep is serialized.
- */
-export async function previewSource(
-  context: InstallerContext,
-  source: PluginSourceSpec,
-): Promise<InstallPreview> {
-  const { paths, clock } = context;
-  await context.mutex.run(() => removeExpiredStaging(paths.staging, clock.now(), context.fetching));
-  const previewId = randomUUID();
-  const staging = stagingPaths(paths.staging, previewId);
-  context.fetching.add(previewId);
-  try {
-    await mkdir(staging.work, { recursive: true });
-    const fetched = await fetchSource(
-      source,
-      { tree: staging.tree, workDir: staging.work },
-      context.fetch,
-    );
-    await rm(staging.work, { recursive: true, force: true });
-    for (const warning of fetched.warnings ?? []) context.logger.warn(warning, { source });
-    const fs = createNodeFs(staging.tree);
-    const plugin = await normalizePlugin(fs, { fallbackName: sourceFallbackName(fetched.source) });
-    if (!isPluginName(plugin.manifest.name)) {
-      throw new Error(`"${plugin.manifest.name}" is not a valid plugin name.`);
-    }
-    const revision = await hashTree(staging.tree);
-    const review = await buildReview(plugin, fs);
-    const current = (await context.store.readRegistry()).plugins.find(
-      (installed) => installed.id === plugin.manifest.name,
-    );
-    const preview: InstallPreview = {
-      previewId,
-      expiresAt: new Date(clock.now().getTime() + context.previewTtlMs).toISOString(),
-      source: fetched.source,
-      resolved: fetched.resolved,
-      revision,
-      plugin,
-      ...(current === undefined
-        ? {}
-        : { existing: { revision: current.revision, source: current.source } }),
-      review,
-    };
-    await writePreview(paths.staging, preview);
-    return preview;
-  } catch (error) {
-    await rm(staging.dir, { recursive: true, force: true });
-    throw error;
-  } finally {
-    context.fetching.delete(previewId);
-  }
 }
 
 export async function exists(target: string): Promise<boolean> {
@@ -123,8 +80,25 @@ export async function exists(target: string): Promise<boolean> {
 }
 
 /**
+ * The published revisions an agent source keeps, newest first and at most
+ * `MAX_PUBLISHED_REVISIONS`; other sources keep none.
+ */
+function publishedHistory(
+  preview: InstallPreview,
+  current: InstalledPlugin | undefined,
+  now: string,
+): PublishedRevision[] {
+  if (preview.source.kind !== 'agent') return [];
+  const published = { revision: preview.revision, publishedAt: now, taskId: preview.source.taskId };
+  const earlier = (current?.history ?? []).filter((entry) => entry.revision !== preview.revision);
+  return [published, ...earlier].slice(0, MAX_PUBLISHED_REVISIONS);
+}
+
+/**
  * Publishes a preview. State is read before any file moves so a malformed state file stops the
- * install early, and a new plugin is written to `disabled` before it appears in the registry.
+ * install early, and a new plugin is written to `disabled` (and, unless an agent published it,
+ * its reviewed scope to `reviews`) before it appears in the registry. An update keeps the scope
+ * the user last reviewed, so anything it adds waits for `acceptReview`.
  */
 export function installPreview(
   context: InstallerContext,
@@ -164,11 +138,21 @@ export function installPreview(
       resolved: preview.resolved,
       revision: preview.revision,
       plugin: preview.plugin,
+      fingerprint: preview.fingerprint,
+      history: publishedHistory(preview, current, now),
       installedAt: current?.installedAt ?? now,
       updatedAt: now,
     };
     if (current === undefined) {
       if (!state.disabled.includes(id)) state.disabled.push(id);
+      // Confirming a new plugin's preview is its review; an agent publish has had none.
+      if (preview.source.kind !== 'agent') {
+        state.reviews[id] = reviewRecord(
+          preview.revision,
+          currentScope(preview.plugin, preview.fingerprint),
+          now,
+        );
+      }
       await store.writeState(state);
       registry.plugins.push(record);
     } else {
@@ -195,6 +179,8 @@ export function uninstallPlugin(context: InstallerContext, pluginId: string): Pr
     await store.updateState((state) => {
       delete state.items[pluginId];
       delete state.config[pluginId];
+      delete state.reviews[pluginId];
+      if (state.resident !== undefined) delete state.resident[pluginId];
       if (!state.disabled.includes(pluginId)) state.disabled.push(pluginId);
     });
     registry.plugins = registry.plugins.filter((installed) => installed.id !== pluginId);
