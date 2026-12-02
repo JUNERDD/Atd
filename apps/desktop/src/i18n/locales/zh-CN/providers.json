@@ -257,6 +257,7 @@
       "long": "长上下文"
     },
     "pricedAbove": "{{tokens}} 以上按高价计费",
+    "higherRate": "高价",
     "contextApplies": "对此模型后续任务生效。",
     "modelDefault": "模型默认",
     "custom": {

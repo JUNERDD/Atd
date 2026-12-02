@@ -605,10 +605,13 @@ button.model-config-row-nav:disabled {
   background: var(--muted);
   outline: none;
 }
+/* One line per option, so every row of a list keeps one height: the title truncates and a tag
+   beside it (the long tier's price) keeps its width. */
 .model-config-option-text {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   text-align: left;
 }
@@ -616,27 +619,17 @@ button.model-config-row-nav:disabled {
   flex-shrink: 0;
   color: var(--muted-foreground);
 }
-/* The hint and the footnote stay within the width the rows already set (width 0, min-width 100%),
-   so a long translation never widens the popover. The footnote wraps; an option's hint keeps one
-   line, so every row of a list keeps one height, and a translation too long for it ends in an
-   ellipsis with the full text in its tooltip. */
-.model-config-option-hint,
+/* The footnote stays within the width the rows already set (width 0, min-width 100%), so a long
+   translation wraps instead of widening the popover. */
 .model-config-note {
+  flex-shrink: 0;
   width: 0;
   min-width: 100%;
+  margin: 0;
+  padding: 0 12px 8px;
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 16px;
-}
-.model-config-option-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.model-config-note {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0 12px 8px;
 }
 /* The add-provider directory: small outlined cards (a shared `Item`), as many columns of at least
  * 220px as the page holds and one column at the narrowest widths. A card is one button: the brand

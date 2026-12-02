@@ -257,6 +257,7 @@
       "long": "Long context"
     },
     "pricedAbove": "Higher rate above {{tokens}}",
+    "higherRate": "Higher rate",
     "contextApplies": "Applies to this model's later tasks.",
     "modelDefault": "Model default",
     "custom": {
