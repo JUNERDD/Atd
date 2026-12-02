@@ -259,9 +259,6 @@ describe('provider credential issue UI', () => {
     expect(toggle).toBeChecked();
     expect(refreshButton).toHaveAttribute('aria-disabled', 'true');
     expect(verifyButton).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByText('Save changes to refresh usage for the new credential.'),
-    ).toBeInTheDocument();
 
     fireEvent.change(endpointInput, { target: { value: 'https://api.example.com/v1' } });
     expect(
@@ -269,9 +266,6 @@ describe('provider credential issue UI', () => {
     ).not.toBeInTheDocument();
     expect(refreshButton).not.toHaveAttribute('aria-disabled');
     expect(verifyButton).not.toHaveAttribute('aria-disabled');
-    expect(
-      screen.queryByText('Save changes to refresh usage for the new credential.'),
-    ).not.toBeInTheDocument();
 
     fireEvent.change(endpointInput, { target: { value: 'http://api.example.com/v1' } });
     expect(

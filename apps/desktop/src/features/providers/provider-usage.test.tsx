@@ -8,7 +8,7 @@ import type { SettingsSnapshot } from '../../client/settings-contract';
 import { queryClient } from '../../lib/query-client';
 import { ModelConfigPopover } from './model-config-popover';
 import { soonestReset } from './provider-usage-format';
-import { ProviderUsagePanel } from './provider-usage-panel';
+import { ProviderUsageDialog } from './provider-usage';
 import { useProviderUsage } from './use-provider-usage';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -53,7 +53,7 @@ function connectionFixture(overrides?: Partial<Connection>): Connection {
   };
 }
 
-describe('provider usage panel', () => {
+describe('provider usage', () => {
   it('shows the reported windows, reset time, and balance', async () => {
     installBridge();
     window.desktop!.settings.providers.usage = vi.fn(async () => ({
@@ -69,7 +69,7 @@ describe('provider usage panel', () => {
       balance: { currency: 'USD', remaining: 12.5, total: 20 },
     }));
 
-    render(<ProviderUsagePanel connection={connectionFixture()} />);
+    render(<ProviderUsageDialog connection={connectionFixture()} onClose={vi.fn()} />);
 
     expect(await screen.findByText('Session (5 hours)')).toBeInTheDocument();
     expect(screen.getByText('6%')).toBeInTheDocument();
@@ -84,7 +84,9 @@ describe('provider usage panel', () => {
       kind: 'unsupported' as const,
     }));
 
-    render(<ProviderUsagePanel connection={connectionFixture({ provider: 'zai' })} />);
+    render(
+      <ProviderUsageDialog connection={connectionFixture({ provider: 'zai' })} onClose={vi.fn()} />,
+    );
 
     expect(await screen.findByText(/does not publish plan usage/i)).toBeInTheDocument();
   });
@@ -97,7 +99,7 @@ describe('provider usage panel', () => {
       balance: { currency: 'USD', remaining: 12 },
     }));
 
-    render(<ProviderUsagePanel connection={connectionFixture()} />);
+    render(<ProviderUsageDialog connection={connectionFixture()} onClose={vi.fn()} />);
 
     expect(await screen.findByText('$12.00')).toBeInTheDocument();
     const balance = document.querySelector('[data-slot="usage-balance"]');
@@ -116,7 +118,7 @@ describe('provider usage panel', () => {
       .mockResolvedValueOnce({ kind: 'error' as const, message: 'network down' });
     window.desktop!.settings.providers.usage = usage;
 
-    render(<ProviderUsagePanel connection={connectionFixture()} />);
+    render(<ProviderUsageDialog connection={connectionFixture()} onClose={vi.fn()} />);
     expect(await screen.findByText('Session (5 hours)')).toBeInTheDocument();
     expect(screen.queryByText('Usage is unavailable right now.')).not.toBeInTheDocument();
 
@@ -129,18 +131,19 @@ describe('provider usage panel', () => {
     expect(usage).toHaveBeenLastCalledWith('kimi-1', true);
   });
 
-  it('distinguishes unreadable vs missing credentials for API-key and OAuth panels', () => {
+  it('distinguishes unreadable vs missing credentials for API-key and OAuth connections', () => {
     installBridge();
     const usage = vi.fn(async () => ({ kind: 'unsupported' as const }));
     window.desktop!.settings.providers.usage = usage;
 
     const first = render(
-      <ProviderUsagePanel
+      <ProviderUsageDialog
         connection={connectionFixture({
           provider: 'openrouter',
           authType: 'oauth',
           credentialIssue: 'unreadable',
         })}
+        onClose={vi.fn()}
       />,
     );
     expect(
@@ -150,19 +153,23 @@ describe('provider usage panel', () => {
     first.unmount();
 
     const second = render(
-      <ProviderUsagePanel
+      <ProviderUsageDialog
         connection={connectionFixture({
           provider: 'openrouter',
           authType: 'oauth',
           credentialIssue: 'missing',
         })}
+        onClose={vi.fn()}
       />,
     );
     expect(screen.getByText(/has no saved credentials\. Sign in again/i)).toBeInTheDocument();
     second.unmount();
 
     render(
-      <ProviderUsagePanel connection={connectionFixture({ credentialIssue: 'unreadable' })} />,
+      <ProviderUsageDialog
+        connection={connectionFixture({ credentialIssue: 'unreadable' })}
+        onClose={vi.fn()}
+      />,
     );
     expect(
       screen.getByText(/saved API key cannot be read from the OS keychain/i),
@@ -231,42 +238,6 @@ describe('provider usage panel', () => {
     fireEvent.click(refresh);
     expect(await screen.findByText('40%')).toBeInTheDocument();
     expect(usageWithUnreadable).toHaveBeenCalledWith(healthy.connectionId, true);
-  });
-
-  it('pauses ProviderUsagePanel without a stuck skeleton while gated and allows explicit Refresh', async () => {
-    const healthy = connectionFixture();
-    const unreadableSibling = connectionFixture({
-      connectionId: 'sibling-1',
-      credentialIssue: 'unreadable',
-    });
-
-    for (const patch of [
-      { providerStatusesChecked: false, connections: [healthy] },
-      { providerStatusesChecked: true, connections: [healthy, unreadableSibling] },
-    ]) {
-      queryClient.clear();
-      installSettingsBridge(patch);
-      const usage = vi.fn(async () => ({
-        kind: 'ok' as const,
-        windows: [{ id: 'session' as const, usedRatio: 0.25 }],
-      }));
-      window.desktop!.settings.providers.usage = usage;
-
-      const rendered = render(<ProviderUsagePanel connection={healthy} />);
-      expect(
-        await screen.findByText(/automatic usage checks are paused until credential access/i),
-      ).toBeInTheDocument();
-      expect(document.querySelector('[data-slot="skeleton"]')).not.toBeInTheDocument();
-      expect(usage).not.toHaveBeenCalled();
-
-      const refresh = screen.getByRole('button', { name: 'Refresh' });
-      expect(refresh).not.toBeDisabled();
-      fireEvent.click(refresh);
-      expect(await screen.findByText('Session (5 hours)')).toBeInTheDocument();
-      expect(usage).toHaveBeenCalledTimes(1);
-      expect(usage).toHaveBeenCalledWith(healthy.connectionId, true);
-      rendered.unmount();
-    }
   });
 
   it('skips elapsed and invalid resets when picking the soonest one', () => {

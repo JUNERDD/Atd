@@ -40,13 +40,10 @@
     "unavailableModel": "{{model}} is unavailable. Refresh models or choose another model.",
     "usage": {
       "action": "View usage",
-      "sectionTitle": "Usage",
       "title": "{{name}} usage",
       "description": "Allowance windows and balance reported by this provider.",
       "loading": "Loading usage…",
       "pausedForKeychain": "Automatic usage checks are paused until credential access is verified. Click Refresh to check now.",
-      "updated": "Updated {{time}}",
-      "saveFirst": "Save changes to refresh usage for the new credential.",
       "unsupported": "This provider does not publish plan usage. Check its billing page for details.",
       "unavailable": "This connection has no saved API key. Reconnect it to view usage.",
       "unavailableOauth": "This connection has no saved credentials. Sign in again to view usage.",

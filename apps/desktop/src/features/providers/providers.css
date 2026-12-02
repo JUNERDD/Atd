@@ -46,15 +46,6 @@
 .provider-connections {
   gap: 10px;
 }
-/* The usage summary is one grouped block rather than a list of rows: it keeps the card's 16px
-   inset on every edge, and its 20px corner stays concentric with the 8px meters inside it
-   (20px − 16px inset = 4px, the meter's own radius). The header sits 8px above its card. */
-.provider-usage-section.settings-fields {
-  gap: 8px;
-}
-.provider-usage-card[data-slot='card'] {
-  border-radius: calc(var(--radius) * 2);
-}
 .provider-connection-row {
   display: flex;
   flex-wrap: wrap;
