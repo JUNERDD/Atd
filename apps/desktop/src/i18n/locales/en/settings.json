@@ -1537,19 +1537,14 @@
       "sessionMenu": "Session menu"
     },
     "hiddenCount": "{{count}} hidden",
-    "meta": {
-      "builtin": "Built-in",
-      "builtinHidden": "Built-in · Hidden",
-      "alwaysShown": "Built-in · Always shown",
-      "hidden": "Hidden"
-    },
+    "alwaysShown": "Always shown",
     "move": "Move {{name}}",
     "reorderHint": "Drag the handle to reorder, or focus it and press the up or down arrow key.",
     "moved": "{{name}} moved to position {{position}} of {{count}}.",
     "home": {
       "group": "Home screen",
       "builtin": "Built-in welcome",
-      "builtinMeta": "Built-in · Default",
+      "default": "Default",
       "kind": {
         "view": "View",
         "surface": "Page"

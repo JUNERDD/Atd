@@ -1530,19 +1530,14 @@
       "sessionMenu": "会话菜单"
     },
     "hiddenCount": "已隐藏 {{count}} 项",
-    "meta": {
-      "builtin": "内置",
-      "builtinHidden": "内置 · 已隐藏",
-      "alwaysShown": "内置 · 始终显示",
-      "hidden": "已隐藏"
-    },
+    "alwaysShown": "始终显示",
     "move": "移动“{{name}}”",
     "reorderHint": "拖动手柄以调整顺序，或聚焦手柄后按上箭头或下箭头键。",
     "moved": "“{{name}}”已移到第 {{position}} 位，共 {{count}} 项。",
     "home": {
       "group": "主屏幕",
       "builtin": "内置欢迎语",
-      "builtinMeta": "内置 · 默认",
+      "default": "默认",
       "kind": {
         "view": "视图",
         "surface": "页面"

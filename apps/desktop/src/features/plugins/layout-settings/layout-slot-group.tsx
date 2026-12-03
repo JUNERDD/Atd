@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { MotionConfig, Reorder } from 'motion/react';
 import type { ContributionSlotId, SlotContributions } from '@atd/agent-contracts';
 import { Card } from '@atd/ui/components/card';
-import { ItemGroup } from '@atd/ui/components/item';
 import { useBuiltinIdentity } from './builtin-identity';
 import { arranged, isShown, movableOrder, movedBy, withOrder, withShown } from './layout-edits';
 import { LayoutEntryRow } from './layout-entry-row';
@@ -100,38 +99,39 @@ export function LayoutSlotGroup({
       </p>
       <Card size="sm" className="settings-card">
         <MotionConfig reducedMotion="user">
+          {/* The reorder group is the card's list itself (a `ul` of the rows' `li`s) with nothing
+              between it and the card, so the rows sit flush and each hairline centres between
+              two rows; an ItemGroup inside a wrapper would keep its gap. */}
           <Reorder.Group
-            as="div"
             axis="y"
+            aria-labelledby={`${ids}-title`}
             values={rows.map((entry) => entry.id)}
             onReorder={(order: string[]) => {
               if (!disabled) setDragged(order);
             }}
           >
-            <ItemGroup aria-labelledby={`${ids}-title`}>
-              {rows.map((entry) => {
-                const builtin = entry.kind === 'builtin' ? identity(slot, entry.name) : null;
-                const name = builtin?.title ?? (entry.kind === 'command' ? entry.title : '');
-                return (
-                  <LayoutEntryRow
-                    key={entry.id}
-                    entry={entry}
-                    builtin={builtin}
-                    shown={isShown(entry, layout.value)}
-                    disabled={disabled}
-                    pending={layout.pending}
-                    hintId={`${ids}-hint`}
-                    handleRef={(handle) => {
-                      if (handle) handles.current.set(entry.id, handle);
-                      else handles.current.delete(entry.id);
-                    }}
-                    onShownChange={(next) => layout.save(withShown(layout.value, entry.key, next))}
-                    onMove={(offset) => move(entry.id, name, offset)}
-                    onDrop={drop}
-                  />
-                );
-              })}
-            </ItemGroup>
+            {rows.map((entry) => {
+              const builtin = entry.kind === 'builtin' ? identity(slot, entry.name) : null;
+              const name = builtin?.title ?? (entry.kind === 'command' ? entry.title : '');
+              return (
+                <LayoutEntryRow
+                  key={entry.id}
+                  entry={entry}
+                  builtin={builtin}
+                  shown={isShown(entry, layout.value)}
+                  disabled={disabled}
+                  pending={layout.pending}
+                  hintId={`${ids}-hint`}
+                  handleRef={(handle) => {
+                    if (handle) handles.current.set(entry.id, handle);
+                    else handles.current.delete(entry.id);
+                  }}
+                  onShownChange={(next) => layout.save(withShown(layout.value, entry.key, next))}
+                  onMove={(offset) => move(entry.id, name, offset)}
+                  onDrop={drop}
+                />
+              );
+            })}
           </Reorder.Group>
         </MotionConfig>
       </Card>

@@ -1,0 +1,98 @@
+/*
+ * Interface layout's slot rows (layout-entry-row.tsx): one line per entry, every part centered on
+ * the row. The handle's column is the same 24px whether it holds a handle or, for a fixed
+ * built-in, nothing, so icons and titles start together in every row.
+ */
+.layout-entry-handle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-left: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--muted-foreground);
+}
+.layout-entry-handle > svg {
+  width: 16px;
+  height: 16px;
+}
+button.layout-entry-handle {
+  cursor: grab;
+  touch-action: none;
+  transition:
+    background-color 100ms,
+    color 100ms;
+}
+/* The dragged row's grip keeps its hover look for the whole drag, as the pointer drifts off it;
+   the cursor belongs to the drag then (use-drag-cursor.ts). */
+button.layout-entry-handle:hover:not([aria-disabled]),
+.layout-entry-row[data-lifted] button.layout-entry-handle {
+  background: var(--ata-surface-ghost-hover);
+  color: var(--foreground);
+}
+/* Pressed, before the pointer has moved far enough to start the drag. */
+button.layout-entry-handle:active:not([aria-disabled]) {
+  cursor: grabbing;
+}
+button.layout-entry-handle[aria-disabled] {
+  cursor: default;
+}
+button.layout-entry-handle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+/* The title and a plugin entry's badge share the line; in a narrow window the badge wraps under
+   the title rather than squeezing it. */
+.layout-entry-label[data-slot='item-content'] {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* A hidden entry recedes beside its off switch; the title stays at secondary-text contrast. */
+.layout-entry-row[data-hidden] [data-slot='item-media'] {
+  opacity: 0.5;
+}
+.layout-entry-row[data-hidden] [data-slot='item-title'] {
+  color: var(--muted-foreground);
+}
+
+/* A note at the row's trailing edge: a fixed built-in's "Always shown" in the switch's place, or
+   what a home screen choice is (layout-home-group.tsx). */
+.layout-entry-note {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* The dragged row lifts as the command list's rows do: the card's fill made opaque over the
+   window surface's own colour, so rows it passes never show through, a soft shadow, and its own
+   corners while it is out of line. The hairlines beside it clear until it settles. */
+.layout-entry-row {
+  --layout-entry-lift-shadow: 0 8px 24px rgb(0 0 0 / 14%);
+}
+.dark .layout-entry-row {
+  --layout-entry-lift-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+}
+.settings-card .settings-card-row.layout-entry-row[data-lifted] {
+  z-index: 1;
+  border-radius: var(--radius-xl);
+  border-top-color: transparent;
+  background: linear-gradient(var(--ata-surface-card), var(--ata-surface-card))
+    var(--ata-glass-fill-opaque);
+  box-shadow: var(--layout-entry-lift-shadow);
+}
+.settings-card .layout-entry-row[data-lifted] + .layout-entry-row {
+  border-top-color: transparent;
+}

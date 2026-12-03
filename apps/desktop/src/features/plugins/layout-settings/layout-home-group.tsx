@@ -3,7 +3,7 @@ import { House, CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { HomeEmptyCandidate, HomeEmptySetting } from '@atd/agent-contracts';
 import { Card } from '@atd/ui/components/card';
-import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@atd/ui/components/item';
+import { Item, ItemContent, ItemMedia, ItemTitle } from '@atd/ui/components/item';
 import { Label } from '@atd/ui/components/label';
 import { RadioGroup, RadioGroupItem } from '@atd/ui/components/radio-group';
 import type { SettingsSnapshot } from '../../../client/settings-contract';
@@ -11,6 +11,7 @@ import { isChosen, useHomeEmptyCandidates } from '../../home-screen/use-home-emp
 import { PluginGlyph } from '../plugin-glyph';
 import { PluginSourceBadge } from '../plugin-source';
 import { useHomeEmptySetting } from './use-home-empty-setting';
+import './layout-entry-row.css';
 
 /** The radio value of the built-in welcome. Candidate values hold a `/`, which ids never do. */
 const BUILTIN = 'builtin';
@@ -23,17 +24,24 @@ const settingOf = (candidate: HomeEmptyCandidate): HomeEmptySetting =>
     ? { pluginId: candidate.pluginId, kind: 'view', view: candidate.view }
     : { pluginId: candidate.pluginId, kind: 'surface', surface: candidate.surface };
 
-/** One choice: its radio, icon, title, and where it comes from; the whole row chooses it. */
+/**
+ * One choice, in the slot rows' one-line anatomy (layout-entry-row.css): its radio, icon, title
+ * with the plugin's badge, and a trailing note (Default, or the kind of view); the whole row
+ * chooses it.
+ */
 function HomeOptionRow({
   value,
   icon,
   title,
-  meta,
+  source,
+  note,
 }: {
   value: string;
   icon: ReactNode;
   title: string;
-  meta: ReactNode;
+  /** The plugin that offers the choice; none for the built-in welcome. */
+  source?: string;
+  note: string;
 }) {
   const ids = useId();
   return (
@@ -42,21 +50,19 @@ function HomeOptionRow({
         id={`${ids}-radio`}
         value={value}
         aria-labelledby={`${ids}-title`}
-        aria-describedby={`${ids}-meta`}
+        aria-describedby={source ? `${ids}-source ${ids}-note` : `${ids}-note`}
       />
       <ItemMedia variant="icon">{icon}</ItemMedia>
       <Label htmlFor={`${ids}-radio`} className="min-w-0 flex-1">
-        <ItemContent className="min-w-0">
+        <ItemContent className="layout-entry-label">
           <ItemTitle id={`${ids}-title`} className="whitespace-normal">
             {title}
           </ItemTitle>
-          <ItemDescription
-            id={`${ids}-meta`}
-            className="flex flex-wrap items-center gap-x-1.5 gap-y-1 whitespace-normal"
-          >
-            {meta}
-          </ItemDescription>
+          {source && <PluginSourceBadge id={`${ids}-source`} name={source} />}
         </ItemContent>
+        <span id={`${ids}-note`} className="layout-entry-note">
+          {note}
+        </span>
       </Label>
     </Item>
   );
@@ -96,7 +102,7 @@ export function LayoutHomeGroup({ snapshot }: { snapshot: SettingsSnapshot | nul
             value={BUILTIN}
             icon={<House />}
             title={t('interfaceLayout.home.builtin')}
-            meta={t('interfaceLayout.home.builtinMeta')}
+            note={t('interfaceLayout.home.default')}
           />
           {candidates.map((candidate) => (
             <HomeOptionRow
@@ -104,12 +110,8 @@ export function LayoutHomeGroup({ snapshot }: { snapshot: SettingsSnapshot | nul
               value={candidateValue(candidate)}
               icon={<PluginGlyph icon={candidate.icon} name={candidate.pluginName} />}
               title={candidate.title}
-              meta={
-                <>
-                  <PluginSourceBadge name={candidate.pluginName} />
-                  <span>{t(`interfaceLayout.home.kind.${candidate.kind}`)}</span>
-                </>
-              }
+              source={candidate.pluginName}
+              note={t(`interfaceLayout.home.kind.${candidate.kind}`)}
             />
           ))}
         </RadioGroup>
