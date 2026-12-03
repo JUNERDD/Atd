@@ -61,17 +61,46 @@ export function displayNameOf(dataDir: string, pluginId: string): string | undef
   return undefined;
 }
 
+/** The apps feature's views of user apps outside the plugin host, per profile. */
+const appViews = new Map<string, (appId: string) => PluginPermissionView | undefined>();
+
+/**
+ * Lets the apps feature give authorization a view of each user app that has not moved into a
+ * plugin (its migration failed or is held, plan T7.8): its backend calls the broker under its app
+ * id, as a migrated app's does, and the view its record yields stands in for the plugin it is not
+ * yet. Asked only for an id no installed plugin has, so it never changes what a plugin may do.
+ * One feature per profile; answers the withdrawal.
+ */
+export function provideAppPermissions(
+  dataDir: string,
+  view: (appId: string) => PluginPermissionView | undefined,
+): () => void {
+  appViews.set(dataDir, view);
+  return () => {
+    if (appViews.get(dataDir) === view) appViews.delete(dataDir);
+  };
+}
+
+/** Whether `pluginId` is a user app authorization sees through the apps feature, not the host. */
+export function isUnmigratedApp(dataDir: string, pluginId: string): boolean {
+  return (
+    !indexes.get(dataDir)?.views.has(pluginId) && appViews.get(dataDir)?.(pluginId) !== undefined
+  );
+}
+
 /**
  * The plugin permission source of the profile at `dataDir`. Until its plugin host first built
  * the view, and after the host closed, no plugin is installed as far as authorization knows, so
- * every plugin call is refused. A plugin a feature names (`provideDisplayNames`) shows that name.
+ * every plugin call is refused. A plugin a feature names (`provideDisplayNames`) shows that name;
+ * an id no plugin has may be a user app that has not migrated (`provideAppPermissions`).
  */
 export function pluginPermissionSource(dataDir: string): PluginPermissionSource {
   return {
     view: (pluginId) => {
       const view = indexes.get(dataDir)?.views.get(pluginId);
-      const name = view && displayNameOf(dataDir, pluginId);
-      return view && name !== undefined ? { ...view, name } : view;
+      if (!view) return appViews.get(dataDir)?.(pluginId);
+      const name = displayNameOf(dataDir, pluginId);
+      return name !== undefined ? { ...view, name } : view;
     },
   };
 }

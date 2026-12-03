@@ -199,8 +199,8 @@ export async function runAppCall(
       const app = await service.detail(call.appId);
       if (app.sourceTaskId !== ctx.taskId)
         throw new AppFailure(403, 'forbidden', 'call runs only the app this task builds.');
-      // A capability nobody answered yet waits for the person's consent (consents.ts); with
-      // nobody present that wait would only time out, so the call is refused at once.
+      // A capability nobody answered yet waits for the person's consent (its module consent);
+      // with nobody present that wait would only time out, so the call is refused at once.
       const unanswered = app.capabilities.filter((cap) => app.grants[cap] === undefined);
       if (unanswered.length && ctx.unattended()) {
         const title = `${app.name} needs consent for ${unanswered.join(', ')}`;

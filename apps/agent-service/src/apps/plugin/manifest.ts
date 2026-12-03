@@ -125,7 +125,7 @@ const NET_PURPOSES = {
 
 const LOCALE_REFERENCE = new RegExp(LOCALE_REFERENCE_PATTERN);
 
-function purposeOf(manifest: AppManifest, capability: Capability): string {
+function purposeOf(manifest: Pick<AppManifest, 'purposes'>, capability: Capability): string {
   const text = manifest.purposes?.[capability];
   return text && !LOCALE_REFERENCE.test(text) ? text : DEFAULT_PURPOSES[capability];
 }
@@ -140,8 +140,14 @@ function categoryOps(capability: Capability): string[] {
   return Object.keys(module.ops).filter((op) => Object.hasOwn(APP_CAPABILITY_OPS, op));
 }
 
-function capabilityDeclarations(
-  manifest: AppManifest,
+/**
+ * What an app may use as plugin declarations: every op of each listed category with the
+ * manifest's purpose, and `net.fetch` for the network's hosts, sorted by op. A legacy app's record
+ * keeps its current manifest's categories and purposes, so it yields the same declarations the
+ * app's plugin will have (apps/legacy-permissions.ts).
+ */
+export function appCapabilityDeclarations(
+  manifest: Pick<AppManifest, 'capabilities' | 'purposes'>,
   network: AppPluginNetwork,
 ): CapabilityDeclaration[] {
   const declared: CapabilityDeclaration[] = manifest.capabilities.flatMap((capability) =>
@@ -186,7 +192,7 @@ export function appPluginManifest(input: AppPluginManifestInput): AppPluginManif
     extensions: {
       [ATD_NAMESPACE]: {
         ...(hasServer ? { runtime: { entry: APP_SERVER_ENTRY } } : {}),
-        permissions: { capabilities: capabilityDeclarations(manifest, network) },
+        permissions: { capabilities: appCapabilityDeclarations(manifest, network) },
         contributes: {
           surfaces: [
             {

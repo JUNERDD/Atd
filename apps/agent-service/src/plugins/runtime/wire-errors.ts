@@ -26,8 +26,8 @@ function unavailableReason(op: string): string | undefined {
 /**
  * A user app's backend reads the codes its App SDK documents (C9), whoever runs it: the broker's
  * `capability_denied` is `app_capability_denied` and the remedy goes (`toAppError`), and an app
- * op this build declares without offering (`memory.write`) is `not_implemented`, as the legacy
- * capability proxy answered it (apps/capabilities/broker.ts).
+ * op this build declares without offering (`memory.write`) is `not_implemented`, as the apps'
+ * own capability proxy answered it before every app's backend reached the broker.
  */
 export const appWireError: CapabilityWireError = (error, op) => {
   const failure = toCapabilityFailure(error);

@@ -2,20 +2,17 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { runtimeSpawnSpec, selfCheckSandbox, type SandboxSelfCheck } from '@atd/app-kit/node';
 import { errorMessage, type RuntimeShutdownReason } from '@atd/agent-contracts';
+import type { CapabilityBroker } from '../capabilities/index.js';
 import type { Logger } from '../logging.js';
+import { RuntimeCapabilities } from '../plugins/runtime/bridge.js';
 import {
   RuntimeProcess,
   type RuntimeExit,
   type RuntimeHooks,
   type RuntimeWidgetFamily,
 } from '../plugins/runtime/process.js';
-import {
-  APP_BACKEND_ERRORS,
-  AppCapabilityRequests,
-  type AppCapabilityHandler,
-  type BackendBuild,
-  type ReadyInfo,
-} from './backend-process.js';
+import { appWireError } from '../plugins/runtime/wire-errors.js';
+import { APP_BACKEND_ERRORS, type BackendBuild, type ReadyInfo } from './backend-process.js';
 import type { AppDiagnostics } from './diagnostics.js';
 import { backendUnavailable } from './errors.js';
 import type { AppPaths } from './paths.js';
@@ -40,7 +37,11 @@ export interface BackendManagerDeps {
   store: AppStore;
   diagnostics: AppDiagnostics;
   log: Logger;
-  capability: AppCapabilityHandler;
+  /**
+   * Serves the backend's capability requests as the app's own (legacy-permissions.ts), through
+   * the same bridge and SDK error codes as a migrated app's backend.
+   */
+  broker: CapabilityBroker;
   /** The backend of build `revision` reported its widgets (`ready`) or asked for a reload. */
   widgetsReady: (appId: string, revision: number, info: ReadyInfo) => void;
   widgetReload: (appId: string, widgetId: string | undefined) => void;
@@ -50,7 +51,7 @@ export interface BackendManagerDeps {
 interface Running {
   child: RuntimeProcess;
   build: BackendBuild;
-  caps: AppCapabilityRequests;
+  caps: RuntimeCapabilities;
 }
 
 interface Entry {
@@ -221,7 +222,7 @@ export class AppBackends implements AppBackendPort {
     entry.apiCalls = 0;
     // The requests answer the child they belong to, which exists once the constructor returns.
     let child: RuntimeProcess | undefined;
-    const caps = new AppCapabilityRequests(appId, this.deps.capability, () => child);
+    const caps = new RuntimeCapabilities(this.deps.broker, appId, () => child, appWireError);
     child = new RuntimeProcess(spec, this.hooks(appId, build, entry, caps), APP_BACKEND_ERRORS);
     const running: Running = { child, build, caps };
     entry.process = running;
@@ -241,7 +242,7 @@ export class AppBackends implements AppBackendPort {
     appId: string,
     { version, revision }: BackendBuild,
     entry: Entry,
-    caps: AppCapabilityRequests,
+    caps: RuntimeCapabilities,
   ): RuntimeHooks {
     const logs = backendLogSink(this.deps.diagnostics, appId, version);
     return {
@@ -282,7 +283,7 @@ export class AppBackends implements AppBackendPort {
     entry.idle = setTimeout(() => {
       entry.idle = null;
       const running = entry.process;
-      if (running && running.child.inflight === 0 && running.caps.size === 0)
+      if (running && running.child.inflight === 0 && running.caps.calls === 0)
         void this.stop(appId, 'idle');
       else this.touch(appId);
     }, delay);

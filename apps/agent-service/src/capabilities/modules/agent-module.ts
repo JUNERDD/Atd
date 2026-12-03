@@ -28,8 +28,8 @@ function runOrigin(consumer: CapabilityConsumer): TaskOrigin {
 
 /**
  * The `agent` module as the service hosts it for plugins (plan T3.7), registered once the run
- * manager exists. Apps that did not migrate keep their own path (apps/capabilities/broker.ts);
- * both give an app's tasks the app origin.
+ * manager exists. A user app, migrated or not, calls it under its app id, and its tasks get the
+ * app origin.
  * - `agent.run`: a background task run to its end, streaming its progress (`agentRun`).
  * - `agent.tasks.create`: a task the user sees and continues in the panel; answers once the run
  *   is accepted, without waiting for it.

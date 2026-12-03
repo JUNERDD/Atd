@@ -78,7 +78,6 @@ export * from './capabilities-shell-modules.js';
 export * from './capabilities-shell-wire.js';
 export * from './capabilities-modules.js';
 export * from './capabilities-consents.js';
-export * from './apps-ipc.js';
 export * from './plugin-runtime.js';
 export * from './plugin-file-handlers.js';
 export * from './plugin-hooks.js';

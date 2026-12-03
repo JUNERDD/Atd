@@ -19,8 +19,8 @@ import type { ModuleHost } from '../registry.js';
  * `mcp.listTools` and `mcp.callTool` through the MCP authority's facade, the path runner proxies
  * and the MCP routes use: launch approvals, the server's include/exclude lists, argument
  * validation and its configuration revision all apply. Each caller passes the servers it may
- * reach and decides what a tool the server's policy guards (`approveTools`) needs: apps are
- * refused such tools (apps/capabilities/broker.ts), plugins need a consent for the tool.
+ * reach and decides what a tool the server's policy guards (`approveTools`) needs: user apps are
+ * refused such tools (`appCallTool`), plugins need a consent for the tool.
  */
 
 /** The record of `serverId` among `records` when it is enabled. */
@@ -138,9 +138,8 @@ function appOf(consumer: CapabilityConsumer): string | undefined {
 }
 
 /**
- * A user app's call as apps make it (apps/capabilities/broker.ts), whoever runs its backend: the
- * user's servers only, and no tool the server's policy guards, which needs a confirm an app call
- * has no place to show.
+ * A user app's call as apps have always made it, migrated or not: the user's servers only, and no
+ * tool the server's policy guards, which needs a confirm an app call has no place to show.
  */
 function appCallTool(
   authority: McpAuthority,

@@ -124,7 +124,9 @@ async function publish(
  * The consents the app's answers become (C38 §6): each category's `granted` or `denied` as its
  * module's consent, a category never asked nothing, plus the revocable migration grant of `net`
  * for any host. Each is recorded with the scope and tier a prompt for the module would record
- * (`moduleConsent`); a module the plugin asks no consent for is skipped.
+ * (`moduleConsent`); a module the plugin asks no consent for is skipped. An app the apps service
+ * already loaded keeps its answers as module consents and its record's `grants` empty
+ * (apps/legacy-permissions.ts `handOverGrants`), so this leaves those in place and adds `net`.
  */
 async function applyGrants(ctx: AppMigrationContext, record: AppRecord): Promise<void> {
   const view = ctx.permissions.view(record.id);
@@ -201,7 +203,8 @@ export async function migrateApp(ctx: AppMigrationContext, record: AppRecord): P
  * 1. Moves the diagnostics, widget snapshots and data back. A part that cannot move back stops the
  *    undo here, so the app stays whole as a plugin rather than losing that part: removing the
  *    overlay deletes its directory, and uninstalling deletes `plugins/data/<id>`.
- * 2. Revokes the plugin's consents.
+ * 2. Revokes the migration grant of `net`. The app's module consents stay: they are the answers
+ *    it had as a legacy app, which keeps them in the same ledger (apps/legacy-permissions.ts).
  * 3. Removes the overlay, which also ends its retention of the published revisions. It goes
  *    before the uninstall: a plugin left without an overlay is cleaned up by the next pass, while
  *    an overlay left without its plugin would be served as a migrated app with no files.
@@ -216,8 +219,8 @@ export async function undoApp(ctx: AppMigrationContext, appId: string): Promise<
     return `Its files could not be moved back: ${errorMessage(error)}`;
   }
   const problems: string[] = [];
-  await ctx.consents.revoke({ pluginId: appId }).catch((error: unknown) => {
-    problems.push(`Its consents could not be revoked: ${errorMessage(error)}`);
+  await ctx.consents.revoke({ pluginId: appId, module: 'net' }).catch((error: unknown) => {
+    problems.push(`Its network grant could not be revoked: ${errorMessage(error)}`);
   });
   try {
     if (ctx.overlay.find(appId)) await ctx.overlay.remove(appId);

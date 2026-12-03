@@ -9,24 +9,21 @@ import {
   type InvalidateFrame,
   type PatchAppGrantsRequest,
 } from '@atd/agent-contracts';
-import type { CapabilityConsents } from '../capabilities/index.js';
-import type { EventLog } from '../event-log.js';
+import type { CapabilityBroker, CapabilityConsents } from '../capabilities/index.js';
 import type { Ledger } from '../ledger.js';
 import type { Logger } from '../logging.js';
-import type { McpAuthority } from '../mcp/index.js';
 import { appsMigrationSettled } from '../plugins/apps-migration-gate.js';
 import { PluginHost } from '../plugins/host.js';
-import { pluginPermissionSource } from '../plugins/permissions.js';
+import { pluginPermissionSource, provideAppPermissions } from '../plugins/permissions.js';
 import type { RunnerManager } from '../runner-manager.js';
 import type { ServicePaths } from '../storage.js';
 import { AppBackendDispatch } from './backend-dispatch.js';
 import { AppBackends } from './backend-manager.js';
 import type { ReadyInfo } from './backend-process.js';
-import { CapabilityBroker } from './capabilities/broker.js';
-import { AppConsents } from './consents.js';
 import { AppDiagnostics } from './diagnostics.js';
 import { AppDirectory } from './directory.js';
-import { legacyRuntime, setLegacyGrants } from './legacy-views.js';
+import { handOverAllGrants, legacyConsents, legacyPermissionView } from './legacy-permissions.js';
+import { legacyRuntime } from './legacy-views.js';
 import { AppPaths } from './paths.js';
 import { AppOverlayStore } from './plugin/overlay-store.js';
 import { createPluginAppBackends } from './plugin/runtime-backends.js';
@@ -39,20 +36,21 @@ import {
   revisionInfo,
   setPluginGrants,
 } from './plugin-views.js';
-import { toDetail, toSummary } from './records.js';
+import { toDetail, toSummary, type AppRecord } from './records.js';
 import { AppStore } from './store.js';
 import { listVersions, recoverVersions } from './versions.js';
 import { WidgetPublisher } from './widgets/publisher.js';
 
 export interface AppServiceDeps {
   paths: ServicePaths;
+  /** The task ledger and run manager an edit continues or starts the app's task with. */
   ledger: Ledger;
   manager: RunnerManager;
-  events: EventLog;
   log: Logger;
-  mcp: () => Promise<McpAuthority>;
-  /** The live capability consents: a migrated app's grants are its plugin's module consents. */
+  /** The live capability consents: every app's grants are its module consents. */
   capabilityConsents: CapabilityConsents;
+  /** The broker that serves every app backend's capability requests as the app's. */
+  capabilityBroker: CapabilityBroker;
   /** Sends an invalidate frame to every stream client. */
   notify: (frame: InvalidateFrame) => void;
   /** Aborts loading for a service that stops before the apps migration settled. */
@@ -61,12 +59,13 @@ export interface AppServiceDeps {
 
 /**
  * The composition root of user apps for one service profile: the legacy records and the overlays
- * of apps that became plugins (`AppDirectory`), diagnostics, the legacy pending consents, one
- * backend port that dispatches per app (backend-dispatch.ts), the legacy capability broker, and
- * the widget publisher. Routes (routes.ts, runtime-routes.ts) and the agent's `app` tool
- * (tool.ts) reach apps only through it; the tool finds it by data directory (`AppService.for`),
- * since harness extensions are built per session from runner wiring that does not carry it.
- * It loads once the one-time move of apps into plugins settled (C38 §5), so no app is listed as
+ * of apps that became plugins (`AppDirectory`), diagnostics, one backend port that dispatches per
+ * app (backend-dispatch.ts), and the widget publisher. Every app's capability requests go through
+ * the capability broker as the app's; an app that has not migrated is authorized by the view its
+ * record yields (legacy-permissions.ts), which this service gives authorization while it runs.
+ * Routes (routes.ts, runtime-routes.ts) and the agent's `app` tool (tool.ts) reach apps only
+ * through it; the tool finds it by data directory (`AppService.for`), since harness extensions
+ * are built per session from runner wiring that does not carry it. It loads once the one-time move of apps into plugins settled (C38 §5), so no app is listed as
  * both kinds.
  */
 export class AppService {
@@ -94,13 +93,14 @@ export class AppService {
     await migrationSettled(deps.paths.root, deps.stopping);
     const paths = new AppPaths(deps.paths.root);
     const overlay = await AppOverlayStore.for(paths.dataDir, deps.log);
-    // A migrated app's legacy directory is its backup until T7.8: never listed, never swept.
+    // A migrated app's legacy directory stays as its backup (plan T7.8): never listed or swept.
     const store = await AppStore.load(
       paths,
       (message, appId) => deps.log.warn(message, { appId }),
       (appId) => overlay.find(appId) !== undefined,
     );
     await removeLeftovers(paths, store);
+    await handOverAllGrants(store, deps.capabilityConsents, deps.log);
     const service = new AppService(deps, paths, store, overlay);
     await service.widgets.load();
     service.pruneDependencies();
@@ -109,8 +109,6 @@ export class AppService {
 
   readonly directory: AppDirectory;
   readonly diagnostics: AppDiagnostics;
-  /** The legacy apps' pending consents; a migrated app's prompts are capability prompts. */
-  readonly consents: AppConsents;
   readonly backends: AppBackendDispatch;
   readonly widgets: WidgetPublisher;
   private readonly unsubscribe: (() => void)[];
@@ -134,20 +132,15 @@ export class AppService {
         apps();
         notify({ type: 'invalidate', scope: 'extensions' });
       }),
-      // A migrated app's grants are module consents, which prompts and Settings change too.
+      // Every app's grants are module consents, and an unmigrated app's waiting requests are its
+      // `consents`; prompts and Settings change both.
       deps.capabilityConsents.onChanged(apps),
+      // Migrated apps are not in `store`, so this names only apps the plugin host does not have.
+      provideAppPermissions(paths.dataDir, (appId) => {
+        const app = store.find(appId);
+        return app && legacyPermissionView(app);
+      }),
     ];
-    this.consents = new AppConsents(() => store.announce());
-    const broker = new CapabilityBroker({
-      paths: deps.paths,
-      ledger: deps.ledger,
-      manager: deps.manager,
-      events: deps.events,
-      store,
-      consents: this.consents,
-      mcp: deps.mcp,
-      log,
-    });
     const hooks = {
       diagnostics: this.diagnostics,
       log,
@@ -162,7 +155,7 @@ export class AppService {
         ...hooks,
         paths,
         store,
-        capability: (appId, request, reply, signal) => broker.handle(appId, request, reply, signal),
+        broker: deps.capabilityBroker,
       }),
       plugin: createPluginAppBackends({ ...hooks, dataDir: paths.dataDir, overlay }),
       permissions: pluginPermissionSource(paths.dataDir),
@@ -184,7 +177,12 @@ export class AppService {
 
   async detail(appId: string): Promise<AppDetail> {
     const entry = this.directory.get(appId);
-    if (entry.kind === 'legacy') return toDetail(entry.app, this.consents.list(appId));
+    if (entry.kind === 'legacy')
+      return toDetail(
+        entry.app,
+        this.waiting(entry.app),
+        pluginGrants(this.deps.capabilityConsents, appId),
+      );
     const info = await revisionInfo(await this.directory.files(entry.app));
     return pluginAppDetail(entry.app, info, pluginGrants(this.deps.capabilityConsents, appId));
   }
@@ -196,7 +194,7 @@ export class AppService {
         .entries()
         .map((entry) =>
           entry.kind === 'legacy'
-            ? toSummary(entry.app, this.consents.list(entry.app.id))
+            ? toSummary(entry.app, this.waiting(entry.app))
             : pluginAppSummary(entry.app),
         ),
     };
@@ -213,16 +211,13 @@ export class AppService {
   }
 
   /**
-   * Sets or forgets consents, then settles the requests waiting on the answered ones: a legacy
-   * app's in its record, a migrated app's as its plugin's module consents.
+   * Sets or forgets the app's module consents, which also answers the requests waiting on the
+   * answered ones; a migrated app's view is its plugin's, an unmigrated app's its record's.
    */
   async setGrants(appId: string, patch: PatchAppGrantsRequest['grants']): Promise<AppDetail> {
-    if (this.directory.get(appId).kind === 'legacy')
-      await setLegacyGrants(this.store, this.consents, appId, patch);
-    else {
-      const permissions = pluginPermissionSource(this.paths.dataDir);
-      await setPluginGrants(this.deps.capabilityConsents, permissions, appId, patch);
-    }
+    this.directory.get(appId);
+    const permissions = pluginPermissionSource(this.paths.dataDir);
+    await setPluginGrants(this.deps.capabilityConsents, permissions, appId, patch);
     return this.detail(appId);
   }
 
@@ -269,15 +264,20 @@ export class AppService {
   }
 
   /**
-   * Stops backends and timers for the stopping service; pending consents are denied. A service
-   * started again on the same data directory in this process loads the apps anew.
+   * Stops backends and timers for the stopping service. Waiting requests stay in the consent
+   * ledger until they expire, as every plugin's do. A service started again on the same data
+   * directory in this process loads the apps anew.
    */
   async close(): Promise<void> {
     AppService.instances.delete(this.paths.dataDir);
     for (const stop of this.unsubscribe) stop();
     this.widgets.stop();
-    for (const app of this.store.list()) this.consents.forget(app.id);
     await this.backends.stopAll();
+  }
+
+  /** An unmigrated app's waiting requests, as the task panel shows them. */
+  private waiting(app: AppRecord) {
+    return legacyConsents(app, this.deps.capabilityConsents.pending(app.id));
   }
 
   /**

@@ -3,7 +3,8 @@ import type { CapabilityModuleId } from './capabilities.js';
 
 /**
  * Identity and capability vocabulary of user apps (the "Create App" feature), shared by the app
- * records (`apps.ts`), the backend IPC (`apps-ipc.ts`), widgets (`widgets.ts`) and task origins.
+ * records (`apps.ts`), app capability ops (`app-capability-ops.ts`), widgets (`widgets.ts`) and
+ * task origins.
  * Kept free of other contract value imports so each of those can depend on it without a cycle.
  */
 

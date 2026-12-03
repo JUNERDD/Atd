@@ -1,43 +1,15 @@
 import { readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  APP_CAPABILITIES,
-  AppManifestSchema,
-  parse,
-  type AppRuntime,
-  type PatchAppGrantsRequest,
-} from '@atd/agent-contracts';
-import type { AppConsents } from './consents.js';
+import { AppManifestSchema, parse, type AppRuntime } from '@atd/agent-contracts';
 import type { AppPaths } from './paths.js';
 import type { AppRecord } from './records.js';
-import type { AppStore } from './store.js';
 import { currentBuild } from './versions.js';
 
 /**
- * The `/v1/apps` reads and grant changes of an app that has not migrated, from its legacy record
- * and build directories; plugin-views.ts has a migrated app's.
+ * The `/v1/apps` reads of an app that has not migrated, from its legacy record and build
+ * directories; plugin-views.ts has a migrated app's. Its grants are module consents, which
+ * plugin-views.ts reads and changes for every app.
  */
-
-/** Sets or forgets the record's grants, then settles the pending consents waiting on them. */
-export async function setLegacyGrants(
-  store: AppStore,
-  consents: AppConsents,
-  appId: string,
-  patch: PatchAppGrantsRequest['grants'],
-): Promise<void> {
-  const app = await store.change(appId, (draft) => {
-    if (!draft) throw new Error('The app is gone.');
-    const grants = { ...draft.grants };
-    for (const capability of APP_CAPABILITIES) {
-      const state = patch[capability];
-      if (state === undefined) continue;
-      if (state === null) delete grants[capability];
-      else grants[capability] = state;
-    }
-    return { ...draft, grants, updatedAt: new Date().toISOString() };
-  });
-  consents.answer(appId, app.grants);
-}
 
 /**
  * The current build's `web/` and the window surface that build's own source snapshot asks for, as

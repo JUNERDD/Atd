@@ -16,10 +16,10 @@ export interface ServiceModuleDeps {
 
 /**
  * Registers the modules the service hosts from these implementations on the capability layer's
- * registry, for plugin consumers; apps call the same functions through their own broker
- * (apps/capabilities/broker.ts). The registrations last for the service's life. `agent` is
- * registered apart, once the run manager exists (plugin-services.ts `attachAgent`). The MCP
- * authority still loads on first use, as it does for the MCP routes.
+ * registry, for plugin consumers and every user app's backend, migrated or not (an app that has
+ * not migrated is authorized by apps/legacy-permissions.ts). The registrations last for the
+ * service's life. `agent` is registered apart, once the run manager exists (plugin-services.ts
+ * `attachAgent`). The MCP authority still loads on first use, as it does for the MCP routes.
  */
 export function registerServiceModules(modules: ModuleRegistry, deps: ServiceModuleDeps): void {
   const mcp = async (): Promise<McpAuthority> => {

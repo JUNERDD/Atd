@@ -133,11 +133,6 @@ export class AppStore {
     });
   }
 
-  /** Tells listeners about a change that lives outside the records (pending consents). */
-  announce(): void {
-    for (const listener of this.listeners) listener();
-  }
-
   private async publish(): Promise<void> {
     this.revisionValue += 1;
     await atomicWrite(this.paths.indexFile, {
@@ -150,7 +145,7 @@ export class AppStore {
         updatedAt,
       })),
     });
-    this.announce();
+    for (const listener of this.listeners) listener();
   }
 
   private serialized<T>(operation: () => Promise<T>): Promise<T> {

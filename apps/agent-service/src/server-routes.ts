@@ -49,9 +49,8 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     settings: deps.settings,
     folders: deps.folders,
     log: deps.log,
-    events: deps.events,
-    mcp: resolveMcp,
     capabilityConsents: deps.capabilityLayer.consents,
+    capabilityBroker: deps.capabilityLayer.broker,
   });
 
   registerSkillRoutes(app, deps.config);

@@ -1,13 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { registerAppRoutes } from './apps/routes.js';
-import type { CapabilityConsents } from './capabilities/index.js';
+import type { CapabilityBroker, CapabilityConsents } from './capabilities/index.js';
 import { registerCommandRoutes } from './commands/routes.js';
 import type { ServiceConfig } from './config.js';
-import type { EventLog } from './event-log.js';
 import type { FolderStore } from './folders/store.js';
 import type { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
-import type { McpAuthority } from './mcp/index.js';
 import { registerMcpStageRoute } from './mcp/stage-routes.js';
 import { registerMemoryRoutes } from './memory/index.js';
 import { registerProviderRoutes } from './providers/routes.js';
@@ -27,11 +25,10 @@ export interface ManageContext {
   settings: SettingsStore;
   folders: FolderStore;
   log: Logger;
-  events: EventLog;
-  /** The profile's MCP authority, loaded on first use (server.ts). */
-  mcp: () => Promise<McpAuthority>;
-  /** The live capability consents, which hold a migrated app's grants. */
+  /** The live capability consents, which hold every app's grants. */
   capabilityConsents: CapabilityConsents;
+  /** The broker every app backend's capability requests go through. */
+  capabilityBroker: CapabilityBroker;
 }
 
 /**
@@ -67,10 +64,9 @@ export function registerManageRoutes(app: FastifyInstance, ctx: ManageContext): 
     paths: ctx.config.paths,
     ledger: ctx.ledger,
     manager: ctx.manager,
-    events: ctx.events,
     log: ctx.log,
-    mcp: ctx.mcp,
     capabilityConsents: ctx.capabilityConsents,
+    capabilityBroker: ctx.capabilityBroker,
   });
   registerViewRoutes(app, { ledger: ctx.ledger });
 }

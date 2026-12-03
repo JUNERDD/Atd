@@ -27,7 +27,7 @@ import { localizedRequest, pluginText } from './consent-text.js';
 import { findInstalled, findPlugin } from './detail.js';
 import { PluginHost } from './host.js';
 import { pluginTextLanguage } from './item-text.js';
-import { pluginPermissionSource } from './permissions.js';
+import { isUnmigratedApp, pluginPermissionSource } from './permissions.js';
 
 const Params = {
   plugin: Type.Object({ id: PluginIdSchema }),
@@ -52,8 +52,13 @@ export class PluginConsentUi implements CapabilityPrompts {
     private readonly notices: Pick<PluginNotices, 'settleConsents'>,
   ) {}
 
+  /**
+   * A user app that has not migrated asks in the task panel, as before plugins: its waiting
+   * requests are its `AppSummary.consents`, which every conversation shows until they are
+   * answered or expire. Every plugin asks in a settings window that is open now.
+   */
   canAsk(consumer: CapabilityPluginConsumer): boolean {
-    return this.presence.canAsk(consumer);
+    return isUnmigratedApp(this.dataDir, consumer.pluginId) || this.presence.canAsk(consumer);
   }
 
   serve(app: FastifyInstance, consents: CapabilityConsents): void {

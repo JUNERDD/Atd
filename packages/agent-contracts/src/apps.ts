@@ -17,8 +17,8 @@ import { WidgetDeclSchema } from './widgets.js';
 /**
  * User apps the service owns (`<dataDir>/apps/<appId>/`): the app records and versions the
  * renderer lists, the runtime the shell loads, and the bodies of the `/v1/apps` routes. The
- * manifest the agent writes lives in `app-manifest.ts`, the backend IPC in `apps-ipc.ts`, widgets
- * in `widgets.ts`.
+ * manifest the agent writes lives in `app-manifest.ts` and widgets in `widgets.ts`; backends speak
+ * the plugin runtime IPC (`plugin-runtime.ts`).
  *
  * A version is what one agent run published: the run's first successful `app.build` publishes
  * the next version, and its later builds replace that version's files in place, keeping its
@@ -70,7 +70,8 @@ export type AppVersion = Static<typeof AppVersionSchema>;
  * task, so it does not ride the task-scoped confirm channel. The service lists it on the app
  * record and sends an `invalidate` with scope `apps` when it appears or goes; the user answers by
  * `PATCH /v1/apps/:appId/grants` with `granted` or `denied` for that capability, which settles
- * every request waiting on it. Requests the backend cancels or that time out simply disappear.
+ * every request waiting on it. It is the app's waiting capability request (its `id`), which stays
+ * until it is answered or expires (`CAPABILITY_PENDING_TTL_MS`) even when its calls end.
  */
 export const AppCapabilityConsentSchema = Type.Object(
   {
@@ -102,8 +103,9 @@ const appSummaryFields = {
   consents: Type.Array(AppCapabilityConsentSchema, { maxItems: 5 }),
   /**
    * Whether the app now lives as a plugin (plugin-system T7). A migrated app's `grants` are its
-   * module consents and its prompts go through the capability prompts, so `consents` is empty;
-   * an unmigrated one still runs on the legacy app code and shows "Migration not finished".
+   * module consents and its prompts show in the settings consent dialog, so `consents` is empty.
+   * An unmigrated one still runs its backend on the legacy app code and shows "Migration not
+   * finished"; its grants are module consents too, but it asks in the task panel (`consents`).
    */
   migrated: Type.Boolean(),
 };

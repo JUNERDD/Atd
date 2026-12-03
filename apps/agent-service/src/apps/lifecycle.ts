@@ -147,7 +147,7 @@ export async function deleteApp(service: AppService, appId: string): Promise<voi
   if (service.directory.get(appId).kind === 'plugin') await deletePluginApp(service, appId);
   else {
     await service.backends.forget(appId);
-    service.consents.forget(appId);
+    await service.deps.capabilityConsents.forget(appId);
     await service.store.remove(appId);
   }
   service.widgets.forget(appId);
