@@ -56,6 +56,42 @@ extension AnnotationStyleMemory {
   }
 }
 
+/// The document-wide settings the style bar sets, kept beside the styles: the spotlight dim and
+/// the step numbering format. The step start index is not kept: it continues one capture's
+/// numbering, which the next capture does not share.
+extension AnnotationStyleMemory {
+  private static let spotlightDimKey = prefix + "spotlightDim"
+  private static let stepFormatKey = prefix + "stepFormat"
+
+  /// `document` with the remembered spotlight dim and step format while nothing is drawn on it,
+  /// so a new capture starts with what the style bar last set. A document with annotations keeps
+  /// its own settings, as a reopened capture was drawn with them; so does a missing or unknown
+  /// value.
+  public static func seeded(
+    _ document: AnnotationDocument, from defaults: UserDefaults = .standard
+  ) -> AnnotationDocument {
+    guard document.isEmpty else { return document }
+    let stored = (defaults.object(forKey: spotlightDimKey) as? NSNumber)?.doubleValue
+    let dim = stored.flatMap { $0.isFinite ? CGFloat($0) : nil }
+    let format = defaults.string(forKey: stepFormatKey).flatMap(
+      AnnotationStepFormat.init(rawValue:))
+    return AnnotationDocument(
+      spotlightDim: dim ?? document.spotlightDim, stepFormat: format ?? document.stepFormat,
+      stepStartIndex: document.stepStartIndex)
+  }
+
+  public static func saveSpotlightDim(_ dim: CGFloat, to defaults: UserDefaults = .standard) {
+    guard dim.isFinite else { return }
+    defaults.set(Double(dim), forKey: spotlightDimKey)
+  }
+
+  public static func saveStepFormat(
+    _ format: AnnotationStepFormat, to defaults: UserDefaults = .standard
+  ) {
+    defaults.set(format.rawValue, forKey: stepFormatKey)
+  }
+}
+
 /// Persists the screenshot cutout corner radius (`0...maxRadius` points) across capture sessions.
 public enum CaptureCornerRadiusMemory {
   private static let key = "capture.screenshot.cornerRadius"

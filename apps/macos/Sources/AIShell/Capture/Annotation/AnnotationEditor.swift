@@ -157,6 +157,7 @@ final class AnnotationEditor: AnnotationEditing {
     hide()
     backdrops = backdrop
     interaction.styles = AnnotationStyleMemory.load(from: defaults)
+    store.load(AnnotationStyleMemory.seeded(store.document, from: defaults))
     toolbar.applyStrings()
     styleBar.applyStrings()
     syncPinAction()

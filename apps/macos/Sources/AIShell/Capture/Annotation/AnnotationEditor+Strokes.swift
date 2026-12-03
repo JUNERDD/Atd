@@ -64,10 +64,8 @@ extension AnnotationEditor {
         resizeContinuous(by: unit, burst: burst)
         if let label = styleCoordinator.currentSizeLabel() { showCanvasHUD(label) }
       } else {
-        let nextDim = min(max(store.shown.spotlightDim + CGFloat(unit) * 0.60, 0.25), 0.85)
-        if abs(nextDim - store.shown.spotlightDim) > 1e-6 {
-          store.setSpotlightDim(nextDim, burst: burst)
-        }
+        styleCoordinator.applySpotlightDim(
+          store.shown.spotlightDim + CGFloat(unit) * 0.60, burst: burst)
         let pct = Int((store.shown.spotlightDim * 100).rounded())
         showCanvasHUD(ShellStrings.shared.text(CaptureToolsStringKey.opacityPercent, count: pct))
       }
