@@ -1015,8 +1015,31 @@
       "filter": {
         "label": "筛选插件",
         "all": "全部",
+        "skill": "技能",
+        "command": "命令",
+        "agent": "子代理",
+        "mcp": "MCP",
         "apps": "应用"
       },
+      "kindEmpty": {
+        "skill": {
+          "title": "还没有技能",
+          "action": "新建技能"
+        },
+        "command": {
+          "title": "还没有命令",
+          "action": "新建命令"
+        },
+        "agent": {
+          "title": "还没有子代理",
+          "action": "新建子代理"
+        },
+        "mcp": {
+          "title": "还没有 MCP 服务器",
+          "action": "添加 MCP 服务器"
+        }
+      },
+      "kindEmptyDescription": "可以在「个人」里新建，或安装带有它们的插件。",
       "resultsPlugins": "插件",
       "loadFailed": "无法加载插件。{{message}}",
       "emptyTitle": "还没有插件",

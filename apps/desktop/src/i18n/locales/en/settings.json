@@ -1017,8 +1017,31 @@
       "filter": {
         "label": "Filter plugins",
         "all": "All",
+        "skill": "Skills",
+        "command": "Commands",
+        "agent": "Subagents",
+        "mcp": "MCP",
         "apps": "Apps"
       },
+      "kindEmpty": {
+        "skill": {
+          "title": "No skills yet",
+          "action": "New skill"
+        },
+        "command": {
+          "title": "No commands yet",
+          "action": "New command"
+        },
+        "agent": {
+          "title": "No subagents yet",
+          "action": "New subagent"
+        },
+        "mcp": {
+          "title": "No MCP servers yet",
+          "action": "Add MCP server"
+        }
+      },
+      "kindEmptyDescription": "Make one in Personal, or install a plugin that brings some.",
       "resultsPlugins": "Plugins",
       "loadFailed": "Couldn't load plugins. {{message}}",
       "emptyTitle": "No plugins yet",

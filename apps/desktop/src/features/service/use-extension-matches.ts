@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import type { PluginSummary } from '@atd/agent-contracts';
 import { matchFields, type FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import type { ExtensionCommandRow } from './extension-commands';
+import type { PluginGroupKind } from './plugin-item-groups';
+import type { PluginListFilter } from './plugin-list-filter';
 import {
   skillSourceLabelKey,
   type ExtensionAgentRow,
@@ -44,6 +46,39 @@ export type ExtensionCatalogs = {
   agents: readonly ExtensionAgentRow[];
   mcp: readonly ExtensionMcpRow[];
 };
+
+/** The catalog, and the matches, each kind's rows are in. */
+export const KIND_ROWS = {
+  skill: 'skills',
+  command: 'commands',
+  agent: 'agents',
+  mcp: 'mcp',
+} as const satisfies Record<PluginGroupKind, keyof ExtensionItemMatches>;
+
+/**
+ * Every Extensions list tab's count: the plugins, the items of each kind the listed plugins hold
+ * (`PluginListKindList` lists the same rows) and the apps; null until every one of those lists has
+ * loaded, so the tabs show them together (`PluginListFilterTabs`).
+ */
+export function pluginListCounts(
+  plugins: readonly PluginSummary[] | null,
+  catalogs: { [Kind in keyof ExtensionCatalogs]: ExtensionCatalogs[Kind] | null },
+  appCount: number | null,
+): Record<PluginListFilter, number> | null {
+  const { commands, skills, agents, mcp } = catalogs;
+  if (!plugins || !commands || !skills || !agents || !mcp || appCount === null) return null;
+  const listed = new Set(plugins.map((plugin) => plugin.id));
+  const held = (rows: readonly { pluginId: string }[]) =>
+    rows.filter((row) => listed.has(row.pluginId)).length;
+  return {
+    all: plugins.length,
+    skill: held(skills),
+    command: held(commands),
+    agent: held(agents),
+    mcp: held(mcp),
+    apps: appCount,
+  };
+}
 
 function filterRows<Row, Field extends string>(
   rows: readonly Row[],

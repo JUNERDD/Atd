@@ -11,17 +11,23 @@ import { ExtensionLoadError } from './extension-detail-fields';
 import { ExtensionGroup } from './extension-group';
 import { BuiltinBackupNotices } from './extension-skill-builtin';
 import { McpApprovalNotice } from './mcp-approval-notice';
-import { PluginItemGroups } from './plugin-item-groups';
+import { PluginItemGroups, type PluginGroupKind } from './plugin-item-groups';
 import { PluginCard, PluginUninstallDialog } from './plugin-card';
 import { listedApp, usePluginAppLabels } from './plugin-list-app-labels';
 import { PluginAppCard, PluginListAppsList } from './plugin-list-apps';
 import { usePluginListApps } from './plugin-list-apps-state';
 import { PluginListFilterTabs, type PluginListFilter } from './plugin-list-filter';
+import { PluginListKindList } from './plugin-list-kind';
 import { PluginListNoMatches, PluginListUnlisted } from './plugin-list-states';
 import { PLUGIN_SECTIONS, pluginSection } from './plugin-rows';
 import type { Extensions } from './use-extensions';
 import type { ExtensionItemKind } from './use-extension-route';
-import { usePluginMatches } from './use-extension-matches';
+import {
+  KIND_ROWS,
+  pluginListCounts,
+  useExtensionMatches,
+  usePluginMatches,
+} from './use-extension-matches';
 import type { PluginItemActions } from './use-plugin-item-actions';
 import { usePluginLabels } from './use-plugin-labels';
 
@@ -35,8 +41,10 @@ import { usePluginLabels } from './use-plugin-labels';
  * a notice for each built-in skill an update replaced (with where the user's copy went), each
  * until it is dismissed. Until All has plugins it says why: loading, a failed read (with Try
  * again), a disconnected service, or none installed; a failed later read keeps the cards and shows
- * its error above them. Apps lists every app the agent built (`PluginListAppsList`), migrated to a
- * plugin or not, and its search matches the apps alone.
+ * its error above them. Skills, Commands, Subagents and MCP each list that kind's items from every
+ * plugin (`PluginListKindList`), and their search matches those items alone. Apps lists every app
+ * the agent built (`PluginListAppsList`), migrated to a plugin or not, and its search matches the
+ * apps alone.
  */
 export function ExtensionOverview({
   extensions,
@@ -74,12 +82,23 @@ export function ExtensionOverview({
   const searchRef = useRef<HTMLInputElement>(null);
   const list = plugins.plugins ?? [];
   const agentRows = agents.agents?.agents ?? [];
-  const groups = usePluginMatches(search.query, list, {
+  const catalogs = {
     commands,
     skills: skills.skills?.skills ?? [],
     agents: agentRows,
     mcp: mcp.mcp?.servers ?? [],
-  });
+  };
+  const groups = usePluginMatches(search.query, list, catalogs);
+  const items = useExtensionMatches(search.query, catalogs);
+  // Each catalog as the kind tabs list and count it: null until it has loaded.
+  const loadedCatalogs = {
+    commands: extensions.commandsLoaded ? commands : null,
+    skills: skills.skills?.skills ?? null,
+    agents: agents.agents?.agents ?? null,
+    mcp: mcp.mcp?.servers ?? null,
+  };
+  const kindLoaded = (kind: PluginGroupKind) =>
+    plugins.plugins !== null && loadedCatalogs[KIND_ROWS[kind]] !== null;
   const searching = Boolean(search.query.trim());
   const replacedSkills = (skills.skills?.skills ?? []).flatMap(({ name, builtin }) =>
     builtin?.backupPath ? [{ name, id: builtin.id, backupPath: builtin.backupPath }] : [],
@@ -248,11 +267,30 @@ export function ExtensionOverview({
       </SettingsHeading>
       <PluginListFilterTabs
         filter={filter}
-        counts={{ all: plugins.plugins?.length ?? null, apps: apps.apps?.length ?? null }}
+        counts={pluginListCounts(plugins.plugins, loadedCatalogs, apps.apps?.length ?? null)}
         onChange={onFilterChange}
       >
         {scroll(
-          filter === 'apps' ? (
+          filter === 'all' ? (
+            all
+          ) : filter !== 'apps' ? (
+            <PluginListKindList
+              kind={filter}
+              plugins={list}
+              items={items}
+              loaded={kindLoaded(filter)}
+              query={search.query}
+              agentRows={agentRows}
+              connected={connected}
+              busy={busy}
+              mcpBusyId={mcp.busyId}
+              mcpIssues={mcp.issues}
+              actions={actions}
+              onOpenItem={onOpenItem}
+              onCreate={onCreate}
+              onClearSearch={clearSearch}
+            />
+          ) : (
             <PluginListAppsList
               apps={apps}
               plugins={list}
@@ -263,8 +301,6 @@ export function ExtensionOverview({
               onEnabled={(appId, enabled) => extensions.setPluginEnabled(appId, enabled)}
               onClearSearch={clearSearch}
             />
-          ) : (
-            all
           ),
         )}
       </PluginListFilterTabs>

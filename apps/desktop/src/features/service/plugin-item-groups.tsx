@@ -22,7 +22,8 @@ export type PluginRowKind = PluginGroupKind | PluginPlainKind;
 /**
  * A plugin's contributions with a page of their own, in the order search lists them: Commands,
  * Skills, Subagents, MCP servers. Empty kinds are left out. Search results pass what matched and a
- * `titlePrefix` (the plugin's name) so each group says whose items it holds. A plugin page's tab
+ * `titlePrefix` (the plugin's name) so each group says whose items it holds; the Extensions list's
+ * kind tabs pass one kind's items and name the group by the plugin alone (`kindInTitle`). A plugin page's tab
  * asks for one kind at a time (`only`), a plain kind too (tools, hooks, views…: rows with a
  * switch and nothing to open, `PluginPlainItemsGroup`), and passes the plugin's `detailItems`,
  * which name each item inside the plugin and list the plain kinds; search results resolve names on
@@ -32,6 +33,7 @@ export type PluginRowKind = PluginGroupKind | PluginPlainKind;
 export function PluginItemGroups({
   plugin,
   titlePrefix = null,
+  kindInTitle = true,
   items,
   agentRows,
   connected,
@@ -49,6 +51,8 @@ export function PluginItemGroups({
     'id' | 'origin' | 'enabled' | 'toggleable' | 'name' | 'displayName' | 'app'
   >;
   titlePrefix?: string | null;
+  /** Whether a prefixed title names the kind after the plugin; a kind tab already names it. */
+  kindInTitle?: boolean;
   items: ExtensionItemMatches;
   /** Every catalog agent, for the permissions dialog. */
   agentRows: readonly ExtensionAgentRow[];
@@ -74,7 +78,8 @@ export function PluginItemGroups({
       : null;
   const title = (kind: PluginRowKind) => {
     const label = t(`extensions.plugins.kinds.${kind}`);
-    return titlePrefix ? `${titlePrefix} · ${label}` : label;
+    if (!titlePrefix) return label;
+    return kindInTitle ? `${titlePrefix} · ${label}` : titlePrefix;
   };
   const shows = (kind: PluginRowKind) => only === null || only === kind;
   const showTitle = only === null;

@@ -174,6 +174,8 @@ export function useExtensions() {
     mcp,
     plugins,
     commands: commandRows,
+    /** Whether the agent snapshot that lists the commands has arrived. */
+    commandsLoaded: commands !== null,
     mutations,
     pluginMutations,
     /** The target of the latest write still running; rows compare it with their own. */
