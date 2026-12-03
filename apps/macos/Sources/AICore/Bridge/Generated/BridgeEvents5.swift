@@ -147,6 +147,24 @@ public struct SettingsOpenPluginEvent: Codable, Equatable, Sendable {
   }
 }
 
+/// Payload of the `settings.openPluginReview` event.
+public struct SettingsOpenPluginReviewEvent: Codable, Equatable, Sendable {
+  public let previewId: String
+
+  public init(previewId: String) {
+    self.previewId = previewId
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    previewId = try container.string(.previewId, pattern: "^[A-Za-z0-9-]{1,64}$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case previewId
+  }
+}
+
 /// Payload of the `pluginSurface.state` event.
 public struct PluginSurfaceStateEvent: Codable, Equatable, Sendable {
   public let pluginId: String

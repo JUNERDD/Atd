@@ -1,4 +1,9 @@
-import { ANY_HOST, type CapabilityDeclaration, type HookDeclaration } from '../model/atd.js';
+import {
+  ANY_HOST,
+  type AtdPermissions,
+  type CapabilityDeclaration,
+  type HookDeclaration,
+} from '../model/atd.js';
 import { COMPONENT_KINDS, type ComponentKind, type PluginComponent } from '../model/kinds.js';
 import type { NormalizedPlugin } from '../model/manifest.js';
 import {
@@ -114,6 +119,14 @@ function minus<T>(left: readonly T[], right: readonly T[], key: (value: T) => st
 
 function fetchHosts(scope: ReviewScope): string[] {
   return scope.permissions.capabilities.flatMap((capability) => capability.hosts ?? []);
+}
+
+/** The `net.fetch` hosts permissions reach, sorted and unique, as a review shows them. */
+export function reviewHosts(permissions: AtdPermissions): { netHosts: string[]; anyHost: boolean } {
+  const netHosts = [
+    ...new Set(permissions.capabilities.flatMap((capability) => capability.hosts ?? [])),
+  ].sort();
+  return { netHosts, anyHost: netHosts.includes(ANY_HOST) };
 }
 
 /** What `to` adds and drops compared with `from`; `from` null means nothing was there before. */

@@ -8,14 +8,15 @@ export type ExtensionItemKind = 'skill' | 'agent' | 'mcp';
 
 /**
  * One page of the Extensions section. `list` is the plugin overview; `install` fetches and
- * installs a bundle (`updateOf` previews an installed plugin's update instead); `create` adds a
- * Personal subagent or MCP server with its form; `plugin` is one plugin's page (`focus` scrolls to
- * its configuration); `item` is one skill, subagent or MCP server of a plugin; `app` is one user
- * app's page (the Apps filter's details, which an unmigrated app has in place of a plugin page).
+ * installs a bundle (`updateOf` previews an installed plugin's update instead, and `previewId`
+ * shows a preview made outside the app, such as by `atd plugin push`); `create` adds a Personal
+ * subagent or MCP server with its form; `plugin` is one plugin's page (`focus` scrolls to its
+ * configuration); `item` is one skill, subagent or MCP server of a plugin; `app` is one user app's
+ * page (the Apps filter's details, which an unmigrated app has in place of a plugin page).
  */
 export type ExtensionRoute =
   | { level: 'list' }
-  | { level: 'install'; updateOf?: string }
+  | { level: 'install'; updateOf?: string; previewId?: string }
   | { level: 'create'; kind: 'agent' | 'mcp' }
   | { level: 'plugin'; pluginId: string; focus?: 'config' }
   | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string }

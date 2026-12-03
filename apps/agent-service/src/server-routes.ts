@@ -3,6 +3,7 @@ import { registerAddonRoutes } from './addons/index.js';
 import { registerAtdAgentRoutes } from './atd-agents/mount.js';
 import { registerAutomationRoutes } from './automations/routes.js';
 import { registerBuiltinRoutes } from './builtins/mount.js';
+import { registerApprovalPrompts } from './capabilities/approval-prompts.js';
 import { registerComputerRoutes } from './computer/routes.js';
 import { registerDiagnosticsRoutes } from './diagnostics/routes.js';
 import { extractionLayout } from './file-loader/extraction-paths.js';
@@ -83,6 +84,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
   // use (a route, a plugin toggle, or a run). `authorityFor` caches per dataDir, so all of those
   // share one load.
   registerMcpRoutes(app, resolveMcp);
+  registerApprovalPrompts(app, deps.shellHost.presenter);
   registerDiagnosticsRoutes(app, deps);
 }
 

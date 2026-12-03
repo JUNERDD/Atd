@@ -135,7 +135,10 @@ local source and records it as `{ kind: 'agent', taskId }`.
 Development mode is the host's: Atd can follow a plugin installed from a local folder, and after
 each change it installs the folder again as a new revision through the same install path. A
 reinstall that fails keeps the running revision. Installing only copies files, so the author's own
-tools build the plugin's code.
+tools build the plugin's code. Atd's command line (`atd plugin push`, app-kit's README) builds
+into the project's `.atd/build` and asks for a reinstall explicitly, queued behind any reinstall
+that following the folder started; its first push only makes a `preview`, which Atd's Settings
+shows through `readPreview` and installs once the user confirms it.
 
 ## Store
 

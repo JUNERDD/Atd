@@ -24,7 +24,6 @@ interface Flags {
   port?: number;
   tier?: 'manual' | 'auto' | 'always';
   loginShellPath?: boolean;
-  yes?: boolean;
   development?: boolean;
 }
 
@@ -36,7 +35,6 @@ function parseFlags(argv: string[]): Flags {
     const value = argv[index + 1];
     if (arg === '--login-shell-path') flags.loginShellPath = true;
     else if (arg === '--development') flags.development = true;
-    else if (arg === '--yes') flags.yes = true;
     else if (!value) throw new Error(`Unknown argument: ${arg}`);
     else {
       index += 1;
@@ -63,8 +61,8 @@ function usage(): string {
     '  serve [--dataDir <dir>] [--host 127.0.0.1] [--port 0] [--tier auto] [--login-shell-path] [--development]',
     '  status [--dataDir <dir>]',
     '  stop [--dataDir <dir>]',
-    '  approve mcp <serverId> [--dataDir <dir>] [--yes]',
-    '  approve plugin-trust <pluginId> [--dataDir <dir>] [--yes]',
+    '  approve mcp <serverId> [--dataDir <dir>]',
+    '  approve plugin-trust <pluginId> [--dataDir <dir>]',
     '',
     '  --help, -h       Show this help',
     '  --version, -v    Print version and Node requirement',
@@ -72,9 +70,9 @@ function usage(): string {
     `Requires Node.js ${engines} on PATH (workspace toolchain; covers Pi 1.0.0`,
     '≥22.19.0); there is no auto-download.',
     'AI_AGENT_DATA_DIR overrides --dataDir.',
-    'approve asks the running service what an MCP server would launch, or what trusting a',
-    "plugin's runtime allows, and approves it after a y on the terminal; without a terminal it",
-    'refuses unless --yes is given.',
+    "approve shows what an MCP server would launch, or what trusting a plugin's runtime allows,",
+    "and asks for the approval: in Atd's own confirmation while the app is connected, otherwise",
+    'with a y typed on an interactive terminal; without either it approves nothing.',
     '--login-shell-path makes serve adopt the login shell PATH before it starts',
     '(for launchers with a minimal GUI PATH; off by default).',
     'Default host is loopback; --port 0',
@@ -237,10 +235,9 @@ async function main(): Promise<void> {
         break;
       case 'approve': {
         const [kind, id] = positionals;
-        const options = { yes: flags.yes ?? false };
-        if (kind === 'mcp' && id) await approveMcp(path.resolve(locate(flags)), id, options);
+        if (kind === 'mcp' && id) await approveMcp(path.resolve(locate(flags)), id);
         else if (kind === 'plugin-trust' && id)
-          await approvePluginTrust(path.resolve(locate(flags)), id, options);
+          await approvePluginTrust(path.resolve(locate(flags)), id);
         else throw new Error('Usage: approve mcp <serverId> | approve plugin-trust <pluginId>');
         break;
       }

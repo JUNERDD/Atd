@@ -64,8 +64,9 @@ interface Connection {
  * WS hub for task events, pending confirms and the shell's control frames. Subscribe replays
  * bounded events or answers with summaries (or, for named tasks, snapshots), plus root-task
  * `status` counts when asked. The shell's connection declares the shell modules and answers their
- * calls (`capability.*`, capabilities/shell-host.ts) and hosts computer use (`computer.*`); the
- * shell's relay never forwards those frames from a page's connection.
+ * calls (`capability.*`, capabilities/shell-host.ts) and interface requests (`shell.present`,
+ * capabilities/shell-present.ts), and hosts computer use (`computer.*`); the shell's relay never
+ * forwards those frames from a page's connection.
  */
 export class StreamHub {
   private readonly connections = new Set<Connection>();
@@ -225,6 +226,10 @@ export class StreamHub {
         break;
       case 'capability.reply':
         this.deps.shellHost.reply(connection.link, message);
+        break;
+      case 'shell.presented':
+        // Settles only a request that went to this connection, which declared shell modules.
+        this.deps.shellHost.presenter.presented(connection.link, message);
         break;
       case 'system.proxy': {
         if (!connection.shell) throw new Error('System proxy updates need the shell connection.');

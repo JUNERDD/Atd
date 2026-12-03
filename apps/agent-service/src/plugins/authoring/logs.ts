@@ -15,9 +15,11 @@ import type {
 import { forgetBuildRecord } from './results.js';
 
 /**
- * The runtime log of each plugin an agent built (C40 §8): what its runtime processes report
- * (output, readiness, exits), kept in memory per plugin for `plugin diagnostics`. User apps keep
- * their own reporter (apps/plugin/runtime-backends.ts); other sources keep the service log alone.
+ * The runtime log of each plugin an agent built or one installed from a local folder (C40 §8,
+ * `atd plugin logs`): what its runtime processes report (output, readiness, exits), kept in
+ * memory per plugin for `plugin diagnostics` and the developer routes. User apps keep their own
+ * reporter (apps/plugin/runtime-backends.ts); other sources keep the service log alone. Every
+ * kept line gets the profile's next `seq`, so a reader can ask for what came after its cursor.
  */
 
 /** Lines kept per plugin; older ones drop off. */
@@ -25,6 +27,8 @@ const RING_LINES = 200;
 const LINE_CHARS = 2000;
 
 export interface RuntimeLogLine {
+  /** Grows by one per line the profile keeps, across its plugins, while its service runs. */
+  seq: number;
   at: string;
   revision: string;
   level: RuntimeLogLevel;
@@ -56,10 +60,12 @@ class RuntimeLogRing implements RuntimeReporter {
   constructor(
     private readonly pluginId: string,
     private readonly serviceLog: Logger,
+    private readonly nextSeq: () => number,
   ) {}
 
   private push(revision: string, level: RuntimeLogLevel, message: string): void {
     this.lines.push({
+      seq: this.nextSeq(),
       at: new Date().toISOString(),
       revision,
       level,
@@ -87,9 +93,16 @@ class RuntimeLogRing implements RuntimeReporter {
   }
 }
 
-/** The rings of one profile's agent-built plugins, while its service runs. */
+/** Whose runtime log is kept: agent-built and local-folder plugins that are not user apps. */
+function keepsLog(plugin: Pick<InstalledPlugin, 'id' | 'source'>): boolean {
+  return (plugin.source.kind === 'agent' || plugin.source.kind === 'local') && !isAppPlugin(plugin);
+}
+
+/** The rings of one profile's agent-built and local-folder plugins, while its service runs. */
 class AuthoringLogs {
   private readonly rings = new Map<string, { ring: RuntimeLogRing; detach: () => void }>();
+  /** The `seq` of the newest line kept; 0 before the first. */
+  seq = 0;
 
   constructor(
     private readonly runtimes: PluginRuntimes,
@@ -97,13 +110,12 @@ class AuthoringLogs {
   ) {}
 
   /**
-   * Starts a ring for an agent-built plugin that is not a user app; others are left alone.
-   * Answers whether this call started it.
+   * Starts a ring for an agent-built or local-folder plugin that is not a user app; others are
+   * left alone. Answers whether this call started it.
    */
   follow(plugin: Pick<InstalledPlugin, 'id' | 'source'>): boolean {
-    if (plugin.source.kind !== 'agent' || isAppPlugin(plugin) || this.rings.has(plugin.id))
-      return false;
-    const ring = new RuntimeLogRing(plugin.id, this.log);
+    if (!keepsLog(plugin) || this.rings.has(plugin.id)) return false;
+    const ring = new RuntimeLogRing(plugin.id, this.log, () => (this.seq += 1));
     this.rings.set(plugin.id, { ring, detach: this.runtimes.report(plugin.id, ring) });
     return true;
   }
@@ -126,9 +138,9 @@ class AuthoringLogs {
 const profiles = new Map<string, AuthoringLogs>();
 
 /**
- * Keeps the runtime logs of the profile's agent-built plugins from the service's start to its
- * close: every installed one now, each one a task publishes later, none once removed (its last
- * build record goes with it).
+ * Keeps the runtime logs of the profile's agent-built and local-folder plugins from the service's
+ * start to its close: every installed one now, each one installed or published later, none once
+ * removed (its last build record goes with it).
  */
 export function serveAuthoringLogs(
   app: FastifyInstance,
@@ -142,7 +154,7 @@ export function serveAuthoringLogs(
     .then(
       (installed) => installed.forEach((plugin) => logs.follow(plugin)),
       (error: unknown) =>
-        deps.log.warn('Runtime logs of agent-built plugins are not kept.', {
+        deps.log.warn('Runtime logs of agent-built and local plugins are not kept.', {
           error: errorMessage(error),
         }),
     );
@@ -176,7 +188,26 @@ export function followAgentPlugin(dataDir: string, pluginId: string, taskId: str
   };
 }
 
-/** The kept runtime log of an agent-built plugin, oldest first; empty while none is kept. */
+/**
+ * The kept runtime log of an agent-built or local-folder plugin, oldest first; empty while none
+ * is kept.
+ */
 export function runtimeLogLines(dataDir: string, pluginId: string): readonly RuntimeLogLine[] {
   return profiles.get(dataDir)?.lines(pluginId) ?? [];
+}
+
+/**
+ * The kept lines of a plugin after `after`, oldest first, and the cursor to pass next. A cursor
+ * beyond the profile's newest line belongs to an earlier run of the service: every kept line is
+ * new then.
+ */
+export function runtimeLogAfter(
+  dataDir: string,
+  pluginId: string,
+  after: number,
+): { lines: readonly RuntimeLogLine[]; next: number } {
+  const logs = profiles.get(dataDir);
+  if (!logs) return { lines: [], next: 0 };
+  const from = after > logs.seq ? 0 : after;
+  return { lines: logs.lines(pluginId).filter((line) => line.seq > from), next: logs.seq };
 }

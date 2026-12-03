@@ -25,6 +25,7 @@ import {
 import { Type } from 'typebox';
 import { AppOverlayStore } from '../apps/plugin/overlay-store.js';
 import { ConflictError } from '../errors.js';
+import { LedgerNotFound } from '../ledger.js';
 import type { Logger } from '../logging.js';
 import type { McpAuthority } from '../mcp/authority.js';
 import { logMemoryEvents, MemoryAuthority } from '../memory/index.js';
@@ -53,6 +54,7 @@ const ItemName = Type.String({ minLength: 1, maxLength: 256 });
 const Params = {
   id: Type.Object({ id: PluginIdSchema }),
   item: Type.Object({ id: PluginIdSchema, kind: PluginItemKindSchema, name: ItemName }),
+  preview: Type.Object({ previewId: Type.String({ pattern: '^[A-Za-z0-9-]{1,64}$' }) }),
 };
 
 /**
@@ -194,6 +196,15 @@ export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteConte
     if (source.kind === 'local' && !path.isAbsolute(source.path))
       throw new TypeError('Invalid plugin source: a local folder must be an absolute path.');
     return shown(checkedPreview((await host()).installer.preview(source)));
+  });
+  // A preview made elsewhere (`atd plugin push`) whose review the shell asked Settings to show.
+  // Not under `/v1/plugins/preview/`: that static segment would shadow `GET /v1/plugins/:id/*`
+  // of a plugin named "preview".
+  app.get('/v1/plugin-previews/:previewId', RENDERER_ROUTE, async (request) => {
+    const { previewId } = parse(Params.preview, request.params);
+    const preview = await (await host()).installer.readPreview(previewId);
+    if (!preview) throw new LedgerNotFound('Plugin preview', previewId);
+    return shown(checkedPreview(Promise.resolve(preview)));
   });
   app.post('/v1/plugins/:id/update/preview', RENDERER_ROUTE, async (request) => {
     const { id } = parse(Params.id, request.params);

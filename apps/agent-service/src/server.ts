@@ -1,16 +1,18 @@
 import websocketPlugin from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import {
+  ATD_HOST_API_VERSION,
   ConfirmReplyRequestSchema,
   errorMessage,
   parse,
+  PLUGIN_DEV_HOST_API_HEADER,
   PROTOCOL_VERSION,
   QueueMessageRequestSchema,
   STREAM_PROTOCOL,
   SubmitTaskRequestSchema,
   type ErrorCode,
 } from '@atd/agent-contracts';
-import { AuthError, authorize, hostAllowed, originAllowed } from './auth.js';
+import { AuthError, authorizeRoute, hostAllowed, originAllowed } from './auth.js';
 import type { AddonRegistry } from './addons/index.js';
 import type { AutomationService } from './automations/routes.js';
 import type { CapabilityLayer } from './capabilities/index.js';
@@ -98,7 +100,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   app.addHook('preHandler', (request, _reply, done) => {
     try {
-      authorize(request, deps.config.token);
+      authorizeRoute(request, { main: deps.config.token, pluginDev: deps.config.pluginDevToken });
       done();
     } catch (error) {
       done(error as Error);
@@ -113,9 +115,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     closing = true;
   });
 
-  app.addHook('onSend', (_request, reply, payload, done) => {
+  app.addHook('onSend', (request, reply, payload, done) => {
     reply.header('x-service-id', deps.config.serviceId);
     reply.header('x-protocol-version', PROTOCOL_VERSION);
+    // `atd plugin` compares it with its own when either side has no build id.
+    if (request.routeOptions.config.access === 'developer')
+      reply.header(PLUGIN_DEV_HOST_API_HEADER, ATD_HOST_API_VERSION);
     if (closing) reply.header('connection', 'close');
     done(null, payload);
   });

@@ -1,0 +1,41 @@
+#!/bin/sh
+# atd: the command line Atd ships in Contents/Resources/bin, so agents and people outside Atd
+# build plugins with the checks the in-app agent uses (`atd plugin …`). It runs the agent
+# service's plugin CLI (dist/plugin-cli.js, which offers only the `plugin` commands, never `serve`
+# or `approve`) for the Atd it belongs to. Launcher/install.sh fills in the two values below when
+# it copies this file into the app: the profile (`installed` for Release, `development` for Debug)
+# and, for Debug only, the checkout, because a Debug app embeds no service and runs from its mirror
+# outside the checkout. AI_AGENT_DATA_DIR still wins over the profile, as it does for the service.
+set -eu
+
+profile=@PROFILE@
+checkout=@CHECKOUT@
+
+# This file's real place, through any symlinks such as one in a PATH folder.
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname "$self")/$link ;;
+  esac
+done
+resources=$(cd "$(dirname "$self")/.." && pwd -P)
+
+if [ -n "$checkout" ]; then
+  # Debug: the checkout's built CLI, on the Node on PATH that `pnpm dev` runs the service with.
+  cli=$checkout/apps/agent-service/dist/plugin-cli.js
+  node=$(command -v node) || {
+    echo "atd: no node on PATH to run $cli with." >&2
+    exit 3
+  }
+else
+  # Release: the service pack and the Node the app runs its service with.
+  cli=$resources/agent-service/dist/plugin-cli.js
+  node=$resources/node/bin/node
+fi
+if [ ! -f "$cli" ]; then
+  echo "atd: $cli is missing; build the agent service first." >&2
+  exit 3
+fi
+ATD_CLI_PROFILE=$profile exec "$node" "$cli" "$@"

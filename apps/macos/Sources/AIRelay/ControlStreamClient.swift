@@ -67,6 +67,8 @@ public final class ControlStreamClient {
 
   /// The computer host, when this shell serves computer requests; set before ``start()``.
   public weak var computer: (any ComputerRequestHandling)?
+  /// Presents what the service asks the app to show (`shell.present`); set before ``start()``.
+  public weak var presenter: (any ShellPresenting)?
 
   private let link: ServiceLink
   private weak var modules: (any ShellModuleServing)?
@@ -237,6 +239,14 @@ public final class ControlStreamClient {
       serveComputer(request)
     case .computerCancel(let cancel):
       computer?.cancel(cancel)
+    case .shellPresent(let id, let request):
+      guard let connection = liveConnection, let presenter else { break }
+      Task { [weak self] in
+        let frame = ShellPresentFrames.presented(id: id, await presenter.present(request))
+        if self?.liveConnection == connection { self?.socket?.send(frame) }
+      }
+    case .shellPresentUnreadable(let id, let refusal):
+      socket?.send(ShellPresentFrames.presented(id: id, refusal))
     case .pong:
       break
     case .error(let message):

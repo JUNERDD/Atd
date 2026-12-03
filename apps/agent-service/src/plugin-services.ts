@@ -5,6 +5,7 @@ import { agentModule } from './capabilities/modules/agent-module.js';
 import type { AgentRunDeps } from './capabilities/modules/agent.js';
 import { netModule } from './capabilities/modules/net.js';
 import type { PluginNotices } from './capabilities/modules/notifications.js';
+import type { ShellPresenter } from './capabilities/shell-present.js';
 import { resourcesModule } from './capabilities/modules/resources.js';
 import { StatusItems } from './capabilities/modules/status.js';
 import { invalidateOffRoute } from './invalidate.js';
@@ -14,6 +15,7 @@ import { statusDefaults } from './plugins/contributions/status-defaults.js';
 import { serveSurfaces } from './plugins/surfaces/index.js';
 import { PluginDevelopmentMode } from './plugins/development.js';
 import { serveAuthoringLogs } from './plugins/authoring/logs.js';
+import { registerDevApiRoutes } from './plugins/dev-api/routes.js';
 import { pluginStateCleanup } from './plugins/lifecycle-cleanup.js';
 import { onPluginLifecycle } from './plugins/lifecycle-events.js';
 import { releaseAppsMigrationGate } from './plugins/apps-migration-gate.js';
@@ -33,6 +35,8 @@ export interface PluginServicesDeps {
   permissions: PluginPermissionSource;
   notices: PluginNotices;
   resources: ResourceStore;
+  /** Opens the install review or a plugin's page for `atd plugin push` (shell-present.ts). */
+  presenter: Pick<ShellPresenter, 'open'>;
 }
 
 /** The plugin side of the service (plans T0.7 and T3), wired by `createService`. */
@@ -126,6 +130,14 @@ export function createPluginServices(deps: PluginServicesDeps): PluginServices {
       });
       development.serve(app);
       serveAuthoringLogs(app, { dataDir, runtimes, log: deps.log });
+      registerDevApiRoutes(app, {
+        dataDir,
+        log: deps.log,
+        development,
+        presenter: deps.presenter,
+        runtimes,
+        modules,
+      });
       const stopAnnouncing = onPluginLifecycle(dataDir, () =>
         invalidateOffRoute(app, { type: 'invalidate', scope: 'extensions' }),
       );

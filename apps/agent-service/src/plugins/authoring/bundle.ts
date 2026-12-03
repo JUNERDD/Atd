@@ -10,7 +10,7 @@ import {
   type TypecheckResult,
 } from '@atd/app-kit/node';
 import { errorMessage } from '@atd/agent-contracts';
-import { normalizePlugin, type NormalizedPlugin } from '@atd/plugin-kit';
+import { normalizePlugin, type NormalizedPlugin, type PluginDiagnostic } from '@atd/plugin-kit';
 import { createNodeFs } from '@atd/plugin-kit/node';
 
 /**
@@ -35,6 +35,28 @@ export interface StagedSource {
 }
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; errors: string[]; log?: string };
+
+/** Bounds of reported lines: the build record's (results.ts) and the project report's. */
+export const LINE_CHARS = 4000;
+const MAX_LINES = 200;
+
+export function clipLines(values: readonly string[], max = MAX_LINES): string[] {
+  return values.slice(0, max).map((line) => line.slice(0, LINE_CHARS));
+}
+
+/** `file:line:column TSxxxx message`, as type errors are reported. */
+export function typeErrors(result: TypecheckResult): string[] {
+  return result.diagnostics.map(
+    (item) => `${item.file}:${item.line}:${item.column} ${item.code} ${item.message}`,
+  );
+}
+
+/** plugin-kit's diagnostics of a bundle, one line each. */
+export function diagnosticLines(diagnostics: readonly PluginDiagnostic[]): string[] {
+  return diagnostics.map(
+    (item) => `${item.level} ${item.code}${item.path ? ` ${item.path}` : ''}: ${item.message}`,
+  );
+}
 
 /** A build or staging error as the agent reads it: `file: message (code)`. */
 export function errorText(error: { code: string; message: string; file?: string }): string {
@@ -171,4 +193,16 @@ export function bundleErrors(plugin: NormalizedPlugin, source: StagedSource): st
     : [
         `plugin.json: best.atd.runtime needs ${PLUGIN_RUNTIME_SOURCE}, which the build compiles to ${PLUGIN_RUNTIME_ENTRY}.`,
       ];
+}
+
+/** Surfaces the build made that no surface of the manifest shows: a likely typo, reported. */
+export function unusedSurfaces(plugin: NormalizedPlugin, source: StagedSource): string[] {
+  const documents = new Set(
+    plugin.components.flatMap((component) =>
+      component.kind === 'surface' ? [component.document] : [],
+    ),
+  );
+  return (source.code?.surfaces ?? [])
+    .filter((name) => !documents.has(`surfaces/${name}/index.html`))
+    .map((name) => `surfaces/${name} was built, but no surface in plugin.json uses it.`);
 }

@@ -20,6 +20,7 @@ import type { Logger } from '../logging.js';
 import { CapabilityFailure, capabilityUnavailable, toCapabilityFailure } from './errors.js';
 import type { HostHandle, ModuleRegistry, OpHandler, TaskApproval } from './registry.js';
 import { registerShellModule, type ShellForward } from './shell-host-modules.js';
+import { ShellPresenter } from './shell-present.js';
 
 /** One stream connection as the shell host addresses it (the stream hub's per-socket link). */
 export interface ShellLink {
@@ -63,8 +64,12 @@ const disconnected = () =>
 export class ShellHost {
   private readonly declared = new Map<string, HostHandle[]>();
   private readonly calls = new Map<string, ForwardedCall>();
+  /** Interface requests for work that started outside the app (`shell.present`). */
+  readonly presenter: ShellPresenter;
 
-  constructor(private readonly deps: ShellHostDeps) {}
+  constructor(private readonly deps: ShellHostDeps) {
+    this.presenter = new ShellPresenter(deps.log);
+  }
 
   /** Registers the modules a `capability.declare` frame names for `link`, answering `declared`. */
   declare(link: ShellLink, raw: unknown): void {
@@ -84,6 +89,7 @@ export class ShellHost {
       ),
     );
     const ops = [...byModule.values()].flatMap((offered) => [...offered]);
+    this.presenter.attach(link);
     link.send({
       type: 'capability.declared',
       connectionId: link.id,
@@ -110,6 +116,7 @@ export class ShellHost {
   /** Withdraws everything a closed connection declared; its calls end `capability_unavailable`. */
   disconnected(linkId: string): void {
     this.withdraw(linkId, disconnected());
+    this.presenter.detached(linkId);
   }
 
   /** Every task call the shell serves now, oldest first. */

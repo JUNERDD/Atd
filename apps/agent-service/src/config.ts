@@ -71,6 +71,8 @@ export interface ServiceConfig {
   serviceId: string;
   epoch: number;
   token: string;
+  /** The plugin development token: developer routes only (`relay-routes.ts` `DEVELOPER_ROUTE`). */
+  pluginDevToken: string;
   host: string;
   port: number;
 }
@@ -137,7 +139,11 @@ async function loadServiceFile(paths: ServicePaths): Promise<ServiceFile> {
   }
 }
 
-async function writeNewToken(paths: ServicePaths, serviceId: string): Promise<string> {
+async function writeNewToken(
+  paths: ServicePaths,
+  serviceId: string,
+  target = paths.tokenFile,
+): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const file: ServiceTokenFile = {
     version: 1,
@@ -145,7 +151,7 @@ async function writeNewToken(paths: ServicePaths, serviceId: string): Promise<st
     token,
     createdAt: new Date().toISOString(),
   };
-  await atomicWrite(paths.tokenFile, file, 0o600);
+  await atomicWrite(target, file, 0o600);
   return token;
 }
 
@@ -186,11 +192,14 @@ export async function prepareServe(options: {
     const epoch = service.epoch + 1;
     await atomicWrite(paths.serviceFile, { ...service, epoch, protocolVersion: PROTOCOL_VERSION });
     const token = await loadToken(paths, service.serviceId);
+    // A new one every start: a token a stopped service handed out never outlives it.
+    const pluginDevToken = await writeNewToken(paths, service.serviceId, paths.pluginDevTokenFile);
     return {
       paths,
       serviceId: service.serviceId,
       epoch,
       token,
+      pluginDevToken,
       host: options.host ?? '127.0.0.1',
       port: options.port ?? 0,
     };
@@ -210,14 +219,22 @@ export async function readEndpoint(dataDir: string): Promise<EndpointFile | null
   }
 }
 
-/** Reads the local bearer token for `status`/`stop` on the same machine. */
-export async function readLocalToken(dataDir: string): Promise<string | null> {
+async function readTokenFile(file: string): Promise<string | null> {
   try {
-    const paths = servicePaths(path.resolve(dataDir));
-    return parse(ServiceTokenFileSchema, JSON.parse(await readFile(paths.tokenFile, 'utf8'))).token;
+    return parse(ServiceTokenFileSchema, JSON.parse(await readFile(file, 'utf8'))).token;
   } catch {
     return null;
   }
+}
+
+/** Reads the local bearer token for `status`/`stop` on the same machine. */
+export function readLocalToken(dataDir: string): Promise<string | null> {
+  return readTokenFile(servicePaths(path.resolve(dataDir)).tokenFile);
+}
+
+/** Reads the plugin development token, the only credential `atd plugin` uses. */
+export function readPluginDevToken(dataDir: string): Promise<string | null> {
+  return readTokenFile(servicePaths(path.resolve(dataDir)).pluginDevTokenFile);
 }
 
 /**

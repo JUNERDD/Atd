@@ -29,14 +29,32 @@ extension ShellController {
       fragment: SettingsWindowController.fragment(commandId: commandId, section: section))
   }
 
-  /// A plugin's page, for its notifications and the status menu's background section: a new
-  /// settings window opens at it (``SettingsWindowController/fragment(pluginId:)``); an open one
-  /// comes forward and its page is steered there with `settings.openPlugin`.
-  func openPluginSettings(_ pluginId: String) {
+  /// A plugin's page, for its notifications, the status menu's background section and the
+  /// service (`shell.present`): a new settings window opens at it
+  /// (``SettingsWindowController/fragment(pluginId:)``); an open one comes forward and its page is
+  /// steered there with `settings.openPlugin`. Whether the window opened or came forward.
+  @discardableResult
+  func openPluginSettings(_ pluginId: String) -> Bool {
+    openSettings(
+      fragment: SettingsWindowController.fragment(pluginId: pluginId),
+      steering: .settingsOpenPlugin(.init(pluginId: pluginId)))
+  }
+
+  /// The install review of a preview the service made (`shell.present`, `atd plugin push`), opened
+  /// like ``openPluginSettings(_:)``: at ``SettingsWindowController/fragment(previewId:)``, or with
+  /// `settings.openPluginReview`. Nothing installs until the person confirms on that page.
+  func openPluginReview(_ previewId: String) -> Bool {
+    openSettings(
+      fragment: SettingsWindowController.fragment(previewId: previewId),
+      steering: .settingsOpenPluginReview(.init(previewId: previewId)))
+  }
+
+  /// A new window opens at `fragment`; an open one comes forward and `event` steers its page.
+  private func openSettings(fragment: String, steering event: NativeEvent) -> Bool {
     let wasOpen = settings.isOpen
-    guard openSettings(fragment: SettingsWindowController.fragment(pluginId: pluginId)), wasOpen
-    else { return }
-    settings.host?.send(.settingsOpenPlugin(.init(pluginId: pluginId)))
+    guard openSettings(fragment: fragment) else { return false }
+    if wasOpen { settings.host?.send(event) }
+    return true
   }
 
   /// Whether the window opened or came forward.

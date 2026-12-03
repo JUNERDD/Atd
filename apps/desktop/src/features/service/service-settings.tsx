@@ -30,17 +30,20 @@ import { usePluginLabels } from './use-plugin-labels';
  * sections. The search text survives visiting a page and returning, and resets with the history
  * when the section is left. `activeItem` is a link from another section to one item's page; each
  * link carries a new nonce and opens that page with its plugin's page behind it. `activePlugin` is
- * a link to one plugin's page (a plugin notice), opened the same way. `activeApps` is a link to the
+ * a link to one plugin's page (a plugin notice), opened the same way, and `activeReview` one to the
+ * install review of a preview the service made (`atd plugin push`). `activeApps` is a link to the
  * list's Apps filter (Settings › Apps), or to one app's page with that filter behind it (an app's
  * "show in Settings"). The filter, like the search, resets when the section is left.
  */
 export function ServiceSettings({
   activeItem,
   activePlugin,
+  activeReview,
   activeApps,
 }: {
   activeItem?: (SettingsExtensionItem & { nonce: number }) | null;
   activePlugin?: { pluginId: string; nonce: number } | null;
+  activeReview?: { previewId: string; nonce: number } | null;
   activeApps?: SettingsAppsTarget | null;
 }) {
   const { t } = useTranslation('settings');
@@ -68,6 +71,11 @@ export function ServiceSettings({
   if (activePlugin && activePlugin.nonce !== linkedPlugin) {
     setLinkedPlugin(activePlugin.nonce);
     open({ level: 'plugin', pluginId: activePlugin.pluginId });
+  }
+  const [linkedReview, setLinkedReview] = useState(0);
+  if (activeReview && activeReview.nonce !== linkedReview) {
+    setLinkedReview(activeReview.nonce);
+    open({ level: 'install', previewId: activeReview.previewId });
   }
   const [linkedApps, setLinkedApps] = useState(0);
   if (activeApps && activeApps.nonce !== linkedApps) {
@@ -121,14 +129,16 @@ export function ServiceSettings({
         : undefined;
       return (
         <PluginInstallPage
-          key={route.updateOf ?? ''}
+          key={route.updateOf ?? route.previewId ?? ''}
           updateOf={route.updateOf}
           updateName={target ? labels.name(target) : undefined}
+          previewOf={route.previewId}
           connected={connected}
           busy={locked}
           onBack={back}
           onPreview={pluginMutations.preview}
           onPreviewUpdate={pluginMutations.previewUpdate}
+          onReadPreview={pluginMutations.readPreview}
           onInstall={async (previewId) => {
             const result = await pluginMutations.install(previewId);
             if (!result.ok) return result;

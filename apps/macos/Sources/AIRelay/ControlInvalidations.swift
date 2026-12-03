@@ -31,7 +31,8 @@ public final class ControlInvalidations {
     case .addonsInvalidated: onAddons?()
     case .extensionsInvalidated: onExtensions?()
     case .status, .taskActivity, .capabilityCall, .capabilityUnreadable, .capabilityCancel,
-      .capabilityDeclared, .pong, .error, .computerRequest, .computerCancel:
+      .capabilityDeclared, .pong, .error, .computerRequest, .computerCancel, .shellPresent,
+      .shellPresentUnreadable:
       break
     }
   }

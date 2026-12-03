@@ -78,10 +78,22 @@ const COMPILER_OPTIONS = {
 };
 /** The CSS shim the scaffold writes beside the source. */
 const ENV_DECLARATIONS = 'atd-env.d.ts';
+const ENV_TEXT = "declare module '*.css';\n";
 /** What an app program covers; `surfaces` holds embedded surface pages (`buildApp` `surfaces`). */
 const APP_INCLUDE = ['web/src', 'server', 'shared', 'surfaces', ENV_DECLARATIONS];
 /** What a plugin program covers: its runtime, its surface pages and code they share. */
 const PLUGIN_INCLUDE = ['runtime', 'surfaces', 'shared', ENV_DECLARATIONS];
+
+/**
+ * What a plugin's type check runs with: its compiler options, what its program covers (relative
+ * to the plugin folder) and the CSS shim. An editor configuration written from these agrees with
+ * the check, which stays the reference (`typecheckPlugin`).
+ */
+export const PLUGIN_TYPECHECK = Object.freeze({
+  compilerOptions: COMPILER_OPTIONS,
+  include: PLUGIN_INCLUDE,
+  envDeclarations: Object.freeze({ file: ENV_DECLARATIONS, text: ENV_TEXT }),
+});
 
 /**
  * The backend runtime's modules, which the SDKs import, as explicit program files. In the Release
@@ -160,7 +172,7 @@ async function typecheckProject(options: TypecheckProject): Promise<TypecheckRes
     path.join(projectDir, 'tsconfig.json'),
     `${JSON.stringify(tsconfig, null, 2)}\n`,
   );
-  await fs.writeFile(path.join(projectDir, ENV_DECLARATIONS), "declare module '*.css';\n");
+  await fs.writeFile(path.join(projectDir, ENV_DECLARATIONS), ENV_TEXT);
   const deps = options.deps;
   const declared = deps
     ? Object.fromEntries(

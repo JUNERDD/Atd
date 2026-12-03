@@ -18,6 +18,10 @@ import type { RouteExposure } from './route-exposure.js';
  */
 export const RENDERER_ROUTE = exposedAs('renderer');
 export const SHELL_ROUTE = exposedAs('shell');
+/** A shell route the plugin development token may call as well (route-exposure.ts). */
+export const DEVELOPER_ROUTE = Object.freeze({
+  config: Object.freeze({ exposure: 'shell' as const, access: 'developer' as const }),
+});
 
 function exposedAs(exposure: RouteExposure) {
   return Object.freeze({ config: Object.freeze({ exposure }) });
