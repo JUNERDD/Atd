@@ -17,7 +17,6 @@ export const SEARCH_NAMESPACES = [
   'settings',
   'commands',
   'memory',
-  'apps',
   'automations',
   'diagnostics',
 ] as const;
@@ -53,7 +52,6 @@ export const SECTION_DESCRIPTIONS = {
   commands: 'commands:list.description',
   automations: 'automations:list.description',
   memory: 'memory:memory.description',
-  apps: 'apps:settings.description',
   extensions: 'extensions.plugins.description',
   diagnostics: 'diagnostics:overview.description',
   about: 'about.description',
@@ -68,7 +66,6 @@ export const SECTION_KEYWORDS = {
   commands: 'search.keywords.sectionCommands',
   automations: 'search.keywords.sectionAutomations',
   memory: 'search.keywords.sectionMemory',
-  apps: 'search.keywords.sectionApps',
   extensions: 'search.keywords.sectionExtensions',
   diagnostics: 'search.keywords.sectionDiagnostics',
   about: 'search.keywords.sectionAbout',

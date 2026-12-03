@@ -8,9 +8,11 @@ import type {
   SettingsSearchPage,
 } from './settings-navigation';
 import {
-  findSettingsSection,
+  findSettingsRoute,
+  SETTINGS_APPS_ROUTE,
   settingsSections,
   shownSettingsSection,
+  type SettingsRouteId,
   type SettingsSectionId,
 } from './settings-sections';
 
@@ -26,9 +28,9 @@ function readCommandIdFromHash(): string | null {
   return isCommandId(commandId) ? commandId : null;
 }
 
-function readSectionFromHash(): SettingsSectionId | null {
+function readSectionFromHash(): SettingsRouteId | null {
   const section = readHashParam('section');
-  return section ? (findSettingsSection(section)?.id ?? null) : null;
+  return section ? (findSettingsRoute(section) ?? null) : null;
 }
 
 /** A plugin page link: a click on a plugin notice opens the window at that plugin's page. */
@@ -91,7 +93,7 @@ export function useSettingsSection(
   // A window opened at the Apps destination starts on the Apps filter: nonce 1 is above the one
   // the Extensions section starts having handled (0), so its first render opens it.
   const [appsTarget, setAppsTarget] = useState<SettingsAppsTarget | null>(() =>
-    readSectionFromHash() === 'apps' ? { appId: null, nonce: 1 } : null,
+    readSectionFromHash() === SETTINGS_APPS_ROUTE ? { appId: null, nonce: 1 } : null,
   );
   const [pageTarget, setPageTarget] = useState<SettingsPageTarget | null>(null);
   const [drawer, setDrawer] = useState<SettingsDrawerState>(null);
@@ -104,17 +106,17 @@ export function useSettingsSection(
    */
   const navigate = useCallback(
     (next: string, then?: () => void) => {
-      const target = findSettingsSection(next);
+      const target = findSettingsRoute(next);
       if (locked || !target) return;
-      const shown = shownSettingsSection(target.id);
+      const shown = shownSettingsSection(target);
       const show = () => {
         setSection(shown);
         setDrawer(null);
-        if (shown !== target.id)
+        if (shown !== target)
           setAppsTarget((current) => ({ appId: null, nonce: (current?.nonce ?? 1) + 1 }));
         then?.();
       };
-      if (target.id === section) show();
+      if (target === section) show();
       else leave(-1, show);
     },
     [locked, section, leave],

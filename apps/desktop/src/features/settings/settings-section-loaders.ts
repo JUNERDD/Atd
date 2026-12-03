@@ -65,8 +65,6 @@ const sectionPreloaders: Partial<Record<SettingsSectionId, () => Promise<unknown
   commands: commands.preload,
   automations: automations.preload,
   memory: memory.preload,
-  // Apps shows the Extensions list at its Apps filter.
-  apps: extensions.preload,
   extensions: extensions.preload,
   diagnostics: diagnostics.preload,
   about: about.preload,

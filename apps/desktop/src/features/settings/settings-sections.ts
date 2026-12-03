@@ -1,5 +1,4 @@
 import {
-  AppWindow,
   Blocks,
   Bot,
   Brain,
@@ -12,7 +11,6 @@ import {
   Stethoscope,
   Zap,
 } from 'lucide-react';
-import { appWindowMotion } from '@atd/ui/lib/icon-motions/app-window';
 import { blocksMotion } from '@atd/ui/lib/icon-motions/blocks';
 import { botMotion } from '@atd/ui/lib/icon-motions/bot';
 import { brainMotion } from '@atd/ui/lib/icon-motions/brain';
@@ -40,7 +38,6 @@ export const settingsListedSections = [
   { id: 'commands', labelKey: 'nav.commands', icon: Command, motion: commandMotion },
   { id: 'automations', labelKey: 'nav.automations', icon: Zap, motion: zapMotion },
   { id: 'memory', labelKey: 'nav.memory', icon: Brain, motion: brainMotion },
-  { id: 'apps', labelKey: 'nav.apps', icon: AppWindow, motion: appWindowMotion },
   { id: 'extensions', labelKey: 'nav.extensions', icon: Blocks, motion: blocksMotion },
 ] as const;
 
@@ -75,10 +72,21 @@ export function findSettingsSection(id: string): SettingsSection | undefined {
 }
 
 /**
- * The section that shows a destination. Apps is the Extensions plugin list with its Apps filter
- * (plugin system C21), so its navigation row, search entry and `section=apps` links keep working
- * while the window shows Extensions; every other destination is its own section.
+ * The destination a link may name besides the sections: `apps` (`settings.open` from an app's
+ * "show in Settings", or a `section=apps` hash) is the Extensions plugin list at its Apps filter
+ * (plugin system C21). It has no navigation row or search entry of its own.
  */
-export function shownSettingsSection(id: SettingsSectionId): SettingsSectionId {
-  return id === 'apps' ? 'extensions' : id;
+export const SETTINGS_APPS_ROUTE = 'apps';
+
+/** What a settings link may name: a section, or the Apps filter of Extensions. */
+export type SettingsRouteId = SettingsSectionId | typeof SETTINGS_APPS_ROUTE;
+
+/** The destination a link names, or undefined when it names none. */
+export function findSettingsRoute(id: string): SettingsRouteId | undefined {
+  return id === SETTINGS_APPS_ROUTE ? SETTINGS_APPS_ROUTE : findSettingsSection(id)?.id;
+}
+
+/** The section that shows a destination: Extensions for the Apps filter, else the section itself. */
+export function shownSettingsSection(id: SettingsRouteId): SettingsSectionId {
+  return id === SETTINGS_APPS_ROUTE ? 'extensions' : id;
 }
