@@ -132,6 +132,7 @@ export async function createService(
     permissions: pluginPermissions,
     notices: pluginNotices,
     resources,
+    presenter: shellHost.presenter,
   });
   const { runtimes } = plugins;
   // Grants and trials are checked by the automations module; until it injects its check through

@@ -91,6 +91,12 @@ export class PluginDevelopmentMode {
     return attempt;
   }
 
+  /** Settles once no reinstall of the plugin runs, the one queued behind the current included. */
+  async idle(pluginId: string): Promise<void> {
+    for (let current = this.running.get(pluginId); current; current = this.running.get(pluginId))
+      await current;
+  }
+
   serve(app: FastifyInstance): void {
     this.app = app;
     registerDevelopmentRoutes(app, this, this.deps);

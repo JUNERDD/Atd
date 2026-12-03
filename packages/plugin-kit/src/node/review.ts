@@ -1,8 +1,8 @@
-import { ANY_HOST } from '../model/atd.js';
 import type { NormalizedPlugin, PluginSourceSpec } from '../model/manifest.js';
 import type { InstallReview, PluginFingerprint } from '../model/review.js';
 import { PathEscapeError, type ReadonlyFs } from '../ports.js';
 import { pluginPermissions } from '../resolve/executables.js';
+import { reviewHosts } from '../resolve/review.js';
 
 const SCRIPT_EXTENSIONS = new Set([
   '.sh',
@@ -83,9 +83,6 @@ export async function buildReview(
   fingerprint: PluginFingerprint,
 ): Promise<InstallReview> {
   const permissions = pluginPermissions(plugin);
-  const netHosts = [
-    ...new Set(permissions.capabilities.flatMap((capability) => capability.hosts ?? [])),
-  ].sort();
   const runtime = plugin.atd?.runtime;
   const review: InstallReview = {
     stdio: [],
@@ -96,8 +93,7 @@ export async function buildReview(
       : { runtime: { ...runtime, trustedEligible: trustedEligible(source) } }),
     capabilities: permissions.capabilities,
     hooks: permissions.hooks,
-    netHosts,
-    anyHost: netHosts.includes(ANY_HOST),
+    ...reviewHosts(permissions),
     executables: fingerprint.executables,
   };
   const scripts = new Set<string>();

@@ -1,3 +1,4 @@
+import type { PluginDetail } from '@atd/agent-contracts';
 import { isAgentReservedName, isPluginName } from '@atd/plugin-kit';
 import { pluginDetail } from '../detail.js';
 import type { PluginHost } from '../host.js';
@@ -8,8 +9,9 @@ import { readBuildRecord } from './results.js';
 /**
  * `plugin diagnostics` (C40 §8): what an author needs to find out why a plugin misbehaves. The
  * last build (staging, build, type and manifest results, persisted per plugin), the runtime's
- * status and the end of its log ring (agent-built plugins), and the plugin's own diagnostics as
- * its Settings page shows them. A plugin that never published answers its last failed build.
+ * status and the end of its log ring (agent-built and local-folder plugins), and the plugin's own
+ * diagnostics as its Settings page shows them. A plugin that never published answers its last
+ * failed build.
  */
 
 /** Runtime log lines one answer shows, newest last. */
@@ -33,9 +35,7 @@ export async function pluginDiagnostics(
   }
   const detail = await pluginDetail(host, view, pluginId);
   const runtime = plugin.runtime ? await runtimes.status(pluginId) : null;
-  const log = runtimeLogLines(host.dataDir, pluginId)
-    .slice(-LOG_LINES)
-    .map((line) => `${line.at} ${line.level} ${line.revision.slice(0, 12)}: ${line.message}`);
+  const log = runtimeLogText(host.dataDir, pluginId);
   return {
     pluginId,
     installed: plugin.origin === 'installed',
@@ -45,9 +45,23 @@ export async function pluginDiagnostics(
     ...(plugin.review ? { review: plugin.review.state } : {}),
     ...(agentBuilt ? { lastBuild } : {}),
     ...(runtime ? { runtime } : {}),
-    ...(agentBuilt && plugin.runtime ? { runtimeLog: log } : {}),
-    diagnostics: detail.plugin.diagnostics.map(
-      (item) => `${item.level} ${item.code}${item.path ? ` ${item.path}` : ''}: ${item.message}`,
-    ),
+    ...((agentBuilt || plugin.source?.kind === 'local') && plugin.runtime
+      ? { runtimeLog: log }
+      : {}),
+    diagnostics: diagnosticText(detail),
   };
+}
+
+/** The newest runtime log lines of a plugin, one string each, newest last. */
+export function runtimeLogText(dataDir: string, pluginId: string): string[] {
+  return runtimeLogLines(dataDir, pluginId)
+    .slice(-LOG_LINES)
+    .map((line) => `${line.at} ${line.level} ${line.revision.slice(0, 12)}: ${line.message}`);
+}
+
+/** A plugin's diagnostics as its Settings page shows them, one string each. */
+export function diagnosticText(detail: PluginDetail): string[] {
+  return detail.plugin.diagnostics.map(
+    (item) => `${item.level} ${item.code}${item.path ? ` ${item.path}` : ''}: ${item.message}`,
+  );
 }

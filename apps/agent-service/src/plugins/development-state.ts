@@ -62,6 +62,14 @@ export function serveDevelopmentState(dataDir: string, state: DevelopmentLive): 
  */
 export async function developmentOf(
   dataDir: string,
+  installed: LocalPlugin,
+): Promise<PluginDevelopment>;
+export async function developmentOf(
+  dataDir: string,
+  installed: InstalledPlugin,
+): Promise<PluginDevelopment | undefined>;
+export async function developmentOf(
+  dataDir: string,
   installed: InstalledPlugin,
 ): Promise<PluginDevelopment | undefined> {
   if (!isLocal(installed)) return undefined;

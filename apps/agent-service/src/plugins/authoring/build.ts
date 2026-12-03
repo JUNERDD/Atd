@@ -3,20 +3,19 @@ import { mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import type { TypecheckResult } from '@atd/app-kit/node';
 import { errorMessage, type GrantScope } from '@atd/agent-contracts';
-import {
-  currentScope,
-  reviewStatus,
-  type NormalizedPlugin,
-  type PluginDiagnostic,
-} from '@atd/plugin-kit';
+import { currentScope, reviewStatus } from '@atd/plugin-kit';
 import type { Logger } from '../../logging.js';
 import { PluginHost } from '../host.js';
 import {
   assembleBundle,
   bundleErrors,
+  clipLines as lines,
+  diagnosticLines,
+  LINE_CHARS,
   readBundle,
   stageSource,
-  type StagedSource,
+  typeErrors,
+  unusedSurfaces,
 } from './bundle.js';
 import { buildDetail, buildTitle, pluginDisplayName } from './gate-text.js';
 import { assertPublishable } from './guards.js';
@@ -40,9 +39,6 @@ import { acceptAgentBuild, bundleScope } from './review.js';
 /** Type errors the answer lists; the record keeps up to `RECORD_TYPE_ERRORS`. */
 const ANSWER_TYPE_ERRORS = 20;
 const RECORD_TYPE_ERRORS = 50;
-/** Bounds of the record's lines (results.ts). */
-const LINE_CHARS = 4000;
-const RECORD_LINES = 200;
 const LOG_CHARS = 16000;
 
 export interface BuildContext {
@@ -79,22 +75,6 @@ export interface BuildReport {
   notes: string[];
 }
 
-function lines(values: readonly string[], max = RECORD_LINES): string[] {
-  return values.slice(0, max).map((line) => line.slice(0, LINE_CHARS));
-}
-
-function typeErrors(result: TypecheckResult): string[] {
-  return result.diagnostics.map(
-    (item) => `${item.file}:${item.line}:${item.column} ${item.code} ${item.message}`,
-  );
-}
-
-function diagnosticLines(diagnostics: readonly PluginDiagnostic[]): string[] {
-  return diagnostics.map(
-    (item) => `${item.level} ${item.code}${item.path ? ` ${item.path}` : ''}: ${item.message}`,
-  );
-}
-
 function typecheckRecord(result: TypecheckResult): NonNullable<BuildRecord['typecheck']> {
   return {
     ok: result.ok,
@@ -102,18 +82,6 @@ function typecheckRecord(result: TypecheckResult): NonNullable<BuildRecord['type
     ...(result.failure ? { failure: result.failure.slice(0, LINE_CHARS) } : {}),
     diagnostics: lines(typeErrors(result), RECORD_TYPE_ERRORS),
   };
-}
-
-/** Surfaces the build made that no surface of the manifest shows: a likely typo, reported. */
-function unusedSurfaces(plugin: NormalizedPlugin, source: StagedSource): string[] {
-  const documents = new Set(
-    plugin.components.flatMap((component) =>
-      component.kind === 'surface' ? [component.document] : [],
-    ),
-  );
-  return (source.code?.surfaces ?? [])
-    .filter((name) => !documents.has(`surfaces/${name}/index.html`))
-    .map((name) => `surfaces/${name} was built, but no surface in plugin.json uses it.`);
 }
 
 /** Runs one build; throws with every reason when it publishes nothing. */

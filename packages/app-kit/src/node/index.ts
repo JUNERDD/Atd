@@ -30,7 +30,7 @@ export {
   type RuntimeSpawnSpec,
   type RuntimeTier,
 } from './backend.js';
-export type { RuntimeNetwork } from './seatbelt.js';
+export { SANDBOX_EXEC, type RuntimeNetwork } from './seatbelt.js';
 export { pruneDependencyCache, type PruneResult } from './deps/cache.js';
 export type { DeclaredDependencies } from './deps/declared.js';
 export type { DependencyError, DependencyErrorCode } from './deps/errors.js';
@@ -59,6 +59,7 @@ export {
   type StagedPlugin,
 } from './staging-plugin.js';
 export {
+  PLUGIN_TYPECHECK,
   TYPECHECK_TIMEOUT_MS,
   typecheckApp,
   typecheckPlugin,
