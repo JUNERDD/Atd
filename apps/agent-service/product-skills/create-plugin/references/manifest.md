@@ -273,7 +273,7 @@ Atd's agent builds with the `plugin` tool only from its task's folder. A plugin 
 
 When the user develops the plugin with another agent, such as a coding agent in their editor or terminal, that agent follows the `atd-plugin` skill. Given the folder that agent loads its skills from, `atd plugin skill export <skills folder>` writes the skill and these references into `<skills folder>/atd-plugin`.
 
-**From a folder of built files.** The user installs the folder from Settings › Extensions › Install plugin, reviews it and turns it on. On the plugin's page, the Development card offers "Follow source folder" and "Reinstall now":
+**From a folder of built files.** The user installs the folder from Settings › Extensions › Add › Install plugin, reviews it and turns it on. On the plugin's page, the Development card offers "Follow source folder" and "Reinstall now":
 
 - With "Follow source folder" on, Atd reinstalls the plugin when files in the folder change, then reloads its runtime and views.
 - A reinstall that fails keeps the running revision.

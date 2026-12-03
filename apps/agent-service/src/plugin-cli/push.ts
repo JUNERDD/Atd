@@ -49,7 +49,7 @@ function pushLines(result: PluginDevPushResult, project: Project): string[] {
         ? [`Atd opened the install review of ${id}; the user installs and turns it on there.`]
         : [
             `Atd could not open the install review of ${id}.`,
-            `Install it in Settings › Extensions › Install plugin › Local folder: ${project.state}/build`,
+            `Install it in Settings › Extensions › Add › Install plugin, with this folder as the source: ${project.state}/build`,
           ];
     case 'installed-disabled':
       return [
