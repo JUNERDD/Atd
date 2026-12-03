@@ -1003,6 +1003,7 @@
       },
       "createGroup": "Create",
       "create": {
+        "plugin": "Plugin",
         "skill": "Skill",
         "agent": "Subagent",
         "mcp": "MCP server",

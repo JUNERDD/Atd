@@ -1001,6 +1001,7 @@
       },
       "createGroup": "创建",
       "create": {
+        "plugin": "插件",
         "skill": "技能",
         "agent": "子代理",
         "mcp": "MCP",

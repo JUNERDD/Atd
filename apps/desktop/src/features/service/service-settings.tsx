@@ -91,7 +91,7 @@ export function ServiceSettings({
   function create(kind: PersonalCreateKind) {
     if (kind === 'command') navigateSection('commands');
     else if (kind === 'memory') memoryCreate.start(null);
-    else if (kind === 'skill') void startAi('skill', null);
+    else if (kind === 'skill' || kind === 'plugin') void startAi(kind, null);
     else if (kind === 'app') void window.desktop?.apps?.createInPanel().catch(showErrorToast);
     else open({ level: 'create', kind });
   }

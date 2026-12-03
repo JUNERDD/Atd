@@ -233,9 +233,9 @@ export interface SettingsBridge {
    */
   startAutomationSession: (automation: AutomationSessionTarget) => Promise<void>;
   /**
-   * Opens a new task-panel session seeded for creating a skill, subagent, MCP server, or memory.
-   * `target` names an existing skill, subagent, or MCP serverId to edit instead; omitted or null
-   * creates. Memory takes no target.
+   * Opens a new task-panel session seeded for creating a skill, subagent, MCP server, memory, or
+   * plugin. `target` names an existing skill, subagent, or MCP serverId to edit instead; omitted or
+   * null creates. Memory and plugin take no target.
    */
   startExtensionSession: (kind: ExtensionSessionKind, target?: string | null) => Promise<void>;
   close: () => Promise<void>;

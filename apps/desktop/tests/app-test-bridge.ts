@@ -11,6 +11,7 @@ import type {
 import { fixtureCommands } from './command-fixtures';
 import { emptyInput, type RunStatus } from '../src/client/agent/task-schema';
 import type { PermissionRequest } from '../src/client/agent/permission-schema';
+import type { ExtensionSessionKind } from '../src/client/agent/session-handoff';
 import type { QueueState } from '../src/client/agent/transcript-schema';
 import { initialTestSettings } from './app-test-settings';
 import { providerBridgeFixture } from './provider-bridge-fixture';
@@ -227,7 +228,7 @@ export function installBridge(extras?: {
       startCommandSession: vi.fn(async (_commandId: string | null) => {}),
       startAutomationSession: vi.fn(async (_automation: { id: string; name: string } | null) => {}),
       startExtensionSession: vi.fn(
-        async (_kind: 'skill' | 'subagent' | 'mcp' | 'memory', _target?: string | null) => {},
+        async (_kind: ExtensionSessionKind, _target?: string | null) => {},
       ),
       close: vi.fn(async () => {}),
       get: vi.fn(async () => settings),
