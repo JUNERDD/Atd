@@ -62,14 +62,11 @@
   height: 14px;
 }
 
+/* While the row is dragged, the drag owns the cursor (use-drag-cursor.ts). */
 .composer-queue-handle {
   cursor: grab;
   touch-action: none;
   color: var(--muted-foreground);
-}
-
-.composer-queue-row[data-dragging='true'] .composer-queue-handle {
-  cursor: grabbing;
 }
 
 .composer-queue-text {

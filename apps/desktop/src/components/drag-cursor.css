@@ -1,0 +1,11 @@
+/*
+ * A pointer drag owns the cursor from its start to its release (use-drag-cursor.ts): every element
+ * shows the grabbing hand, so the cursor holds while the pointer drifts off the small grip it
+ * pressed or crosses rows, controls and text. `!important` because the drag's cursor has to win
+ * over each element's own (a disabled control's `not-allowed`, text's I-beam), whatever their
+ * specificity or layer, as reduced motion wins over transitions in styles.css.
+ */
+:root[data-drag-cursor],
+:root[data-drag-cursor] * {
+  cursor: grabbing !important;
+}
