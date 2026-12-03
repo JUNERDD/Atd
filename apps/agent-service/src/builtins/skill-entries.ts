@@ -327,5 +327,10 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Teaches building Atd plugins with the `plugin` tool: choose the lowest layer, scaffold, build,
   // diagnose and reload; what the build-time review asks and turns on; and the manifest, runtime,
   // hooks, slots, views, themes and surfaces, with a worked example that builds.
-  skill('create-plugin', 1, []),
+  // Version 2 shares its references with the external atd-plugin skill
+  // (external-skills/atd-plugin), which `atd plugin skill export` writes beside them, so they stay
+  // true for both: the choice of layer moves to references/layers.md, each live lookup names the
+  // `plugin` tool op and the `atd plugin` command, and a folder the user owns is developed with
+  // `atd plugin` and that skill or installed as built files.
+  skill('create-plugin', 2, []),
 ];

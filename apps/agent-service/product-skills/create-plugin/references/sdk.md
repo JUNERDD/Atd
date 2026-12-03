@@ -74,7 +74,7 @@ if (typeof token !== 'string' || token === '')
 
 ### Logs and events
 
-- **`atd.log.info`, `warn` and `error`.** They write the runtime's log, whose recent lines `plugin` `diagnostics` shows.
+- **`atd.log.info`, `warn` and `error`.** They write the runtime's log. Its recent lines are in the plugin's diagnostics: `plugin` `diagnostics` inside Atd, `atd plugin logs` outside it.
 - **`atd.events.publish(channel, data)`.** Sends `data` to the plugin's open surfaces on `channel`. A channel is 1–64 characters of letters, digits and `_.:-`, and `data` is at most 4 MiB as JSON. Nothing is kept for a surface that is not open.
 - **`atd.onEvent(listener)`.** Receives what the service pushes: settings, language, and `{kind: 'surface', surface, data}` for each `atd.send(data)` of an embedded surface.
 
@@ -91,7 +91,7 @@ Both `open` functions need `ui.open` in `permissions.capabilities`. They work on
 Each capability module has a typed facade on `atd`: `ai`, `agent`, `memory`, `mcp`, `web`, `net`, `notifications`, `status`, `resources`, `files`, `clipboard`, `selection` and `links`. `atd.capabilities.call(op, input)` and `atd.capabilities.stream(op, input)` reach any op by id.
 
 - **Declaration.** Every op the code calls must be declared in `permissions.capabilities` with its purpose, whatever its tier. Atd checks each call against that declaration and against the user's consent.
-- **Which ops exist.** Not every op serves plugins, and not every one is available in this Atd. Call `plugin` `capabilities` first; with `module`, it also answers each op's input and output schema.
+- **Which ops exist.** Not every op serves plugins, and not every one is available in this Atd. Ask the running Atd first: `plugin` `capabilities` inside Atd, `atd plugin capabilities` outside it. Given a module (`module`, or `--module`), it also answers each op's input and output schema.
 - **Ops that report.** A runtime command shows nothing by itself, so it reports through `notifications.show` (`{title, body?, tag?}`), `status.set` (`ui.md`) or a view refresh.
 - **The user's files.** `files.pick` and `files.save` show the system's panels. They are not the plugin's own `storage.files`.
 
@@ -210,9 +210,9 @@ A command or trigger function may run for at most 10 minutes before its caller s
 - **Failures.** A crash, a failed start, a limit stop or a registry mismatch counts as a failure. Three within a minute keep the runtime stopped until:
   - the user restarts it on the plugin's page;
   - a new revision is published;
-  - `plugin` `reload` is called;
+  - the plugin is reloaded (`plugin` `reload` inside Atd, `atd plugin reload` outside it);
   - or Atd restarts.
 
-  `plugin` `diagnostics` shows the cause and the log's last lines.
+  The plugin's diagnostics show the cause and the log's last lines: `plugin` `diagnostics` inside Atd, `atd plugin status` and `atd plugin logs` outside it.
 
 - **Trust.** The user may let a plugin run outside the sandbox ("Trust this plugin" on its page). Never write code that needs it.

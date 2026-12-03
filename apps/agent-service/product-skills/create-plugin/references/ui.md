@@ -1,6 +1,6 @@
 # Atd's places, host views, status items and themes
 
-Atd draws most of a plugin's UI itself, so it looks and behaves like the rest of Atd. The slot catalog below describes this build; `plugin` `slots` answers the live one, with each slot's built-in entries, and is the source of truth.
+Atd draws most of a plugin's UI itself, so it looks and behaves like the rest of Atd. The slot catalog below describes the Atd these references came with. The running Atd answers the live one, with each slot's built-in entries, and that answer is the source of truth: `plugin` `slots` inside Atd, `atd plugin slots` outside it.
 
 ## Where commands appear
 
@@ -28,7 +28,7 @@ Every enabled command is listed in the command list, the launcher and Settings â
 
 ## Built-in entries and layout
 
-Each slot shows Atd's own entries, which `slots` lists as `builtin.<name>` with `hideable`. A plugin's entries are named `<plugin>:<item>`.
+Each slot shows Atd's own entries, which the live slot catalog lists as `builtin.<name>` with `hideable`. A plugin's entries are named `<plugin>:<item>`.
 
 | Slot               | Built-ins (hideable ones in italics)                                                       | Plugin entries start after |
 | ------------------ | ------------------------------------------------------------------------------------------ | -------------------------- |
