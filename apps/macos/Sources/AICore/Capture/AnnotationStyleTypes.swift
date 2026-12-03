@@ -238,6 +238,14 @@ public struct AnnotationStyleChange: Equatable, Sendable {
     if let fontChoice { next.fontFamily = fontChoice.familyName }
     return next
   }
+
+  /// The corner a radius in points makes, from the style bar's corner control or the canvas
+  /// grip: rounded at that radius, sharp at zero or less.
+  public static func corner(radius: CGFloat) -> Self {
+    let rounded = radius > 0
+    return Self(
+      cornerStyle: rounded ? .rounded : .sharp, cornerRadius: .some(rounded ? radius : nil))
+  }
 }
 
 extension AnnotationShape {

@@ -22,10 +22,7 @@ extension CaptureAnnotationStyleCoordinator {
     cornerPopover.onChange = { [weak self] radius, burst in
       guard let self else { return }
       let continuous = radius < 0.25 ? 0 : min(max(0, (radius * 100).rounded() / 100), 48)
-      let cornerStyle: AnnotationCornerStyle = continuous > 0 ? .rounded : .sharp
-      let value: CGFloat? = continuous > 0 ? continuous : nil
-      onApplyStyle(
-        AnnotationStyleChange(cornerStyle: cornerStyle, cornerRadius: .some(value)), burst)
+      onApplyStyle(.corner(radius: continuous), burst)
       cornerPopover.currentRadius = continuous
     }
     interaction.onCornerRadiusChanged = { [weak self] radius in

@@ -253,6 +253,9 @@ final class AnnotationInteraction {
       }
       store.commit(preview)
       store.selectedID = annotation.id
+    case .resizing(let original, .cornerRadius):
+      confirmDoubleClick.disarm()
+      commitCornerDrag(original)
     case .moving, .movingGroup, .resizing:
       confirmDoubleClick.disarm()
       groupResize = nil

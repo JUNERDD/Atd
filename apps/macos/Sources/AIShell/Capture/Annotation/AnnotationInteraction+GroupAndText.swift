@@ -47,15 +47,24 @@ extension AnnotationInteraction {
       ? .cornerRadius : nil
   }
 
-  /// Double-clicking the corner-radius handle toggles between `0` (sharp) and `12 pt`.
+  /// Double-clicking the corner-radius handle toggles the selected annotation between `0`
+  /// (sharp) and `12 pt`, as a style bar change (``apply(_:burst:)``).
   func toggleCornerRadiusDefault(_ selected: Annotation) {
     let next: CGFloat = selected.style.displayCornerRadius > 0 ? 0 : 12
-    var reset = selected
-    reset.style = selected.style.with(
-      cornerStyle: next > 0 ? .rounded : .sharp,
-      cornerRadius: .some(next > 0 ? next : nil))
-    store.commit(Self.document(store.document, replacing: reset))
+    apply(.corner(radius: next))
     onCornerRadiusChanged?(next)
+  }
+
+  /// Ends a drag of the corner-radius grip with the corner it left, applied as a style bar change
+  /// (``apply(_:burst:)``): one undo step, and the corner of the next annotation of its slot. A
+  /// press that leaves the corner as it was changes nothing.
+  func commitCornerDrag(_ original: Annotation) {
+    let dragged = store.preview?[original.id]?.style
+    store.preview = nil
+    guard let dragged, dragged != original.style else { return }
+    apply(
+      AnnotationStyleChange(
+        cornerStyle: dragged.cornerStyle, cornerRadius: .some(dragged.cornerRadius)))
   }
 
   /// Whether a press at `point` lands on an existing annotation, handle, or text even if `tool == nil`.
@@ -177,9 +186,7 @@ extension AnnotationInteraction {
       guard let rect else { return original }
       let radius = Annotation.draggedCornerRadius(in: rect, to: point)
       var next = original
-      next.style = original.style.with(
-        cornerStyle: radius > 0 ? .rounded : .sharp,
-        cornerRadius: .some(radius > 0 ? radius : nil))
+      next.style = AnnotationStyleChange.corner(radius: radius).applied(to: original.style)
       onCornerRadiusChanged?(radius)
       return next
     }
