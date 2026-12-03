@@ -17,7 +17,7 @@ import {
 } from './settings-sections';
 
 /** A new settings window carries its editor or section target in the URL hash. */
-function readHashParam(name: 'commandId' | 'section' | 'plugin'): string | null {
+function readHashParam(name: 'commandId' | 'section' | 'plugin' | 'review'): string | null {
   const hash = window.location.hash;
   if (!hash.startsWith('#settings?')) return null;
   return new URLSearchParams(hash.slice('#settings?'.length)).get(name);
@@ -39,10 +39,22 @@ function readPluginFromHash(): string | null {
   return pluginId && pluginId.length <= 128 ? pluginId : null;
 }
 
+/** agent-contracts `PluginPreviewIdSchema`, which the shell's `shell.present` already checked. */
+const PREVIEW_ID = /^[A-Za-z0-9-]{1,64}$/;
+
+/**
+ * An install review link: the service asked the shell to show a preview it made (`atd plugin
+ * push`), and the window opens at its review.
+ */
+function readReviewFromHash(): string | null {
+  const previewId = readHashParam('review');
+  return previewId && PREVIEW_ID.test(previewId) ? previewId : null;
+}
+
 /** The section a new settings window starts on: a command link, a section link, or General. */
 export function initialSettingsSection(): SettingsSectionId {
   if (readCommandIdFromHash()) return 'commands';
-  if (readPluginFromHash()) return 'extensions';
+  if (readPluginFromHash() || readReviewFromHash()) return 'extensions';
   return shownSettingsSection(readSectionFromHash() ?? settingsSections[0].id);
 }
 
@@ -88,6 +100,13 @@ export function useSettingsSection(
     () => {
       const pluginId = readPluginFromHash();
       return pluginId ? { pluginId, nonce: 1 } : null;
+    },
+  );
+  // As `pluginTarget`, for an install review the service asked for.
+  const [reviewTarget, setReviewTarget] = useState<{ previewId: string; nonce: number } | null>(
+    () => {
+      const previewId = readReviewFromHash();
+      return previewId ? { previewId, nonce: 1 } : null;
     },
   );
   // A window opened at the Apps destination starts on the Apps filter: nonce 1 is above the one
@@ -195,6 +214,18 @@ export function useSettingsSection(
     },
     [locked, leave],
   );
+  /** Shows the install review of a preview the service made, as `showPlugin` does a plugin. */
+  const showReview = useCallback(
+    (previewId: string) => {
+      if (locked) return;
+      leave(-1, () => {
+        setSection('extensions');
+        setDrawer(null);
+        setReviewTarget((current) => ({ previewId, nonce: (current?.nonce ?? 1) + 1 }));
+      });
+    },
+    [locked, leave],
+  );
   /** Shows one app's page in Extensions, over the list's Apps filter. */
   const showApp = useCallback(
     (appId: string) => {
@@ -234,6 +265,8 @@ export function useSettingsSection(
   );
   // A click on a plugin notice asks this open window for that plugin's page.
   useEffect(() => window.desktop?.settings.onOpenPlugin?.(showPlugin), [showPlugin]);
+  // `atd plugin push` asks this open window for the install review of the preview it made.
+  useEffect(() => window.desktop?.settings.onOpenPluginReview?.(showReview), [showReview]);
   return {
     section,
     visited,
@@ -242,6 +275,7 @@ export function useSettingsSection(
     automationTarget,
     extensionTarget,
     pluginTarget,
+    reviewTarget,
     appsTarget,
     pageTarget,
     drawer,

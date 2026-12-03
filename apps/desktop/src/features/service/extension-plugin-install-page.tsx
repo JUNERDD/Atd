@@ -24,42 +24,55 @@ import type { PluginResult } from './use-plugin-mutations';
  * an npm package into staging and shows what it holds; nothing runs. Install publishes that
  * preview, and the root then opens the plugin's page, where it waits turned off. Editing the source
  * drops the preview, so what is installed is always what was reviewed. With `updateOf` the page
- * fetches that plugin's recorded source at once and Install updates it. Errors stay on the page.
+ * fetches that plugin's recorded source at once and Install updates it. With `previewOf` it loads a
+ * preview made outside the app (`atd plugin push`) at once and Install installs that one; its
+ * source stays editable like a fetched one. Errors stay on the page.
  */
 export function PluginInstallPage({
   updateOf,
   updateName,
+  previewOf,
   connected,
   busy,
   onBack,
   onPreview,
   onPreviewUpdate,
+  onReadPreview,
   onInstall,
 }: {
   /** The installed plugin to update, or undefined to install a new one. */
   updateOf?: string | undefined;
   updateName?: string | undefined;
+  /** A preview the service already made, to review and install as it is. */
+  previewOf?: string | undefined;
   connected: boolean;
   busy: boolean;
   onBack: () => void;
   onPreview: (source: PluginSourceSpec) => Promise<PluginResult<PluginInstallPreview>>;
   onPreviewUpdate: (id: string) => Promise<PluginResult<PluginInstallPreview>>;
+  onReadPreview: (previewId: string) => Promise<PluginResult<PluginInstallPreview>>;
   onInstall: (previewId: string) => Promise<PluginResult<PluginDetail>>;
 }) {
   const { t } = useTranslation('settings');
   const [text, setText] = useState('');
   const [preview, setPreview] = useState<PluginInstallPreview | null>(null);
   const [error, setError] = useState('');
-  // An update fetches as the page opens; the root keys the page by `updateOf`.
-  const [fetching, setFetching] = useState(updateOf !== undefined);
+  // An update or a made preview loads as the page opens; the root keys the page by either.
+  const [fetching, setFetching] = useState(updateOf !== undefined || previewOf !== undefined);
   const locked = busy || !connected;
   const source = parsePluginSource(text);
   const updating = updateOf !== undefined;
 
   useEffect(() => {
-    if (updateOf === undefined) return;
+    const load =
+      updateOf !== undefined
+        ? onPreviewUpdate(updateOf)
+        : previewOf !== undefined
+          ? onReadPreview(previewOf)
+          : null;
+    if (!load) return;
     let active = true;
-    void onPreviewUpdate(updateOf).then((result) => {
+    void load.then((result) => {
       if (!active) return;
       setFetching(false);
       if (result.ok) {
@@ -72,7 +85,7 @@ export function PluginInstallPage({
     return () => {
       active = false;
     };
-  }, [onPreviewUpdate, updateOf]);
+  }, [onPreviewUpdate, onReadPreview, previewOf, updateOf]);
 
   function fetchPreview() {
     if (!text.trim() || !source) {

@@ -85,6 +85,7 @@ export function SettingsWindow() {
     automationTarget,
     extensionTarget,
     pluginTarget,
+    reviewTarget,
     appsTarget,
     pageTarget,
     drawer,
@@ -255,6 +256,7 @@ export function SettingsWindow() {
                                 <ServiceSettings
                                   activeItem={extensionTarget}
                                   activePlugin={pluginTarget}
+                                  activeReview={reviewTarget}
                                   activeApps={appsTarget}
                                 />,
                               )}

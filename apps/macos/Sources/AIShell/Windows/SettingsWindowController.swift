@@ -93,6 +93,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     ])
   }
 
+  /// The install review of the preview `previewId` in Extensions
+  /// (`settings?section=extensions&review=…`), as ``fragment(pluginId:)`` names a plugin's page.
+  static func fragment(previewId: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "review", value: previewId),
+    ])
+  }
+
   private static func fragment(_ items: [URLQueryItem]) -> String {
     var query = URLComponents()
     query.queryItems = items

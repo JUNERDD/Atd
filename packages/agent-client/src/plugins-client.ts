@@ -155,6 +155,25 @@ export function previewPluginUpdate(
   );
 }
 
+/**
+ * A preview made outside this client (`atd plugin push`) whose review the shell asked Settings to
+ * show; the service answers 404 for one it does not know or that expired.
+ */
+export function readPluginPreview(
+  options: AgentClientOptions,
+  previewId: string,
+  fetchImpl?: typeof fetch,
+): Promise<PluginInstallPreview> {
+  return manageRequest(
+    options,
+    `/v1/plugin-previews/${encodeURIComponent(previewId)}`,
+    'GET',
+    undefined,
+    (json) => parse(PluginInstallPreviewSchema, json),
+    fetchImpl,
+  );
+}
+
 /** Publishes a previewed bundle. A new plugin lands disabled; an update keeps its state. */
 export function installPlugin(
   options: AgentClientOptions,

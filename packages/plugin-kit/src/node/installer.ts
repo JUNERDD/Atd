@@ -42,6 +42,7 @@ import {
   setResidentGrant,
   type ReviewedRevision,
 } from './reviews.js';
+import { readPreview } from './staging.js';
 import { createStore, storePaths } from './store.js';
 
 export { PluginConflictError } from './lifecycle.js';
@@ -121,6 +122,11 @@ export interface PluginInstaller {
   publish(input: { dir: string; taskId: string }): Promise<InstalledPlugin>;
   /** Re-fetches an installed plugin's recorded source into a new preview (not `agent` sources). */
   previewUpdate(pluginId: string): Promise<InstallPreview>;
+  /**
+   * A preview `preview` or `previewUpdate` made, as it answered it, while it has not expired;
+   * null otherwise. Lets another screen show the review of a preview it did not request.
+   */
+  readPreview(previewId: string): Promise<InstallPreview | null>;
   /**
    * Records the installed revision's whole scope as reviewed. Throws `PluginReviewConflictError`
    * when `reviewed` no longer names the installed revision and permissions hash.
@@ -232,6 +238,12 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
         );
       }
       return previewSource(context, record.source);
+    },
+    async readPreview(previewId) {
+      const preview = await readPreview(paths.staging, previewId);
+      return preview && Date.parse(preview.expiresAt) > context.clock.now().getTime()
+        ? preview
+        : null;
     },
     acceptReview: (pluginId, reviewed) => acceptPluginReview(context, pluginId, reviewed),
     setResidentGrant: (pluginId, granted) => setResidentGrant(context, pluginId, granted),

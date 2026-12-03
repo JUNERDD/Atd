@@ -8,6 +8,7 @@ import {
   listPlugins,
   previewPlugin,
   previewPluginUpdate,
+  readPluginPreview,
   setPluginEnabled,
   setPluginItemEnabled,
   setPluginSettings,
@@ -20,6 +21,7 @@ import {
   PluginIdSchema,
   PluginInstallRequestSchema,
   PluginItemKindSchema,
+  PluginPreviewIdSchema,
   PluginPreviewRequestSchema,
   PluginSettingsRequestSchema,
   PluginShortcutDecisionRequestSchema,
@@ -96,6 +98,10 @@ export const PluginRequestSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object(
+    { action: Type.Literal('pluginsReadPreview'), previewId: PluginPreviewIdSchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
     {
       action: Type.Literal('pluginsInstall'),
       previewId: PluginInstallRequestSchema.properties.previewId,
@@ -150,6 +156,8 @@ export interface ServicePluginBridge {
   previewPlugin: (source: PluginPreviewRequest['source']) => Promise<unknown>;
   /** Re-fetches an installed plugin's source; answers the `PluginInstallPreview` of the update. */
   previewPluginUpdate: (id: string) => Promise<unknown>;
+  /** Reads a preview made outside the app (`atd plugin push`); answers its `PluginInstallPreview`. */
+  readPluginPreview: (previewId: string) => Promise<unknown>;
   /** Installs (or updates) from a preview; answers the plugin's `PluginDetail`. */
   installPlugin: (previewId: string) => Promise<unknown>;
   uninstallPlugin: (id: string) => Promise<{ removed: true }>;
@@ -195,6 +203,8 @@ export function handlePluginRequest(
       return previewPlugin(options, request.source);
     case 'pluginsUpdatePreview':
       return previewPluginUpdate(options, request.id);
+    case 'pluginsReadPreview':
+      return readPluginPreview(options, request.previewId);
     case 'pluginsInstall':
       return installPlugin(options, request.previewId);
     case 'pluginsUninstall':

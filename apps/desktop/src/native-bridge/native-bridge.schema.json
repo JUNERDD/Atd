@@ -146,6 +146,7 @@
       "task.open",
       "task.queueWithdrawn",
       "settings.openPlugin",
+      "settings.openPluginReview",
       "pluginSurface.state",
       "commandProgress.action",
       "text.writeOffer",
@@ -7012,6 +7013,32 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openPluginReview"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["previewId"],
+              "properties": {
+                "previewId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9-]{1,64}$"
                 }
               },
               "additionalProperties": false
@@ -16400,6 +16427,17 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenPluginReviewEvent": {
+      "type": "object",
+      "required": ["previewId"],
+      "properties": {
+        "previewId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{1,64}$"
         }
       },
       "additionalProperties": false

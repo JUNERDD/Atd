@@ -292,6 +292,7 @@ export function installBridge(extras?: {
       onOpenSection: () => () => {},
       onOpenItem: () => () => {},
       onOpenPlugin: () => () => {},
+      onOpenPluginReview: () => () => {},
     },
   };
   return { api, setPinned, setPanelPlacement, hide, open, openCommand, askSelection };

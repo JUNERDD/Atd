@@ -43,6 +43,12 @@ public enum ControlFrame: Equatable, Sendable {
   case computerRequest(HostRequestWire)
   /// `computer.cancel`: stop a run's computer work, or one operation's.
   case computerCancel(ComputerCancelWire)
+  /// `shell.present`: interface to present for work that started outside the app, answered once
+  /// on this connection with `shell.presented` (``ShellPresentFrames``).
+  case shellPresent(id: String, request: ShellPresentRequest)
+  /// A `shell.present` of a known kind whose request this build cannot read; the shell answers it
+  /// with `refusal` at once.
+  case shellPresentUnreadable(id: String, refusal: ShellPresentAnswer)
 }
 
 public enum ControlFrameDecoding: Equatable, Sendable {
@@ -96,6 +102,8 @@ public enum ControlFrameDecoder {
       frame = (try? decoder.decode(ComputerServiceFrames.Cancel.self, from: data)).map {
         .computerCancel($0.cancel)
       }
+    case "shell.present":
+      frame = ShellPresentFrames.decode(data)
     case "pong":
       frame = .pong
     case "error":

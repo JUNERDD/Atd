@@ -17,11 +17,13 @@ extension ShellController {
 
   /// Pulls each kind of notice on its invalidation; the control stream's connection pulls them
   /// all the first time and after every reconnection. The categories register with the language
-  /// (``applyLanguage()``).
+  /// (``applyLanguage()``). The service's requests to present something (`shell.present`) come
+  /// on the same stream (``present(_:)``).
   func startNotifications() {
     control.invalidations.onAutomations = { [weak self] in self?.notifications?.automations.pull() }
     control.invalidations.onTaskNotices = { [weak self] in self?.notifications?.tasks.pull() }
     control.invalidations.onPluginNotices = { [weak self] in self?.notifications?.plugins.pull() }
+    control.presenter = self
   }
 
   /// The panel's visibility: shown again, it clears the notifications of the task it shows;

@@ -56,6 +56,7 @@ export function createServiceBridge(
     duplicatePluginItem: (input) => invoke({ action: 'pluginsDuplicate', ...input }),
     previewPlugin: (source) => invoke({ action: 'pluginsPreview', source }),
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
+    readPluginPreview: (previewId) => invoke({ action: 'pluginsReadPreview', previewId }),
     installPlugin: (previewId) => invoke({ action: 'pluginsInstall', previewId }),
     uninstallPlugin: (id) => invoke({ action: 'pluginsUninstall', id }),
     pluginShortcuts: () => invoke({ action: 'pluginShortcuts' }),

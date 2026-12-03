@@ -321,4 +321,10 @@ export interface SettingsBridge {
    * on a plugin notice); a new window reads it from its URL hash instead.
    */
   onOpenPlugin: (listener: (pluginId: string) => void) => () => void;
+  /**
+   * An install review the shell asked this open settings window to show
+   * (`settings.openPluginReview`, a preview `atd plugin push` made); a new window reads it from its
+   * URL hash instead.
+   */
+  onOpenPluginReview: (listener: (previewId: string) => void) => () => void;
 }
