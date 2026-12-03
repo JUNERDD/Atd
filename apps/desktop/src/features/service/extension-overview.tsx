@@ -239,6 +239,7 @@ export function ExtensionOverview({
           disconnected={extensions.serviceState === 'disconnected'}
           onRetry={() => plugins.refresh()}
           onInstall={onInstall}
+          onCreate={() => onCreate('plugin')}
         />
       ) : searching ? (
         results

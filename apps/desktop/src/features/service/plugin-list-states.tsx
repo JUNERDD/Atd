@@ -26,7 +26,8 @@ export function PluginListPlaceholder() {
 /**
  * What the plugin list says without plugins to list: a failed read (with Try again), placeholder
  * cards until the first read answers (which covers the connecting service too), a disconnected
- * service, or none installed (with Install plugin).
+ * service, or none installed (with Install plugin and Create plugin, the Add menu's two ways to a
+ * plugin).
  */
 export function PluginListUnlisted({
   error,
@@ -34,6 +35,7 @@ export function PluginListUnlisted({
   disconnected,
   onRetry,
   onInstall,
+  onCreate,
 }: {
   error: string | null;
   /** The first read has answered. */
@@ -41,6 +43,8 @@ export function PluginListUnlisted({
   disconnected: boolean;
   onRetry: () => void;
   onInstall: () => void;
+  /** Create with AI: a task-panel session seeded with the `create-plugin` skill. */
+  onCreate: () => void;
 }) {
   const { t } = useTranslation('settings');
   if (error)
@@ -70,10 +74,16 @@ export function PluginListUnlisted({
       emptyIcon={disconnected ? <Unplug /> : <Blocks />}
       emptyAction={
         disconnected ? null : (
-          <Button type="button" variant="outline" size="sm" onClick={onInstall}>
-            <PackagePlus data-icon="inline-start" />
-            {t('extensions.plugins.installPlugin')}
-          </Button>
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={onInstall}>
+              <PackagePlus data-icon="inline-start" />
+              {t('extensions.plugins.installPlugin')}
+            </Button>
+            <Button type="button" variant="outline" size="sm" onClick={onCreate}>
+              <Blocks data-icon="inline-start" />
+              {t('extensions.plugins.createPlugin')}
+            </Button>
+          </>
         )
       }
     />

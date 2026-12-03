@@ -963,6 +963,7 @@
       "searchPlaceholder": "Search plugins, commands, skills, subagents, or MCP servers…",
       "add": "Add",
       "installPlugin": "Install plugin",
+      "createPlugin": "Create plugin",
       "install": {
         "title": "Install plugin",
         "updateTitle": "Update {{name}}",
@@ -1046,7 +1047,7 @@
       "resultsPlugins": "Plugins",
       "loadFailed": "Couldn't load plugins. {{message}}",
       "emptyTitle": "No plugins yet",
-      "emptyDescription": "Install one from a folder, Git, or npm to add commands, skills, subagents, and MCP servers.",
+      "emptyDescription": "Install one from a folder, Git, or npm, or have the agent create one, to add commands, skills, subagents, and MCP servers.",
       "disconnectedTitle": "The service isn't connected",
       "disconnectedDescription": "Plugins appear here once the agent service is running again.",
       "host": {
