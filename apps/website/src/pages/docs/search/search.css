@@ -1,0 +1,333 @@
+/* The docs' search: a key shaped like a field that opens it, and the dialog. Both are opaque parts
+   a shade above the plate (the language menu's material), never glass. */
+
+/* ---------- The key ---------- */
+
+.docs-search-key {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: var(--hit);
+  padding-block: 0;
+  padding-inline: 14px 10px;
+  border: 0;
+  border-radius: var(--r-part);
+  background-color: var(--ink-2);
+  box-shadow: 0 0 0 1px var(--line-1);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--fg-3);
+  text-align: start;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) linear,
+    box-shadow var(--dur-fast) linear;
+}
+
+.docs-search-key__icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.docs-search-key__label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.docs-search-key[data-placement='hub'] {
+  max-inline-size: 28rem;
+  min-block-size: 48px;
+  margin-block-start: 8px;
+  padding-inline: 16px 12px;
+  font-size: 0.9375rem;
+}
+
+/* The sidebar's rows are compact under a mouse; its key matches them. */
+@media (hover: hover) and (pointer: fine) {
+  .docs-search-key[data-placement='sidebar'] {
+    min-block-size: 36px;
+  }
+
+  .docs-search-key:hover {
+    color: var(--fg-2);
+    box-shadow: 0 0 0 1px var(--line-2);
+  }
+}
+
+.docs-search-key__kbd,
+.docs-search__kbd {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: var(--fg-2);
+}
+
+@media (prefers-contrast: more) {
+  .docs-search-key {
+    background-color: var(--ink-3);
+  }
+}
+
+/* ---------- The dialog ---------- */
+
+.docs-search__overlay {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  background-color: var(--scrim);
+}
+
+.docs-search {
+  position: fixed;
+  z-index: 71;
+  inset-block-start: clamp(8px, 12vh, 120px);
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(640px, 100vw - 16px);
+  max-block-size: min(600px, 100dvh - clamp(8px, 12vh, 120px) - 16px);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-display);
+  background-color: var(--ink-2);
+  box-shadow: var(--shadow-menu);
+  outline: none;
+}
+
+.docs-search__command {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.docs-search__field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 16px 6px;
+  border-block-end: 1px solid var(--line-1);
+}
+
+.docs-search__field-icon {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--fg-3);
+}
+
+/* 1 rem or more, so iOS does not zoom the page when the field takes focus. The caret marks focus
+   in a field that always has it, so the kit's ring and halo stay off. */
+.docs-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 56px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.0625rem;
+  color: var(--fg-1);
+  outline: none;
+  box-shadow: none;
+}
+
+.docs-search__input::placeholder {
+  color: var(--fg-3);
+}
+
+.docs-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.btn-plain.docs-search__close {
+  flex: none;
+  color: var(--fg-2);
+}
+
+.docs-search__close > svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+/* The results scroll in the site's scroll area, between the field and the key hints. */
+.docs-search__command > .scroll-area {
+  flex: 0 1 auto;
+}
+
+/* The end padding is the scroll bar's lane, so the bar runs beside the results, not over them. */
+.docs-search__list {
+  padding: 8px;
+  padding-inline-end: var(--scroll-lane);
+}
+
+.docs-search__group + .docs-search__group {
+  margin-block-start: 8px;
+}
+
+.docs-search__group [cmdk-group-heading] {
+  padding: 8px 12px 6px;
+  font-size: var(--fs-legend);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+
+.docs-search__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-block-size: var(--hit);
+  padding: 10px 12px;
+  border-radius: var(--r-part);
+  color: var(--fg-1);
+  cursor: pointer;
+  user-select: none;
+}
+
+.docs-search__item[data-selected='true'] {
+  background-color: var(--ink-3);
+}
+
+.docs-search__icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 2px;
+  color: var(--fg-3);
+}
+
+.docs-search__body {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.docs-search__trail {
+  overflow: hidden;
+  font-size: var(--fs-legend);
+  line-height: 1.4;
+  color: var(--fg-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.docs-search__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.docs-search__snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+/* A found word: lit, as the page lights what is active, with no color of its own. */
+.docs-search__mark {
+  border-radius: 3px;
+  background-color: var(--fill-tertiary);
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.docs-search__status {
+  padding: 24px 12px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.docs-search__keys {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 16px;
+  border-block-start: 1px solid var(--line-1);
+  color: var(--fg-3);
+}
+
+.docs-search__keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Touch screens have no arrow keys to hint at. */
+@media (hover: none) {
+  .docs-search__keys {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-search__overlay[data-state='open'] {
+    animation: docs-search-fade var(--dur-fast) linear;
+  }
+
+  .docs-search[data-state='open'] {
+    animation: docs-search-in var(--dur-base) var(--curve-out);
+  }
+}
+
+@keyframes docs-search-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes docs-search-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .docs-search {
+    background-color: var(--ink-3);
+  }
+
+  .docs-search__item[data-selected='true'] {
+    box-shadow: inset 0 0 0 1px var(--line-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .docs-search {
+    border-color: CanvasText;
+  }
+
+  .docs-search__item[data-selected='true'] {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+
+  .docs-search__mark {
+    background-color: Mark;
+    color: MarkText;
+  }
+}

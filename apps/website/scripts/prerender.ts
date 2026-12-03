@@ -5,9 +5,10 @@
  * afterward so it never ships with the site.
  */
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import type { DocContent } from '../src/content/docs-schema.ts';
 import type * as ServerEntry from '../src/entry-server.tsx';
 import { feedPath } from '../src/head.ts';
-import { LANGS } from '../src/i18n/routes.ts';
+import { docSlugOf, LANGS, type Page } from '../src/i18n/routes.ts';
 import { fetchGitHubStars, GITHUB_STARS_FALLBACK } from '../src/lib/github-stars.ts';
 import { buildLlmsFullTxt, buildLlmsTxt } from './llms-outputs.ts';
 import { buildRobotsTxt, buildRssFeedXml, buildSitemapXml } from './seo-outputs.ts';
@@ -31,7 +32,11 @@ function isEntry(value: unknown): value is Entry {
     'routes' in value &&
     Array.isArray(value.routes) &&
     'posts' in value &&
-    Array.isArray(value.posts)
+    Array.isArray(value.posts) &&
+    'docs' in value &&
+    Array.isArray(value.docs) &&
+    'loadDoc' in value &&
+    typeof value.loadDoc === 'function'
   );
 }
 
@@ -56,7 +61,22 @@ async function fontPreload(): Promise<string> {
 
 const entry: unknown = await import(new URL('entry-server.js', serverDir).href);
 if (!isEntry(entry)) {
-  throw new Error('dist-ssr/entry-server.js must export render, routes, and posts.');
+  throw new Error('dist-ssr/entry-server.js must export render, routes, posts, docs, and loadDoc.');
+}
+const serverEntry: Entry = entry;
+
+/** Each doc's body, loaded once for both languages' pages and for `llms-full.txt`. */
+const docBodies = new Map<string, DocContent>();
+async function docBodyOf(page: Page): Promise<DocContent | undefined> {
+  const slug = docSlugOf(page);
+  if (slug === null) return undefined;
+  const loaded = docBodies.get(slug);
+  if (loaded) return loaded;
+  const loading = serverEntry.loadDoc(slug);
+  if (!loading) throw new Error(`The server bundle has no body for docs/${slug}.`);
+  const body = await loading;
+  docBodies.set(slug, body);
+  return body;
 }
 
 const template = await readFile(new URL('index.html', dist), 'utf8');
@@ -82,7 +102,13 @@ const renderDocument = (rendered: ReturnType<Entry['render']>) =>
     .replace(BODY_CLOSE, `${analytics}\n  ${BODY_CLOSE}`);
 
 for (const route of entry.routes) {
-  const page = entry.render(route.lang, origin, route.page, initialStars);
+  const page = entry.render(
+    route.lang,
+    origin,
+    route.page,
+    initialStars,
+    await docBodyOf(route.page),
+  );
   const dir = new URL(route.dir, dist);
   await mkdir(dir, { recursive: true });
   await writeFile(new URL('index.html', dir), renderDocument(page));
@@ -97,15 +123,21 @@ await writeFile(
 console.log('prerendered en → dist/404.html');
 
 const indexedRoutes = entry.routes.filter((route) => route.indexable);
-await writeFile(new URL('sitemap.xml', dist), buildSitemapXml(origin, indexedRoutes, entry.posts));
+await writeFile(
+  new URL('sitemap.xml', dist),
+  buildSitemapXml(origin, indexedRoutes, entry.posts, entry.docs),
+);
 await writeFile(new URL('robots.txt', dist), buildRobotsTxt(origin));
 for (const lang of LANGS) {
   const target = feedPath(lang).slice(1);
   await mkdir(new URL(target.includes('/') ? `${lang}/` : './', dist), { recursive: true });
   await writeFile(new URL(target, dist), buildRssFeedXml(origin, lang, entry.posts));
 }
-await writeFile(new URL('llms.txt', dist), buildLlmsTxt(origin, entry.posts));
-await writeFile(new URL('llms-full.txt', dist), buildLlmsFullTxt(origin, entry.posts));
+await writeFile(new URL('llms.txt', dist), buildLlmsTxt(origin, entry.posts, entry.docs));
+await writeFile(
+  new URL('llms-full.txt', dist),
+  buildLlmsFullTxt(origin, entry.posts, entry.docs, docBodies),
+);
 
 // `public/cases/README.md` guides maintainers adding recordings; it is not part of the site.
 await rm(new URL('cases/README.md', dist), { force: true });

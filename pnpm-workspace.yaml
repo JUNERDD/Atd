@@ -41,6 +41,8 @@ catalog:
   embla-carousel-react: 8.6.0
   three: 0.187.0
   '@types/three': 0.187.0
+  cmdk: 1.1.1
+  minisearch: 7.2.0
 
 allowBuilds:
   '@google/genai': false

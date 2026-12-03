@@ -1,46 +1,14 @@
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import posts from 'virtual:atd-blog';
-import type { BlogBlock, BlogInline } from '../../content/blog-schema';
+import type { BlogBlock } from '../../content/blog-schema';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 import { PostContents, type PostSection } from './contents';
 import { BLOG_NOTE_KINDS, blogCopy } from './copy';
+import { renderInlines } from './inlines';
 import './blog.css';
-
-function renderInlines(nodes: BlogInline[]): ReactNode {
-  return nodes.map((node, index) => renderInline(node, index));
-}
-
-function renderInline(node: BlogInline, key: number): ReactNode {
-  if (typeof node === 'string') return node;
-  switch (node.kind) {
-    case 'strong':
-      return <strong key={key}>{renderInlines(node.children)}</strong>;
-    case 'em':
-      return <em key={key}>{renderInlines(node.children)}</em>;
-    case 'code':
-      return (
-        <code key={key} className="post__code">
-          {node.text}
-        </code>
-      );
-    case 'link': {
-      const external = /^https?:\/\//i.test(node.href);
-      return (
-        <a
-          key={key}
-          className="post__link"
-          href={node.href}
-          rel={external ? 'noopener noreferrer' : undefined}
-        >
-          {renderInlines(node.children)}
-        </a>
-      );
-    }
-  }
-}
 
 function renderBlock(block: BlogBlock, key: number): ReactNode {
   switch (block.kind) {

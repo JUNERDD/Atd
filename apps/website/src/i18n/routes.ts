@@ -4,13 +4,16 @@ export const LANGS = ['en', 'zh'] as const;
 /**
  * A page of the site, which is also its path below the language's root: the home page, the
  * capability hub (`features`) and one capability (`features/<slug>`), the questions page (`faq`),
- * the blog's list of posts, one post (`blog/<slug>`), diagnostic downloads, or a missing route.
+ * the docs' hub (`docs`) and one doc (`docs/<slug>`), the blog's list of posts, one post
+ * (`blog/<slug>`), diagnostic downloads, or a missing route.
  */
 export type Page =
   | 'home'
   | 'features'
   | `features/${string}`
   | 'faq'
+  | 'docs'
+  | `docs/${string}`
   | 'blog'
   | `blog/${string}`
   | 'debug'
@@ -38,10 +41,18 @@ export function pageFromPath(path: string): Page {
   const clean = path.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html' || clean === '/zh' || clean === '/zh/index.html')
     return 'home';
-  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|features)(?:\/[a-z0-9-]+)?)$/.exec(clean)?.[1];
+  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|docs|features)(?:\/[a-z0-9-]+)?)$/.exec(clean)?.[1];
   if (page === undefined) return 'not-found';
-  if (page === 'debug' || page === 'faq' || page === 'blog' || page === 'features') return page;
+  if (
+    page === 'debug' ||
+    page === 'faq' ||
+    page === 'blog' ||
+    page === 'docs' ||
+    page === 'features'
+  )
+    return page;
   if (page.startsWith('features/')) return `features/${page.slice('features/'.length)}` as const;
+  if (page.startsWith('docs/')) return `docs/${page.slice('docs/'.length)}` as const;
   return `blog/${page.slice('blog/'.length)}` as const;
 }
 
@@ -53,6 +64,11 @@ export function pageFromDocument(): Page {
 /** The post a `blog/<slug>` page shows, or `null` for every other page. */
 export function postSlugOf(page: Page): string | null {
   return page.startsWith('blog/') ? page.slice('blog/'.length) : null;
+}
+
+/** The doc a `docs/<slug>` page shows, or `null` for every other page. */
+export function docSlugOf(page: Page): string | null {
+  return page.startsWith('docs/') ? page.slice('docs/'.length) : null;
 }
 
 /** The capability a `features/<slug>` page shows, or `null` for every other page. */

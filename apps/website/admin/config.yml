@@ -1,11 +1,12 @@
-# Sveltia CMS configuration for the website's blog (https://sveltiacms.app/en/docs).
+# Sveltia CMS configuration for the website's blog and docs (https://sveltiacms.app/en/docs).
 #
 # Open http://127.0.0.1:5180/admin/ on the website's dev server in a Chromium browser, choose
 # "Work with Local Repository" and select the repository root. The CMS then reads and writes the
 # files below in your working tree; the backend is never contacted, so no sign-in is needed.
 # Review and commit the changes with Git, through a pull request like any other change.
 #
-# The build validates every file against src/content/blog-schema.ts; keep the two in step.
+# The build validates every post against src/content/blog-schema.ts and every doc against
+# src/content/docs-schema.ts and docs-markdown.ts; keep them in step.
 backend:
   name: github
   repo: JUNERDD/Atd
@@ -175,3 +176,55 @@ collections:
             hint: With an image, what it shows, for readers who cannot see it.
             widget: string
             required: false
+
+  - name: docs
+    label: Docs
+    label_singular: Doc
+    description: Guides and references at /docs/<file name>, in English and Chinese. A doc's section and its order in it decide where the hub and the sidebar list it. Images live in a folder of their own per doc, named <name>.en.webp and <name>.zh.webp.
+    folder: /apps/website/src/content/docs
+    extension: md
+    format: frontmatter
+    create: true
+    i18n: true
+    identifier_field: title
+    slug: '{{title}}'
+    summary: '{{section}} · {{order}} · {{title}}'
+    sortable_fields: [section, order, updated]
+    media_folder: /apps/website/public/media/docs/{{filename}}
+    public_folder: /media/docs/{{filename}}
+    fields:
+      - name: title
+        label: Title
+        hint: The page's heading, at most 48 characters in English and 20 in Chinese.
+        widget: string
+        i18n: true
+      - name: description
+        label: Description
+        hint: One plain sentence under the title, on the hub's card and in search results (110–155 characters in English, at most 80 in Chinese).
+        widget: text
+        i18n: true
+      - name: section
+        label: Section
+        hint: The ids in src/content/docs-sections.ts.
+        widget: select
+        options: [start, use, plugins]
+        i18n: duplicate
+      - name: order
+        label: Order
+        hint: The doc's place in its section, from 1; no two docs in a section share one.
+        widget: number
+        value_type: int
+        min: 1
+        i18n: duplicate
+      - name: updated
+        label: Last updated
+        widget: datetime
+        type: date
+        picker_utc: true
+        i18n: duplicate
+      - name: body
+        label: Text
+        hint: Markdown in the docs' subset (apps/website/README.md › Docs). Sections are ## and ### headings, in the same order and levels in both languages; fenced code takes a language and an optional title="file"; callouts are > [!NOTE], > [!TIP] or > [!WARNING]; an image stands alone in its paragraph as ![description](/media/docs/<file name>/<name>.<lang>.webp "caption"). No raw HTML, nested lists or rules.
+        widget: markdown
+        modes: [raw, rich_text]
+        i18n: true

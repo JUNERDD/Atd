@@ -225,10 +225,23 @@
 /* The contents: each section's title on one track, the section being read lit on it. Links are
    44 px tall for touch and compact under a mouse. */
 .post__toc {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   inline-size: 100%;
+}
+
+/* The 4 px around the list, taken back by the margin, keep focus rings inside the scroll area; at
+   the end, the area reaches a lane further, past the column, so its bar runs beside long titles
+   rather than over them. */
+.post__toc > .scroll-area {
+  margin: -4px;
+  margin-inline-end: calc(-4px - var(--scroll-lane));
+}
+
+.post__toc .post__toc-list {
+  margin: 4px;
+  margin-inline-end: calc(4px + var(--scroll-lane));
 }
 
 .post__toc-title {
@@ -465,7 +478,6 @@
     grid-column: 2;
     grid-row: 1;
     max-block-size: calc(100dvh - var(--nav-top) - var(--nav-h) - 80px);
-    overflow-y: auto;
   }
 }
 

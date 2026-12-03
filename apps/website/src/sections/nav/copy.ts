@@ -13,6 +13,8 @@ interface NavCopy {
   skip: string;
   /** The home page's sections, as `#id` links. */
   links: { href: string; label: string }[];
+  /** The docs' link. */
+  docs: string;
   /** The blog's link. */
   blog: string;
   github: GitHubEntryCopy;
@@ -29,6 +31,7 @@ export const navCopy = {
       { href: '#cases', label: 'Features' },
       { href: '#features', label: 'Control' },
     ],
+    docs: 'Docs',
     blog: 'Blog',
     github: {
       label: 'Star',
@@ -45,6 +48,7 @@ export const navCopy = {
       { href: '#cases', label: '功能' },
       { href: '#features', label: '掌控' },
     ],
+    docs: '文档',
     blog: '博客',
     github: {
       label: 'Star',

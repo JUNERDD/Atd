@@ -13,6 +13,12 @@
       "options": {
         "sortTailwindcss": false
       }
+    },
+    {
+      "files": ["apps/website/src/content/docs/**/*.md"],
+      "options": {
+        "printWidth": 80
+      }
     }
   ]
 }

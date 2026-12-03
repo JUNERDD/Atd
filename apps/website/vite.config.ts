@@ -4,6 +4,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { blogContent } from './blog-content.ts';
+import { docsContent } from './docs-content.ts';
 import { normalizeAssetBase, websiteMediaAssets } from './media-assets.ts';
 import { renderHead } from './src/head.ts';
 import { pageFromPath } from './src/i18n/routes.ts';
@@ -135,6 +136,7 @@ export default defineConfig(({ mode }) => ({
     githubStarsEndpoint(),
     websiteMediaAssets(normalizeAssetBase(loadEnv(mode, process.cwd()).VITE_ASSET_BASE_URL)),
     blogContent(),
+    docsContent(),
     previewCleanUrls(),
   ],
   server: { host: '127.0.0.1', port: 5180, strictPort: true, proxy: downloadManifests },

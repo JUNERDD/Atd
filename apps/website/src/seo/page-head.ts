@@ -1,9 +1,10 @@
 import { faq } from '../content/faq/index.ts';
 import { featurePage, featuresHub } from '../content/features/index.ts';
 import { site } from '../content/site.ts';
-import { featureSlugOf, type Lang, type Localized, type Page } from '../i18n/routes.ts';
+import { docSlugOf, featureSlugOf, type Lang, type Localized, type Page } from '../i18n/routes.ts';
 import { blogCopy } from '../pages/blog/copy.ts';
 import { debugCopy } from '../pages/debug/copy.ts';
+import { docsCopy } from '../pages/docs/copy.ts';
 import { notFoundCopy } from '../pages/not-found/copy.ts';
 import { homeStructuredData, type PageFacts } from '../structured-data.ts';
 import {
@@ -11,6 +12,7 @@ import {
   postStructuredData,
   type BlogIndexPostData,
 } from './blog-structured-data.ts';
+import { docsHubStructuredData, docStructuredData, type DocHead } from './docs-structured-data.ts';
 import { faqStructuredData } from './faq-structured-data.ts';
 import { featureStructuredData, featuresHubStructuredData } from './feature-structured-data.ts';
 
@@ -59,12 +61,17 @@ export interface PostHead {
 }
 
 /**
- * Facts the head cannot derive from the page alone, because they come from the blog's
- * build-time content (`virtual:atd-blog`), which only the server bundle can import.
+ * Facts the head cannot derive from the page alone, because they come from the blog's and the
+ * docs' build-time content (`virtual:atd-blog`, `virtual:atd-docs`), which only the server bundle
+ * can import.
  */
 export interface HeadOptions {
   post?: PostHead;
   blogPosts?: readonly BlogIndexPostData[];
+  /** A doc's page: the doc. */
+  doc?: DocHead;
+  /** The docs' hub: every doc, in the hub's order. */
+  docs?: readonly DocHead[];
   preloadImage?: string;
 }
 
@@ -113,7 +120,7 @@ export function pageHead(
   page: Page,
   options: HeadOptions = {},
 ): PageHead {
-  const { post, blogPosts = [] } = options;
+  const { post, blogPosts = [], doc, docs = [] } = options;
   const { homeName } = siteHeadCopy[lang];
   const defaultShare: ShareImage = {
     url: `${siteUrl}/og.jpg`,
@@ -185,6 +192,24 @@ export function pageHead(
         },
       ),
     };
+  }
+  if (doc) {
+    const copy = docsCopy[lang];
+    return indexed(copy.docTitle(doc.title), doc.description, (facts) =>
+      docStructuredData(lang, siteUrl, homeName, copy.title, doc, facts),
+    );
+  }
+  // The docs' hub, or a doc the caller passed no facts for (the dev server's case): both read as
+  // the hub, and only the hub carries its graph.
+  if (page === 'docs' || docSlugOf(page) !== null) {
+    const copy = docsCopy[lang];
+    return indexed(
+      copy.headTitle,
+      copy.headDescription,
+      page === 'docs'
+        ? (facts) => docsHubStructuredData(lang, siteUrl, homeName, copy.title, facts, docs)
+        : undefined,
+    );
   }
   if (feature) {
     const copy = feature.copy[lang];

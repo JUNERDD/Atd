@@ -9,6 +9,19 @@ const GROUP_STAGGER = 70;
 const BATCH_STAGGER = 70;
 /** Later arrivals in one batch share the last slot, so a long batch never drags. */
 const BATCH_MAX = 6;
+/**
+ * The session key that says the site's bars have dropped in during this visit; the page template's
+ * inline script reads it before first paint, so a page opened after that shows them in place.
+ */
+const BARS_ENTERED = 'atd-bars-entered';
+
+function recordBarsEntered(): void {
+  try {
+    sessionStorage.setItem(BARS_ENTERED, '1');
+  } catch {
+    // Storage refused (a private window's quota, a blocked origin): the bars drop in on every page.
+  }
+}
 
 function ms(value: string | undefined, fallback: number): number {
   if (value === undefined || value === '') return fallback;
@@ -31,7 +44,8 @@ function groupOf(element: Element): Element | null {
  *   then its items follow its own entrance, timed from its slot.
  * - `data-reveal-delay` adds ms to a group or a loose item; on a group's item it replaces the
  *   item's stagger slot.
- * - A loose `drop` item (a fixed bar, hidden off screen) enters with the page instead.
+ * - A loose `drop` item (a fixed bar, hidden off screen) enters with the page instead, on the
+ *   first page of a visit; later pages in the tab show it in place (styles/motion.css).
  *
  * Revealing sets `--rv-delay` and `data-revealed` on each item (CSS plays the effect) and on the
  * group, and starts text effects. Without the root's `data-motion` (reduced motion, or no inline
@@ -128,12 +142,16 @@ export function initReveal(): () => void {
     // A group that is an item of an outer group reveals with it.
     if (!(group.matches(ITEM) && groupOf(group))) watch(group);
   }
+  let bars = false;
   for (const item of document.querySelectorAll<HTMLElement>(ITEM)) {
     if (groupOf(item) || item.matches(GROUP)) continue;
     // A dropping bar is fixed, and its hidden state is off screen: it enters with the page.
-    if (item.dataset.reveal === 'drop') reveal(item, 0);
-    else watch(item);
+    if (item.dataset.reveal === 'drop') {
+      reveal(item, 0);
+      bars = true;
+    } else watch(item);
   }
+  if (bars) recordBarsEntered();
   root.setAttribute('data-motion-ready', '');
 
   return () => {

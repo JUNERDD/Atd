@@ -2,7 +2,8 @@
 
 The marketing site for Atd: a static site built with Vite and React 19, prerendered once per language, with a
 WebGL2 dot-matrix hero. English is served at `/` and Simplified Chinese at `/zh`. The blog lives at
-`/blog` and `/zh/blog`, one page per post, edited with a Git-based CMS ([Blog](#blog)). Capability
+`/blog` and `/zh/blog`, one page per post, edited with a Git-based CMS ([Blog](#blog)). Developer
+docs live at `/docs` and `/docs/<slug>`, with search across every doc ([Docs](#docs)). Capability
 pages live at `/features` and `/features/<slug>`, and questions at `/faq`, in both languages
 ([Capability pages, FAQ and search](#capability-pages-faq-and-search)). Support download pages live
 at `/debug` and `/zh/debug`.
@@ -35,11 +36,12 @@ Run from the repository root:
 2. `vite build --ssr src/entry-server.tsx` builds a server bundle into `dist-ssr`.
 3. `scripts/prerender.ts` renders the app for each language into the template (markup, head tags, the
    `<html lang>` attributes, a preload for the dot-matrix font) and writes `dist/index.html` and
-   `dist/zh/index.html`, plus the capability hub and pages, the FAQ, the blog's list and posts, both
-   diagnostic routes, and `dist/404.html`. Using `scripts/seo-outputs.ts`, it also writes
+   `dist/zh/index.html`, plus the capability hub and pages, the FAQ, the docs' hub and docs (each
+   doc's body loaded first), the blog's list and posts, both diagnostic routes, and `dist/404.html`. Using `scripts/seo-outputs.ts`, it also writes
    `sitemap.xml` (only indexable pages, each with `<lastmod>`, `hreflang` alternates and, for posts,
    their images), bilingual RSS 2.0 feeds (`feed.xml` and `zh/feed.xml`) and `robots.txt`; using
-   `scripts/llms-outputs.ts`, dynamic `llms.txt` / `llms-full.txt`. It then deletes `dist-ssr`.
+   `scripts/llms-outputs.ts` and `scripts/llms-docs.ts`, dynamic `llms.txt` / `llms-full.txt`. It
+   then deletes `dist-ssr`.
 
 The pages are complete before any JavaScript runs; the browser hydrates them, and the WebGL hero, the
 interactive demos and the interface showcase's timeline only enhance what is already there. Canonical and Open Graph URLs
@@ -56,7 +58,7 @@ src/
                        Open Graph (and article tags for posts), X cards and the structured data
   seo/page-head.ts     Each page's head facts: copy, visibility, share image and schema.org graph
   structured-data.ts   Shared schema.org nodes (site, author, breadcrumbs) and the home page's app
-  seo/*-structured-data.ts  The blog, capability-page and FAQ graphs
+  seo/*-structured-data.ts  The blog, capability-page, FAQ and docs graphs
   i18n/                Languages, routes and the `useCopy` hook; each section keeps its own copy.ts
   styles/              apple-kit.css (generated), tokens.css, base.css, motion.css (entrance effects)
   ui/                  Shared section frame (a plate), dot-matrix glyphs, keycap, question items
@@ -64,19 +66,27 @@ src/
   motion/              The reveal controller and text effects (decode, type)
   gl/                  The WebGL2 dot-matrix field: power-on, word changes, loupe, ripples
   sections/<name>/     One folder per section: index.tsx, CSS, copy.ts
-  pages/<name>/        Other routes: capability hub and pages (`features/`), FAQ, blog, diagnostic
-                       downloads (`/debug`), and 404 fallback
+  pages/<name>/        Other routes: capability hub and pages (`features/`), FAQ, docs (`docs/`,
+                       with its search in `docs/search/`), blog, diagnostic downloads (`/debug`),
+                       and 404 fallback
   content/             Site facts (links, version), the interface scenes and archived captures
   content/features/    One module per capability page, the hub's copy, and their types
   content/faq/         The FAQ's page copy and one module per question group
   content/blog/        The blog's posts, one YAML file per language and release (the CMS's)
+  content/docs/        The docs, one Markdown file per language and doc; docs-sections.ts lists
+                       their sections, docs-schema.ts their types
 public/
   cases/               Case clips, earlier interface images, archived recordings (cases/README.md)
   brand/               The Atd mark, resized from packages/ui/src/assets/brands/atd
   media/blog/          Each post's images, one folder per release, served by Vercel
+  media/docs/          Each doc's images, one folder per doc, served by Vercel
   site.webmanifest     Web app manifest (name, colors, icons)
-admin/                 The blog's CMS (Sveltia CMS), served only by the dev server
+admin/                 The blog's and docs' CMS (Sveltia CMS), served only by the dev server
 blog-content.ts        Validates the blog at build time and serves it as virtual:atd-blog
+docs-content.ts        Validates the docs at build time and serves them as virtual:atd-docs, each
+                       doc's body and each language's search records as chunks of their own
+docs-markdown.ts       The docs' Markdown subset, parsed into blocks (editorial-markdown.ts holds
+                       the inline subset the blog shares)
 ```
 
 ## Section layout
@@ -269,6 +279,113 @@ The pages' own copy (heading, lede, labels and head tags) is in `src/pages/blog/
 `atd-preview-clean-urls` plugin in `vite.config.ts`), so `/blog/atd-0-10-6` previews the post rather
 than the home page's HTML.
 
+## Docs
+
+`/docs` (and `/zh/docs`) holds Atd's guides and references in three sections
+(`src/content/docs-sections.ts`): Get started (install, permissions, a model, the first task), Using
+Atd (each everyday capability, from commands to computer use) and Plugin development. The hub shows
+the heading lit in dots, a search key, then each section under its name and summary, its docs as
+numbered opaque text cards. Each doc is its own page at `/docs/<slug>`, a sibling of a post's
+reading layout: a back button to the hub, the list of every doc, a header (the section's name as a
+readout, the title, the description and the date), the contents (every `##`), the text and links to
+the previous and next docs. Below 1100px the list folds into a disclosure under a search key, both
+above the header, and the contents sit under the header; from 1100px the list and the search key
+stand in a sticky column beside the text; from 1280px the contents take a sticky column of their
+own. The lists and the disclosure work without script.
+
+The parts a doc sets into the plate are opaque, a shade above it like the blog's cards: code under a
+bar naming its file or language, with a key that copies it; tables between hairlines, scrolling
+sideways when too wide; callouts labelled beside an LED, unlit for a note, lit for a tip and lit
+with a halo for a warning, so they differ without color; and figures with a caption.
+
+Whatever scrolls on its own (the list of docs in its sticky column, the contents, the search
+results, a wide code block or table) scrolls in the site's scroll area, as the blog's contents do
+(see [Design rules](#design-rules)).
+
+The nav links to the docs before the blog, marking them current on the hub and on every doc; the
+footer lists them under Resources. The hub is a `CollectionPage` with an `ItemList` of the docs, a
+doc a `WebPage` holding a `TechArticle` with breadcrumbs; the sitemap dates a doc by its `updated`
+and the hub by the latest one, and `llms.txt` indexes every doc while `llms-full.txt` holds their
+English text.
+
+### Search
+
+Search finds any stretch of any doc in the page's language: a doc's opening, a `##` section or a
+`###` part, matched on its headings, the doc's title and its text, code included; a doc's opening
+counts the title as its heading, so searching a doc's name leads to its start. The search key on the
+hub and beside every doc opens it, as do ⌘K or Ctrl+K anywhere on a docs page and `/` outside a
+field. A Radix dialog holds a cmdk list, which owns the field, the arrow keys and Enter;
+[MiniSearch](https://lucaong.github.io/minisearch/) ranks the results, so cmdk's own filtering is
+off. Before anything is typed the list shows every doc; each result shows its doc, its heading and
+the text around the first match, words found marked, and Enter or a click opens the doc at that
+heading.
+
+Matching is full-text and forgiving: prefix matching finds words as they are typed, and words of
+four letters or more allow one misspelling (two from six letters). Text and queries are split the
+same way (`src/pages/docs/search/tokenize.ts`): Chinese runs into overlapping character pairs,
+which need no dictionary, and other text into words with `Intl.Segmenter`, a word joined by `.`,
+`_`, `/`, `:` or `@` also into its parts. The build writes each language's records
+(`docs-search-index.ts`) as a chunk of their own; the page loads them and MiniSearch only when
+search first opens, and a failed load is tried again the next time.
+
+### Content
+
+Each doc is one Markdown file per language, `src/content/docs/en/<slug>.md` and
+`src/content/docs/zh/<slug>.md`; the file name is the slug. Its YAML frontmatter holds `title`
+(English up to 48 characters, Chinese up to 20), `description` (plain text, English about 110–155
+characters, Chinese up to 80), `section` (an id from `docs-sections.ts`), `order` (its place in the
+section) and `updated` (`YYYY-MM-DD`); the last three are the same in both languages.
+`docs-content.ts` validates every file at build time and fails, naming the file, on anything else.
+
+The body is a Markdown subset (`docs-markdown.ts`):
+
+- `##` and `###` headings only, in the same order and levels in both languages. Anchors come from
+  the English headings (`## Push it to Atd` → `#push-it-to-atd`), so links work in both languages.
+- Paragraphs with `**bold**`, `*italic*`, `` `code` `` and links to `https://`, a site path or
+  `#anchor`. A link into the docs (`/docs/<slug>#anchor`, `/zh/docs/…` in Chinese) must name a doc
+  and an anchor that exist.
+- Flat bulleted or numbered lists; GFM tables of up to four columns.
+- Fenced code with a language (`sh`, `json`, `ts`, `js`, `html`, `css`, `text`) and an optional
+  `title="plugin/plugin.json"` for its bar.
+- Callouts: a blockquote opening with `[!NOTE]`, `[!TIP]` or `[!WARNING]`, holding paragraphs and
+  lists.
+- An image alone in its paragraph, with a description and an optional caption:
+  `![What it shows](/media/docs/<slug>/<name>.en.webp "Caption")`. Images are 1440 × 900 WebP, one
+  per language, in `public/media/docs/<slug>/`; Vercel serves them with the site.
+
+Raw HTML, rules, footnotes, strikethrough, nested lists, inline images, setext headings and indented
+code are refused. `oxfmt` formats the files at 80 columns (an override in the root `.oxfmtrc.json`),
+code included, so code fits the text column at its full width without scrolling. Write for the
+section's reader: people using Atd on their Mac in Get started and Using Atd, step by step and in
+the app's own labels for each language; developers in Plugin development, commands and files shown
+rather than described. Docs explain how to do things; the capability pages and the FAQ make the
+case for them, so a doc links them rather than repeating them. Ground every claim in the code.
+
+The bodies stay out of the main bundle: `virtual:atd-docs` holds every doc's facts, and each doc's
+body is a chunk of its own (`virtual:atd-doc/<slug>`) that the prerender and the browser load
+before rendering its page. The pages' own copy is in `src/pages/docs/copy.ts`. The CMS edits docs
+too (`admin/config.yml`), in raw Markdown by default so the subset survives.
+
+### Design
+
+The pages are designed in the project design file's `Website / Docs · Review · code-backed` section
+(`4853:23588`, on the Website page): the hub (`4893:24803` Desktop, English; `4893:25063` Compact,
+Chinese), a doc (`4871:23753`, `4887:24255`, and `4880:24088` in an 800px-tall window) and search
+(`4897:137372`, `4900:25593`). They are built from `Website / Site nav`, `Website / Site footer` and
+`Website / Post contents` with the docs' own components: `Website / Docs hub section` and its
+`Website / Docs card`; `Website / Docs nav` (Input Pointer or Touch) with `Website / Docs nav group`
+and `Website / Docs nav link`, and `Website / Docs menu` (Closed or Open) below 1100px; `Website /
+Docs search key` and `Website / Docs keycap`; `Website / Docs search dialog` (Browse or Results)
+with `Website / Docs search item`; and in the text `Website / Code block`, `Website / Doc table` (an
+Overflow switch for the sideways fade), `Website / Doc callout`, `Website / Doc figure` and `Website
+/ Doc pager link`.
+
+The images' sources are frames named after their files: the plugin docs' in
+`W · Website · Docs · Plugin images (2026-12-03)` (`4831:22472`) and the guides' in
+`W · Website · Docs · Guide images` (`4908:413836`). Screens in them are copies of the app's own
+review frames with the renderer's copy in each language, a schematic where a whole Mac is meant;
+each is exported at 1x and converted to WebP at quality 85.
+
 ## Capability pages, FAQ and search
 
 `/features` (and `/zh/features`) is the capability hub: its heading and lede, then one card per
@@ -325,12 +442,13 @@ home page adds its `WebPage` and the `SoftwareApplication` (`#app`), which other
 `about`. The blog list is a `Blog`, a post a `BlogPosting` with breadcrumbs and article tags
 (published and modified time, author, section and one tag per keyword), the hub a `CollectionPage`
 with an `ItemList` of the capabilities, a capability page a `WebPage` with breadcrumbs and an
-`FAQPage` of its questions, and `/faq` an `FAQPage` with breadcrumbs.
+`FAQPage` of its questions, `/faq` an `FAQPage` with breadcrumbs, and the docs as [Docs](#docs)
+describes.
 
-The sitemap's `lastmod` is a post's date for posts, `updated` for a capability page and the FAQ, the
-latest `updated` for the hub, and the newest post's date for the other pages; posts list their
-images. `robots.txt` allows everything except `/api/` and `/downloads/`. `llms.txt` indexes every
-page; `llms-full.txt` holds the capabilities, the FAQ and every release in English.
+The sitemap's `lastmod` is a post's date for posts, `updated` for a capability page, a doc and the
+FAQ, the latest `updated` for each hub, and the newest post's date for the other pages; posts list
+their images. `robots.txt` allows everything except `/api/` and `/downloads/`. `llms.txt` indexes
+every page; `llms-full.txt` holds the capabilities, the FAQ, the docs and every release in English.
 `public/llms.txt` is the static copy the build replaces; keep its page list in step.
 
 ## Header language menu and GitHub entry
@@ -434,6 +552,12 @@ everything is simply shown.
   case) and readouts in Doto (`.readout`). Section headings and ledes share the page's center line;
   legends and readouts provide supporting detail within each demo.
 - Keep each plate to one message and one demo; cut copy before adding more.
+- A region that scrolls on its own, inside a page that scrolls (a list in a dialog, a sticky column,
+  a wide code block or table), uses `ScrollArea` (`src/ui/scroll-area.tsx`), never the browser's
+  own bars: Radix keeps native scrolling (touch, wheel and keyboard) and draws a thin overlay thumb
+  while the pointer is over the region, and an edge where the content continues fades. The owner
+  sizes the area from its own container and pads the content inside it, not the viewport, so the
+  fades and the bar stay at the edges.
 - Motion animates only `transform` and `opacity`, pauses off-screen, and falls back to fades or stillness
   under reduced motion. Every interaction has a keyboard path.
 - The repository's Oxlint rules apply: no `style` props or `<style>` elements in JSX, static class names

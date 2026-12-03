@@ -3,10 +3,12 @@
  * `robots.txt`. The plain-text references for language models are in `llms-outputs.ts`.
  */
 import type { BlogPost } from '../src/content/blog-schema.ts';
+import type { DocEntry } from '../src/content/docs-schema.ts';
 import { faq } from '../src/content/faq/index.ts';
 import { featurePage } from '../src/content/features/index.ts';
 import { feedPath } from '../src/head.ts';
 import {
+  docSlugOf,
   featureSlugOf,
   htmlLang,
   pagePath,
@@ -15,6 +17,7 @@ import {
   type Page,
 } from '../src/i18n/routes.ts';
 import { blogCopy } from '../src/pages/blog/copy.ts';
+import { docsUpdated } from '../src/seo/docs-structured-data.ts';
 import { featuresHubUpdated } from '../src/seo/feature-structured-data.ts';
 
 export interface IndexedRoute {
@@ -38,12 +41,25 @@ function toRfc2822(date: string): string {
 }
 
 /**
- * When a page last changed in substance: a post on its publishing day, a capability page, the hub
- * and the FAQ when their content was last edited, and every other page with the newest release.
+ * When a page last changed in substance: a post on its publishing day, a capability page, a doc,
+ * the hubs and the FAQ when their content was last edited, and every other page with the newest
+ * release.
  */
-function lastmodOf(page: Page, posts: readonly BlogPost[], latestDate: string): string {
+function lastmodOf(
+  page: Page,
+  posts: readonly BlogPost[],
+  docs: readonly DocEntry[],
+  latestDate: string,
+): string {
   const postSlug = postSlugOf(page);
   if (postSlug !== null) return posts.find((post) => post.slug === postSlug)?.date ?? latestDate;
+  const docSlug = docSlugOf(page);
+  if (docSlug !== null) {
+    const doc = docs.find((candidate) => candidate.slug === docSlug);
+    if (!doc) throw new Error(`The sitemap lists ${page}, which has no doc.`);
+    return doc.updated;
+  }
+  if (page === 'docs') return docsUpdated(docs) ?? latestDate;
   const featureSlug = featureSlugOf(page);
   if (featureSlug !== null) {
     const feature = featurePage(featureSlug);
@@ -78,6 +94,7 @@ export function buildSitemapXml(
   origin: string,
   indexedRoutes: readonly IndexedRoute[],
   posts: readonly BlogPost[],
+  docs: readonly DocEntry[],
 ): string {
   const latestDate = posts[0]?.date ?? new Date().toISOString().slice(0, 10);
 
@@ -114,7 +131,7 @@ export function buildSitemapXml(
       [
         '  <url>',
         `    <loc>${escapeXml(`${origin}${route.path}`)}</loc>`,
-        `    <lastmod>${lastmodOf(route.page, posts, latestDate)}</lastmod>`,
+        `    <lastmod>${lastmodOf(route.page, posts, docs, latestDate)}</lastmod>`,
         alternatesOf(route.page),
         ...imagesOf(route),
         '  </url>',

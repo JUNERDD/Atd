@@ -29,8 +29,16 @@
     <script>
       // Entrance motion: content is held back for its reveal only when scripts run and the visitor
       // allows motion; set before first paint so nothing shows and then hides (styles/motion.css).
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-        document.documentElement.setAttribute('data-motion', '');
+      // The site's bars drop in once a visit: a page opened in a tab where they already have
+      // (`atd-bars-entered`, recorded by src/motion/reveal.ts) shows them in place.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const root = document.documentElement;
+        root.setAttribute('data-motion', '');
+        try {
+          if (sessionStorage.getItem('atd-bars-entered'))
+            root.setAttribute('data-bars-entered', '');
+        } catch {}
+      }
     </script>
     <script>
       // Sends visitors whose browser prefers Chinese to the Chinese page until they pick a language

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
-import { langPath, pagePath, postSlugOf, type Page } from '../../i18n/routes';
+import { docSlugOf, langPath, pagePath, postSlugOf, type Page } from '../../i18n/routes';
 import { formatGitHubStars, GITHUB_STARS_FALLBACK } from '../../lib/github-stars';
 import { useActiveSection } from '../../lib/use-active-section';
 import { useGitHubStars } from '../../lib/use-github-stars';
@@ -13,9 +13,10 @@ const BACKDROP_SCROLL_RANGE_PX = 120;
 
 /**
  * The page's control strip: a full-width glass bar fixed at the top of the viewport. It carries
- * the name, the section links and the blog's (lit on the blog and its posts), the GitHub Star
- * key, and the download key, which leads to the download plate where the visitor picks their Mac's
- * chip. On another page the section links and the key lead back to the home page's sections.
+ * the name, the section links, the docs' and the blog's (each lit on its hub and the pages under
+ * it), the GitHub Star key, and the download key, which leads to the download plate where the
+ * visitor picks their Mac's chip. On another page the section links and the key lead back to the
+ * home page's sections.
  */
 export function SiteNav({
   page,
@@ -74,6 +75,17 @@ export function SiteNav({
                 </a>
               </li>
             ))}
+            <li>
+              <a
+                className="nav__link"
+                href={pagePath(lang, 'docs')}
+                aria-current={
+                  page === 'docs' ? 'page' : docSlugOf(page) !== null ? 'true' : undefined
+                }
+              >
+                {t.docs}
+              </a>
+            </li>
             <li>
               <a
                 className="nav__link"

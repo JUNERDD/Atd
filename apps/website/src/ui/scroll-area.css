@@ -1,0 +1,158 @@
+/* A region that scrolls on its own (scroll-area.tsx). The root fills what its owner gives it and
+   clips; the viewport scrolls. Owners size and space the root from their own container, and put
+   padding on the content inside, not on the viewport, so the fades and bars stay at the edges.
+   The bar floats at the root's end edge: an owner whose rows or text reach that edge leaves the
+   bar `--scroll-lane` there, inside the region or out past its column, so it never covers them. */
+.scroll-area {
+  --scroll-fade: 24px;
+  --scroll-bar: 10px;
+  --scroll-lane: calc(var(--scroll-bar) + 2px);
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.scroll-area__viewport {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  min-inline-size: 0;
+  border-radius: inherit;
+}
+
+/* A region with more to scroll keeps a gesture that reaches its end from carrying on to the page,
+   along its own axis only. One that fits, or a gesture across its axis (a wheel down over a wide
+   table), scrolls the page as if the region weren't there. */
+.scroll-area[data-orientation='vertical']:is([data-more-before], [data-more-after])
+  > .scroll-area__viewport {
+  overscroll-behavior-block: contain;
+}
+
+.scroll-area[data-orientation='horizontal']:is([data-more-before], [data-more-after])
+  > .scroll-area__viewport {
+  overscroll-behavior-inline: contain;
+}
+
+/* Radix lays the content out as a table so it can widen past the viewport; a column that only
+   scrolls down keeps block layout, so long lines wrap or end in an ellipsis rather than widen it. */
+.scroll-area[data-orientation='vertical'] > .scroll-area__viewport > div {
+  display: block !important;
+}
+
+/* A keyboard scroller's ring is drawn inside it, where the clipping root keeps it visible. */
+.scroll-area__viewport:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+  box-shadow: none;
+}
+
+/* The fade: content dims out toward an edge it continues past, and stays whole at an edge where
+   it ends. Scrolling a found item into view keeps it clear of the fade. */
+.scroll-area[data-orientation='vertical'] {
+  --_fade-axis: to bottom;
+}
+
+.scroll-area[data-orientation='vertical'] > .scroll-area__viewport {
+  scroll-padding-block: var(--scroll-fade);
+}
+
+.scroll-area[data-orientation='horizontal'] {
+  --_fade-axis: to right;
+}
+
+.scroll-area[data-orientation='horizontal'] > .scroll-area__viewport {
+  scroll-padding-inline: var(--scroll-fade);
+}
+
+.scroll-area:is([data-more-before], [data-more-after]) > .scroll-area__viewport {
+  --_fade-before: 0px;
+  --_fade-after: 0px;
+  mask-image: linear-gradient(
+    var(--_fade-axis),
+    transparent 0,
+    #000 var(--_fade-before),
+    #000 calc(100% - var(--_fade-after)),
+    transparent 100%
+  );
+}
+
+.scroll-area[data-more-before] > .scroll-area__viewport {
+  --_fade-before: var(--scroll-fade);
+}
+
+.scroll-area[data-more-after] > .scroll-area__viewport {
+  --_fade-after: var(--scroll-fade);
+}
+
+/* The bar floats over the content's edge, a thin half-lit thumb like the page's own scrollbar. */
+.scroll-area__bar {
+  z-index: 1;
+  display: flex;
+  padding: 2px;
+  touch-action: none;
+  user-select: none;
+}
+
+.scroll-area__bar[data-orientation='vertical'] {
+  inline-size: var(--scroll-bar);
+}
+
+.scroll-area__bar[data-orientation='horizontal'] {
+  flex-direction: column;
+  block-size: var(--scroll-bar);
+}
+
+.scroll-area__thumb {
+  position: relative;
+  flex: 1;
+  border-radius: 999px;
+  background-color: var(--dot-mid);
+  transition: background-color var(--dur-fast) linear;
+}
+
+/* The thumb is thin to look at and wide to grab. */
+.scroll-area__thumb::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: var(--hit);
+  min-block-size: var(--hit);
+  translate: -50% -50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .scroll-area__bar:hover .scroll-area__thumb {
+    background-color: var(--fg-3);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-area__bar[data-state='visible'] {
+    animation: scroll-area-in var(--dur-fast) linear;
+  }
+
+  .scroll-area__bar[data-state='hidden'] {
+    animation: scroll-area-out var(--dur-fast) linear forwards;
+  }
+}
+
+@keyframes scroll-area-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scroll-area-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .scroll-area__thumb {
+    background-color: CanvasText;
+  }
+}

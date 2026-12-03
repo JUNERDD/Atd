@@ -9,9 +9,10 @@ export interface DirectoryLabels {
   features: string;
   /** The hub's link; the capabilities follow under their own names. */
   allFeatures: string;
-  /** Heads the questions page, the blog and the project on GitHub. */
+  /** Heads the questions page, the docs, the blog and the project on GitHub. */
   resources: string;
   faq: string;
+  docs: string;
   blog: string;
   github: string;
   releases: string;
@@ -33,6 +34,7 @@ export const footerCopy = {
       allFeatures: 'All features',
       resources: 'Resources',
       faq: 'FAQ',
+      docs: 'Docs',
       blog: 'Blog',
       github: 'GitHub',
       releases: 'Releases',
@@ -53,6 +55,7 @@ export const footerCopy = {
       allFeatures: '全部功能',
       resources: '资源',
       faq: '常见问题',
+      docs: '文档',
       blog: '博客',
       github: 'GitHub',
       releases: '版本发布',
