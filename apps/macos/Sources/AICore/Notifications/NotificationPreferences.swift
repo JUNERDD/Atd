@@ -72,11 +72,12 @@ public struct NotificationPreferences: Equatable, Sendable {
   /// Whether a plugin notice of `kind` becomes a notification. A plugin's message is posted as an
   /// automation's result is, under the sound and previews preferences alone: the person turned
   /// the plugin on and allowed it to notify (its `notifications` consent, revocable on its page).
+  /// Paused hooks are posted the same way.
   /// A permission it asks for waits on the person like a task's approval, so it follows
   /// ``attention``.
   public func posts(_ kind: PluginNotice.Kind) -> Bool {
     switch kind {
-    case .message: true
+    case .message, .hooksPaused: true
     case .consentNeeded: attention
     }
   }

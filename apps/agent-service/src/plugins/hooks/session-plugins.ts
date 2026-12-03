@@ -28,15 +28,14 @@ export type SessionDeps = Pick<
   'ctx' | 'taskId' | 'currentRunId' | 'executionId' | 'currentMaterial' | 'audit'
 >;
 
-/** Tells the person a plugin's hooks were paused; a notice that cannot be shown is logged. */
+/**
+ * Tells the person a plugin's hooks were paused, through a notice the shell words in the app's
+ * language; a notice that cannot be queued is logged.
+ */
 function pausedNotice(deps: SessionDeps): (hook: FrozenHook) => void {
   return (hook) => {
     try {
-      deps.ctx.notices.show(hook.pluginId, {
-        title: 'Plugin hooks paused',
-        body: `${hook.pluginName} did not answer in time, so Atd stopped running its hooks in this task for now.`,
-        tag: 'hooks-paused',
-      });
+      deps.ctx.notices.hooksPaused(hook.pluginId);
     } catch (error) {
       deps.ctx.log.warn('A notice that plugin hooks were paused was not shown.', {
         taskId: deps.taskId,

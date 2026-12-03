@@ -40,7 +40,8 @@ function pluginIdOf(consumer: CapabilityConsumer): string {
  *
  * It is also the capability layer's notifier (C17): a consent request nobody could be asked for
  * queues a `consentNeeded` notice, one per plugin, which the shell words itself and opens at the
- * plugin's page, where the request is answered.
+ * plugin's page, where the request is answered. The hook dispatcher queues a `hooksPaused`
+ * notice, also worded by the shell, when it pauses a plugin's hooks for a conversation.
  */
 export class PluginNotices implements CapabilityNotifier {
   /** Oldest first. */
@@ -132,6 +133,27 @@ export class PluginNotices implements CapabilityNotifier {
       pluginName: request.pluginName.slice(0, 120),
       requestId: request.id,
       modules: [...new Set([...earlier, request.module])].slice(-16),
+      createdAt: new Date(this.now()).toISOString(),
+    });
+    this.limit(pluginId);
+    this.announce();
+  }
+
+  /**
+   * Queues the `hooksPaused` notice of plugin `pluginId`, which the shell words in the app's
+   * language, replacing an unread one of the same plugin.
+   */
+  hooksPaused(pluginId: string): void {
+    const view = this.plugins.view(pluginId);
+    if (!view?.enabled) throw capabilityGone(`Plugin ${pluginId} is no longer enabled.`);
+    this.notices = this.notices.filter(
+      (item) => item.pluginId !== pluginId || item.kind !== 'hooksPaused',
+    );
+    this.notices.push({
+      kind: 'hooksPaused',
+      id: randomUUID(),
+      pluginId,
+      pluginName: view.name.slice(0, 120) || pluginId.slice(0, 120),
       createdAt: new Date(this.now()).toISOString(),
     });
     this.limit(pluginId);

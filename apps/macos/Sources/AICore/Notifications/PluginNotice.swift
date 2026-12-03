@@ -1,9 +1,10 @@
 /// What a plugin, or Atd about a plugin, wants the person to hear (`PluginNoticeSchema` in
 /// packages/agent-contracts/src/plugin-notices.ts): the plugin's own message
-/// (`notifications.show`), or a permission it asked for while no window could ask. The shell
-/// decides from its preferences whether to post a notification and acknowledges every notice it
-/// read (``PluginNoticeFeed``). The plugin's name and its message are user and runtime data, shown
-/// as they are and never translated; a permission request is worded by the shell alone.
+/// (`notifications.show`), a permission it asked for while no window could ask, or its hooks that
+/// Atd paused for a conversation. The shell decides from its preferences whether to post a
+/// notification and acknowledges every notice it read (``PluginNoticeFeed``). The plugin's name and
+/// its message are user and runtime data, shown as they are and never translated; a permission
+/// request and paused hooks are worded by the shell alone.
 public struct PluginNotice: Decodable, Equatable, Identifiable, Sendable {
   public enum Kind: Equatable, Sendable {
     /// The plugin's message. `body` shows only while message previews are on; a newer message of
@@ -12,6 +13,9 @@ public struct PluginNotice: Decodable, Equatable, Identifiable, Sendable {
     /// A permission the plugin asked for while no window could ask: the pending consent request
     /// its page in Settings answers, and the capability modules the request covers.
     case consentNeeded(requestId: String, modules: [String])
+    /// Atd paused the plugin's hooks for the rest of a conversation because they kept answering
+    /// too late. A newer one for the same plugin replaces this one.
+    case hooksPaused
   }
 
   /// The most notices the service keeps pending (`MAX_PLUGIN_NOTICES`), so one read and one
@@ -36,7 +40,7 @@ public struct PluginNotice: Decodable, Equatable, Identifiable, Sendable {
     self.createdAt = createdAt
   }
 
-  /// Each kind is a closed object of its own: a member only the other kind declares is refused,
+  /// Each kind is a closed object of its own: a member only another kind declares is refused,
   /// as is a kind this build does not know.
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
@@ -59,10 +63,13 @@ public struct PluginNotice: Decodable, Equatable, Identifiable, Sendable {
         requestId: try container.string(
           .requestId, minLength: 1, maxLength: 128, pattern: Self.identifier),
         modules: try Self.modules(container))
+    case "hooksPaused":
+      try Self.refuse([.title, .body, .tag, .requestId, .modules], in: container)
+      kind = .hooksPaused
     case let other:
       throw DecodingError.dataCorruptedError(
         forKey: .kind, in: container,
-        debugDescription: "kind must be message or consentNeeded, not \(other).")
+        debugDescription: "kind must be message, consentNeeded or hooksPaused, not \(other).")
     }
   }
 
