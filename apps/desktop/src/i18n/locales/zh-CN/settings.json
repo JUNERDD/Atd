@@ -1140,11 +1140,6 @@
         "automation": "自动化",
         "trigger": "触发器"
       },
-      "categories": {
-        "agent": "智能体",
-        "interface": "界面",
-        "automation": "自动化"
-      },
       "runtime": {
         "title": "运行时",
         "loadFailed": "无法读取此插件的运行时。",

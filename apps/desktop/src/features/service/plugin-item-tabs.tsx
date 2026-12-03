@@ -4,37 +4,39 @@ import type { PluginItemKind } from '@atd/agent-contracts';
 import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { TabStrip } from '../../components/tab-strip';
 import { useMemorySnapshot } from '../memory/use-memory-snapshot';
-import { pluginCategoryTabs, type PluginCategory, type PluginKindEntry } from './plugin-categories';
 import { PluginItemGroups } from './plugin-item-groups';
 import { PluginMemoryGroup } from './plugin-memory-group';
+import { PLAIN_KINDS } from './plugin-plain-kinds';
 import type { PluginPresetRow } from './plugin-preset-rows';
 import { PluginPresetsGroup } from './plugin-presets';
 
-type PluginTab = PluginCategory | 'settings';
+type PluginTab = PluginItemKind | 'settings';
 
 type GroupProps = Omit<ComponentProps<typeof PluginItemGroups>, 'only' | 'titlePrefix'>;
 
-/** A kind's heading inside a category tab: its name and, once known, its count. */
-function PluginKindHeading({ label, count }: { label: string; count: number | null }) {
-  return (
-    <h3 className="flex min-w-0 items-center gap-1.5 pt-1 text-xs font-medium">
-      {label}
-      {count === null ? null : (
-        <span className="font-normal text-muted-foreground tabular-nums">{count}</span>
-      )}
-    </h3>
-  );
-}
+/**
+ * The kind tabs in page order: the kinds with a page of their own as search lists them, Personal's
+ * memory, the presets, then the plain kinds (tools, hooks, views…). The plain kinds are every kind
+ * left, so a new kind cannot go without a tab.
+ */
+const KIND_TABS: readonly PluginItemKind[] = [
+  'command',
+  'skill',
+  'agent',
+  'mcp',
+  'memory',
+  'preset',
+  ...PLAIN_KINDS,
+];
 
 /**
- * What one plugin contributes, in one tab per category it has items in: Agent (skills, subagents,
- * commands, MCP servers, tools, hooks, instructions, rules, Personal's memory and the model
- * presets), Interface (views, surfaces, themes, menu bar items) and Automation (automations and
- * triggers), then Settings when it has them. A category tab names the category and counts its
- * items (Memory counts saved memories once they are read; until then the tab shows no count);
- * inside it, each kind it holds is a group under the kind's name and count. Every item keeps its
- * own switch; kinds with a page of their own open it.
- * The first tab opens by default, or Settings when the page opens on them; when the open category
+ * What one plugin contributes, one tab per kind it holds: Commands, Skills, Subagents, MCP servers,
+ * Memory for Personal, Presets, the plain kinds (tools, hooks, instructions, rules, views,
+ * surfaces, themes, menu bar items, automations, triggers), then Settings when it has them. Each
+ * kind's tab names its kind and count (Memory's counts saved memories once they are read; until
+ * then the tab shows no count), so its group drops its own title. Every item keeps its own switch;
+ * kinds with a page of their own open it.
+ * The first tab opens by default, or Settings when the page opens on them; when the open kind
  * empties (its last item left the plugin), the first remaining one shows instead. Settings stay
  * mounted while another tab shows, so their unsaved edits survive a look elsewhere.
  */
@@ -45,9 +47,9 @@ export function PluginItemTabs({
   openSettings,
   ...groups
 }: GroupProps & {
-  /** The plugin is Personal and holds the memory item: its Agent tab lists the memories. */
+  /** The plugin is Personal and holds the memory item: it gets the Memory tab. */
   memory: boolean;
-  /** The plugin's model presets, shown read-only in its Agent tab. */
+  /** The plugin's model presets, shown read-only in their own tab. */
   presets: readonly PluginPresetRow[];
   /** The Settings tab's content, when the plugin has settings. */
   settings: ReactNode;
@@ -57,10 +59,11 @@ export function PluginItemTabs({
   const { t } = useTranslation('settings');
   const { t: tPlugins } = useTranslation('plugins');
   const { items, detailItems } = groups;
-  // Only Personal reads its memories; other plugins have no memory.
+  // Only Personal reads its memories; other plugins have no Memory tab.
   const { snapshot } = useMemorySnapshot(memory);
   const listed = (count: number) => (count > 0 ? count : undefined);
-  const countOf = (kind: PluginItemKind): PluginKindEntry['count'] | undefined => {
+  /** How many items of a kind the plugin holds: undefined for none, null while still being read. */
+  const countOf = (kind: PluginItemKind): number | null | undefined => {
     if (kind === 'command') return listed(items.commands.length);
     if (kind === 'skill') return listed(items.skills.length);
     if (kind === 'agent') return listed(items.agents.length);
@@ -69,9 +72,12 @@ export function PluginItemTabs({
     if (kind === 'preset') return listed(presets.length);
     return listed((detailItems ?? []).filter((item) => item.kind === kind).length);
   };
-  const categories = pluginCategoryTabs(countOf);
+  const kinds = KIND_TABS.flatMap((kind) => {
+    const count = countOf(kind);
+    return count === undefined ? [] : [{ kind, count }];
+  });
   const tabs: PluginTab[] = [
-    ...categories.map(({ category }) => category),
+    ...kinds.map(({ kind }) => kind),
     ...(settings ? ['settings' as const] : []),
   ];
   const [chosen, setChosen] = useState<PluginTab | null>(openSettings ? 'settings' : null);
@@ -97,11 +103,11 @@ export function PluginItemTabs({
       }}
     >
       <TabStrip label={t('extensions.plugins.page.kindsLabel')}>
-        {categories.map(({ category, total }) => (
-          <TabsTrigger key={category} value={category} className="flex-none px-2.5">
-            {t(`extensions.plugins.categories.${category}`)}
-            {total === null ? null : (
-              <span className="text-muted-foreground tabular-nums">{total}</span>
+        {kinds.map(({ kind, count }) => (
+          <TabsTrigger key={kind} value={kind} className="flex-none px-2.5">
+            {kindLabel(kind)}
+            {count === null ? null : (
+              <span className="text-muted-foreground tabular-nums">{count}</span>
             )}
           </TabsTrigger>
         ))}
@@ -111,18 +117,9 @@ export function PluginItemTabs({
           </TabsTrigger>
         ) : null}
       </TabStrip>
-      {categories.map(({ category, kinds }) => (
-        <TabsContent
-          key={category}
-          value={category}
-          className="flex min-w-0 flex-col gap-4 pt-2 data-[state=inactive]:hidden"
-        >
-          {kinds.map(({ kind, count }) => (
-            <div key={kind} className="flex min-w-0 flex-col gap-1">
-              <PluginKindHeading label={kindLabel(kind)} count={count} />
-              {kindGroup(kind)}
-            </div>
-          ))}
+      {kinds.map(({ kind }) => (
+        <TabsContent key={kind} value={kind} className="data-[state=inactive]:hidden">
+          {kindGroup(kind)}
         </TabsContent>
       ))}
       {settings ? (

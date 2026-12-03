@@ -86,10 +86,9 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
  * engine range rejects this app, it asks for more than the user approved, or its last reinstall
  * from its source folder failed), where it came from, its runtime and development mode when it has
  * them, its permissions (with what an update changed and the calls waiting for an answer), then
- * what it contributes in one tab per category (Agent, Interface, Automation; `PluginItemTabs`) and
- * its settings in a Settings tab, then what could not be imported (for Personal, also the
- * ~/.atd/agents files that did not load). A newly installed plugin is off, so its page offers to
- * turn it on unless it cannot be. Items of a plugin that is off keep their own switches, locked
+ * what it contributes in one tab per kind (`PluginItemTabs`) and its settings in a Settings tab,
+ * then what could not be imported (for Personal, also the ~/.atd/agents files that did not load).
+ * A newly installed plugin is off, so its page offers to turn it on unless it cannot be. Items of a plugin that is off keep their own switches, locked
  * until the plugin is on.
  * An app's plugin links to the app's own page (`onOpenApp`), with its versions and data, and its
  * Delete runs the app's delete (`useAppDelete`) where another plugin has Uninstall.
@@ -179,7 +178,7 @@ export function ExtensionPluginPage({
   // Personal holds the one memory item; the Memory section owns its switch, the learning pause.
   const memory = detail.items.find((item) => item.kind === 'memory');
   const presets = presetRows(detail);
-  // Every kind counts, as the category tabs list every kind.
+  // Every kind counts, as the kind tabs list every kind.
   const hasItems = Object.values(plugin.counts).some((count) => count > 0);
   const installed = plugin.origin === 'installed';
 

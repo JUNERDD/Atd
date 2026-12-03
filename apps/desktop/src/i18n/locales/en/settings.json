@@ -1142,11 +1142,6 @@
         "automation": "Automations",
         "trigger": "Triggers"
       },
-      "categories": {
-        "agent": "Agent",
-        "interface": "Interface",
-        "automation": "Automation"
-      },
       "runtime": {
         "title": "Runtime",
         "loadFailed": "Couldn’t read this plugin’s runtime.",

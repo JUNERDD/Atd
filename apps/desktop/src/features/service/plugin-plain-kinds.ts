@@ -36,6 +36,10 @@ export const PLAIN_KIND_ICONS: Record<PluginPlainKind, LucideIcon> = {
   trigger: Zap,
 };
 
-export function isPlainKind(kind: PluginItemKind): kind is PluginPlainKind {
+export function isPlainKind(kind: string): kind is PluginPlainKind {
   return Object.hasOwn(PLAIN_KIND_ICONS, kind);
 }
+
+/** The plain kinds, in the order a plugin page's tabs list them. */
+export const PLAIN_KINDS: readonly PluginPlainKind[] =
+  Object.keys(PLAIN_KIND_ICONS).filter(isPlainKind);

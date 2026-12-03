@@ -5,7 +5,7 @@ import { ExtensionRowActions } from './extension-row';
 import { PLAIN_KIND_ICONS, type PluginPlainKind } from './plugin-plain-kinds';
 
 /**
- * One plain kind of a plugin, as its page lists it under the kind's heading: the shared row
+ * One plain kind of a plugin, as its page lists it in the kind's tab: the shared row
  * anatomy (icon ring, name, one-line description, switch in the switch column) without an open
  * action or More. An item that declares a title shows it, others their qualified name. While the
  * plugin is off, each switch is locked with `lockedReason`. A user app's window is the app itself,
@@ -24,7 +24,7 @@ export function PluginPlainItemsGroup({
 }: {
   plugin: Pick<PluginSummary, 'id' | 'app'>;
   kind: PluginPlainKind;
-  /** The section's accessible name; the heading above names the kind. */
+  /** The section's accessible name; the tab names the kind. */
   title: string;
   /** The plugin's items of `kind`, from its detail. */
   items: readonly PluginItem[];

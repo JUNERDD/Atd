@@ -63,7 +63,7 @@ export function PluginItemGroups({
   /** Why each MCP server's last connection step failed, by server id. */
   mcpIssues: Readonly<Record<string, string>>;
   detailItems?: readonly PluginItem[] | null;
-  /** One kind alone, as a plugin page's tab shows it under its kind heading, so no title. */
+  /** One kind alone, as a plugin page's kind tab shows it; the tab names the kind, so no title. */
   only?: PluginRowKind | null;
   actions: PluginItemActions;
   onOpen: (kind: ExtensionItemKind, name: string) => void;
