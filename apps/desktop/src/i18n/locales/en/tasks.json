@@ -275,9 +275,9 @@
     "details": "Error details"
   },
   "credentialAuth": {
-    "unreadable": "The saved credentials for this provider could not be read from the OS keychain (common after an app update or signature change). Re-enter your API key or sign in again in Settings → Providers; your model configuration is still intact.",
-    "missing": "No usable credentials were found for this provider. Re-enter your API key or sign in again in Settings → Providers; your model configuration is still intact.",
-    "openSettings": "Open provider settings",
+    "unreadable": "The saved credentials for this provider could not be read from the OS keychain (common after an app update or signature change). Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
+    "missing": "No usable credentials were found for this provider. Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
+    "openSettings": "Open model settings",
     "details": "Error details"
   },
   "files": {

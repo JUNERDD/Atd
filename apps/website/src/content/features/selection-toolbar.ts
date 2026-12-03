@@ -3,7 +3,7 @@ import type { FeaturePage } from './types.ts';
 export const selectionToolbar = {
   slug: 'selection-toolbar',
   illustration: { case: 'selection-toolbar' },
-  updated: '2026-11-24',
+  updated: '2026-12-03',
   related: ['screen-capture', 'models', 'automations'],
   posts: ['atd-0-11-0', 'atd-0-10-6'],
   copy: {
@@ -15,7 +15,7 @@ export const selectionToolbar = {
       headDescription:
         'Select text in a Mac app to ask Atd or run a saved command, then replace the text, insert after it, copy the answer or open it in a conversation.',
       title: 'AI text selection toolbar for Mac',
-      lede: 'Select text in another app and a toolbar appears beside it. Ask Atd about it or run a saved command, such as fixing grammar or translating, then decide whether the answer replaces your text, goes after it, is copied or opens in a conversation.',
+      lede: 'Hold ⌥ Option as you select text in another app, and a toolbar appears beside it. Ask Atd about it or run a saved command, such as fixing grammar or translating, then decide whether the answer replaces your text, goes after it, is copied or opens in a conversation.',
       sections: [
         {
           id: 'what-it-does',
@@ -66,7 +66,7 @@ export const selectionToolbar = {
           id: 'when-it-appears',
           title: 'Control when the toolbar appears',
           paragraphs: [
-            'The toolbar needs Accessibility access (Device Control and Data Access on newer macOS), which macOS asks for when you start using it. In Settings → General → Selection toolbar you choose how it comes up: on any selection, only while you hold keys, or switched on and off by pressing keys twice.',
+            'The toolbar needs Accessibility access (Device Control and Data Access on newer macOS), which macOS asks for when you start using it. By default it comes up when you hold ⌥ Option while selecting; in Settings → General → Selection toolbar you can have it appear on any selection instead, use other keys, or switch it on and off by pressing keys twice.',
             'It can start as a small icon by the pointer that expands on click or hover, appear next to the pointer, above or below the selection, and stay out of apps you exclude. An optional integration also brings it up for spreadsheet selections in WPS.',
           ],
         },
@@ -103,19 +103,19 @@ export const selectionToolbar = {
       ],
     },
     zh: {
-      name: '选区工具栏',
+      name: '选择文字工具栏',
       summary: '在其他应用里选中文字，就能问 Atd 或运行已保存的命令，结果放哪里由你决定。',
       headTitle: 'Mac 划词 AI 工具栏 — Atd',
       headDescription:
         '在 Mac 应用里选中文字即可问 Atd 或运行命令，结果可替换原文、插在其后、复制，或在对话中打开。',
       title: 'Mac 划词 AI 工具栏',
-      lede: '在其他应用里选中文字，选区工具栏就出现在旁边。直接问 Atd，或运行润色、翻译等已保存的命令，再决定结果是替换原文、插在原文之后、复制，还是在对话中打开。',
+      lede: '在其他应用里按住 ⌥ Option 选中文字，选择文字工具栏就出现在旁边。直接问 Atd，或运行润色、翻译等已保存的命令，再决定结果是替换原文、插在原文之后、复制，还是在对话中打开。',
       sections: [
         {
           id: 'what-it-does',
           title: '对选中的文字提问或运行命令',
           paragraphs: [
-            '选区工具栏作用于你在其他 Mac 应用里选中的文字。可以就选中内容问 Atd，也可以对它运行已保存的命令。读取选中文字的命令会自动出现在工具栏上，按钮旁就能随手调整命令的选项。',
+            '选择文字工具栏作用于你在其他 Mac 应用里选中的文字。可以就选中内容问 Atd，也可以对它运行已保存的命令。读取选中文字的命令会自动出现在工具栏上，按钮旁就能随手调整命令的选项。',
             '轻点命令，会沿用你上次选的选项；按住命令，可以先选好再运行。同样的命令也能用各自的全局快捷键运行；没有选中文字时，选区命令会弹出小卡片让你输入文字，结果写到光标处。',
           ],
         },
@@ -158,14 +158,14 @@ export const selectionToolbar = {
           id: 'when-it-appears',
           title: '决定工具栏何时出现',
           paragraphs: [
-            '选区工具栏需要“辅助功能”权限（新版 macOS 中为“设备控制和数据访问”），开始使用时 macOS 会请你授权。在「设置 → 通用 → 选择文字工具栏」中可以选择呼出方式：选中即显示、按住按键时显示，或连按两次按键开关。',
+            '选择文字工具栏需要“辅助功能”权限（新版 macOS 中为“设备控制和数据访问”），开始使用时 macOS 会请你授权。默认在按住 ⌥ Option 选中文字时出现；在「设置 → 通用 → 选择文字工具栏」中也可以改为选中即显示、换用其他按键，或连按两次按键开关。',
             '它可以先以小图标出现在鼠标旁，点击或悬停后展开；完整工具栏可以出现在鼠标旁、选区上方或下方；你也可以把不想打扰的应用加入「排除的 App」。另有可选的 WPS 表格选区适配，在 WPS 中选取表格内容时也能唤出工具栏。',
           ],
         },
       ],
       questions: [
         {
-          question: '选区工具栏在所有 Mac 应用里都能用吗？',
+          question: '选择文字工具栏在所有 Mac 应用里都能用吗？',
           answer:
             '它作用于那些会把选区提供给 macOS 的应用中的文字。有些编辑器提供的信息不足，无法识别每一种选区或写回文字，这时结果会显示在卡片中供你拷贝。你也可以在「设置 → 通用 → 选择文字工具栏」的「排除的 App」中，让工具栏在指定应用里不再出现。',
         },

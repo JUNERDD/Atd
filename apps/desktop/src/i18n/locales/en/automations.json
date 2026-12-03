@@ -243,7 +243,7 @@
     "title": "How it runs",
     "description": "The model it uses, how long a run may take, and what happens to runs missed while Atd was closed.",
     "descriptionChain": "The model it uses and how long a run may take.",
-    "tier": "Approval",
+    "tier": "Permission level",
     "tiers": {
       "manual": "Nobody is there to approve, so every file change and terminal command is declined. Runs can still read and report.",
       "auto": "A model checks each action against this automation. Safe actions run; anything it would ask you about is declined.",

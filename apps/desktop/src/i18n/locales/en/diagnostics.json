@@ -42,7 +42,7 @@
     "install_code_signature": "Code signature",
     "install_arch_and_rosetta": "Architecture & Rosetta",
     "install_updater_and_extensions": "Updater & system extensions",
-    "perm_accessibility": "Accessibility permission",
+    "perm_accessibility": "Device Control and Data Access permission",
     "perm_screen_recording": "Screen Recording permission",
     "perm_input_and_post_event": "Input monitoring & event posting",
     "perm_secure_event_input": "Secure Keyboard Entry",
@@ -156,7 +156,7 @@
     "relaunch_or_reinstall_signed_app": "Relaunch Atd or reinstall a signed release build.",
     "install_native_arm64_build": "Install the native Apple silicon build for optimal performance.",
     "enable_login_items_extensions": "Open System Settings › General › Login Items & Extensions to verify Atd extensions.",
-    "grant_or_reset_accessibility": "Allow Atd in Accessibility settings, and remove duplicate copies of Atd.app if listed.",
+    "grant_or_reset_accessibility": "Allow Atd in Device Control and Data Access (Accessibility on earlier macOS versions), and remove duplicate copies of Atd.app if listed.",
     "grant_screen_recording": "Allow Atd in Screen & System Audio Recording settings, then relaunch.",
     "grant_input_monitoring": "Allow Atd in Input Monitoring settings.",
     "close_secure_input_holder": "Exit password fields or disable Terminal Secure Keyboard Entry, then verify with the Selection live probe.",
@@ -182,7 +182,7 @@
     "check_provider_or_local_network": "Verify provider credentials in Models and macOS Local Network permission if using a local model."
   },
   "remediationActions": {
-    "open_system_settings_accessibility": "Open Accessibility…",
+    "open_system_settings_accessibility": "Open Device Control and Data Access…",
     "open_system_settings_screen_recording": "Open Screen Recording…",
     "open_system_settings_input_monitoring": "Open Input Monitoring…",
     "open_system_settings_login_items": "Open Login Items…",
@@ -217,7 +217,7 @@
     "kinds": {
       "selection": {
         "title": "Selection toolbar",
-        "description": "Select text in another app to trace gesture, activation, and Accessibility gating."
+        "description": "Select text in another app to trace gesture, activation, and app control access."
       },
       "hotkey": {
         "title": "Shortcuts & modifier handoff",

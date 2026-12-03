@@ -1,7 +1,7 @@
 {
   "header": {
     "panelLabel": "Atd task panel",
-    "newChat": "New chat",
+    "newChat": "New conversation",
     "controlsLabel": "Panel controls",
     "find": "Find in conversation",
     "tasks": "Tasks",
@@ -30,7 +30,7 @@
   "welcome": {
     "title": "What can I help with?",
     "subtitle": "Ask anything, or start with a command.",
-    "desktopOnly": "Open the desktop app to run the Agent and manage saved commands."
+    "desktopOnly": "Open the desktop app to run the agent and manage saved commands."
   },
   "titles": {
     "generating": "Generating title…",
@@ -269,7 +269,7 @@
     "tierDescription": {
       "manual": "Ask every time.",
       "auto": "Review each action; ask when risky.",
-      "always": "Never ask."
+      "always": "Ask only in rare cases."
     },
     "tierLabel": "Permission level",
     "defaultFromSettings": "Uses the default from Settings until a task exists."
@@ -333,7 +333,7 @@
     },
     "commands": {
       "new": {
-        "title": "New chat",
+        "title": "New conversation",
         "description": "Start a new conversation"
       },
       "model": {
@@ -473,7 +473,7 @@
         "restoredBadge": "Restored",
         "openAction": "Settings",
         "openPrimary": "Open Model Settings",
-        "error": "Couldn't open Model Settings. Please open Settings › Providers manually."
+        "error": "Couldn't open Model Settings. Please open Settings › Models manually."
       }
     },
     "chromeExtensionSetup": {

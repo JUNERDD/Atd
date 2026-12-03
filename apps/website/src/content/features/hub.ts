@@ -14,7 +14,7 @@ export const featuresHub = {
     zh: {
       headTitle: '功能一览：开源 Mac AI 智能体 — Atd',
       headDescription:
-        'Atd 的主要功能：电脑操作、截图与录屏、选区工具栏、云端或本地模型、MCP 与技能、自动化、我的应用与隐私保护。',
+        'Atd 的主要功能：电脑操作、截图与录屏、选择文字工具栏、云端或本地模型、MCP 与技能、自动化、我的应用与隐私保护。',
       title: 'Atd 能在你的 Mac 上做什么',
       lede: 'Atd 是一款免费开源的 macOS AI 智能体。按下 ⌘ ⇧ Space、选中文字或截一张图即可开始，它会在你设定的权限范围内，调用你的模型、工具和应用完成工作。',
     },

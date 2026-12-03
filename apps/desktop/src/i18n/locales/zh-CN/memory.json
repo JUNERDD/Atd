@@ -1,7 +1,7 @@
 {
   "memory": {
     "title": "记忆",
-    "description": "帮助 Agent 按你的习惯工作的偏好。",
+    "description": "帮助 智能体 按你的习惯工作的偏好。",
     "searchLabel": "搜索记忆",
     "searchPlaceholder": "搜索记忆…",
     "groups": {
@@ -14,7 +14,7 @@
     },
     "learning": {
       "label": "自动学习",
-      "description": "在工作过程中保存稳定的偏好和明确的纠正。关闭后不会保存新的记忆，Agent 仍可使用已保存的记忆。"
+      "description": "在工作过程中保存稳定的偏好和明确的纠正。关闭后不会保存新的记忆，智能体 仍可使用已保存的记忆。"
     },
     "askFirst": {
       "label": "保存前询问",
@@ -29,7 +29,7 @@
     "create": {
       "label": "创建记忆",
       "opened": "已在任务面板中打开新的 AI 会话，用于保存记忆。",
-      "pausedHint": "恢复自动学习后，Agent 才能保存记忆。",
+      "pausedHint": "恢复自动学习后，智能体 才能保存记忆。",
       "enableSkill": "请先在「扩展 → 技能」中启用 {{name}}，再使用 AI 创建。"
     },
     "list": {
@@ -52,7 +52,7 @@
     },
     "source": {
       "user": "你",
-      "agent": "Agent",
+      "agent": "智能体",
       "learned": "自动学习",
       "app": "应用"
     },
@@ -72,11 +72,11 @@
       },
       "index": {
         "label": "列入记忆目录",
-        "hint": "每次运行只附带名称和描述，Agent 在用得上时读取全文。"
+        "hint": "每次运行只附带名称和描述，智能体 在用得上时读取全文。"
       },
       "search": {
         "label": "仅供搜索",
-        "hint": "只有 Agent 搜索记忆时才能找到。"
+        "hint": "只有 智能体 搜索记忆时才能找到。"
       }
     },
     "page": {
@@ -90,7 +90,7 @@
       "updated": "更新时间",
       "name": "名称",
       "namePlaceholder": "根据描述自动命名",
-      "nameHint": "使用小写字母、数字和连字符。Agent 按这个名称读取记忆。",
+      "nameHint": "使用小写字母、数字和连字符。智能体 按这个名称读取记忆。",
       "description": "描述",
       "descriptionPlaceholder": "是什么，以及何时适用",
       "type": "类型",

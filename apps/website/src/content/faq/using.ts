@@ -27,12 +27,12 @@ export const using = {
       question: { en: 'How do I use Atd on selected text?', zh: '如何对选中的文字使用 Atd？' },
       answer: {
         en: [
-          'Select text in an app and the selection toolbar appears, where you can ask about the text or run a saved command on it. The answer can replace the selection, go in after it or at the cursor, be copied, or open in a conversation.',
-          'Commands can also have their own shortcuts: tap one to reuse the options you picked last, or hold it to choose them. The toolbar needs Accessibility permission, and Settings → General lets you choose how it comes up, exclude apps, or start with a small icon.',
+          'Hold ⌥ Option while you select text in an app and the selection toolbar appears, where you can ask about the text or run a saved command on it. The answer can replace the selection, go in after it or at the cursor, be copied, or open in a conversation.',
+          'Commands can also have their own shortcuts: tap one to reuse the options you picked last, or hold it to choose them. The toolbar needs the Device Control and Data Access permission (Accessibility on earlier macOS versions), and Settings → General lets you choose how it comes up, such as on any selection, exclude apps, or start with a small icon.',
         ],
         zh: [
-          '在应用中选中文字，选区工具栏就会出现：可以就这段文字提问，或对它运行已保存的命令。结果可以替换选中内容、插入到其后或光标处、复制，或在对话中打开。',
-          '命令还可以设置专属快捷键：轻按会沿用上次选择的选项，按住则可以重新选择。选区工具栏需要“辅助功能”权限；在“设置 → 通用”中，可以设置它的呼出方式、排除特定应用，或让它先只显示一个小图标。',
+          '在应用中按住 ⌥ Option 选中文字，选择文字工具栏就会出现：可以就这段文字提问，或对它运行已保存的命令。结果可以替换选中内容、插入到其后或光标处、复制，或在对话中打开。',
+          '命令还可以设置专属快捷键：轻按会沿用上次选择的选项，按住则可以重新选择。选择文字工具栏需要“设备控制和数据访问”权限（较早的 macOS 中称为“辅助功能”）；在“设置 → 通用”中，可以设置它的呼出方式（例如改为选中即显示）、排除特定应用，或让它先只显示一个小图标。',
         ],
       },
       see: 'selection-toolbar',
@@ -46,11 +46,11 @@ export const using = {
       answer: {
         en: [
           'Yes. Press ⌘ ⇧ 2 to capture an area, mark it up with shapes, arrows, Smart Shapes, step numbers, notes, spotlight or a mosaic, pin it as a floating window across Spaces, or ask about it and run commands on its text. For a page longer than the screen, Long screenshot stitches the scrolling area as you scroll or as Auto-scroll moves through it.',
-          'Switch to Record on the capture bar to record an element, a window or part of your display, with optional microphone and system audio. Atd reads the detected clicks, keystrokes, screen changes and on-device narration rather than sending the video file to the model. Both need the Screen Recording permission.',
+          'Switch to Record on the capture bar to record an element, a window or part of your display, with optional microphone and system audio. Atd reads the detected clicks, keystrokes, screen changes and on-device narration rather than sending the video file to the model. Both need the Screen & System Audio Recording permission.',
         ],
         zh: [
           '可以。按 ⌘ ⇧ 2 框选区域截图，用形状、箭头、智能形状、编号、文字、聚光灯或马赛克做好标注，一键贴图置顶跨桌面空间显示，或直接提问、对图中的文字运行命令。页面超过一屏时，滚动长截图会在你手动滚动或开启“自动滚动”时把整页拼接起来。',
-          '在捕获底栏切换到“录屏”，即可录制某个元素、窗口或屏幕的任意区域，可选录入麦克风和系统声音。Atd 读取的是识别出的点击、按键、画面变化和本机转写的旁白，不会把视频文件发给模型。截图和录屏都需要“屏幕录制”权限。',
+          '在捕获底栏切换到“录屏”，即可录制某个元素、窗口或屏幕的任意区域，可选录入麦克风和系统声音。Atd 读取的是识别出的点击、按键、画面变化和本机转写的旁白，不会把视频文件发给模型。截图和录屏都需要“录屏与系统录音”权限。',
         ],
       },
       see: 'screen-capture',

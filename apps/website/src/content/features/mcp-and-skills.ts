@@ -8,7 +8,7 @@ export const mcpAndSkills = {
       zh: '“个人”扩展页列出五个 MCP 服务器：github、filesystem 和 docs-search 已就绪，sqlite 需要允许，calendar 已停用，旁边是命令、技能、子代理和记忆标签。',
     },
   },
-  updated: '2026-11-18',
+  updated: '2026-12-03',
   related: ['selection-toolbar', 'automations', 'apps'],
   posts: ['atd-0-11-0'],
   copy: {
@@ -42,7 +42,7 @@ export const mcpAndSkills = {
           paragraphs: [
             'A skill is a folder with a SKILL.md file that tells the agent how to carry out a kind of work, such as your team’s release notes or a review checklist. Every task lists your skills by name and description, and the agent loads a skill’s instructions when the task matches.',
             'Personal skills live in ~/.atd/skills, and skills in ~/.agents/skills are shared with other agent tools. Type / in the composer to pick a skill yourself, or set a skill to start only when you pick it.',
-            'Atd also ships built-in skills, including the ones it uses to create skills, subagents, MCP servers, commands, automations and apps when you ask. You can edit a built-in skill and restore the shipped version later.',
+            'Atd also ships built-in skills, including the ones it uses to create skills, subagents, MCP servers, commands, automations and apps when you ask. Built-in skills are read-only: to change one, duplicate it to Personal and edit the copy.',
           ],
         },
         {
@@ -145,7 +145,7 @@ export const mcpAndSkills = {
           paragraphs: [
             '技能是一个包含 SKILL.md 文件的文件夹，告诉智能体如何完成某一类工作，比如团队的发布说明写法或代码审查清单。每个任务都会按名称和描述列出你的技能，任务对得上时再加载技能的具体说明。',
             '个人技能保存在 ~/.atd/skills，~/.agents/skills 中的技能则与其他代理工具共用。在输入框中输入 / 可以手动选择技能，也可以把技能设为只在你选择时才启用。',
-            'Atd 还自带内置技能，其中包括它在你提出需求时用来创建技能、子代理、MCP、命令、自动化和应用的技能。内置技能可以修改，之后也能恢复为应用自带的版本。',
+            'Atd 还自带内置技能，其中包括它在你提出需求时用来创建技能、子代理、MCP、命令、自动化和应用的技能。内置技能是只读的：如需修改，可将它复制到个人，再编辑副本。',
           ],
         },
         {
@@ -153,14 +153,14 @@ export const mcpAndSkills = {
           title: '把工作委派给子代理',
           paragraphs: [
             '子代理是智能体可以把某一类工作交给它的专门助手，定义在 ~/.atd/agents 中的一个 Markdown 文件里：何时委派给它、它能用哪些工具，以及它的指令。每次委派都从零开始，只带着这些指令和交给它的工作；运行过程会显示在对话中。',
-            '子代理使用发起委派的任务所用的模型，只能在任务文件夹内写入文件。在“设置 › 扩展”中可以限制子代理的工具，或给它比任务更严格的批准方式；它的权限永远不会超出任务本身。',
+            '子代理使用发起委派的任务所用的模型，只能在任务文件夹内写入文件。在“设置 › 扩展”中可以限制子代理的工具，或给它比任务更严格的权限级别；它的权限永远不会超出任务本身。',
           ],
         },
         {
           id: 'commands',
           title: '已保存的命令与斜杠命令',
           paragraphs: [
-            '命令是可复用的提示词，可以带参数。你可以在面板中运行它，用它自己的全局快捷键运行，在其他应用中选中文字后从选区工具栏运行，对截图里选取的文字运行，或从截图工具栏运行。',
+            '命令是可复用的提示词，可以带参数。你可以在面板中运行它，用它自己的全局快捷键运行，在其他应用中选中文字后从选择文字工具栏运行，对截图里选取的文字运行，或从截图工具栏运行。',
             '在输入框中输入 / 可以使用 /new、/model、/compact 等斜杠命令并选择技能；输入 @ 则可以把已保存的命令、子代理、MCP 服务器、文件或以前的对话加入消息。',
             '每个命令都可以设定读取什么（输入的文字、选中的文字、剪贴板或截图），以及回答去往哪里。命令还可以加载技能、允许调用子代理、建议使用某个 MCP 服务器的工具，或引用另一段对话的摘录。',
           ],
@@ -195,7 +195,7 @@ export const mcpAndSkills = {
         {
           question: '技能、子代理和命令有什么区别？',
           answer:
-            '技能是一套做事方法，工作与它的描述对得上时，智能体会把它加载到当前任务中；子代理是独立的专门助手，智能体会把部分工作交给它，它有自己的指令和工具；命令是你自己运行的提示词，可以从面板、快捷键、选区工具栏或截图工具栏启动。',
+            '技能是一套做事方法，工作与它的描述对得上时，智能体会把它加载到当前任务中；子代理是独立的专门助手，智能体会把部分工作交给它，它有自己的指令和工具；命令是你自己运行的提示词，可以从面板、快捷键、选择文字工具栏或截图工具栏启动。',
         },
         {
           question: '能用我为其他代理工具准备的技能吗？',

@@ -251,7 +251,7 @@
     }
   },
   "shortcut": {
-    "error": "Include Command, Control, or Alt with a supported key.",
+    "error": "Include Command, Control, or Option with a supported key.",
     "record": "Record command shortcut",
     "recordShortcut": "Record shortcut",
     "clear": "Clear shortcut",

@@ -1,7 +1,7 @@
 {
   "overview": {
-    "title": "系统诊断",
-    "description": "检查系统权限、运行时工具、网络代理配置，并导出自动脱敏的诊断支持包。",
+    "title": "诊断",
+    "description": "检查系统权限、运行时工具、网络代理配置，并导出自动脱敏的诊断包。",
     "serviceOffline": "后台服务当前不可用，服务端检查未能运行。Shell 侧自检与支持包导出仍可正常使用。",
     "lastChecked": "上次检查：{{time}}",
     "summary": "{{pass}} 正常 · {{warn}} 需留意 · {{fail}} 异常 · {{skipped}} 已跳过",
@@ -42,7 +42,7 @@
     "install_code_signature": "代码签名",
     "install_arch_and_rosetta": "架构与 Rosetta",
     "install_updater_and_extensions": "更新器与系统扩展",
-    "perm_accessibility": "辅助功能权限",
+    "perm_accessibility": "设备控制和数据访问权限",
     "perm_screen_recording": "屏幕录制权限",
     "perm_input_and_post_event": "输入监控与事件发送",
     "perm_secure_event_input": "安全键盘输入",
@@ -156,7 +156,7 @@
     "relaunch_or_reinstall_signed_app": "请重启 Atd，或重新安装官方签名版本。",
     "install_native_arm64_build": "建议安装原生 Apple Silicon 版本以获得最佳性能。",
     "enable_login_items_extensions": "请在“系统设置 › 通用 › 登录项与扩展”中检查 Atd 扩展状态。",
-    "grant_or_reset_accessibility": "请在“辅助功能”设置中允许 Atd，若存在多个副本请先清理旧副本。",
+    "grant_or_reset_accessibility": "请在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，若存在多个副本请先清理旧副本。",
     "grant_screen_recording": "请在“录屏与系统录音”设置中允许 Atd，然后重启应用。",
     "grant_input_monitoring": "请在“输入监控”设置中允许 Atd。",
     "close_secure_input_holder": "请退出当前密码输入框或关闭终端“安全键盘输入”，随后使用划词实时探针复测。",
@@ -182,7 +182,7 @@
     "check_provider_or_local_network": "请在“模型”设置中检查凭据，若使用本地模型请允许 macOS 本地网络访问。"
   },
   "remediationActions": {
-    "open_system_settings_accessibility": "打开辅助功能…",
+    "open_system_settings_accessibility": "打开设备控制和数据访问…",
     "open_system_settings_screen_recording": "打开屏幕录制…",
     "open_system_settings_input_monitoring": "打开输入监控…",
     "open_system_settings_login_items": "打开登录项…",
@@ -216,8 +216,8 @@
     },
     "kinds": {
       "selection": {
-        "title": "划词工具栏",
-        "description": "在其他应用中划词选字，实时追踪手势、激活条件与辅助功能门控。"
+        "title": "选择文字工具栏",
+        "description": "在其他应用中选中文字，实时追踪手势、激活条件与控制应用的权限。"
       },
       "hotkey": {
         "title": "全局快捷键与修饰键交接",
@@ -230,12 +230,12 @@
     }
   },
   "preview": {
-    "title": "导出脱敏诊断支持包",
+    "title": "导出脱敏诊断包",
     "description": "个人路径、API 密钥、访问令牌与对话内容在保存前均已排除或自动脱敏。",
     "includeCrashes": "包含近期崩溃摘要（仅限进程名与符号偏移量）",
     "saveArchive": "保存压缩包…",
     "saving": "正在保存…",
-    "savedToast": "已保存诊断压缩包（{{fileName}}）。",
+    "savedToast": "已保存诊断包（{{fileName}}）。",
     "omittedBadge": "已安全略过（{{reason}}）",
     "redactionCount": "已脱敏 {{count}} 处",
     "loading": "正在生成脱敏预览…",
@@ -252,11 +252,11 @@
   },
   "errorBoundary": {
     "title": "当前窗口渲染出现异常",
-    "description": "界面渲染遇到未预期错误。你可以重试渲染，或导出已自动脱敏的诊断支持包。",
+    "description": "界面渲染遇到未预期错误。你可以重试渲染，或导出已自动脱敏的诊断包。",
     "retry": "重试渲染",
     "export": "导出诊断包…",
     "exporting": "正在导出…",
-    "exported": "已保存诊断压缩包（{{fileName}}）。",
+    "exported": "已保存诊断包（{{fileName}}）。",
     "exportCancelled": "已取消导出诊断包。",
     "exportFailed": "无法导出诊断包。"
   },
@@ -267,8 +267,8 @@
     "liveProbesLabel": "交互式实时探针",
     "liveProbesDescription": "运行 10 秒实时探针以排查划词、快捷键与屏幕采集问题。",
     "liveProbesKeywords": "实时探针 划词 快捷键 截屏 仲裁锁",
-    "exportLabel": "导出脱敏支持包",
-    "exportDescription": "预览已脱敏的诊断文件并保存为 .zip 压缩包。",
+    "exportLabel": "导出脱敏诊断包",
+    "exportDescription": "预览已脱敏的诊断文件并保存为 .zip 诊断包。",
     "exportKeywords": "导出 诊断包 支持包 日志 崩溃 脱敏 隐私"
   }
 }

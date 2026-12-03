@@ -159,7 +159,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 6: only managed browser targets run unattended; a scope naming a target in the
   // person's own Chrome (Atd for Chrome) is refused, so its sites become managed targets first.
   // Version 7 covers automations from plugins: read-only name, trigger and action, set up through
-  // an update before they can run, never deleted, and copied to change more.
+  // an update before they can run, never deleted, and copied to change more. It also names the
+  // Models page, formerly Providers, as where background use is allowed.
   skill('create-automation', 7, [
     'f390806f5e7adad1ce065e0c01c93ce4aaab1422bd7b776ffe6e05e1213f2fc1', // v0.7.0
     'fedcfc22a10b6877f5deef0aa01cc31d31e6b12ae2b230463aead37f8264a0ea', // v0.8.0
@@ -181,7 +182,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // lists capabilities and hosts as the app's review, apps live under Settings › Extensions, and
   // native panels and link prompts open one at a time. It also looks capabilities up with the
   // `plugin` tool's `capabilities` op, reads `migrated` from `app list`, and sends UI inside Atd
-  // itself to create-plugin.
+  // itself to create-plugin. A build asks first only under Manual approval, and background use
+  // is allowed on the Models page, formerly Providers.
   skill('create-app', 6, [
     'b06fa40069a44df38a73d234f70d1eb7a6fb8167c78f2d16dae3e3f07183a17b', // v0.7.0
     'e83225d07c69498f669a4e203b521d9915382a7c79cf2aa520205baf191f7c9b', // v0.8.0
@@ -298,7 +300,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // request in each run asks); a new site there always asks.
   // Version 40 says how the person sets up Atd for Chrome, which is not in the Chrome Web Store:
   // Settings → Computer use → Atd for Chrome shows the folder Atd keeps and the steps to load it
-  // unpacked, also after they removed it; the extension updates itself with Atd.
+  // unpacked, also after they removed it; the extension updates itself with Atd. It also names
+  // the approval levels as the app does: Manual approval, Auto approval and Always allow.
   skill('computer-use', 40, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
   ]),

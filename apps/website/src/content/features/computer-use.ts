@@ -3,7 +3,7 @@ import type { FeaturePage } from './types.ts';
 export const computerUse = {
   slug: 'computer-use',
   illustration: { case: 'computer-use' },
-  updated: '2026-11-18',
+  updated: '2026-12-03',
   related: ['automations', 'privacy', 'models'],
   posts: [],
   copy: {
@@ -40,7 +40,7 @@ export const computerUse = {
           ],
           points: [
             'Ask: describe the task, such as filling in a web form from a document or updating an entry in a Mac app.',
-            'Approve: Atd requests each app or website it needs, and the request follows the task’s approval mode.',
+            'Approve: Atd requests each app or website it needs, and the request follows the task’s permission level.',
             'Work: Atd reads the window’s controls, recognized text and a screenshot, then clicks, types, picks menu items or scrolls.',
             'Check: after an action with effects, Atd confirms the expected result appeared before it continues.',
             'Review: the conversation shows each step, and Atd tells you what it could not verify or needs you to do.',
@@ -72,7 +72,7 @@ export const computerUse = {
           title: 'What stays with you',
           paragraphs: [
             'Atd can’t hover, drag between windows or apps, act on a locked screen or in secure input such as password fields, and it never opens context menus. When a task needs one of these steps, a sign-in or a permission, Atd asks you to do it and checks the state again afterwards.',
-            'Automations can’t request new access. Computer actions in an automation need separate authorization in Settings → Automations, and only in apps or websites checked for automation use.',
+            'Automations can’t request new access. Computer actions in an automation need separate authorization in Settings → Automations and work only on websites in a browser environment; Mac apps can’t be operated in automations.',
           ],
         },
       ],
@@ -90,7 +90,7 @@ export const computerUse = {
         {
           question: 'Which macOS permissions does computer use need?',
           answer:
-            'App control, which macOS lists under Accessibility (Device Control and Data Access on newer versions), lets Atd read and operate app controls, and Screen Recording lets it take pictures of a target as evidence. Settings → Computer use shows whether each is on and opens System Settings for you; Prepare screen access there lets macOS ask about screen capture before a task instead of during one.',
+            'App control, which macOS lists under Accessibility (Device Control and Data Access on newer versions), lets Atd read and operate app controls, and Screen & System Audio Recording lets it take pictures of a target as evidence. Settings → Computer use shows whether each is on and opens System Settings for you; Prepare screen access there lets macOS ask about screen capture before a task instead of during one.',
         },
         {
           question: 'How do I stop Atd while it’s working?',
@@ -144,7 +144,7 @@ export const computerUse = {
           ],
           points: [
             '提出需求：说明要做的事，比如按文档填写网页表单，或在某个 Mac 应用里更新一条记录。',
-            '批准访问：Atd 逐个请求所需的应用或网站，请求遵循任务当前的审批模式。',
+            '批准访问：Atd 逐个请求所需的应用或网站，请求遵循任务当前的权限级别。',
             '执行操作：Atd 读取窗口的控件、识别出的文字和截图，再点击、输入、选择菜单或滚动。',
             '核实结果：每次会产生改动的操作之后，Atd 先确认预期结果已经出现，再继续。',
             '查看过程：对话里会显示每一步，Atd 也会说明哪些无法核实、哪些需要你来完成。',
@@ -176,7 +176,7 @@ export const computerUse = {
           title: '哪些步骤仍由你来做',
           paragraphs: [
             'Atd 无法悬停、在窗口或应用之间拖动、在锁屏或密码框等安全输入中操作，也从不打开右键菜单。任务遇到这类步骤、需要登录或授权时，Atd 会请你来完成，之后重新查看状态再继续。',
-            '自动化不能请求新的访问权限。自动化中的电脑操作需要在「设置 → 自动化」中单独授权，而且只能用于已通过自动化核验的应用或网站。',
+            '自动化不能请求新的访问权限。自动化中的电脑操作需要在「设置 → 自动化」中单独授权，而且只能操作浏览器环境中的网站，不能操作 Mac 应用。',
           ],
         },
       ],
@@ -194,7 +194,7 @@ export const computerUse = {
         {
           question: '电脑操作需要哪些 macOS 权限？',
           answer:
-            '一是控制应用的权限，即“辅助功能”（新版 macOS 中为“设备控制和数据访问”），让 Atd 能读取和操作应用控件；二是“屏幕录制”，让 Atd 能拍下目标画面作为证据。「设置 → 电脑操作」会显示两项权限是否已开启，并能直接打开系统设置；在那里点「准备屏幕访问」，macOS 就会提前询问，而不是在任务进行中弹窗。',
+            '一是控制应用的权限，即“辅助功能”（新版 macOS 中为“设备控制和数据访问”），让 Atd 能读取和操作应用控件；二是“录屏与系统录音”，让 Atd 能拍下目标画面作为证据。「设置 → 电脑操作」会显示两项权限是否已开启，并能直接打开系统设置；在那里点「准备屏幕访问」，macOS 就会提前询问，而不是在任务进行中弹窗。',
         },
         {
           question: 'Atd 正在操作时，怎么让它停下？',

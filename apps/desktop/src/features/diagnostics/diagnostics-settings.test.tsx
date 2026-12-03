@@ -114,7 +114,7 @@ describe('DiagnosticsSettings, PrivacyPreviewDialog, LiveProbePanel, and i18n pa
 
     render(<SettingsWindow />);
 
-    expect(await screen.findByText('Accessibility permission')).toBeVisible();
+    expect(await screen.findByText('Device Control and Data Access permission')).toBeVisible();
     expect(screen.getByText('Port 4321 already bound')).toBeVisible();
 
     // Every ItemGroup <ul> must contain direct <li> children only (no <ul> > <div> > <li>).
@@ -131,7 +131,7 @@ describe('DiagnosticsSettings, PrivacyPreviewDialog, LiveProbePanel, and i18n pa
     expect(pre).toBeInTheDocument();
     expect(pre?.className).not.toMatch(/overflow-auto|overflow-x-auto/);
 
-    await user.click(screen.getByRole('button', { name: 'Open Accessibility…' }));
+    await user.click(screen.getByRole('button', { name: 'Open Device Control and Data Access…' }));
     expect(requestAccessibility).toHaveBeenCalledOnce();
   });
 
@@ -304,6 +304,6 @@ describe('DiagnosticsSettings, PrivacyPreviewDialog, LiveProbePanel, and i18n pa
         <DiagnosticsSettings />
       </TooltipProvider>,
     );
-    expect(await screen.findByText('Accessibility permission')).toBeVisible();
+    expect(await screen.findByText('Device Control and Data Access permission')).toBeVisible();
   });
 });

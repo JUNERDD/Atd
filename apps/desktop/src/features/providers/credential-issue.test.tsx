@@ -324,7 +324,7 @@ describe('provider credential issue UI', () => {
       rootTaskId: 'task-1',
       status: 'failed',
       error:
-        'auth_required: OpenAI API credentials in the OS keychain could not be read (ACL mismatch). Reconnect it in Settings → Providers, then send again. [credential_unreadable]',
+        'auth_required: OpenAI API credentials in the OS keychain could not be read (ACL mismatch). Reconnect it in Settings → Models, then send again. [credential_unreadable]',
     } as unknown as TaskRun;
 
     render(<StatusBar run={failedRun} />);
@@ -334,7 +334,7 @@ describe('provider credential issue UI', () => {
         /saved credentials for this provider could not be read from the OS keychain/i,
       ),
     ).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Open provider settings' });
+    const button = screen.getByRole('button', { name: 'Open model settings' });
     await user.click(button);
     expect(openSection).toHaveBeenCalledWith('providers');
   });

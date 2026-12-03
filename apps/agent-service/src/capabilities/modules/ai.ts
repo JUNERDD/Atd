@@ -15,7 +15,7 @@ import type { ModuleHost } from '../registry.js';
 const DEFAULT_MAX_TOKENS = 4096;
 
 const noProvider = () =>
-  new CapabilityFailure('auth_required', 'Connect a model provider in Settings → Providers first.');
+  new CapabilityFailure('auth_required', 'Connect a model provider in Settings → Models first.');
 
 /**
  * The connection serving `modelId`: the default connection when it offers the model (or when no

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { showErrorToast } from '../../../components/toast-store';
 
 /**
- * Renders a localized explanation and shortcut to Settings → Providers when a task failed
+ * Renders a localized explanation and shortcut to Settings → Models when a task failed
  * because saved credentials became unreadable (e.g. OS keychain ACL mismatch after an update)
  * or could not be found.
  */

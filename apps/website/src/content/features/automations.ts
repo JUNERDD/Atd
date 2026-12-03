@@ -3,7 +3,7 @@ import type { FeaturePage } from './types.ts';
 export const automations = {
   slug: 'automations',
   illustration: { case: 'automations' },
-  updated: '2026-11-24',
+  updated: '2026-12-03',
   related: ['mcp-and-skills', 'computer-use', 'privacy'],
   posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-10-6'],
   copy: {
@@ -43,7 +43,7 @@ export const automations = {
           id: 'unattended-runs',
           title: 'Set what unattended runs may do',
           paragraphs: [
-            'Each automation has its own approval setting. Under Auto approval, a model checks each action against the automation: safe actions run, and anything it would ask you about is declined. Manual approval declines every file change and terminal command, so runs can only read and report. Always allow runs everything without asking and asks you to confirm before you switch to it.',
+            'Each automation has its own permission level. Under Auto approval, a model checks each action against the automation: safe actions run, and anything it would ask you about is declined. Manual approval declines every file change and terminal command, so runs can only read and report. Always allow runs actions without asking, while the few that always need you, such as saving an automation or an MCP server, are declined; Atd asks you to confirm before you switch to it.',
           ],
           points: [
             'Choose the tools a prompt run may use and the folders every run may read; a watched folder is always readable.',
@@ -84,7 +84,7 @@ export const automations = {
         {
           question: 'What happens when a run needs my approval?',
           answer:
-            'Nobody is there to answer, so the run declines whatever its approval setting would ask about instead of waiting. The run is marked as needing you, which always sends a notification, and you can open its task from the run history to see which actions were declined.',
+            'Nobody is there to answer, so the run declines whatever its permission level would ask about instead of waiting. The run is marked as needing you, which always sends a notification, and you can open its task from the run history to see which actions were declined.',
         },
         {
           question: 'How often can an automation run?',
@@ -147,7 +147,7 @@ export const automations = {
           id: 'unattended-runs',
           title: '设定无人值守时能做什么',
           paragraphs: [
-            '每个自动化都有自己的批准方式。选择“自动批准”时，由模型对照这个自动化检查每个操作：安全的直接执行，原本需要询问你的操作会被拒绝。“手动批准”会拒绝所有文件更改和终端命令，运行只能读取内容并汇报。“始终允许”会不经询问执行所有操作，切换前会先请你确认。',
+            '每个自动化都有自己的权限级别。选择“自动批准”时，由模型对照这个自动化检查每个操作：安全的直接执行，原本需要询问你的操作会被拒绝。“手动批准”会拒绝所有文件更改和终端命令，运行只能读取内容并汇报。“始终允许”会不经询问执行操作，只有保存自动化或 MCP 服务器等始终需要你确认的少数操作会被拒绝；切换前会先请你确认。',
           ],
           points: [
             '选择提示词运行可用的工具，以及每次运行都能读取的文件夹；被监视的文件夹始终可读。',
@@ -186,7 +186,7 @@ export const automations = {
         {
           question: '运行中遇到需要批准的操作怎么办？',
           answer:
-            '没有人在场回答，所以运行不会等待，而是拒绝批准方式本来要询问的操作。这次运行会标为“需要你处理”并总会发出通知；你可以在运行记录中打开对应任务，查看哪些操作被拒绝了。',
+            '没有人在场回答，所以运行不会等待，而是拒绝权限级别本来要询问的操作。这次运行会标为“需要你处理”并总会发出通知；你可以在运行记录中打开对应任务，查看哪些操作被拒绝了。',
         },
         {
           question: '自动化最多能多频繁地运行？',

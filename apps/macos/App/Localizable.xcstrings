@@ -9808,7 +9808,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "代理服务未运行，请运行 pnpm dev"
+            "value" : "智能体服务未运行，请运行 pnpm dev"
           }
         }
       }
@@ -10204,7 +10204,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重启代理服务"
+            "value" : "重启智能体服务"
           }
         }
       }
@@ -13354,7 +13354,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已关闭"
+            "value" : "选择文字工具栏已关闭"
           }
         }
       }
@@ -13372,7 +13372,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已开启"
+            "value" : "选择文字工具栏已开启"
           }
         }
       }

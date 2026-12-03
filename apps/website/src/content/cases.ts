@@ -36,7 +36,7 @@ export const cases = [
   {
     id: 'selection-toolbar',
     group: 'in-place',
-    label: { en: 'Selection toolbar', zh: '选区工具栏' },
+    label: { en: 'Selection toolbar', zh: '选择文字工具栏' },
     title: { en: 'Start with the words in front of you.', zh: '选中文字，就能接着做。' },
     description: {
       en: 'Ask Atd or run a command right beside your selection, and change its options on the way.',

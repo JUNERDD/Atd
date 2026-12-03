@@ -23,7 +23,7 @@ import {
 import { readServiceId, type ServicePaths } from './storage.js';
 import { TEMP_CONNECTION_ID } from './tasks/run-selection.js';
 
-const CONNECT_PROVIDER = 'Connect a provider in Settings → Providers, then send again.';
+const CONNECT_PROVIDER = 'Connect a provider in Settings → Models, then send again.';
 
 /** The Pi runtime and model one run executes on. */
 export interface RunModel {
@@ -86,7 +86,7 @@ export async function openRunModel(paths: ServicePaths, run: TaskRun): Promise<R
     throw new Error(`${connection.name} changed after this message was sent. Send it again.`);
   if (!connection.connected)
     throw new AuthRequired(
-      `${connection.name} is disconnected. Reconnect it in Settings → Providers, then send again.`,
+      `${connection.name} is disconnected. Reconnect it in Settings → Models, then send again.`,
     );
   const credentials = connectionCredentials(stores, connection);
   if (expectsStoredCredential(connection)) {
@@ -95,7 +95,7 @@ export async function openRunModel(paths: ServicePaths, run: TaskRun): Promise<R
       if (!secret) {
         recordCredentialIssue(stores.dataDir, connection.connectionId, 'missing');
         throw new AuthRequired(
-          `${connection.name} has no usable credentials. Reconnect it in Settings → Providers, then send again. [credential_missing]`,
+          `${connection.name} has no usable credentials. Reconnect it in Settings → Models, then send again. [credential_missing]`,
         );
       }
       clearCredentialIssue(stores.dataDir, connection.connectionId);
@@ -104,7 +104,7 @@ export async function openRunModel(paths: ServicePaths, run: TaskRun): Promise<R
       if (error instanceof KeyringUnavailable) {
         recordCredentialIssue(stores.dataDir, connection.connectionId, 'unreadable');
         throw new AuthRequired(
-          `${connection.name} credentials in the OS keychain could not be read (${error.message}). Reconnect it in Settings → Providers, then send again. [credential_unreadable]`,
+          `${connection.name} credentials in the OS keychain could not be read (${error.message}). Reconnect it in Settings → Models, then send again. [credential_unreadable]`,
         );
       }
       throw error;
@@ -122,11 +122,11 @@ export async function openRunModel(paths: ServicePaths, run: TaskRun): Promise<R
     if (expectsStoredCredential(connection)) {
       recordCredentialIssue(stores.dataDir, connection.connectionId, 'missing');
       throw new AuthRequired(
-        `${connection.name} has no usable credentials. Reconnect it in Settings → Providers, then send again. [credential_missing]`,
+        `${connection.name} has no usable credentials. Reconnect it in Settings → Models, then send again. [credential_missing]`,
       );
     }
     throw new AuthRequired(
-      `${connection.name} has no usable credentials. Reconnect it in Settings → Providers, then send again.`,
+      `${connection.name} has no usable credentials. Reconnect it in Settings → Models, then send again.`,
     );
   }
   const { connectionId, configurationId } = connection;
