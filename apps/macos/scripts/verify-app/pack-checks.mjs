@@ -39,6 +39,8 @@ async function checkRequiredModules(packRoot, arch) {
   const pi = path.join(modules, '@earendil-works', 'pi-coding-agent', 'dist', 'index.js');
   const required = [
     path.join(packRoot, 'dist', 'cli.js'),
+    // The `atd` command line's entry (Launcher/atd).
+    path.join(packRoot, 'dist', 'plugin-cli.js'),
     path.join(packRoot, PACK_ADDONS_LOCK),
     pi,
     path.join(modules, '@atd', 'app-kit', 'dist', 'node', 'index.js'),

@@ -3,7 +3,9 @@
  * build must carry, the main executable that decides the target architecture, the parts every
  * Release build embeds (widget extension, Sparkle, the computer-use driver helper, the Atd for
  * Chrome native messaging host and extension, renderer, service pack with its add-on lock, and
- * Node) and the one it never does again (the retired Cua driver), the helpers' own checks
+ * Node) and the one it never does again (the retired Cua driver), the `atd` command line
+ * (launcher-check.mjs: executable, sealed, set up for Release, running the pack's CLI), the
+ * helpers' own checks
  * (helper-check.mjs, chrome-host-check.mjs, which also checks the host's Info.plist values), the
  * extension's (chrome-extension-check.mjs: its build stamp, and the ID its manifest key gives
  * against `AtdChromeExtensionID`), the Mach-O rules across the whole bundle with the app's own
@@ -18,6 +20,7 @@ import { nodeArchOf } from '../arch.mjs';
 import { CHROME_EXTENSION, verifyChromeExtension } from './chrome-extension-check.mjs';
 import { CHROME_HOST, verifyChromeHost } from './chrome-host-check.mjs';
 import { DRIVER_HELPER, verifyDriverHelper } from './helper-check.mjs';
+import { verifyLauncher } from './launcher-check.mjs';
 import { sliceArchs } from './macho.mjs';
 import { PACK_ADDONS_LOCK } from './pack-layout.mjs';
 import { verifyPack } from './pack-checks.mjs';
@@ -94,6 +97,7 @@ export async function verifyApp({ app, feedUrl, arm64FeedUrl, publicEdKey }) {
   await verifyChromeHost({ host: chromeHost, arch, info, infoFile });
   await verifyChromeExtension({ resources, info, infoFile });
   await verifyPack({ node, pack, arch, maxMinos: info.LSMinimumSystemVersion, machORoots: [app] });
+  await verifyLauncher({ app, resources, pack });
 
   const seal = spawnSync('codesign', ['--verify', '--strict', app], { encoding: 'utf8' });
   if (seal.status !== 0) throw new Error(`${app} fails its signature check: ${seal.stderr.trim()}`);

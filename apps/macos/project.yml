@@ -140,6 +140,16 @@ targets:
           else
             /bin/bash "$SRCROOT/scripts/release/embed-components.sh" "$resources"
           fi
+      # Every configuration: the `atd` command line in Contents/Resources/bin (Launcher/atd), with
+      # the profile of this build baked in, Release running the embedded service pack's CLI on its
+      # Node and Debug the checkout's (Launcher/install.sh). Xcode signs the bundle afterwards, so
+      # the launcher is sealed with it.
+      - name: Install atd launcher
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          /bin/bash "$SRCROOT/Launcher/install.sh" \
+            "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" "$CONFIGURATION"
     settings:
       base:
         PRODUCT_NAME: Atd

@@ -3,7 +3,7 @@ import { findPackageJSON } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-export const nativeDirectories = ['Sources', 'App', 'Widgets', 'FinderSync'];
+export const nativeDirectories = ['Sources', 'App', 'Widgets', 'FinderSync', 'Launcher'];
 export const nativeRootFiles = [
   'Package.swift',
   'Package.resolved',

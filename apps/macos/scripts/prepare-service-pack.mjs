@@ -55,6 +55,7 @@ const nodeStage = path.join(repoRoot, 'tmp', 't7-node');
 const addonsDir = path.join(repoRoot, 'tmp', 'addons-release');
 const builtFiles = [
   path.join(repoRoot, 'apps', 'agent-service', 'dist', 'cli.js'),
+  path.join(repoRoot, 'apps', 'agent-service', 'dist', 'plugin-cli.js'),
   path.join(repoRoot, 'apps', 'agent-service', 'dist', 'computer', 'worker', 'server.js'),
   path.join(repoRoot, 'packages', 'agent-contracts', 'dist', 'index.js'),
   path.join(repoRoot, 'packages', 'agent-client', 'dist', 'index.js'),
