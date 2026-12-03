@@ -133,14 +133,17 @@
 }
 /*
  * Provider connection rows share one anatomy and one size, so a usage read never moves a row. The
- * list is the size container. Above the breakpoint a row is two columns: the identity keeps a floor
- * wide enough for the widest first-frame usage line, and the model controls take what is left, up
- * to their full summary, truncating the model name first. Notices span both columns. At or below
- * the breakpoint every row stacks together: the identity on its own line, then the controls with
- * the trigger filling the width.
+ * list is the size container. Above the breakpoint a row is two columns: the model controls take
+ * their full summary when the row has room, and the identity takes the rest. The identity never
+ * narrows below its own usage line (its min-content), which the first frame already sizes: labels
+ * come before the read and the numbers fill fixed slots. The name never sizes the column; it takes
+ * the width left beside the line and truncates. Without room for the full summary, the model name
+ * truncates first, then the effort label. Notices span both columns. At or below the breakpoint
+ * every row stacks together: the identity on its own line, then the controls with the trigger
+ * filling the width.
  *
- * Identity floor, --provider-identity-min = 380px: brand 22 + gap 14 + the widest first-frame
- *   line 2, 344px (en "Pay-as-you-go API" badge + two windows measures 341px in Inter Variable).
+ * Identity floor, at most 380px: brand 22 + gap 14 + the widest first-frame line 2, 344px (en
+ *   "Pay-as-you-go API" badge + two windows measures 341px in Inter Variable).
  * Model controls floor = 190px: trigger 154 + gap 8 + More 28, where the trigger is
  *   border 2 + padding 2 × 10 + three 6px gaps + chevron 16 = 56,
  *   + the widest context "9.99M" 42 + a 28px (2em) floor each for the model name and the effort.
@@ -150,15 +153,20 @@
  * default 1000px settings window (a list about 685px wide) keeps rows on one line.
  */
 .provider-connection-list {
-  --provider-identity-min: 380px;
   container: provider-connections / inline-size;
 }
 .provider-connection-list .provider-connection-row {
   display: grid;
-  grid-template-columns: minmax(var(--provider-identity-min), 1fr) minmax(0, max-content);
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
 }
 .provider-connection-list .provider-identity {
   min-width: 0;
+}
+/* Width 0 with min-width 100%: the name track fills the identity without adding to its
+   min-content, so a long name never takes the floor from the model controls. */
+.provider-connection-list .provider-name-track {
+  width: 0;
+  min-width: 100%;
 }
 .provider-model-controls {
   display: flex;
@@ -191,11 +199,10 @@
     flex: 1 1 auto;
   }
 }
-/* The row's second line: the plan badge and the allowance on one 20px line. The badge truncates
-   first; content wider than the identity column (a stacked row narrower than the floor, or a read
-   wider than the report's first frame) clips at the column's edge instead of drawing under the
-   model controls. The trailing slot stays outside the clip, so its button and focus ring stay
-   whole. */
+/* The row's second line: the plan badge and the allowance on one 20px line. Above the breakpoint
+   the line sizes the identity column's floor; in a stacked row narrower than the line, the badge
+   truncates first and the rest clips at the column's edge. The trailing slot stays outside the
+   clip, so its button and focus ring stay whole. */
 .provider-usage-line {
   display: flex;
   align-items: center;
