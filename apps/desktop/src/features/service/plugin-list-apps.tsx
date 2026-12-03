@@ -78,11 +78,13 @@ export function PluginAppCard({
 /**
  * The Apps filter's list: every app the agent built, most recently updated first, under the
  * section the All filter lists them in, matching the search by name and description. Before the
- * first read it holds placeholder cards; a failed read says why with Try again; without apps it
- * leads to Create app in the panel, and without matches to clearing the search.
+ * first read, and while the other Extensions lists are still on theirs (`reading`, so the apps
+ * show with the filter tabs), it holds placeholder cards; a failed read says why with Try again;
+ * without apps it leads to Create app in the panel, and without matches to clearing the search.
  */
 export function PluginListAppsList({
   apps,
+  reading,
   plugins,
   query,
   connected,
@@ -92,6 +94,8 @@ export function PluginListAppsList({
   onClearSearch,
 }: {
   apps: PluginListApps;
+  /** The Extensions lists are still on their first read; the filter tabs wait for them too. */
+  reading: boolean;
   /** The plugin list, for the plugins migrated apps became. */
   plugins: readonly PluginSummary[];
   query: string;
@@ -106,7 +110,7 @@ export function PluginListAppsList({
   const section = tSettings('extensions.plugins.sections.personal');
   if (apps.error !== null && !apps.apps)
     return <ExtensionLoadError message={apps.error} onRetry={apps.retry} />;
-  if (!apps.apps)
+  if (!apps.apps || reading)
     return (
       <LoadingPlaceholder label={t('panel.loading')}>
         <ListCardGridPlaceholder />

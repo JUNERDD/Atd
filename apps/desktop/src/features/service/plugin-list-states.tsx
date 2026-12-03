@@ -7,10 +7,11 @@ import { ExtensionLoadError, LabelPlaceholder } from './extension-detail-fields'
 import { ExtensionGroup } from './extension-group';
 
 /**
- * The plugin list before its first read: one section as the list lays them out, its title over
- * plugin cards, so the cards that arrive take the placeholders' places.
+ * The plugin list before its first read (and until the Extensions lists' first reads end, so the
+ * cards show with the filter tabs): one section as the list lays them out, its title over plugin
+ * cards, so the cards that arrive take the placeholders' places.
  */
-function PluginSectionPlaceholder() {
+export function PluginListPlaceholder() {
   const { t } = useTranslation('settings');
   return (
     <LoadingPlaceholder label={t('extensions.listLoading')}>
@@ -49,7 +50,7 @@ export function PluginListUnlisted({
         onRetry={onRetry}
       />
     );
-  if (!disconnected && !loaded) return <PluginSectionPlaceholder />;
+  if (!disconnected && !loaded) return <PluginListPlaceholder />;
   return (
     <ExtensionGroup
       title={t('extensions.title')}

@@ -42,11 +42,12 @@ function agentSnapshotQuery() {
 
 /**
  * The agent snapshot (commands and tasks), shared by every caller in the window and kept current
- * by the bridge's pushes. A failed read, and a snapshot error, show their toasts once.
+ * by the bridge's pushes. A failed read, and a snapshot error, show their toasts once. `reading`
+ * holds while the first read is under way, before any snapshot.
  */
-export function useAgent(): { snapshot: AgentSnapshot | null } {
-  const { data } = useQuery(agentSnapshotQuery(), queryClient);
-  return { snapshot: data ?? null };
+export function useAgent(): { snapshot: AgentSnapshot | null; reading: boolean } {
+  const { data, isLoading } = useQuery(agentSnapshotQuery(), queryClient);
+  return { snapshot: data ?? null, reading: isLoading };
 }
 
 /** Seeds the cached agent snapshot outside React before the panel renders its first frame. */

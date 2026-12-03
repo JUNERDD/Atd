@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { cn } from '@atd/ui/lib/utils';
 import { TabStrip } from '../../components/tab-strip';
 import type { PluginGroupKind } from './plugin-item-groups';
 
@@ -18,19 +19,24 @@ const FILTERS: readonly PluginListFilter[] = ['all', 'skill', 'command', 'agent'
  * the plugins (`PluginListKindList`); and Apps, every app whether or not it became a plugin yet,
  * each with its count. The counts show together once every list has answered, as the memory
  * filters' do: the lists answer at different moments, and a count joining one tab at a time would
- * widen the strip and shift the tabs after it again with each answer. The strip scrolls sideways
- * when the tabs outgrow the width (`TabStrip`). The tabs sit between the heading and the scrolling
- * list, so the filter stays in view while the list scrolls; `children` is the shown filter's list.
+ * widen the strip and shift the tabs after it again with each answer. While the lists are still on
+ * their first read (`reading`) the strip keeps its place but stays hidden, so it shows once, with
+ * its counts, and the list under it does not move. The strip scrolls sideways when the tabs
+ * outgrow the width (`TabStrip`). The tabs sit between the heading and the scrolling list, so the
+ * filter stays in view while the list scrolls; `children` is the shown filter's list.
  */
 export function PluginListFilterTabs({
   filter,
   counts,
+  reading,
   onChange,
   children,
 }: {
   filter: PluginListFilter;
   /** Every filter's count, or null until all of their lists have loaded. */
   counts: Record<PluginListFilter, number> | null;
+  /** The lists are still on their first read: the strip waits, hidden, in its place. */
+  reading: boolean;
   onChange: (filter: PluginListFilter) => void;
   children: ReactNode;
 }) {
@@ -44,7 +50,10 @@ export function PluginListFilterTabs({
       }}
       className="settings-extension-body gap-4"
     >
-      <TabStrip label={t('extensions.plugins.filter.label')} className="shrink-0">
+      <TabStrip
+        label={t('extensions.plugins.filter.label')}
+        className={cn('shrink-0', reading && 'invisible')}
+      >
         {FILTERS.map((value) => {
           const label = t(`extensions.plugins.filter.${value}`);
           return (

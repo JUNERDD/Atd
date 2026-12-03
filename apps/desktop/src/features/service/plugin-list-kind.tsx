@@ -26,9 +26,9 @@ const NO_ITEMS: ExtensionItemMatches = { commands: [], skills: [], agents: [], m
  * One kind's tab of the Extensions list: that kind's items from every plugin, as the rows search
  * lists them (`PluginItemGroups`), under each plugin's name in list order, so a skill or an MCP
  * server is managed without opening its plugin. `items` are already filtered by the search, which
- * here matches the items alone. Until the plugins and the catalog load it shows placeholder rows;
- * without items it says so and offers to make one in Personal, and a search that matched nothing
- * offers Clear search.
+ * here matches the items alone. Until `loaded` (the plugins and the catalog have loaded, and the
+ * filter tabs show) it shows placeholder rows; without items it says so and offers to make one in
+ * Personal, and a search that matched nothing offers Clear search.
  */
 export function PluginListKindList({
   kind,
@@ -49,7 +49,7 @@ export function PluginListKindList({
   kind: PluginGroupKind;
   plugins: readonly PluginSummary[];
   items: ExtensionItemMatches;
-  /** The plugins and this kind's catalog have answered. */
+  /** The plugins and this kind's catalog have answered, and the filter tabs show. */
   loaded: boolean;
   query: string;
   agentRows: readonly ExtensionAgentRow[];
@@ -69,7 +69,7 @@ export function PluginListKindList({
     const rows = items[key].filter((item) => item.row.pluginId === plugin.id);
     return rows.length ? [{ plugin, items: { ...NO_ITEMS, [key]: rows } }] : [];
   });
-  if (groups.length)
+  if (loaded && groups.length)
     return (
       <div className="settings-extension-results">
         {groups.map((group) => (

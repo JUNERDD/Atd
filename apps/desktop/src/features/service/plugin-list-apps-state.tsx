@@ -10,12 +10,13 @@ import { useApps } from '../apps/use-apps';
  * confirmations in front of them. `dialog` shows those confirmations wherever the list renders.
  */
 export function usePluginListApps() {
-  const { apps, error, retry } = useApps();
+  const { apps, loading, error, retry } = useApps();
   const actions = useAppActions();
   const confirmations = useAppConfirmations(actions);
   const pins = useAppPins();
   return {
     apps,
+    loading,
     error,
     retry,
     controls: { actions, confirmations, pins },

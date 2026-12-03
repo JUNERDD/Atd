@@ -18,7 +18,11 @@ import { PluginAppCard, PluginListAppsList } from './plugin-list-apps';
 import { usePluginListApps } from './plugin-list-apps-state';
 import { PluginListFilterTabs, type PluginListFilter } from './plugin-list-filter';
 import { PluginListKindList } from './plugin-list-kind';
-import { PluginListNoMatches, PluginListUnlisted } from './plugin-list-states';
+import {
+  PluginListNoMatches,
+  PluginListPlaceholder,
+  PluginListUnlisted,
+} from './plugin-list-states';
 import { PLUGIN_SECTIONS, pluginSection } from './plugin-rows';
 import type { Extensions } from './use-extensions';
 import type { ExtensionItemKind } from './use-extension-route';
@@ -97,6 +101,10 @@ export function ExtensionOverview({
     agents: agents.agents?.agents ?? null,
     mcp: mcp.mcp?.servers ?? null,
   };
+  const counts = pluginListCounts(plugins.plugins, loadedCatalogs, apps.apps?.length ?? null);
+  // Until the lists' first reads end the filter tabs wait, hidden, and every list shows its
+  // placeholder, so the tabs, their counts and the list appear together.
+  const reading = counts === null && (extensions.firstRead || (apps.apps === null && apps.loading));
   const kindLoaded = (kind: PluginGroupKind) =>
     plugins.plugins !== null && loadedCatalogs[KIND_ROWS[kind]] !== null;
   const searching = Boolean(search.query.trim());
@@ -267,18 +275,23 @@ export function ExtensionOverview({
       </SettingsHeading>
       <PluginListFilterTabs
         filter={filter}
-        counts={pluginListCounts(plugins.plugins, loadedCatalogs, apps.apps?.length ?? null)}
+        counts={counts}
+        reading={reading}
         onChange={onFilterChange}
       >
         {scroll(
           filter === 'all' ? (
-            all
+            reading ? (
+              <PluginListPlaceholder />
+            ) : (
+              all
+            )
           ) : filter !== 'apps' ? (
             <PluginListKindList
               kind={filter}
               plugins={list}
               items={items}
-              loaded={kindLoaded(filter)}
+              loaded={!reading && kindLoaded(filter)}
               query={search.query}
               agentRows={agentRows}
               connected={connected}
@@ -293,6 +306,7 @@ export function ExtensionOverview({
           ) : (
             <PluginListAppsList
               apps={apps}
+              reading={reading}
               plugins={list}
               query={search.query}
               connected={connected}

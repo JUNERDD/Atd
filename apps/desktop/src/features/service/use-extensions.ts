@@ -38,7 +38,7 @@ export interface ExtensionItemTarget {
  * back into view.
  */
 export function useExtensions() {
-  const { status } = useServiceStatus();
+  const { status, loading: statusLoading } = useServiceStatus();
   const connected = status?.state === 'connected';
   const skills = useServiceSkills();
   const agents = useServiceAgents();
@@ -47,7 +47,8 @@ export function useExtensions() {
   const mutations = useExtensionMutations();
   const pluginMutations = usePluginMutations();
   const { busy, locked } = useExtensionBusy();
-  const commands = useAgent().snapshot?.commands ?? null;
+  const agent = useAgent();
+  const commands = agent.snapshot?.commands ?? null;
   // The user's own commands carry no plugin id: they are the Personal plugin's.
   const commandRows = useMemo<ExtensionCommandRow[]>(
     () =>
@@ -176,6 +177,18 @@ export function useExtensions() {
     commands: commandRows,
     /** Whether the agent snapshot that lists the commands has arrived. */
     commandsLoaded: commands !== null,
+    /**
+     * Whether the section is still on its first read: the service status has not answered, or a
+     * list has no rows yet and its read is under way. A failed read or a disconnected service ends
+     * it, as the lists then have nothing more to wait for.
+     */
+    firstRead:
+      statusLoading ||
+      (plugins.plugins === null && plugins.loading) ||
+      (skills.skills === null && skills.loading) ||
+      (agents.agents === null && agents.loading) ||
+      (mcp.mcp === null && mcp.loading) ||
+      (commands === null && agent.reading),
     mutations,
     pluginMutations,
     /** The target of the latest write still running; rows compare it with their own. */
