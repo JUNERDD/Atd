@@ -1,6 +1,6 @@
 # The manifest and declarative parts
 
-A plugin's source sits in one folder of the task, `plugin/` by default:
+A plugin's source sits in one folder, `plugin/` by default: in the task's folder when Atd's agent writes it, and at the top of the project that `atd plugin init` set up when an agent outside Atd writes it.
 
 ```
 plugin/
@@ -64,7 +64,7 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
 
 - `type` is `stdio`, `streamable-http` or `sse`.
 - A stdio server takes `command`, `args`, `env` and `cwd`. A remote server takes `url` and `headers`.
-- The approval lists every server, and local servers still need the user's approval before they start.
+- The review lists every server, and local servers still need the user's approval before they start.
 
 ## The best.atd extension
 
@@ -84,10 +84,10 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
   - Leave `activation` out. A runtime starts when something needs it, and a run warms runtimes that have tools or hooks so they answer in time. `"activation": ["onRun"]` also warms it when any run starts.
   - `"resident": true` asks to keep the runtime running with Atd, so its triggers and menu bar item respond at once. It takes effect only when the user turns on "Keep running in the background" on the plugin's page. Ask for it only when a trigger or status item really needs it.
 - **`permissions.capabilities`.** One entry per capability op the runtime or a surface calls, `{op, purpose}`, whatever its tier.
-  - `purpose` is a plain sentence the user reads in the approval and in the consent.
+  - `purpose` is a plain sentence the user reads in the review and in the consent.
   - `net.fetch` also lists `hosts`: host names such as `api.example.com`, or `*.example.com` for its subdomains. `"*"` reaches any host; use it only when the user supplies the addresses.
   - A call to an op that is not declared is refused.
-  - Run `plugin` `capabilities` for the ops, their tiers and limits, and whether this Atd offers them.
+  - Ask the running Atd for the ops, their tiers and limits, and whether it offers them: `plugin` `capabilities` inside Atd, `atd plugin capabilities` outside it.
 - **`permissions.hooks`.** The agent hooks the runtime answers; see `hooks.md`.
 - **`contributes`.** The parts. The declarative ones are below. Commands, settings and status items are here too, while their placement is in `ui.md`. Tools and triggers are in `sdk.md`, views and themes in `ui.md`, and surfaces in `surfaces.md`.
 - **`locales`.** See "Locales" below.
@@ -262,19 +262,30 @@ Any title, description, purpose or reason in `best.atd` may be a reference `%key
 
 ## Development from a folder the user owns
 
-The `plugin` tool builds only from this task's folder. A user who keeps a plugin in a folder of their own installs it there and develops it in place:
+Atd's agent builds with the `plugin` tool only from its task's folder. A plugin the user keeps in a folder of their own is developed in place, in one of two ways.
 
-1. They install it from Settings › Extensions › Install plugin, choosing the folder. They review it and turn it on.
-2. On the plugin's page, the Development card offers "Follow source folder" and "Reinstall now".
-   - With "Follow source folder" on, Atd reinstalls the plugin when files in the folder change, then reloads its runtime and views.
-   - A reinstall that fails keeps the running revision.
-   - A change that asks for more permissions waits for the user's review.
+**With `atd plugin`.** Atd comes with the `atd` command (`Contents/Resources/bin/atd` in its app bundle), which builds a project's plugin the way the `plugin` tool does:
 
-Atd does not build a folder installed this way. Its `runtime/index.mjs` and its surfaces' built files must already be in the folder. You may edit files there when the user asks, with the ordinary file tools; the `plugin` tool does not build them.
+- `atd plugin init` sets up a project: the source in `plugin/`, and the command's own state in `.atd/`, which is not committed. The project's other files, such as `package.json`, lint configuration or tests, stay outside `plugin/`, where the build never sees them.
+- `atd plugin check` and `atd plugin build` report what a build reports: refused files, type errors, manifest diagnostics, and what the review will list. They run in Atd when it is open, and locally otherwise.
+- `atd plugin push` builds the plugin into `.atd/build` and installs that folder. The first time, Atd opens its install review, and the user installs the plugin and turns it on there. Later pushes reinstall it, and a change that asks for more permissions waits for the user's review.
+- `atd plugin status`, `logs` and `reload` diagnose and restart it.
+
+When the user develops the plugin with another agent, such as a coding agent in their editor or terminal, that agent follows the `atd-plugin` skill. Given the folder that agent loads its skills from, `atd plugin skill export <skills folder>` writes the skill and these references into `<skills folder>/atd-plugin`.
+
+**From a folder of built files.** The user installs the folder from Settings › Extensions › Install plugin, reviews it and turns it on. On the plugin's page, the Development card offers "Follow source folder" and "Reinstall now":
+
+- With "Follow source folder" on, Atd reinstalls the plugin when files in the folder change, then reloads its runtime and views.
+- A reinstall that fails keeps the running revision.
+- A change that asks for more permissions waits for the user's review.
+
+Atd does not build a folder installed this way. Its `runtime/index.mjs` and its surfaces' built files must already be in the folder.
+
+Either way, Atd's agent may edit the user's files when they ask, with the ordinary file tools, but the `plugin` tool does not build them: the user builds and pushes with `atd plugin`, or builds with their own tools.
 
 ### Code built outside Atd
 
-There is no public package of the plugin SDK yet. Runtime code built with the user's own tools must still follow these rules:
+There is no public package of the plugin SDK yet; `atd plugin` builds with the SDK that comes with Atd. Runtime code built with the user's own tools instead must still follow these rules:
 
 - **The entry.** The entry named in `runtime.entry` is one ES module, with every dependency bundled into it. Only `node:` built-ins stay external.
 - **The default export.** It is the plugin definition with the plugin mark that `definePlugin` sets:

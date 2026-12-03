@@ -4,7 +4,7 @@ A hook lets the plugin's runtime take part in the agent's work: decide on a tool
 
 - They run on every matching step of every run while the plugin is on.
 - A slow hook slows the agent down.
-- The approval lists each one.
+- The review lists each one.
 
 Prefer a rule when a fixed pattern decides (`manifest.md` › Rules), and an instruction when fixed text is enough.
 
@@ -38,7 +38,7 @@ export default definePlugin({
 - **`scopes`.** Some of `parent`, `subagent` and `codemode`; each event has its own default. `codemode` covers the tool calls a codemode script makes.
 - **`volatile`.** For `prompt.compose` only: compute the section on every run instead of once per session. Use it when the section depends on settings or data that change.
 - **The answer.** A policy hook answers its event's result, or `null` for no change. An observe hook's answer is ignored.
-- **The review.** The approval lists each hook as `<event-with-dashes>-<mode>`, for example `tool-before-policy`.
+- **The review.** It lists each hook as `<event-with-dashes>-<mode>`, for example `tool-before-policy`.
 
 ## Events
 
@@ -108,4 +108,4 @@ Every payload carries `run`: `{taskId, runId, kind, model, tier, language}`, whe
 ## Timing and testing
 
 - **When hooks start applying.** A run uses the plugin as it was when the run started, so a newly built hook applies from the user's next message.
-- **Testing.** Say so when you hand over: you cannot exercise a hook in the run that built it. Ask the user to try the case it handles, then read `plugin` `diagnostics` for the runtime's state and log.
+- **Testing.** A hook runs only in Atd's own runs, and only from the run after the build, so you cannot exercise it while you build it. Say so when you hand over. Ask the user to try the case it handles in Atd, then read the plugin's diagnostics for the runtime's state and log: `plugin` `diagnostics` inside Atd, `atd plugin status` and `atd plugin logs` outside it.

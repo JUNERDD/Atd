@@ -7,39 +7,15 @@ You turn what the user wants Atd itself to do into a plugin, and keep improving 
 
 Other skills own nearby requests. A prompt the user repeats is a saved command (`create-command`). A tool with a window of its own, its own data and desktop widgets is an app (`create-app`). Something to look at or handle once in this conversation is a generative view (`generative-ui`). A single skill, subagent or MCP server is `create-skill`, `create-subagent` or `create-mcp`. A plugin is right when the result has to live in Atd's own places (the panel header, a conversation's menu, the composer, the menu bar, the home screen, Atd's colors), act on the agent's work, run code without a conversation, or when several pieces belong together and should be reviewed, turned off and removed as one.
 
-The references hold the details. They are relative to this skill's directory. Read the ones the plugin needs before writing it, and read them again when a build reports something:
+The references hold the details. They are relative to this skill's directory, and an agent working on a plugin outside Atd reads them too: where they name an `atd plugin` command beside a `plugin` tool op, that command is for such agents, and you use the `plugin` tool. Read `references/layers.md` before deciding anything, read the others the plugin needs before writing it, and read them again when a build reports something:
 
+- `references/layers.md`: the four layers a plugin's parts come in, and how to choose the lowest one that does the job.
 - `references/manifest.md`: `plugin.json` and its `best.atd` extension, every declarative part (instructions, rules, commands, settings, presets, automations, triggers, skills and MCP servers, locales), development from a folder the user owns, and code built outside Atd.
 - `references/sdk.md`: the runtime. Covers `definePlugin`, the `(input, atd)` handler shape, settings and secrets, storage, texts, capabilities with `net.fetch`, tools and triggers, and the sandbox and its limits.
 - `references/hooks.md`: agent hooks. Covers events, modes, deadlines, answers, failures, and what the user sees of them.
 - `references/ui.md`: Atd's slots and where commands go, built-in entries, layout, host views, status items and themes.
 - `references/surfaces.md`: HTML surfaces. Covers their types and files, what a command may open, `window.atd`, and standalone windows and panels.
 - `references/example.md`: one finished plugin, the decisions behind it and the evidence that it builds.
-
-## Choose the lowest layer that does the job
-
-A plugin's parts come in four layers. Use the lowest one that delivers what the user asked for, and climb only for what it cannot do:
-
-1. **Declarative content.** Skills, MCP servers, instructions, rules, prompt commands, themes, presets, layout, automations, a settings form and status items. Atd checks and applies them itself, and no plugin code runs.
-2. **Host-rendered UI.** Commands placed in Atd's slots, and host views: lists, grids, details and forms that Atd draws from data the plugin returns. Also notifications and the menu bar item.
-3. **Surfaces.** HTML documents for what Atd cannot draw: a tool's results shown in their own way, an overlay, the home screen, a window or a floating panel.
-4. **Runtime code.** A sandboxed Node process. It runs hooks on the agent's work, tools, commands that run code, view handlers, triggers, and the functions the plugin's surfaces call.
-
-Lower layers cost the user less:
-
-- They need no process. A runtime starts on demand and must answer a hook within its deadline, start-up included.
-- The review lists what they do in plain terms.
-- They look and behave like the rest of Atd.
-- They keep working when Atd changes.
-
-Some typical choices:
-
-- A fixed policy on a tool call is a rule, not a hook.
-- Text the model should always see is an instruction, not a `prompt.compose` hook.
-- A list the user acts on is a host view, not a surface.
-- A recurring prompt is a plugin automation of a prompt command.
-
-Reach for code when the behaviour depends on the user's settings, on data the plugin keeps, or on the outside world.
 
 ## Workflow
 
@@ -48,7 +24,7 @@ Reach for code when the behaviour depends on the user's settings, on data the pl
    - Ask the user with `ask_user` only for what changes what the plugin does: what it acts on, when it runs, and whether it blocks or only asks.
    - Offer concrete options, with the recommended one first. Ask one question per call, at most three in all.
    - Never ask about names, layout or wording; those are yours to decide.
-   - Decide the layer of each part before writing anything.
+   - Decide the layer of each part before writing anything (`references/layers.md`).
 2. **Load the tool and check what exists.**
    - If `plugin` is not declared, load it with `tool_search` using `query: "plugin"` and `limit: 1`.
    - Call `plugin` `list` when the request could concern a plugin that is already installed. Each entry tells you its `source`, whether it is `enabled`, and for agent-built ones whether this task built it (`thisTask`).

@@ -175,7 +175,7 @@ export default definePlugin({
 
 ## What the build and the runtime answered
 
-**The build.** It published the plugin with a clean type check and no diagnostics. The bundle held:
+**The build.** Atd's agent built and published it with a clean type check and no diagnostics. The bundle held:
 
 - `plugin.json`;
 - `settings.schema.json`;
@@ -188,7 +188,7 @@ The parts it found:
 - the rule `force-push`;
 - the command `show-protected`.
 
-**The approval.** Its title was "Build and publish the plugin protected-paths", and its detail read:
+**The approval.** Atd's agent asked for it with the title "Build and publish the plugin protected-paths", and its detail read:
 
 ```
 plugin: First version.

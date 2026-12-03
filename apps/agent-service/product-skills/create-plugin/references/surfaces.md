@@ -35,7 +35,7 @@ A surface is an HTML document the plugin ships for what Atd cannot draw from dat
 
 - **The folder.** Each surface is a folder `surfaces/<name>/` with an `index.html` and its sources: `.ts`, `.tsx` and `.css`. Name the folder like the surface: letters, digits, `_` and `-`, starting with a letter or digit.
 - **The build.** It builds every such folder and replaces `surfaces/` with the output. `document` must name that `index.html`.
-- **Unused folders.** A built folder that no surface uses is reported in the build's `notes`.
+- **Unused folders.** A built folder that no surface uses is reported when the plugin is built.
 - **Imports.** A surface may import:
   - react and react-dom;
   - `@atd/ui` components and `@atd/ui/styles.css`;
