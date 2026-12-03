@@ -326,14 +326,15 @@ test('configure_mcp saves nothing when the user declines its confirm', async () 
   );
 });
 
-test('the CLI approves only after a terminal confirmation or --yes', async () => {
+test('the CLI approves nothing without Atd or a terminal to confirm on', async () => {
   const { command } = await launcher(temporary);
   await put('cli-server', stdio(command, []));
   const dataDir = harness.config.paths.root;
-  await assert.rejects(approveMcp(dataDir, 'cli-server', { yes: false }), /terminal/);
+  // No shell is connected to show the confirmation, and the test runner has no terminal.
+  await assert.rejects(approveMcp(dataDir, 'cli-server'), /terminal/);
   assert.equal(await api.approvalOf('cli-server'), 'required');
-  await approveMcp(dataDir, 'cli-server', { yes: true });
-  assert.equal(await api.approvalOf('cli-server'), 'approved');
-  const record = (await api.stored()).approvals.find((entry) => entry.serverId === 'cli-server');
-  assert.equal(record?.via, 'cli');
+  assert.equal(
+    (await api.stored()).approvals.some((entry) => entry.serverId === 'cli-server'),
+    false,
+  );
 });

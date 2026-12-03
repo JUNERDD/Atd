@@ -9,11 +9,13 @@ import { McpServerIdSchema, McpServerStatusSchema } from './mcp.js';
  * `${NAME}`, `$env:NAME` or `{env:NAME}`, NAME being letters, digits and `_`. An approval binds a
  * fingerprint of everything that decides what runs or where the env value goes; any change to
  * those voids it. Granting happens only through shell-only routes, after a native confirmation in
- * the Swift shell, or through the CLI; the renderer may only withdraw.
+ * the Swift shell, or through the CLI after a `y` typed on a terminal while no shell is connected
+ * (with one, the CLI asks the shell to confirm, `shell-present.ts`); the renderer may only withdraw.
  *
  * Routes (exposure in brackets, see agent-service `route-exposure.ts`):
  * - `GET    /v1/admin/approvals/mcp/:serverId`  [shell]    → McpLaunchApprovalDetails
  * - `POST   /v1/admin/approvals/mcp`            [shell]    McpLaunchApproveRequest → McpLaunchApproveResponse
+ * - `POST   /v1/admin/approvals/mcp/:serverId/request` [shell] → ApprovalPromptResponse
  * - `DELETE /v1/mcp/servers/:serverId/approval` [renderer] → McpStatusResponse
  * - `POST   /v1/mcp/approvals/notice/dismiss`   [renderer] → McpStatusResponse
  * - `GET    /v1/mcp/status`                     [renderer] → McpStatusResponse

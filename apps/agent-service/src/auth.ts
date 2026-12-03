@@ -65,3 +65,23 @@ export function authorize(request: FastifyRequest, token: string): void {
   if (!presented || !bearerMatches(`Bearer ${presented}`, token))
     throw new AuthError(401, 'Valid bearer authorization is required.');
 }
+
+/**
+ * The check before every route: the main token reaches every route; the plugin development token
+ * only routes declared with `access: 'developer'`, and anywhere else it is a 403, not a 401, so
+ * its holder learns it presented the wrong kind of credential.
+ */
+export function authorizeRoute(
+  request: FastifyRequest,
+  tokens: { main: string; pluginDev: string },
+): void {
+  const presented = presentedToken(request);
+  if (presented && bearerMatches(`Bearer ${presented}`, tokens.main)) return;
+  if (!presented || !bearerMatches(`Bearer ${presented}`, tokens.pluginDev))
+    throw new AuthError(401, 'Valid bearer authorization is required.');
+  if (request.routeOptions.config.access !== 'developer')
+    throw new AuthError(
+      403,
+      'The plugin development token reaches only the plugin development routes (/v1/admin/plugin-dev/*).',
+    );
+}

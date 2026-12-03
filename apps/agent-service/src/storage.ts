@@ -12,6 +12,11 @@ export interface ServicePaths {
   endpointFile: string;
   lockFile: string;
   tokenFile: string;
+  /**
+   * The plugin development token (`atd plugin`), rotated every start. It reaches only developer
+   * routes, so a harness's sandbox may allow it and `endpoint.json` while denying the rest.
+   */
+  pluginDevTokenFile: string;
   ledgerFile: string;
   agentDir: string;
   sessionsDir: string;
@@ -32,6 +37,11 @@ export function defaultDataDir(): string {
     process.env.XDG_DATA_HOME ?? path.join(home, '.local', 'share'),
     'agent-service',
   );
+}
+
+/** The data dir of `pnpm dev` and the Debug app, beside the installed app's. */
+export function developmentDataDir(): string {
+  return path.join(path.dirname(defaultDataDir()), 'AgentService Dev');
 }
 
 /**
@@ -75,6 +85,7 @@ export function servicePaths(root: string): ServicePaths {
     endpointFile: path.join(root, 'endpoint.json'),
     lockFile: path.join(root, 'service.lock'),
     tokenFile: path.join(root, 'auth', 'token'),
+    pluginDevTokenFile: path.join(root, 'auth', 'plugin-dev-token'),
     ledgerFile: path.join(root, 'ledger.json'),
     agentDir: path.join(root, 'agent'),
     sessionsDir: path.join(root, 'agent', 'sessions'),

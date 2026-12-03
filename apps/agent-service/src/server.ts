@@ -10,7 +10,7 @@ import {
   SubmitTaskRequestSchema,
   type ErrorCode,
 } from '@atd/agent-contracts';
-import { AuthError, authorize, hostAllowed, originAllowed } from './auth.js';
+import { AuthError, authorizeRoute, hostAllowed, originAllowed } from './auth.js';
 import type { AddonRegistry } from './addons/index.js';
 import type { AutomationService } from './automations/routes.js';
 import type { CapabilityLayer } from './capabilities/index.js';
@@ -98,7 +98,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   app.addHook('preHandler', (request, _reply, done) => {
     try {
-      authorize(request, deps.config.token);
+      authorizeRoute(request, { main: deps.config.token, pluginDev: deps.config.pluginDevToken });
       done();
     } catch (error) {
       done(error as Error);
