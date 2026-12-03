@@ -50,6 +50,7 @@
     "viewTitle": "Plugin command",
     "back": "Back to commands",
     "pluginNotice": "Provided by plugin {{plugin}}. Duplicate to customize.",
+    "pluginRunNotice": "Provided by plugin {{plugin}}.",
     "name": "Name",
     "namePlaceholder": "e.g. Weekly planning brief",
     "description": "Description",

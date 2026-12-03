@@ -167,6 +167,11 @@ export const PermissionRequestSchema = Type.Union([
        * the call once only, since the service never keeps a forced ask as a session grant.
        */
       forcedBy: Type.Optional(ForcedAskSchema),
+      /**
+       * The call asks every time: the service never turns this answer into a session grant, so
+       * the card offers it once only, as for `forcedBy`.
+       */
+      askAlways: Type.Optional(Type.Literal(true)),
     },
     { additionalProperties: false },
   ),

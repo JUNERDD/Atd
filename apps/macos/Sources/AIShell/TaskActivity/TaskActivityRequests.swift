@@ -53,9 +53,10 @@ struct TaskActivityApproval: Equatable {
   /// The plugin that made this call ask (a plugin rule or `tool.before` hook answering `ask`,
   /// C30). The service asks for such a call every time, whatever the session's grants.
   let forcedBy: ForcedBy?
-  /// The service asks for this call every time, so an answer never becomes a grant: a submit on
-  /// a site of the person's own Chrome (Atd for Chrome).
-  var asksAlways = false
+  /// The service asks for this call every time (`askAlways`), so an answer never becomes a grant:
+  /// a submit on a site of the person's own Chrome, a plugin build outside its review, an
+  /// automation or MCP server save, a sensitive capability.
+  let asksAlways: Bool
 
   /// A row shows one line of the target; longer ones are read on the request's page.
   static let rowTargetLimit = 44
@@ -98,14 +99,14 @@ struct TaskActivityApproval: Equatable {
   }
 
   /// The grant broader than Allow once, as the panel offers it: a bash command's suggested
-  /// allowlist entry, or the tool for the session. Bash without an entry, MCP, computer access
-  /// and a call that always asks have none, since the service would narrow a session grant to
-  /// this call. A call a plugin forced has none either: the plugin would ask for the next one
+  /// allowlist entry, or the tool for the session. Bash without an entry, MCP and computer access
+  /// have none, since the service would narrow a session grant to this call. A call that always
+  /// asks or that a plugin forced has none whatever its tool: the service asks for the next one
   /// whatever the allowlist or the session grants.
   var broader: TaskActivityControl? {
-    if forcedBy != nil { return nil }
+    if forcedBy != nil || asksAlways { return nil }
     if isBash { return allowlistEntry == nil ? nil : .always }
-    if access != nil || asksAlways { return nil }
+    if access != nil { return nil }
     if case .tool(let tool) = scope, tool.tool == .mcp { return nil }
     return .session
   }

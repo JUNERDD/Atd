@@ -169,7 +169,10 @@ export function CommandEditor({
           {plugin && (
             <Alert role="note">
               <Puzzle />
-              <AlertDescription>{t('editor.pluginNotice', { plugin })}</AlertDescription>
+              {/* Only a command with a Personal copy (the action bar's Duplicate) can be customized. */}
+              <AlertDescription>
+                {t(bar ? 'editor.pluginNotice' : 'editor.pluginRunNotice', { plugin })}
+              </AlertDescription>
             </Alert>
           )}
           {plugin && <PluginShortcutSuggestion command={draft} settings={settings} />}

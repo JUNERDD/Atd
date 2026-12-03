@@ -158,6 +158,8 @@ export function createGate(host: GateHost): Gate {
           ...(review ? { review } : {}),
           // The card names the plugin that asked and its reason (C30).
           ...(forced ? { forcedBy: forced } : {}),
+          // The card offers no session grant for an answer this gate never caches.
+          ...(askAlways ? { askAlways: true } : {}),
         },
         request.signal,
         {

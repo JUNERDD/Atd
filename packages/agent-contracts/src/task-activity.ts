@@ -146,8 +146,10 @@ export type TaskActivityGrant = Static<typeof TaskActivityGrantSchema>;
  * task's own. An approval carries what the conversation's approval shows: the scope, the service's
  * title, the detail (cut at `TASK_ACTIVITY_DETAIL_CHARS`), a bash command's suggested allowlist
  * entry, the auto tier's review and the plugin that forced the confirm (`forcedBy`, C30), so the
- * card names it. A question carries its suggested answers; `viewCallId` marks one a `show_ui` view
- * waits on, answered in that view's window (`ViewOpenParams.callId`).
+ * card names it. `askAlways` is the confirm's own flag: the service never turns this answer into a
+ * session grant, so the card offers no broader control (nor for `forcedBy`). A question carries
+ * its suggested answers; `viewCallId` marks one a `show_ui` view waits on, answered in that view's
+ * window (`ViewOpenParams.callId`).
  */
 export const TaskActivityRequestSchema = Type.Union([
   Type.Object(
@@ -173,6 +175,7 @@ export const TaskActivityRequestSchema = Type.Union([
         ),
       ),
       forcedBy: Type.Optional(ForcedAskSchema),
+      askAlways: Type.Boolean(),
     },
     { additionalProperties: false },
   ),

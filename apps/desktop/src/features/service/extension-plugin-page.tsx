@@ -86,11 +86,11 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
  * engine range rejects this app, it asks for more than the user approved, or its last reinstall
  * from its source folder failed), where it came from, its runtime and development mode when it has
  * them, its permissions (with what an update changed and the calls waiting for an answer), then
- * what it contributes in one tab per kind (Commands, Skills, Subagents, MCP servers, and
- * Personal's Memory) and its settings in a Settings tab, with a note naming the kinds this version
- * does not use yet, then what could not be imported (for Personal, also the ~/.atd/agents files
- * that did not load). A newly installed plugin is off, so its page offers to turn it on unless it
- * cannot be. Items of a plugin that is off keep their own switches, locked until the plugin is on.
+ * what it contributes in one tab per category (Agent, Interface, Automation; `PluginItemTabs`) and
+ * its settings in a Settings tab, then what could not be imported (for Personal, also the
+ * ~/.atd/agents files that did not load). A newly installed plugin is off, so its page offers to
+ * turn it on unless it cannot be. Items of a plugin that is off keep their own switches, locked
+ * until the plugin is on.
  * An app's plugin links to the app's own page (`onOpenApp`), with its versions and data, and its
  * Delete runs the app's delete (`useAppDelete`) where another plugin has Uninstall.
  */
@@ -179,12 +179,9 @@ export function ExtensionPluginPage({
   // Personal holds the one memory item; the Memory section owns its switch, the learning pause.
   const memory = detail.items.find((item) => item.kind === 'memory');
   const presets = presetRows(detail);
-  const hasItems =
-    items.commands.length + items.skills.length + items.agents.length + items.mcp.length > 0 ||
-    Boolean(memory) ||
-    presets.length > 0;
+  // Every kind counts, as the category tabs list every kind.
+  const hasItems = Object.values(plugin.counts).some((count) => count > 0);
   const installed = plugin.origin === 'installed';
-  const unused = labels.unused(plugin.counts);
 
   return (
     <ExtensionPage
@@ -311,11 +308,6 @@ export function ExtensionPluginPage({
         }
       />
       {!hasItems ? <ExtensionDetailStatus text={t('extensions.plugins.page.noItems')} /> : null}
-      {unused ? (
-        <p className="settings-field-note">
-          {t('extensions.plugins.page.unusedKinds', { kinds: unused })}
-        </p>
-      ) : null}
       <PluginDiagnostics
         label={t('extensions.plugins.page.diagnostics')}
         diagnostics={

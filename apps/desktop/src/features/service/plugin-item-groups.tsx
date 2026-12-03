@@ -8,19 +8,26 @@ import { ExtensionSkillsGroup } from './extension-skills';
 import type { ExtensionBusyTarget } from './use-extension-mutations';
 import type { ExtensionItemMatches } from './use-extension-matches';
 import type { ExtensionItemKind } from './use-extension-route';
+import { PluginPlainItemsGroup } from './plugin-plain-items';
+import { isPlainKind, type PluginPlainKind } from './plugin-plain-kinds';
 import type { PluginItemActions } from './use-plugin-item-actions';
 import { usePluginLabels } from './use-plugin-labels';
 
-/** The kinds listed as item rows, in the page's order. */
+/** The kinds listed as item rows that open their own page (search lists these alone). */
 export type PluginGroupKind = 'command' | ExtensionItemKind;
 
+/** Every kind a plugin page lists as item rows: the ones with a page, then the plain ones. */
+export type PluginRowKind = PluginGroupKind | PluginPlainKind;
+
 /**
- * A plugin's contributions in the page's kind order: Commands, Skills, Subagents, MCP servers.
- * Empty kinds are left out. Plugin pages list every item; search results pass what matched and a
- * `titlePrefix` (the plugin's name) so each group says whose items it holds. While a toggleable
- * plugin is off, every item switch is locked with the reason in a tooltip. A plugin page passes
- * the plugin's `detailItems`, which name each item inside the plugin; search results resolve
- * those on demand.
+ * A plugin's contributions with a page of their own, in the order search lists them: Commands,
+ * Skills, Subagents, MCP servers. Empty kinds are left out. Search results pass what matched and a
+ * `titlePrefix` (the plugin's name) so each group says whose items it holds. A plugin page's tab
+ * asks for one kind at a time (`only`), a plain kind too (tools, hooks, views…: rows with a
+ * switch and nothing to open, `PluginPlainItemsGroup`), and passes the plugin's `detailItems`,
+ * which name each item inside the plugin and list the plain kinds; search results resolve names on
+ * demand. While a toggleable plugin is off, every item switch is locked with the reason in a
+ * tooltip.
  */
 export function PluginItemGroups({
   plugin,
@@ -37,7 +44,10 @@ export function PluginItemGroups({
   onOpen,
   onPatch,
 }: {
-  plugin: Pick<PluginSummary, 'id' | 'origin' | 'enabled' | 'toggleable' | 'name' | 'displayName'>;
+  plugin: Pick<
+    PluginSummary,
+    'id' | 'origin' | 'enabled' | 'toggleable' | 'name' | 'displayName' | 'app'
+  >;
   titlePrefix?: string | null;
   items: ExtensionItemMatches;
   /** Every catalog agent, for the permissions dialog. */
@@ -49,8 +59,8 @@ export function PluginItemGroups({
   /** Why each MCP server's last connection step failed, by server id. */
   mcpIssues: Readonly<Record<string, string>>;
   detailItems?: readonly PluginItem[] | null;
-  /** One kind alone, as a plugin page's tab shows it; its tab names the kind, so no title. */
-  only?: PluginGroupKind | null;
+  /** One kind alone, as a plugin page's tab shows it under its kind heading, so no title. */
+  only?: PluginRowKind | null;
   actions: PluginItemActions;
   onOpen: (kind: ExtensionItemKind, name: string) => void;
   /** Shows a switch change on the open plugin page's detail as well. */
@@ -62,11 +72,11 @@ export function PluginItemGroups({
     plugin.toggleable && !plugin.enabled
       ? t('extensions.plugins.page.disabledByPlugin', { name: labels.name(plugin) })
       : null;
-  const title = (kind: 'command' | ExtensionItemKind) => {
+  const title = (kind: PluginRowKind) => {
     const label = t(`extensions.plugins.kinds.${kind}`);
     return titlePrefix ? `${titlePrefix} · ${label}` : label;
   };
-  const shows = (kind: PluginGroupKind) => only === null || only === kind;
+  const shows = (kind: PluginRowKind) => only === null || only === kind;
   const showTitle = only === null;
   const itemOf = (kind: PluginItem['kind'], name: string) =>
     detailItems?.find((item) => item.kind === kind && item.name === name);
@@ -160,6 +170,23 @@ export function PluginItemGroups({
           onWithdrawApproval={actions.mcpWithdrawApproval}
           onEnabled={(serverId, enabled) => toggle('mcp', serverId, enabled)}
           onRemove={actions.removeServer}
+        />
+      ) : null}
+      {only !== null && isPlainKind(only) ? (
+        <PluginPlainItemsGroup
+          plugin={plugin}
+          kind={only}
+          title={title(only)}
+          items={(detailItems ?? []).filter((item) => item.kind === only)}
+          connected={connected}
+          lockedReason={lockedReason}
+          onEnabled={(item, enabled) =>
+            actions.setServiceItemEnabled(
+              { pluginId: plugin.id, kind: only, itemName: item.name, localName: item.localName },
+              enabled,
+              onPatch ? (value) => onPatch(only, item.name, value) : undefined,
+            )
+          }
         />
       ) : null}
     </>

@@ -168,6 +168,7 @@ export function mapRequest(request: ServiceRequest): PermissionRequest {
       ...(request.allowlistEntry ? { allowlistEntry: request.allowlistEntry } : {}),
       ...(request.review ? { review: request.review } : {}),
       ...(request.forcedBy ? { forcedBy: { ...request.forcedBy } } : {}),
+      ...(request.askAlways ? { askAlways: request.askAlways } : {}),
     };
   }
   return {

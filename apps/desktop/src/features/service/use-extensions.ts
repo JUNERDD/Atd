@@ -1,5 +1,5 @@
 import { useMemo, useRef } from 'react';
-import type { PluginDetail } from '@atd/agent-contracts';
+import type { PluginDetail, PluginItemKind } from '@atd/agent-contracts';
 import { showErrorToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import type { ExtensionCommandRow } from './extension-commands';
@@ -109,14 +109,15 @@ export function useExtensions() {
   }
 
   /**
-   * A command or memory switch, which the service keeps for every plugin (a Personal command's own
-   * `enabled`, the memory pause) and no catalog row shows; the agent snapshot brings the change to
-   * the Commands and Memory sections. `patch` shows it on an open plugin page at once.
+   * A switch the service keeps and no catalog row shows: a command or memory switch for every
+   * plugin (a Personal command's own `enabled`, the memory pause), whose change the agent snapshot
+   * brings to the Commands and Memory sections, and the switch of any other item of an installed
+   * plugin (tools, hooks, views…). `patch` shows it on an open plugin page at once.
    */
   function setServiceItemEnabled(
     target: {
       pluginId: string;
-      kind: 'command' | 'memory';
+      kind: Exclude<PluginItemKind, ExtensionItemKind>;
       itemName: string;
       localName: string | null;
     },

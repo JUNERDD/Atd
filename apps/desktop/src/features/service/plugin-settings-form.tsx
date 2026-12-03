@@ -111,7 +111,7 @@ export function PluginSettingsForm({
         }}
       >
         {fields.length ? (
-          <div className="field-columns">
+          <div className="field-columns aligned-fields">
             <SettingFields
               fields={fields}
               draft={draft}

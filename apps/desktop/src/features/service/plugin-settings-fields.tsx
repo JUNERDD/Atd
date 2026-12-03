@@ -136,7 +136,9 @@ export function SettingFields({
     const isSet = secret && secrets.isSet(field.key);
     const isCleared = secret && secrets.cleared.has(field.key);
     return (
-      <div key={field.key} className="flex min-w-0 flex-col gap-2">
+      // `settings-field`: in an `aligned-fields` grid the header and everything under it take one
+      // row each, so parallel fields keep their controls level whatever their headers hold.
+      <div key={field.key} className="settings-field">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <Label htmlFor={id}>{field.title}</Label>
           {field.required ? (
@@ -148,31 +150,33 @@ export function SettingFields({
             </Badge>
           ) : null}
         </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="min-w-0 flex-1">{control(field, id, issue !== undefined)}</div>
-          {secret && isSet ? (
-            <Button
-              type="button"
-              variant="outline"
-              disabled={disabled}
-              {...busy}
-              className="aria-disabled:opacity-50"
-              onClick={() => {
-                if (!pending) secrets.toggle(field.key);
-              }}
-            >
-              {isCleared ? t('settings.keep') : t('settings.clear')}
-            </Button>
+        <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="min-w-0 flex-1">{control(field, id, issue !== undefined)}</div>
+            {secret && isSet ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={disabled}
+                {...busy}
+                className="aria-disabled:opacity-50"
+                onClick={() => {
+                  if (!pending) secrets.toggle(field.key);
+                }}
+              >
+                {isCleared ? t('settings.keep') : t('settings.clear')}
+              </Button>
+            ) : null}
+          </div>
+          {field.description ? (
+            <p className="text-sm wrap-anywhere text-muted-foreground">{field.description}</p>
+          ) : null}
+          {issue ? (
+            <p id={`${id}-issue`} role="alert" className="text-xs text-destructive">
+              {issueText(issue)}
+            </p>
           ) : null}
         </div>
-        {field.description ? (
-          <p className="text-sm wrap-anywhere text-muted-foreground">{field.description}</p>
-        ) : null}
-        {issue ? (
-          <p id={`${id}-issue`} role="alert" className="text-xs text-destructive">
-            {issueText(issue)}
-          </p>
-        ) : null}
       </div>
     );
   });

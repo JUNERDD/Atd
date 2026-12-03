@@ -91,11 +91,12 @@ extension TaskActivityRequestWire {
     public let allowlistEntry: String?
     public let review: Review?
     public let forcedBy: ForcedBy?
+    public let askAlways: Bool
 
     public init(
       requestId: String, revision: Int, createdAt: String, subagent: String?,
       scope: TaskActivityGrantWire, title: String, detail: String, detailClipped: Bool,
-      allowlistEntry: String?, review: Review?, forcedBy: ForcedBy?
+      allowlistEntry: String?, review: Review?, forcedBy: ForcedBy?, askAlways: Bool
     ) {
       self.requestId = requestId
       self.revision = revision
@@ -108,6 +109,7 @@ extension TaskActivityRequestWire {
       self.allowlistEntry = allowlistEntry
       self.review = review
       self.forcedBy = forcedBy
+      self.askAlways = askAlways
     }
 
     public init(from decoder: any Decoder) throws {
@@ -127,6 +129,7 @@ extension TaskActivityRequestWire {
       }
       review = try container.optional(.review) { try container.value($0, Review.self) }
       forcedBy = try container.optional(.forcedBy) { try container.value($0, ForcedBy.self) }
+      askAlways = try container.boolean(.askAlways)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -143,6 +146,7 @@ extension TaskActivityRequestWire {
       try container.encodeIfPresent(allowlistEntry, forKey: .allowlistEntry)
       try container.encodeIfPresent(review, forKey: .review)
       try container.encodeIfPresent(forcedBy, forKey: .forcedBy)
+      try container.encode(askAlways, forKey: .askAlways)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -158,6 +162,7 @@ extension TaskActivityRequestWire {
       case allowlistEntry
       case review
       case forcedBy
+      case askAlways
     }
 
     public struct Review: Codable, Equatable, Sendable {

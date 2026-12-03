@@ -139,7 +139,10 @@ export type ConfirmReview = Static<typeof ConfirmReviewSchema>;
  * service suggests adding to the user's shell allowlist (shell.ts); absent when
  * the command has no safe suggestion. A confirmation reached under `auto` carries `review`. A
  * confirmation a plugin forced (a rule or a `tool.before` hook answering `ask`) carries `forcedBy`,
- * so the card can name the plugin and its reason.
+ * so the card can name the plugin and its reason. A confirmation whose call asks every time (the
+ * gate's `askAlways`) carries `askAlways: true`: the service never turns its answer into a session
+ * grant, so a card offers it once only. A forced ask carries `forcedBy` instead, which means the
+ * same for its answer.
  */
 export const PermissionRequestSchema = Type.Union([
   Type.Object(
@@ -157,6 +160,7 @@ export const PermissionRequestSchema = Type.Union([
       allowlistEntry: Type.Optional(ShellAllowlistEntrySchema),
       review: Type.Optional(ConfirmReviewSchema),
       forcedBy: Type.Optional(ForcedAskSchema),
+      askAlways: Type.Optional(Type.Literal(true)),
       createdAt: Type.String(),
     },
     { additionalProperties: false },

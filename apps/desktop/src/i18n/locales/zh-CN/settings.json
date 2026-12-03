@@ -1075,8 +1075,8 @@
         "preset_other": "{{count}} 个预设",
         "view_one": "{{count}} 个视图",
         "view_other": "{{count}} 个视图",
-        "surface_one": "{{count}} 个界面",
-        "surface_other": "{{count}} 个界面",
+        "surface_one": "{{count}} 个自定义界面",
+        "surface_other": "{{count}} 个自定义界面",
         "statusItem_one": "{{count}} 个菜单栏项目",
         "statusItem_other": "{{count}} 个菜单栏项目",
         "theme_one": "{{count}} 个主题",
@@ -1107,7 +1107,22 @@
         "skill": "技能",
         "agent": "子代理",
         "mcp": "MCP",
-        "memory": "记忆"
+        "memory": "记忆",
+        "tool": "工具",
+        "hook": "钩子",
+        "instruction": "指令",
+        "rule": "规则",
+        "view": "视图",
+        "surface": "自定义界面",
+        "theme": "主题",
+        "statusItem": "菜单栏项目",
+        "automation": "自动化",
+        "trigger": "触发器"
+      },
+      "categories": {
+        "agent": "智能体",
+        "interface": "界面",
+        "automation": "自动化"
       },
       "runtime": {
         "title": "运行时",
@@ -1201,8 +1216,7 @@
         "needsReviewTitle": "{{name}} 请求了更多权限",
         "needsReview": "在你查看这些变更之前，它只能使用你已批准的内容。",
         "incompatibleTitle": "无法开启 {{name}}",
-        "incompatible": "它需要插件 API {{required}}，当前版本的应用不支持。",
-        "unusedKinds": "它还包含 {{kinds}}，当前版本的应用暂不使用这些内容。"
+        "incompatible": "它需要插件 API {{required}}，当前版本的应用不支持。"
       },
       "item": {
         "duplicate": "复制到个人",

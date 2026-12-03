@@ -50,6 +50,7 @@
     "viewTitle": "插件命令",
     "back": "返回命令列表",
     "pluginNotice": "由插件 {{plugin}} 提供。复制到个人后即可自定义。",
+    "pluginRunNotice": "由插件 {{plugin}} 提供。",
     "name": "名称",
     "namePlaceholder": "例如：每周计划简报",
     "description": "描述",

@@ -74,20 +74,16 @@ export function ApprovalControls({
 
   // Shell commands off the allowlist get allow once / add to allowlist / deny. A session grant
   // (the same tool, allowed for the rest of the task) is offered only where the service caches
-  // one: never for bash or MCP, which it would downgrade to once, nor for a submit in the person's
-  // own Chrome, which always asks. A plugin's forced ask counts once whatever the tool (the
-  // command may even be on the allowlist), so it offers neither.
+  // one: never for bash or MCP, which it would downgrade to once. A call that asks every time
+  // (`askAlways`, such as a submit in the person's own Chrome) and a plugin's forced ask count once
+  // whatever the tool (the command may even be on the allowlist), so they offer neither.
   const forced = request.forcedBy;
+  const onceOnly = forced !== undefined || request.askAlways === true;
   const bash = request.scope.tool === 'bash';
-  const allowlistEntry = bash && !forced ? request.allowlistEntry : undefined;
+  const allowlistEntry = bash && !onceOnly ? request.allowlistEntry : undefined;
   const access = request.scope.tool === 'computerAccess' ? request.scope : null;
   const act = useComputerActTarget(request.scope);
-  const sessionGrant =
-    !forced &&
-    !bash &&
-    request.scope.tool !== 'mcp' &&
-    !access &&
-    !(act?.chrome && act.effect === 'submit');
+  const sessionGrant = !onceOnly && !bash && request.scope.tool !== 'mcp' && !access;
   // Why the auto tier's review handed this call to the user. The reason is model-written runtime
   // text in the user's language, so it is shown as-is and wraps inside the card.
   const review = request.review;

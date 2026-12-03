@@ -94,10 +94,13 @@ Approving a build is the user's review of the plugin:
 The user manages the plugin in Settings › Extensions, on the plugin's own page. There they can:
 
 - turn it on or off;
+- turn any single item of it off, such as one tool, hook, rule, view or automation, while the rest stays on;
 - edit its settings on the Settings tab;
 - see and withdraw its permissions;
 - restart or stop its runtime;
 - uninstall it.
+
+Instructions, rules, hooks and tools follow an item's switch from the agent's next run. Build the plugin so the rest of it still works when any one of its items is off.
 
 They choose a plugin's theme in Settings › General › Color theme. They arrange and hide entries in Settings › General › Interface layout, where their choices win over a plugin's layout. They take the shortcuts a plugin suggests in Settings › Commands.
 

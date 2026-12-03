@@ -5,14 +5,10 @@ import AppKit
 /// the foreground app, or the conversation currently shown by the renderer.
 enum TaskActivityPresentation {
   /// `hostLocked`: the computer host is locked, which only runs that operate the computer wait on.
-  /// `isChromeBinding`: whether a binding id is a site of the person's own Chrome, where the
-  /// service asks for every submit.
   static func item(
-    _ run: TaskActivityRunWire, phase: TaskActivityPhase, canShowPreview: Bool, hostLocked: Bool,
-    isChromeBinding: (String) -> Bool = { _ in false }
+    _ run: TaskActivityRunWire, phase: TaskActivityPhase, canShowPreview: Bool, hostLocked: Bool
   ) -> TaskActivityItem {
-    let requests =
-      phase == .waiting ? run.requests.map { request($0, isChromeBinding: isChromeBinding) } : []
+    let requests = phase == .waiting ? run.requests.map(request) : []
     let locked = phase == .waiting && requests.isEmpty && hostLocked && run.computer != nil
     return .init(
       key: .init(taskID: run.taskId, runID: run.runId), conversationTitle: run.title,
@@ -23,15 +19,9 @@ enum TaskActivityPresentation {
   }
 
   /// A pending request as the card decides it in place, as the service described it.
-  private static func request(
-    _ wire: TaskActivityRequestWire, isChromeBinding: (String) -> Bool
-  ) -> TaskActivityPendingRequest {
+  private static func request(_ wire: TaskActivityRequestWire) -> TaskActivityPendingRequest {
     switch wire {
     case .confirmation(let confirmation):
-      var asksAlways = false
-      if case .computerAct(let act) = confirmation.scope, act.effect == .submit {
-        asksAlways = isChromeBinding(act.bindingId)
-      }
       return .init(
         id: confirmation.requestId, revision: confirmation.revision,
         subagent: confirmation.subagent,
@@ -39,7 +29,8 @@ enum TaskActivityPresentation {
           .init(
             scope: confirmation.scope, detail: confirmation.detail,
             clipped: confirmation.detailClipped, allowlistEntry: confirmation.allowlistEntry,
-            review: confirmation.review, forcedBy: confirmation.forcedBy, asksAlways: asksAlways)))
+            review: confirmation.review, forcedBy: confirmation.forcedBy,
+            asksAlways: confirmation.askAlways)))
     case .input(let input):
       let kind: TaskActivityPendingRequest.Kind =
         input.viewCallId.map { .view(callID: $0, title: input.title) }

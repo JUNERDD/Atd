@@ -176,7 +176,7 @@
         "onRun": "运行",
         "onCommand": "命令",
         "onView": "视图",
-        "onSurface": "界面",
+        "onSurface": "自定义界面",
         "onTrigger": "触发器"
       },
       "background": "后台",

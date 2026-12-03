@@ -36,7 +36,11 @@
   -webkit-line-clamp: 2;
   line-height: 20px;
 }
+/* The meta line truncates first; badges that still do not fit wrap onto their own line, kept
+   at the trailing edge, so a narrow card never overflows. */
 .list-card-footer {
-  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 8px;
   margin-top: auto;
 }

@@ -13,33 +13,32 @@ const HOST_KEYS = new Map<string, HostKey>([
 
 /**
  * Every item kind in the order a plugin's contents are summarized: the kinds its page lists, in
- * the page's order, then the kinds this version lists but does not use yet (the service keeps
- * them inert). Being a record over every kind, a new kind cannot be left out.
+ * the page's order, then the rest. Being a record over every kind, a new kind cannot be left out.
  */
-const KIND_USE: Record<PluginItemKind, 'used' | 'unused'> = {
-  command: 'used',
-  skill: 'used',
-  agent: 'used',
-  mcp: 'used',
-  memory: 'used',
-  preset: 'used',
-  instruction: 'used',
-  rule: 'used',
-  theme: 'used',
-  automation: 'used',
-  tool: 'unused',
-  hook: 'unused',
-  view: 'unused',
-  surface: 'unused',
-  statusItem: 'unused',
-  trigger: 'unused',
+const KIND_ORDER: Record<PluginItemKind, true> = {
+  command: true,
+  skill: true,
+  agent: true,
+  mcp: true,
+  memory: true,
+  preset: true,
+  instruction: true,
+  rule: true,
+  theme: true,
+  automation: true,
+  tool: true,
+  hook: true,
+  view: true,
+  surface: true,
+  statusItem: true,
+  trigger: true,
 };
 
 function isKind(key: string): key is PluginItemKind {
-  return Object.hasOwn(KIND_USE, key);
+  return Object.hasOwn(KIND_ORDER, key);
 }
 
-const KINDS = Object.keys(KIND_USE).filter(isKind);
+const KINDS = Object.keys(KIND_ORDER).filter(isKind);
 
 /** The kinds a plugin bundle holds as components (Personal's memory is not one). */
 export type PluginComponentKind = Exclude<PluginItemKind, 'memory'>;
@@ -54,9 +53,9 @@ export const COMPONENT_KINDS = KINDS.filter(
  */
 export function usePluginLabels() {
   const { t } = useTranslation('settings');
-  const summary = (counts: PluginSummary['counts'], use: 'used' | 'unused' | null) =>
+  const summary = (counts: PluginSummary['counts']) =>
     KINDS.flatMap((kind) => {
-      if (!counts[kind] || (use && KIND_USE[kind] !== use)) return [];
+      if (!counts[kind]) return [];
       // Memory is one store, so it is named rather than counted.
       if (kind === 'memory') return [t('extensions.plugins.kinds.memory')];
       return [t(`extensions.plugins.count.${kind}`, { count: counts[kind] })];
@@ -72,11 +71,7 @@ export function usePluginLabels() {
     },
     /** "2 commands · 3 skills · Memory · 1 rule"; empty kinds are left out. */
     contents(counts: PluginSummary['counts']): string {
-      return summary(counts, null) || t('extensions.plugins.noContents');
-    },
-    /** The kinds a plugin holds that this version does not use yet, or empty when none. */
-    unused(counts: PluginSummary['counts']): string {
-      return summary(counts, 'unused');
+      return summary(counts) || t('extensions.plugins.noContents');
     },
     /** "3 skills" for a count of one kind of component. */
     count(kind: PluginComponentKind, count: number): string {

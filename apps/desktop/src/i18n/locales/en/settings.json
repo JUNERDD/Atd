@@ -1109,7 +1109,22 @@
         "skill": "Skills",
         "agent": "Subagents",
         "mcp": "MCP servers",
-        "memory": "Memory"
+        "memory": "Memory",
+        "tool": "Tools",
+        "hook": "Hooks",
+        "instruction": "Instructions",
+        "rule": "Rules",
+        "view": "Views",
+        "surface": "Surfaces",
+        "theme": "Themes",
+        "statusItem": "Menu bar items",
+        "automation": "Automations",
+        "trigger": "Triggers"
+      },
+      "categories": {
+        "agent": "Agent",
+        "interface": "Interface",
+        "automation": "Automation"
       },
       "runtime": {
         "title": "Runtime",
@@ -1203,8 +1218,7 @@
         "needsReviewTitle": "{{name}} asks for more",
         "needsReview": "Until you review the changes, it runs with only what you approved.",
         "incompatibleTitle": "{{name}} can't be turned on",
-        "incompatible": "It needs plugin API {{required}}, which this version of the app doesn't support.",
-        "unusedKinds": "It also contains {{kinds}}, which this version of the app doesn't use yet."
+        "incompatible": "It needs plugin API {{required}}, which this version of the app doesn't support."
       },
       "item": {
         "duplicate": "Duplicate to Personal",

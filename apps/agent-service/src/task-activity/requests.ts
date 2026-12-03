@@ -84,6 +84,7 @@ function activityRequest(
         }
       : {}),
     ...(request.forcedBy ? { forcedBy: request.forcedBy } : {}),
+    askAlways: request.askAlways === true,
   };
 }
 
