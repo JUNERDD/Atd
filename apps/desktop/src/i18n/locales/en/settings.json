@@ -1159,25 +1159,22 @@
         },
         "detail": {
           "started": "Started {{time}}.",
-          "startedTrusted": "Started {{time}} with your full access.",
           "justNow": "just now",
-          "idleStop": "Stops 5 minutes after it’s last used.",
-          "resident": "Keeps running in the background.",
-          "stopped": "Starts when a command, view, trigger or run needs it.",
-          "stoppedOff": "Starts when {{name}} is on and something needs it.",
-          "starting": "Loading its code in the sandbox.",
-          "startingTrusted": "Loading its code outside the sandbox.",
+          "idleStop": "Stops after 5 idle minutes.",
+          "stopped": "Starts when needed.",
+          "stoppedOff": "Starts when needed once {{name}} is on.",
+          "starting": "Loading its code.",
           "stopping": "Ending its processes.",
-          "failed": "It failed 3 times in a minute. Its hooks are skipped and its tools report an error until it runs again.",
-          "changed": "{{name}} changed since you trusted it. It stays stopped until you trust it again or turn trust off."
+          "failed": "Failed 3 times in a minute. Its tools and hooks are paused.",
+          "changed": "Stays stopped until you trust it again or turn off trust."
         },
         "memory": "Memory",
         "memoryValue": "{{used}} of {{limit}}",
         "cpu": "CPU",
         "cpuValue": "{{percent}}%",
         "warning": {
-          "memory": "It’s using more memory than allowed. Atd stops it if that continues.",
-          "cpu": "It’s using more CPU than allowed. Atd stops it if that continues."
+          "memory": "Over its memory limit. Atd stops it if this continues.",
+          "cpu": "Over its CPU limit. Atd stops it if this continues."
         },
         "lastError": "Last error:",
         "restart": "Restart",
@@ -1186,12 +1183,12 @@
         "trustAgain": "Trust again…",
         "resident": {
           "title": "Keep running in the background",
-          "description": "Starts with Atd so its triggers and menu bar item respond right away. Uses memory while idle."
+          "description": "Responds right away, but uses memory while idle."
         },
         "trust": {
           "title": "Trust this plugin",
-          "description": "Runs its code outside the sandbox, with your access to files, the network and other apps, and with the permissions you gave Atd, such as Screen Recording and Accessibility. Only for plugins from a folder or made by the agent. Ends when its code changes.",
-          "changedDescription": "Its code changed since you trusted it. Turn this off to run it in the sandbox instead.",
+          "description": "Runs outside the sandbox with your access. Ends when its code changes.",
+          "changedDescription": "Turn off to run it in the sandbox.",
           "changed": "{{name}} changed during review, so review it again.",
           "unavailable": "The system dialog isn’t available, so {{name}} can’t be trusted here.",
           "busy": "Close the other system dialog, then try again."

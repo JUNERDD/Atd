@@ -19,6 +19,7 @@ import {
   ItemActions,
   ItemContent,
   ItemDescription,
+  ItemFooter,
   ItemTitle,
 } from '@atd/ui/components/item';
 import { cn } from '@atd/ui/lib/utils';
@@ -82,11 +83,14 @@ function useMinuteClock(): number {
   return now;
 }
 
-/** What the state means for the user, in one or two sentences. */
+/**
+ * What the state means for the user, in a sentence or two. The tier badge says where it runs and
+ * the background switch below says whether it stays running, so the description repeats neither:
+ * a running runtime says only when it started and, unless it stays running, when it stops.
+ */
 function useDescription(status: PluginRuntimeStatus, name: string, enabled: boolean): string {
   const { t, i18n } = useTranslation('settings');
   const now = useMinuteClock();
-  const trusted = status.tier === 'trusted';
   switch (viewOf(status)) {
     case 'running': {
       const startedAt = status.startedAt ? Date.parse(status.startedAt) : Number.NaN;
@@ -95,44 +99,34 @@ function useDescription(status: PluginRuntimeStatus, name: string, enabled: bool
         Number.isNaN(startedAt) || now - startedAt < MINUTE_MS
           ? t('extensions.plugins.runtime.detail.justNow')
           : relativeTime(startedAt, i18n.language, now);
-      return [
-        t(
-          trusted
-            ? 'extensions.plugins.runtime.detail.startedTrusted'
-            : 'extensions.plugins.runtime.detail.started',
-          { time },
-        ),
-        t(
-          status.resident
-            ? 'extensions.plugins.runtime.detail.resident'
-            : 'extensions.plugins.runtime.detail.idleStop',
-        ),
-      ].join(' ');
+      const started = t('extensions.plugins.runtime.detail.started', { time });
+      return status.resident
+        ? started
+        : `${started} ${t('extensions.plugins.runtime.detail.idleStop')}`;
     }
     case 'stopped':
       return enabled
         ? t('extensions.plugins.runtime.detail.stopped')
         : t('extensions.plugins.runtime.detail.stoppedOff', { name });
     case 'starting':
-      return t(
-        trusted
-          ? 'extensions.plugins.runtime.detail.startingTrusted'
-          : 'extensions.plugins.runtime.detail.starting',
-      );
+      return t('extensions.plugins.runtime.detail.starting');
     case 'stopping':
       return t('extensions.plugins.runtime.detail.stopping');
     case 'failed':
       return t('extensions.plugins.runtime.detail.failed');
     case 'changed':
-      return t('extensions.plugins.runtime.detail.changed', { name });
+      return t('extensions.plugins.runtime.detail.changed');
   }
 }
 
 /**
  * The runtime block's status row (App / Plugin runtime block · Rhea, Status row): the state's icon
  * and title with the tier, what it means, memory and CPU while it runs (with the limit it is
- * stopped at), why it last stopped against its will, and the state's actions. The icon sits in a
- * plain span: the plugin page rings every `ItemMedia` like a plugin's own icon.
+ * stopped at), why it last stopped against its will, and the state's actions. The last error runs
+ * the row's full width under them, so the actions center on the title and description alone and a
+ * long stack trace is not squeezed beside them. The icon leads the title line rather than a column
+ * of its own, so the row's text starts at the same edge as the switch rows under it; it is not an
+ * `ItemMedia`, which the plugin page rings like a plugin's icon.
  */
 export function PluginRuntimeStatusRow({
   status,
@@ -179,20 +173,22 @@ export function PluginRuntimeStatusRow({
   // A failure outlives later starts until a restart; only the failed state is about it.
   const failure = view === 'failed' ? status.failure : undefined;
   return (
-    <Item asChild size="sm" className="settings-card-row items-start">
+    <Item asChild size="sm" className="settings-card-row gap-y-2.5">
       <li>
-        <span className="flex shrink-0 pt-0.5" aria-hidden="true">
-          <Icon className={cn('size-4', className)} />
-        </span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-2.5">
           <ItemContent className="min-w-40 gap-0.5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <ItemTitle className="whitespace-normal">
-                {t(`extensions.plugins.runtime.state.${view}`)}
-              </ItemTitle>
+              <span className="flex min-w-0 items-center gap-1.5">
+                <Icon aria-hidden="true" className={cn('size-4 shrink-0', className)} />
+                <ItemTitle className="whitespace-normal">
+                  {t(`extensions.plugins.runtime.state.${view}`)}
+                </ItemTitle>
+              </span>
               <TierBadge status={status} />
             </div>
-            <ItemDescription className="whitespace-normal">{description}</ItemDescription>
+            <ItemDescription className="text-pretty whitespace-normal">
+              {description}
+            </ItemDescription>
             {usage ? (
               <p className="flex flex-wrap gap-x-4 gap-y-0.5 pt-1 text-xs">
                 <Metric
@@ -213,12 +209,6 @@ export function PluginRuntimeStatusRow({
             {warning ? (
               <p className="pt-1 text-xs text-status-amber">
                 {t(`extensions.plugins.runtime.warning.${warning}`)}
-              </p>
-            ) : null}
-            {failure ? (
-              <p className="mt-1 rounded-xl bg-muted px-2.5 py-2 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground">
-                <span className="sr-only">{t('extensions.plugins.runtime.lastError')} </span>
-                {failure.message}
               </p>
             ) : null}
           </ItemContent>
@@ -259,6 +249,14 @@ export function PluginRuntimeStatusRow({
             </ItemActions>
           ) : null}
         </div>
+        {failure ? (
+          <ItemFooter>
+            <p className="min-w-0 flex-1 rounded-xl bg-muted px-2.5 py-2 font-mono text-xs break-all whitespace-pre-wrap text-muted-foreground">
+              <span className="sr-only">{t('extensions.plugins.runtime.lastError')} </span>
+              {failure.message}
+            </p>
+          </ItemFooter>
+        ) : null}
       </li>
     </Item>
   );

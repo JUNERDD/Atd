@@ -1157,25 +1157,22 @@
         },
         "detail": {
           "started": "{{time}}启动。",
-          "startedTrusted": "{{time}}以你的完整权限启动。",
           "justNow": "刚刚",
-          "idleStop": "最后一次使用 5 分钟后停止。",
-          "resident": "在后台保持运行。",
-          "stopped": "命令、视图、触发器或运行需要它时启动。",
-          "stoppedOff": "{{name}} 开启后，在需要时启动。",
-          "starting": "正在沙盒中加载它的代码。",
-          "startingTrusted": "正在沙盒外加载它的代码。",
+          "idleStop": "闲置 5 分钟后停止。",
+          "stopped": "需要时启动。",
+          "stoppedOff": "{{name}} 开启后，需要时启动。",
+          "starting": "正在加载它的代码。",
           "stopping": "正在结束它的进程。",
-          "failed": "它在一分钟内失败了 3 次。在它再次运行之前，它的钩子会被跳过，它的工具会报告错误。",
-          "changed": "{{name}} 在你信任后发生了更改。在你再次信任它或关闭信任之前，它会保持停止。"
+          "failed": "1 分钟内失败了 3 次，它的工具和钩子已暂停。",
+          "changed": "在你重新信任或关闭信任前，它会保持停止。"
         },
         "memory": "内存",
         "memoryValue": "{{used}} / {{limit}}",
         "cpu": "CPU",
         "cpuValue": "{{percent}}%",
         "warning": {
-          "memory": "它使用的内存超出了限制。如果持续超出，Atd 会停止它。",
-          "cpu": "它占用的 CPU 超出了限制。如果持续超出，Atd 会停止它。"
+          "memory": "内存超出限制。如果持续超出，Atd 会停止它。",
+          "cpu": "CPU 超出限制。如果持续超出，Atd 会停止它。"
         },
         "lastError": "上次错误：",
         "restart": "重新启动",
@@ -1184,12 +1181,12 @@
         "trustAgain": "再次信任…",
         "resident": {
           "title": "在后台保持运行",
-          "description": "随 Atd 启动，让它的触发器和菜单栏项目立即响应。空闲时也会占用内存。"
+          "description": "响应更快，但空闲时也会占用内存。"
         },
         "trust": {
           "title": "信任此插件",
-          "description": "在沙盒外运行它的代码，拥有你访问文件、网络和其他应用的权限，也能使用你授予 Atd 的权限（例如屏幕录制和辅助功能）。仅适用于来自文件夹或由智能体创建的插件。代码更改后信任即失效。",
-          "changedDescription": "它的代码在你信任后发生了更改。关闭此项可改为在沙盒中运行。",
+          "description": "在沙盒外以你的权限运行。代码更改后信任失效。",
+          "changedDescription": "关闭后改为在沙盒中运行。",
           "changed": "{{name}} 在检查期间发生了更改，请重新检查。",
           "unavailable": "系统对话框不可用，因此无法在此信任 {{name}}。",
           "busy": "请先关闭另一个系统对话框，然后重试。"
