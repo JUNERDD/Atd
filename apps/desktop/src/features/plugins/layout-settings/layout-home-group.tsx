@@ -26,8 +26,8 @@ const settingOf = (candidate: HomeEmptyCandidate): HomeEmptySetting =>
 
 /**
  * One choice, in the slot rows' one-line anatomy (layout-entry-row.css): its radio, icon, title
- * with the plugin's badge, and a trailing note (Default, or the kind of view); the whole row
- * chooses it.
+ * with the plugin's badge (truncating, the full title in its tooltip), and a trailing note
+ * (Default, or the kind of view); the whole row chooses it.
  */
 function HomeOptionRow({
   value,
@@ -55,9 +55,7 @@ function HomeOptionRow({
       <ItemMedia variant="icon">{icon}</ItemMedia>
       <Label htmlFor={`${ids}-radio`} className="min-w-0 flex-1">
         <ItemContent className="layout-entry-label">
-          <ItemTitle id={`${ids}-title`} className="whitespace-normal">
-            {title}
-          </ItemTitle>
+          <ItemTitle id={`${ids}-title`}>{title}</ItemTitle>
           {source && <PluginSourceBadge id={`${ids}-source`} name={source} />}
         </ItemContent>
         <span id={`${ids}-note`} className="layout-entry-note">
@@ -71,8 +69,10 @@ function HomeOptionRow({
 /**
  * Interface layout's Home group (U7): what fills the home screen of a new task, as one radio
  * group of the built-in welcome (the default) and every view or page enabled plugins offer for
- * it, each with its plugin's glyph and name and its kind. A chosen plugin that is now off or gone
- * selects nothing here, and the home shows the built-in welcome until it is back.
+ * it, each with its plugin's glyph and name and its kind. It shows only while there is a choice to
+ * make: a plugin offers something, or a plugin's choice is saved. A chosen plugin that is now off
+ * or gone selects nothing here, and the home shows the built-in welcome until it is back or the
+ * welcome is chosen again.
  */
 export function LayoutHomeGroup({ snapshot }: { snapshot: SettingsSnapshot | null }) {
   const { t } = useTranslation('settings');
@@ -84,15 +84,23 @@ export function LayoutHomeGroup({ snapshot }: { snapshot: SettingsSnapshot | nul
     const candidate = candidates.find((entry) => candidateValue(entry) === next);
     setting.choose(candidate ? settingOf(candidate) : null);
   };
+  // With no plugin offering anything and the welcome chosen, the welcome is all there is.
+  if (candidates.length === 0 && setting.value === null) return null;
   return (
     <section className="settings-shortcut-group" aria-labelledby="settings-layout-home">
-      <h3 id="settings-layout-home" className="settings-section-title">
-        {t('interfaceLayout.home.group')}
-      </h3>
+      <div className="flex flex-col gap-0.5">
+        <h3 id="settings-layout-home" className="settings-section-title">
+          {t('interfaceLayout.home.group')}
+        </h3>
+        <p id="settings-layout-home-where" className="settings-field-note">
+          {t('interfaceLayout.home.note')}
+        </p>
+      </div>
       <Card size="sm" className="settings-card">
         <RadioGroup
           className="gap-0"
           aria-labelledby="settings-layout-home"
+          aria-describedby="settings-layout-home-where"
           aria-busy={setting.pending || undefined}
           value={value}
           disabled={setting.unavailable}
@@ -119,7 +127,6 @@ export function LayoutHomeGroup({ snapshot }: { snapshot: SettingsSnapshot | nul
       {loaded && setting.value !== null && !chosen && (
         <p className="settings-field-note">{t('interfaceLayout.home.unavailable')}</p>
       )}
-      <p className="settings-field-note">{t('interfaceLayout.home.note')}</p>
       {setting.failed && (
         <p className="settings-inline-error" role="alert">
           <CircleAlert aria-hidden="true" />

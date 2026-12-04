@@ -22,7 +22,8 @@ const SETTLE = { type: 'spring', stiffness: 600, damping: 45 } as const;
  * switch. A fixed built-in can neither move nor hide, so it has no handle (its column stays empty,
  * keeping icons and titles aligned) and no switch, only "Always shown" in the switch's place. The
  * handle drags the row (Motion `Reorder`), lifting it above the rows it passes, and ↑/↓ on it
- * move the row one place among the movable entries.
+ * move the row one place among the movable entries. The row reports when the pointer is over it
+ * and when focus is inside it, so the slot's preview can light the entry where it shows.
  */
 export function LayoutEntryRow({
   entry,
@@ -35,6 +36,8 @@ export function LayoutEntryRow({
   onShownChange,
   onMove,
   onDrop,
+  onPointed,
+  onFocused,
 }: {
   entry: ContributionEntry;
   /** How the place names a built-in entry; null for a plugin entry. */
@@ -50,6 +53,10 @@ export function LayoutEntryRow({
   onShownChange: (shown: boolean) => void;
   onMove: (offset: number) => void;
   onDrop: () => void;
+  /** The pointer entered (true) or left (false) the row. */
+  onPointed: (pointed: boolean) => void;
+  /** Focus moved into (true) or out of (false) the row. */
+  onFocused: (focused: boolean) => void;
 }) {
   const { t } = useTranslation('settings');
   const ids = useId();
@@ -94,6 +101,12 @@ export function LayoutEntryRow({
           setLifted(false);
           onDrop();
         }}
+        onPointerEnter={() => onPointed(true)}
+        onPointerLeave={() => onPointed(false)}
+        onFocus={() => onFocused(true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) onFocused(false);
+        }}
       >
         {movable ? (
           <button
@@ -114,9 +127,7 @@ export function LayoutEntryRow({
         )}
         <ItemMedia variant="icon">{icon}</ItemMedia>
         <ItemContent className="layout-entry-label">
-          <ItemTitle id={`${ids}-title`} className="whitespace-normal">
-            {title}
-          </ItemTitle>
+          <ItemTitle id={`${ids}-title`}>{title}</ItemTitle>
           {entry.kind === 'command' && (
             <PluginSourceBadge id={`${ids}-source`} name={entry.pluginName} />
           )}

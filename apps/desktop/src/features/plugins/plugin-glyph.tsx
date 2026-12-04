@@ -4,8 +4,9 @@ import { cn } from '@atd/ui/lib/utils';
 /**
  * A plugin command's or view's icon (`PluginIcon`, normalized by the service), drawn the way a
  * Lucide glyph draws: a 24-unit box in `currentColor`, stroked with round caps and joins, so it
- * sizes and colors like the Lucide icons beside it. Without an icon it shows the plugin's initial,
- * so an entry still says where it comes from. Not to be confused with the settings `PluginIcon`,
+ * sizes and colors like the Lucide icons beside it. Without an icon it shows the plugin's initial
+ * on its source badge's translucent wash, so an entry still says where it comes from and the tile
+ * lets the card or glass under it show through. Not to be confused with the settings `PluginIcon`,
  * which marks a plugin's origin.
  */
 export function PluginGlyph({
@@ -23,7 +24,7 @@ export function PluginGlyph({
       <span
         aria-hidden
         className={cn(
-          'inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-muted text-xs leading-none font-medium text-muted-foreground',
+          'inline-flex size-4 shrink-0 items-center justify-center rounded-sm bg-(--ata-surface-raised-wash) text-xs leading-none font-medium text-muted-foreground',
           className,
         )}
       >

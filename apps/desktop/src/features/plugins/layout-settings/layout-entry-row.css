@@ -47,13 +47,24 @@ button.layout-entry-handle:focus-visible {
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
-/* The title and a plugin entry's badge share the line; in a narrow window the badge wraps under
-   the title rather than squeezing it. */
+/* Every row keeps one line, so rows are one height: the title and a plugin entry's badge share
+   it, the badge giving way first (down to 3rem) and then the title, each truncating with its full
+   text in its tooltip; only a trailing note wraps onto a line of its own (the row wraps) before
+   the label gets narrower than 4rem. */
 .layout-entry-label[data-slot='item-content'] {
+  flex-basis: 4rem;
   flex-direction: row;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
+}
+.layout-entry-label > [data-slot='item-title'] {
+  flex: 0 1 auto;
+}
+/* Shrink weights are proportional, so the badge's is large enough that the title loses less
+   than a layout unit (no ellipsis) until the badge is down to 3rem. */
+.layout-entry-label > [data-slot='badge'] {
+  min-width: 3rem;
+  flex-shrink: 10000;
 }
 
 /* A hidden entry recedes beside its off switch; the title stays at secondary-text contrast. */

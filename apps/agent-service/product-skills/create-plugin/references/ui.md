@@ -34,8 +34,8 @@ Each slot shows Atd's own entries, which the live slot catalog lists as `builtin
 | ------------------ | ------------------------------------------------------------------------------------------ | -------------------------- |
 | `slash`            | `new`, _`model`_, _`effort`_, _`context`_, _`compact`_, _`history`_, _`queue`_, `settings` | the first built-in         |
 | `turnActions`      | _`copyMarkdown`_, _`saveMarkdown`_, _`share`_, _`remember`_                                | the fourth                 |
-| `panelHeader`      | `find`, `apps`, `history`, `settings`                                                      | none (they come first)     |
-| `itemMenu:session` | `pin`, `rename`, `copyId`, `delete`                                                        | the third                  |
+| `panelHeader`      | _`find`_, _`apps`_, _`history`_, `settings`                                                | none (they come first)     |
+| `itemMenu:session` | _`pin`_, _`rename`_, _`copyId`_, `delete`                                                  | the third                  |
 | `composerAttach`   | `screenshot`, `upload`, `folder`, `mention`                                                | the fourth                 |
 | `turnSelection`    | `quote`, `copy`                                                                            | the second                 |
 | `userMessage`      | `copy`, `edit`                                                                             | the second                 |

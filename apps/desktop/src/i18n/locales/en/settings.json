@@ -1538,6 +1538,12 @@
       "panelHeader": "Task panel header",
       "sessionMenu": "Session menu"
     },
+    "where": {
+      "slash": "The list that opens when a message starts with /.",
+      "turnActions": "The More menu in the actions under each answer.",
+      "panelHeader": "The buttons at the top of the task panel.",
+      "sessionMenu": "A task’s menu in Tasks, opened from its More button or by right-clicking it."
+    },
     "hiddenCount": "{{count}} hidden",
     "alwaysShown": "Always shown",
     "move": "Move {{name}}",
@@ -1551,17 +1557,11 @@
         "view": "View",
         "surface": "Page"
       },
-      "note": "A plugin can offer a view or page for the home screen of a new task. It shows in place of the welcome.",
+      "note": "What a new task shows before you send anything: the welcome, or a view or page a plugin offers.",
       "unavailable": "The chosen view or page isn’t available right now, so the home screen shows the built-in welcome.",
       "saveFailed": "The home screen choice couldn’t be saved. Your previous choice is still in use."
     },
-    "launchRow": {
-      "group": "Launch row",
-      "title": "Commands on the home screen",
-      "description": "Follows the order and switches in Commands"
-    },
     "restore": "Restore plugin defaults",
-    "restoreNote": "Puts plugin entries back where their plugins place them. Built-ins you hid stay hidden until you turn them on.",
     "saveFailed": "The interface layout couldn’t be saved. Your previous layout is still in use.",
     "summary": {
       "hidden": "{{count}} hidden",

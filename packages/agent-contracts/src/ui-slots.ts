@@ -148,7 +148,7 @@ export const SLOTS: Readonly<Record<(typeof FIXED_SLOT_IDS)[number], SlotDescrip
   },
   panelHeader: {
     accepts: ['command'],
-    builtins: fixed('find', 'apps', 'history', 'settings'),
+    builtins: [...hideable('find', 'apps', 'history'), ...fixed('settings')],
     pluginIndex: 0,
     replaceable: false,
     source: 'contributions',
@@ -156,7 +156,7 @@ export const SLOTS: Readonly<Record<(typeof FIXED_SLOT_IDS)[number], SlotDescrip
   },
   'itemMenu:session': {
     accepts: ['command'],
-    builtins: fixed('pin', 'rename', 'copyId', 'delete'),
+    builtins: [...hideable('pin', 'rename', 'copyId'), ...fixed('delete')],
     pluginIndex: 3,
     replaceable: false,
     source: 'contributions',
