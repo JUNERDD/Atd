@@ -51,6 +51,8 @@ function describeSource(source: PluginSourceSpec): string {
       return `npm ${source.spec}`;
     case 'git':
       return source.subdir === undefined ? source.url : `${source.url} (${source.subdir})`;
+    case 'catalog':
+      return `catalog ${source.id}`;
     case 'agent':
       return 'an agent task';
   }

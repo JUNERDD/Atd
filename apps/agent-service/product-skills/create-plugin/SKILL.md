@@ -30,7 +30,7 @@ The references hold the details. They are relative to this skill's directory, an
    - Call `plugin` `list` when the request could concern a plugin that is already installed. Each entry tells you its `source`, whether it is `enabled`, and for agent-built ones whether this task built it (`thisTask`).
    - **A plugin this task built:** keep editing its folder and build again.
    - **A plugin an earlier task built:** restore its published source with `scaffold` `{from: <pluginId>}` into an empty folder and change that. Never rewrite it from memory.
-   - **A plugin from a folder, Git or npm:** the tool cannot change it, and a build under its name is refused. Either the user edits their own folder (`references/manifest.md`), or you build a separate plugin under a new name.
+   - **A plugin from a folder, Git, npm or the catalog:** the tool cannot change it, and a build under its name is refused. Either the user edits their own folder (`references/manifest.md`), or you build a separate plugin under a new name.
    - **An entry marked `app`:** it is a user app, and `create-app` owns it.
 3. **Scaffold, then settle the contract.**
    - For a new plugin, call `scaffold`. `dir` defaults to `plugin`. It fills a missing or empty folder with a starter plugin (one command whose code shows a notification), and it never overwrites anything.

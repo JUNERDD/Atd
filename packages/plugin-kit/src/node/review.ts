@@ -66,6 +66,7 @@ function trustedEligible(source: PluginSourceSpec): boolean {
       return true;
     case 'npm':
     case 'git':
+    case 'catalog':
       return false;
   }
 }
