@@ -1,6 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, sep } from 'node:path';
-import { isPluginName, normalizePlugin } from '@atd/plugin-kit';
+import { isAgentReservedName, isPluginName, normalizePlugin } from '@atd/plugin-kit';
 import { createNodeFs } from '@atd/plugin-kit/node';
 import { Value } from 'typebox/value';
 import type { Plugin, ResolvedConfig } from 'vite';
@@ -29,6 +29,18 @@ const searchPrefix = 'virtual:atd-plugins-search/';
 /** Where curated official plugins live: one folder per slug with `market.yaml` and `bundle/`. */
 export const pluginsDir = 'plugins';
 
+/** Slug alphabet matching `src/i18n/routes.ts` and avoiding dots under Vercel `cleanUrls`. */
+const PLUGIN_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+function assertPluginSlug(slug: string): void {
+  if (!isPluginName(slug)) failPlugin(slug, 'folder name is not a valid Atd plugin name.');
+  if (isAgentReservedName(slug))
+    failPlugin(slug, 'folder name uses the reserved agent-app prefix.');
+  if (!PLUGIN_SLUG.test(slug)) {
+    failPlugin(slug, 'slug must use lowercase letters, digits, and single hyphens (no dots).');
+  }
+}
+
 /** Synchronous slug listing for `src/routes.ts`, ordered by `market.yaml` `order`. */
 export function listPluginSlugs(root: string): { slug: string }[] {
   const dir = join(root, pluginsDir);
@@ -37,6 +49,7 @@ export function listPluginSlugs(root: string): { slug: string }[] {
     .filter((entry) => entry.isDirectory())
     .map((entry) => {
       const slug = entry.name;
+      assertPluginSlug(slug);
       const market = readPluginMarket(join(dir, slug, 'market.yaml'), slug);
       return { slug, order: market.order };
     })
@@ -77,7 +90,7 @@ export async function loadPlugins(
 
   const records = await Promise.all(
     slugs.map(async (slug) => {
-      if (!isPluginName(slug)) failPlugin(slug, 'folder name is not a valid Atd plugin name.');
+      assertPluginSlug(slug);
       const pluginRoot = join(dir, slug);
       const marketPath = join(pluginRoot, 'market.yaml');
       watch(marketPath);

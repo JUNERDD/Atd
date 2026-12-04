@@ -43,7 +43,7 @@ export function PluginPermissionsPanel({
             <ul className="plugin-review__chips">
               {review.contents.map((item) => (
                 <li key={`${item.kind}:${item.name}`} className="plugin-count-chip">
-                  <span className="plugin-review__kind">{t.componentKinds[item.kind].one}</span>
+                  <span className="plugin-review__kind">{t.componentKinds[item.kind].label}</span>
                   <span>{item.label ? item.label[lang] : item.name}</span>
                 </li>
               ))}

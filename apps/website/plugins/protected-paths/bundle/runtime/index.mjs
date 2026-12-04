@@ -5,19 +5,40 @@ const definePlugin = (definition) =>
 
 const WRITERS = new Set(['write', 'edit']);
 
+function normalizeEntry(raw) {
+  const trimmed = raw.trim().replaceAll('\\', '/');
+  if (trimmed.length === 0) return null;
+  const stripped = trimmed.replace(/^\/+/, '');
+  if (stripped.length === 0) return null;
+  const normalized = path.posix.normalize(stripped).replace(/^\/+/, '').replace(/\/+$/, '');
+  if (
+    normalized.length === 0 ||
+    normalized === '.' ||
+    normalized === '..' ||
+    normalized.startsWith('../')
+  ) {
+    return null;
+  }
+  return normalized;
+}
+
 function parsePaths(setting) {
   if (typeof setting !== 'string') return [];
-  return setting
+  const entries = setting
     .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+    .map(normalizeEntry)
+    .filter((entry) => entry !== null);
+  return [...new Set(entries)];
 }
 
 function protectedBy(file, entries) {
-  const target = `/${path.posix.normalize(file.replaceAll('\\', '/')).replace(/^\/+/, '')}`;
-  return entries.find((entry) =>
-    entry.endsWith('/') ? target.includes(`/${entry}`) : target.endsWith(`/${entry}`),
-  );
+  const normalized = path.posix
+    .normalize(file.replaceAll('\\', '/'))
+    .replace(/^\/+/, '')
+    .replace(/\/+$/, '');
+  if (normalized.length === 0 || normalized === '.') return undefined;
+  const target = `/${normalized}/`;
+  return entries.find((entry) => target.includes(`/${entry}/`));
 }
 
 function readProtectedPaths(atd) {

@@ -3,10 +3,12 @@ const definePlugin = (definition) =>
 
 const STORAGE_KEY = 'snippets';
 const MAX_SNIPPETS = 100;
+const MAX_KEYWORD_CHUNKS = 16;
+const MAX_KEYWORD_LENGTH = 256;
 
 function readSnippets(atd) {
   const stored = atd.storage.kv.get(STORAGE_KEY);
-  return Array.isArray(stored) ? stored : [];
+  return Array.isArray(stored) ? stored.slice(0, MAX_SNIPPETS) : [];
 }
 
 async function syncStatus(atd, count) {
@@ -21,14 +23,45 @@ async function syncStatus(atd, count) {
   }
 }
 
+function snippetKeywords(text) {
+  const normalized = String(text ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!normalized) return undefined;
+  const chunks = [];
+  let offset = 0;
+  while (offset < normalized.length && chunks.length < MAX_KEYWORD_CHUNKS) {
+    if (normalized.length - offset <= MAX_KEYWORD_LENGTH) {
+      chunks.push(normalized.slice(offset));
+      break;
+    }
+    let end = offset + MAX_KEYWORD_LENGTH;
+    const space = normalized.lastIndexOf(' ', end);
+    if (space > offset) {
+      end = space;
+    } else {
+      const code = normalized.charCodeAt(end - 1);
+      if (code >= 0xd800 && code <= 0xdbff) end -= 1;
+    }
+    const chunk = normalized.slice(offset, end).trim();
+    if (chunk) chunks.push(chunk);
+    offset = end;
+    while (offset < normalized.length && normalized[offset] === ' ') offset += 1;
+  }
+  return chunks.length > 0 ? chunks : undefined;
+}
+
 function snippetItem(snippet, atd) {
-  const firstLine = snippet.text.split(/\r?\n/)[0] ?? snippet.text;
+  const text = typeof snippet?.text === 'string' ? snippet.text : '';
+  const firstLine = (text.split(/\r?\n/).find((line) => line.trim().length > 0) ?? text).trim();
+  const keywords = snippetKeywords(text);
   return {
     id: snippet.id,
-    title: firstLine.slice(0, 120),
-    subtitle: snippet.savedAt ? snippet.savedAt.slice(0, 10) : undefined,
+    title: (firstLine || String(snippet.id)).slice(0, 120),
+    ...(snippet.savedAt ? { subtitle: snippet.savedAt.slice(0, 10) } : {}),
+    ...(keywords ? { keywords } : {}),
     actions: [
-      { kind: 'copy', title: atd.t('action.copy'), text: snippet.text },
+      { kind: 'copy', title: atd.t('action.copy'), text },
       { kind: 'event', id: 'delete', title: atd.t('action.delete'), destructive: true },
     ],
   };
@@ -112,15 +145,7 @@ export default definePlugin({
           toast: { title: atd.t('toast.deleted') },
         };
       }
-      const query =
-        event?.type === 'load' && typeof event.context?.query === 'string'
-          ? event.context.query.trim().toLowerCase()
-          : '';
-      const all = readSnippets(atd);
-      const visible = query
-        ? all.filter((entry) => String(entry.text).toLowerCase().includes(query))
-        : all;
-      return snippetTree(visible, atd);
+      return snippetTree(readSnippets(atd), atd);
     },
   },
 });
