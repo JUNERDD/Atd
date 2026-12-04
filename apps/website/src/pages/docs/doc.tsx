@@ -10,7 +10,7 @@ import { PostContents } from '../blog/contents';
 import { renderInlines } from '../blog/inlines';
 import { docsCopy } from './copy';
 import { DocBlockView } from './doc-blocks';
-import { DocsNav } from './doc-nav';
+import { DocsBackLink, DocsNav } from './doc-nav';
 import { DocsSearchProvider } from './search/docs-search';
 import '../blog/blog.css';
 import './docs.css';
@@ -58,22 +58,19 @@ function docEntry(slug: string): { entry: DocEntry; index: number } {
 /**
  * What every doc's page shares, a sibling of a post's reading layout (blog.css): the back bar to
  * the hub, then the list of every doc beside the doc itself (`children`, `DocArticle`). docs.css
- * arranges them in one column, then from 1100px with the list beside the doc, and from 1280px
- * with the doc's contents in a column of their own.
+ * arranges them in one column, then from 1100px with the list beside the doc, where the way back
+ * moves to the top of the list's column and the bar goes, and from 1280px with the doc's contents
+ * in a column of their own.
  */
 export function DocShell({ slug, children }: { slug: string; children: ReactNode }) {
-  const t = useCopy(docsCopy);
   const lang = useLang();
   const { entry } = docEntry(slug);
   return (
     <DocsSearchProvider>
       <article className="post doc plate" aria-labelledby="doc-page-title">
         <div className="post__inner doc__inner container">
-          <div className="post__bar">
-            <Link className="btn-plain post__back" to={pagePath(lang, 'docs')} aria-label={t.back}>
-              <ChevronLeft aria-hidden="true" />
-              {t.title}
-            </Link>
+          <div className="post__bar doc__bar">
+            <DocsBackLink />
           </div>
           <div className="doc__layout">
             <DocsNav current={slug} currentTitle={entry.copy[lang].title} />

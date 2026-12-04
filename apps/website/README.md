@@ -306,9 +306,11 @@ numbered opaque text cards. Each doc is its own page at `/docs/<slug>`, a siblin
 reading layout: a back button to the hub, the list of every doc, a header (the section's name as a
 readout, the title, the description and the date), the contents (every `##`), the text and links to
 the previous and next docs. Below 1100px the list folds into a disclosure under a search key, both
-above the header, and the contents sit under the header; from 1100px the list and the search key
-stand in a sticky column beside the text; from 1280px the contents take a sticky column of their
-own. The lists and the disclosure work without script.
+above the header, and the contents sit under the header; from 1100px the back button, the search
+key and the list stand in a sticky column beside the text; from 1280px the contents take a sticky
+column of their own. The sticky columns start at the same top as the header, where they stick, so
+from the first scroll only the text moves until the doc ends. The lists and the disclosure work
+without script.
 
 The parts a doc sets into the plate are opaque, a shade above it like the blog's cards: code under a
 bar naming its file or language, with a key that copies it; tables between hairlines, scrolling

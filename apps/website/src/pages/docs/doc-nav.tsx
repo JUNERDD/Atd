@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronLeft } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { docs } from 'virtual:atd-docs';
@@ -43,11 +43,27 @@ function DocsNavList({ current, idPrefix }: { current: string; idPrefix: string 
 }
 
 /**
+ * The way back to the hub: in the bar above the doc below 1100px, and from 1100px at the top of the
+ * list's column, so that column starts where it sticks (docs.css).
+ */
+export function DocsBackLink() {
+  const t = useCopy(docsCopy);
+  const lang = useLang();
+  return (
+    <Link className="btn-plain post__back" to={pagePath(lang, 'docs')} aria-label={t.back}>
+      <ChevronLeft aria-hidden="true" />
+      {t.title}
+    </Link>
+  );
+}
+
+/**
  * The search key and the list of every doc, in two places of which the page shows one (docs.css):
- * a column beside the text from 1100px, and below that a row above the doc holding the search key
- * and a disclosure, closed until opened, that names the doc being read. The lists work before and
- * without the page's script; search needs it. Both stay in place from doc to doc: the disclosure
- * closes once a link in it has led to another doc, and the column keeps its scroll.
+ * a column beside the text from 1100px, headed by the way back to the hub, and below that a row
+ * above the doc holding the search key and a disclosure, closed until opened, that names the doc
+ * being read. The lists work before and without the page's script; search needs it. Both stay in
+ * place from doc to doc: the disclosure closes once a link in it has led to another doc, and the
+ * column keeps its scroll.
  */
 export function DocsNav({ current, currentTitle }: { current: string; currentTitle: string }) {
   const t = useCopy(docsCopy);
@@ -71,6 +87,7 @@ export function DocsNav({ current, currentTitle }: { current: string; currentTit
         </details>
       </div>
       <div className="docs-sidebar">
+        <DocsBackLink />
         <DocsSearchTrigger placement="sidebar" />
         <ScrollArea>
           <nav className="docs-nav" aria-label={t.navLabel}>
