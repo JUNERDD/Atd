@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
   builtinEntryId,
@@ -17,7 +17,7 @@ import { isAppLanguage } from '../../client/settings-contract';
 import type { ServiceBridge } from '../../client/service/ipc';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
-import { serviceListQuery, useServiceStatus } from '../service/use-service';
+import { readServiceStatus, serviceListQuery, useServiceStatus } from '../service/use-service';
 
 /** What a window knows of the slots' entries (`GET /v1/ui/contributions`). */
 export interface Contributions {
@@ -50,6 +50,30 @@ const NONE: readonly ContributionEntry[] = [];
 
 const read = (language: AppLanguage) => (bridge: ServiceBridge) => bridge.uiContributions(language);
 
+function contributionsQuery(language: AppLanguage, connected: boolean) {
+  return queryOptions({
+    ...serviceListQuery<UiContributionsResponse>(
+      [...bridgeKeys.contributions, language],
+      read(language),
+      connected,
+    ),
+    // Only the `contributions` event, a reconnect or another language read it again.
+    staleTime: Infinity,
+    meta: { errorToast: false },
+  });
+}
+
+/**
+ * Reads the answer in `language` outside React, before a window's first frame, so what summarizes
+ * it (General › Interface layout) paints the answer instead of a loading line that it replaces a
+ * moment later. Reads nothing while the service is away, as `useContributions` does.
+ */
+export async function readContributions(language: AppLanguage): Promise<void> {
+  const status = await readServiceStatus();
+  if (status.state === 'connected')
+    await queryClient.fetchQuery(contributionsQuery(language, true));
+}
+
 /**
  * The slots' built-in and plugin entries with plugin text in the window's language, read once
  * per language while the service is connected and shared by every host of the window. The bridge
@@ -63,17 +87,7 @@ export function useContributions(): Contributions {
   const language: AppLanguage = resolved !== undefined && isAppLanguage(resolved) ? resolved : 'en';
   const connected = useServiceStatus().status?.state === 'connected';
   const { data } = useQuery(
-    {
-      ...serviceListQuery<UiContributionsResponse>(
-        [...bridgeKeys.contributions, language],
-        read(language),
-        connected,
-      ),
-      // Only the `contributions` event, a reconnect or another language read it again.
-      staleTime: Infinity,
-      placeholderData: keepPreviousData,
-      meta: { errorToast: false },
-    },
+    { ...contributionsQuery(language, connected), placeholderData: keepPreviousData },
     queryClient,
   );
   const slots = useMemo(() => data?.slots ?? [], [data]);
