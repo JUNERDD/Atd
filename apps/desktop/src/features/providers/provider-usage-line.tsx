@@ -6,8 +6,10 @@ import { IconButton } from '../../components/icon-button';
 import {
   WINDOW_LABELS,
   WINDOW_SHORT_LABELS,
+  balanceNumber,
   balanceText,
   percent,
+  percentNumber,
   resetIn,
   shownUsage,
   shownWindows,
@@ -90,7 +92,7 @@ export function ProviderUsageLine({
                 <span>{t(WINDOW_SHORT_LABELS[id])}</span>
                 <UsageValue
                   className="provider-usage-value"
-                  text={window ? percent(window.usedRatio) : null}
+                  number={window ? percentNumber(window.usedRatio) : null}
                   level={window ? windowLevel(window) : undefined}
                 />
               </span>
@@ -101,7 +103,7 @@ export function ProviderUsageLine({
               <UsageValue
                 className="provider-usage-value"
                 wide
-                text={shown.balance ? balanceText(shown.balance, i18n.language) : null}
+                number={shown.balance ? balanceNumber(shown.balance, i18n.language) : null}
               />
             </span>
           )}

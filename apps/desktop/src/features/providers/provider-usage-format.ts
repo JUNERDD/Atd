@@ -5,6 +5,7 @@ import type {
   ProviderUsageWindow,
   ProviderUsageWindowId,
 } from '@atd/agent-contracts';
+import type { NumberFlowProps } from '@number-flow/react';
 
 /** Full labels for the detail views. */
 export const WINDOW_LABELS = {
@@ -39,10 +40,32 @@ export function windowLevel(window: ProviderUsageWindow): UsageLevel {
   return usageLevel(Math.round(window.usedRatio * 100));
 }
 
-export function percent(ratio: number): string {
+/**
+ * A usage number in NumberFlow's terms: the value its digits roll between and how it is written.
+ * `usageText` writes the same parts NumberFlow draws, so labels, the dialog and the rolling slots
+ * cannot disagree.
+ */
+export type UsageNumber = Pick<NumberFlowProps, 'locales' | 'format' | 'prefix' | 'suffix'> & {
+  value: number;
+};
+
+export function usageText({ value, locales, format, prefix = '', suffix = '' }: UsageNumber) {
+  return `${prefix}${new Intl.NumberFormat(locales, format).format(value)}${suffix}`;
+}
+
+/** Percentages keep Western digits and no grouping in every language. */
+const PERCENT_FORMAT = { maximumFractionDigits: 0, useGrouping: false } as const;
+
+export function percentNumber(ratio: number): UsageNumber {
   const value = ratio * 100;
-  if (value > 0 && value < 1) return '<1%';
-  return `${Math.round(value)}%`;
+  const shown = { locales: 'en', format: PERCENT_FORMAT, suffix: '%' };
+  // A sliver of use is not 0%: it reads "<1%", whose digit rolls on to 1% and beyond.
+  if (value > 0 && value < 1) return { ...shown, value: 1, prefix: '<' };
+  return { ...shown, value: Math.round(value) };
+}
+
+export function percent(ratio: number): string {
+  return usageText(percentNumber(ratio));
 }
 
 /** A reset time as a short relative phrase, or null when the provider sent none or it has passed. */
@@ -59,16 +82,25 @@ export function resetIn(resetsAt: string | undefined, language: string): string 
   return formatter.format(Math.round(hours / 24), 'day');
 }
 
-export function money(value: number, currency: string, language: string): string {
+/** An amount in its currency; a code `Intl` rejects is written before two decimals instead. */
+export function moneyNumber(value: number, currency: string, language: string): UsageNumber {
+  const amount: UsageNumber = {
+    value,
+    locales: language,
+    format: { style: 'currency', currency, maximumFractionDigits: 2 },
+  };
   try {
-    return new Intl.NumberFormat(language, {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 2,
-    }).format(value);
+    // Intl throws a RangeError for a malformed code; NumberFlow formats with the same options.
+    usageText(amount);
+    return amount;
   } catch {
-    return `${currency} ${value.toFixed(2)}`;
+    const format = { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false };
+    return { value, locales: 'en', format, prefix: `${currency} ` };
   }
+}
+
+export function money(value: number, currency: string, language: string): string {
+  return usageText(moneyNumber(value, currency, language));
 }
 
 export function soonestReset(windows: readonly ProviderUsageWindow[]): ProviderUsageWindow | null {
@@ -85,8 +117,12 @@ export function soonestReset(windows: readonly ProviderUsageWindow[]): ProviderU
   );
 }
 
+export function balanceNumber(balance: ProviderUsageBalance, language: string): UsageNumber {
+  return moneyNumber(balance.remaining, balance.currency, language);
+}
+
 export function balanceText(balance: ProviderUsageBalance, language: string): string {
-  return money(balance.remaining, balance.currency, language);
+  return usageText(balanceNumber(balance, language));
 }
 
 /** The order a read's undeclared windows take after the declared ones. */

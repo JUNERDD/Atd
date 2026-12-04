@@ -5,8 +5,8 @@ import { Progress } from '@atd/ui/components/progress';
 import type { Connection } from '../../client/providers/schema';
 import {
   WINDOW_SHORT_LABELS,
-  balanceText,
-  percent,
+  balanceNumber,
+  percentNumber,
   resetIn,
   shownUsage,
   shownWindows,
@@ -85,7 +85,7 @@ export function ProviderUsageStrip({
                 <span className="provider-usage-cell-label">{t(WINDOW_SHORT_LABELS[id])}</span>
                 <UsageValue
                   className="provider-usage-strip-value"
-                  text={window ? percent(window.usedRatio) : null}
+                  number={window ? percentNumber(window.usedRatio) : null}
                   level={window ? windowLevel(window) : undefined}
                 />
               </div>
@@ -104,7 +104,7 @@ export function ProviderUsageStrip({
               <UsageValue
                 className="provider-usage-strip-value"
                 wide
-                text={shown.balance ? balanceText(shown.balance, i18n.language) : null}
+                number={shown.balance ? balanceNumber(shown.balance, i18n.language) : null}
               />
             </div>
           </div>

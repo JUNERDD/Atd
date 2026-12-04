@@ -369,9 +369,11 @@
 .provider-usage-bar[data-level='error'] > [data-slot='progress-indicator'] {
   background: var(--destructive);
 }
-/* Usage numbers use the context ring's levels. A first arrival fades in; a changed value ticks. */
+/* Usage numbers use the context ring's levels. A first arrival fades in; a changed value rolls its
+   digits (NumberFlow), and a level it crosses cross-fades its color. */
 :is(.provider-usage-value, .provider-usage-strip-value) {
   color: var(--foreground);
+  transition: color 200ms ease-out;
 }
 :is(.provider-usage-value, .provider-usage-strip-value)[data-empty] {
   color: var(--muted-foreground);
@@ -385,20 +387,21 @@
 :is(.provider-usage-value, .provider-usage-strip-value)[data-motion='enter'] {
   animation: provider-usage-enter 200ms ease-out both;
 }
-:is(.provider-usage-value, .provider-usage-strip-value)[data-motion='tick'] {
-  animation: provider-usage-tick 360ms ease-out both;
-}
 @keyframes provider-usage-enter {
   from {
     opacity: 0;
   }
 }
-@keyframes provider-usage-tick {
-  from {
-    opacity: 0.3;
-  }
+/* NumberFlow pads the number and each digit by half its mask height, rounded to whole pixels, so
+   rolling digits fade at the edges; its own fallback text takes twice that padding. The matching
+   negative margin keeps the number one line tall, so its arrival never moves the line. */
+:is(.provider-usage-value, .provider-usage-strip-value) > number-flow-react {
+  margin-block: calc(round(nearest, calc(var(--number-flow-mask-height, 0.25em) / 2), 1px) * -2);
 }
 @media (prefers-reduced-motion: reduce) {
+  :is(.provider-usage-value, .provider-usage-strip-value) {
+    transition: none;
+  }
   :is(.provider-usage-value, .provider-usage-strip-value)[data-motion] {
     animation: none;
   }

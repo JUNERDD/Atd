@@ -1,43 +1,44 @@
 import { useState } from 'react';
-import type { UsageLevel } from './provider-usage-format';
-
-type ValueMotion = 'enter' | 'tick';
+import NumberFlow from '@number-flow/react';
+import type { UsageLevel, UsageNumber } from './provider-usage-format';
 
 /**
  * One usage number in a slot whose width does not depend on it: a muted "–" until a read returns
- * it, then the value in its level's color. A first arrival fades in and a changed value ticks
- * (the styles skip both under reduced motion); a value already present when the slot mounts, such
- * as a cached read, shows without motion.
+ * it, then the value in its level's color. A value already present when the slot mounts, such as
+ * a cached read, shows without motion, and one arriving in an empty slot fades in. A later read
+ * that changes it rolls only the digits that changed, upward for more use and downward for less,
+ * so it reads as the same quantity moving rather than new content. A slot that empties again (a
+ * replaced credential) fades its next number in, because that number does not continue the last.
+ * NumberFlow skips the roll under reduced motion, and the styles skip the fade.
  */
 export function UsageValue({
-  text,
+  number,
   level,
   className,
   wide = false,
 }: {
-  text: string | null;
+  number: UsageNumber | null;
   level?: UsageLevel | undefined;
   className: string;
   /** A balance needs a wider slot than a percentage. */
   wide?: boolean;
 }) {
-  const [shown, setShown] = useState(text);
-  const [motion, setMotion] = useState<ValueMotion | undefined>(undefined);
-  if (text !== shown) {
-    setShown(text);
-    setMotion(text === null ? undefined : shown === null ? 'enter' : 'tick');
+  const present = number !== null;
+  const [wasPresent, setWasPresent] = useState(present);
+  const [entering, setEntering] = useState(false);
+  if (present !== wasPresent) {
+    setWasPresent(present);
+    setEntering(present);
   }
   return (
-    // A new key remounts the span, so its animation runs again for every changed value.
     <span
-      key={text ?? ''}
       className={className}
       data-wide={wide || undefined}
-      data-empty={text === null || undefined}
-      data-level={text === null ? undefined : level}
-      data-motion={text === null ? undefined : motion}
+      data-empty={!present || undefined}
+      data-level={present ? level : undefined}
+      data-motion={entering ? 'enter' : undefined}
     >
-      {text ?? '–'}
+      {number ? <NumberFlow {...number} /> : '–'}
     </span>
   );
 }
