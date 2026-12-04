@@ -3,7 +3,7 @@
  * Preflight for `pnpm dev` and `pnpm dev:headless`.
  *
  * Both start the Vite renderer dev server on 127.0.0.1 with `strictPort`, so a second one would
- * fail late with a bare "port in use". The port is 5173 unless `AI_RENDERER_PORT` moves it, read
+ * fail late with a bare "port in use". The port is 5181 unless `AI_RENDERER_PORT` moves it, read
  * and validated as `apps/desktop/vite.config.ts` does.
  *
  * Usage: node scripts/dev-guard.mjs
@@ -11,7 +11,7 @@
 import { createServer } from 'node:net';
 
 const RENDERER_HOST = '127.0.0.1';
-const rendererPort = Number(process.env.AI_RENDERER_PORT ?? 5173);
+const rendererPort = Number(process.env.AI_RENDERER_PORT ?? 5181);
 if (!Number.isInteger(rendererPort) || rendererPort < 1 || rendererPort > 65535)
   fail(`AI_RENDERER_PORT must be a TCP port, not ${process.env.AI_RENDERER_PORT}.`);
 

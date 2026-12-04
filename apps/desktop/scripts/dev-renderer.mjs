@@ -49,7 +49,7 @@ function resolveConfiguredPort(args) {
       configured = arg.slice('--port='.length);
     }
   }
-  const raw = configured ?? process.env.AI_RENDERER_PORT ?? '5173';
+  const raw = configured ?? process.env.AI_RENDERER_PORT ?? '5181';
   const port = raw.trim() === '' ? Number.NaN : Number(raw);
   return { port, raw, fromCli: configured !== undefined };
 }

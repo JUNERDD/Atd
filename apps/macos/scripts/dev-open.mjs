@@ -22,8 +22,9 @@ const appPath = path.join(homedir(), 'Applications', 'Atd Dev.app');
 // The dev flavor of Atd for Chrome, which developers load unpacked; the Debug app reports it as
 // the extension folder (Settings and the setup modal), as a Release app reports the copy it keeps.
 const chromeExtensionDir = path.join(path.dirname(packageRoot), 'chrome-extension', 'dist', 'dev');
+const defaultRendererPort = process.env.AI_RENDERER_PORT?.trim() || '5181';
 const rendererOrigin = new URL(
-  process.env.AI_RENDERER_DEV_ORIGIN?.trim() || 'http://127.0.0.1:5173',
+  process.env.AI_RENDERER_DEV_ORIGIN?.trim() || `http://127.0.0.1:${defaultRendererPort}`,
 );
 if (
   rendererOrigin.protocol !== 'http:' ||

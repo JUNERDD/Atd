@@ -16,7 +16,7 @@ import { resolveAtdHome, resolveDataDir } from './storage.js';
 import { installedProfile } from './development/plan.js';
 import { scrubPersonalPaths } from './diagnostics/scrub-paths.js';
 
-const RENDERER_PORT = 5173;
+const RENDERER_PORT = 5181;
 
 interface Flags {
   dataDir?: string;
@@ -76,7 +76,7 @@ function usage(): string {
     '--login-shell-path makes serve adopt the login shell PATH before it starts',
     '(for launchers with a minimal GUI PATH; off by default).',
     'Default host is loopback; --port 0',
-    'lets the OS assign a port (never 5173). Runs without a saved provider',
+    'lets the OS assign a port (never 5181). Runs without a saved provider',
     'connection use AI_AGENT_TEMP_API_KEY (+PROVIDER/MODEL/BASE_URL), never stored.',
   ].join('\n');
 }
@@ -86,7 +86,7 @@ async function serve(flags: Flags, onLockAcquired: () => void): Promise<void> {
   const log = createLogger(process.env.AI_AGENT_LOG_LEVEL === 'debug' ? 'debug' : 'info');
   const systemProxy = await createSystemProxy(log);
   if (flags.port === RENDERER_PORT)
-    throw new Error('Port 5173 belongs to the renderer preview; choose another port.');
+    throw new Error(`Port ${RENDERER_PORT} belongs to the renderer preview; choose another port.`);
   if (
     flags.host &&
     flags.host !== '127.0.0.1' &&
