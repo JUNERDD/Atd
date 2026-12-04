@@ -42,11 +42,11 @@ export const install = {
       answer: {
         en: [
           'Yes. Releases from 0.12.0 onward are signed with an Apple Developer ID certificate and notarized by Apple, so macOS verifies them on first launch without requiring Open Anyway.',
-          'If you are opening an older build from before 0.12.0 and macOS blocks it, open System Settings › Privacy & Security, choose Open Anyway and confirm Open—only for installers downloaded from atd.best or the project’s GitHub releases page. When upgrading from a pre-0.11 self-signed build, macOS may ask once to reconfirm Accessibility, Screen Recording or Keychain access.',
+          'If you are opening an older build from before 0.12.0 and macOS blocks it, open System Settings › Privacy & Security, choose Open Anyway and confirm Open—only for installers downloaded from atd.best or the project’s GitHub releases page. When upgrading from a pre-0.11 self-signed build, macOS may ask once to reconfirm Accessibility, Screen & System Audio Recording or Keychain access.',
         ],
         zh: [
           '是的。自 0.12.0 起，正式版应用与 DMG 安装包均已使用 Apple Developer ID 证书签名并通过 Apple 公证，首次打开时由 macOS 正常校验，无需再点按“仍要打开”。',
-          '如果你打开的是 0.12.0 之前的旧版本且被 macOS 阻止，请前往“系统设置 › 隐私与安全性”点按“仍要打开”并确认“打开”（请仅对来自 atd.best 或项目 GitHub 发布页官方链接的安装包这样操作）。从 0.11 之前的自签名版本升级时，macOS 可能会提示重新确认一次辅助功能、屏幕录制或钥匙串访问权限。',
+          '如果你打开的是 0.12.0 之前的旧版本且被 macOS 阻止，请前往“系统设置 › 隐私与安全性”点按“仍要打开”并确认“打开”（请仅对来自 atd.best 或项目 GitHub 发布页官方链接的安装包这样操作）。从 0.11 之前的自签名版本升级时，macOS 可能会提示重新确认一次辅助功能、录屏与系统录音或钥匙串访问权限。',
         ],
       },
     },

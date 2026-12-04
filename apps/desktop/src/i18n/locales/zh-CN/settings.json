@@ -192,7 +192,7 @@
     "tiers": {
       "manual": {
         "label": "手动批准",
-        "description": "每次文件或终端操作前都先询问。"
+        "description": "除读取任务文件夹外，每个操作前都先询问：修改文件、终端命令、网络访问、工具、应用和电脑操作。"
       },
       "auto": {
         "label": "自动批准",
@@ -200,12 +200,12 @@
       },
       "always": {
         "label": "始终允许",
-        "description": "不再询问。终端命令和任务文件夹外的文件将在无人值守下运行。"
+        "description": "操作不经询问直接执行，包括终端命令和任务文件夹外的文件。少数操作仍会询问，例如保存自动化或 MCP 服务器。"
       }
     },
     "alwaysConfirm": {
       "title": "开启“始终允许”？",
-      "description": "所有操作都将不经询问直接执行，包括终端命令和任务文件夹外的文件。请仅在你信任的工作中使用。",
+      "description": "操作将不经询问直接执行，包括终端命令和任务文件夹外的文件；只有少数操作仍会询问，例如保存自动化或 MCP 服务器。请仅在你信任的工作中使用。",
       "cancel": "取消",
       "confirm": "始终允许"
     },
@@ -397,7 +397,7 @@
     },
     "accessibility": {
       "title": "需要控制应用的权限",
-      "description": "在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，即可使用划词工具栏。",
+      "description": "在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，即可使用选择文字工具栏。",
       "open": "打开系统设置"
     },
     "excluded": {
@@ -439,8 +439,8 @@
       }
     },
     "confirmInComposer": {
-      "title": "对输入框内的「+ › 截图」生效",
-      "description": "开启后，从主面板输入框点击「+ › 截图」确认时也遵循上方的确认行为；关闭时点击 ✓ 始终仅添加到当前输入框。",
+      "title": "对输入框内的「+ › 截图或录屏」生效",
+      "description": "开启后，从主面板输入框点击「+ › 截图或录屏」确认时也遵循上方的确认行为；关闭时点击 ✓ 始终仅添加到当前输入框。",
       "saveFailed": "无法保存输入框截图确认设置。"
     },
     "longScreenshotConfirmAction": {
@@ -646,7 +646,7 @@
     "errors": {
       "register": "无法注册此快捷键，它可能已被 macOS 或其他应用占用。请换一个组合。",
       "unsupportedCombination": "不支持此按键组合。请尝试其他快捷键。",
-      "modifierRequired": "请包含 Command、Control 或 Alt 等修饰键。",
+      "modifierRequired": "请包含 Command、Control 或 Option 等修饰键。",
       "shortcutSave": "无法保存快捷键。",
       "defaultsRestore": "无法恢复默认快捷键。",
       "windowPreferenceSave": "无法保存窗口偏好。",
@@ -695,7 +695,7 @@
     "agentToolsWithinTask": "{{tools}}（不超出任务的工具）",
     "agentPermissionsAction": "权限…",
     "customPermissions": "已自定义权限",
-    "detailApproval": "审批",
+    "detailApproval": "权限级别",
     "agentPermissions": {
       "title": "{{name}} 的权限",
       "description": "从下一轮开始生效，且不会超出任务本身的权限。",
@@ -736,7 +736,7 @@
         },
         "bash": {
           "label": "终端",
-          "description": "运行 shell 命令，审批方式与任务相同。"
+          "description": "运行 shell 命令，按任务的权限级别批准。"
         },
         "command": {
           "label": "已保存的命令",
@@ -751,7 +751,7 @@
           "description": "获取并阅读网页内容。"
         }
       },
-      "approval": "审批",
+      "approval": "权限级别",
       "approvalDescription": "只能比任务更严格。任务要求逐项询问时，子代理也会逐项询问。",
       "approvalTask": "与任务相同",
       "restore": "恢复默认",
@@ -1047,7 +1047,7 @@
       "emptyTitle": "还没有插件",
       "emptyDescription": "从文件夹、Git 或 npm 安装插件，或让智能体创建一个，即可添加命令、技能、子代理和 MCP。",
       "disconnectedTitle": "服务未连接",
-      "disconnectedDescription": "Agent 服务重新运行后，插件会显示在这里。",
+      "disconnectedDescription": "智能体服务重新运行后，插件会显示在这里。",
       "host": {
         "core": {
           "name": "系统",
@@ -1297,7 +1297,7 @@
   },
   "computer": {
     "title": "电脑操作",
-    "description": "Atd 会主动请求任务所需应用和网站的访问权限。自动和全批准模式会将授权保存到这里，供后续任务使用；手动批准仅在本次运行有效。移除目标即可撤销保存的授权。自动化仍只使用单独授权的范围。",
+    "description": "Atd 会主动请求任务所需应用和网站的访问权限。在“自动批准”和“始终允许”下，获批的访问权限会保存到这里，供后续任务使用；在“手动批准”下仅在本次运行有效。移除目标即可撤销保存的授权。自动化仍只使用单独授权的范围。",
     "statusLabel": "电脑操作状态",
     "host": {
       "ready": {

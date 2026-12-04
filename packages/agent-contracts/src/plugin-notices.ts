@@ -69,9 +69,21 @@ export const PluginConsentNoticeSchema = Type.Object(
 );
 export type PluginConsentNotice = Static<typeof PluginConsentNoticeSchema>;
 
+/**
+ * Atd telling the person that it paused a plugin's hooks for the rest of a conversation, because
+ * they kept answering too late. The shell words it from its own String Catalog, so it follows the
+ * app's language. A newer one for the same plugin replaces the earlier one.
+ */
+export const PluginHooksPausedNoticeSchema = Type.Object(
+  { kind: Type.Literal('hooksPaused'), ...pluginFields },
+  { additionalProperties: false },
+);
+export type PluginHooksPausedNotice = Static<typeof PluginHooksPausedNoticeSchema>;
+
 export const PluginNoticeSchema = Type.Union([
   PluginMessageNoticeSchema,
   PluginConsentNoticeSchema,
+  PluginHooksPausedNoticeSchema,
 ]);
 export type PluginNotice = Static<typeof PluginNoticeSchema>;
 

@@ -118,7 +118,10 @@ export function defaultAction(kind: ActionKind): AutomationAction {
   }
 }
 
-/** A new automation: a prompt every day at nine, read-only unless the person allows more. */
+/**
+ * A new automation: a prompt every day at nine that may read, write and edit files
+ * (`DEFAULT_TOOLS`), without the terminal or command changes unless the person allows them.
+ */
 export function newDraft(): AutomationDraft {
   return {
     name: '',

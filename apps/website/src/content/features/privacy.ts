@@ -8,7 +8,7 @@ export const privacy = {
       zh: '权限设置中选中了“自动批准”，两侧是“手动批准”和“始终允许”，下方的命令允许列表包含 git status、git diff、npm test 和 ls。',
     },
   },
-  updated: '2026-11-24',
+  updated: '2026-12-03',
   related: ['models', 'computer-use', 'automations'],
   posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-11-1', 'atd-0-11-0', 'atd-0-10-6'],
   copy: {
@@ -34,7 +34,7 @@ export const privacy = {
           id: 'no-account',
           title: 'No Atd account, your own providers',
           paragraphs: [
-            'There’s no Atd account to create. Connect your own model providers in Settings › Models with an account sign-in, an API key or a local endpoint, and requests go to the providers you configure. Tools and MCP servers a task uses can reach the files and services their configuration and the task’s permissions allow.',
+            'There’s no Atd account to create. Connect your own model providers in Settings › Models with an account sign-in, an API key or a local endpoint, and requests go to the providers you configure. Tools and MCP servers a task uses can reach the files and services their configuration and the task’s permissions allow. Web searches send their queries to DuckDuckGo, and Atd checks downloads.atd.best for updates and downloads optional add-ons from it, with GitHub as a fallback.',
             'Before you connect a ChatGPT plan, Atd shows what the connection shares and asks you to agree. Its sign-in tokens stay in your keychain and aren’t sent to an Atd server, and background use by automations, memory maintenance and apps stays off until you allow it.',
           ],
         },
@@ -42,12 +42,12 @@ export const privacy = {
           id: 'approvals',
           title: 'Approve what each task can do',
           paragraphs: [
-            'Every task has an approval mode you can change from the composer, and Settings › Permissions sets the default for new tasks.',
+            'Every task has a permission level you can change from the composer, and Settings › Permissions sets the default for new tasks.',
           ],
           points: [
-            'Manual approval asks before every file or terminal action.',
+            'Manual approval asks before every action except reading the task folder: file changes, terminal commands, web access, tools, apps and computer use.',
             'Auto approval has a model check each action against your request: safe actions run and risky ones still ask. New installations start here.',
-            'Always allow never asks, including for terminal commands and files outside the task folder, and Atd asks you to confirm before switching to it.',
+            'Always allow runs actions without asking, including terminal commands and files outside the task folder; a few still ask, such as saving an automation or an MCP server. Atd asks you to confirm before switching to it.',
             'The shell allowlist lets commands that start with an entry you add run right away; commands that chain, redirect or substitute always ask.',
             'Computer use asks for access to each app or website a task needs, and Stop all in Settings › Computer use stops computer actions across tasks and automations.',
           ],
@@ -73,7 +73,7 @@ export const privacy = {
         {
           question: 'Where do my prompts go?',
           answer:
-            'To the model providers you configure in Settings › Models, together with the conversation context, attachments and tool results the task includes. Tools and MCP servers a task uses can also reach the services their configuration allows. Your task history, settings and memories stay on your Mac, and there’s no Atd account.',
+            'To the model providers you configure in Settings › Models, together with the conversation context, attachments and tool results the task includes. Tools and MCP servers a task uses can also reach the services their configuration allows, and web searches go to DuckDuckGo. Your task history, settings and memories stay on your Mac, and there’s no Atd account.',
         },
         {
           question: 'Where are my API keys stored?',
@@ -83,7 +83,7 @@ export const privacy = {
         {
           question: 'Can Atd run commands without asking?',
           answer:
-            'Only if you let it. Manual approval asks before every file or terminal action, Auto approval lets a model allow safe actions and still asks about risky ones, and Always allow runs everything without asking once you confirm it. Commands that match your shell allowlist run right away under Manual and Auto approval.',
+            'Only if you let it. Manual approval asks before every action except reading the task folder, Auto approval lets a model allow safe actions and still asks about risky ones, and Always allow runs actions without asking once you confirm it, apart from a few such as saving an automation or an MCP server. Commands that match your shell allowlist run right away under Manual and Auto approval.',
         },
         {
           question: 'How do I stop Atd from learning about me?',
@@ -119,7 +119,7 @@ export const privacy = {
           id: 'local-storage',
           title: '数据留在你的 Mac 上',
           paragraphs: [
-            'Atd 在本机运行一个 Agent 服务：打开应用时启动，退出时停止。任务记录、设置和记忆保存在 ~/Library/Application Support/AgentService，个人技能和子代理保存在 ~/.atd。',
+            'Atd 在本机运行一个智能体服务：打开应用时启动，退出时停止。任务记录、设置和记忆保存在 ~/Library/Application Support/AgentService，个人技能和子代理保存在 ~/.atd。',
             '模型服务商和 MCP 的凭据保存在 Mac 的钥匙串中。电脑操作使用的浏览器环境把登录数据保存在本机独立的浏览器配置中，每个个人应用的数据也保存在它自己的文件夹里。',
           ],
         },
@@ -127,7 +127,7 @@ export const privacy = {
           id: 'no-account',
           title: '无需 Atd 账号，直连你的服务商',
           paragraphs: [
-            '不需要注册 Atd 账号。在“设置 › 模型”中用账号登录、API 密钥或本地端点连接你自己的模型服务商，请求会发往你配置的服务商。任务使用的工具和 MCP 服务器，能访问它们自身配置和任务权限所允许的文件与服务。',
+            '不需要注册 Atd 账号。在“设置 › 模型”中用账号登录、API 密钥或本地端点连接你自己的模型服务商，请求会发往你配置的服务商。任务使用的工具和 MCP 服务器，能访问它们自身配置和任务权限所允许的文件与服务。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件，无法访问时改从 GitHub 下载。',
             '连接 ChatGPT 订阅前，Atd 会说明这个连接会共享哪些数据，并请你同意。它的登录凭据保存在钥匙串中，不会发送到 Atd 服务器；自动化、记忆整理和应用等后台调用默认关闭，由你决定是否允许。',
           ],
         },
@@ -138,9 +138,9 @@ export const privacy = {
             '每个任务都有自己的权限级别，可以在输入框中切换；新任务的默认级别在“设置 › 权限”中设定。',
           ],
           points: [
-            '手动批准：每次文件或终端操作前都先询问。',
+            '手动批准：除读取任务文件夹外，每个操作前都先询问，包括修改文件、终端命令、网络访问、工具、应用和电脑操作。',
             '自动批准：由模型对照你的请求检查每个操作，安全的直接执行，有风险的仍会询问。新安装默认使用此级别。',
-            '始终允许：不再询问，包括终端命令和任务文件夹外的文件；切换前 Atd 会请你确认。',
+            '始终允许：操作不经询问直接执行，包括终端命令和任务文件夹外的文件；少数操作仍会询问，例如保存自动化或 MCP 服务器。切换前 Atd 会请你确认。',
             '命令允许列表：以你添加的条目开头的命令直接运行；包含串联、重定向或替换的命令始终需要确认。',
             '电脑操作会逐一请求任务所需应用和网站的访问权限；在“设置 › 电脑操作”中选择“全部停止”，可以停止所有任务和自动化中的电脑操作。',
           ],
@@ -158,7 +158,7 @@ export const privacy = {
           title: '截图保护与开源代码',
           paragraphs: [
             '用马赛克或“遮盖敏感信息”盖住的文字无法被选取，也不会出现在随截图发送的识别文字中。屏幕录制发送的是识别出的操作步骤和在本机生成的旁白，而不是视频文件本身。',
-            'Atd 以 MIT 许可证开源，正式版安装包与自动更新均使用 Apple Developer ID 证书签名并通过 Apple 公证，任何人都可以审阅源码并校验发布包。当 macOS 阻止读取附件文件时，Atd 会说明原因并一键打开“隐私与安全性 › 文件与文件夹”。需要排障时，可在设置底栏“关于”旁打开“系统诊断”，运行七层自检、执行不记录文字与画面的实时探针，或在导出前预览自动擦除个人路径、密钥、令牌与对话内容的脱敏诊断支持包。',
+            'Atd 以 MIT 许可证开源，正式版安装包与自动更新均使用 Apple Developer ID 证书签名并通过 Apple 公证，任何人都可以审阅源码并校验发布包。当 macOS 阻止读取附件文件时，Atd 会说明原因并一键打开“隐私与安全性 › 文件与文件夹”。需要排障时，可在设置底栏“关于”旁打开“诊断”，运行七层自检、执行不记录文字与画面的实时探针，或在导出前预览自动擦除个人路径、密钥、令牌与对话内容的脱敏诊断包。',
           ],
         },
       ],
@@ -166,7 +166,7 @@ export const privacy = {
         {
           question: '我的提示词会发到哪里？',
           answer:
-            '发往你在“设置 › 模型”中配置的模型服务商，同时附带任务中的对话上下文、附件和工具结果。任务使用的工具和 MCP 服务器，也能访问它们配置所允许的服务。你的任务记录、设置和记忆都保存在本机，而且无需 Atd 账号。',
+            '发往你在“设置 › 模型”中配置的模型服务商，同时附带任务中的对话上下文、附件和工具结果。任务使用的工具和 MCP 服务器，也能访问它们配置所允许的服务，网络搜索的查询会发往 DuckDuckGo。你的任务记录、设置和记忆都保存在本机，而且无需 Atd 账号。',
         },
         {
           question: 'API 密钥保存在哪里？',
@@ -176,7 +176,7 @@ export const privacy = {
         {
           question: 'Atd 会不经询问就运行命令吗？',
           answer:
-            '只有你允许时才会。“手动批准”在每次文件或终端操作前都会询问；“自动批准”由模型放行安全的操作，有风险的仍会询问；“始终允许”在你确认开启后，所有操作都不再询问。命令允许列表中的命令在手动批准和自动批准下都会直接运行。',
+            '只有你允许时才会。“手动批准”除读取任务文件夹外，每个操作前都会询问；“自动批准”由模型放行安全的操作，有风险的仍会询问；“始终允许”在你确认开启后，操作不经询问直接执行，只有保存自动化或 MCP 服务器等少数操作仍会询问。命令允许列表中的命令在手动批准和自动批准下都会直接运行。',
         },
         {
           question: '怎样让 Atd 不再学习关于我的信息？',

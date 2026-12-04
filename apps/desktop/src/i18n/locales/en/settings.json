@@ -188,11 +188,11 @@
   },
   "permissions": {
     "title": "Permissions",
-    "description": "Default approval tier for new tasks. Each task can change its own tier from the composer.",
+    "description": "Default permission level for new tasks. Each task can change its own level from the composer.",
     "tiers": {
       "manual": {
         "label": "Manual approval",
-        "description": "Ask before every file or terminal action."
+        "description": "Ask before every action except reading the task folder: file changes, terminal commands, web access, tools, apps and computer use."
       },
       "auto": {
         "label": "Auto approval",
@@ -200,12 +200,12 @@
       },
       "always": {
         "label": "Always allow",
-        "description": "Never ask. Terminal commands and files outside the task folder run unattended."
+        "description": "Actions run without asking, including terminal commands and files outside the task folder. A few still ask, such as saving an automation or an MCP server."
       }
     },
     "alwaysConfirm": {
       "title": "Turn on Always allow?",
-      "description": "Every action will run without asking, including terminal commands and files outside the task folder. Use it only for work you trust.",
+      "description": "Actions will run without asking, including terminal commands and files outside the task folder; only a few, such as saving an automation or an MCP server, still ask. Use it only for work you trust.",
       "cancel": "Cancel",
       "confirm": "Always allow"
     },
@@ -439,8 +439,8 @@
       }
     },
     "confirmInComposer": {
-      "title": "Apply to composer \"+ › Screenshot\"",
-      "description": "When on, confirming a screenshot started from \"+ › Screenshot\" in the main panel composer also follows the confirmation behavior above; when off, ✓ always attaches to the current composer.",
+      "title": "Apply to composer \"+ › Screenshot or recording\"",
+      "description": "When on, confirming a screenshot started from \"+ › Screenshot or recording\" in the main panel composer also follows the confirmation behavior above; when off, ✓ always attaches to the current composer.",
       "saveFailed": "The composer screenshot confirmation setting could not be saved."
     },
     "longScreenshotConfirmAction": {
@@ -646,7 +646,7 @@
     "errors": {
       "register": "This shortcut could not be registered. macOS or another app may be using it; choose another combination.",
       "unsupportedCombination": "This key combination is not supported. Try another shortcut.",
-      "modifierRequired": "Include a modifier such as Command, Control, or Alt.",
+      "modifierRequired": "Include a modifier such as Command, Control, or Option.",
       "shortcutSave": "The shortcut could not be saved.",
       "defaultsRestore": "Default shortcuts could not be restored.",
       "windowPreferenceSave": "The window preference could not be saved.",
@@ -695,7 +695,7 @@
     "agentToolsWithinTask": "{{tools}} (within the task's tools)",
     "agentPermissionsAction": "Permissions…",
     "customPermissions": "Custom permissions",
-    "detailApproval": "Approval",
+    "detailApproval": "Permission level",
     "agentPermissions": {
       "title": "Permissions for {{name}}",
       "description": "Applies from the next run and never exceeds the task's own permissions.",
@@ -751,7 +751,7 @@
           "description": "Fetch and read a web page."
         }
       },
-      "approval": "Approval",
+      "approval": "Permission level",
       "approvalDescription": "Only stricter than the task. When the task asks for every action, so does the subagent.",
       "approvalTask": "Same as task",
       "restore": "Restore defaults",
@@ -1299,7 +1299,7 @@
   },
   "computer": {
     "title": "Computer use",
-    "description": "Atd requests access to the apps and websites a task needs. Automatic and Full approval save approved access here for later tasks; Manual approval lasts for one run. Remove a target here to revoke its saved access. Automations use only their separately authorized scope.",
+    "description": "Atd requests access to the apps and websites a task needs. Under Auto approval and Always allow, approved access is saved here for later tasks; under Manual approval it lasts for one run. Remove a target here to revoke its saved access. Automations use only their separately authorized scope.",
     "statusLabel": "Computer use status",
     "host": {
       "ready": {

@@ -100,7 +100,7 @@
     },
     "scopes": {
       "parent": "主运行",
-      "subagent": "子智能体",
+      "subagent": "子代理",
       "codemode": "代码模式"
     },
     "resident": {

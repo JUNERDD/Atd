@@ -1,6 +1,7 @@
 /// The native copy of plugin notifications (``SystemNotification/init(_:text:previews:sound:)``
 /// for a ``PluginNotice``): the title that names the plugin as the source of its message, and
-/// Atd's own wording of a permission a plugin asked for, with the capability modules it names.
+/// Atd's own wording of a permission a plugin asked for, with the capability modules it names,
+/// and of hooks it paused.
 public enum PluginNoticeStringKey: String, CaseIterable, ShellCatalogKey {
   /// One argument: the plugin's name.
   case messageTitle = "pluginNotice.message.title"
@@ -10,6 +11,10 @@ public enum PluginNoticeStringKey: String, CaseIterable, ShellCatalogKey {
   case consentBody = "pluginNotice.consent.body"
   /// A request that names a module without a label here.
   case consentBodyGeneric = "pluginNotice.consent.bodyGeneric"
+  /// One argument: the plugin's name.
+  case hooksPausedTitle = "pluginNotice.hooksPaused.title"
+  /// Says that Atd paused the plugin's hooks for the rest of the conversation.
+  case hooksPausedBody = "pluginNotice.hooksPaused.body"
 
   case moduleAi = "pluginNotice.module.ai"
   case moduleAgent = "pluginNotice.module.agent"

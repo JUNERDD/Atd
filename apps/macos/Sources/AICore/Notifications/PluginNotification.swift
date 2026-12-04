@@ -10,10 +10,12 @@ extension SystemNotification {
   /// - `consentNeeded`: the plugin asks for permission, naming the modules it asks for when each
   ///   has a label here (a generic line otherwise), and where to answer. One per plugin: a newer
   ///   request replaces the earlier one.
+  /// - `hooksPaused`: Atd paused the plugin's hooks for the rest of a conversation. One per
+  ///   plugin: a newer pause replaces the earlier one.
   ///
   /// A plugin's notifications group by plugin, and a click opens its page in Settings
-  /// (``pluginId``). A permission request ranks just below a failed task; a plugin's message
-  /// ranks below Atd's own notifications, a finished task's included.
+  /// (``pluginId``). A permission request ranks just below a failed task; a plugin's message and
+  /// its paused hooks rank below Atd's own notifications, a finished task's included.
   public init(_ notice: PluginNotice, text: ShellText, previews: Bool, sound: Bool) {
     let name = notice.pluginName
     let identifier: String
@@ -36,6 +38,12 @@ extension SystemNotification {
       subtitle = ""
       body = Self.consentBody(modules, text: text)
       relevance = 0.7
+    case .hooksPaused:
+      identifier = "plugin.hooksPaused.\(notice.pluginId)"
+      title = text(PluginNoticeStringKey.hooksPausedTitle, name)
+      subtitle = ""
+      body = text(PluginNoticeStringKey.hooksPausedBody)
+      relevance = 0.4
     }
     self.init(
       identifier: identifier, title: title, subtitle: subtitle, body: body,

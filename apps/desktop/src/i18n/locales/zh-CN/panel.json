@@ -30,7 +30,7 @@
   "welcome": {
     "title": "有什么可以帮你？",
     "subtitle": "直接提问，或用命令开始。",
-    "desktopOnly": "打开桌面应用以运行 Agent 并管理已保存的命令。"
+    "desktopOnly": "打开桌面应用以运行智能体并管理已保存的命令。"
   },
   "titles": {
     "generating": "正在生成标题…",
@@ -128,8 +128,8 @@
     "progress": {
       "label": "任务进度",
       "step": "第 {{current}} / {{total}} 步",
-      "subagentOne": "1 个子智能体",
-      "subagentMany": "{{count}} 个子智能体",
+      "subagentOne": "1 个子代理",
+      "subagentMany": "{{count}} 个子代理",
       "subagentRunning": "{{count}} 个运行中",
       "sideChats": {
         "list": "侧边对话",
@@ -191,7 +191,7 @@
     "selectedText": "选中的文本",
     "clipboardText": "剪贴板文本",
     "screenshot": "截图",
-    "takeScreenshot": "截取屏幕",
+    "takeScreenshot": "截图",
     "retakeScreenshot": "重新截图",
     "editScreenshot": "编辑截图",
     "screenshotMissing": "截图后才能运行此命令。",
@@ -269,7 +269,7 @@
     "tierDescription": {
       "manual": "每次都确认。",
       "auto": "逐项审查，有风险时询问。",
-      "always": "不再确认。"
+      "always": "仅在少数情况下确认。"
     },
     "tierLabel": "权限级别",
     "defaultFromSettings": "在任务创建前显示设置中的默认级别。"

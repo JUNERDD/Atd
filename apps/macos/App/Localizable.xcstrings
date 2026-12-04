@@ -9808,7 +9808,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "代理服务未运行，请运行 pnpm dev"
+            "value" : "智能体服务未运行，请运行 pnpm dev"
           }
         }
       }
@@ -10204,7 +10204,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重启代理服务"
+            "value" : "重启智能体服务"
           }
         }
       }
@@ -10979,6 +10979,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "插件“%@”请求权限"
+          }
+        }
+      }
+    },
+    "pluginNotice.hooksPaused.body" : {
+      "comment" : "Body of the notification sent when Atd paused a plugin's hooks for the rest of a conversation because they kept answering too late",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It didn’t answer in time, so Atd paused its hooks for the rest of that conversation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它未能及时响应，Atd 已暂停它在该对话中的钩子。"
+          }
+        }
+      }
+    },
+    "pluginNotice.hooksPaused.title" : {
+      "comment" : "Title of the notification sent when Atd paused a plugin's hooks because they kept answering too late; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin “%@” is responding slowly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件“%@”响应过慢"
           }
         }
       }
@@ -13318,7 +13354,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已关闭"
+            "value" : "选择文字工具栏已关闭"
           }
         }
       }
@@ -13336,7 +13372,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已开启"
+            "value" : "选择文字工具栏已开启"
           }
         }
       }

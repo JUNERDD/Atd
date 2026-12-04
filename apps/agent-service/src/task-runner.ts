@@ -73,7 +73,7 @@ export interface RunnerContext {
   /** Warmed for a run while it is prepared, and held until it ends (plugins/runtime). */
   runtimes: PluginRuntimes;
   /** Plugin notices; the service queues one when it pauses a plugin's hooks (plugins/hooks). */
-  notices: Pick<PluginNotices, 'show'>;
+  notices: Pick<PluginNotices, 'hooksPaused'>;
 }
 
 /**

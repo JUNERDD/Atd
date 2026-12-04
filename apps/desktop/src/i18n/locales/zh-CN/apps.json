@@ -57,10 +57,10 @@
       "consent": "向你在 Atd 中设置的模型服务商发送提示，用量计入该服务商账户。"
     },
     "agent": {
-      "label": "Agent",
-      "action": "运行 Agent",
+      "label": "智能体",
+      "action": "运行智能体",
       "description": "有副作用的步骤仍会请你批准。",
-      "consent": "使用工具、技能和子智能体运行任务，有副作用的步骤仍会请你批准。"
+      "consent": "使用工具、技能和子代理运行任务，有副作用的步骤仍会请你批准。"
     },
     "memory": {
       "label": "记忆",
@@ -160,7 +160,7 @@
       "footer": "应用首次使用每项能力时，Atd 会询问你。存储和日志无需授权。",
       "pluginLink": "打开插件页面",
       "pluginLinkLabel": "打开 {{name}} 的插件页面",
-      "none": "此应用不使用 AI 模型、Agent 任务、记忆、MCP 工具或网络访问。",
+      "none": "此应用不使用 AI 模型、智能体任务、记忆、MCP 工具或网络访问。",
       "status": "{{status}} · {{description}}",
       "granted": "已允许",
       "denied": "已拒绝",
