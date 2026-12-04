@@ -17,9 +17,15 @@ export type ExtensionItemKind = 'skill' | 'agent' | 'mcp';
  */
 export type ExtensionRoute =
   | { level: 'list' }
-  | { level: 'install'; updateOf?: string; previewId?: string; installSlug?: string }
+  | {
+      level: 'install';
+      updateOf?: string;
+      previewId?: string;
+      installSlug?: string;
+      nonce?: number;
+    }
   | { level: 'create'; kind: 'agent' | 'mcp' }
-  | { level: 'plugin'; pluginId: string; focus?: 'config' }
+  | { level: 'plugin'; pluginId: string; focus?: 'config'; nonce?: number }
   | { level: 'item'; pluginId: string; kind: ExtensionItemKind; name: string }
   | { level: 'app'; appId: string };
 

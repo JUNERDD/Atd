@@ -7,11 +7,12 @@ const NPM_SPEC = /^(@[a-z0-9][\w.~-]*\/)?[a-z0-9][\w.~-]*(@\S+)?$/i;
 const PLUGIN_SLUG = /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
 const AGENT_RESERVED_ID = /^app-[a-z0-9]{10}$/;
 
-const CATALOG_PREFIX = /^(?:atd|catalog):([a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?)$/i;
-const CATALOG_DEEP_LINK = /^atd(?:-dev)?:\/\/plugins\/([a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?)\/?$/i;
-const CATALOG_WEB_PREFIX = /^https?:\/\/(?:www\.)?atd\.best\/(?:zh\/)?plugins(?:\/|$)/i;
+const CATALOG_PREFIX = /^(?:atd|catalog):([^/?#\s]+)$/i;
+const CATALOG_DEEP_LINK = /^atd(?:-dev)?:\/\/plugins\/([^/?#\s]+)\/?$/i;
 const CATALOG_WEB_URL =
-  /^https?:\/\/(?:www\.)?atd\.best\/(?:zh\/)?plugins\/([a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?)\/?$/i;
+  /^https?:\/\/(?:www\.)?atd\.best\/(?:zh\/)?plugins\/([^/?#\s]+)\/?(?:[?#]\S*)?$/i;
+const CATALOG_RESERVED =
+  /^(?:https?:\/\/(?:www\.)?atd\.best\/(?:zh\/)?plugins(?:[/?#]|$)|atd(?:-dev)?:\/\/plugins(?:[/?#]|$)|(?:atd|catalog):)/i;
 
 /** Whether `value` is a valid catalog plugin slug (never `--`, `..`, or an agent `app-` id). */
 export function isCatalogPluginSlug(value: string): boolean {
@@ -27,8 +28,7 @@ function parseCatalogSource(text: string): PluginSourceSpec | null {
   const match =
     CATALOG_PREFIX.exec(text) ?? CATALOG_DEEP_LINK.exec(text) ?? CATALOG_WEB_URL.exec(text);
   if (!match?.[1]) return null;
-  const id = match[1].toLowerCase();
-  return isCatalogPluginSlug(id) ? { kind: 'catalog', id } : null;
+  return isCatalogPluginSlug(match[1]) ? { kind: 'catalog', id: match[1] } : null;
 }
 
 function isLocalPath(text: string): boolean {
@@ -63,8 +63,8 @@ export function parsePluginSource(value: string): PluginSourceSpec | null {
   if (isLocalPath(text)) return { kind: 'local', path: text };
   const catalog = parseCatalogSource(text);
   if (catalog) return catalog;
-  // Never misclassify an incomplete or rejected `atd.best/plugins/…` URL as a Git repository.
-  if (CATALOG_WEB_PREFIX.test(text)) return null;
+  // Never misclassify an incomplete or rejected catalog link/URL as a Git repository.
+  if (CATALOG_RESERVED.test(text)) return null;
   if (isGitUrl(text)) {
     const hash = text.indexOf('#');
     if (hash === -1) return { kind: 'git', url: text };
