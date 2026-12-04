@@ -1,6 +1,5 @@
 export const GITHUB_REPO = 'JUNERDD/Atd';
 export const GITHUB_STARS_FALLBACK = 56;
-export const STAR_META_NAME = 'atd:stars';
 
 const GITHUB_API_URL = `https://api.github.com/repos/${GITHUB_REPO}`;
 const UPSTREAM_TIMEOUT_MS = 4000;
@@ -33,14 +32,6 @@ export function formatGitHubStars(stars: number): string {
   if (stars < 1000) return String(stars);
   if (stars < 10000) return `${(stars / 1000).toFixed(1).replace(/\.0$/, '')}k`;
   return `${Math.round(stars / 1000)}k`;
-}
-
-/** Reads the star snapshot rendered into `<meta name="atd:stars">` for hydration parity. */
-export function readInitialStars(): number {
-  const raw = document.querySelector(`meta[name="${STAR_META_NAME}"]`)?.getAttribute('content');
-  if (!raw) return GITHUB_STARS_FALLBACK;
-  const parsed = Number(raw);
-  return Number.isInteger(parsed) && parsed >= 0 ? parsed : GITHUB_STARS_FALLBACK;
 }
 
 /** Fetches the current repository star count from GitHub's REST API, or `null` on failure. */

@@ -34,6 +34,13 @@ function groupOf(element: Element): Element | null {
   return element.parentElement?.closest(GROUP) ?? null;
 }
 
+export interface RevealController {
+  /** Watches the content on the page that has not revealed yet, and forgets removed content. */
+  scan(): void;
+  /** Stops everything. */
+  stop(): void;
+}
+
 /**
  * Reveals content as it scrolls into view, once, for the attribute protocol in styles/motion.css:
  *
@@ -50,9 +57,13 @@ function groupOf(element: Element): Element | null {
  * Revealing sets `--rv-delay` and `data-revealed` on each item (CSS plays the effect) and on the
  * group, and starts text effects. Without the root's `data-motion` (reduced motion, or no inline
  * script) items are marked revealed with no effects, so `useRevealed` and `[data-revealed]` styles
- * still see the moment content arrives. Returns the function that stops everything.
+ * still see the moment content arrives.
+ *
+ * The controller lives as long as the app; `scan` hands it the content on the page, first after
+ * hydration and again after each client navigation. Content it has seen keeps its state, so the
+ * bars and the footer, which stay mounted, never enter twice.
  */
-export function initReveal(): () => void {
+export function initReveal(): RevealController {
   const root = document.documentElement;
   const motion = root.hasAttribute('data-motion') && !matchMedia(REDUCED).matches;
   const texts = createTextEffects();
@@ -131,35 +142,48 @@ export function initReveal(): () => void {
       }
     }
   });
-  end.observe(sentinel);
 
   const watch = (target: HTMLElement) => {
     if (target.hasAttribute('data-revealed')) return;
     pending.add(target);
     observer.observe(target);
   };
-  for (const group of document.querySelectorAll<HTMLElement>(GROUP)) {
-    // A group that is an item of an outer group reveals with it.
-    if (!(group.matches(ITEM) && groupOf(group))) watch(group);
-  }
-  let bars = false;
-  for (const item of document.querySelectorAll<HTMLElement>(ITEM)) {
-    if (groupOf(item) || item.matches(GROUP)) continue;
-    // A dropping bar is fixed, and its hidden state is off screen: it enters with the page.
-    if (item.dataset.reveal === 'drop') {
-      reveal(item, 0);
-      bars = true;
-    } else watch(item);
-  }
-  if (bars) recordBarsEntered();
+  const scan = () => {
+    for (const target of pending) {
+      if (target.isConnected) continue;
+      pending.delete(target);
+      observer.unobserve(target);
+    }
+    for (const group of document.querySelectorAll<HTMLElement>(GROUP)) {
+      // A group that is an item of an outer group reveals with it.
+      if (!(group.matches(ITEM) && groupOf(group))) watch(group);
+    }
+    let bars = false;
+    for (const item of document.querySelectorAll<HTMLElement>(ITEM)) {
+      if (groupOf(item) || item.matches(GROUP)) continue;
+      // A dropping bar is fixed, and its hidden state is off screen: it enters with the page.
+      if (item.dataset.reveal !== 'drop') watch(item);
+      else if (!item.hasAttribute('data-revealed')) {
+        reveal(item, 0);
+        bars = true;
+      }
+    }
+    if (bars) recordBarsEntered();
+    // A fresh first report for the end of the page, which may already be on screen.
+    end.unobserve(sentinel);
+    end.observe(sentinel);
+  };
   root.setAttribute('data-motion-ready', '');
 
-  return () => {
-    observer.disconnect();
-    end.disconnect();
-    sentinel.remove();
-    texts.stop();
-    pending.clear();
-    root.removeAttribute('data-motion-ready');
+  return {
+    scan,
+    stop() {
+      observer.disconnect();
+      end.disconnect();
+      sentinel.remove();
+      texts.stop();
+      pending.clear();
+      root.removeAttribute('data-motion-ready');
+    },
   };
 }

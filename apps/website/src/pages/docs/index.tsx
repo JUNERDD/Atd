@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { docs } from 'virtual:atd-docs';
 import { DOC_SECTIONS } from '../../content/docs-sections';
 import { useCopy, useLang } from '../../i18n/lang';
@@ -53,9 +54,9 @@ export function DocsHub() {
                     const copy = doc.copy[lang];
                     return (
                       <li key={doc.slug} className="docs-hub__item" data-reveal="rise">
-                        <a
+                        <Link
                           className="card pressable blog-card docs-card"
-                          href={pagePath(lang, `docs/${doc.slug}`)}
+                          to={pagePath(lang, `docs/${doc.slug}`)}
                         >
                           <span className="docs-card__index readout" aria-hidden="true">
                             {String(index + 1).padStart(2, '0')}
@@ -64,7 +65,7 @@ export function DocsHub() {
                           <p className="blog-card__summary docs-card__summary">
                             {copy.description}
                           </p>
-                        </a>
+                        </Link>
                       </li>
                     );
                   })}

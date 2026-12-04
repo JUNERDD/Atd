@@ -1,2 +1,2 @@
-# The server bundle the prerender step renders from; never deployed.
-/dist-ssr/
+# The route types React Router writes for the dev server and type checks; generated.
+/.react-router/

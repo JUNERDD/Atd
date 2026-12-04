@@ -30,6 +30,22 @@ export const getSystemTheme = (): ResolvedTheme => {
 export const resolveTheme = (pref: ThemePreference): ResolvedTheme =>
   pref === 'system' ? getSystemTheme() : pref;
 
+/** The theme the inline script (src/document-scripts.ts) applied before this module loaded. */
+const loadedMark = typeof document === 'undefined' ? null : document.documentElement.dataset.theme;
+const loadedTheme: ResolvedTheme | null =
+  loadedMark === 'light' || loadedMark === 'dark' ? loadedMark : null;
+
+/**
+ * The theme metas' content as the page loaded. The inline script may rewrite it before hydration,
+ * and React claims these metas by their content, so the first render must match it or React adds
+ * a second set; after that `applyTheme` owns the content. The server renders the system default.
+ */
+export const loadedThemeMetas = {
+  colorScheme: loadedTheme ?? 'light dark',
+  light: loadedTheme === 'dark' ? DARK_THEME_COLOR : LIGHT_THEME_COLOR,
+  dark: loadedTheme === 'light' ? LIGHT_THEME_COLOR : DARK_THEME_COLOR,
+};
+
 const updateMetaTags = (pref: ThemePreference) => {
   const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   if (colorSchemeMeta) {

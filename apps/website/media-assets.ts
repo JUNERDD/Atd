@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, rmSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { join, posix, resolve } from 'node:path';
 import type { Plugin, ResolvedConfig } from 'vite';
 
 const virtualId = 'virtual:atd-media';
@@ -83,7 +83,10 @@ export function websiteMediaAssets(assetBase: string): Plugin {
       if (this.environment.config.consumer !== 'client' || config.command !== 'build') return;
       // Vite copies public verbatim; only content-addressed media should ship.
       for (const directory of ['cases', 'summon'])
-        rmSync(join(config.root, config.build.outDir, directory), { recursive: true, force: true });
+        rmSync(resolve(config.root, this.environment.config.build.outDir, directory), {
+          recursive: true,
+          force: true,
+        });
     },
     generateBundle(_options, bundle) {
       if (this.environment.config.consumer !== 'client') return;

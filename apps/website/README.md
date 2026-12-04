@@ -1,7 +1,7 @@
 # Atd website
 
-The marketing site for Atd: a static site built with Vite and React 19, prerendered once per language, with a
-WebGL2 dot-matrix hero. English is served at `/` and Simplified Chinese at `/zh`. The blog lives at
+The marketing site for Atd: a static site built with React Router's framework mode on Vite and
+React 19, prerendered once per language, with a WebGL2 dot-matrix hero. English is served at `/` and Simplified Chinese at `/zh`. The blog lives at
 `/blog` and `/zh/blog`, one page per post, edited with a Git-based CMS ([Blog](#blog)). Developer
 docs live at `/docs` and `/docs/<slug>`, with search across every doc ([Docs](#docs)). Capability
 pages live at `/features` and `/features/<slug>`, and questions at `/faq`, in both languages
@@ -22,9 +22,9 @@ Run from the repository root:
 | Command                                | Does                                                                |
 | -------------------------------------- | ------------------------------------------------------------------- |
 | `pnpm dev:website`                     | Dev server on <http://127.0.0.1:5180> (`/zh` for Chinese)           |
-| `pnpm preview:website`                 | Builds, then serves the built `dist` on <http://127.0.0.1:4180>     |
-| `pnpm --filter @atd/website build`     | Client build, server build, then one prerendered page per language  |
-| `pnpm --filter @atd/website preview`   | Serves the built `dist` on <http://127.0.0.1:4180>                  |
+| `pnpm preview:website`                 | Builds, then serves `dist/client` on <http://127.0.0.1:4180>        |
+| `pnpm --filter @atd/website build`     | Prerenders every page in both languages into `dist/client`          |
+| `pnpm --filter @atd/website preview`   | Serves `dist/client` on <http://127.0.0.1:4180>                     |
 | `pnpm --filter @atd/website typecheck` | TypeScript                                                          |
 | `pnpm --filter @atd/website lint`      | Oxlint, including the repository's 350-line and design-system rules |
 
@@ -32,28 +32,45 @@ Run from the repository root:
 
 ## How the build works
 
-1. `vite build` bundles the client and turns `index.html` into the page template.
-2. `vite build --ssr src/entry-server.tsx` builds a server bundle into `dist-ssr`.
-3. `scripts/prerender.ts` renders the app for each language into the template (markup, head tags, the
-   `<html lang>` attributes, a preload for the dot-matrix font) and writes `dist/index.html` and
-   `dist/zh/index.html`, plus the capability hub and pages, the FAQ, the docs' hub and docs (each
-   doc's body loaded first), the blog's list and posts, both diagnostic routes, and `dist/404.html`. Using `scripts/seo-outputs.ts`, it also writes
-   `sitemap.xml` (only indexable pages, each with `<lastmod>`, `hreflang` alternates and, for posts,
-   their images), bilingual RSS 2.0 feeds (`feed.xml` and `zh/feed.xml`) and `robots.txt`; using
-   `scripts/llms-outputs.ts` and `scripts/llms-docs.ts`, dynamic `llms.txt` / `llms-full.txt`. It
-   then deletes `dist-ssr`.
+`react-router build` builds the client and a server bundle, then prerenders every route that
+`react-router.config.ts` lists (`ssr: false`), so the site stays static:
+
+1. `src/routes.ts` gives every page a route matching it in both languages (`/blog`, `/zh/blog`),
+   with each post, doc and capability page a route of its own, so an address the site does not have
+   matches only the missing page. The config expands each route into its English and Chinese
+   paths and adds `/404`.
+2. Each page is rendered through `src/root.tsx`, the document: `<html lang>` attributes, the inline
+   scripts that run before first paint (`src/document-scripts.ts`: theme, motion, and the move to
+   `/zh` for visitors whose browser prefers Chinese), the head tags from each route's `meta`
+   (`src/seo/route-meta.ts`), and, in production builds, the analytics beacon. The root's loader
+   runs once per page at build time and carries the build's facts (`src/lib/site-facts.server.ts`:
+   origin, GitHub star snapshot, beacon token) into the page's hydration data; a doc's loader does
+   the same with its body.
+3. Each page is written to `dist/client/<path>/index.html` beside a `.data` file (the loaders'
+   results, which the site never fetches: the root never reloads, and a doc reached by a link loads
+   its own chunk). `scripts/site-files.ts` then moves the missing page to `dist/client/404.html`,
+   deletes the server bundle, and, using `scripts/seo-outputs.ts`, writes `sitemap.xml` (only
+   indexable pages, each with `<lastmod>`, `hreflang` alternates and, for posts, their images),
+   bilingual RSS 2.0 feeds (`feed.xml` and `zh/feed.xml`) and `robots.txt`; using
+   `scripts/llms-outputs.ts` and `scripts/llms-docs.ts`, dynamic `llms.txt` / `llms-full.txt`.
 
 The pages are complete before any JavaScript runs; the browser hydrates them, and the WebGL hero, the
-interactive demos and the interface showcase's timeline only enhance what is already there. Canonical and Open Graph URLs
-use `SITE_URL` when set, otherwise the Vercel production domain (`VERCEL_PROJECT_PRODUCTION_URL`).
+interactive demos and the interface showcase's timeline only enhance what is already there. Links
+between pages then navigate in the page: the nav, the footer and, between docs, the docs list stay
+mounted, only the content between them changes, and the router updates the head, restores scroll
+on back and forward, moves focus to the content and announces the new title. Canonical and Open
+Graph URLs use `SITE_URL` when set, otherwise the Vercel production domain
+(`VERCEL_PROJECT_PRODUCTION_URL`). Vercel serves `dist/client` (`vercel.json`).
 
 ## Layout
 
 ```text
 src/
-  app.tsx              Page composition (nav, the page's main content, footer)
-  entry-client.tsx     Hydration (or a fresh render on the dev server)
-  entry-server.tsx     Prerender entry: routes, markup, head and html attributes per language
+  root.tsx             The document: html attributes, head, pre-paint scripts, beacon, the app
+  routes.ts            The route config: one route per page in both languages
+  routes/              Route modules: the site's bars (`site.tsx`), the docs' shell
+                       (`doc-layout.tsx`), each page kind, and the missing page
+  document-scripts.ts  The inline scripts that run before first paint
   head.ts              Renders the head tags: title, description, robots, canonical, hreflang, RSS,
                        Open Graph (and article tags for posts), X cards and the structured data
   seo/page-head.ts     Each page's head facts: copy, visibility, share image and schema.org graph
@@ -268,7 +285,7 @@ its `Website / Post contents link` (default, current and hover, for pointer and 
    options, which would commit straight to it, are not used.
 
 `admin/` holds the CMS's page and its configuration (`config.yml`). Only the dev server serves it:
-the build's only input is the site's `index.html`, so the CMS never ships. The page loads one
+the build only renders the site's routes, so the CMS never ships. The page loads one
 pinned version of the CMS from unpkg; to update it, change the version in `admin/index.html`, open
 the admin page and check that it still loads the posts. Keep `admin/config.yml` and
 `src/content/blog-schema.ts` in step when the fields change.
@@ -362,8 +379,8 @@ rather than described. Docs explain how to do things; the capability pages and t
 case for them, so a doc links them rather than repeating them. Ground every claim in the code.
 
 The bodies stay out of the main bundle: `virtual:atd-docs` holds every doc's facts, and each doc's
-body is a chunk of its own (`virtual:atd-doc/<slug>`) that the prerender and the browser load
-before rendering its page. The pages' own copy is in `src/pages/docs/copy.ts`. The CMS edits docs
+body is a chunk of its own (`virtual:atd-doc/<slug>`): the prerender loads it into the page's
+hydration data, and a link to the doc loads it before showing the page. The pages' own copy is in `src/pages/docs/copy.ts`. The CMS edits docs
 too (`admin/config.yml`), in raw Markdown by default so the subset survives.
 
 ### Design
@@ -418,8 +435,8 @@ always list the same questions.
 - Describe what the released version (`site.version`) does, checked against its tag, and never
   compare with other products. Bump `updated` with every substantive edit.
 - Section ids must not be `questions`, `related` or `release-notes`, which the page uses itself.
-- The modules are plain TypeScript that the prerender scripts load under Node: keep `.ts` import
-  extensions, and import `content/cases.ts` for its types only.
+- The modules are plain TypeScript that the build also reads outside the bundle (`src/routes.ts`,
+  `scripts/`): keep `.ts` import extensions, and import `content/cases.ts` for its types only.
 
 ### Design
 
@@ -464,9 +481,9 @@ The GitHub entry (`src/sections/nav/github-mark.tsx`, canonical `Brand / GitHub`
 `logos.lndev.me`) links to the repository in a new tab using a secondary bordered key beside
 `Download` (`Website / GitHub button`): `44 × 44 px` icon-only below `416 px`, `Star` from `416 px`,
 and `Star | <count>` from `480 px` upward, with explicit screen-reader context (`Star Atd on
-GitHub (<count>)` / `在 GitHub 为 Atd 点亮 Star（<count>）`). Build prerendering (`scripts/prerender.ts`)
-embeds the initial snapshot via `<meta name="atd:stars">` (falling back to `GITHUB_STARS_FALLBACK`
-offline) so first paint never shifts, and the Vercel Function at `api/github.ts` (mirrored on Vite
+GitHub (<count>)` / `在 GitHub 为 Atd 点亮 Star（<count>）`). The build takes one snapshot
+(`src/lib/site-facts.server.ts`, falling back to `GITHUB_STARS_FALLBACK` offline) that every page
+renders and carries in its hydration data, so first paint never shifts, and the Vercel Function at `api/github.ts` (mirrored on Vite
 dev and preview servers at `/api/github`) revalidates the live count through the Vercel CDN cache
 (`s-maxage=1800, stale-while-revalidate=86400`).
 
@@ -588,7 +605,7 @@ The production origin is `https://atd.best`; `www.atd.best` redirects to the ape
 Cloudflare remains authoritative DNS (grey-cloud DNS Only on the apex and `www`, direct to Vercel, with Zone SSL/TLS set to `Full (strict)` and `Always Use HTTPS` enabled). Set Vercel build variables `SITE_URL=https://atd.best` and
 `VITE_ASSET_BASE_URL=https://assets.atd.best`. The latter is public configuration, never a credential.
 The dedicated R2 bucket is `atd-assets`, exposed through its custom domain `assets.atd.best` with a Cloudflare Cache Rule (`cache: true`, `edge_ttl: respect_origin`, `browser_ttl: respect_origin`).
-Production builds on Vercel (`VERCEL_ENV=production`) inject the manual Cloudflare Web Analytics beacon (`scripts/prerender.ts`) so preview and local builds do not pollute production analytics.
+Production builds on Vercel (`VERCEL_ENV=production`) inject the manual Cloudflare Web Analytics beacon (`src/root.tsx`) so preview and local builds do not pollute production analytics. The beacon counts navigations within the page as page views too (its single-page-app tracking follows the History API).
 
 Only raster images and videos under `public/cases/` and `public/summon/` enter the media pipeline.
 Their keys are `assets/media/<source-name>-<first-16-SHA256-characters>.<extension>`.
@@ -597,7 +614,7 @@ those hashed files locally; development uses the original public files. JavaScri
 brand images, icons and the Open Graph image stay on Vercel. Original media copies are omitted from
 the built site, while the hashed media remain available for upload and local rollback builds.
 
-`dist/asset-manifest.json` records every media key, byte count, full SHA-256, MIME type and
+`dist/client/asset-manifest.json` records every media key, byte count, full SHA-256, MIME type and
 `public, max-age=31536000, immutable` policy. Uploads go through the bucket's S3 API with an R2
 API token scoped to `atd-assets` alone: in the Cloudflare dashboard, R2 → Manage API tokens →
 Create Account API token, permission Object Read & Write, applied to `atd-assets` only. Store its

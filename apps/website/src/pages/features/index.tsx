@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { featurePages, featuresHub, type FeaturesHubCopy } from '../../content/features';
 import { useCopy, useLang } from '../../i18n/lang';
 import { langPath, pagePath } from '../../i18n/routes';
@@ -37,9 +38,9 @@ export function FeaturesHub() {
             const copy = page.copy[lang];
             return (
               <li key={page.slug} className="hub__item" data-reveal="rise">
-                <a
+                <Link
                   className="card pressable blog-card hub-card"
-                  href={pagePath(lang, `features/${page.slug}`)}
+                  to={pagePath(lang, `features/${page.slug}`)}
                 >
                   <div className="card__media blog-card__media case-frame">
                     <IllustrationLayers page={page} lang={lang} lazy decorative />
@@ -48,19 +49,19 @@ export function FeaturesHub() {
                     <h2 className="card__title blog-card__title">{copy.name}</h2>
                     <p className="card__subtitle blog-card__summary">{copy.summary}</p>
                   </div>
-                </a>
+                </Link>
               </li>
             );
           })}
         </ul>
         <div className="post__actions" data-reveal="fade">
-          <a className="btn-filled btn-large" href={`${langPath[lang]}#download`}>
+          <Link className="btn-filled btn-large" to={`${langPath[lang]}#download`}>
             {t.download}
-          </a>
-          <a className="btn-plain" href={pagePath(lang, 'faq')}>
+          </Link>
+          <Link className="btn-plain" to={pagePath(lang, 'faq')}>
             {t.faq}
             <ArrowRight aria-hidden="true" />
-          </a>
+          </Link>
         </div>
       </div>
     </section>

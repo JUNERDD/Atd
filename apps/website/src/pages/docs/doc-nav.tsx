@@ -1,4 +1,6 @@
 import { ChevronDown } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { docs } from 'virtual:atd-docs';
 import { DOC_SECTIONS } from '../../content/docs-sections';
 import { useCopy, useLang } from '../../i18n/lang';
@@ -25,13 +27,13 @@ function DocsNavList({ current, idPrefix }: { current: string; idPrefix: string 
         <ul className="docs-nav__list" aria-labelledby={headingId}>
           {inSection.map((doc) => (
             <li key={doc.slug}>
-              <a
+              <Link
                 className="docs-nav__link"
-                href={pagePath(lang, `docs/${doc.slug}`)}
+                to={pagePath(lang, `docs/${doc.slug}`)}
                 aria-current={doc.slug === current ? 'page' : undefined}
               >
                 {doc.copy[lang].title}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
@@ -44,15 +46,20 @@ function DocsNavList({ current, idPrefix }: { current: string; idPrefix: string 
  * The search key and the list of every doc, in two places of which the page shows one (docs.css):
  * a column beside the text from 1100px, and below that a row above the doc holding the search key
  * and a disclosure, closed until opened, that names the doc being read. The lists work before and
- * without the page's script; search needs it.
+ * without the page's script; search needs it. Both stay in place from doc to doc: the disclosure
+ * closes once a link in it has led to another doc, and the column keeps its scroll.
  */
 export function DocsNav({ current, currentTitle }: { current: string; currentTitle: string }) {
   const t = useCopy(docsCopy);
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [current]);
   return (
     <>
       <div className="docs-tools">
         <DocsSearchTrigger placement="menu" />
-        <details className="docs-menu">
+        <details ref={menu} className="docs-menu">
           <summary className="docs-menu__toggle">
             <span className="docs-menu__label">{t.menu}</span>
             <span className="docs-menu__current">{currentTitle}</span>

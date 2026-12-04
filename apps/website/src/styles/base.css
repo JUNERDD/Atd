@@ -166,3 +166,10 @@ body {
 .skip-link:focus-visible {
   translate: 0 0;
 }
+
+/* A page's `<main>` takes focus when a link opens the page (lib/route-announcer.tsx) or the skip
+   link is followed, as a target the reader moves on from, not a control: it shows no ring. */
+main[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}

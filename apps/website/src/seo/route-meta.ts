@@ -1,59 +1,26 @@
-import { renderToString } from 'react-dom/server';
+import type { MetaFunction } from 'react-router';
 import posts from 'virtual:atd-blog';
-import { docs, loadDoc } from 'virtual:atd-docs';
-import { App } from './app';
-import type { DocContent, DocEntry } from './content/docs-schema';
-import { docSection } from './content/docs-sections';
-import { featurePages } from './content/features';
-import { renderHead } from './head';
+import { docs } from 'virtual:atd-docs';
+import type { DocEntry } from '../content/docs-schema.ts';
+import { docSection } from '../content/docs-sections.ts';
+import { headTags } from '../head.ts';
 import {
   docSlugOf,
-  htmlLang,
-  LANGS,
-  pagePath,
+  langOfPage,
+  pageOfRoute,
   postSlugOf,
   type Lang,
   type Page,
-} from './i18n/routes';
-import { GITHUB_STARS_FALLBACK, STAR_META_NAME } from './lib/github-stars';
-import type { BlogIndexPostData } from './seo/blog-structured-data';
-import type { DocHead } from './seo/docs-structured-data';
-import type { HeadOptions, PostHead } from './seo/page-head';
-
-const pages: Page[] = [
-  'home',
-  'features',
-  ...featurePages.map((feature) => `features/${feature.slug}` as const),
-  'faq',
-  'docs',
-  ...docs.map((doc) => `docs/${doc.slug}` as const),
-  'blog',
-  ...posts.map((post) => `blog/${post.slug}` as const),
-  'debug',
-];
-
-export { docs, loadDoc, posts };
-
-/** Every prerendered page: its language, its URL path and `hreflang`, and its directory under `dist`. */
-export const routes = pages.flatMap((page) =>
-  LANGS.map((lang) => {
-    const path = pagePath(lang, page);
-    return {
-      lang,
-      page,
-      path,
-      hreflang: htmlLang[lang],
-      dir: path === '/' ? './' : `${path.slice(1)}/`,
-      indexable: page !== 'debug',
-    };
-  }),
-);
+} from '../i18n/routes.ts';
+import type { loader as rootLoader } from '../root.tsx';
+import type { BlogIndexPostData } from './blog-structured-data.ts';
+import type { DocHead } from './docs-structured-data.ts';
+import type { HeadOptions, PostHead } from './page-head.ts';
 
 /** A post page's own title, description, date, share image, and section titles for its head tags. */
 function postHead(lang: Lang, page: Page): PostHead | undefined {
   const slug = postSlugOf(page);
-  if (slug === null) return undefined;
-  const post = posts.find((candidate) => candidate.slug === slug);
+  const post = slug === null ? undefined : posts.find((candidate) => candidate.slug === slug);
   if (!post) return undefined;
   const copy = post.copy[lang];
   const cover = copy.highlights[0];
@@ -102,6 +69,7 @@ function docsHead(lang: Lang, page: Page): Pick<HeadOptions, 'doc' | 'docs'> {
   return doc ? { doc: docHead(lang, doc) } : {};
 }
 
+/** The image a page leads with, which its head asks the browser to fetch first. */
 function leadPreloadImage(lang: Lang, page: Page, post: PostHead | undefined): string | undefined {
   if (post?.image) return post.image.src;
   if (page === 'blog') return posts[0]?.copy[lang].highlights[0]?.image.src;
@@ -109,28 +77,25 @@ function leadPreloadImage(lang: Lang, page: Page, post: PostHead | undefined): s
 }
 
 /**
- * Renders one language's page: the app markup, its head tags, and the `<html>` attributes. A doc's
- * page also takes the doc's body, which the caller loads first (`loadDoc`).
+ * Every page route's `meta`: the page is the route's id (src/routes.ts) and its language comes
+ * from the address, so the tags are the same whether the page was prerendered or reached by a
+ * link. The origin for absolute URLs is the build's (the root route's loader).
  */
-export function render(
-  lang: Lang,
-  siteUrl: string,
-  page: Page = 'home',
-  initialStars: number = GITHUB_STARS_FALLBACK,
-  doc?: DocContent,
-) {
+export const pageMeta: MetaFunction<unknown, { root: typeof rootLoader }> = ({
+  matches,
+  location,
+}) => {
+  const page = pageOfRoute(matches.at(-1)?.id);
+  const lang = langOfPage(page, location.pathname);
+  const facts = matches.find((match) => match.id === 'root')?.loaderData;
+  if (!facts) throw new Error('The root route has no site facts for the head.');
+  const { siteUrl } = facts;
   const post = postHead(lang, page);
   const preloadImage = leadPreloadImage(lang, page, post);
-  const headOptions: HeadOptions = {
+  return headTags(lang, siteUrl, page, {
     ...(post ? { post } : {}),
     ...(page === 'blog' ? { blogPosts: blogIndexPosts(lang, siteUrl) } : {}),
     ...docsHead(lang, page),
     ...(preloadImage ? { preloadImage } : {}),
-  };
-  const pageAttr = page === 'not-found' ? ' data-page="not-found"' : '';
-  return {
-    html: renderToString(<App lang={lang} page={page} initialStars={initialStars} doc={doc} />),
-    head: `${renderHead(lang, siteUrl, page, headOptions)}\n    <meta name="${STAR_META_NAME}" content="${initialStars}" />`,
-    htmlAttrs: `lang="${htmlLang[lang]}" data-lang="${lang}"${pageAttr}`,
-  };
-}
+  });
+};

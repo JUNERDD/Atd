@@ -43,6 +43,8 @@ catalog:
   '@types/three': 0.187.0
   cmdk: 1.1.1
   minisearch: 7.2.0
+  react-router: 8.5.3
+  '@react-router/dev': 8.5.3
 
 allowBuilds:
   '@google/genai': false

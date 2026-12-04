@@ -8,8 +8,8 @@ import { using } from './using.ts';
 export * from './types.ts';
 
 /**
- * The `/faq` page: one module per group. Plain TypeScript with `.ts` import extensions so the
- * prerender scripts can read it under Node's type stripping.
+ * The `/faq` page: one module per group. Plain TypeScript with `.ts` import extensions, as the
+ * build's Node-side modules (scripts/) that read it use.
  */
 export const faq = {
   updated: '2026-11-24',

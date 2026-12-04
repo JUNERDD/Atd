@@ -3,7 +3,7 @@
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile --filter @atd/website...",
   "buildCommand": "pnpm run build && pnpm run assets:publish && pnpm run assets:check",
-  "outputDirectory": "dist",
+  "outputDirectory": "dist/client",
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [

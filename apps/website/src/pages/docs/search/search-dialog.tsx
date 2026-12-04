@@ -2,6 +2,7 @@ import { Command } from 'cmdk';
 import { FileText, Hash, Search, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { docs } from 'virtual:atd-docs';
 import { DOC_SECTIONS } from '../../../content/docs-sections';
 import { useCopy, useLang } from '../../../i18n/lang';
@@ -12,22 +13,15 @@ import type { DocSearchHit } from './engine';
 import { useDocsSearch } from './use-docs-search';
 import './search.css';
 
-/** Leaves for a result's page; the dialog closes first so the page underneath never flashes it. */
-function go(href: string, close: () => void) {
-  close();
-  window.location.assign(href);
-}
+/** Goes to a result's page or section. */
+type Select = (href: string) => void;
 
-function HitItem({ hit, close }: { hit: DocSearchHit; close: () => void }) {
+function HitItem({ hit, select }: { hit: DocSearchHit; select: Select }) {
   const { record, snippet } = hit;
   const title = record.heading ?? record.section ?? record.doc;
   const trail = [record.doc, record.heading === null ? null : record.section].filter(Boolean);
   return (
-    <Command.Item
-      className="docs-search__item"
-      value={record.id}
-      onSelect={() => go(hit.href, close)}
-    >
+    <Command.Item className="docs-search__item" value={record.id} onSelect={() => select(hit.href)}>
       {record.anchor === null ? (
         <FileText className="docs-search__icon" aria-hidden="true" />
       ) : (
@@ -59,7 +53,7 @@ function HitItem({ hit, close }: { hit: DocSearchHit; close: () => void }) {
 }
 
 /** Before anything is typed: every doc under its section, a shortcut to any of them. */
-function Browse({ close }: { close: () => void }) {
+function Browse({ select }: { select: Select }) {
   const lang = useLang();
   return DOC_SECTIONS.map((section) => {
     const inSection = docs.filter((doc) => doc.section === section.id);
@@ -71,7 +65,7 @@ function Browse({ close }: { close: () => void }) {
             key={doc.slug}
             className="docs-search__item"
             value={doc.slug}
-            onSelect={() => go(pagePath(lang, `docs/${doc.slug}`), close)}
+            onSelect={() => select(pagePath(lang, `docs/${doc.slug}`))}
           >
             <FileText className="docs-search__icon" aria-hidden="true" />
             <span className="docs-search__body">
@@ -106,7 +100,16 @@ export function SearchDialog({
   // focus back to: the dialog remembers what had focus when it opened and returns it on close.
   const returnFocus = useRef<Element | null>(null);
   const typed = query.trim() !== '';
-  const close = () => onOpenChange(false);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // The dialog closes first, so the page underneath never flashes it. A result on another page
+  // takes focus to that page (lib/route-announcer); one on this page gives it back as on close.
+  const select: Select = (href) => {
+    if (href.split('#')[0] !== pathname) returnFocus.current = null;
+    onOpenChange(false);
+    setQuery('');
+    void navigate(href);
+  };
 
   return (
     <Dialog.Root
@@ -152,7 +155,7 @@ export function SearchDialog({
             </div>
             <ScrollArea>
               <Command.List className="docs-search__list">
-                {!typed ? <Browse close={close} /> : null}
+                {!typed ? <Browse select={select} /> : null}
                 {typed && status === 'loading' ? (
                   <Command.Loading className="docs-search__status">{t.loading}</Command.Loading>
                 ) : null}
@@ -163,7 +166,7 @@ export function SearchDialog({
                   <p className="docs-search__status">{t.empty(query.trim())}</p>
                 ) : null}
                 {typed
-                  ? hits.map((hit) => <HitItem key={hit.record.id} hit={hit} close={close} />)
+                  ? hits.map((hit) => <HitItem key={hit.record.id} hit={hit} select={select} />)
                   : null}
               </Command.List>
             </ScrollArea>

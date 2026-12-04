@@ -76,7 +76,7 @@ function bodyLines(body: DocBody, resolveHref: (href: string) => string, origin:
 
 /**
  * The `llms-full.txt` part for the docs: each section, then each of its docs' English text with
- * its site-relative links made absolute. `bodies` holds every doc's body, loaded by the prerender.
+ * its site-relative links made absolute. `bodies` holds every doc's body, loaded by the build.
  */
 export function docsReferenceLines(
   origin: string,

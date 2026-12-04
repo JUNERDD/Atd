@@ -1,0 +1,18 @@
+{
+  "$schema": "../../node_modules/oxlint/configuration_schema.json",
+  "extends": ["../../.oxlintrc.json"],
+  "overrides": [
+    {
+      "files": ["src/root.tsx", "src/routes/**"],
+      "rules": {
+        "react/only-export-components": [
+          "error",
+          {
+            "allowConstantExport": true,
+            "allowExportNames": ["Layout", "meta", "loader", "clientLoader", "shouldRevalidate"]
+          }
+        ]
+      }
+    }
+  ]
+}

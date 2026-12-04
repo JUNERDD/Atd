@@ -1,19 +1,11 @@
+import type { MetaDescriptor } from 'react-router';
 import { site } from './content/site.ts';
 import { htmlLang, LANGS, pagePath, type Lang, type Page } from './i18n/routes.ts';
 import { blogCopy } from './pages/blog/copy.ts';
 import { pageHead, siteHeadCopy, type HeadOptions, type PostHead } from './seo/page-head.ts';
-import { structuredDataScript } from './structured-data.ts';
 
 const INDEX_ROBOTS = 'index, follow, max-image-preview:large, max-snippet:-1';
 const NO_INDEX_ROBOTS = 'noindex, nofollow';
-
-function escapeAttr(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('"', '&quot;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;');
-}
 
 export function feedPath(lang: Lang): string {
   return lang === 'zh' ? '/zh/feed.xml' : '/feed.xml';
@@ -23,95 +15,87 @@ export function feedPath(lang: Lang): string {
  * Open Graph article tags for a release post: its dates (a post is not revised after publishing,
  * so it was last modified when published), author, the blog as its section, and its keywords.
  */
-function articleTags(lang: Lang, post: PostHead): string[] {
+function articleTags(lang: Lang, post: PostHead): MetaDescriptor[] {
   return [
-    `<meta property="og:type" content="article" />`,
-    `<meta property="article:published_time" content="${post.published}" />`,
-    `<meta property="article:modified_time" content="${post.published}" />`,
-    `<meta property="article:author" content="https://github.com/${site.author}" />`,
-    `<meta property="article:section" content="${escapeAttr(blogCopy[lang].title)}" />`,
-    ...(post.keywords ?? []).map(
-      (keyword) => `<meta property="article:tag" content="${escapeAttr(keyword)}" />`,
-    ),
+    { property: 'og:type', content: 'article' },
+    { property: 'article:published_time', content: post.published },
+    { property: 'article:modified_time', content: post.published },
+    { property: 'article:author', content: `https://github.com/${site.author}` },
+    { property: 'article:section', content: blogCopy[lang].title },
+    ...(post.keywords ?? []).map((keyword) => ({ property: 'article:tag', content: keyword })),
   ];
 }
 
 /**
- * The `<head>` tags of one language's page: title, description, robots directives, canonical and
- * alternate language links, RSS alternate, optional high-priority cover preload, Open Graph and X
- * cards, and schema.org structured data. `siteUrl` is the production origin without trailing slash.
+ * The `<head>` tags of one language's page, as route `meta` descriptors (src/seo/route-meta.ts):
+ * title, description, robots directives, canonical and alternate language links, RSS alternate,
+ * optional high-priority cover preload, Open Graph and X cards, and schema.org structured data.
+ * `siteUrl` is the production origin without trailing slash.
  */
-export function renderHead(
+export function headTags(
   lang: Lang,
   siteUrl: string,
-  page: Page = 'home',
+  page: Page,
   options: HeadOptions = {},
-): string {
+): MetaDescriptor[] {
   const head = pageHead(lang, siteUrl, page, options);
-  const title = escapeAttr(head.title);
-  const description = escapeAttr(head.description);
+  const { title, description } = head;
+  const identity: MetaDescriptor[] = [
+    { title },
+    { name: 'description', content: description },
+    { name: 'robots', content: head.visibility === 'indexed' ? INDEX_ROBOTS : NO_INDEX_ROBOTS },
+    { name: 'application-name', content: site.name },
+    { name: 'apple-mobile-web-app-title', content: site.name },
+  ];
+  if (head.visibility === 'missing') return identity;
 
-  if (head.visibility === 'missing') {
-    return [
-      `<title>${title}</title>`,
-      `<meta name="description" content="${description}" />`,
-      `<meta name="robots" content="${NO_INDEX_ROBOTS}" />`,
-      `<meta name="application-name" content="${site.name}" />`,
-      `<meta name="apple-mobile-web-app-title" content="${site.name}" />`,
-    ].join('\n    ');
-  }
-
-  const indexed = head.visibility === 'indexed';
   const url = `${siteUrl}${pagePath(lang, page)}`;
   const { share } = head;
-  const imageAlt = escapeAttr(share.alt);
-  const alternates = LANGS.map(
-    (other) =>
-      `<link rel="alternate" hreflang="${htmlLang[other]}" href="${siteUrl}${pagePath(other, page)}" />`,
-  );
-  const otherLocales = LANGS.filter((other) => other !== lang).map(
-    (other) => `<meta property="og:locale:alternate" content="${siteHeadCopy[other].ogLocale}" />`,
-  );
-
-  const tags = [
-    `<title>${title}</title>`,
-    `<meta name="description" content="${description}" />`,
-    `<meta name="robots" content="${indexed ? INDEX_ROBOTS : NO_INDEX_ROBOTS}" />`,
-    `<meta name="application-name" content="${site.name}" />`,
-    `<meta name="apple-mobile-web-app-title" content="${site.name}" />`,
-    `<link rel="canonical" href="${url}" />`,
-    ...alternates,
-    `<link rel="alternate" hreflang="x-default" href="${siteUrl}${pagePath('en', page)}" />`,
-    ...(indexed
+  const link = (props: Record<string, string>): MetaDescriptor => ({ tagName: 'link', ...props });
+  return [
+    ...identity,
+    link({ rel: 'canonical', href: url }),
+    ...LANGS.map((other) =>
+      link({
+        rel: 'alternate',
+        hrefLang: htmlLang[other],
+        href: `${siteUrl}${pagePath(other, page)}`,
+      }),
+    ),
+    link({ rel: 'alternate', hrefLang: 'x-default', href: `${siteUrl}${pagePath('en', page)}` }),
+    ...(head.visibility === 'indexed'
       ? [
-          `<link rel="alternate" type="application/rss+xml" title="${escapeAttr(blogCopy[lang].rssTitle)}" href="${siteUrl}${feedPath(lang)}" />`,
+          link({
+            rel: 'alternate',
+            type: 'application/rss+xml',
+            title: blogCopy[lang].rssTitle,
+            href: `${siteUrl}${feedPath(lang)}`,
+          }),
         ]
       : []),
     ...(options.preloadImage
-      ? [
-          `<link rel="preload" as="image" href="${escapeAttr(options.preloadImage)}" fetchpriority="high" />`,
-        ]
+      ? [link({ rel: 'preload', as: 'image', href: options.preloadImage, fetchPriority: 'high' })]
       : []),
-    ...(head.post
-      ? articleTags(lang, head.post)
-      : [`<meta property="og:type" content="website" />`]),
-    `<meta property="og:site_name" content="${site.name}" />`,
-    `<meta property="og:title" content="${title}" />`,
-    `<meta property="og:description" content="${description}" />`,
-    `<meta property="og:url" content="${url}" />`,
-    `<meta property="og:locale" content="${siteHeadCopy[lang].ogLocale}" />`,
-    ...otherLocales,
-    `<meta property="og:image" content="${share.url}" />`,
-    `<meta property="og:image:type" content="${share.type}" />`,
-    `<meta property="og:image:width" content="${share.width}" />`,
-    `<meta property="og:image:height" content="${share.height}" />`,
-    `<meta property="og:image:alt" content="${imageAlt}" />`,
-    `<meta name="twitter:card" content="summary_large_image" />`,
-    `<meta name="twitter:title" content="${title}" />`,
-    `<meta name="twitter:description" content="${description}" />`,
-    `<meta name="twitter:image" content="${share.url}" />`,
-    `<meta name="twitter:image:alt" content="${imageAlt}" />`,
-    ...(head.structuredData ? [structuredDataScript(head.structuredData)] : []),
+    ...(head.post ? articleTags(lang, head.post) : [{ property: 'og:type', content: 'website' }]),
+    { property: 'og:site_name', content: site.name },
+    { property: 'og:title', content: title },
+    { property: 'og:description', content: description },
+    { property: 'og:url', content: url },
+    { property: 'og:locale', content: siteHeadCopy[lang].ogLocale },
+    ...LANGS.filter((other) => other !== lang).map((other) => ({
+      property: 'og:locale:alternate',
+      content: siteHeadCopy[other].ogLocale,
+    })),
+    { property: 'og:image', content: share.url },
+    { property: 'og:image:type', content: share.type },
+    { property: 'og:image:width', content: String(share.width) },
+    { property: 'og:image:height', content: String(share.height) },
+    { property: 'og:image:alt', content: share.alt },
+    { name: 'twitter:card', content: 'summary_large_image' },
+    { name: 'twitter:title', content: title },
+    { name: 'twitter:description', content: description },
+    { name: 'twitter:image', content: share.url },
+    { name: 'twitter:image:alt', content: share.alt },
+    ...(head.structuredData ? [{ 'script:ld+json': head.structuredData }] : []),
   ];
-  return tags.join('\n    ');
 }

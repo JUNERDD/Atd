@@ -1,5 +1,6 @@
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import posts from 'virtual:atd-blog';
 import type { BlogBlock } from '../../content/blog-schema';
 import { site } from '../../content/site';
@@ -48,10 +49,10 @@ export function BlogPostPage({ slug }: { slug: string }) {
   const post = posts.find((candidate) => candidate.slug === slug);
   const back = (
     <div className="post__bar">
-      <a className="btn-plain post__back" href={blog} aria-label={t.back}>
+      <Link className="btn-plain post__back" to={blog} aria-label={t.back}>
         <ChevronLeft aria-hidden="true" />
         {t.title}
-      </a>
+      </Link>
     </div>
   );
   if (!post)
@@ -66,14 +67,11 @@ export function BlogPostPage({ slug }: { slug: string }) {
   const copy = post.copy[lang];
   const noteSections = BLOG_NOTE_KINDS.filter((kind) => copy[kind].length > 0);
   const sections: PostSection[] = [
-    ...copy.highlights.map((highlight) => ({
+    ...copy.highlights.map((highlight): PostSection => ({
       href: `#${highlight.anchor}`,
       label: highlight.title,
     })),
-    ...noteSections.map((kind) => ({
-      href: `#${kind}`,
-      label: t[kind],
-    })),
+    ...noteSections.map((kind): PostSection => ({ href: `#${kind}`, label: t[kind] })),
   ];
   return (
     <article className="post plate" aria-labelledby="post-title">
@@ -165,9 +163,9 @@ export function BlogPostPage({ slug }: { slug: string }) {
               {t.onGitHub(post.version)}
               <ArrowUpRight aria-hidden="true" />
             </a>
-            <a className="btn-plain" href={blog}>
+            <Link className="btn-plain" to={blog}>
               {t.back}
-            </a>
+            </Link>
           </div>
         </footer>
       </div>

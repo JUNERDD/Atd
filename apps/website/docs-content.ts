@@ -84,7 +84,7 @@ function docTarget(
  * from the English headings. Images must sit in the doc's folder under `public/media/docs`, in
  * the file's language; links into the docs must name a doc and an anchor that exist.
  */
-function loadDocs(root: string, publicDir: string, watch: (file: string) => void) {
+export function loadDocs(root: string, publicDir: string, watch: (file: string) => void) {
   const dir = join(root, docsDir);
   const files = new Map<string, Map<Lang, string>>();
   for (const lang of LANGS) {

@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { featurePages } from '../../content/features';
 import { site } from '../../content/site';
 import { useLang } from '../../i18n/lang';
@@ -10,13 +11,13 @@ function PageLink({ current, target, label }: { current: Page; target: Page; lab
   const lang = useLang();
   return (
     <li className="footer__item">
-      <a
+      <Link
         className="footer__link"
-        href={pagePath(lang, target)}
+        to={pagePath(lang, target)}
         aria-current={current === target ? 'page' : undefined}
       >
         {label}
-      </a>
+      </Link>
     </li>
   );
 }

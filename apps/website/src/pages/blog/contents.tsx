@@ -1,10 +1,11 @@
 import { useActiveSection } from '../../lib/use-active-section';
+import { HashLink } from '../../ui/hash-link';
 import { ScrollArea } from '../../ui/scroll-area';
 
 /** One of a post's sections, as its contents link to it. */
 export interface PostSection {
   /** The section's `#id`. */
-  href: string;
+  href: `#${string}`;
   label: string;
 }
 
@@ -24,13 +25,13 @@ export function PostContents({ title, sections }: { title: string; sections: Pos
         <ol className="post__toc-list">
           {sections.map((section) => (
             <li key={section.href}>
-              <a
+              <HashLink
                 className="post__toc-link"
-                href={section.href}
+                to={section.href}
                 aria-current={active === section.href ? 'location' : undefined}
               >
                 {section.label}
-              </a>
+              </HashLink>
             </li>
           ))}
         </ol>

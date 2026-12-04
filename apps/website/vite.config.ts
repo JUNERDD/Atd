@@ -1,34 +1,37 @@
 import { existsSync, readFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
-import react from '@vitejs/plugin-react';
+import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { blogContent } from './blog-content.ts';
 import { docsContent } from './docs-content.ts';
 import { normalizeAssetBase, websiteMediaAssets } from './media-assets.ts';
-import { renderHead } from './src/head.ts';
-import { pageFromPath } from './src/i18n/routes.ts';
 import { handleGitHubStarsRequest } from './src/lib/github-stars.ts';
 
 /**
- * The dev server serves the template unrendered, so the URL determines its localized head;
- * production pages get theirs from the prerender step. The SPA fallback transforms
- * `/index.html` for every route, so the requested URL (`originalUrl`) decides, not the file's.
+ * Serves the blog's CMS (`admin/index.html`) at `/admin/` on the dev server, whose requests the
+ * router answers otherwise; Vite still transforms the page, so its own module script loads.
  */
-function devHead(): Plugin {
+function devCms(): Plugin {
   return {
-    name: 'atd-dev-head',
+    name: 'atd-dev-cms',
     apply: 'serve',
-    transformIndexHtml: (html, context) => {
-      const path = new URL(context.originalUrl ?? context.path, 'http://127.0.0.1').pathname;
-      return html.replace(
-        '<!--app-head-->',
-        renderHead(
-          path.startsWith('/zh') ? 'zh' : 'en',
-          'http://127.0.0.1:5180',
-          pageFromPath(path),
-        ),
-      );
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const path = request.url?.split('?')[0];
+        if (path !== '/admin' && path !== '/admin/') {
+          next();
+          return;
+        }
+        const page = readFileSync(resolve(server.config.root, 'admin/index.html'), 'utf8');
+        void server
+          .transformIndexHtml('/admin/', page, request.originalUrl)
+          .then((html) => {
+            response.setHeader('Content-Type', 'text/html; charset=utf-8');
+            response.end(html);
+          })
+          .catch(next);
+      });
     },
   };
 }
@@ -41,7 +44,7 @@ function previewCleanUrls(): Plugin {
   return {
     name: 'atd-preview-clean-urls',
     configurePreviewServer(server) {
-      const outDir = resolve(server.config.root, server.config.build.outDir);
+      const outDir = resolve(server.config.root, 'dist/client');
       server.middlewares.use((request, response, next) => {
         const [path = '/', query = ''] = (request.url ?? '/').split('?');
         if (path.startsWith('/api/') || path.startsWith('/downloads/')) {
@@ -126,13 +129,13 @@ function githubStarsEndpoint(): Plugin {
 }
 
 /**
- * A static site: `vite build` makes the client bundle and the template, the SSR build and
- * `scripts/prerender.ts` then write one prerendered page per language into `dist`.
+ * A static site built by React Router (react-router.config.ts): `react-router build` prerenders
+ * every page into `dist/client`, which `vite preview` serves as Vercel does.
  */
 export default defineConfig(({ mode }) => ({
   plugins: [
-    react(),
-    devHead(),
+    reactRouter(),
+    devCms(),
     githubStarsEndpoint(),
     websiteMediaAssets(normalizeAssetBase(loadEnv(mode, process.cwd()).VITE_ASSET_BASE_URL)),
     blogContent(),

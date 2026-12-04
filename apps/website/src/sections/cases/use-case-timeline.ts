@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigationType } from 'react-router';
+import { useHydrated } from '../../lib/use-hydrated';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 /**
@@ -13,6 +15,12 @@ function fragmentOf(hash: string) {
   } catch {
     return '';
   }
+}
+
+/** Whether the document itself was opened by following a link, not by a reload or history. */
+function documentNavigated() {
+  const [navigation] = performance.getEntriesByType('navigation');
+  return !(navigation instanceof PerformanceNavigationTiming) || navigation.type === 'navigate';
 }
 
 /** The middle of an element's box, from the viewport's top. */
@@ -50,6 +58,10 @@ export function useCaseTimeline(ids: readonly string[]) {
   /** Brings a step to the reading line; set while the timeline runs. */
   const bring = useRef<(index: number, smooth: boolean) => void>(undefined);
   const current = useRef(0);
+  // How the visitor reached the page, as it mounted: the first page hydrates the document the
+  // browser opened, a later one comes through the router (a link, or a step through history).
+  const hydrating = !useHydrated();
+  const arrival = useRef({ hydrating, type: useNavigationType() });
 
   useEffect(() => {
     const showcase = root.current;
@@ -102,12 +114,10 @@ export function useCaseTimeline(ids: readonly string[]) {
       if (index >= 0) bring.current?.(index, false);
     };
     // A case's link lands on its step once the steps are measured; a reload or a step through
-    // history keeps the position the browser restores instead.
+    // history keeps the position the browser (or the router) restores instead.
     const land = () => {
-      const [navigation] = performance.getEntriesByType('navigation');
-      if (navigation instanceof PerformanceNavigationTiming && navigation.type !== 'navigate')
-        return;
-      follow();
+      const { hydrating: first, type } = arrival.current;
+      if (first ? documentNavigated() : type !== 'POP') follow();
     };
     const measure = () => {
       // Narrow, the stage's column is not rendered and each step shows its own image.

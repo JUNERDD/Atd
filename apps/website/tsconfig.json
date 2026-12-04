@@ -2,8 +2,8 @@
   "extends": "@atd/typescript-config/react.json",
   "compilerOptions": {
     "types": ["vite/client", "node"],
-    // The prerender script runs under Node's type stripping and names the server entry's type by
-    // its `.ts` file name.
+    // `assets:check` runs under Node's type stripping and imports `media-assets.ts` by its file
+    // name; the build's other Node-side modules name their imports the same way.
     "allowImportingTsExtensions": true
   },
   "include": ["src", "scripts", "api", "*.ts"]

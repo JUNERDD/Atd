@@ -1,5 +1,5 @@
 /**
- * Publishes the build's media (`dist/asset-manifest.json`) to an R2 bucket through its S3 API,
+ * Publishes the build's media (`dist/client/asset-manifest.json`) to an R2 bucket through its S3 API,
  * uploading only the keys the bucket lacks. Each key carries a hash of its bytes, so an object
  * already there holds those bytes; one whose size disagrees fails instead of being overwritten
  * under caches that may hold it. Nothing is ever deleted, so earlier deployments keep their media.
@@ -19,7 +19,7 @@ import { AwsClient } from 'aws4fetch';
 const { values } = parseArgs({
   options: {
     bucket: { type: 'string' },
-    dir: { type: 'string', default: 'dist' },
+    dir: { type: 'string', default: 'dist/client' },
     'dry-run': { type: 'boolean', default: false },
     'if-configured': { type: 'boolean', default: false },
   },

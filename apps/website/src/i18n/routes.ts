@@ -1,3 +1,5 @@
+import { FEATURE_SLUGS } from '../content/features/types.ts';
+
 /** The site's languages. Each one is prerendered to its own route; English is the source language. */
 export const LANGS = ['en', 'zh'] as const;
 
@@ -56,9 +58,42 @@ export function pageFromPath(path: string): Page {
   return `blog/${page.slice('blog/'.length)}` as const;
 }
 
-export function pageFromDocument(): Page {
-  if (document.documentElement.dataset.page === 'not-found') return 'not-found';
-  return pageFromPath(location.pathname);
+/**
+ * The page a route renders: `src/routes.ts` gives each page's route its `Page` as its id, and any
+ * other id (the root or a layout, when nothing below it matched) reads as the missing page.
+ */
+export function pageOfRoute(id: string | undefined): Page {
+  if (id === 'home' || id === 'not-found') return id;
+  return id === undefined ? 'not-found' : pageFromPath(`/${id}`);
+}
+
+/**
+ * The language of the page at `path`: Chinese under `/zh`, English elsewhere. The missing page is
+ * English at every address, as its one prerendered copy (`404.html`) is.
+ */
+export function langOfPage(page: Page, path: string): Lang {
+  return page !== 'not-found' && /^\/zh(?:\/|$)/.test(path) ? 'zh' : 'en';
+}
+
+/**
+ * Every page of the site for the given posts and docs, in the order the sitemap lists them. The
+ * route table (`src/routes.ts`) and the build's crawler files both come from it.
+ */
+export function sitePages(
+  posts: readonly { slug: string }[],
+  docs: readonly { slug: string }[],
+): Page[] {
+  return [
+    'home',
+    'features',
+    ...FEATURE_SLUGS.map((slug) => `features/${slug}` as const),
+    'faq',
+    'docs',
+    ...docs.map((doc) => `docs/${doc.slug}` as const),
+    'blog',
+    ...posts.map((post) => `blog/${post.slug}` as const),
+    'debug',
+  ];
 }
 
 /** The post a `blog/<slug>` page shows, or `null` for every other page. */
@@ -81,21 +116,6 @@ export const LANG_CHOICE_KEY = 'atd-lang';
 
 export function isLang(value: unknown): value is Lang {
   return value === 'en' || value === 'zh';
-}
-
-/**
- * The language of the current page. Prerendered pages carry it on `<html data-lang>`; the dev server
- * serves one unmarked template for every path, so there the path decides and the page is marked here,
- * which also gives Chinese its `:lang(zh)` typography.
- */
-export function langFromDocument(): Lang {
-  const root = document.documentElement;
-  const marked = root.dataset.lang;
-  if (isLang(marked)) return marked;
-  const lang: Lang = location.pathname.startsWith('/zh') ? 'zh' : 'en';
-  root.lang = htmlLang[lang];
-  root.dataset.lang = lang;
-  return lang;
 }
 
 /** Remembers an explicit choice so the root page stops suggesting the visitor's browser language. */

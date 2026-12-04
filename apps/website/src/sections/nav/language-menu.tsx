@@ -1,5 +1,6 @@
 import { Check, Languages } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { Link } from 'react-router';
 import { useCopy, useLang } from '../../i18n/lang';
 import {
   htmlLang,
@@ -44,8 +45,8 @@ export function LanguageMenu({ page = 'home' }: { page?: Page }) {
                 value={code}
                 asChild
               >
-                <a
-                  href={pagePath(code, page)}
+                <Link
+                  to={pagePath(code, page)}
                   hrefLang={htmlLang[code]}
                   lang={htmlLang[code]}
                   onClick={() => rememberLang(code)}
@@ -54,7 +55,7 @@ export function LanguageMenu({ page = 'home' }: { page?: Page }) {
                   <DropdownMenu.ItemIndicator className="language-menu__check">
                     <Check size={16} aria-hidden="true" />
                   </DropdownMenu.ItemIndicator>
-                </a>
+                </Link>
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>

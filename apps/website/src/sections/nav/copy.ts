@@ -12,7 +12,7 @@ interface NavCopy {
   home: string;
   skip: string;
   /** The home page's sections, as `#id` links. */
-  links: { href: string; label: string }[];
+  links: { href: `#${string}`; label: string }[];
   /** The docs' link. */
   docs: string;
   /** The blog's link. */

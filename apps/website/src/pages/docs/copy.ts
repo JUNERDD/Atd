@@ -35,8 +35,6 @@ interface DocsCopy {
   terminal: string;
   /** Each callout's label. */
   callouts: Record<DocCalloutTone, string>;
-  /** Shown for a doc address that names no doc (the dev server serves any). */
-  missing: string;
   search: DocsSearchCopy;
 }
 
@@ -81,7 +79,6 @@ export const docsCopy = {
     copied: 'Copied',
     terminal: 'Terminal',
     callouts: { note: 'Note', tip: 'Tip', warning: 'Warning' },
-    missing: 'There is no doc at this address.',
     search: {
       open: 'Search docs',
       title: 'Search the docs',
@@ -116,7 +113,6 @@ export const docsCopy = {
     copied: '已复制',
     terminal: '终端',
     callouts: { note: '说明', tip: '提示', warning: '注意' },
-    missing: '这个地址没有对应的文档。',
     search: {
       open: '搜索文档',
       title: '搜索文档',
