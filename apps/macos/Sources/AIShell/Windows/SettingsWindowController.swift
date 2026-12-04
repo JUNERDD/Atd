@@ -102,6 +102,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     ])
   }
 
+  /// The install review of the catalog plugin `installSlug` in Extensions
+  /// (`settings?section=extensions&install=…`), as ``fragment(previewId:)`` names a preview's.
+  static func fragment(installSlug: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "install", value: installSlug),
+    ])
+  }
+
   private static func fragment(_ items: [URLQueryItem]) -> String {
     var query = URLComponents()
     query.queryItems = items

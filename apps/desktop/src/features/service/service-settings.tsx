@@ -10,7 +10,10 @@ import {
   useSettingsSectionExit,
   type SettingsExtensionItem,
 } from '../settings/settings-navigation';
-import type { SettingsAppsTarget } from '../settings/use-settings-section';
+import type {
+  SettingsAppsTarget,
+  SettingsInstallReviewTarget,
+} from '../settings/use-settings-section';
 import type { PersonalCreateKind } from './extension-add-menu';
 import { ExtensionItemRoute } from './extension-item-route';
 import { ExtensionOverview } from './extension-overview';
@@ -31,9 +34,10 @@ import { usePluginLabels } from './use-plugin-labels';
  * when the section is left. `activeItem` is a link from another section to one item's page; each
  * link carries a new nonce and opens that page with its plugin's page behind it. `activePlugin` is
  * a link to one plugin's page (a plugin notice), opened the same way, and `activeReview` one to the
- * install review of a preview the service made (`atd plugin push`). `activeApps` is a link to the
- * list's Apps filter (Settings › Apps), or to one app's page with that filter behind it (an app's
- * "show in Settings"). The filter, like the search, resets when the section is left.
+ * install review of a preview (`atd plugin push`) or catalog plugin (`atd://plugins/<slug>`).
+ * `activeApps` is a link to the list's Apps filter (Settings › Apps), or to one app's page with
+ * that filter behind it (an app's "show in Settings"). The filter, like the search, resets when the
+ * section is left.
  */
 export function ServiceSettings({
   activeItem,
@@ -43,7 +47,7 @@ export function ServiceSettings({
 }: {
   activeItem?: (SettingsExtensionItem & { nonce: number }) | null;
   activePlugin?: { pluginId: string; nonce: number } | null;
-  activeReview?: { previewId: string; nonce: number } | null;
+  activeReview?: SettingsInstallReviewTarget | null;
   activeApps?: SettingsAppsTarget | null;
 }) {
   const { t } = useTranslation('settings');
@@ -75,7 +79,11 @@ export function ServiceSettings({
   const [linkedReview, setLinkedReview] = useState(0);
   if (activeReview && activeReview.nonce !== linkedReview) {
     setLinkedReview(activeReview.nonce);
-    open({ level: 'install', previewId: activeReview.previewId });
+    open(
+      'previewId' in activeReview
+        ? { level: 'install', previewId: activeReview.previewId }
+        : { level: 'install', installSlug: activeReview.installSlug },
+    );
   }
   const [linkedApps, setLinkedApps] = useState(0);
   if (activeApps && activeApps.nonce !== linkedApps) {
@@ -129,10 +137,19 @@ export function ServiceSettings({
         : undefined;
       return (
         <PluginInstallPage
-          key={route.updateOf ?? route.previewId ?? ''}
+          key={
+            route.updateOf
+              ? `update:${route.updateOf}`
+              : route.previewId
+                ? `preview:${route.previewId}`
+                : route.installSlug
+                  ? `install:${route.installSlug}:${linkedReview}`
+                  : ''
+          }
           updateOf={route.updateOf}
           updateName={target ? labels.name(target) : undefined}
           previewOf={route.previewId}
+          installOf={route.installSlug}
           connected={connected}
           busy={locked}
           onBack={back}

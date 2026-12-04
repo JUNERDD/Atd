@@ -268,6 +268,8 @@ export function nativeSettings(
       native.on('settings.openPlugin', ({ pluginId }) => listener(pluginId)),
     onOpenPluginReview: (listener) =>
       native.on('settings.openPluginReview', ({ previewId }) => listener(previewId)),
+    onOpenPluginInstall: (listener) =>
+      native.on('settings.openPluginInstall', ({ slug }) => listener(slug)),
   };
   return {
     bridge,

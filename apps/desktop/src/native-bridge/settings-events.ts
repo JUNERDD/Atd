@@ -1,8 +1,8 @@
 /**
  * Settings window navigation the shell pushes to an open settings window (`contract.ts`). A new
- * window carries the same target in its URL hash instead (`#settings?section=…&plugin=…` or
- * `…&review=…`). Like the rest of the contract, the export script loads this file with Node's type
- * stripping, so it imports nothing but TypeBox.
+ * window carries the same target in its URL hash instead (`#settings?section=…&plugin=…`,
+ * `…&review=…`, or `…&install=…`). Like the rest of the contract, the export script loads this
+ * file with Node's type stripping, so it imports nothing but TypeBox.
  */
 import { Type } from 'typebox';
 
@@ -10,6 +10,8 @@ import { Type } from 'typebox';
 const PluginId = Type.String({ minLength: 1, maxLength: 128 });
 /** agent-contracts `PluginPreviewIdSchema`: a preview id as plugin-kit's installer makes them. */
 const PreviewId = Type.String({ pattern: '^[A-Za-z0-9-]{1,64}$' });
+/** plugin-kit `PluginNameSchema`: a catalog plugin slug (`atd://plugins/<slug>`). */
+const PluginSlug = Type.String({ pattern: '^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$' });
 
 export const NativeSettingsEvents = {
   /**
@@ -25,4 +27,9 @@ export const NativeSettingsEvents = {
     { previewId: PreviewId },
     { additionalProperties: false },
   ),
+  /**
+   * Fetch and show the install review of a catalog plugin (`atd://plugins/<slug>`) while this
+   * window is open; nothing installs until Install.
+   */
+  'settings.openPluginInstall': Type.Object({ slug: PluginSlug }, { additionalProperties: false }),
 };

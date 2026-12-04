@@ -32,6 +32,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
   case taskQueueWithdrawn(TaskQueueWithdrawnEvent)
   case settingsOpenPlugin(SettingsOpenPluginEvent)
   case settingsOpenPluginReview(SettingsOpenPluginReviewEvent)
+  case settingsOpenPluginInstall(SettingsOpenPluginInstallEvent)
   case pluginSurfaceState(PluginSurfaceStateEvent)
   case commandProgressAction(CommandProgressActionEvent)
   case textWriteOffer(TextWriteOfferEvent)
@@ -73,6 +74,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .taskQueueWithdrawn: "task.queueWithdrawn"
     case .settingsOpenPlugin: "settings.openPlugin"
     case .settingsOpenPluginReview: "settings.openPluginReview"
+    case .settingsOpenPluginInstall: "settings.openPluginInstall"
     case .pluginSurfaceState: "pluginSurface.state"
     case .commandProgressAction: "commandProgress.action"
     case .textWriteOffer: "text.writeOffer"
@@ -115,6 +117,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .taskQueueWithdrawn(let payload): try payload.encode(to: encoder)
     case .settingsOpenPlugin(let payload): try payload.encode(to: encoder)
     case .settingsOpenPluginReview(let payload): try payload.encode(to: encoder)
+    case .settingsOpenPluginInstall(let payload): try payload.encode(to: encoder)
     case .pluginSurfaceState(let payload): try payload.encode(to: encoder)
     case .commandProgressAction(let payload): try payload.encode(to: encoder)
     case .textWriteOffer(let payload): try payload.encode(to: encoder)

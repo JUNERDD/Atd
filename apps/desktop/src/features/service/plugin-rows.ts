@@ -87,7 +87,7 @@ export function pluginNeedsReview(plugin: Pick<PluginSummary, 'review'>): boolea
   return plugin.review?.state === 'needs-review';
 }
 
-/** The source as the user would type it: a path, an npm spec, or a Git URL with its pin. */
+/** The source as the user would type it: a path, an npm spec, a Git URL, or a catalog page. */
 export function pluginSourceText(source: PluginSourceSpec): string {
   switch (source.kind) {
     case 'local':
@@ -99,6 +99,8 @@ export function pluginSourceText(source: PluginSourceSpec): string {
       return source.ref || source.subdir
         ? `${source.url}#${source.ref ?? ''}${source.subdir ? `:${source.subdir}` : ''}`
         : source.url;
+    case 'catalog':
+      return `https://atd.best/plugins/${source.id}`;
     default: {
       const _exhaustive: never = source;
       return _exhaustive;

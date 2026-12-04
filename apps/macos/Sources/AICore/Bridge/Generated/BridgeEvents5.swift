@@ -165,6 +165,24 @@ public struct SettingsOpenPluginReviewEvent: Codable, Equatable, Sendable {
   }
 }
 
+/// Payload of the `settings.openPluginInstall` event.
+public struct SettingsOpenPluginInstallEvent: Codable, Equatable, Sendable {
+  public let slug: String
+
+  public init(slug: String) {
+    self.slug = slug
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    slug = try container.string(.slug, pattern: "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$")
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case slug
+  }
+}
+
 /// Payload of the `pluginSurface.state` event.
 public struct PluginSurfaceStateEvent: Codable, Equatable, Sendable {
   public let pluginId: String

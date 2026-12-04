@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isCommandId } from '../commands/open-command-settings';
 import { USER_PLUGIN_ID } from '../service/plugin-rows';
+import { isCatalogPluginSlug } from '../service/plugin-source';
+import {
+  initialSettingsSection,
+  readCommandIdFromHash,
+  readInstallFromHash,
+  readPluginFromHash,
+  readReviewFromHash,
+  readSectionFromHash,
+} from './settings-hash';
 import type {
   SettingsAutomationTarget,
   SettingsExtensionItem,
@@ -10,53 +19,20 @@ import type {
 import {
   findSettingsRoute,
   SETTINGS_APPS_ROUTE,
-  settingsSections,
   shownSettingsSection,
-  type SettingsRouteId,
   type SettingsSectionId,
 } from './settings-sections';
 
-/** A new settings window carries its editor or section target in the URL hash. */
-function readHashParam(name: 'commandId' | 'section' | 'plugin' | 'review'): string | null {
-  const hash = window.location.hash;
-  if (!hash.startsWith('#settings?')) return null;
-  return new URLSearchParams(hash.slice('#settings?'.length)).get(name);
-}
-
-function readCommandIdFromHash(): string | null {
-  const commandId = readHashParam('commandId');
-  return isCommandId(commandId) ? commandId : null;
-}
-
-function readSectionFromHash(): SettingsRouteId | null {
-  const section = readHashParam('section');
-  return section ? (findSettingsRoute(section) ?? null) : null;
-}
-
-/** A plugin page link: a click on a plugin notice opens the window at that plugin's page. */
-function readPluginFromHash(): string | null {
-  const pluginId = readHashParam('plugin');
-  return pluginId && pluginId.length <= 128 ? pluginId : null;
-}
-
-/** agent-contracts `PluginPreviewIdSchema`, which the shell's `shell.present` already checked. */
-const PREVIEW_ID = /^[A-Za-z0-9-]{1,64}$/;
+export { initialSettingsSection };
 
 /**
- * An install review link: the service asked the shell to show a preview it made (`atd plugin
- * push`), and the window opens at its review.
+ * What an external install link asks of Extensions' install page: a preview the service already
+ * made (`atd plugin push`), or a catalog plugin slug (`atd://plugins/<slug>`) to fetch and review.
+ * Each request has a new nonce, as the other section links do.
  */
-function readReviewFromHash(): string | null {
-  const previewId = readHashParam('review');
-  return previewId && PREVIEW_ID.test(previewId) ? previewId : null;
-}
-
-/** The section a new settings window starts on: a command link, a section link, or General. */
-export function initialSettingsSection(): SettingsSectionId {
-  if (readCommandIdFromHash()) return 'commands';
-  if (readPluginFromHash() || readReviewFromHash()) return 'extensions';
-  return shownSettingsSection(readSectionFromHash() ?? settingsSections[0].id);
-}
+export type SettingsInstallReviewTarget = ({ previewId: string } | { installSlug: string }) & {
+  nonce: number;
+};
 
 /**
  * What a link asks of the Extensions list's Apps filter (`apps` section links, an app's "show in
@@ -102,13 +78,13 @@ export function useSettingsSection(
       return pluginId ? { pluginId, nonce: 1 } : null;
     },
   );
-  // As `pluginTarget`, for an install review the service asked for.
-  const [reviewTarget, setReviewTarget] = useState<{ previewId: string; nonce: number } | null>(
-    () => {
-      const previewId = readReviewFromHash();
-      return previewId ? { previewId, nonce: 1 } : null;
-    },
-  );
+  // As `pluginTarget`, for an install review the service or an `atd://plugins/<slug>` link asked for.
+  const [reviewTarget, setReviewTarget] = useState<SettingsInstallReviewTarget | null>(() => {
+    const previewId = readReviewFromHash();
+    if (previewId) return { previewId, nonce: 1 };
+    const installSlug = readInstallFromHash();
+    return installSlug ? { installSlug, nonce: 1 } : null;
+  });
   // A window opened at the Apps destination starts on the Apps filter: nonce 1 is above the one
   // the Extensions section starts having handled (0), so its first render opens it.
   const [appsTarget, setAppsTarget] = useState<SettingsAppsTarget | null>(() =>
@@ -226,6 +202,18 @@ export function useSettingsSection(
     },
     [locked, leave],
   );
+  /** Shows the install review of a catalog plugin (`atd://plugins/<slug>`), as `showReview`. */
+  const showInstall = useCallback(
+    (installSlug: string) => {
+      if (locked || !isCatalogPluginSlug(installSlug)) return;
+      leave(-1, () => {
+        setSection('extensions');
+        setDrawer(null);
+        setReviewTarget((current) => ({ installSlug, nonce: (current?.nonce ?? 1) + 1 }));
+      });
+    },
+    [locked, leave],
+  );
   /** Shows one app's page in Extensions, over the list's Apps filter. */
   const showApp = useCallback(
     (appId: string) => {
@@ -267,6 +255,8 @@ export function useSettingsSection(
   useEffect(() => window.desktop?.settings.onOpenPlugin?.(showPlugin), [showPlugin]);
   // `atd plugin push` asks this open window for the install review of the preview it made.
   useEffect(() => window.desktop?.settings.onOpenPluginReview?.(showReview), [showReview]);
+  // An `atd://plugins/<slug>` link asks this open window to fetch and review that catalog plugin.
+  useEffect(() => window.desktop?.settings.onOpenPluginInstall?.(showInstall), [showInstall]);
   return {
     section,
     visited,

@@ -86,7 +86,7 @@
       "memoryCreate": "添加 新增 保存 记住 记忆",
       "memoryProfile": "画像 关于我 用户 偏好",
       "memoryCorrections": "修正 纠正 学习记录 错误 反馈",
-      "installPlugin": "插件 安装 添加 文件夹 仓库 npm 包",
+      "installPlugin": "插件 安装 添加 插件市场 市场 目录 atd.best 文件夹 仓库 npm 包",
       "skills": "技能 创建 指令 AI",
       "subagents": "子代理 智能体 角色 委派 专家",
       "mcp": "MCP 服务器 工具 协议 连接 认证",
@@ -790,6 +790,7 @@
     "sourceLocal": "本地",
     "sourceNpm": "npm",
     "sourceGit": "Git",
+    "sourceCatalog": "插件市场",
     "sourceAgents": "~/.agents/skills",
     "sourceAtd": "Atd",
     "sourceSystem": "系统",
@@ -965,16 +966,17 @@
       "install": {
         "title": "安装插件",
         "updateTitle": "更新 {{name}}",
-        "description": "从文件夹、Git 或 npm 获取插件，安装前可先查看内容。",
+        "description": "从插件市场（atd.best/plugins/…）、文件夹、Git 或 npm 获取插件，安装前可先查看内容。",
         "source": "来源",
-        "sourcePlaceholder": "/path/to/plugin、https://github.com/owner/repo.git 或 @scope/package",
+        "sourcePlaceholder": "https://atd.best/plugins/slug、/path/to/plugin、https://github.com/owner/repo.git 或 @scope/package",
         "sourceHint": "Git 可追加 #ref:文件夹 指定分支和目录，如 #main:plugins/tools。",
         "sourceRequired": "请输入要获取的来源。",
-        "sourceInvalid": "请输入文件夹路径、Git URL 或 npm 软件包名称。",
+        "sourceInvalid": "请输入插件市场链接（atd.best/plugins/…）、文件夹路径、Git URL 或 npm 软件包名称。",
         "detected": {
           "local": "本地文件夹",
           "npm": "npm 软件包",
-          "git": "Git 仓库"
+          "git": "Git 仓库",
+          "catalog": "插件市场"
         },
         "fetch": "获取",
         "fetching": "正在获取…",
@@ -1069,6 +1071,7 @@
         "local": "本地",
         "npm": "npm",
         "git": "Git",
+        "catalog": "插件市场",
         "agent": "智能体"
       },
       "format": {
