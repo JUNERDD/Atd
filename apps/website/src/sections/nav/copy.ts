@@ -13,6 +13,8 @@ interface NavCopy {
   skip: string;
   /** The home page's sections, as `#id` links. */
   links: { href: `#${string}`; label: string }[];
+  /** The plugins' link. */
+  plugins: string;
   /** The docs' link. */
   docs: string;
   /** The blog's link. */
@@ -31,6 +33,7 @@ export const navCopy = {
       { href: '#cases', label: 'Features' },
       { href: '#features', label: 'Control' },
     ],
+    plugins: 'Plugins',
     docs: 'Docs',
     blog: 'Blog',
     github: {
@@ -48,6 +51,7 @@ export const navCopy = {
       { href: '#cases', label: '功能' },
       { href: '#features', label: '掌控' },
     ],
+    plugins: '插件',
     docs: '文档',
     blog: '博客',
     github: {

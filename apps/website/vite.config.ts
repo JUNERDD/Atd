@@ -6,6 +6,7 @@ import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { blogContent } from './blog-content.ts';
 import { docsContent } from './docs-content.ts';
 import { normalizeAssetBase, websiteMediaAssets } from './media-assets.ts';
+import { pluginsContent } from './plugins-content.ts';
 import { handleGitHubStarsRequest } from './src/lib/github-stars.ts';
 
 /**
@@ -60,6 +61,9 @@ function previewCleanUrls(): Plugin {
         const directFile = join(outDir, path.replace(/^\/+/, ''));
         const isExistingAsset =
           path === '/' || (directFile.startsWith(outDir + sep) && existsSync(directFile));
+        if (isExistingAsset && path.endsWith('.tgz')) {
+          response.setHeader('Content-Type', 'application/gzip');
+        }
         if (!isExistingAsset && !extname(path)) {
           const notFound = join(outDir, '404.html');
           if (existsSync(notFound)) {
@@ -140,6 +144,7 @@ export default defineConfig(({ mode }) => ({
     websiteMediaAssets(normalizeAssetBase(loadEnv(mode, process.cwd()).VITE_ASSET_BASE_URL)),
     blogContent(),
     docsContent(),
+    pluginsContent(),
     previewCleanUrls(),
   ],
   server: { host: '127.0.0.1', port: 5180, strictPort: true, proxy: downloadManifests },

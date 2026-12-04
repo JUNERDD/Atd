@@ -1,0 +1,7 @@
+{
+  "inst.issueIds.desc": "Formats issue identifiers and commit subjects consistently.",
+  "rule.forcePush": "A force push rewrites history that others may share.",
+  "cmd.triage.title": "Triage issues",
+  "cmd.triage.desc": "Sorts open repository issues opened since a given timeframe by urgency.",
+  "auto.mondayTriage.title": "Monday triage"
+}

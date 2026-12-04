@@ -6,12 +6,14 @@ import type { BlogPost } from '../src/content/blog-schema.ts';
 import type { DocEntry } from '../src/content/docs-schema.ts';
 import { faq } from '../src/content/faq/index.ts';
 import { featurePage } from '../src/content/features/index.ts';
+import type { PluginEntry } from '../src/content/plugins-schema.ts';
 import { feedPath } from '../src/head.ts';
 import {
   docSlugOf,
   featureSlugOf,
   htmlLang,
   pagePath,
+  pluginSlugOf,
   postSlugOf,
   type Lang,
   type Page,
@@ -19,6 +21,7 @@ import {
 import { blogCopy } from '../src/pages/blog/copy.ts';
 import { docsUpdated } from '../src/seo/docs-structured-data.ts';
 import { featuresHubUpdated } from '../src/seo/feature-structured-data.ts';
+import { pluginsUpdated } from '../src/seo/plugins-structured-data.ts';
 
 export interface IndexedRoute {
   lang: Lang;
@@ -49,10 +52,18 @@ function lastmodOf(
   page: Page,
   posts: readonly BlogPost[],
   docs: readonly DocEntry[],
+  plugins: readonly PluginEntry[],
   latestDate: string,
 ): string {
   const postSlug = postSlugOf(page);
   if (postSlug !== null) return posts.find((post) => post.slug === postSlug)?.date ?? latestDate;
+  const pluginSlug = pluginSlugOf(page);
+  if (pluginSlug !== null) {
+    const plugin = plugins.find((candidate) => candidate.slug === pluginSlug);
+    if (!plugin) throw new Error(`The sitemap lists ${page}, which has no plugin.`);
+    return plugin.updated;
+  }
+  if (page === 'plugins') return pluginsUpdated(plugins) ?? latestDate;
   const docSlug = docSlugOf(page);
   if (docSlug !== null) {
     const doc = docs.find((candidate) => candidate.slug === docSlug);
@@ -95,6 +106,7 @@ export function buildSitemapXml(
   indexedRoutes: readonly IndexedRoute[],
   posts: readonly BlogPost[],
   docs: readonly DocEntry[],
+  plugins: readonly PluginEntry[] = [],
 ): string {
   const latestDate = posts[0]?.date ?? new Date().toISOString().slice(0, 10);
 
@@ -131,7 +143,7 @@ export function buildSitemapXml(
       [
         '  <url>',
         `    <loc>${escapeXml(`${origin}${route.path}`)}</loc>`,
-        `    <lastmod>${lastmodOf(route.page, posts, docs, latestDate)}</lastmod>`,
+        `    <lastmod>${lastmodOf(route.page, posts, docs, plugins, latestDate)}</lastmod>`,
         alternatesOf(route.page),
         ...imagesOf(route),
         '  </url>',

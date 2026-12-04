@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "paths": {
+      "type": "string",
+      "title": "%settings.paths.title%",
+      "description": "%settings.paths.desc%",
+      "default": ".env, secrets/"
+    },
+    "onWrite": {
+      "type": "string",
+      "title": "%settings.onWrite.title%",
+      "oneOf": [
+        { "const": "ask", "title": "%settings.onWrite.ask%" },
+        { "const": "block", "title": "%settings.onWrite.block%" }
+      ],
+      "default": "ask"
+    }
+  }
+}

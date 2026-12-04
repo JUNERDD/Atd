@@ -8,9 +8,11 @@ import type { BlogPost } from '../src/content/blog-schema.ts';
 import type { DocContent, DocEntry } from '../src/content/docs-schema.ts';
 import { faq, type FaqPage } from '../src/content/faq/index.ts';
 import { featurePage, featurePages, featuresHub } from '../src/content/features/index.ts';
+import type { PluginDetail, PluginEntry } from '../src/content/plugins-schema.ts';
 import { site } from '../src/content/site.ts';
 import { pagePath } from '../src/i18n/routes.ts';
 import { docsIndexLines, docsReferenceLines } from './llms-docs.ts';
+import { pluginsIndexLines, pluginsReferenceLines } from './llms-plugins.ts';
 import { blockToMarkdown, editionLines, indexLine, inlineToText } from './llms-text.ts';
 
 /**
@@ -20,6 +22,7 @@ export function buildLlmsTxt(
   origin: string,
   posts: readonly BlogPost[],
   docs: readonly DocEntry[],
+  plugins: readonly PluginEntry[] = [],
 ): string {
   const [appleSilicon, intel] = site.downloads;
   return [
@@ -42,6 +45,10 @@ export function buildLlmsTxt(
     ...featurePages.map((feature) =>
       indexLine(origin, `features/${feature.slug}`, feature.copy.en.name, feature.copy.en.summary),
     ),
+    '',
+    '## Plugins',
+    '',
+    ...pluginsIndexLines(origin, plugins),
     '',
     '## Docs',
     '',
@@ -151,6 +158,8 @@ export function buildLlmsFullTxt(
   posts: readonly BlogPost[],
   docs: readonly DocEntry[],
   docBodies: ReadonlyMap<string, DocContent>,
+  plugins: readonly PluginEntry[] = [],
+  pluginDetails: ReadonlyMap<string, PluginDetail> = new Map(),
 ): string {
   return [
     `# ${site.name} — Complete Product & Release Reference`,
@@ -180,6 +189,11 @@ export function buildLlmsFullTxt(
     ...editionLines(origin, 'faq'),
     '',
     ...faqSections(origin),
+    '## Plugins',
+    '',
+    ...editionLines(origin, 'plugins'),
+    '',
+    ...pluginsReferenceLines(origin, plugins, pluginDetails),
     '## Docs',
     '',
     ...editionLines(origin, 'docs'),

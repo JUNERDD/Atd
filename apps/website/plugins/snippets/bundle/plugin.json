@@ -1,0 +1,97 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "snippets",
+  "version": "1.0.0",
+  "description": "Saves text you select from any app or conversation and lists it in a native Atd view.",
+  "homepage": "https://atd.best/plugins/snippets",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["snippets", "clipboard", "view", "menu-bar", "notes"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "capabilities": [
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          },
+          {
+            "op": "status.set",
+            "purpose": "%cap.status%"
+          }
+        ]
+      },
+      "contributes": {
+        "views": [
+          {
+            "name": "snippets",
+            "title": "%view.snippets.title%",
+            "description": "%view.snippets.desc%",
+            "home": true
+          }
+        ],
+        "commands": [
+          {
+            "name": "save-snippet",
+            "title": "%cmd.save.title%",
+            "description": "%cmd.save.desc%",
+            "symbol": "text.badge.plus",
+            "handler": {
+              "kind": "runtime",
+              "fn": "saveSnippet"
+            },
+            "placements": ["selectionToolbar", "turnSelection", "turnActions"]
+          },
+          {
+            "name": "show-snippets",
+            "title": "%cmd.show.title%",
+            "description": "%cmd.show.desc%",
+            "symbol": "list.bullet",
+            "handler": {
+              "kind": "view",
+              "view": "snippets"
+            },
+            "placements": ["panelHeader", "mention"]
+          }
+        ],
+        "tools": [
+          {
+            "name": "find_snippets",
+            "title": "%tool.find.title%",
+            "description": "Searches the user's saved snippets for entries matching a query string and returns them as JSON.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "query": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Case-insensitive text to search for across saved snippets."
+                }
+              },
+              "required": ["query"]
+            }
+          }
+        ],
+        "statusItems": [
+          {
+            "name": "count",
+            "title": "%status.count.title%",
+            "symbol": "text.quote",
+            "command": "show-snippets"
+          }
+        ]
+      }
+    }
+  }
+}

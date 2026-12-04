@@ -1,0 +1,27 @@
+category: themes
+order: 5
+updated: '2026-12-04'
+en:
+  title: Paper & Ink
+  summary: Warm archival-paper light mode and deep carbon-ink dark mode, crafted strictly within Atd's token allowlist and WCAG AA contrast checks.
+  overview: |
+    Paper & Ink is a pure Layer 1 declarative color theme with zero runtime code and no permissions. It pairs warm uncoated-paper surfaces and carbon-black typography in light mode with deep charcoal ink and soft bone text in dark mode.
+
+    Once enabled, pick **Paper & Ink** under **Settings › General › Color theme**. Every surface and text token stays within Atd's allowed theme schema and exceeds the 4.5:1 contrast floor in both appearances, including over translucent glass panels.
+  highlights:
+    - Pure declarative L1 bundle — zero runtime code and zero capability requests.
+    - Warm archival paper light mode (`#f8f6f1` / `#171614`) and deep ink dark mode (`#141413` / `#f2efe9`).
+    - Suggests a subtle sand-tinted panel background tone while respecting your own panel preferences.
+    - Verified against Atd's theme token schema and >= 4.5:1 text contrast checks across every surface.
+zh:
+  title: 纸墨主题
+  summary: 温润纸张浅色与深沉炭墨深色配色方案，严格遵循 Atd 主题令牌白名单与 WCAG AA 对比度校验。
+  overview: |
+    纸墨主题是一款纯第一层声明式配色插件，没有任何运行时代码，也不申请任何权限。浅色模式以温和的档案纸底色配深炭黑字色，深色模式以沉静墨黑底色配柔和米白字色，长时间阅读依然克制舒适。
+
+    启用后可在“设置 › 通用 › 颜色主题”中选择 **纸墨**。全部颜色均来自 Atd 白名单令牌，在浅色与深色模式及半透明面板底色下均超过 4.5:1 的可读对比度要求。
+  highlights:
+    - 纯声明式第一层插件包，零运行时代码、零能力权限请求。
+    - 温润纸张浅色（`#f8f6f1` / `#171614`）与深沉炭墨深色（`#141413` / `#f2efe9`）双外观设计。
+    - 提供克制的沙色面板基调建议，同时完全尊重你自定义的面板背景偏好。
+    - 通过 Atd 主题令牌白名单校验及各表面 >= 4.5:1 文本对比度检查。

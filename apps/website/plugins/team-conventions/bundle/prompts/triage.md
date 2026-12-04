@@ -1,0 +1,1 @@
+List the open issues in the current repository created since ${1:-last week} using `gh issue list`. Sort them from most urgent to least urgent, and give each issue one concise line explaining why it belongs there. Do not modify or close any issue.

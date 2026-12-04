@@ -103,6 +103,7 @@ updated: 2026-12-03
 
 ## 下一步
 
+- [插件市场](/zh/plugins)：浏览官方精选插件，安装前审阅权限并一键安装。
 - [构建第一个插件](/zh/docs/plugin-quickstart)：创建项目、推送到 Atd 并不断迭代。
 - [plugin.json 清单](/zh/docs/plugin-manifest)：每个字段和每种声明式部分。
 - [运行时代码与能力](/zh/docs/plugin-runtime)：`definePlugin`、存储、设置、能力和沙盒。

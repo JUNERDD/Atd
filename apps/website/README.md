@@ -2,8 +2,9 @@
 
 The marketing site for Atd: a static site built with React Router's framework mode on Vite and
 React 19, prerendered once per language, with a WebGL2 dot-matrix hero. English is served at `/` and Simplified Chinese at `/zh`. The blog lives at
-`/blog` and `/zh/blog`, one page per post, edited with a Git-based CMS ([Blog](#blog)). Developer
-docs live at `/docs` and `/docs/<slug>`, with search across every doc ([Docs](#docs)). Capability
+`/blog` and `/zh/blog`, one page per post, edited with a Git-based CMS ([Blog](#blog)). The curated
+plugin marketplace lives at `/plugins` and `/plugins/<slug>` ([Plugins Marketplace](#plugins-marketplace)).
+Developer docs live at `/docs` and `/docs/<slug>`, with search across every doc ([Docs](#docs)). Capability
 pages live at `/features` and `/features/<slug>`, and questions at `/faq`, in both languages
 ([Capability pages, FAQ and search](#capability-pages-faq-and-search)). Support download pages live
 at `/debug` and `/zh/debug`.
@@ -295,6 +296,38 @@ The pages' own copy (heading, lede, labels and head tags) is in `src/pages/blog/
 `vite preview` serves each prerendered page at its clean URL, as Vercel does (the
 `atd-preview-clean-urls` plugin in `vite.config.ts`), so `/blog/atd-0-10-6` previews the post rather
 than the home page's HTML.
+
+## Plugins Marketplace
+
+`/plugins` (and `/zh/plugins`) is the curated plugin catalog for Atd, backed by real Agent Plugins
+1.0 bundles under `apps/website/plugins/<slug>/`. Each plugin folder holds a bilingual `market.yaml`
+(`category`, `order`, `updated`, `en`, `zh`) and a `bundle/` directory validated at build time with
+`@atd/plugin-kit` (`plugins-content.ts`, `plugins-validate.ts`).
+
+### Build outputs and one-click install
+
+- `plugins-pack.ts` deterministically packs each `bundle/` into npm tarball layout
+  (`package/<relative-posix-path>`) with sorted paths, zeroed mtime (`new Date(0)`), mode `0o644`,
+  portable headers, and normalized gzip headers (zeroed mtime and Unix OS byte) so macOS and Linux
+  emit identical bytes and SHA-512 SRI integrity hashes.
+- `scripts/site-files.ts` writes `dist/client/plugins/catalog.json` (version 1) and every immutable
+  archive at `dist/client/plugins/packages/<id>-<sha256_16>.tgz`; `plugins-content.ts` serves the
+  same endpoints live on `pnpm dev:website`. Vercel caches `/plugins/packages/*` immutably.
+- `@atd/plugin-kit` runs strictly in Node build modules; the browser receives only plain JSON data via
+  `virtual:atd-plugins`, `virtual:atd-plugin/<slug>`, and lazy `virtual:atd-plugins-search/<lang>`.
+- Each detail page (`/plugins/<slug>`, `/zh/plugins/<slug>`) offers an **Install in Atd** link
+  (`atd://plugins/<slug>`) that reveals a calm fallback strip with permission-review guidance, a
+  copyable canonical URL (`https://atd.best/plugins/<slug>`), and a download link, followed by a
+  transparent Review & Permissions card derived directly from the normalized bundle.
+
+### Design
+
+The marketplace pages are designed in `Website / Plugins · Review · code-backed` (`4937:29044`):
+hub frames `4937:29081` (Desktop, English) and `4937:29335` (Compact, Chinese), detail frames
+`4938:29465` (Desktop, English) and `4938:29701` (Compact, Chinese), local components
+`Website / Plugin count chip` (`4937:29045`), `Website / Plugin filter chip` (`4937:29051`),
+`Website / Plugin card` (`4937:29080`), and `Website / Plugin review row` (`4938:29464`), alongside
+the updated `Website / Site nav` (`3686:8984`) and `Website / Site footer` (`3686:9020`).
 
 ## Docs
 

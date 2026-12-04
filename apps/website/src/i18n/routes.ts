@@ -14,6 +14,8 @@ export type Page =
   | 'features'
   | `features/${string}`
   | 'faq'
+  | 'plugins'
+  | `plugins/${string}`
   | 'docs'
   | `docs/${string}`
   | 'blog'
@@ -43,17 +45,21 @@ export function pageFromPath(path: string): Page {
   const clean = path.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html' || clean === '/zh' || clean === '/zh/index.html')
     return 'home';
-  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|docs|features)(?:\/[a-z0-9-]+)?)$/.exec(clean)?.[1];
+  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|docs|features|plugins)(?:\/[a-z0-9-]+)?)$/.exec(
+    clean,
+  )?.[1];
   if (page === undefined) return 'not-found';
   if (
     page === 'debug' ||
     page === 'faq' ||
     page === 'blog' ||
     page === 'docs' ||
-    page === 'features'
+    page === 'features' ||
+    page === 'plugins'
   )
     return page;
   if (page.startsWith('features/')) return `features/${page.slice('features/'.length)}` as const;
+  if (page.startsWith('plugins/')) return `plugins/${page.slice('plugins/'.length)}` as const;
   if (page.startsWith('docs/')) return `docs/${page.slice('docs/'.length)}` as const;
   return `blog/${page.slice('blog/'.length)}` as const;
 }
@@ -82,12 +88,15 @@ export function langOfPage(page: Page, path: string): Lang {
 export function sitePages(
   posts: readonly { slug: string }[],
   docs: readonly { slug: string }[],
+  plugins: readonly { slug: string }[] = [],
 ): Page[] {
   return [
     'home',
     'features',
     ...FEATURE_SLUGS.map((slug) => `features/${slug}` as const),
     'faq',
+    'plugins',
+    ...plugins.map((plugin) => `plugins/${plugin.slug}` as const),
     'docs',
     ...docs.map((doc) => `docs/${doc.slug}` as const),
     'blog',
@@ -104,6 +113,11 @@ export function postSlugOf(page: Page): string | null {
 /** The doc a `docs/<slug>` page shows, or `null` for every other page. */
 export function docSlugOf(page: Page): string | null {
   return page.startsWith('docs/') ? page.slice('docs/'.length) : null;
+}
+
+/** The plugin a `plugins/<slug>` page shows, or `null` for every other page. */
+export function pluginSlugOf(page: Page): string | null {
+  return page.startsWith('plugins/') ? page.slice('plugins/'.length) : null;
 }
 
 /** The capability a `features/<slug>` page shows, or `null` for every other page. */

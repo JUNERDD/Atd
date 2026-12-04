@@ -2,7 +2,14 @@ import { useEffect, useRef, type ComponentProps } from 'react';
 import { Link } from 'react-router';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
-import { docSlugOf, langPath, pagePath, postSlugOf, type Page } from '../../i18n/routes';
+import {
+  docSlugOf,
+  langPath,
+  pagePath,
+  pluginSlugOf,
+  postSlugOf,
+  type Page,
+} from '../../i18n/routes';
 import { formatGitHubStars, GITHUB_STARS_FALLBACK } from '../../lib/github-stars';
 import { useActiveSection } from '../../lib/use-active-section';
 import { useGitHubStars } from '../../lib/use-github-stars';
@@ -88,6 +95,17 @@ export function SiteNav({
                 </SectionLink>
               </li>
             ))}
+            <li>
+              <Link
+                className="nav__link"
+                to={pagePath(lang, 'plugins')}
+                aria-current={
+                  page === 'plugins' ? 'page' : pluginSlugOf(page) !== null ? 'true' : undefined
+                }
+              >
+                {t.plugins}
+              </Link>
+            </li>
             <li>
               <Link
                 className="nav__link"

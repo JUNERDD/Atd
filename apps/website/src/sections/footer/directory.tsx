@@ -66,6 +66,7 @@ export function FooterDirectory({ page, labels }: { page: Page; labels: Director
         </h2>
         <ul className="footer__list" aria-labelledby="footer-resources">
           <PageLink current={page} target="faq" label={labels.faq} />
+          <PageLink current={page} target="plugins" label={labels.plugins} />
           <PageLink current={page} target="docs" label={labels.docs} />
           <PageLink current={page} target="blog" label={labels.blog} />
           <ExternalLink href={site.repoUrl} label={labels.github} />

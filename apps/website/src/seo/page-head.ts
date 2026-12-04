@@ -1,11 +1,19 @@
 import { faq } from '../content/faq/index.ts';
 import { featurePage, featuresHub } from '../content/features/index.ts';
 import { site } from '../content/site.ts';
-import { docSlugOf, featureSlugOf, type Lang, type Localized, type Page } from '../i18n/routes.ts';
+import {
+  docSlugOf,
+  featureSlugOf,
+  pluginSlugOf,
+  type Lang,
+  type Localized,
+  type Page,
+} from '../i18n/routes.ts';
 import { blogCopy } from '../pages/blog/copy.ts';
 import { debugCopy } from '../pages/debug/copy.ts';
 import { docsCopy } from '../pages/docs/copy.ts';
 import { notFoundCopy } from '../pages/not-found/copy.ts';
+import { pluginsCopy } from '../pages/plugins/copy.ts';
 import { homeStructuredData, type PageFacts } from '../structured-data.ts';
 import {
   blogStructuredData,
@@ -15,6 +23,11 @@ import {
 import { docsHubStructuredData, docStructuredData, type DocHead } from './docs-structured-data.ts';
 import { faqStructuredData } from './faq-structured-data.ts';
 import { featureStructuredData, featuresHubStructuredData } from './feature-structured-data.ts';
+import {
+  pluginsHubStructuredData,
+  pluginStructuredData,
+  type PluginHead,
+} from './plugins-structured-data.ts';
 
 interface SiteHeadCopy {
   /** The search result and share card title: the name, then what it is in the words people search. */
@@ -72,6 +85,10 @@ export interface HeadOptions {
   doc?: DocHead;
   /** The docs' hub: every doc, in the hub's order. */
   docs?: readonly DocHead[];
+  /** A plugin's page: the plugin. */
+  plugin?: PluginHead;
+  /** The plugins hub: every plugin, in catalog order. */
+  plugins?: readonly PluginHead[];
   preloadImage?: string;
 }
 
@@ -120,7 +137,7 @@ export function pageHead(
   page: Page,
   options: HeadOptions = {},
 ): PageHead {
-  const { post, blogPosts = [], doc, docs = [] } = options;
+  const { post, blogPosts = [], doc, docs = [], plugin, plugins = [] } = options;
   const { homeName } = siteHeadCopy[lang];
   const defaultShare: ShareImage = {
     url: `${siteUrl}/og.jpg`,
@@ -192,6 +209,22 @@ export function pageHead(
         },
       ),
     };
+  }
+  if (plugin) {
+    const copy = pluginsCopy[lang];
+    return indexed(copy.pluginTitle(plugin.title), plugin.description, (facts) =>
+      pluginStructuredData(lang, siteUrl, homeName, copy.title, plugin, facts),
+    );
+  }
+  if (page === 'plugins' || pluginSlugOf(page) !== null) {
+    const copy = pluginsCopy[lang];
+    return indexed(
+      copy.headTitle,
+      copy.headDescription,
+      page === 'plugins'
+        ? (facts) => pluginsHubStructuredData(lang, siteUrl, homeName, copy.title, facts, plugins)
+        : undefined,
+    );
   }
   if (doc) {
     const copy = docsCopy[lang];

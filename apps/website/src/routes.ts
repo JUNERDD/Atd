@@ -2,7 +2,15 @@ import { join } from 'node:path';
 import { getAppDirectory, layout, route, type RouteConfig } from '@react-router/dev/routes';
 import { loadPosts } from '../blog-content.ts';
 import { loadDocs } from '../docs-content.ts';
-import { docSlugOf, featureSlugOf, postSlugOf, sitePages, type Page } from './i18n/routes.ts';
+import { listPluginSlugs } from '../plugins-content.ts';
+import {
+  docSlugOf,
+  featureSlugOf,
+  pluginSlugOf,
+  postSlugOf,
+  sitePages,
+  type Page,
+} from './i18n/routes.ts';
 
 const root = join(getAppDirectory(), '..');
 const publicDir = join(root, 'public');
@@ -10,11 +18,13 @@ const ignoreWatch = () => {};
 const pages = sitePages(
   loadPosts(root, publicDir, ignoreWatch),
   loadDocs(root, publicDir, ignoreWatch).entries,
+  listPluginSlugs(root),
 );
 
 /** The module that renders `page`; the pages of one kind (every post, every doc) share one. */
 function moduleOf(page: Page): string {
   if (docSlugOf(page) !== null) return 'routes/doc.tsx';
+  if (pluginSlugOf(page) !== null) return 'routes/plugin.tsx';
   if (postSlugOf(page) !== null) return 'routes/post.tsx';
   if (featureSlugOf(page) !== null) return 'routes/feature.tsx';
   return `routes/${page}.tsx`;

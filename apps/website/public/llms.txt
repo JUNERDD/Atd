@@ -23,6 +23,16 @@
 - [Personal apps](https://atd.best/features/apps): Describe a small tool and Atd builds it as an app with its own window, backend and desktop widgets. ([中文](https://atd.best/zh/features/apps))
 - [Privacy and control](https://atd.best/features/privacy): Local storage, keychain credentials, no Atd account, and approval controls you set for every task. ([中文](https://atd.best/zh/features/privacy))
 
+## Plugins
+
+- [Plugins](https://atd.best/plugins): Browse official Atd plugins for macOS: guardrails, host views, menu bar workflows, and accessible color themes with transparent permission reviews and one-click install. ([中文](https://atd.best/zh/plugins))
+- [Plugin Catalog JSON](https://atd.best/plugins/catalog.json): version 1 machine-readable catalog with SHA-512 SRI integrity hashes and tarball paths
+- [Protected Paths (v1.0.0, L4)](https://atd.best/plugins/protected-paths): Guard sensitive files with configurable write rules, keep the agent aware before it acts, and require confirmation before any git force push. ([中文](https://atd.best/zh/plugins/protected-paths))
+- [Snippets (v1.0.0, L2)](https://atd.best/plugins/snippets): Save selected text from any app or conversation, browse it in a native host view or empty home screen, and search it from the agent. ([中文](https://atd.best/zh/plugins/snippets))
+- [Team Conventions (v1.0.0, L1)](https://atd.best/plugins/team-conventions): Pure declarative team starter pack with issue-ID prompt guidance, a git force-push guardrail, an issue triage command, and a Monday schedule. ([中文](https://atd.best/zh/plugins/team-conventions))
+- [Focus Timer (v1.0.0, L2)](https://atd.best/plugins/focus-timer): Quiet Pomodoro timer in the macOS menu bar with start and stop commands, a native status view, interval checks, and configurable durations. ([中文](https://atd.best/zh/plugins/focus-timer))
+- [Paper & Ink (v1.0.0, L1)](https://atd.best/plugins/paper-ink): Warm archival-paper light mode and deep carbon-ink dark mode, crafted strictly within Atd's token allowlist and WCAG AA contrast checks. ([中文](https://atd.best/zh/plugins/paper-ink))
+
 ## Docs
 
 - [Docs](https://atd.best/docs): Guides and references for Atd, the open-source macOS AI agent: install it, connect a model, use commands, automations, skills and MCP servers, and build plugins. ([中文](https://atd.best/zh/docs))

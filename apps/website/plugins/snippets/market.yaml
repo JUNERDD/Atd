@@ -1,0 +1,27 @@
+category: interface
+order: 2
+updated: '2026-12-04'
+en:
+  title: Snippets
+  summary: Save selected text from any app or conversation, browse it in a native host view or empty home screen, and search it from the agent.
+  overview: |
+    Snippets turns selected text, agent replies, and reusable notes into a fast personal library rendered directly with Atd's own native list interface.
+
+    Save text from the selection toolbar or turn actions, browse and copy entries from the panel header, `@` mention menu, menu bar status item, or empty home screen, and let the agent query your saved snippets on demand with the `find_snippets` tool.
+  highlights:
+    - 'Host-rendered L2 list view that also works as an optional empty home screen (`home: true`).'
+    - Saves selected text from any Mac app via the selection toolbar, answer selection, or turn actions.
+    - Exposes a `find_snippets` agent tool so tasks can recall saved snippets with your approval.
+    - Keeps a live snippet count in the macOS menu bar and confirms saves via notifications.
+zh:
+  title: 文本片段
+  summary: 随手保存任意应用或对话中选中的文本，通过原生宿主视图或空主屏幕浏览，并让智能体按需检索。
+  overview: |
+    文本片段将你在其他应用中选中的内容、智能体回复与常用笔记整理成轻快的个人片段库，完全使用 Atd 自己的原生列表组件绘制。
+
+    你可以从划词工具栏或回答操作中一键保存，通过任务面板标题栏、`@` 提及菜单、菜单栏状态项或空主屏幕随时查阅和复制，并借助 `find_snippets` 工具让智能体在获得批准后检索已保存的片段。
+  highlights:
+    - '原生绘制的 L2 宿主列表视图，同时可作为任务面板空主屏幕（`home: true`）。'
+    - 支持从全局划词工具栏、回答选区与轮次操作直接保存文本。
+    - 提供 `find_snippets` 智能体工具，让任务在需要时查询已存片段。
+    - 在 macOS 菜单栏展示当前片段数量，并在保存后通过通知确认。
