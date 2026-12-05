@@ -3,7 +3,7 @@ title: Build your first plugin
 description: Create a plugin project with the atd command, check it, push it to Atd, install and turn it on, then iterate with live pushes and logs.
 section: plugins
 order: 2
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 This guide takes you from an empty folder to a plugin running in Atd. You set up a project with `atd`, the command that comes with Atd, turn its starter into a small plugin of your own, hand it to Atd, and learn the loop you use for every change after that.
@@ -244,3 +244,5 @@ Before you call the plugin done:
 - No token or key is in the source: a secret is a `writeOnly` setting that you enter on the plugin's Settings tab.
 - The plugin works with its runtime in the sandbox, without Trust this plugin.
 - `.atd/` is not committed, and the project's own tooling sits outside `plugin/`.
+
+Ready to share your plugin with others? See [Install, share and publish plugins](/docs/plugin-publishing) to publish the built bundle from `.atd/build` over Git or npm, or submit it to the official marketplace.

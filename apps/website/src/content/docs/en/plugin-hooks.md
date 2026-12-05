@@ -3,7 +3,7 @@ title: Agent hooks
 description: Let your plugin take part in the agent's work. Check tool calls before they run, change results, add to the system prompt and watch runs end.
 section: plugins
 order: 5
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 A hook lets your plugin's runtime take part in the agent's work: decide on a tool call before it runs, change a result, add to the system prompt, rewrite the user's message, or watch a run end. This page shows how to declare and answer hooks, what each event receives and may answer, and what happens when a hook is slow or fails. It ends with a complete plugin built on two hooks.
@@ -86,18 +86,18 @@ export default definePlugin({
 
 What each event receives besides `run`, and what a policy hook may answer:
 
-| Event             | Payload beyond `run`                                     | Policy answer                                                          |
-| ----------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `prompt.compose`  | nothing                                                  | `{section}`, at most 8192 characters                                   |
-| `input.transform` | `{text, images: [{mimeType}]}`                           | `{text}`, or `{handled: true, reply}`                                  |
-| `context.inject`  | `{message}`, the run's prompt                            | `{messages: [{text}]}`, at most 8 messages and 16384 characters in all |
-| `context.rewrite` | `{messages, truncated}`                                  | `{messages}`: the messages to keep by `index`, plus new ones           |
-| `tool.before`     | `{tool, toolCallId, input, scope, parentToolCallId?}`    | `{decision, reason?, input?}`                                          |
-| `tool.after`      | `{tool, toolCallId, input, content, truncated, isError}` | `{content?, isError?, note?}`                                          |
-| `compact.before`  | `{messages, tokens}`                                     | `{instructions}`, at most 2000 characters                              |
-| `turn.end`        | `{usage, toolCalls}`                                     | ignored                                                                |
-| `run.end`         | `{status, durationMs, usage}`                            | ignored                                                                |
-| `model.select`    | `{model, previous}`                                      | ignored                                                                |
+| Event             | Payload beyond `run`                                     | Policy answer                                                                               |
+| ----------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `prompt.compose`  | nothing                                                  | `{section}`, at most 8192 characters                                                        |
+| `input.transform` | `{text, images: [{mimeType}]}`                           | `{text}`, or `{handled: true, reply}`                                                       |
+| `context.inject`  | `{message}`, the run's prompt                            | `{messages: [{text}]}`, at most 8 messages and 16384 characters in all                      |
+| `context.rewrite` | `{messages, truncated}`                                  | `{messages}`: `{keep, text?}` (referencing an input `index`) and new `{text}` user messages |
+| `tool.before`     | `{tool, toolCallId, input, scope, parentToolCallId?}`    | `{decision, reason?, input?}`                                                               |
+| `tool.after`      | `{tool, toolCallId, input, content, truncated, isError}` | `{content?, isError?, note?}`                                                               |
+| `compact.before`  | `{messages, tokens}`                                     | `{instructions}`, at most 2000 characters                                                   |
+| `turn.end`        | `{usage, toolCalls}`                                     | ignored                                                                                     |
+| `run.end`         | `{status, durationMs, usage}`                            | ignored                                                                                     |
+| `model.select`    | `{model, previous}`                                      | ignored                                                                                     |
 
 The SDK types each payload and answer by event, so your editor shows these shapes as you write.
 
@@ -155,7 +155,7 @@ It runs before each prompt the user sends, with the prompt as `message`. Your me
 
 It runs before each model request and sees the latest messages, each with its `index`, `role`, `text` and, for an assistant message, the `toolCalls` it makes. It answers which of them the request keeps, in order, with new text for a user message or new user messages between them.
 
-- It runs only in a runtime the user trusted, never in the sandbox ([Runtime code and capabilities](/docs/plugin-runtime#trust)). Do not build on it unless the user has trusted your plugin.
+- It runs only in a runtime the user trusted, never in the sandbox ([Runtime code and capabilities](/docs/plugin-runtime#trust)). Because only local-folder and agent-built plugins can be trusted, plugins distributed over Git, npm or the marketplace cannot use `context.rewrite`.
 - The answer must keep every system message and the last message, and keep each tool call together with its results. An answer that breaks this fails the hook and changes nothing.
 
 ### `tool.before`

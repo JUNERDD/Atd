@@ -3,7 +3,7 @@ title: plugin.json 清单
 description: plugin.json 及其 best.atd 扩展的参考：顶层字段、各类声明式部件、权限、限制与本地化。
 section: plugins
 order: 3
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 `plugin.json` 说明你的插件是什么、为 Atd 添加什么、可以做什么。手写清单，或想弄清某个部件为何被跳过时，请查阅本页。
@@ -142,7 +142,7 @@ Atd 会在插件页面上显示这些元数据。元数据字段类型错误或�
 
 - 在 Agent Plugins 格式中，Atd 读取 `best.atd` 扩展、`skills/` 和 `mcp.json`。
 - `extensions` 中的其他条目会被记录并忽略，以其他扩展命名的顶层文件夹（例如 `com.example/`）也一样。
-- 其他插件格式中的子智能体、钩子脚本和命令文件夹不属于这一格式。
+- 其他插件格式中的子代理、钩子脚本和命令文件夹不属于这一格式。想了解 Atd 如何导入 Claude Code 插件、pi 软件包和独立 Agent Skill，见[兼容的外部格式](/zh/docs/plugin-publishing#compatible-external-formats)。
 
 ## best.atd 扩展
 
@@ -548,7 +548,7 @@ Atd 从一个包含构建产物的文件夹安装插件。这个文件夹可以�
 - 重新安装失败时，正在运行的版本会保留。
 - 申请更多权限的变更会等待用户审阅。
 
-Atd 不会构建这样的文件夹：运行时入口和界面的构建产物必须已经在里面。Atd 复制文件夹时不包含 `node_modules`，也从不安装 npm 依赖。
+Atd 不会构建这样的文件夹：运行时入口和界面的构建产物必须已经在里面。Atd 复制文件夹时不包含 `node_modules`，也从不安装 npm 依赖。要通过 Git、npm 或官方市场分发构建好的插件包，见[安装、分享与发布插件](/zh/docs/plugin-publishing)。
 
 ### 用你自己的工具构建代码
 

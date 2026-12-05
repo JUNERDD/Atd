@@ -3,7 +3,7 @@ title: atd command reference
 description: Every atd plugin command with its arguments, JSON output and exit codes, and how atd finds the Atd it works with.
 section: plugins
 order: 7
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 `atd` is the command line for building Atd plugins outside Atd, in your editor, terminal or coding agent. It runs the same staging, type check, build and review summary that Atd's own agent uses, then hands the result to Atd. It never installs, turns on, reviews, grants or trusts anything: those stay with the user in Atd.
@@ -204,7 +204,7 @@ atd plugin check
 atd plugin build
 ```
 
-`check` stages `plugin/`, builds it, type-checks the code and validates the manifest, then keeps nothing. `build` does the same and replaces `.atd/build` with the new bundle in one step; a failed build keeps the previous one. Both exit 0 when the report's `ok` is true, and 1 otherwise.
+`check` stages `plugin/`, builds it, type-checks the code and validates the manifest, then keeps nothing. `build` does the same and replaces `.atd/build` with the new bundle in one step; a failed build keeps the previous one. Both exit 0 when the report's `ok` is true, and 1 otherwise. When you share a plugin that has runtime code or surfaces, publish the built bundle from `.atd/build` rather than the raw project root ([Install, share and publish plugins](/docs/plugin-publishing#publish-from-atd-build)).
 
 ### Where the build runs
 

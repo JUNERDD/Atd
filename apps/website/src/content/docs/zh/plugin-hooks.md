@@ -3,7 +3,7 @@ title: 智能体钩子
 description: 让插件参与智能体的工作：在工具调用运行前检查、改写结果、补充系统提示词，以及在运行结束时得到通知。
 section: plugins
 order: 5
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 钩子让插件的运行时参与智能体的工作：在工具调用运行前做出决定、改写结果、补充系统提示词、改写用户的消息，或在运行结束时得到通知。本文介绍如何声明和实现钩子、每个事件收到什么又能返回什么，以及钩子过慢或失败时会发生什么。最后给出一个基于两个钩子的完整插件。
@@ -64,7 +64,7 @@ export default definePlugin({
 
 - **模式。** 每个事件只在一种模式下运行。策略钩子（`policy`）可以更改或阻止智能体的操作；观察钩子（`observe`）只观察，Atd 会忽略它的返回值。用另一种模式声明的钩子永远不会运行，插件页面会提示这一点。
 - **顺序。** 同一事件的钩子按优先级从高到低运行，优先级相同时按插件 id 排序。
-- **范围。** `parent` 指任务自己的运行，`subagent` 指子智能体的运行，`codemode` 指代码模式脚本发出的工具调用，只有 `tool.before` 和 `tool.after` 能看到这些调用。
+- **范围。** `parent` 指任务自己的运行，`subagent` 指子代理的运行，`codemode` 指代码模式脚本发出的工具调用，只有 `tool.before` 和 `tool.after` 能看到这些调用。
 - **限制。** 一个插件最多声明 32 个钩子，每个事件和模式的组合只能有一个：重复的会被跳过并给出警告。钩子需要运行时；当前 Atd 不分发的事件会被列为不受支持。
 - **名称。** 审阅和诊断信息用事件名（点换成短横线）加模式来称呼每个钩子，例如 `tool-before-policy`。
 - **返回值。** 策略钩子返回该事件的结果，或返回 `null`（或不返回）表示不做更改。声明了但 `hooks` 中没有实现的钩子，每次运行都会失败。
@@ -86,18 +86,18 @@ export default definePlugin({
 
 每个事件除 `run` 之外收到的内容，以及策略钩子可以返回的内容：
 
-| 事件              | `run` 之外的载荷                                         | 策略钩子的返回值                                          |
-| ----------------- | -------------------------------------------------------- | --------------------------------------------------------- |
-| `prompt.compose`  | 无                                                       | `{section}`，最多 8192 个字符                             |
-| `input.transform` | `{text, images: [{mimeType}]}`                           | `{text}`，或 `{handled: true, reply}`                     |
-| `context.inject`  | `{message}`，即本次运行的提示                            | `{messages: [{text}]}`，最多 8 条，合计最多 16384 个字符  |
-| `context.rewrite` | `{messages, truncated}`                                  | `{messages}`：按 `index` 列出要保留的消息，以及新增的消息 |
-| `tool.before`     | `{tool, toolCallId, input, scope, parentToolCallId?}`    | `{decision, reason?, input?}`                             |
-| `tool.after`      | `{tool, toolCallId, input, content, truncated, isError}` | `{content?, isError?, note?}`                             |
-| `compact.before`  | `{messages, tokens}`                                     | `{instructions}`，最多 2000 个字符                        |
-| `turn.end`        | `{usage, toolCalls}`                                     | 忽略                                                      |
-| `run.end`         | `{status, durationMs, usage}`                            | 忽略                                                      |
-| `model.select`    | `{model, previous}`                                      | 忽略                                                      |
+| 事件              | `run` 之外的载荷                                         | 策略钩子的返回值                                                                  |
+| ----------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `prompt.compose`  | 无                                                       | `{section}`，最多 8192 个字符                                                     |
+| `input.transform` | `{text, images: [{mimeType}]}`                           | `{text}`，或 `{handled: true, reply}`                                             |
+| `context.inject`  | `{message}`，即本次运行的提示                            | `{messages: [{text}]}`，最多 8 条，合计最多 16384 个字符                          |
+| `context.rewrite` | `{messages, truncated}`                                  | `{messages}`：`{keep, text?}`（引用输入消息的 `index`）及新增的 `{text}` 用户消息 |
+| `tool.before`     | `{tool, toolCallId, input, scope, parentToolCallId?}`    | `{decision, reason?, input?}`                                                     |
+| `tool.after`      | `{tool, toolCallId, input, content, truncated, isError}` | `{content?, isError?, note?}`                                                     |
+| `compact.before`  | `{messages, tokens}`                                     | `{instructions}`，最多 2000 个字符                                                |
+| `turn.end`        | `{usage, toolCalls}`                                     | 忽略                                                                              |
+| `run.end`         | `{status, durationMs, usage}`                            | 忽略                                                                              |
+| `model.select`    | `{model, previous}`                                      | 忽略                                                                              |
 
 SDK 按事件为每个载荷和返回值提供了类型，编写时编辑器会显示这些结构。
 
@@ -155,7 +155,7 @@ SDK 按事件为每个载荷和返回值提供了类型，编写时编辑器会�
 
 它在每次模型请求之前运行，能看到最近的消息，每条都有 `index`、`role`、`text`，助手消息还带有它发出的 `toolCalls`。它返回这次请求要按顺序保留哪些消息，可以为用户消息提供新文本，或在其间插入新的用户消息。
 
-- 它只在用户信任的运行时中运行，从不在沙盒中运行（见[运行时代码与能力](/zh/docs/plugin-runtime#trust)）。除非用户已经信任你的插件，否则不要依赖它。
+- 它只在用户信任的运行时中运行，从不在沙盒中运行（见[运行时代码与能力](/zh/docs/plugin-runtime#trust)）。由于只有从本地文件夹安装或由智能体构建的插件可以开启信任，通过 Git、npm 或插件市场分发的插件无法使用 `context.rewrite`。
 - 返回值必须保留所有系统消息和最后一条消息，并让每个工具调用与其结果保持在一起。不满足这些条件的返回值会让钩子失败，且不做任何更改。
 
 ### `tool.before`
@@ -167,7 +167,7 @@ SDK 按事件为每个载荷和返回值提供了类型，编写时编辑器会�
 - **`allow`** 只表示没有异议，它不会替用户批准按其权限设置需要询问的调用。
 - **`input`** 在工具自身的 schema 接受之后替换调用的参数。schema 拒绝的输入会让钩子失败，从而拦截这次调用。
 
-在任务自己的运行中，会走到确认这一步的是 `bash`、`read`、`write`、`edit`、`grep`、`find`、`ls`、网页搜索与获取，以及 MCP 工具的调用。在子智能体中，只有 `bash`、网页搜索与获取以及 MCP 工具会走到确认，所以对其文件工具返回 `ask` 会直接拦截。
+在任务自己的运行中，会走到确认这一步的是 `bash`、`read`、`write`、`edit`、`grep`、`find`、`ls`、网页搜索与获取，以及 MCP 工具的调用。在子代理中，只有 `bash`、网页搜索与获取以及 MCP 工具会走到确认，所以对其文件工具返回 `ask` 会直接拦截。
 
 ### `tool.after`
 
@@ -257,7 +257,7 @@ SDK 按事件为每个载荷和返回值提供了类型，编写时编辑器会�
 ### 设计决定
 
 - **强制推送用规则处理。** `bash` 的 `command` 上的固定模式就能做出决定，不需要运行任何代码。
-- **受保护的路径用 `tool.before` 钩子处理。** 列表来自用户的设置，而规则读不到设置。钩子守护两个修改文件的工具 `write` 和 `edit`，它们都用 `path` 接收文件。它没有声明 `scopes`，所以也覆盖子智能体和代码模式脚本。
+- **受保护的路径用 `tool.before` 钩子处理。** 列表来自用户的设置，而规则读不到设置。钩子守护两个修改文件的工具 `write` 和 `edit`，它们都用 `path` 接收文件。它没有声明 `scopes`，所以也覆盖子代理和代码模式脚本。
 - **通过 `prompt.compose` 让智能体知道这份列表。** 这样它会主动避开这些文件，而不是撞上拦截。这个钩子是 `volatile` 的，设置更改后下一次运行就会生效，不必等到新对话。指令做不到这一点：它的文本是固定的。
 - **由设置决定列表和严格程度。** `paths` 是带默认值的普通字符串，`onWrite` 在询问和拒绝之间选择。
 - **用运行时命令显示列表。** 它不打开对话，所以通过通知报告结果，并在声明中写明用途。它放在面板标题栏中，方便用户在工作时查看列表。
@@ -441,6 +441,6 @@ export default definePlugin({
 ### 已知限制
 
 - **Shell 命令。** 钩子守护的是文件工具，不是 shell 命令：`bash` 执行 `cat .env` 或 `rm secrets/key.pem` 不会经过它。要覆盖这些情况，请为重要的路径在 `bash` 的 `command` 上添加规则，或在同一个钩子中检查命令文本。
-- **子智能体。** 子智能体的 `write` 和 `edit` 永远不会走到确认这一步，所以在那里 `ask` 会直接拦截调用。
+- **子代理。** 子代理的 `write` 和 `edit` 永远不会走到确认这一步，所以在那里 `ask` 会直接拦截调用。
 - **时机。** 更改从用户的下一条消息开始生效。
 - **失败时的默认处理。** 如果运行时无法及时返回，`tool.before` 会拦截调用。连续 3 次超时后，插件的钩子会在该对话剩余的时间里暂停。
