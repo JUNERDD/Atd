@@ -1,9 +1,9 @@
 ---
 title: Commands and shortcuts
-description: Save a prompt you repeat as a command, then run it from the task panel, a shortcut, selected text or a screenshot, and choose where its answer goes.
+description: Save prompts as commands, run them from the panel, shortcuts, selections or screenshots, and customize menus in Interface layout.
 section: use
 order: 1
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 A command is a prompt you save once and run whenever you need it: translate this, summarize that, explain this screenshot. It can read the text you selected, the clipboard or a screenshot, ask you for a few values, and put its answer where you want it, even back into the app you are working in. This page shows how to run commands, create your own and give them shortcuts.
@@ -28,7 +28,7 @@ Commands from a plugin have a group of their own, named after the plugin. You ca
 
 ### From the task panel
 
-- **The home screen.** In a new conversation, your commands sit in a row above the message box. Click one to open its Command input, fill in the text and any values it asks for, then choose Run command.
+- **The home screen.** In a new conversation, your enabled commands sit in a single horizontally scrollable row of pills directly above the message box (press ↑ from an empty box and ← / → to move across them, or Esc to return to the box). Click one to open its Command input, fill in the text and any values it asks for, then choose Run command.
 - **Settings › Commands.** Run, the play button on a command's row, opens the same input in the task panel.
 - **Inside a conversation.** Type `@` in the message box and pick a command under Commands. It joins your message, and the agent follows the command's instructions with what you write.
 
@@ -162,6 +162,21 @@ Each row in Settings › Commands has, from left to right, its shortcut, Run, a 
 - **Delete:** removes the command and its shortcuts. Tasks it already ran keep the version they used. Plugin commands can't be deleted; turn them off instead.
 
 To reorder your commands, press and hold one and drag it into place, or move the focused one with ⌥ ↑ and ⌥ ↓. The order is the one the task panel and the mini panel show.
+
+## Customize menus and layout
+
+Settings › General › Interface layout lets you decide what appears and in what order across Atd's menus and panel chrome, including entries added by plugins:
+
+| Surface           | Where it appears                                                            |
+| ----------------- | --------------------------------------------------------------------------- |
+| Quick commands    | The list that opens when a message starts with `/`                          |
+| Turn actions      | The More menu in the actions under each answer                              |
+| Task panel header | The buttons at the top of the task panel                                    |
+| Session menu      | A task's menu in Tasks, opened from its More button or by right-clicking it |
+
+Each section shows a live preview of that surface. Toggle entries on or off (core entries marked Always shown stay visible), drag the handle—or focus it and press ↑ or ↓—to reorder them, and choose Restore plugin defaults to reset plugin entries without unhiding built-in entries you turned off.
+
+Under Home screen on the same page, choose what a new task shows before you send anything: the Built-in welcome, or a View or Page offered by an installed plugin.
 
 ## Related
 

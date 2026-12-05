@@ -3,7 +3,7 @@ title: Selected text and screenshots
 description: Use the selection toolbar on text you select in any app, and take screenshots, long screenshots and recordings to ask Atd about or run commands on.
 section: use
 order: 2
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 You don't have to copy things into the task panel to work on them. Atd can start from text you select in any app, from a screenshot or a long screenshot, and from a screen recording. This page shows each way in, what you can do with what you captured, and the macOS permissions they need.
@@ -56,9 +56,9 @@ Atd highlights the window or interface element under the pointer. Click to take 
 
 The same bar switches between Screenshot and Record.
 
-Once you have an area, the annotation tools appear beside it: Rectangle, Ellipse, Arrow, Line, Pen, Highlighter, Text, Step Number, Spotlight and Mosaic, which covers what others shouldn't see. Then finish with one of these:
+Once you have an area, the annotation tools appear beside it: Rectangle, Ellipse, Arrow, Line, Pen, Highlighter, Text, Step Number, Spotlight and Mosaic, which covers what others shouldn't see. Atd remembers your annotation style across captures, including Spotlight backdrop dim opacity (and ellipse or rectangle shape) and the Step Number sequence format (`1·2·3` or `A·B·C`, while the starting number resets per capture). Then finish with one of these:
 
-- **Done**, or Return, does what Screenshot confirmation in Settings › General says. It starts as Attach to composer and copy: the task panel opens with the screenshot attached to the message box, and the screenshot is on the clipboard too. The other choices are Attach to composer only and Copy to clipboard only. A screenshot you started from the task panel goes to its message box.
+- **Done**, clicking ✓, pressing Return or double-clicking the selection does what Screenshot confirmation in Settings › General says. It starts as Attach to composer and copy: the task panel opens with the screenshot attached to the message box, and the screenshot is on the clipboard too. The other choices are Attach to composer only and Copy to clipboard only. For screenshots started from the task panel's `+ › Screenshot or recording`, ✓ always attaches to that composer unless you turn on Apply to composer "+ › Screenshot or recording" in Settings › General.
 - **Copy**, or ⌘ C, copies the annotated screenshot and closes.
 - **Save**, or ⌘ S, saves it. Save location, under Screenshot in Settings › General, starts as Ask each time; Choose folder… saves straight to a folder.
 - **Pin on Screen**, or ⌘ P, keeps the screenshot floating on top of your other windows.

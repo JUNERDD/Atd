@@ -3,7 +3,7 @@ title: MCP servers
 description: Give the agent tools from other programs and services. Add a local command or a remote server, sign in, allow it to run and manage it in Settings.
 section: use
 order: 6
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 An MCP server is a program or service that offers the agent tools over the Model Context Protocol: your calendar, a database, a code host and so on. Once you add a server and it is ready, every task can use its tools. This page shows how to add one, what you approve, and how to manage it.
@@ -34,7 +34,7 @@ In any task, name the server, paste its setup instructions, or just say what you
 - **Which server**, when you named only what you want. It offers the servers it found, the service's official one first.
 - **How a remote server signs in**, when the documentation doesn't say.
 
-It never asks you to paste a token or password. Before saving, Atd shows a plain summary of what will be stored and asks you to confirm, whatever approval mode the task uses. If the server needs your approval to run, the conversation shows it right there.
+It never asks you to paste a token or password. Before saving, Atd shows a plain summary of what will be stored and asks you to confirm, whatever permission level the task uses. If the server needs your approval to run, the conversation shows it right there.
 
 ## Add one in Settings
 
@@ -88,7 +88,7 @@ Tool loading decides how a server's tools reach the agent:
 - **Always available** offers every tool with every request. It suits servers with a few tools.
 - **Load on demand** keeps them out until the agent searches for them, which saves room on servers with many tools.
 
-The server's state shows in Settings and in the `@` list: Ready, Connecting…, Needs sign-in, Waiting for approval, Disconnected, Error or Disabled. When a server is disconnected or failed, Connect on its page tries again, and Last error says what went wrong.
+The server's state shows in Settings and in the `@` list: Ready, Connecting…, Needs sign-in, Waiting for approval, Disconnected, Error or Disabled. When an enabled server is unavailable when a run starts—for example, waiting for approval, needing sign-in or failing to connect—Atd skips its tools instead of blocking the task and reports the skipped server and reason to the agent, so it knows those tools are missing and can tell you what to check. When a server is disconnected or failed, Connect on its page tries again, and Last error says what went wrong.
 
 ## Manage and remove servers
 

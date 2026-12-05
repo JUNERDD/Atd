@@ -1,9 +1,9 @@
 ---
 title: Connect a model
-description: Connect Atd to a model provider by signing in, adding an API key, or using a cloud service or a local server, then choose the model each task uses.
+description: Connect Atd to a model provider by signing in, adding an API key, or using a cloud or local server, then manage models, aliases and usage.
 section: start
 order: 3
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Atd brings no model of its own. Its agent works with the model providers you connect: an account you sign in to, an API key, a cloud service or a model running on your own machine. Connect at least one before your first task.
@@ -87,8 +87,25 @@ Switch aliases in the model menu, or cycle through them with ⌘ ⇧ M. To start
 Atd charges nothing for model use. Your provider bills its own account or plan, at its own prices, for every request: your tasks, Verify model access, and background work such as automations.
 
 - A model with a long-context tier may charge more above a certain size. Its Context menu shows Higher rate above that size.
-- To see an allowance or a balance, open a connection's More menu and choose View usage. A provider that doesn't publish its usage says so; check its billing page instead.
-- When a ChatGPT plan reaches a limit, Atd pauses requests on that connection. Review your usage, then resume requests in the connection's settings, or pick another provider.
+- When a ChatGPT plan reaches a limit, Atd pauses requests on that connection. Review your usage in ChatGPT settings (through View usage › Manage usage), then resume requests in the connection's settings, or pick another provider.
+
+### Plan usage and balances
+
+For providers that publish quota windows or prepaid balances, Atd surfaces your allowance right where you manage and pick models:
+
+- **In Settings › Models:** each connection row displays a second line with its plan badge (when using a plan) and either the used percentage for each allowance window or the remaining balance.
+- **In the composer's model menu:** the active connection shows an allowance strip at the top with progress bars for each window and the soonest reset time, or the remaining balance.
+- **Warning colors:** window usage shifts to a warning color at 75% used and an alert color at 90% used.
+- **Full details and manual refresh:** open a connection's More menu and choose View usage to see every reported window with its next reset time, or the account balance and monthly spend limit when reported, and click Refresh to fetch the latest numbers. If an automatic check fails or is paused, the connection row and model menu also show a Retry or Refresh action.
+
+Supported providers:
+
+| Kind              | Providers                                                                                           | What Atd shows                                                                                                                                                                                                          |
+| ----------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Allowance windows | Kimi Code, Z.AI & Zhipu BigModel Coding Plan, MiniMax M Plan (International and China), OpenCode Go | 5-hour session and weekly windows; OpenCode Go also reports a monthly window (Kimi Code also reports monthly quotas and booster balance when returned; a Z.AI or Zhipu key without a Coding Plan falls back to balance) |
+| Prepaid balances  | Moonshot API (International USD and China CNY), DeepSeek, OpenRouter                                | Remaining account or per-key balance (and monthly spend limit on OpenRouter when configured)                                                                                                                            |
+
+Providers that do not publish plan usage (such as Anthropic, Google, OpenAI API, MiniMax pay-as-you-go API, or connections pointed at a custom gateway) show No usage limits reported inline, omit the strip in the model menu, and direct you to the provider's billing page in View usage.
 
 ## Next
 

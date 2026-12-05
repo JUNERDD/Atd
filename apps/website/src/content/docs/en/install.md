@@ -1,9 +1,9 @@
 ---
 title: Install and set up
-description: Check that your Mac can run Atd, install it, go through the welcome guide, grant the permissions it asks for, and see how updates and your data work.
+description: Check requirements, install Atd, grant macOS permissions, check system health in Diagnostics, and see how updates and local data work.
 section: start
 order: 2
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Atd installs like most Mac apps: download the installer for your Mac, drag Atd to Applications and open it. A welcome guide then sets up the shortcut, the permissions and a model with you. This page also covers the menu bar icon, updates and where Atd keeps your data.
@@ -37,7 +37,7 @@ The first time you open Atd, the Welcome to Atd window opens. Choose Get Started
 | Screen capture    | Choose Open System Settings and allow Screen Recording. The step also shows the Take screenshot (⌘ ⇧ 2) and Record screen (⌘ ⇧ 3) shortcuts, and what confirming a screenshot does.         |
 | Models            | Choose Connect a Provider…, and Settings › Models opens on top of the guide. Add an API key, sign in to a provider or connect a local model, and choose a default model.                    |
 | More features     | A short look at computer use, extensions and memory, apps and views, and automations and the mini panel.                                                                                    |
-| All set           | See which steps are done, and choose Do it now for any that are still open. Turn on Open at login to start Atd when you log in to your Mac, then choose Start Using Atd.                    |
+| All set           | See which steps are done, and choose Do it now for any that are still open. Turn on Open Atd at login to start Atd when you log in to your Mac, then choose Start Using Atd.                |
 
 Continue stays unavailable until a step is done. Choose Later to move on without it, or Back to return to the previous step. Everything the guide sets up can also be done later in Settings.
 
@@ -62,7 +62,7 @@ When a permission is missing, Atd shows Open System Settings next to the feature
 
 If notifications are off, Settings › General says Notifications are turned off and offers Open System Settings. If you turn on Open at login there and macOS wants your approval, Atd asks you to approve it in System Settings › Login Items.
 
-To check every permission at once, open Diagnostics, the icon beside About at the bottom of the Settings sidebar. To take a permission back, turn Atd off in its list in System Settings › Privacy & Security. The feature that needs it stops working until you allow it again.
+To check every permission at once, open [Diagnostics](#diagnostics-and-troubleshooting) in Settings. To take a permission back, turn Atd off in its list in System Settings › Privacy & Security. The feature that needs it stops working until you allow it again.
 
 ## The menu bar icon
 
@@ -84,6 +84,44 @@ Atd has no Dock icon unless you turn on Show in Dock in Settings › General. Th
 | Quit Atd                               | Quits Atd. If tasks are running, Atd asks first: quitting stops them, and queued tasks start the next time Atd opens. |
 
 When the selection toolbar is set to come up when you press keys twice, the menu also has Show Toolbar for Selections.
+
+## Diagnostics and troubleshooting
+
+Open Diagnostics from the icon beside About at the bottom of the Settings sidebar to inspect permissions, the local agent service, shell tools, network settings and extension channels in one place. Even if the background service is offline, shell-side checks and support bundle export stay available.
+
+### System checks
+
+Choose Run checks to run a 7-layer Doctor check across your setup:
+
+| Layer                         | What it checks                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| App placement & signing       | Whether Atd runs from Applications with a valid signature, native architecture and working updater   |
+| macOS permissions & keychain  | Device Control and Data Access, Screen Recording, Input Monitoring, Secure Keyboard Entry, Keychain  |
+| Agent service & local storage | Background service process, lock recovery, writable data directory, disk space and host lock         |
+| Shell profile & CLI tools     | Login shell `PATH` resolution, bundled Node.js, `ripgrep` (`rg`) and host CLIs (`git`, `uv`, `npx`)  |
+| Proxy, TLS & system clock     | System proxy alignment, child-process proxy and custom root CA trust, and local loopback IPC         |
+| Add-ons, MCP & file index     | Native file index, memory index health, browser add-on, MCP/WPS bridges and Chrome extension channel |
+| External connectivity         | Update mirror TLS, system clock skew and model provider endpoints (including local network access)   |
+
+External connectivity checks are opt-in: turn on Include network & clock check before choosing Run checks. Every check reports Healthy, Attention, Failed or Skipped, and failed or warning checks offer inline actions such as Open Device Control and Data Access…, Move to Applications, Restart service or Run 10s probe.
+
+### Interactive live probes
+
+When the selection toolbar, a global shortcut or screen capture isn't firing as expected, run an interactive live probe in Settings › Diagnostics. Each probe listens for 10 seconds and traces the gating decision without recording your selected text, typed characters or screen pixels:
+
+- **Selection toolbar:** select text in another app to trace the gesture, activation rule and app control permission.
+- **Shortcuts & modifier handoff:** press a registered shortcut or double-tap a modifier key to verify key routing.
+- **Screen capture & display arbiter:** inspect display topology, screen freeze readiness and capture lock state.
+
+Choose Start 10s probe next to the probe you need, then trigger the action within 10 seconds.
+
+### Export a redacted support bundle
+
+To share troubleshooting details or inspect logs yourself, choose Export diagnostics… in Settings › Diagnostics (or Export Diagnostics… in the menu bar icon's menu). Atd opens a preview of every file to be included, showing its status and how many items were scrubbed, before anything is written to disk.
+
+- Personal file paths, API keys, tokens and conversation content are automatically excluded or scrubbed.
+- Turn on Include recent crash summaries if you want to add process names and symbol offsets from recent crashes.
+- Choose Save archive… to save the redacted `.zip` support bundle.
 
 ## Updates
 

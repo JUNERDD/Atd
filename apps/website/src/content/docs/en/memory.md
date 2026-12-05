@@ -3,7 +3,7 @@ title: Memory
 description: What Atd remembers about you across tasks, how memories are learned or added, and how to review, edit, pause and delete them in Settings.
 section: use
 order: 7
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Memory is what Atd keeps about you from one task to the next: who you are, preferences that last, facts about your setup and mistakes it shouldn't repeat. The agent treats memories as background, and your current request always comes first. Memories stay on your Mac, and you can read, change and delete each one in Settings › Memory.

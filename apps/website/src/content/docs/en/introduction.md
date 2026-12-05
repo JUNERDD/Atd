@@ -32,18 +32,18 @@ A task is one request and the work Atd does for it:
 1. **You ask.** Write what you want in the task panel and press Return. You can attach files and images, or start from text you selected or a screenshot.
 2. **The agent works.** It plans the steps and carries them out with tools: it reads and writes files, runs terminal commands, searches the web, and uses the skills, subagents and MCP servers you add. Each task gets its own folder on your Mac for the files it makes.
 3. **You follow along.** The panel shows each step as it happens, with tool activity, file changes and terminal output.
-4. **It asks when it should.** Depending on the task's approval mode, it waits for your approval before steps such as running a terminal command or changing a file outside its folder. When it needs to know something, it asks you a question and waits for your answer.
+4. **It asks when it should.** Depending on the task's permission level, it waits for your approval before steps such as running a terminal command or changing a file outside its folder. When it needs to know something, it asks you a question and waits for your answer.
 5. **You carry on.** When it is done, ask a follow-up in the same task, or start a new one. To stop a task while it runs, choose Stop task.
 
-Every task has one of three approval modes:
+Every task has one of three permission levels:
 
-| Approval mode   | What the agent does                                                                                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Manual approval | Asks before every action except reading the task folder.                                                                                                                                                     |
-| Auto approval   | Has the task's model check each action against your request. Safe actions run; risky ones still ask. New installations start here.                                                                           |
-| Always allow    | Runs actions without asking, including terminal commands and files outside the task folder; a few still ask, such as saving an automation or an MCP server. Atd asks you to confirm before you switch to it. |
+| Permission level | What the agent does                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Manual approval  | Asks before every action except reading the task folder.                                                                                                                                                     |
+| Auto approval    | Has the task's model check each action against your request. Safe actions run; risky ones still ask. New installations start here.                                                                           |
+| Always allow     | Runs actions without asking, including terminal commands and files outside the task folder; a few still ask, such as saving an automation or an MCP server. Atd asks you to confirm before you switch to it. |
 
-Change a task's approval mode from the composer. Settings › Permissions sets the mode that new tasks start with.
+Change a task's permission level from the composer. Settings › Permissions sets the level that new tasks start with.
 
 Tasks keep running when you hide the panel. The menu bar icon's tooltip and the mini panel show what is running or waiting for you, and by default Atd sends a notification when a task finishes while you aren't looking at it, or needs your approval or an answer. [Your first task](/docs/first-task) walks through one from start to finish.
 
@@ -61,7 +61,7 @@ What leaves your Mac:
 
 - **To your model provider:** your messages, the conversation so far, and the attachments and tool results the task includes. Requests go directly from your Mac to the providers you connect. Some features call your model on their own: Auto approval's check of each action, memory learning and summary titles.
 - **To the web:** the agent's web searches go to DuckDuckGo, and the pages it opens come from their own sites.
-- **To your tools:** tools and MCP servers reach the files and services that their configuration and the task's approval mode allow.
+- **To your tools:** tools and MCP servers reach the files and services that their configuration and the task's permission level allow.
 - **For updates:** Atd checks downloads.atd.best for new versions.
 
 ## Where to go next
