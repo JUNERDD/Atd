@@ -65,7 +65,7 @@ export const models = {
           title: 'See how much of your plan or balance is left',
           paragraphs: [
             'For providers that report it, Atd shows how much of your coding plan or prepaid balance is left: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.',
-            'In Settings → Models, a connection’s second line shows its plan, how much of each window is used or the balance left, and when the next window resets; values change color at 75% and again at 90%. The composer’s model menu shows the same windows as bars or the remaining balance, and View usage in a connection’s More menu lists them in full, with Refresh to check again. Connections whose provider reports nothing, ChatGPT plans included, say No usage limits reported.',
+            'In Settings → Models, a connection’s second line shows its plan and how much of each window is used or the balance left; values change color at 75% and again at 90%. The composer’s model menu shows the same windows as bars with the next reset time, or the remaining balance, and View usage in a connection’s More menu lists every window and its reset time in full, with Refresh to check again. Connections whose provider reports nothing, ChatGPT plans included, say No usage limits reported.',
           ],
         },
         {
@@ -170,7 +170,7 @@ export const models = {
           title: '查看套餐和余额还剩多少',
           paragraphs: [
             '对于会报告用量的提供商，Atd 会显示你的编程套餐或预付余额还剩多少：Kimi Code、Z.AI 与智谱 Coding Plan、MiniMax M Plan 和 OpenCode Go 的 5 小时与每周额度（OpenCode Go 另有每月额度），以及 Moonshot、DeepSeek 和 OpenRouter 的余额。',
-            '在「设置 → 模型」中，连接的第二行会显示套餐、每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；用量达到 75% 时数值会变色，达到 90% 时再次变色。输入框的模型菜单会用进度条显示同样的额度窗口，或显示剩余余额；在连接的「更多」菜单中选择「查看用量」可以看到完整信息，点按「刷新」即可重新查询。提供商不报告用量的连接（包括 ChatGPT 订阅）会显示「未提供额度信息」。',
+            '在「设置 → 模型」中，连接的第二行会显示套餐以及每个额度窗口的已用比例或剩余余额；用量达到 75% 时数值会变色，达到 90% 时再次变色。输入框的模型菜单会用进度条显示同样的额度窗口和下一次重置的时间，或显示剩余余额；在连接的「更多」菜单中选择「查看用量」可以看到每个窗口的完整信息与重置时间，点按「刷新」即可重新查询。提供商不报告用量的连接（包括 ChatGPT 订阅）会显示「未提供额度信息」。',
           ],
         },
         {

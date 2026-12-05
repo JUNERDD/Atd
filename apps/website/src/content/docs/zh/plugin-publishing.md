@@ -58,7 +58,7 @@ my-plugin@1.2.0
 
 ### 本地文件夹
 
-输入包含已构建插件包的绝对路径、`~/…` 或相对路径。
+输入包含已构建插件包的绝对路径（如 `/path/to/my-plugin/.atd/build`）。不支持相对路径和 `~/…`。
 
 - Atd 会复制其中的普通文件（上限 50 MiB、5,000 个文件），跳过 `.git` 和 `node_modules`，并丢弃指向文件夹外部的符号链接。
 - 从本地文件夹安装的插件，在 **设置 › 扩展** 的插件页面上会显示 **开发** 卡片，提供 **跟随源文件夹**（文件变更后自动重新安装并重载）和 **立即重新安装**。
@@ -168,7 +168,7 @@ atd plugin build
 | Agent Plugins 1.0 | 带 `agent-plugins.org` 的 `plugin.json`   | `skills/`、`mcp.json`、`extensions["best.atd"]`      | 其他 `extensions` 命名空间与反向域名目录            |
 | Claude Code 插件  | `.claude-plugin/plugin.json` 或其目录     | `skills/`、`agents/`、`commands/`、`.mcp.json`、配置 | Claude `hooks`、`bin/`、LSP、输出样式、`` !`cmd` `` |
 | pi 软件包         | 带 `pi` 或 `pi-package` 的 `package.json` | 文件夹形式的 `skills`（`SKILL.md`）、`prompts`       | pi `extensions`、`themes`、独立 Markdown 技能       |
-| 独立 Agent Skill  | 根目录 `SKILL.md`                         | 单个技能（保留原始裸技能名）                         | 无                                                  |
+| 独立 Agent Skill  | 根目录 `SKILL.md`                         | 单个技能（保留原始裸技能名）                         | 内联 `` !`cmd` `` shell 块（保留为纯文本）          |
 
 ### Agent Plugins 1.0
 
@@ -190,7 +190,7 @@ atd plugin build
 
 ### 独立 Agent Skill 文件夹
 
-当文件夹根目录包含 `SKILL.md` 且没有插件清单时触发。Atd 会导入这一个技能，并保留它原本的裸技能名（而不是加上 `<plugin>:<skill>` 前缀）。
+当文件夹根目录包含 `SKILL.md` 且没有插件清单时触发。Atd 会导入这一个技能，并保留它原本的裸技能名（而不是加上 `<plugin>:<skill>` 前缀）。其中的内联 `` !`cmd` `` shell 命令块会在 **未导入的部分** 下报告，仅保留为纯文本且绝不执行。
 
 ## 提交到官方插件市场
 
@@ -211,12 +211,12 @@ apps/website/plugins/<slug>/
 ```
 
 - `bundle/` 必须是已构建好的 Agent Plugins 1.0 插件包，具有非空 `version`、零错误和零警告诊断；如果包含主题，主题定义也必须校验通过。
-- `market.yaml` 需要声明 `category`（`safety`、`productivity`、`integrations` 或 `appearance`）、唯一正整数 `order`、`updated` 日期（`YYYY-MM-DD`），以及 `en` 和 `zh` 两套完整字段（`title`、`tagline`、`summary`、`overview`、3 到 4 条 `uses`，以及 `demo` 交互演示——若插件提供主题，配色会自动预览，可省略 `demo`）。
+- `market.yaml` 需要声明 `category`（`safety`、`productivity`、`integrations` 或 `appearance`）、唯一正整数 `order`、`updated` 日期（`YYYY-MM-DD`），以及 `en` 和 `zh` 两套完整字段（`title`、`tagline`、`summary`、`overview`、3 到 4 条带 `title` 与 `text` 的 `uses`，以及 `demo` 交互演示——若插件提供主题，配色会自动预览，可省略 `demo`）。
 
 ```text title="apps/website/plugins/my-plugin/market.yaml (outline)"
 category: productivity
 order: 10
-updated: 2026-12-05
+updated: '2026-12-05'
 
 en:
   title: My Plugin
@@ -224,17 +224,18 @@ en:
   summary: Short explanation shown in the hero.
   overview: Longer description of how it behaves in Atd.
   uses:
-    - First concrete workflow it enables.
-    - Second concrete workflow it enables.
-    - Third concrete workflow it enables.
+    - title: First workflow
+      text: First concrete workflow it enables.
+    - title: Second workflow
+      text: Second concrete workflow it enables.
+    - title: Third workflow
+      text: Third concrete workflow it enables.
   demo:
-    scene: panel
+    surface: panel
     caption: Short description of the preview.
     steps:
-      - kind: user
-        text: Example prompt or action.
-      - kind: agent
-        text: How Atd responds with the plugin on.
+      - user: Example prompt or action.
+      - agent: How Atd responds with the plugin on.
 
 zh:
   title: 我的插件
@@ -242,20 +243,21 @@ zh:
   summary: 详情页顶部的简短说明。
   overview: 插件在 Atd 中的详细行为说明。
   uses:
-    - 第一个具体使用场景。
-    - 第二个具体使用场景。
-    - 第三个具体使用场景。
+    - title: 第一个场景
+      text: 第一个具体使用场景。
+    - title: 第二个场景
+      text: 第二个具体使用场景。
+    - title: 第三个场景
+      text: 第三个具体使用场景。
   demo:
-    scene: panel
+    surface: panel
     caption: 预览场景的简短说明。
     steps:
-      - kind: user
-        text: 示例输入或操作。
-      - kind: agent
-        text: 开启插件后 Atd 的回应。
+      - user: 示例输入或操作。
+      - agent: 开启插件后 Atd 的回应。
 ```
 
-`demo` 的 `scene` 可选 `panel`、`desktop` 或 `home`，包含 1 到 7 个步骤，支持的步骤类型为 `user`、`agent`、`tool`、`ask`、`blocked`、`command`、`notification`、`status` 和 `list`。
+`demo` 的 `surface` 可选 `panel`、`desktop` 或 `home`，包含 1 到 7 个单键步骤，支持 `user`、`agent`、`tool`、`ask`、`blocked`、`command`、`notification`、`status` 和 `list`。
 
 ### 校验并提交拉取请求
 

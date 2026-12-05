@@ -58,7 +58,7 @@ my-plugin@1.2.0
 
 ### Local folder
 
-Enter an absolute path, `~/…`, or a relative path to a folder containing a built plugin bundle.
+Enter an absolute path (such as `/path/to/my-plugin/.atd/build`) to a folder containing a built plugin bundle. Relative paths and `~/…` are not accepted.
 
 - Atd copies regular files (up to 50 MiB and 5,000 files), skipping `.git` and `node_modules` and dropping symlinks that point outside the folder.
 - Plugins installed from a local folder show a **Development** card on their page in **Settings › Extensions**, with **Follow source folder** (reinstalls and reloads automatically after changes) and **Reinstall now**.
@@ -168,7 +168,7 @@ In addition to native Atd plugins, Atd's installer normalizes three external for
 | Agent Plugins 1.0  | `plugin.json` with `agent-plugins.org`   | `skills/`, `mcp.json`, `extensions["best.atd"]`        | Other `extensions` namespaces and reverse-domain folders |
 | Claude Code plugin | `.claude-plugin/plugin.json` or its dirs | `skills/`, `agents/`, `commands/`, `.mcp.json`, config | Claude `hooks`, `bin/`, LSP, output styles, `` !`cmd` `` |
 | pi package         | `package.json` with `pi` or `pi-package` | Folder `skills` (`SKILL.md`), `prompts`                | pi `extensions`, `themes`, standalone markdown skills    |
-| Bare Agent Skill   | Root `SKILL.md`                          | Single skill (keeps bare skill name)                   | None                                                     |
+| Bare Agent Skill   | Root `SKILL.md`                          | Single skill (keeps bare skill name)                   | Inline `` !`cmd` `` shell blocks (kept as text)          |
 
 ### Agent Plugins 1.0
 
@@ -190,7 +190,7 @@ Detected by a `package.json` with a `pi` object or the `pi-package` keyword.
 
 ### Bare Agent Skills
 
-Detected when a folder contains `SKILL.md` at its root without a plugin manifest. Atd imports the single skill and keeps its bare skill name (instead of qualifying it as `<plugin>:<skill>`).
+Detected when a folder contains `SKILL.md` at its root without a plugin manifest. Atd imports the single skill and keeps its bare skill name (instead of qualifying it as `<plugin>:<skill>`). Inline `` !`cmd` `` shell command blocks are reported under **Not imported**, kept as plain text, and never executed.
 
 ## Submit to the official marketplace
 
@@ -211,12 +211,12 @@ apps/website/plugins/<slug>/
 ```
 
 - `bundle/` must be a built Agent Plugins 1.0 bundle with a non-empty `version`, zero error or warning diagnostics, and valid theme definitions if it contributes themes.
-- `market.yaml` sets `category` (`safety`, `productivity`, `integrations` or `appearance`), a unique positive integer `order`, an `updated` date (`YYYY-MM-DD`), and both `en` and `zh` sections (`title`, `tagline`, `summary`, `overview`, 3 to 4 `uses` items, and a `demo` scene unless the plugin contributes a theme, whose palettes are previewed automatically).
+- `market.yaml` sets `category` (`safety`, `productivity`, `integrations` or `appearance`), a unique positive integer `order`, an `updated` date (`YYYY-MM-DD`), and both `en` and `zh` sections (`title`, `tagline`, `summary`, `overview`, 3 to 4 `uses` objects with `title` and `text`, and a `demo` unless the plugin contributes a theme, whose palettes are previewed automatically).
 
 ```text title="apps/website/plugins/my-plugin/market.yaml (outline)"
 category: productivity
 order: 10
-updated: 2026-12-05
+updated: '2026-12-05'
 
 en:
   title: My Plugin
@@ -224,17 +224,18 @@ en:
   summary: Short explanation shown in the hero.
   overview: Longer description of how it behaves in Atd.
   uses:
-    - First concrete workflow it enables.
-    - Second concrete workflow it enables.
-    - Third concrete workflow it enables.
+    - title: First workflow
+      text: First concrete workflow it enables.
+    - title: Second workflow
+      text: Second concrete workflow it enables.
+    - title: Third workflow
+      text: Third concrete workflow it enables.
   demo:
-    scene: panel
+    surface: panel
     caption: Short description of the preview.
     steps:
-      - kind: user
-        text: Example prompt or action.
-      - kind: agent
-        text: How Atd responds with the plugin on.
+      - user: Example prompt or action.
+      - agent: How Atd responds with the plugin on.
 
 zh:
   title: 我的插件
@@ -242,20 +243,21 @@ zh:
   summary: 详情页顶部的简短说明。
   overview: 插件在 Atd 中的详细行为说明。
   uses:
-    - 第一个具体使用场景。
-    - 第二个具体使用场景。
-    - 第三个具体使用场景。
+    - title: 第一个场景
+      text: 第一个具体使用场景。
+    - title: 第二个场景
+      text: 第二个具体使用场景。
+    - title: 第三个场景
+      text: 第三个具体使用场景。
   demo:
-    scene: panel
+    surface: panel
     caption: 预览场景的简短说明。
     steps:
-      - kind: user
-        text: 示例输入或操作。
-      - kind: agent
-        text: 开启插件后 Atd 的回应。
+      - user: 示例输入或操作。
+      - agent: 开启插件后 Atd 的回应。
 ```
 
-A `demo` scene is `panel`, `desktop` or `home`, with 1 to 7 steps using the step kinds `user`, `agent`, `tool`, `ask`, `blocked`, `command`, `notification`, `status` or `list`.
+A `demo` sets `surface` to `panel`, `desktop` or `home`, with 1 to 7 single-key steps using `user`, `agent`, `tool`, `ask`, `blocked`, `command`, `notification`, `status` or `list`.
 
 ### Validate and open a pull request
 
