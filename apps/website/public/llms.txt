@@ -13,7 +13,7 @@
 
 ## Features
 
-- [Everything Atd can do on your Mac](https://atd.best/features): What Atd does on your Mac: computer use, screenshots and recording, a selection toolbar, cloud or local models, MCP and skills, automations and apps. ([中文](https://atd.best/zh/features))
+- [Everything Atd can do on your Mac](https://atd.best/features): Atd on Mac: computer use, Atd for Chrome, screenshots and recording, selection toolbar, cloud or local models, MCP, skills, plugins, automations and apps. ([中文](https://atd.best/zh/features))
 - [Computer use](https://atd.best/features/computer-use): Atd works in Mac apps and websites for a task, only where you approve, and stops when you say so. ([中文](https://atd.best/zh/features/computer-use))
 - [Screen capture](https://atd.best/features/screen-capture): Annotated screenshots, scrolling long screenshots and screen recordings you can ask Atd about. ([中文](https://atd.best/zh/features/screen-capture))
 - [Selection toolbar](https://atd.best/features/selection-toolbar): Select text in another app to ask Atd or run a saved command, then choose where the answer goes. ([中文](https://atd.best/zh/features/selection-toolbar))
@@ -38,17 +38,17 @@
 
 - [Docs](https://atd.best/docs): Guides and references for Atd, the open-source macOS AI agent: install it, connect a model, use commands, automations, skills and MCP servers, and build plugins. ([中文](https://atd.best/zh/docs))
 - [Introduction](https://atd.best/docs/introduction): What Atd is, where it appears on your Mac, how a task runs, what stays on your Mac and what goes to your model provider, and where to read next. ([中文](https://atd.best/zh/docs/introduction))
-- [Install and set up](https://atd.best/docs/install): Check that your Mac can run Atd, install it, go through the welcome guide, grant the permissions it asks for, and see how updates and your data work. ([中文](https://atd.best/zh/docs/install))
-- [Connect a model](https://atd.best/docs/models): Connect Atd to a model provider by signing in, adding an API key, or using a cloud service or a local server, then choose the model each task uses. ([中文](https://atd.best/zh/docs/models))
-- [Your first task](https://atd.best/docs/first-task): Open the task panel, ask Atd for something, add files or a screenshot, approve what the agent wants to do, then follow up, stop, retry or find it later. ([中文](https://atd.best/zh/docs/first-task))
-- [Commands and shortcuts](https://atd.best/docs/commands): Save a prompt you repeat as a command, then run it from the task panel, a shortcut, selected text or a screenshot, and choose where its answer goes. ([中文](https://atd.best/zh/docs/commands))
+- [Install and set up](https://atd.best/docs/install): Check requirements, install Atd, grant macOS permissions, check system health in Diagnostics, and see how updates and local data work. ([中文](https://atd.best/zh/docs/install))
+- [Connect a model](https://atd.best/docs/models): Connect Atd to a model provider by signing in, adding an API key, or using a cloud or local server, then manage models, aliases and usage. ([中文](https://atd.best/zh/docs/models))
+- [Your first task](https://atd.best/docs/first-task): Open the task panel and home screen, send a task with files or screenshots, approve actions, then follow up, stop, retry or find earlier tasks. ([中文](https://atd.best/zh/docs/first-task))
+- [Commands and shortcuts](https://atd.best/docs/commands): Save prompts as commands, run them from the panel, shortcuts, selections or screenshots, and customize menus in Interface layout. ([中文](https://atd.best/zh/docs/commands))
 - [Selected text and screenshots](https://atd.best/docs/selection-and-capture): Use the selection toolbar on text you select in any app, and take screenshots, long screenshots and recordings to ask Atd about or run commands on. ([中文](https://atd.best/zh/docs/selection-and-capture))
 - [Automations](https://atd.best/docs/automations): Have Atd run a prompt or a saved command on its own, on a schedule, when files change in a folder, when your Mac is idle or after another automation. ([中文](https://atd.best/zh/docs/automations))
 - [Apps](https://atd.best/docs/apps): Ask Atd to build a small app of your own, open it from My apps, pin its widgets to your desktop, and change, revert or delete it whenever you like. ([中文](https://atd.best/zh/docs/apps))
 - [Skills and subagents](https://atd.best/docs/skills-and-subagents): Teach the agent a kind of work you hand it again and again with a skill, and give it specialists to delegate to with subagents. ([中文](https://atd.best/zh/docs/skills-and-subagents))
 - [MCP servers](https://atd.best/docs/mcp-servers): Give the agent tools from other programs and services. Add a local command or a remote server, sign in, allow it to run and manage it in Settings. ([中文](https://atd.best/zh/docs/mcp-servers))
 - [Memory](https://atd.best/docs/memory): What Atd remembers about you across tasks, how memories are learned or added, and how to review, edit, pause and delete them in Settings. ([中文](https://atd.best/zh/docs/memory))
-- [Computer use](https://atd.best/docs/computer-use): Let Atd work in Mac apps and on websites for you. Set up permissions and the browser engine, approve access, follow along, stop it and know its limits. ([中文](https://atd.best/zh/docs/computer-use))
+- [Computer use](https://atd.best/docs/computer-use): Let Atd work in Mac apps and websites, or ask Atd on any webpage with Atd for Chrome. Set up permissions, approve access, follow along and stop it. ([中文](https://atd.best/zh/docs/computer-use))
 - [Plugins overview](https://atd.best/docs/plugins): What an Atd plugin can add, the four layers its parts come in, when a plugin is the right tool, and the two ways to build one. ([中文](https://atd.best/zh/docs/plugins))
 - [Build your first plugin](https://atd.best/docs/plugin-quickstart): Create a plugin project with the atd command, check it, push it to Atd, install and turn it on, then iterate with live pushes and logs. ([中文](https://atd.best/zh/docs/plugin-quickstart))
 - [The plugin.json manifest](https://atd.best/docs/plugin-manifest): Reference for plugin.json and its best.atd extension, covering the top-level fields, every declarative part, permissions, limits and locales. ([中文](https://atd.best/zh/docs/plugin-manifest))
@@ -57,6 +57,7 @@
 - [Commands, views and surfaces](https://atd.best/docs/plugin-interface): Choose where your plugin's commands appear in Atd, and draw its UI with host views, menu bar items, themes and sandboxed HTML surfaces. ([中文](https://atd.best/zh/docs/plugin-interface))
 - [atd command reference](https://atd.best/docs/plugin-cli): Every atd plugin command with its arguments, JSON output and exit codes, and how atd finds the Atd it works with. ([中文](https://atd.best/zh/docs/plugin-cli))
 - [Build plugins with a coding agent](https://atd.best/docs/plugin-coding-agents): Give your coding agent the atd-plugin skill, learn what it does and never does, and sandbox it so that every approval stays with you. ([中文](https://atd.best/zh/docs/plugin-coding-agents))
+- [Install, share and publish plugins](https://atd.best/docs/plugin-publishing): Install plugins from the marketplace, Git, npm or a folder, understand install reviews and updates, share built bundles, and submit to atd.best/plugins. ([中文](https://atd.best/zh/docs/plugin-publishing))
 
 ## Downloads & Source
 

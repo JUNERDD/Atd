@@ -3,7 +3,7 @@ title: Commands, views and surfaces
 description: Choose where your plugin's commands appear in Atd, and draw its UI with host views, menu bar items, themes and sandboxed HTML surfaces.
 section: plugins
 order: 6
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Use this page to decide where your plugin shows up in Atd and how it draws there: which places offer its commands, how its entries sit next to Atd's own, and which parts of its UI come from data, from colors or from its own HTML.
@@ -123,8 +123,8 @@ Each slot shows Atd's own entries next to plugin entries. A built-in is named `b
 | ------------------ | ------------------------------------------- | ----------------------------------------------------------- | -------------------------- |
 | `slash`            | `new`, `settings`                           | `model`, `effort`, `context`, `compact`, `history`, `queue` | `new`                      |
 | `turnActions`      | none                                        | `copyMarkdown`, `saveMarkdown`, `share`, `remember`         | `remember`                 |
-| `panelHeader`      | `find`, `apps`, `history`, `settings`       | none                                                        | Nothing: they come first   |
-| `itemMenu:session` | `pin`, `rename`, `copyId`, `delete`         | none                                                        | `copyId`                   |
+| `panelHeader`      | `settings`                                  | `find`, `apps`, `history`                                   | Nothing: they come first   |
+| `itemMenu:session` | `delete`                                    | `pin`, `rename`, `copyId`                                   | `copyId`                   |
 | `composerAttach`   | `screenshot`, `upload`, `folder`, `mention` | none                                                        | `mention`                  |
 | `turnSelection`    | `quote`, `copy`                             | none                                                        | `copy`                     |
 | `userMessage`      | `copy`, `edit`                              | none                                                        | `edit`                     |
@@ -284,13 +284,13 @@ export default definePlugin({
 
 The handler receives `{instance, event}` for every event of one open copy of the view. `instance` stays the same while that copy is open, so you can keep state per copy.
 
-| `event.type` | When                                                            | Fields                                                                                                                                                          |
-| ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `load`       | The view opened                                                 | `context`, which may hold `subject` (from a conversation's menu), `text` (selected text or an answer), `query` (from `@`) and `argument` (from a `push` action) |
-| `refresh`    | The user chose Retry, or the runtime called `atd.views.refresh` | None                                                                                                                                                            |
-| `search`     | The search text changed and the list sets `filtering: 'plugin'` | `query`                                                                                                                                                         |
-| `action`     | An `event` action ran                                           | `action` (the action's `id`), and `item` and `section` when it ran on an item                                                                                   |
-| `submit`     | The user submitted the form                                     | `values`                                                                                                                                                        |
+| `event.type` | When                                                                | Fields                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load`       | The view opened                                                     | `context`, which may hold `subject` (from a conversation's menu), `text` (selected text or an answer), `query` (from `@`) and `argument` (from a `push` action) |
+| `refresh`    | The user chose Try again, or the runtime called `atd.views.refresh` | None                                                                                                                                                            |
+| `search`     | The search text changed and the list sets `filtering: 'plugin'`     | `query`                                                                                                                                                         |
+| `action`     | An `event` action ran                                               | `action` (the action's `id`), and `item` and `section` when it ran on an item                                                                                   |
+| `submit`     | The user submitted the form                                         | `values`                                                                                                                                                        |
 
 ### What a handler answers
 
@@ -316,7 +316,7 @@ Any answer may add `toast: {title, failure?}`, a short confirmation or failure A
 - **Filtering.** Atd filters a list or grid by title, subtitle and keywords as the user types. With `filtering: 'plugin'`, it sends you `search` events instead, and you answer with a new tree or a patch.
 - **More results.** `loading: true` on a list or grid shows progress over the current items while more come. A `setLoading` patch turns it off.
 - **Forms.** Atd draws the schema's top-level properties the way it draws your plugin's settings: booleans, strings, numbers, choices and write-only secrets. It leaves out properties it cannot edit, checks the fields before it sends `submit`, and sends the filled ones as `values`. Check them again in your handler.
-- **Errors.** An `error` node with `retry: true` offers Retry, which sends `refresh`.
+- **Errors.** An `error` node with `retry: true` offers Try again, which sends `refresh`.
 - **Icons.** `icon` on items, nodes and actions is not a file path. It is `{strokeWidth, elements}`: paths, circles, ellipses, rectangles, lines, polylines and polygons on a 24-unit grid, drawn in the current color like a Lucide glyph.
 
 ### Actions
@@ -336,7 +336,7 @@ An item, a `detail` or `empty` node, and the whole view take up to 32 actions ea
 ### Limits
 
 - **Size.** At most 500 nodes, 8 levels and 8 KiB of UTF-8 text in any one field. The view's node, its sections, items, accessories, actions and metadata rows all count as nodes.
-- **Refused answers.** An answer over a limit or outside the schema shows the view's error with Retry.
+- **Refused answers.** An answer over a limit or outside the schema shows the view's error with Try again.
 - **Time.** A handler that takes more than 30 seconds gives up, and closing the view aborts it through `atd.signal`.
 
 ## Status items

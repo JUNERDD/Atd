@@ -114,11 +114,11 @@ export const using = {
       },
       answer: {
         en: [
-          'Besides skills, commands, subagents and MCP servers, a plugin can add instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Install one from the plugin marketplace at atd.best/plugins, a local folder, a Git repository or an npm package. To make your own, choose Plugin under Create in Settings → Extensions → Add, or build it in your own project with the atd command that comes with Atd.',
+          'Besides skills, commands, subagents and MCP servers, a plugin can add instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Install one from the plugin marketplace at atd.best/plugins, a local folder, a Git repository or an npm package. To make your own, choose Plugin under Create in Settings → Extensions → Add, or build it in your own project with the atd command that comes with Atd — share the built .atd/build bundle (or plugin/ for declarative-only plugins) directly via Git or npm, or open a GitHub pull request to submit it to the curated marketplace.',
           'Before installing, Atd lists what the plugin contains, its code, the internet hosts it may reach and its hooks. Nothing runs during install, plugins start turned off, and Atd asks once for each permission a plugin needs. Plugin code runs in a sandbox that reaches only the hosts it declares, unless you choose Trust this plugin for one installed from your Mac or built by Atd. Plugins aren’t signed, so install them only from sources you trust.',
         ],
         zh: [
-          '除了技能、命令、子代理和 MCP，插件还能为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。可以从 atd.best/plugins 的插件市场、本地文件夹、Git 仓库或 npm 软件包安装插件。想自己做一个，可以在“设置 → 扩展 → 添加”中选择“创建”下的“插件”，也可以用 Atd 自带的 atd 命令在你自己的项目里构建。',
+          '除了技能、命令、子代理和 MCP，插件还能为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。可以从 atd.best/plugins 的插件市场、本地文件夹、Git 仓库或 npm 软件包安装插件。想自己做一个，可以在“设置 → 扩展 → 添加”中选择“创建”下的“插件”，也可以用 Atd 自带的 atd 命令在你自己的项目里构建——将构建产物 .atd/build（纯声明式插件则直接发布 plugin/）通过 Git 或 npm 分享给他人安装，或提交 GitHub PR 申请收录到官方插件市场。',
           '安装前，Atd 会列出插件包含的内容、代码、可访问的网络主机和钩子。安装过程不会运行任何代码，插件默认关闭，插件需要的每项权限 Atd 只询问一次。插件代码运行在沙盒中，只能访问它声明的主机；从你的 Mac 安装或由 Atd 构建的插件，可由你选择“信任此插件”来解除这一限制。插件没有签名，请只安装来自可信来源的插件。',
         ],
       },

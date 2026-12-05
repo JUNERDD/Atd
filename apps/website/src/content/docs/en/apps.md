@@ -3,7 +3,7 @@ title: Apps
 description: Ask Atd to build a small app of your own, open it from My apps, pin its widgets to your desktop, and change, revert or delete it whenever you like.
 section: use
 order: 4
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 An app is a small tool that Atd builds for you and keeps, such as a habit tracker or a budget sheet. It opens in its own window, can keep data and use AI through a backend that runs on your Mac, and can put widgets on your desktop. You describe what you want, Atd writes, builds and tests it, and you change it later by asking again.
@@ -28,7 +28,7 @@ Building is an action like any other in a task. With Manual approval, Atd asks b
 ## Open an app
 
 - **My apps.** The task panel's header shows My apps while no conversation is open. It lists every app, most recently updated first. Click a card to open the app in its own window. If the window is already open, it comes to the front.
-- **Settings › Extensions.** Choose Apps above the list to see only your apps. An app's More menu offers Open and View details.
+- **Settings › Extensions.** Choose the Apps filter above the list to see only your apps. An app's More menu offers Open and View details.
 - **A widget.** Clicking an app's widget opens the app.
 
 ### Widgets on your desktop
@@ -54,7 +54,7 @@ An app keeps its own data on your Mac, in its own data folder, and needs no perm
 
 The first time an app uses one of them, Atd shows the request in the task panel with the app's reason, and you choose Allow or Deny. Atd remembers your choice for this app, and you can change it later on the app's page in Settings › Extensions.
 
-An app's backend can also reach sites on the internet, but only the ones the app names. Atd asks you before it first does, and again when a later version names a new site.
+An app's backend can also reach sites on the internet, but only the network hosts the app declares (shown under Hosts it may reach when you review it). Atd asks you before it first connects, and again whenever a later version declares a new host.
 
 Tasks an app starts appear in task history under the Automated tab, marked with the app's name.
 

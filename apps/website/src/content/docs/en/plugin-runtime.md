@@ -3,7 +3,7 @@ title: Runtime code and capabilities
 description: Write your plugin's code with definePlugin, and use its storage, settings, capabilities, network access, tools and triggers within the sandbox.
 section: plugins
 order: 4
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 A plugin's runtime is the TypeScript that runs when Atd needs your plugin to do something: run a command, answer a tool call from the agent, decide in a hook, react to a trigger or serve your own surfaces. This page shows how to write it with `definePlugin`, what the `atd` object gives each function, and the limits of the sandbox it runs in.
@@ -196,12 +196,12 @@ Every op your code calls must be declared under `permissions.capabilities`, with
 
 Each op has a tier, which decides what the user is asked:
 
-| Tier in the review   | Ops                                                          | What the user does                        |
-| -------------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| No permission needed | `status.set`, `ui.open`, `resources.read`, `resources.write` | Nothing; the declaration is enough        |
-| Only when you act    | `files.pick`, `files.save`, `links.open`                     | Acts in the panel or prompt each time     |
-| Allowed once         | Every other op                                               | Allows the module once, and can revoke it |
-| Sensitive access     | `clipboard.read`, `selection.read`                           | Allows it explicitly, and can revoke it   |
+| Tier in the review   | Ops                                                                  | What the user does                        |
+| -------------------- | -------------------------------------------------------------------- | ----------------------------------------- |
+| No permission needed | `status.set`, `ui.open`, `resources.read`, `resources.write`         | Nothing; the declaration is enough        |
+| Only when you act    | `files.pick`, `files.save`, `links.open`, `agent.message` (surfaces) | Acts in the panel or prompt each time     |
+| Allowed once         | Every other op                                                       | Allows the module once, and can revoke it |
+| Sensitive access     | `clipboard.read`, `selection.read`                                   | Allows it explicitly, and can revoke it   |
 
 When a call needs a consent the user has not given and no Atd window can ask, it fails at once with `capability_denied`, and the request waits in Atd for the user's answer.
 
@@ -401,7 +401,7 @@ api: {
 
 A crash, a failed start, a limit stop or a registry mismatch counts as a failure. Three within a minute keep the runtime stopped, and its tools and hooks with it, until one of these happens:
 
-- the user chooses **Restart** on the plugin's page;
+- the user chooses **Start again** on the plugin's page;
 - a new revision is published;
 - you run `atd plugin reload`;
 - Atd restarts.
@@ -410,7 +410,7 @@ A crash, a failed start, a limit stop or a registry mismatch counts as a failure
 
 ### Trust
 
-The user can let a plugin run outside the sandbox with **Trust this plugin** on its page: it then runs with the user's own access until its code changes. Never write code that needs it. The one exception is the `context.rewrite` hook, which runs only in a trusted runtime.
+For plugins installed from a local folder or built by Atd's agent, the user can let the runtime run outside the sandbox with **Trust this plugin** on its page: it then runs with the user's own access until its code changes. Plugins installed from Git, npm or the marketplace can never be trusted. Never write code that needs trust. The one exception is the `context.rewrite` hook, which runs only in a trusted runtime.
 
 ## Imports and the build
 

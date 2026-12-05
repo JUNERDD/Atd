@@ -187,7 +187,7 @@ export const detailCopy: Localized<PluginDetailCopy> = {
       taskPanel: '在你与智能体一起工作的任务面板里。',
       slashMenu: '在任务面板输入框的 / 菜单里。',
       homeScreen: '在开始任务之前的面板主屏幕上。',
-      selectionToolbar: '在任意 App 中选中文字时出现的划词工具栏里。',
+      selectionToolbar: '在任意 App 中选中文字时出现的选择文字工具栏里。',
       screenshots: '在你从屏幕截取的文字上。',
       window: '在它自己的窗口里。',
       notifications: '以 Mac 通知的形式出现。',
@@ -198,7 +198,7 @@ export const detailCopy: Localized<PluginDetailCopy> = {
     },
     slots: {
       slash: '在 / 菜单中',
-      selectionToolbar: '在划词工具栏上',
+      selectionToolbar: '在选择文字工具栏上',
       screenshotText: '在截取的文字上',
       turnActions: '在每条回答下方',
       turnSelection: '在回答中选中文字时',
@@ -246,7 +246,7 @@ export const detailCopy: Localized<PluginDetailCopy> = {
               ? `最多 ${max}`
               : null,
       defaultValue: '初始为',
-      choose: '选择…',
+      choose: '请选择…',
       choiceList: (choices) => `可选：${choices.join('、')}`,
       choiceCount: (count) => `共 ${count} 个选项`,
     },

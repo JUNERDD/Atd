@@ -118,6 +118,24 @@ stays). A push is refused with exit 1 and a `reason` when another source holds t
 keeps polling until the plugin is installed, reviewed and on (exit 0), and exits 4 when the time
 runs out. `status` answers `state: 'not-installed'` with exit 0 for a plugin not installed yet.
 
+### Sharing a built plugin
+
+Atd installs built plugin bundles and never compiles TypeScript or installs npm packages on install.
+Keep `.atd/` gitignored in the source project, and publish the built bundle instead of raw `.ts`
+source:
+
+- **Declarative-only plugins** (no `runtime/` or `surfaces/`): `plugin/` is already a ready-to-install
+  bundle.
+- **Plugins with runtime code or surfaces**: run `atd plugin build` and distribute the contents of
+  `.atd/build` (where `runtime/index.mjs` and built `surfaces/` sit beside `plugin.json`).
+- **Git**: publish that built bundle to a release branch, tag, or dedicated folder (installed in Atd
+  with `<repo-url>#<ref>:<folder>`).
+- **npm**: publish the built bundle with `plugin.json` at the package root so unpacking the tarball
+  yields a valid bundle directly.
+- **Curated marketplace (`atd.best/plugins`)**: open a GitHub pull request adding
+  `apps/website/plugins/<slug>/bundle/` (from `.atd/build` or `plugin/`) and its bilingual
+  `market.yaml`.
+
 ### Without the CLI
 
 A plugin built with its author's own tools only, such as a local folder Atd follows in

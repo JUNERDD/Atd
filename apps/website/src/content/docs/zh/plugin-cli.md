@@ -3,7 +3,7 @@ title: atd 命令参考
 description: atd plugin 的全部命令：参数、JSON 输出与退出码，以及 atd 如何找到并连接你运行的 Atd。
 section: plugins
 order: 7
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 `atd` 是在 Atd 之外构建 Atd 插件的命令行工具，可以在你的编辑器、终端或编程智能体中使用。它执行与 Atd 自带智能体相同的暂存、类型检查、构建和审阅摘要，然后把结果交给 Atd。它从不安装、开启、审阅、授权或信任任何东西：这些都由用户在 Atd 中完成。
@@ -204,7 +204,7 @@ atd plugin check
 atd plugin build
 ```
 
-`check` 暂存 `plugin/`、构建它、对代码做类型检查并校验清单，然后不保留任何结果。`build` 做同样的事，并一步替换 `.atd/build` 为新的包；构建失败时保留之前的包。报告的 `ok` 为 true 时两者以 0 退出，否则以 1 退出。
+`check` 暂存 `plugin/`、构建它、对代码做类型检查并校验清单，然后不保留任何结果。`build` 做同样的事，并一步替换 `.atd/build` 为新的包；构建失败时保留之前的包。报告的 `ok` 为 true 时两者以 0 退出，否则以 1 退出。要分享带有运行时代码或自定义界面的插件时，请发布 `.atd/build` 中的构建产物，而不是原始项目根目录（见[安装、分享与发布插件](/zh/docs/plugin-publishing#publish-from-atd-build)）。
 
 ### 构建在哪里运行
 

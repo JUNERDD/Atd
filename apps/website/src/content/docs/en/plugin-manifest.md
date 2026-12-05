@@ -3,7 +3,7 @@ title: The plugin.json manifest
 description: Reference for plugin.json and its best.atd extension, covering the top-level fields, every declarative part, permissions, limits and locales.
 section: plugins
 order: 3
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 `plugin.json` says what your plugin is, what it adds to Atd and what it may do. Use this page when you write a manifest or want to know why a part was skipped.
@@ -142,7 +142,7 @@ Atd shows the metadata on the plugin's page. A metadata field of the wrong type 
 
 - From the Agent Plugins format, Atd reads the `best.atd` extension, `skills/` and `mcp.json`.
 - Other entries of `extensions` are noted and ignored, and so are top-level folders named for another extension, such as `com.example/`.
-- Subagents, hook scripts and command folders of other plugin formats are not part of this format.
+- Subagents, hook scripts and command folders of other plugin formats are not part of this format. For what Atd imports from Claude Code plugins, pi packages and bare Agent Skills, see [compatible external formats](/docs/plugin-publishing#compatible-external-formats).
 
 ## The best.atd extension
 
@@ -548,7 +548,7 @@ Install the folder from Settings › Extensions › Add › Install plugin, revi
 - A reinstall that fails keeps the running revision.
 - A change that asks for more permissions waits for the user's review.
 
-Atd does not build such a folder: the runtime entry and the surfaces' built files must already be in it. Atd copies the folder without `node_modules` and never installs npm dependencies.
+Atd does not build such a folder: the runtime entry and the surfaces' built files must already be in it. Atd copies the folder without `node_modules` and never installs npm dependencies. To distribute your built bundle over Git, npm or the official marketplace, see [Install, share and publish plugins](/docs/plugin-publishing).
 
 ### Code built with your own tools
 

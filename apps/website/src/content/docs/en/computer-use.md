@@ -1,9 +1,9 @@
 ---
 title: Computer use
-description: Let Atd work in Mac apps and on websites for you. Set up permissions and the browser engine, approve access, follow along, stop it and know its limits.
+description: Let Atd work in Mac apps and websites, or ask Atd on any webpage with Atd for Chrome. Set up permissions, approve access, follow along and stop it.
 section: use
 order: 8
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Computer use lets Atd work in Mac apps and on websites the way you would: it reads what is on screen, clicks, types, chooses menu commands and scrolls. It works only in the apps and sites you approve, in the background where it can, and it checks the result of each action before it goes on.
@@ -66,23 +66,37 @@ Each target's More menu offers Sign in again, for a browser environment, and Dis
 
 ## Work in your own Chrome
 
-With Atd for Chrome, Atd can work in your own Chrome, or another Chromium browser such as Arc, signed in as you. It needs the browser engine too. Atd for Chrome is not in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it when Atd updates. Settings › Computer use › Atd for Chrome shows the folder and these steps:
+With Atd for Chrome, you can ask Atd about any webpage you are reading and let it work in your own Chrome—or another signed Chromium browser such as Arc—signed in as you. Driving sites needs the browser engine too. Atd for Chrome is not in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it when Atd updates. Settings › Computer use › Atd for Chrome shows the folder and these steps:
 
 1. Open `chrome://extensions` and turn on Developer mode.
 2. Click Load unpacked and choose the folder Atd shows. Show in Finder opens it.
-3. Click Atd for Chrome in the toolbar, choose Connect…, then confirm in Atd.
+3. Click Atd for Chrome in the toolbar, choose Connect…, then confirm in Atd after checking that both sides show the same 4-character code.
 
-The connected profile then appears under Atd for Chrome with the number of sites you allowed. To connect another profile, load Atd for Chrome in it and choose Connect… there.
+The connected profile then appears under Atd for Chrome with the number of sites you allowed. To connect another profile, load Atd for Chrome in it and choose Connect… there. In the extension panel's More › Extension Settings…, you can choose whether clicking the toolbar button opens Ask on This Page or Open Side Panel, open `chrome://extensions/shortcuts` to change shortcuts, and remove allowed websites.
+
+### Ask Atd on any webpage
+
+You don't have to leave a webpage to start a task about it:
+
+- **Open the in-page ask:** Press ⇧ ⌘ K (customizable at `chrome://extensions/shortcuts`, including combinations such as ⌥ ⌘ K) or click the Atd for Chrome toolbar button.
+- **Attach or omit the page:** The current page is attached as a chip by default. Remove it (Don't include this page) to send a request without the page.
+- **Pick page elements:** Click Pick an element on the page to outline elements under your pointer and click up to 5 to attach alongside the page (press Esc to stop picking). Removing the page chip removes its picked elements.
+- **Side panel fallback:** On restricted pages where extensions can't inject overlays—such as `chrome://` pages, the new tab page, the Chrome Web Store or other extensions' pages—clicking the toolbar button opens Chrome's side panel instead. Your request goes without the page, and Atd opens the sites it needs.
+- **Follow and continue in the HUD card:** Replies stream live into a floating HUD card on the page. While a run works, the card offers Stop and Take over; when it finishes, it offers Copy, Reply (to continue the same conversation from your current tab), Open in Atd and Save as automation.
+- **Page through earlier answers:** Multi-turn conversations show a pager such as `2 / 3` at the top of the HUD card. While focus is on the card, press ⌘ ← or ⌘ → (or ⌘ [ and ⌘ ]) to step through turns, ⌘ C to copy the answer shown, and Esc to dismiss the card.
+
+### Browser tasks and controls
 
 Atd picks the browser for each site itself. A site you allowed in Atd for Chrome, or any site for a task you started from Atd for Chrome, opens in your Chrome; other sites open in a browser environment. Name a browser in your request if you want a particular one.
 
 Working in your own Chrome is stricter:
 
-- Atd reads and drives only the tabs it puts in the Atd tab group. Your other tabs, bookmarks, history and cookies stay untouched.
-- Chrome shows its debugging bar while Atd works.
-- A new site always asks you, and Atd asks before every submit, whatever the permission level.
-- On a sign-in page, Atd asks you to sign in yourself.
-- Automations never use your own Chrome.
+- Atd reads and drives only the tabs it puts in the `Atd` tab group. Your other tabs, bookmarks, history and cookies stay untouched.
+- Chrome shows its debugging bar while Atd works; clicking Cancel there stops the run.
+- A new site always asks you (Allow for this run, Always allow site or Don't allow), and Atd asks before every submission (Allow once or Don't allow), whatever the permission level. You can also allow or remove the current site from the panel's More menu.
+- While Atd works on a tab, choose Take over on the HUD to take control yourself—for example on a sign-in page—and Atd waits until you choose Hand back.
+- Tasks started from Chrome appear in Atd's Tasks list under the Browser extension filter.
+- Automations never use your own Chrome; unattended website automations run only in a browser environment.
 
 ## Follow along while it works
 

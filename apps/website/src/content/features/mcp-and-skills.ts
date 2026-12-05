@@ -75,7 +75,7 @@ export const mcpAndSkills = {
           paragraphs: [
             'A plugin bundles commands, skills, subagents and MCP servers, and with Atd’s extension to the open Agent Plugins format it can also change how Atd works: instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header and a session’s menu, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Atd also reads other common bundle layouts, including Agent Skills folders.',
             'Install a plugin from the plugin marketplace on atd.best, from a local folder, from a Git repository pinned to its commit, or from an npm package checked against the registry’s integrity hash. Choose a plugin’s theme in Settings › General › Color theme, and arrange its entries beside Atd’s own in Settings › General › Interface layout.',
-            'To make your own, choose Plugin under Create in Settings › Extensions › Add, and Atd’s agent asks what it needs and builds it. To keep the source in your own project, build it with the atd command that comes with Atd, by hand or with a coding agent.',
+            'To make your own, choose Plugin under Create in Settings › Extensions › Add, and Atd’s agent asks what it needs and builds it. To keep the source in your own project, build it with the atd command that comes with Atd, by hand or with a coding agent. Share a plugin you build by publishing its built .atd/build bundle (or plugin/ when it has no runtime code or surfaces) to Git or npm, or open a GitHub pull request to submit it to the curated marketplace at atd.best/plugins.',
           ],
           points: [
             'Before installing, Atd lists what the plugin contains, its code, the internet hosts it may reach and its hooks. Nothing runs during install, and plugins start turned off.',
@@ -114,7 +114,7 @@ export const mcpAndSkills = {
         {
           question: 'Can I build my own plugin?',
           answer:
-            'Yes. In Settings › Extensions › Add, choose Plugin under Create: Atd’s agent asks what it needs, builds the plugin, and approving the first build turns it on. To build it in your own repository instead, use the atd command that comes with Atd 0.13.0 and later; it checks and builds the plugin and hands it to Atd, where you review and install it. atd plugin skill export teaches a coding agent the same workflow.',
+            'Yes. In Settings › Extensions › Add, choose Plugin under Create: Atd’s agent asks what it needs, builds the plugin, and approving the first build turns it on. To build it in your own repository instead, use the atd command that comes with Atd 0.13.0 and later; it checks and builds the plugin into .atd/build and hands it to Atd, where you review and install it, and atd plugin skill export teaches a coding agent the same workflow. To share it with others, publish the built .atd/build bundle (or plugin/ for declarative-only plugins) via Git or npm, or submit it to atd.best/plugins through a GitHub pull request.',
         },
       ],
       keywords: [
@@ -191,7 +191,7 @@ export const mcpAndSkills = {
           paragraphs: [
             '插件把命令、技能、子代理和 MCP 打包在一起；借助 Atd 对开放的 Agent Plugins 格式的扩展，插件还能改变 Atd 的工作方式：为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏、会话菜单等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。Atd 也支持其他常见的插件结构，包括 Agent Skills 文件夹。',
             '可以从 atd.best 的插件市场、本地文件夹、锁定到具体提交的 Git 仓库，或经注册表完整性校验的 npm 软件包安装插件。在“设置 › 通用 › 颜色主题”中可以选择插件提供的主题，在“设置 › 通用 › 界面布局”中可以把插件条目与 Atd 自带的条目一起排列。',
-            '想自己做一个，可以在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并完成构建。如果想把源码放在自己的项目里，可以用 Atd 自带的 atd 命令构建，手动或交给编程智能体都行。',
+            '想自己做一个，可以在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并完成构建。如果想把源码放在自己的项目里，可以用 Atd 自带的 atd 命令构建，手动或交给编程智能体都行。要分享自己构建的插件，可以把构建产物 .atd/build（不含运行时代码和自定义界面的插件则直接发布 plugin/）发布到 Git 或 npm 供他人直接安装，或提交 GitHub PR 申请收录到 atd.best/plugins 官方插件市场。',
           ],
           points: [
             '安装前，Atd 会列出插件包含的内容、代码、可访问的网络主机和钩子。安装过程不会运行任何代码，插件默认关闭。',
@@ -230,7 +230,7 @@ export const mcpAndSkills = {
         {
           question: '可以自己构建插件吗？',
           answer:
-            '可以。在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并构建插件，批准第一次构建后插件即会开启。如果想在自己的仓库里构建，可以使用 Atd 0.13.0 及以后版本自带的 atd 命令：它会检查并构建插件，再交给 Atd 由你审查和安装；atd plugin skill export 还能把同样的流程教给编程智能体。',
+            '可以。在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并构建插件，批准第一次构建后插件即会开启。如果想在自己的仓库里构建，可以使用 Atd 0.13.0 及以后版本自带的 atd 命令：它会检查并把插件构建到 .atd/build，再交给 Atd 由你审查和安装；atd plugin skill export 还能把同样的流程教给编程智能体。要分享给他人，可以把构建产物 .atd/build（纯声明式插件则直接发布 plugin/）通过 Git 或 npm 发布，或提交 GitHub PR 申请收录到 atd.best/plugins。',
         },
       ],
       keywords: [

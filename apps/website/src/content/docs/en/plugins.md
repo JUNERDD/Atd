@@ -3,7 +3,7 @@ title: Plugins overview
 description: What an Atd plugin can add, the four layers its parts come in, when a plugin is the right tool, and the two ways to build one.
 section: plugins
 order: 1
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 A plugin adds lasting behaviour and UI to Atd itself: hooks on its agent's work, rules, commands in Atd's own places, menu bar items, panels, themes and more. This page helps you decide whether a plugin is the right tool, which layer each of its parts belongs to, and how to start building one.
@@ -79,7 +79,7 @@ In Settings › Extensions › Add, choose Plugin under Create, or choose Create
 
 ### Build it in your project
 
-Keep the plugin's source in your own repository and build it with `atd`, the command that comes with Atd. It checks, type-checks and builds the plugin with the same pipeline as Atd's agent, then hands it to Atd, where you review, install and turn it on. Work by hand with [Build your first plugin](/docs/plugin-quickstart), or let a coding agent do it with [Build plugins with a coding agent](/docs/plugin-coding-agents).
+Keep the plugin's source in your own repository and build it with `atd`, the command that comes with Atd. It checks, type-checks and builds the plugin with the same pipeline as Atd's agent, then hands it to Atd, where you review, install and turn it on. Work by hand with [Build your first plugin](/docs/plugin-quickstart), or let a coding agent do it with [Build plugins with a coding agent](/docs/plugin-coding-agents). When you are ready to distribute your built bundle over Git, npm or the marketplace, see [Install, share and publish plugins](/docs/plugin-publishing).
 
 A plugin stays with the way it was built. `atd plugin push` refuses a plugin whose name a plugin from another source already holds, and Atd's agent does not build a plugin from your folder: it can edit your files when you ask, but you build and push them. To move to the other way, build a separate plugin under a new name.
 
@@ -91,7 +91,7 @@ Every decision about what a plugin may do is yours, and you make it in Atd. No a
 - **Turn on.** You turn the plugin on, on its page in Settings › Extensions, and you can turn single items off there.
 - **Capabilities.** Atd asks once for each capability, when you turn the plugin on or when it first needs one. You can revoke each one on the plugin's page.
 - **Changes.** A new revision that asks for more than you reviewed runs only what you approved until you accept the changes on the plugin's page.
-- **Trust.** A plugin's runtime runs in a sandbox. On the plugin's page, Trust this plugin lets the runtime run outside the sandbox with your access, until its code changes. No plugin should need it.
+- **Trust.** A plugin's runtime runs in a sandbox. For plugins installed from a local folder or built by Atd's agent, Trust this plugin on the plugin's page lets the runtime run outside the sandbox with your access until its code changes. Plugins from Git, npm or the marketplace always stay sandboxed, and no plugin should need trust.
 - **MCP servers.** A local MCP server that a plugin brings starts only after you allow it.
 - **Your preferences.** You fill in the plugin's Settings tab, pick its theme in Settings › General › Color theme, arrange its entries in Settings › General › Interface layout, and take or leave its suggested shortcuts in Settings › Commands.
 
@@ -111,3 +111,4 @@ Every decision about what a plugin may do is yours, and you make it in Atd. No a
 - [Commands, views and surfaces](/docs/plugin-interface): where a plugin appears in Atd.
 - [atd command reference](/docs/plugin-cli): every command, its answers and exit codes.
 - [Build plugins with a coding agent](/docs/plugin-coding-agents): the skill, the rules and the sandbox.
+- [Install, share and publish plugins](/docs/plugin-publishing): install from any source, publish built bundles, compatible formats and the marketplace.

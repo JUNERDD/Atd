@@ -1,6 +1,6 @@
 ---
 title: Your first task
-description: Open the task panel, ask Atd for something, add files or a screenshot, approve what the agent wants to do, then follow up, stop, retry or find it later.
+description: Open the task panel and home screen, send a task with files or screenshots, approve actions, then follow up, stop, retry or find earlier tasks.
 section: start
 order: 4
 updated: 2026-12-05
@@ -13,6 +13,15 @@ A task is a conversation with Atd's agent. You ask; the agent works on it with t
 Press ⌘ ⇧ Space in any app to show the task panel, and press it again to hide it. You can also click the Atd icon in the menu bar. Right-click it, or Control-click it, for Atd's menu, which has Show task panel and Settings….
 
 To use other keys, record a new shortcut for Show or hide panel in Settings › General. New conversation in the panel's header, or ⌘ N, starts a new conversation.
+
+### The home screen
+
+When you open a new conversation, the home screen gives you quick access to ongoing work and saved commands:
+
+- **Active tasks:** Above the message box, the Active section shows cards for tasks that are running, waiting for your approval or answer (with a Review button and a header count of how many need you), or finished with unread results. Click the Active header to collapse or expand the list; your choice stays across launches. Each card's More menu, or a right-click on it, lets you Stop a running task, pin, rename or delete it.
+- **Command pills:** Directly above the message box sits a single horizontally scrollable row of your enabled commands. Point at or focus a pill to see its description and first shortcut.
+- **Keyboard navigation:** From an empty message box, press ↑ to step up into the command row and through the Active task cards, ↓ to return toward the message box, ← and → to move across command pills, and Esc from any home control to jump back to the message box (where Esc hides the panel).
+- **Panel header:** While no conversation is open, the panel header shows My apps beside Tasks and Settings. You can hide, reorder or replace home screen views and header entries in Settings › General › Interface layout, as [Commands and shortcuts](/docs/commands#customize-menus-and-layout) explains.
 
 ## Ask for something
 

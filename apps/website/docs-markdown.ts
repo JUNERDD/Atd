@@ -9,6 +9,7 @@ import {
   type DocSection,
   type DocTextBlock,
 } from './src/content/docs-schema.ts';
+import { highlightDocCode } from './docs-highlight.ts';
 import {
   inlineText,
   isListToken,
@@ -182,7 +183,13 @@ export function parseDocBody(source: string, context: DocParseContext): ParsedDo
         const code = token as Tokens.Code;
         if (code.codeBlockStyle === 'indented')
           return fail('uses an indented code block; fence it with three backticks.');
-        target.push({ kind: 'code', ...codeInfo(code.lang ?? '', fail), text: code.text });
+        const info = codeInfo(code.lang ?? '', fail);
+        target.push({
+          kind: 'code',
+          ...info,
+          text: code.text,
+          lines: highlightDocCode(code.text, info.lang),
+        });
         break;
       }
       case 'table':

@@ -3,7 +3,7 @@ title: 命令、视图与界面
 description: 选择插件命令在 Atd 中出现的位置，并用宿主视图、菜单栏项目、主题和沙盒中的 HTML 自定义界面绘制插件的界面。
 section: plugins
 order: 6
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 本页帮你决定插件出现在 Atd 的哪些地方、以什么方式绘制：哪些位置提供它的命令，它的条目如何与 Atd 自己的条目排在一起，以及它的界面中哪些部分来自数据、来自配色，哪些来自它自己的 HTML。
@@ -123,8 +123,8 @@ atd plugin slots --slot turnActions
 | ------------------ | ------------------------------------------- | ----------------------------------------------------------- | -------------------- |
 | `slash`            | `new`、`settings`                           | `model`、`effort`、`context`、`compact`、`history`、`queue` | `new`                |
 | `turnActions`      | 无                                          | `copyMarkdown`、`saveMarkdown`、`share`、`remember`         | `remember`           |
-| `panelHeader`      | `find`、`apps`、`history`、`settings`       | 无                                                          | 无：插件条目排在最前 |
-| `itemMenu:session` | `pin`、`rename`、`copyId`、`delete`         | 无                                                          | `copyId`             |
+| `panelHeader`      | `settings`                                  | `find`、`apps`、`history`                                   | 无：插件条目排在最前 |
+| `itemMenu:session` | `delete`                                    | `pin`、`rename`、`copyId`                                   | `copyId`             |
 | `composerAttach`   | `screenshot`、`upload`、`folder`、`mention` | 无                                                          | `mention`            |
 | `turnSelection`    | `quote`、`copy`                             | 无                                                          | `copy`               |
 | `userMessage`      | `copy`、`edit`                              | 无                                                          | `edit`               |

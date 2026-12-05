@@ -39,11 +39,40 @@ export type DocTextBlock =
   | { kind: 'paragraph'; children: DocInline[] }
   | { kind: 'list'; ordered: boolean; items: DocInline[][] };
 
+/** Semantic syntax-highlighting roles emitted at build time by `docs-highlight.ts`. */
+export type DocCodeRole =
+  | 'keyword'
+  | 'string'
+  | 'string-escape'
+  | 'string-regex'
+  | 'number'
+  | 'constant'
+  | 'function'
+  | 'type'
+  | 'variable'
+  | 'variable-special'
+  | 'parameter'
+  | 'attribute'
+  | 'tag'
+  | 'operator'
+  | 'primary'
+  | 'comment'
+  | 'punctuation'
+  | 'diff-plus'
+  | 'diff-minus';
+
+/**
+ * One run within a highlighted code line. Plain uncolored, unstyled text is stored as a bare
+ * string; colored or styled runs carry an optional semantic `tok` and optional `style` bitmask
+ * (`1` italic, `2` bold, omitted when `0`).
+ */
+export type DocCodeRun = string | { text: string; tok?: DocCodeRole; style?: number };
+
 /** A block of a doc's body; `heading` is a `###` inside its `##` section. */
 export type DocBlock =
   | DocTextBlock
   | { kind: 'heading'; id: string; children: DocInline[] }
-  | { kind: 'code'; lang: string; title: string | null; text: string }
+  | { kind: 'code'; lang: string; title: string | null; text: string; lines: DocCodeRun[][] }
   | { kind: 'table'; head: DocInline[][]; rows: DocInline[][][] }
   | { kind: 'callout'; tone: DocCalloutTone; blocks: DocTextBlock[] }
   | { kind: 'figure'; image: BlogImage; alt: string; caption: string | null };

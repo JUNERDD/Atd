@@ -3,7 +3,7 @@ title: Skills and subagents
 description: Teach the agent a kind of work you hand it again and again with a skill, and give it specialists to delegate to with subagents.
 section: use
 order: 5
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Skills and subagents help the agent with work that comes back. A skill is a procedure the agent loads into the task it is working on when the work matches. A subagent is a separate specialist the agent hands part of the work to: it works on its own and reports back. You manage both in Settings › Extensions.
@@ -31,7 +31,7 @@ The built-in skills include the ones Atd uses when you ask it to make a skill, a
 
 ### Add a skill
 
-The simplest way is to ask in any task. Describe the recurring work, for example "make a skill for writing our release notes". The agent asks at most three questions, about where the skill stops and about steps of your own it can't guess, then saves it as `~/.atd/skills/<name>/SKILL.md`. Depending on the task's approval mode, Atd may ask you before it writes the file. The skill is listed from your next message.
+The simplest way is to ask in any task. Describe the recurring work, for example "make a skill for writing our release notes". The agent asks at most three questions, about where the skill stops and about steps of your own it can't guess, then saves it as `~/.atd/skills/<name>/SKILL.md`. Depending on the task's permission level, Atd may ask you before it writes the file. The skill is listed from your next message.
 
 You can also start from Settings:
 
@@ -39,7 +39,7 @@ You can also start from Settings:
 2. Under Create, choose Skill.
 3. Atd opens a new session in the task panel with its skill-writing skill loaded. Describe the work there.
 
-To use a skill someone published, choose Install plugin in the same Add menu: it fetches a folder, a Git repository or an npm package, including a single skill in the Agent Skills format. See [Plugins overview](/docs/plugins).
+To use a skill someone published, choose Install plugin in the same Add menu: it fetches a folder, a Git repository or an npm package, including a single skill in the Agent Skills format. See [Install, share and publish plugins](/docs/plugin-publishing).
 
 Memory can suggest a skill too. When learning notices a procedure, it may offer a New skill in Settings › Memory › Suggestions, which you accept or dismiss. See [Memory](/docs/memory#review-suggestions).
 
@@ -96,7 +96,7 @@ When no saved subagent fits, the agent can define one for the current task only,
 
 ### Create a subagent
 
-Ask in any task, for example "make a subagent that reviews my drafts for tone". The agent asks what the subagent may do, recommending the least access the work needs. Saving always shows you the whole file to approve, whatever approval mode the task uses.
+Ask in any task, for example "make a subagent that reviews my drafts for tone". The agent asks what the subagent may do, recommending the least access the work needs. Saving always shows you the whole file to approve, whatever permission level the task uses.
 
 To fill in the form yourself:
 

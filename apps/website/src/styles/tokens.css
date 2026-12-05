@@ -136,6 +136,27 @@
   --r-display: 16px;
   --r-part: 10px;
   --r-pill: 999px;
+
+  /* Docs syntax highlighting: 19 semantic roles emitted at build time by docs-highlight.ts. */
+  --code-keyword: light-dark(#d32a61, #ff678d);
+  --code-string: light-dark(#008734, #5ecc71);
+  --code-string-escape: light-dark(#008473, #61d5c0);
+  --code-string-regex: light-dark(#00828a, #64d1db);
+  --code-number: light-dark(#007fa0, #68cdf2);
+  --code-constant: light-dark(#907100, #ffd452);
+  --code-function: light-dark(#693acf, #9d6afb);
+  --code-type: light-dark(#a631be, #d568ea);
+  --code-variable: light-dark(#b65d00, #ffa359);
+  --code-variable-special: light-dark(#a16900, #ffab16);
+  --code-parameter: light-dark(#636363, #a3a3a3);
+  --code-attribute: light-dark(#008656, #60d199);
+  --code-tag: light-dark(#cc4927, #ff855e);
+  --code-operator: light-dark(#007fa0, #08c0ef);
+  --code-primary: light-dark(#0079c5, #009fff);
+  --code-comment: light-dark(#737373, #86868b);
+  --code-punctuation: light-dark(#636363, #a0a0a0);
+  --code-diff-plus: light-dark(#008656, #07c480);
+  --code-diff-minus: light-dark(#d52c36, #ff2e3f);
 }
 
 @media (width >= 700px) {
@@ -161,6 +182,25 @@
     --tertiary-system-background: light-dark(#fff, #363636);
     --line-1: light-dark(rgb(0 0 0 / 0.24), rgb(255 255 255 / 0.2));
     --line-2: light-dark(rgb(0 0 0 / 0.36), rgb(255 255 255 / 0.32));
+    --code-keyword: light-dark(#c71a58, #ff678d);
+    --code-string: light-dark(#00782e, #5ecc71);
+    --code-string-escape: light-dark(#007566, #61d5c0);
+    --code-string-regex: light-dark(#00737b, #64d1db);
+    --code-number: light-dark(#00708e, #68cdf2);
+    --code-constant: light-dark(#7f6400, #ffd452);
+    --code-function: light-dark(#693acf, #9d6afb);
+    --code-type: light-dark(#a52fbc, #d568ea);
+    --code-variable: light-dark(#a15200, #ffa359);
+    --code-variable-special: light-dark(#8f5d00, #ffab16);
+    --code-parameter: light-dark(#636363, #a3a3a3);
+    --code-attribute: light-dark(#00764b, #60d199);
+    --code-tag: light-dark(#bc3915, #ff855e);
+    --code-operator: light-dark(#00708e, #08c0ef);
+    --code-primary: light-dark(#006bb0, #009fff);
+    --code-comment: light-dark(#686767, #86868b);
+    --code-punctuation: light-dark(#636363, #a0a0a0);
+    --code-diff-plus: light-dark(#00764b, #07c480);
+    --code-diff-minus: light-dark(#ca1e2d, #ff3040);
   }
 }
 
