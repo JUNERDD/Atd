@@ -129,6 +129,24 @@ public struct TaskQueueWithdrawnEvent: Codable, Equatable, Sendable {
   }
 }
 
+/// Payload of the `settings.openSection` event.
+public struct SettingsOpenSectionEvent: Codable, Equatable, Sendable {
+  public let section: String
+
+  public init(section: String) {
+    self.section = section
+  }
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    section = try container.string(.section, minLength: 1, maxLength: 32)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case section
+  }
+}
+
 /// Payload of the `settings.openPlugin` event.
 public struct SettingsOpenPluginEvent: Codable, Equatable, Sendable {
   public let pluginId: String

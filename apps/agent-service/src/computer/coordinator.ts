@@ -86,14 +86,14 @@ export class ComputerCoordinator {
     return this.requests.serviceEpoch;
   }
 
-  /** One computer frame from a stream connection; throws on a malformed frame. */
-  inbound(link: HostLink, message: unknown): void {
+  /** One validated computer frame. A hello reports the protocol this stream can read. */
+  inbound(link: HostLink, message: unknown): number | undefined {
     if (!ShellFrameValidator.Check(message)) throw new TypeError('Malformed computer frame.');
     switch (message.type) {
       case 'computer.hello':
         this.hello(link, message.host);
         this.hostChanged();
-        return;
+        return message.host.protocol;
       case 'computer.reply':
         this.requests.reply(link.id, message.reply);
         return;

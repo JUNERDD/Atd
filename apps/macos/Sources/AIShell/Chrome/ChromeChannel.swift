@@ -68,8 +68,11 @@ final class ChromeChannel {
   private var prefsSent: [ObjectIdentifier: ChromePrefs] = [:]
   private var observers: [any NSObjectProtocol] = []
   private var generations = 0
-  /// The service's chrome bindings (every paired profile's sites), as last listed.
+  /// Only bindings backed by durable access for their current content.
   var siteBindings: [TargetBindingWire.Browser] = []
+  var siteRefresh: Task<Void, Never>?
+  var siteRefreshRevision = 0
+  var siteMutation: Task<Void, Never>?
   /// Runs the extension started, by run id; the projection forgets them once the service does.
   var extensionRuns: [String: ChromeExtensionRun] = [:]
   var attributedInputs = ChromeAttributionDedup()
@@ -291,7 +294,7 @@ final class ChromeChannel {
     let link = ChromeLink(
       installationId: hello.installationId, generation: generations,
       browserPid: session.browserPid, chromeVersion: hello.chromeVersion,
-      fileAccess: hello.fileAccess, label: label,
+      fileAccess: hello.fileAccess, scopedSiteAccess: hello.scopedSiteAccess, label: label,
       send: { [weak session] frame in session?.send(frame) })
     session.paired(link)
     link.onTabsChange = { [weak self] link in self?.projection.tabsChanged(link) }
@@ -322,7 +325,8 @@ final class ChromeChannel {
   }
 
   func sites(of installationId: String) -> [String] {
-    siteBindings.filter { $0.profileId == installationId }.compactMap(\.allowedOrigins.first)
+    Set(siteBindings.filter { $0.profileId == installationId }.compactMap(\.allowedOrigins.first))
+      .sorted()
   }
 
   func session(of installationId: String) -> ChromeSession? {

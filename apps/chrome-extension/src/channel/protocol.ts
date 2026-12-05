@@ -65,6 +65,8 @@ export const HelloFrameSchema = Type.Object({
   chromeVersion: Type.String({ maxLength: 64 }),
   /** Whether the person allowed the extension access to file URLs (uploads need it). */
   fileAccess: Type.Boolean(),
+  /** The HUD displays the scope of a site access request before accepting it. */
+  scopedSiteAccess: Type.Optional(Type.Boolean()),
   /** The pairing secret, once paired; absent while unpaired. */
   secret: Type.Optional(Type.String({ maxLength: 256 })),
   profile: Type.Object({ label: Type.String({ maxLength: 200 }), email: Type.Optional(Text) }),

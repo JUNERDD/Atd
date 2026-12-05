@@ -26,7 +26,9 @@ public enum ComputerWireLimits {
   /// adds the person's own Chrome as a browser channel: the ``ComputerEngineID/chrome`` engine,
   /// browser bindings with `channel: 'chrome'`, `prepareAccess` websites that always name their
   /// browser, and the refusal reason ``ComputerRefusalReason/chromeDisconnected``.
-  public static let protocolVersion = 11
+  /// Protocol 12 opens the requested Chrome page under a saved website grant and identifies
+  /// the paired profile in website access prompts.
+  public static let protocolVersion = 12
   /// `COMPUTER_MAX_SURFACES`: surfaces one observation lists.
   public static let maxSurfaces = 16
   /// `COMPUTER_MAX_TEXT_BOXES`: recognized text boxes one observation carries.

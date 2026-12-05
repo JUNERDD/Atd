@@ -27,7 +27,7 @@ extension ShellController {
         openNotifiedTask(taskId)
       },
       openComputerSettings: { [weak self] in
-        self?.openSettings(commandId: nil, section: "computer")
+        self?.openSettingsSection("computer")
       },
       stopRun: { [weak self] taskId, runId in self?.stopChromeRun(taskId: taskId, runId: runId) },
       onStateChange: { [weak self] in self?.broadcastComputerState() },
@@ -52,6 +52,9 @@ extension ShellController {
   /// Registers the chrome engine on the channel's links and starts the channel; part of
   /// ``startComputer()``.
   func startChrome() {
+    control.invalidations.onChromeSites = { [weak self] in
+      Task { await self?.chrome.refreshSites() }
+    }
     computer.engines.register(makeChromeComputer(links: chrome.links))
     computer.chromeState = { [weak self] in
       self?.chrome.stateEvent ?? ChromeChannelState.unavailable

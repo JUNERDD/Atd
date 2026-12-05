@@ -56,7 +56,7 @@ extension ChromeChannel {
     case .runDismiss(let taskId, let runId):
       projection.dismiss(runId: runId, taskId: taskId, on: link)
     case .siteSet(let origin, let allowed):
-      Task { await self.setSite(origin: origin, allowed: allowed, link: link) }
+      enqueueSite(origin: origin, allowed: allowed, link: link)
     case .appOpen(let taskId):
       environment.openTask(taskId.flatMap { projection.shows(taskId: $0, on: link) ? $0 : nil })
     case .settingsOpen: environment.openComputerSettings()
@@ -113,8 +113,8 @@ extension ChromeChannel {
   // MARK: Runs
 
   /// `request.answer`, for a request this profile was shown (``ChromeProjection`` lists only
-  /// those the HUD may answer): a confirmation takes Allow once or Don't allow, never a grant for
-  /// the session; a question takes one of the answers it listed. Verifies `revision`, deduplicates,
+  /// those the HUD may answer): `once` accepts the displayed request and its stated scope; a
+  /// question takes one of the answers it listed. Verifies `revision`, deduplicates,
   /// and attributes non-declined HUD events synchronously before any network hop.
   private func handleAnswer(
     _ taskId: String, _ requestId: String, _ revision: Int, _ answer: ChromePermissionAnswer,

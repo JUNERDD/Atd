@@ -4,6 +4,7 @@ import {
   type ComputerAccessTarget,
   type ComputerError,
   type ComputerTargetKind,
+  type TargetBindingContent,
 } from '@atd/agent-contracts';
 import {
   auditComputer,
@@ -14,7 +15,12 @@ import {
   type ToolAnswer,
 } from './call-context.js';
 import { accessObservation, type AccessWait } from './access-observation.js';
-import { onPreparedBrowser, preparedEngine, preparedTarget } from './chrome-channel.js';
+import {
+  chromeSiteBinding,
+  onPreparedBrowser,
+  preparedEngine,
+  preparedTarget,
+} from './chrome-channel.js';
 import { computerDetails } from './details.js';
 import { CHROME_RECONNECT } from './refusals.js';
 import { replyValue, wrongKind } from './operations.js';
@@ -118,7 +124,7 @@ export async function requestAccess(
       (persistent && !runtime.bindings.list().some((b) => b.bindingId === binding?.bindingId))
     )
       binding = persistent
-        ? await runtime.bindings.save({ content })
+        ? await saveAccessBinding(runtime, content)
         : runtime.bindings.saveTemporary(runId, content);
     ctx.signal?.throwIfAborted();
     if (!runtime.bindings.matches(binding.bindingId, binding.hash))
@@ -139,6 +145,9 @@ export async function requestAccess(
         {
           kind: 'openAccess',
           binding,
+          ...(prepared.kind === 'website' && prepared.browser === 'chrome'
+            ? { requestedUrl: prepared.url }
+            : {}),
           // A manual run reusing a previously saved profile must not delete that profile.
           persistent: runtime.bindings.list().some((b) => b.bindingId === binding?.bindingId),
         },
@@ -192,6 +201,18 @@ export async function requestAccess(
     // Cancellation may finish while a durable grant write is still pending.
     if (ctx.signal?.aborted) runtime.access.forget(runId);
   }
+}
+
+/** A simultaneous site switch or approval may already have registered this Chrome site. */
+function saveAccessBinding(runtime: CallBase['runtime'], content: TargetBindingContent) {
+  if (content.kind !== 'browser' || content.channel !== 'chrome')
+    return runtime.bindings.save({ content });
+  const [origin, ...otherOrigins] = content.allowedOrigins;
+  if (origin === undefined || otherOrigins.length) return runtime.bindings.save({ content });
+  return runtime.bindings.findOrSave(
+    (saved) => chromeSiteBinding(saved, content.profileId, origin),
+    content,
+  );
 }
 
 /** A refusal during resolution is not evidence that the app is still starting. */

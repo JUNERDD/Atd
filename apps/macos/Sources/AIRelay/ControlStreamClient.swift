@@ -229,11 +229,11 @@ public final class ControlStreamClient {
       socket?.send(ControlStream.reply(id: id, .failure(failure)))
     case .capabilityCancel(let id):
       shellCalls.removeValue(forKey: id)?.task.cancel()
-    case .capabilityDeclared(let declared):
-      let id = declared.connectionId
-      RelayLog.control.info("Shell modules registered as \(id, privacy: .public).")
+    case .capabilityDeclared(let ack):
+      RelayLog.control.info("Shell modules registered as \(ack.connectionId, privacy: .public).")
     case .widgetsInvalidated, .automationsInvalidated, .taskNoticesInvalidated,
-      .pluginNoticesInvalidated, .addonsInvalidated, .extensionsInvalidated:
+      .pluginNoticesInvalidated, .addonsInvalidated, .extensionsInvalidated,
+      .chromeSitesInvalidated:
       invalidations.notify(frame)
     case .computerRequest(let request):
       serveComputer(request)

@@ -191,16 +191,18 @@ extension TaskActivityGrantWire {
   public struct ComputerAccess: Codable, Equatable, Sendable {
     public let targetKind: TargetKind
     public let channel: Channel?
+    public let profileId: String?
     public let targetLabel: String
     public let origins: [String]
     public let persistence: Persistence
 
     public init(
-      targetKind: TargetKind, channel: Channel?, targetLabel: String, origins: [String],
-      persistence: Persistence
+      targetKind: TargetKind, channel: Channel?, profileId: String?, targetLabel: String,
+      origins: [String], persistence: Persistence
     ) {
       self.targetKind = targetKind
       self.channel = channel
+      self.profileId = profileId
       self.targetLabel = targetLabel
       self.origins = origins
       self.persistence = persistence
@@ -211,6 +213,9 @@ extension TaskActivityGrantWire {
       try container.literal(.kind, "computerAccess")
       targetKind = try container.value(.targetKind, TargetKind.self)
       channel = try container.optional(.channel) { try container.value($0, Channel.self) }
+      profileId = try container.optional(.profileId) {
+        try container.string($0, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+      }
       targetLabel = try container.string(.targetLabel, maxLength: 256)
       origins = try container.array(.origins, of: String.self, maxItems: 32)
       persistence = try container.value(.persistence, Persistence.self)
@@ -221,6 +226,7 @@ extension TaskActivityGrantWire {
       try container.encode("computerAccess", forKey: .kind)
       try container.encode(targetKind, forKey: .targetKind)
       try container.encodeIfPresent(channel, forKey: .channel)
+      try container.encodeIfPresent(profileId, forKey: .profileId)
       try container.encode(targetLabel, forKey: .targetLabel)
       try container.encode(origins, forKey: .origins)
       try container.encode(persistence, forKey: .persistence)
@@ -230,6 +236,7 @@ extension TaskActivityGrantWire {
       case kind
       case targetKind
       case channel
+      case profileId
       case targetLabel
       case origins
       case persistence

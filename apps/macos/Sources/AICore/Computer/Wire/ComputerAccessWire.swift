@@ -43,12 +43,16 @@ public enum ComputerAccessTargetWire: Decodable, Equatable, Sendable {
 public struct OpenComputerAccessWire: Decodable, Equatable, Sendable {
   public let binding: TargetBindingWire
   public let persistent: Bool
+  public let requestedUrl: String?
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, Keys.self)
     binding = try container.value(.binding, TargetBindingWire.self)
     persistent = try container.boolean(.persistent)
+    requestedUrl = try container.optional(.requestedUrl) { try container.computerURL($0) }
   }
 
-  private enum Keys: String, CodingKey, CaseIterable { case kind, binding, persistent }
+  private enum Keys: String, CodingKey, CaseIterable {
+    case kind, binding, persistent, requestedUrl
+  }
 }

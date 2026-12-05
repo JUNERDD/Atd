@@ -41,6 +41,7 @@ public struct ChromeHello: Equatable, Sendable {
   public let chromeVersion: String
   /// Whether the person allowed the extension access to file URLs (`upload` needs it).
   public let fileAccess: Bool
+  public let scopedSiteAccess: Bool
   /// The pairing secret the shell issued, absent before pairing.
   public let secret: String?
   public let profile: Profile
@@ -52,6 +53,7 @@ public struct ChromeHello: Equatable, Sendable {
     flavor = try container.decode(Flavor.self, forKey: .flavor)
     chromeVersion = try container.text(.chromeVersion, maxLength: 64)
     fileAccess = try container.decode(Bool.self, forKey: .fileAccess)
+    scopedSiteAccess = try container.decodeIfPresent(Bool.self, forKey: .scopedSiteAccess) ?? false
     secret = try container.optionalText(.secret, maxLength: 256)
     profile = try container.decode(Profile.self, forKey: .profile)
   }

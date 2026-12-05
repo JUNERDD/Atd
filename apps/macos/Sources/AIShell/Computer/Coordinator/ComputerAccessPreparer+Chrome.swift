@@ -43,33 +43,41 @@ extension ComputerAccessPreparer {
       channel: .chrome)
   }
 
-  /// Opens an approved `chrome` binding's start page for `runId` in a background tab of the
-  /// `Atd` group (`tab.open`), unless a tab the run already owns is on the binding's page rule
-  /// (the tab the person asked from), which is then the target as it is.
-  func openInChrome(_ browser: TargetBindingWire.Browser, runId: String)
+  /// Selects the requested page in a tab the run owns, opening one in the background if needed.
+  /// Earlier messages carry only a binding and keep its page-rule and start-page behavior.
+  func openInChrome(_ browser: TargetBindingWire.Browser, requestedUrl: String?, runId: String)
     async throws(ComputerFailure)
   {
     guard let link = links.link(browser.profileId) else { throw Self.chromeDisconnected }
-    let onRule = link.tabs(of: runId).contains {
-      BrowserOrigins.isTarget(
-        url: $0.url, urlPrefix: browser.urlPrefix, origins: browser.allowedOrigins)
+    let destination = requestedUrl ?? browser.startUrl
+    guard BrowserOrigins.allows(destination, origins: browser.allowedOrigins) else {
+      throw ComputerFailure(.unsupported, "The requested page is outside the approved website.")
     }
-    guard !onRule else { return }
-    do throws(ChromeTabOpenError) {
-      _ = try await link.openTab(
-        url: browser.startUrl, runId: runId, timeout: Self.chromeOpenTimeout)
-    } catch {
-      switch error {
-      case .disconnected: throw Self.chromeDisconnected
-      case .timedOut:
-        throw ComputerFailure(
-          .timeout,
-          "Atd for Chrome did not open \(browser.label) in time; request access to it again.")
-      case .refused:
-        throw ComputerFailure(
-          .targetUnavailable,
-          "Atd for Chrome could not open \(browser.label); request access to it again.")
+    let tab: ChromeOwnedTab
+    if let existing = link.accessTab(for: browser, runId: runId, requestedUrl: requestedUrl) {
+      tab = existing
+    } else {
+      do throws(ChromeTabOpenError) {
+        tab = try await link.openTab(
+          url: destination, runId: runId, timeout: Self.chromeOpenTimeout)
+      } catch {
+        switch error {
+        case .cancelled: throw ComputerFailure(.cancelled, "The task no longer owns this tab.")
+        case .disconnected: throw Self.chromeDisconnected
+        case .timedOut:
+          throw ComputerFailure(
+            .timeout,
+            "Atd for Chrome did not open \(browser.label) in time; request access to it again.")
+        case .refused:
+          throw ComputerFailure(
+            .targetUnavailable,
+            "Atd for Chrome could not open \(browser.label); request access to it again.")
+        }
       }
+    }
+    if let requestedUrl {
+      try link.selectAccessTab(
+        tab, for: browser.bindingId, runId: runId, requestedUrl: requestedUrl)
     }
   }
 }

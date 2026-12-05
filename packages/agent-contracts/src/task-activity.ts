@@ -121,6 +121,8 @@ export const TaskActivityGrantSchema = Type.Union([
        * `managed`, a profile the host manages; absent for an application.
        */
       channel: Type.Optional(Type.Union([Type.Literal('managed'), Type.Literal('chrome')])),
+      /** The paired Chrome installation whose website access is being requested. */
+      profileId: Type.Optional(Identifier),
       targetLabel: Type.String({ maxLength: 256 }),
       /** A website's allowed origins; empty for an application. */
       origins: Type.Array(Type.String({ maxLength: 2048 }), { maxItems: 32 }),

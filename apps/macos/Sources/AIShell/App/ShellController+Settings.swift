@@ -29,6 +29,13 @@ extension ShellController {
       fragment: SettingsWindowController.fragment(commandId: commandId, section: section))
   }
 
+  /// Native links, including Atd for Chrome, can target an already open Settings window.
+  func openSettingsSection(_ section: String) {
+    _ = openSettings(
+      fragment: SettingsWindowController.fragment(commandId: nil, section: section),
+      steering: .settingsOpenSection(.init(section: section)))
+  }
+
   /// A plugin's page, for its notifications, the status menu's background section and the
   /// service (`shell.present`): a new settings window opens at it
   /// (``SettingsWindowController/fragment(pluginId:)``); an open one comes forward and its page is

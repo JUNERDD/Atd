@@ -48,6 +48,10 @@ export const ComputerStatusResponseSchema = Type.Object(
       { additionalProperties: false },
     ),
     bindings: Type.Array(TargetBindingSchema, { maxItems: COMPUTER_MAX_BINDINGS }),
+    /** Saved website grants requested by the shell with `?chromeSites=true`. */
+    chromeSiteBindingIds: Type.Optional(
+      Type.Array(Identifier, { maxItems: COMPUTER_MAX_BINDINGS }),
+    ),
     /** Bindings a run is acting on right now. */
     busy: Type.Array(
       Type.Object(

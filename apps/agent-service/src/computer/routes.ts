@@ -5,6 +5,7 @@ import {
   COMPUTER_MAX_UNRESOLVED_LISTED,
   ComputerResolveFactsRequestSchema,
   Identifier,
+  isChromeBinding,
   parse,
   SaveComputerBindingRequestSchema,
   SaveComputerChromeSiteRequestSchema,
@@ -17,6 +18,7 @@ import {
   type SaveComputerChromeSiteResponse,
   type StopAllComputerResponse,
 } from '@atd/agent-contracts';
+import { invalidateOffRoute } from '../invalidate.js';
 import { RENDERER_ROUTE, SHELL_ROUTE } from '../relay-routes.js';
 import { chromeSiteBinding, chromeSiteContent } from './chrome-channel.js';
 import { resolveByPerson } from './resolve.js';
@@ -44,16 +46,32 @@ export interface ComputerProgressResponse {
  */
 export function registerComputerRoutes(app: FastifyInstance, computer: ComputerRuntime): void {
   const { bindings, coordinator } = computer;
+  const unsubscribe = computer.access.onSavedChanged(() =>
+    invalidateOffRoute(app, { type: 'invalidate', scope: 'chromeSites' }),
+  );
+  app.addHook('onClose', async () => unsubscribe());
 
-  app.get('/v1/computer', RENDERER_ROUTE, async (): Promise<ComputerStatusResponse> => {
-    const busy = new Map<string, { bindingId: string; taskId: string; runId: string }>();
-    for (const entry of coordinator.busy()) busy.set(entry.bindingId, entry);
-    return {
-      host: coordinator.hostStatus(),
-      bindings: bindings.list(),
-      busy: [...busy.values()].slice(0, COMPUTER_MAX_BINDINGS),
-    };
-  });
+  app.get<{ Querystring: { chromeSites?: string } }>(
+    '/v1/computer',
+    RENDERER_ROUTE,
+    async (request): Promise<ComputerStatusResponse> => {
+      const busy = new Map<string, { bindingId: string; taskId: string; runId: string }>();
+      for (const entry of coordinator.busy()) busy.set(entry.bindingId, entry);
+      const saved = bindings.list();
+      return {
+        host: coordinator.hostStatus(),
+        bindings: saved,
+        ...(request.query.chromeSites === 'true'
+          ? {
+              chromeSiteBindingIds: saved
+                .filter((binding) => isChromeBinding(binding) && computer.access.allows(binding))
+                .map((binding) => binding.bindingId),
+            }
+          : {}),
+        busy: [...busy.values()].slice(0, COMPUTER_MAX_BINDINGS),
+      };
+    },
+  );
 
   app.get(
     '/v1/computer/progress',

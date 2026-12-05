@@ -92,6 +92,8 @@ export const OpenComputerAccessSchema = Type.Object(
     kind: Type.Literal('openAccess'),
     binding: TargetBindingSchema,
     persistent: Type.Boolean(),
+    /** This call's destination in the person's Chrome, independent of the saved site binding. */
+    requestedUrl: Type.Optional(ComputerUrlSchema),
   },
   { additionalProperties: false },
 );

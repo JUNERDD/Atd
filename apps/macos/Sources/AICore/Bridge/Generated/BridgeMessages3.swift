@@ -30,6 +30,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
   case userAppPins(UserAppPinsEvent)
   case taskOpen(TaskOpenEvent)
   case taskQueueWithdrawn(TaskQueueWithdrawnEvent)
+  case settingsOpenSection(SettingsOpenSectionEvent)
   case settingsOpenPlugin(SettingsOpenPluginEvent)
   case settingsOpenPluginReview(SettingsOpenPluginReviewEvent)
   case settingsOpenPluginInstall(SettingsOpenPluginInstallEvent)
@@ -72,6 +73,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins: "userApp.pins"
     case .taskOpen: "task.open"
     case .taskQueueWithdrawn: "task.queueWithdrawn"
+    case .settingsOpenSection: "settings.openSection"
     case .settingsOpenPlugin: "settings.openPlugin"
     case .settingsOpenPluginReview: "settings.openPluginReview"
     case .settingsOpenPluginInstall: "settings.openPluginInstall"
@@ -115,6 +117,7 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins(let payload): try payload.encode(to: encoder)
     case .taskOpen(let payload): try payload.encode(to: encoder)
     case .taskQueueWithdrawn(let payload): try payload.encode(to: encoder)
+    case .settingsOpenSection(let payload): try payload.encode(to: encoder)
     case .settingsOpenPlugin(let payload): try payload.encode(to: encoder)
     case .settingsOpenPluginReview(let payload): try payload.encode(to: encoder)
     case .settingsOpenPluginInstall(let payload): try payload.encode(to: encoder)

@@ -37,6 +37,31 @@ export interface StreamDeps {
   log: Logger;
 }
 
+/** Pre-12 shells reject extra scope fields and label every Chrome confirmation "Allow once".
+ * Their native card can still approve the original request and describe its actual lifetime. */
+export function activityFrame(
+  snapshot: TaskActivitySnapshot,
+  chromeAccessScopes: boolean,
+): TaskActivityFrame {
+  if (chromeAccessScopes) return { type: 'task.activity', snapshot };
+  const runs = snapshot.runs.map((run) => ({
+    ...run,
+    requests: run.requests.map((request) => {
+      if (
+        request.kind !== 'confirmation' ||
+        request.scope.kind !== 'computerAccess' ||
+        request.scope.channel !== 'chrome'
+      )
+        return request;
+      const { channel, profileId, ...scope } = request.scope;
+      void channel;
+      void profileId;
+      return { ...request, scope };
+    }),
+  }));
+  return { type: 'task.activity', snapshot: { ...snapshot, runs } };
+}
+
 /**
  * Unsent bytes above which a connection counts as backlogged. A client that stays backlogged for
  * `BACKLOG_GRACE_MS` is cut off so its buffer cannot grow without bound; it reconnects and
@@ -58,6 +83,7 @@ interface Connection {
   /** The counts last sent in a `status` frame; null while its subscription did not ask for them. */
   status: TaskStatusCounts | null;
   taskActivity: boolean;
+  chromeAccessScopes: boolean;
 }
 
 /**
@@ -108,6 +134,7 @@ export class StreamHub {
       backloggedSince: null,
       status: null,
       taskActivity: false,
+      chromeAccessScopes: false,
     };
     this.connections.add(connection);
     socket.on('message', (raw: unknown) => {
@@ -180,7 +207,10 @@ export class StreamHub {
 
   /** Workspace changes reach every connection, whatever tasks it subscribed to. */
   invalidate(frame: InvalidateFrame): void {
-    for (const connection of this.connections) this.send(connection.socket, frame);
+    for (const connection of this.connections) {
+      if (frame.scope === 'chromeSites' && !connection.chromeAccessScopes) continue;
+      this.send(connection.socket, frame);
+    }
   }
 
   /**
@@ -204,11 +234,14 @@ export class StreamHub {
   }
 
   private activityChanged(snapshot: TaskActivitySnapshot): void {
-    const frame: TaskActivityFrame = { type: 'task.activity', snapshot };
-    const text = JSON.stringify(frame);
-    for (const connection of this.connections)
-      if (connection.taskActivity && this.writable(connection))
-        this.sendText(connection.socket, text);
+    const texts = new Map<boolean, string>();
+    for (const connection of this.connections) {
+      if (!connection.taskActivity || !this.writable(connection)) continue;
+      const scoped = connection.chromeAccessScopes;
+      const text = texts.get(scoped) ?? JSON.stringify(activityFrame(snapshot, scoped));
+      texts.set(scoped, text);
+      this.sendText(connection.socket, text);
+    }
   }
 
   private async onMessage(connection: Connection, raw: string): Promise<void> {
@@ -241,10 +274,23 @@ export class StreamHub {
       }
       case 'computer.hello':
       case 'computer.reply':
-      case 'computer.progress':
+      case 'computer.progress': {
         // Validated in full by the coordinator; the WebView's pipe never forwards these types.
-        this.deps.computer.inbound(connection.link, message);
+        const protocol = this.deps.computer.inbound(connection.link, message);
+        if (protocol === undefined) break;
+        const scoped = protocol >= 12;
+        if (scoped === connection.chromeAccessScopes) break;
+        connection.chromeAccessScopes = scoped;
+        // Catch up with durable changes committed before this connection announced its protocol.
+        if (scoped)
+          this.send(connection.socket, {
+            type: 'invalidate',
+            scope: 'chromeSites',
+          } satisfies InvalidateFrame);
+        if (connection.taskActivity)
+          this.send(connection.socket, activityFrame(this.deps.activity.current(), scoped));
         break;
+      }
       case 'ping':
         this.send(connection.socket, { type: 'pong' });
         break;
@@ -266,10 +312,10 @@ export class StreamHub {
     if (subscription.status) this.sendStatus(connection, this.deps.status());
     connection.taskActivity = subscription.taskActivity === true;
     if (connection.taskActivity)
-      this.send(connection.socket, {
-        type: 'task.activity',
-        snapshot: this.deps.activity.current(),
-      } satisfies TaskActivityFrame);
+      this.send(
+        connection.socket,
+        activityFrame(this.deps.activity.current(), connection.chromeAccessScopes),
+      );
     const replay = this.deps.events.replay(subscription);
     if (replay.kind === 'events') {
       for (const event of replay.events) {

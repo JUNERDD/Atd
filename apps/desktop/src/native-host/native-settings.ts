@@ -250,10 +250,16 @@ export function nativeSettings(
       messages.listen((message) => {
         if (message.type === 'openCommand') listener(message.commandId);
       }),
-    onOpenSection: (listener) =>
-      messages.listen((message) => {
+    onOpenSection: (listener) => {
+      const offWindow = messages.listen((message) => {
         if (message.type === 'openSection') listener(message.section);
-      }),
+      });
+      const offNative = native.on('settings.openSection', ({ section }) => listener(section));
+      return () => {
+        offWindow();
+        offNative();
+      };
+    },
     onOpenItem: (listener) => {
       const pending = takeSettingsItem();
       if (pending) listener(pending);

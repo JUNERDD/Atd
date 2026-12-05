@@ -14,6 +14,11 @@ const PreviewId = Type.String({ pattern: '^[A-Za-z0-9-]{1,64}$' });
 const PluginSlug = Type.String({ pattern: '^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$' });
 
 export const NativeSettingsEvents = {
+  /** A native entry point opened a section in an existing Settings window. */
+  'settings.openSection': Type.Object(
+    { section: Type.String({ minLength: 1, maxLength: 32 }) },
+    { additionalProperties: false },
+  ),
   /**
    * Show one plugin's page in Extensions, where its waiting consent requests and permissions are:
    * a click on a plugin notice (`consentNeeded`, plan T0.10) while this window is open.

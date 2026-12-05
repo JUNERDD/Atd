@@ -159,7 +159,7 @@ public enum ChromeInboundKeys {
   public enum Empty: String, CodingKey { case v, t }
   public enum Hello: String, CodingKey {
     case v, t, installationId, extensionVersion, build, flavor, chromeVersion, fileAccess, secret
-    case profile
+    case profile, scopedSiteAccess
   }
   public enum Pair: String, CodingKey { case v, t, code }
   public enum Ask: String, CodingKey {

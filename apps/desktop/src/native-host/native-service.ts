@@ -42,6 +42,7 @@ function serviceEventOf(frame: InvalidateFrame, surface: HostSurface): ServiceEv
     case 'task':
     case 'task.deleted':
     case 'apps':
+    case 'chromeSites':
     case 'widgets':
     case 'automations':
     case 'taskNotices':

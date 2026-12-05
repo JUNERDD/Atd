@@ -11,6 +11,8 @@ struct ChromeOwnedTab: Equatable, Sendable {
   /// The run the tab was handed to or opened for; nil for a tab the extension reports before the
   /// shell learned whose it is.
   var runId: String?
+  /// The person handed this tab to that run by asking from it with its page attached.
+  var handedTo: String?
   var url: String
   var title: String
   var active: Bool
@@ -19,6 +21,16 @@ struct ChromeOwnedTab: Equatable, Sendable {
   var lastInputAt: Date?
   /// The person took over (`run.hold`): the run must not act in the tab until handed back.
   var held = false
+
+  /// A reported CDP target id that a computer target ref can carry (`ComputerRefIdSchema`).
+  var pageId: String? {
+    guard let targetId, !targetId.isEmpty, targetId.utf8.count <= 256,
+      targetId.unicodeScalars.allSatisfy({
+        CharacterSet.alphanumerics.contains($0) && $0.isASCII || "_.:-".unicodeScalars.contains($0)
+      })
+    else { return nil }
+    return targetId
+  }
 }
 
 /// A `tab.hand` the shell sent, which the extension's `tab.handed` answers.
@@ -29,6 +41,8 @@ private struct HandRequest: Hashable {
 
 /// Why opening a tab for a run failed.
 enum ChromeTabOpenError: Error, Equatable {
+  /// The run ended or the reported tab left it before opening completed.
+  case cancelled
   /// The connection to this Chrome ended first.
   case disconnected
   /// The extension did not report the tab in time.
@@ -52,9 +66,14 @@ final class ChromeLink {
   let chromeVersion: String
   /// Whether the extension may read file URLs, which `upload` needs.
   let fileAccess: Bool
+  let scopedSiteAccess: Bool
   /// The paired profile as Settings names it.
   let label: String
   private(set) var tabs: [Int: ChromeOwnedTab] = [:]
+  /// The page selected by access for each run and binding on this connection. A redirect changes
+  /// its URL, and a later request for a different destination selects a different tab.
+  private var accessPages:
+    [String: [String: (tabId: Int, targetId: String, requestedUrl: String)]] = [:]
   /// The `tab.hand` requests not answered yet: a `tab.handed` counts only for one of them.
   private var hands: Set<HandRequest> = []
   private let sendFrame: (ChromeOutboundFrame) -> Void
@@ -72,13 +91,15 @@ final class ChromeLink {
 
   init(
     installationId: String, generation: Int, browserPid: pid_t, chromeVersion: String,
-    fileAccess: Bool, label: String, send: @escaping (ChromeOutboundFrame) -> Void
+    fileAccess: Bool, scopedSiteAccess: Bool = false, label: String,
+    send: @escaping (ChromeOutboundFrame) -> Void
   ) {
     self.installationId = installationId
     self.generation = generation
     self.browserPid = browserPid
     self.chromeVersion = chromeVersion
     self.fileAccess = fileAccess
+    self.scopedSiteAccess = scopedSiteAccess
     self.label = label
     sendFrame = send
   }
@@ -101,6 +122,46 @@ final class ChromeLink {
     tabs.values.first { $0.targetId == targetId }
   }
 
+  /// Opening uses the requested URL. Subsequent resolution uses that tab's identity (including
+  /// after a same-site redirect). Without an explicit selection, e.g. a handed-in page, keep
+  /// the binding's usual page-rule lookup. A closed or reassigned selection cannot fall through
+  /// to another tab when resolving.
+  func accessTab(
+    for binding: TargetBindingWire.Browser, runId: String, requestedUrl: String? = nil
+  ) -> ChromeOwnedTab? {
+    if let selected = accessPages[runId]?[binding.bindingId],
+      requestedUrl.map({ BrowserOrigins.samePage($0, selected.requestedUrl) }) ?? true
+    {
+      if let tab = tabs[selected.tabId], tab.runId == runId, tab.targetId == selected.targetId,
+        BrowserOrigins.allows(tab.url, origins: binding.allowedOrigins)
+      {
+        return tab
+      }
+      if requestedUrl == nil { return nil }
+    }
+    let candidates = tabs(of: runId).filter { tab in
+      guard tab.pageId != nil else { return false }
+      if let requestedUrl { return BrowserOrigins.samePage(tab.url, requestedUrl) }
+      return BrowserOrigins.isTarget(
+        url: tab.url, urlPrefix: binding.urlPrefix, origins: binding.allowedOrigins)
+    }
+    if requestedUrl != nil, let handed = candidates.first(where: { $0.handedTo == runId }) {
+      return handed
+    }
+    return candidates.first(where: \.active) ?? candidates.first
+  }
+
+  func selectAccessTab(
+    _ tab: ChromeOwnedTab, for bindingId: String, runId: String, requestedUrl: String
+  ) throws(ComputerFailure) {
+    guard let targetId = tab.pageId,
+      tabs[tab.tabId]?.runId == runId, tabs[tab.tabId]?.targetId == targetId
+    else {
+      throw ComputerFailure(.targetChanged, "The tab is no longer available to this task.")
+    }
+    accessPages[runId, default: [:]][bindingId] = (tab.tabId, targetId, requestedUrl)
+  }
+
   /// Asks the extension to own `tabId` for `runId` (`tab.hand`); `tab.handed` confirms it.
   func hand(tabId: Int, runId: String) {
     hands.insert(HandRequest(runId: runId, tabId: tabId))
@@ -109,6 +170,10 @@ final class ChromeLink {
 
   /// `runId` ended: its tabs are no longer the shell's to drive (the extension releases them).
   func endRun(_ runId: String) {
+    accessPages[runId] = nil
+    for (requestId, opening) in openings where opening.runId == runId {
+      finishOpening(requestId, .failure(ChromeTabOpenError.cancelled))
+    }
     let ended = tabs.filter { $0.value.runId == runId }.map(\.key)
     hands = hands.filter { $0.runId != runId }
     guard !ended.isEmpty else { return }
@@ -138,7 +203,8 @@ final class ChromeLink {
     } catch {
       throw error as? ChromeTabOpenError ?? .disconnected
     }
-    guard let tab = tabs[tabId] else { throw .disconnected }
+    guard isConnected else { throw .disconnected }
+    guard let tab = tabs[tabId], tab.runId == runId else { throw .cancelled }
     return tab
   }
 
@@ -172,6 +238,7 @@ final class ChromeLink {
       // Only the answer to a `tab.hand` this shell sent makes a tab a run's.
       guard hands.remove(HandRequest(runId: runId, tabId: tabId)) != nil else { return true }
       own(tabId: tabId, targetId: targetId, runId: runId)
+      tabs[tabId]?.handedTo = runId
     case .tabReleased(let tabId, _):
       tabs[tabId] = nil
       hands = hands.filter { $0.tabId != tabId }
@@ -195,6 +262,7 @@ final class ChromeLink {
       finishOpening(requestId, .failure(ChromeTabOpenError.disconnected))
     }
     tabs = [:]
+    accessPages = [:]
     hands = []
     onTabsChange?(self)
   }

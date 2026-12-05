@@ -30,8 +30,8 @@ export const ChromePrefsSchema = Type.Object({ language: Language, glowEffects: 
 export type ChromePrefs = Static<typeof ChromePrefsSchema>;
 
 /**
- * A pending request the HUD can answer (D10). A confirmation is answered Allow once
- * (`{decision: 'once'}`) or Don't allow (`{decision: 'declined'}`); an input with options by one
+ * A pending request the HUD can answer (D10). A confirmation is accepted (`{decision: 'once'}`)
+ * for the scope the request describes or declined (`{decision: 'declined'}`); an input with options by one
  * of them (`{answer}`); an input without options only in Atd. `revision` is echoed back so a stale
  * answer loses to the first one given anywhere.
  */
@@ -44,6 +44,13 @@ export const HudRequestSchema = Type.Union([
     detail: Text,
     /** The action's effect rank (`read` … `submit`), when the request is a computer act. */
     effect: Type.Optional(Type.String({ maxLength: 32 })),
+    /** A Chrome access request on this installation; absent from older shells. */
+    access: Type.Optional(
+      Type.Object({
+        origin: OriginSchema,
+        persistence: Type.Union([Type.Literal('run'), Type.Literal('saved')]),
+      }),
+    ),
   }),
   Type.Object({
     kind: Type.Literal('input'),

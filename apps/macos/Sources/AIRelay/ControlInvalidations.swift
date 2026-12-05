@@ -17,6 +17,8 @@ public final class ControlInvalidations {
   public var onAddons: (@MainActor () -> Void)?
   /// The plugins or their runtimes may have changed: a connection opened or `extensions`.
   public var onExtensions: (@MainActor () -> Void)?
+  /// Saved access for a Chrome site may have changed.
+  public var onChromeSites: (@MainActor () -> Void)?
 
   init() {}
 
@@ -30,6 +32,7 @@ public final class ControlInvalidations {
     case .pluginNoticesInvalidated: onPluginNotices?()
     case .addonsInvalidated: onAddons?()
     case .extensionsInvalidated: onExtensions?()
+    case .chromeSitesInvalidated: onChromeSites?()
     case .status, .taskActivity, .capabilityCall, .capabilityUnreadable, .capabilityCancel,
       .capabilityDeclared, .pong, .error, .computerRequest, .computerCancel, .shellPresent,
       .shellPresentUnreadable:

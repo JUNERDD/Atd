@@ -252,6 +252,8 @@ export const InvalidateScopeSchema = Type.Union([
   Type.Literal('task.deleted'),
   /** Any user app, version, grant or pending consent changed (`/v1/apps`). */
   Type.Literal('apps'),
+  /** The saved website grants for paired Chrome profiles changed. */
+  Type.Literal('chromeSites'),
   /**
    * The widget catalog, a widget snapshot or the launcher's app list changed
    * (`/v1/widgets/snapshots`).

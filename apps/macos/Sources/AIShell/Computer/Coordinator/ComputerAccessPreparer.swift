@@ -74,7 +74,7 @@ final class ComputerAccessPreparer {
     case .native(let native):
       return try await launch(native)
     case .browser(let browser) where browser.channel == .chrome:
-      try await openInChrome(browser, runId: runId)
+      try await openInChrome(browser, requestedUrl: access.requestedUrl, runId: runId)
       return false
     case .browser(let browser):
       do {

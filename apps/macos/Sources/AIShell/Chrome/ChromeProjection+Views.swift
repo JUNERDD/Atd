@@ -130,21 +130,27 @@ extension ChromeProjection {
     switch request {
     case .confirmation(let confirmation):
       let effect: String?
+      let site: ChromeHudRequest.SiteAccess?
       switch confirmation.scope {
       case .computerAct(let act):
         guard channel.environment.chromeBinding(act.bindingId)?.profileId == link.installationId
         else { return nil }
         effect = act.effect.rawValue
+        site = nil
       case .computerAccess(let access):
-        guard access.channel == .chrome else { return nil }
+        guard link.scopedSiteAccess, access.channel == .chrome,
+          access.profileId == link.installationId,
+          access.origins.count == 1, let origin = access.origins.first
+        else { return nil }
         effect = nil
+        site = .init(origin: origin, persistence: access.persistence == .saved ? .saved : .run)
       case .file, .tool, .plugin, .pluginBuild:
         return nil
       }
       return .confirmation(
         requestId: confirmation.requestId, revision: confirmation.revision,
         title: confirmation.title.isEmpty ? run.title : confirmation.title,
-        detail: confirmation.detail, effect: effect)
+        detail: confirmation.detail, effect: effect, access: site)
     case .input(let input):
       guard !input.options.isEmpty, input.viewCallId == nil else { return nil }
       return .input(

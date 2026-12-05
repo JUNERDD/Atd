@@ -84,6 +84,115 @@ struct ChromeChannelBehaviorTests {
     #expect(omittedJSON?["browser"] == nil)
   }
 
+  @Test("Only a scope-aware HUD on the approved Chrome profile can answer a site access request")
+  func scopedAccessProjection() throws {
+    let channel = Self.makeChannel()
+    let origin = "https://example.test"
+    for persistence in [TaskActivityGrantWire.ComputerAccess.Persistence.saved, .run] {
+      let request = TaskActivityRequestWire.confirmation(
+        .init(
+          requestId: "consent", revision: 2, createdAt: "", subagent: nil,
+          scope: .computerAccess(
+            .init(
+              targetKind: .browser, channel: .chrome, profileId: "work",
+              targetLabel: "Example", origins: [origin], persistence: persistence)),
+          title: "Access", detail: "Read the page", detailClipped: false, allowlistEntry: nil,
+          review: nil, forcedBy: nil, askAlways: true))
+      let run = TaskActivityRunWire(
+        taskId: "task", runId: "run", title: "Read", source: .conversation,
+        provider: "provider", status: .awaitingConfirmation, startedAt: "", updatedAt: "",
+        terminalAt: nil, requests: [request], step: nil, reply: nil, computer: nil)
+      channel.projection.receive(
+        .init(
+          serviceId: "service", epoch: 1, revision: 1,
+          hostState: .ready, runs: [run]))
+      for (profile, capable) in [("work", true), ("work", false), ("other", true)] {
+        let link = ChromeLink(
+          installationId: profile, generation: 1, browserPid: 0,
+          chromeVersion: "1", fileAccess: false, scopedSiteAccess: capable, label: "Profile",
+          send: { _ in })
+        channel.extensionRuns[run.runId] = .init(
+          installationId: profile, taskId: run.taskId, prompt: run.title)
+        channel.projection.linkConnected(link)
+        let shown = channel.projection.hudRequest("consent", of: "task", on: link)
+        if profile == "work", capable {
+          #expect(
+            shown
+              == .confirmation(
+                requestId: "consent", revision: 2, title: "Access",
+                detail: "Read the page", effect: nil,
+                access: .init(
+                  origin: origin,
+                  persistence: persistence == .saved ? .saved : .run)))
+          let frame = try ChromeChannelCoding.encode(try #require(shown))
+          let json = try JSONSerialization.jsonObject(with: frame) as? [String: Any]
+          #expect(
+            json?["access"] as? [String: String] == [
+              "origin": origin, "persistence": persistence.rawValue,
+            ])
+        } else {
+          #expect(shown == nil)
+        }
+      }
+    }
+  }
+
+  @Test(
+    "An invalidation during a site read discards the stale list before any paired profile sees it")
+  func siteRefreshDuringRead() async throws {
+    func site(_ profile: String, _ host: String) throws -> TargetBindingWire.Browser {
+      let origin = "https://\(host)"
+      let raw: [String: Any] = [
+        "kind": "browser", "channel": "chrome", "profileId": profile, "bindingId": profile,
+        "revision": 1, "hash": String(repeating: "a", count: 64), "label": host,
+        "allowedOrigins": [origin], "startUrl": origin + "/",
+        "pageRule": ["urlPrefix": origin + "/"],
+      ]
+      let data = try JSONSerialization.data(withJSONObject: raw)
+      guard
+        case .browser(let binding) = try JSONDecoder().decode(TargetBindingWire.self, from: data)
+      else {
+        throw CocoaError(.coderReadCorrupt)
+      }
+      return binding
+    }
+    let revoked = try site("work", "revoked.example")
+    let current = try site("personal", "current.example")
+    var publishes = 0
+    let channel = Self.makeChannel { publishes += 1 }
+    var snapshots: [String: [[String]]] = [:]
+    for profile in ["work", "personal"] {
+      channel.links.add(
+        ChromeLink(
+          installationId: profile, generation: 1, browserPid: 0, chromeVersion: "1",
+          fileAccess: false, label: profile,
+          send: { frame in
+            if case .sites(let origins) = frame { snapshots[profile, default: []].append(origins) }
+          }))
+    }
+    var suspended: CheckedContinuation<Void, Never>?
+    var reads = 0
+    let read: (Int) async -> [TargetBindingWire.Browser]? = { _ in
+      reads += 1
+      if reads == 1 {
+        await withCheckedContinuation { suspended = $0 }
+        return [revoked]
+      }
+      return [current]
+    }
+    let first = Task { await channel.updateSites(read: read) }
+    while suspended == nil { await Task.yield() }
+    let second = Task { await channel.updateSites(read: read) }
+    while channel.siteRefreshRevision < 2 { await Task.yield() }
+    suspended?.resume()
+    await first.value
+    await second.value
+    #expect(reads == 2)
+    #expect(publishes == 1)
+    #expect(snapshots == ["work": [[]], "personal": [["https://current.example"]]])
+    #expect(channel.siteBindings == [current])
+  }
+
   @Test("Failed start() leaves zero NotificationCenter observers and resets manifest status")
   func failedStartDoesNotLeakObservers() throws {
     let root = FileManager.default.temporaryDirectory

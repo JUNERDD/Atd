@@ -11,6 +11,7 @@ import {
   type TargetBindingContent,
 } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
+import { ConflictError } from '../errors.js';
 import type { ComputerBindingStore } from './bindings.js';
 
 const GrantSchema = Type.Object(
@@ -53,6 +54,7 @@ function withoutForeground(raw: unknown): unknown {
 /** Attended access, separate from automation grants and the immutable submission snapshot. */
 export class ComputerAccess {
   private readonly runs = new Map<string, Map<string, AccessGrant>>();
+  private readonly savedListeners = new Set<() => void>();
   private chain: Promise<unknown> = Promise.resolve();
 
   private constructor(
@@ -108,6 +110,12 @@ export class ComputerAccess {
     );
   }
 
+  /** Subscribers reread the durable grants after a committed change, including revocation. */
+  onSavedChanged(listener: () => void): () => void {
+    this.savedListeners.add(listener);
+    return () => this.savedListeners.delete(listener);
+  }
+
   /** Whether the run was granted access to this binding at its current content. */
   inRun(runId: string, binding: TargetBinding): boolean {
     return this.runs.get(runId)?.get(binding.bindingId)?.hash === binding.hash;
@@ -126,10 +134,16 @@ export class ComputerAccess {
    */
   save(binding: TargetBinding): Promise<void> {
     const grant = { bindingId: binding.bindingId, hash: binding.hash };
-    return this.change(() => [
-      ...this.grants.filter((item) => item.bindingId !== binding.bindingId),
-      grant,
-    ]);
+    return this.change(() => {
+      if (
+        !this.bindings
+          .list()
+          .some((item) => item.bindingId === grant.bindingId && item.hash === grant.hash)
+      )
+        throw new ConflictError('The target was removed or changed before access could be saved.');
+      if (this.allows(binding)) return this.grants;
+      return [...this.grants.filter((item) => item.bindingId !== binding.bindingId), grant];
+    });
   }
 
   effective(runId: string, frozen: RunComputer | undefined): RunComputer | undefined {
@@ -152,14 +166,20 @@ export class ComputerAccess {
   private async revoke(bindingId: string): Promise<void> {
     for (const run of this.runs.values()) run.delete(bindingId);
     // Queue behind pending approvals even when their grant is not visible in memory yet.
-    await this.change(() => this.grants.filter((grant) => grant.bindingId !== bindingId));
+    await this.change(() =>
+      this.grants.some((grant) => grant.bindingId === bindingId)
+        ? this.grants.filter((grant) => grant.bindingId !== bindingId)
+        : this.grants,
+    );
   }
 
   private change(update: () => AccessGrant[]): Promise<void> {
     const next = this.chain.then(async () => {
       const grants = update();
+      if (grants === this.grants) return;
       await atomicWrite(this.file, { version: 1, grants });
       this.grants = grants;
+      for (const listener of this.savedListeners) listener();
     });
     this.chain = next.catch(() => undefined);
     return next;

@@ -113,6 +113,23 @@ extension ShellClient {
     }?.text
   }
 
+  /// The registered bindings and their durable Chrome grants from one service snapshot.
+  public func chromeSiteBindings() async throws -> (
+    registered: [TargetBindingWire.Browser], granted: Set<String>
+  ) {
+    struct Listing: Decodable {
+      let bindings: [TargetBindingWire]
+      let chromeSiteBindingIds: Set<String>?
+    }
+    let response = try await send("GET", "/v1/computer?chromeSites=true", timeout: 15)
+    let listing = try JSONDecoder().decode(Listing.self, from: response.data)
+    let registered = listing.bindings.compactMap { binding -> TargetBindingWire.Browser? in
+      guard case .browser(let browser) = binding, browser.channel == .chrome else { return nil }
+      return browser
+    }
+    return (registered, listing.chromeSiteBindingIds ?? [])
+  }
+
   /// `POST /v1/computer/chrome-sites`, shell only: the person turned the site's switch on in Atd
   /// for Chrome. Idempotent; answers the site's persistent binding.
   public func saveChromeSite(installationId: String, origin: String) async throws

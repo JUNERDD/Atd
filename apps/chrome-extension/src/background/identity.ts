@@ -102,6 +102,7 @@ export async function helloFrame(
     flavor: FLAVOR,
     chromeVersion,
     fileAccess,
+    scopedSiteAccess: true,
     ...(secret === undefined ? {} : { secret }),
     profile: { label: browserLabel() },
   };

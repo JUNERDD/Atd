@@ -14,8 +14,8 @@ extension ChromeBrowserEngine {
       reason: .chromeDisconnected)
   }
 
-  /// A tab of this run on the binding's page rule that the extension reported with its CDP
-  /// target, preferring the active one; never a tab of another run or one Atd does not own.
+  /// The page this run selected with requestAccess, or its owned page on the binding's rule
+  /// when the run was handed a tab and has not requested a destination.
   func resolve(
     _ binding: TargetBindingWire, generation host: Int, context: EngineResolveContext
   ) async throws(ComputerFailure) -> TargetRefWire {
@@ -27,12 +27,7 @@ extension ChromeBrowserEngine {
       throw ComputerFailure(.engineFailed, "The chrome engine is not running.")
     }
     guard let link = links.link(browser.profileId) else { throw Self.disconnected(browser.label) }
-    let onRule = link.tabs(of: context.runId).filter { tab in
-      tab.targetId.map(Self.isPageId) == true
-        && BrowserOrigins.isTarget(
-          url: tab.url, urlPrefix: browser.urlPrefix, origins: browser.allowedOrigins)
-    }
-    guard let tab = onRule.first(where: \.active) ?? onRule.first, let pageId = tab.targetId
+    guard let tab = link.accessTab(for: browser, runId: context.runId), let pageId = tab.pageId
     else {
       throw ComputerFailure(
         .targetUnavailable,
@@ -142,11 +137,4 @@ extension ChromeBrowserEngine {
       engine: .chrome, qualification: .unqualified, evidence: evidence)
   }
 
-  /// Whether the extension's target id can name a page in a ref (`ComputerRefIdSchema`).
-  static func isPageId(_ id: String) -> Bool {
-    !id.isEmpty && id.utf8.count <= 256
-      && id.unicodeScalars.allSatisfy {
-        CharacterSet.alphanumerics.contains($0) && $0.isASCII || "_.:-".unicodeScalars.contains($0)
-      }
-  }
 }

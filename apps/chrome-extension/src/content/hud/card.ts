@@ -120,7 +120,7 @@ export function note(text: string, alert = false): HTMLElement {
     'div',
     {
       class: alert ? 'hud-card-note attn' : 'hud-card-note',
-      attrs: { 'data-part': 'note', role: alert ? 'alert' : undefined },
+      attrs: { 'data-part': alert ? 'alert' : 'note', role: alert ? 'alert' : undefined },
     },
     text,
   );
@@ -133,7 +133,9 @@ export function note(text: string, alert = false): HTMLElement {
 export function answerableRequest(run: RunView): HudRequest | null {
   const request = run.requests[0];
   if (!request) return null;
-  return request.kind === 'confirmation' || request.options.length > 0 ? request : null;
+  if (request.kind === 'input') return request.options.length > 0 ? request : null;
+  // Older shells identify actions by effect, but omit the lifetime of site access.
+  return request.access || request.effect ? request : null;
 }
 
 /** An answer the click guard protects (`guard.ts`): it looks inactive while the card settles. */
@@ -185,7 +187,7 @@ function choices(ctx: RunRender, request: InputRequest): HTMLElement {
 
 /**
  * A request the person can answer here, the same one Atd's task panel shows (the first answer
- * given anywhere wins). A confirmation is Allow once or Don't allow; an input takes one of its
+ * given anywhere wins). A confirmation names the scope it approves; an input takes one of its
  * options (a sign-in handoff is such an input, offering "I've signed in"). The HUD sends only a
  * listed option, so an input also offers Atd for any other answer. Stop stays available, first in
  * the footer. When the page covered the card as the person answered (`guard.ts`), the card says so
@@ -196,11 +198,23 @@ export function attentionCard(ctx: RunRender, request: HudRequest): HTMLElement 
   const covered = ctx.covered ? note(t('hud.covered'), true) : null;
   const stop = stopButton(ctx, 'card');
   if (request.kind === 'confirmation') {
+    const access = request.access;
+    const allow = access
+      ? access.persistence === 'saved'
+        ? t('hud.allowSite')
+        : t('hud.allowRun')
+      : t('hud.allow');
     return shell(
       'hud-card',
       createElement(ShieldCheck, iconAttrs(16, 'attn')),
-      titleNode(request.title),
-      [request.detail ? bodyText(request.detail) : null, covered],
+      titleNode(access ? t('hud.siteTitle', { origin: access.origin }) : request.title),
+      [
+        request.detail ? bodyText(request.detail) : null,
+        access
+          ? note(access.persistence === 'saved' ? t('hud.siteSaved') : t('hud.siteRun'))
+          : null,
+        covered,
+      ],
       [],
       footer(stop, [
         ...(ctx.covered ? [openButton(ctx, t('hud.answerInAtd'))] : []),
@@ -214,7 +228,7 @@ export function attentionCard(ctx: RunRender, request: HudRequest): HTMLElement 
         answerButton({
           act: 'allow',
           variant: 'solid',
-          label: t('hud.allow'),
+          label: allow,
           disabled: waiting,
           onClick: () => ctx.intent({ kind: 'answer', request, answer: { decision: 'once' } }),
         }),

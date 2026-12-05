@@ -94,26 +94,38 @@ public struct ChromePairState: Encodable, Equatable, Sendable {
 
 /// One pending request of a run, as the HUD answers it (D10).
 public enum ChromeHudRequest: Encodable, Equatable, Sendable {
+  public struct SiteAccess: Encodable, Equatable, Sendable {
+    public enum Persistence: String, Encodable, Sendable { case run, saved }
+    public let origin: String
+    public let persistence: Persistence
+
+    public init(origin: String, persistence: Persistence) {
+      self.origin = origin
+      self.persistence = persistence
+    }
+  }
+
   case confirmation(
-    requestId: String, revision: Int, title: String, detail: String, effect: String?)
+    requestId: String, revision: Int, title: String, detail: String, effect: String?,
+    access: SiteAccess? = nil)
   case input(requestId: String, revision: Int, title: String, options: [String])
 
   public var requestId: String {
     switch self {
-    case .confirmation(let requestId, _, _, _, _), .input(let requestId, _, _, _): requestId
+    case .confirmation(let requestId, _, _, _, _, _), .input(let requestId, _, _, _): requestId
     }
   }
 
   public var revision: Int {
     switch self {
-    case .confirmation(_, let revision, _, _, _), .input(_, let revision, _, _): revision
+    case .confirmation(_, let revision, _, _, _, _), .input(_, let revision, _, _): revision
     }
   }
 
   public func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: Keys.self)
     switch self {
-    case .confirmation(let requestId, let revision, let title, let detail, let effect):
+    case .confirmation(let requestId, let revision, let title, let detail, let effect, let access):
       try container.encode("confirmation", forKey: .kind)
       try container.encode(requestId, forKey: .requestId)
       try container.encode(revision, forKey: .revision)
@@ -122,6 +134,7 @@ public enum ChromeHudRequest: Encodable, Equatable, Sendable {
       try container.encode(
         detail.clipped(toUTF16: ChromeChannelProtocol.maxTextLength), forKey: .detail)
       try container.encodeIfPresent(effect?.clipped(toUTF16: 32), forKey: .effect)
+      try container.encodeIfPresent(access, forKey: .access)
     case .input(let requestId, let revision, let title, let options):
       try container.encode("input", forKey: .kind)
       try container.encode(requestId, forKey: .requestId)
@@ -133,7 +146,7 @@ public enum ChromeHudRequest: Encodable, Equatable, Sendable {
   }
 
   private enum Keys: String, CodingKey {
-    case kind, requestId, revision, title, detail, effect, options
+    case kind, requestId, revision, title, detail, effect, access, options
   }
 }
 

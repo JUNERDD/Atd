@@ -41,9 +41,19 @@ extension BrowserPageDriver {
 
   /// Lists the target's surfaces again; the bound page being gone ends the ref.
   func refreshSurfaces(
-    _ ref: TargetRefWire, _ target: Target, operationId: String? = nil
+    _ ref: TargetRefWire, _ target: Target, operationId: String? = nil,
+    observation: EngineObserveContext? = nil
   ) async throws(ComputerFailure) -> BrowserSurfaceSet {
-    let pages = try await listPages(target.endpoint, operationId: operationId)
+    var pages = try await listPages(target.endpoint, operationId: operationId)
+    if ref.engine == .chrome, let observation {
+      pages = try await Self.awaitChromePage(
+        target.page.pageId, in: pages, context: observation
+      ) { () async throws(ComputerFailure) in
+        // Recheck the connection, generation and the run's ownership before every new listing.
+        let current = try await self.target(ref)
+        return try await self.listPages(current.endpoint, operationId: observation.operationId)
+      }
+    }
     guard var set = surfaces[ref.id] else {
       throw ComputerFailure(
         .targetChanged, "The browser target is not current; list targets again.")
@@ -58,6 +68,28 @@ extension BrowserPageDriver {
     set.reconcile(pages, origins: target.binding.allowedOrigins)
     surfaces[ref.id] = set
     return set
+  }
+
+  /// Chrome can acknowledge tab.open before the worker receives its page attachment. Only
+  /// observation waits for the exact CDP target; other pages on the site cannot satisfy it.
+  static func awaitChromePage(
+    _ pageId: String, in initial: [BrowserWorkerReply.Page], context: EngineObserveContext,
+    relist: () async throws(ComputerFailure) -> [BrowserWorkerReply.Page]
+  ) async throws(ComputerFailure) -> [BrowserWorkerReply.Page] {
+    var pages = initial
+    for delay: Duration in [
+      .milliseconds(100), .milliseconds(200), .milliseconds(400), .milliseconds(800),
+    ] {
+      if pages.contains(where: { $0.pageId == pageId }) { break }
+      try context.check()
+      guard ContinuousClock.now + delay < context.deadline else { break }
+      do { try await Task.sleep(for: delay) } catch {
+        throw ComputerFailure(.cancelled, "The page observation was cancelled.")
+      }
+      try context.check()
+      pages = try await relist()
+    }
+    return pages
   }
 
   /// The page an action on surface `id` writes to: the bound page for the root, without a

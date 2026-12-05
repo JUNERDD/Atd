@@ -145,6 +145,7 @@
       "userApp.pins",
       "task.open",
       "task.queueWithdrawn",
+      "settings.openSection",
       "settings.openPlugin",
       "settings.openPluginReview",
       "settings.openPluginInstall",
@@ -6987,6 +6988,33 @@
                     }
                   },
                   "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openSection"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["section"],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
                 }
               },
               "additionalProperties": false
@@ -16442,6 +16470,18 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenSectionEvent": {
+      "type": "object",
+      "required": ["section"],
+      "properties": {
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
         }
       },
       "additionalProperties": false

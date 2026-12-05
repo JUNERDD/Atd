@@ -102,6 +102,7 @@ function grant(scope: GrantScope, label: TargetLabel): TaskActivityGrant {
       kind: 'computerAccess',
       targetKind: browser ? 'browser' : 'application',
       ...(browser ? { channel: target.channel ?? 'managed' } : {}),
+      ...(browser && target.channel === 'chrome' ? { profileId: target.profileId } : {}),
       targetLabel: clip(target.label, 256),
       origins: browser ? target.allowedOrigins.slice(0, 32) : [],
       persistence: scope.persistence,

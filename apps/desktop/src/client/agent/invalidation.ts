@@ -37,6 +37,7 @@ export async function routeInvalidation(
     // channels and runtime-opened UI reach pages as service events (native-service.ts).
     case 'addons':
     case 'apps':
+    case 'chromeSites':
     case 'automations':
     case 'widgets':
     case 'taskNotices':
