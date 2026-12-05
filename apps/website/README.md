@@ -270,13 +270,17 @@ Atd for Chrome `5032:446508`–`5032:446509`, home `5032:446510`–`5032:446511`
 `5034:390542`–`5034:390543`), Chinese before English in each pair. The Chrome scene shows a
 fictional travel article in Chrome with Atd's in-page ask, a picked table quoted as a chip and
 outlined on the page; no Figma components exist for Chrome's window or the extension's ask, so
-both are drawn inside the section from the extension's CSS tokens, with connected Lucide icons and
-the Atd symbol. The home scene shows the task panel's three active task cards (waiting with
+both are drawn inside the section from the extension's CSS tokens, with the Atd symbol and
+connected Lucide icons whose fills are overridden to the ask's `--fg-2` and `--primary-fg` and to
+approximations of Chrome's dark toolbar (the kit's icons are filled outlines that default to black). The home scene shows the task panel's three active task cards (waiting with
 Review, completed, running) above the commands row. The plugins scene shows the dialog that asks
 for a plugin's permissions when it is turned on, over its blurred Extensions page, and the plan
 usage scene shows Settings › Models usage lines beside the composer's model menu with its limits
-strip. They keep the 0.12.x _Iceland lake Northern Lights_ backdrop and handwritten notes, exported
-at 1440 × 900 (1x) as WebP at quality 85.
+strip. Their backdrop is Antoine Meillet's _Purple night_, Manhattan at blue hour from the Hudson
+([Wikimedia Commons](<https://commons.wikimedia.org/wiki/File:Purple_night_(Unsplash).jpg>),
+CC0 1.0 Public Domain), uploaded once as a 2880 px JPEG and cropped per scene so the handwritten
+notes sit over sky or water rather than the lit skyline (Chinese and English share each crop).
+They are exported at 1440 × 900 (1x) as WebP at quality 85.
 
 ### Design
 
