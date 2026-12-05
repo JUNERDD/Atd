@@ -1,0 +1,77 @@
+version: '0.13.0'
+date: '2026-12-05'
+title: Atd in your own Chrome, plugins that change how Atd works, a home for active tasks, and plan usage
+summary: Ask Atd about any page in Chrome and let it work in your signed-in tabs, add reviewed plugins or have Atd build one, pick up running tasks and commands from a new home screen, and see how much of your coding plan or balance is left.
+highlights:
+  - title: Ask Atd on any page with Atd for Chrome
+    body: |-
+      **Atd for Chrome** connects Atd to the Chrome you use every day, or another Chromium browser such as Arc, where you’re already signed in.
+
+      - **Ask on the page** — click Atd in the toolbar or press `⇧⌘K`. Choose **Include this page** or **Don’t include this page**, and use **Pick an element on the page** to point at up to five parts of it. On pages the extension can’t reach, the side panel opens instead.
+      - **Watch it work** — a card on the page shows each step and the answer as it’s written, with **Copy**, **Reply**, **Stop** and **Save as automation**. Approvals ask with **Allow once** or **Don’t allow**, `⌘←` and `⌘→` page through the answers, and a reply continues the same task.
+      - **Let it work in your tabs** — when a task needs a website, Atd can work in your own Chrome, only in the tabs it puts in its **Atd** tab group, and it asks before every submission. This uses the browser engine, which you install from **Settings › Computer use › Engines**. **Take over** a tab at any point and **Hand back** when you’re done. A site you allowed opens there without you naming a browser; automations never use your Chrome.
+      - **Keep runs in the side panel** — it lists what’s **Running in This Browser** with replies and a composer, and its More menu can allow Atd on the current site.
+      - **Set it up once** — the task panel shows the steps the first time: in `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick the folder Atd keeps, then choose **Connect…** in the extension and confirm the same code in Atd. The steps stay in **Settings › Computer use › Atd for Chrome** with your paired profiles. Atd keeps the folder up to date, and the extension reloads itself.
+
+      Tasks started from Chrome have their own **Browser extension** tab in Tasks.
+    image: /media/blog/0.13.0/atd-for-chrome.en.webp
+    alt: 'A Chrome window shows a travel article with Atd’s in-page ask at the bottom of the page. A picked table is quoted as a chip next to the page, and hovering that chip outlines the table on the page.'
+  - title: Plugins that change how Atd works
+    body: |-
+      A plugin can now do far more than bring skills, commands, subagents and MCP servers. With Atd’s extension to the Agent Plugins format, it can add instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header and a session’s menu, views, menu bar items, settings, color themes, pages of its own, automations and triggers.
+
+      - **Nothing runs until you say so** — the install review lists a plugin’s contents, code, internet hosts and hooks. Nothing runs during install, and plugins start turned off. Atd asks once for each permission a plugin needs, and an update that asks for more runs with only what you approved until you review it and choose **Accept changes**.
+      - **Sandboxed code** — a plugin’s code runs in a sandbox with no network of its own and reaches only the hosts it declares, unless you choose **Trust this plugin** for one installed from your Mac or built by Atd.
+      - **Ask Atd to build one** — in **Settings › Extensions › Add**, choose **Plugin** under **Create**, or choose **Create plugin** while your plugin list is empty. Approving the first build turns the plugin on.
+      - **Or build it with your coding agent** — every Atd now includes the `atd` command. `atd plugin skill export` teaches your coding agent the workflow, and `atd plugin push` opens the install review in Atd. [Build plugins with a coding agent](/docs/plugin-coding-agents) covers the rest.
+      - **Start from the marketplace** — [the plugin marketplace](/plugins) lists curated plugins such as Secret Shield and Safe Commands. **Install in Atd** opens the install review, and nothing installs until you confirm.
+
+      Choose a plugin’s theme in **Settings › General › Color theme**, and place its entries in **Settings › General › Interface layout**.
+    image: /media/blog/0.13.0/plugins.en.webp
+    alt: 'The Settings window shows the dialog “Allow Focus Mode to use these?”, listing four permissions Atd asks for once: fetching from caldav.icloud.com, using AI, showing notifications and a hook that adds to the system prompt, above Keep off and Allow and turn on.'
+  - title: A home for active tasks and commands
+    body: |-
+      A new conversation now opens on a home screen that keeps your work in progress and your commands within reach.
+
+      - **Tasks in progress** — under **Active**, every task that is running, waiting on you, or holding a result you haven’t read shows as a card with its status, current step, request, the start of its answer or its error, and the time. The header counts how many need you, a task that waits shows **Review**, which opens it where it waits, and the list folds away.
+      - **Commands above the composer** — every enabled command is a pill in one row above the composer, replacing the command list under the welcome and its **All commands** button. Scroll the row with the wheel, drag it, or use the buttons at its edges; hover a pill for its description and shortcut.
+      - **Keyboard first** — `↑` and `↓` move between the cards, the commands row and the composer, `←` and `→` walk the commands, and `Esc` returns to the composer.
+      - **My apps moved to the header** — outside a conversation, **My apps** is an icon button in the task panel header, and **Create app** is at the top of the My apps view.
+
+      The task menu in Tasks and on these cards gains **Stop** while a task runs, and a plugin can offer its own view or page for the home screen.
+    image: /media/blog/0.13.0/home.en.webp
+    alt: 'The task panel’s new-task home lists three active tasks: one waiting for an answer with Review, one completed with its result, and one running with its current step. Command pills sit above the composer.'
+  - title: See your plan usage and balance at a glance
+    body: |-
+      Atd now shows how much of your coding plan or prepaid balance is left, for providers that report it: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.
+
+      - **On every connection** — in **Settings › Models**, a connection’s second line shows its plan, how much of each window is used or the balance left, and when the next window resets. Values change color once use reaches 75% and again at 90%.
+      - **Where you pick a model** — the composer’s model menu shows a bar for each window above **Context**, **Effort** and **Model**.
+      - **The full picture** — **View usage** in a connection’s More menu lists every window with its reset time, and **Refresh** checks again.
+      - **Numbers that move** — when a value changes, only the digits that changed roll.
+
+      A connection whose provider reports nothing says **No usage limits reported**.
+    image: /media/blog/0.13.0/plan-usage.en.webp
+    alt: 'Settings › Models lists four providers with their usage: OpenCode Go’s session, weekly and monthly percentages, MiniMax’s M Plan near its limits, DeepSeek’s $18.40 balance and Anthropic with no usage limits reported. Beside it, the task panel’s model menu shows the OpenCode Go limits strip above Context, Effort and Model.'
+improvements:
+  - text: '**Apps now live in Extensions**: Settings no longer has an **Apps** item. Your apps are in **Settings › Extensions** under the **Apps** filter, and **App** under **Create** in the **Add** menu starts a new one. The other filters, **Skills**, **Commands**, **Subagents** and **MCP**, list items from every plugin, grouped by plugin. New apps reach the internet only for the hosts they name, and Atd asks before an app first goes online.'
+  - text: '**Arrange Atd your way**: **Settings › General › Interface layout** previews quick commands, turn actions, the task panel header and the session menu as they appear in the panel. Switch entries off or drag them into a new order, Atd’s own included, and choose what the home screen shows when a plugin offers a view. **Restore plugin defaults** puts plugin entries back where their plugins place them.'
+  - text: '**Tab strips that fit**: the tabs in Tasks, Memory, Models, Extensions and automation triggers and actions stay on one line. A cut-off end fades and shows a chevron that pages to the next tabs, and the wheel or a drag scrolls them.'
+  - text: '**Action bars stay on one line**: in Settings footers, dialogs, the service notice and a task’s activity page, secondary actions shrink to icons with tooltips instead of wrapping onto a second line.'
+  - text: '**Screenshot annotations remember your style**: the spotlight dimness and the step marker format you last used carry over to the next capture, in the editor and on long screenshot cards.'
+  - text: '**Website tasks wait for engine updates**: a task or automation that needs the browser engine while it updates now waits for the update to finish, and a download that fails on the network retries on its own.'
+  - text: '**Diagnostics cover Atd for Chrome**: Doctor checks the **Chrome extension channel** and points to Computer use settings when it isn’t working, and support bundles include a redacted tail of the extension’s log.'
+  - text: '**Wording that matches what Atd does**: permission levels now describe their behavior. **Manual approval** asks before every action except reading the task folder, and **Always allow** still asks for a few actions, such as saving an automation or an MCP server. Messages that pointed to Settings › Providers now say **Models**, shortcuts say Option instead of Alt, and New chat is **New conversation** everywhere.'
+fixes:
+  - text: Fixed text lookup tools such as PopClip, Bob and Easydict copying and closing an open screenshot, or copying a pinned one, when they sent their own `⌘C`.
+  - text: Fixed a double-click confirming a screenshot when the two clicks landed in different places or included a drag, or when the first click picked a shape or closed a text box.
+  - text: Dragging the corner grip of a shape, or double-clicking it, is now one undo step and sets the corner for your next shape, as the style bar does.
+  - text: Fixed the selection toolbar giving up on a selection when another app sent an extra mouse release.
+  - text: Fixed Diagnostics timestamps drifting after the Mac slept; exported diagnostics now use UTC times.
+  - text: Fixed the tooltips of **Tasks**, **My apps**, **Settings** and **New conversation** in the panel header staying open after you pressed the button.
+  - text: When a ChatGPT Business workspace reaches your individual usage limit, Atd now says to ask a workspace admin to raise it, and keeps that reason after a restart.
+  - text: Fixed Moonshot and Kimi models refusing requests whose tools take a list of allowed values or more than one kind of value.
+  - text: Auto approval reviews on models that always reason now use the model’s lowest reasoning level and leave room for both the reasoning and the verdict.
+  - text: Enabled MCP servers that a run skips, because they await approval or can’t be reached, are now named to the agent with the reason, so it no longer assumes their tools exist.
+other:
+  - text: Updated the built-in agent engine and its subagent support.

@@ -263,6 +263,21 @@ Settings pointed out by a handwritten note. The panel reuses the 0.12.0 capture 
 current starter commands, over the same _Iceland lake Northern Lights_ backdrop, with Chinese and
 English editions side by side, exported at 1440 × 900 (1x) as WebP at quality 85.
 
+The 0.13.0 images are in two sibling sections dated 2026-12-05:
+`W · Website · Blog · 0.13.0 images (2026-12-05) · Chrome & Home` (`project/5032:446507`;
+Atd for Chrome `5032:446508`–`5032:446509`, home `5032:446510`–`5032:446511`) and
+`… · Plugins & Usage` (`project/5034:390539`; plugins `5034:390540`–`5034:390541`, plan usage
+`5034:390542`–`5034:390543`), Chinese before English in each pair. The Chrome scene shows a
+fictional travel article in Chrome with Atd's in-page ask, a picked table quoted as a chip and
+outlined on the page; no Figma components exist for Chrome's window or the extension's ask, so
+both are drawn inside the section from the extension's CSS tokens, with connected Lucide icons and
+the Atd symbol. The home scene shows the task panel's three active task cards (waiting with
+Review, completed, running) above the commands row. The plugins scene shows the dialog that asks
+for a plugin's permissions when it is turned on, over its blurred Extensions page, and the plan
+usage scene shows Settings › Models usage lines beside the composer's model menu with its limits
+strip. They keep the 0.12.x _Iceland lake Northern Lights_ backdrop and handwritten notes, exported
+at 1440 × 900 (1x) as WebP at quality 85.
+
 ### Design
 
 The pages are designed in the project design file's `Website / Blog · Review · code-backed`
