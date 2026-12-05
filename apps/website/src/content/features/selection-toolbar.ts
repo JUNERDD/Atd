@@ -3,9 +3,9 @@ import type { FeaturePage } from './types.ts';
 export const selectionToolbar = {
   slug: 'selection-toolbar',
   illustration: { case: 'selection-toolbar' },
-  updated: '2026-12-03',
+  updated: '2026-12-05',
   related: ['screen-capture', 'models', 'automations'],
-  posts: ['atd-0-11-0', 'atd-0-10-6'],
+  posts: ['atd-0-13-0', 'atd-0-11-0', 'atd-0-10-6'],
   copy: {
     en: {
       name: 'Selection toolbar',

@@ -3,9 +3,9 @@ import type { FeaturePage } from './types.ts';
 export const automations = {
   slug: 'automations',
   illustration: { case: 'automations' },
-  updated: '2026-12-03',
+  updated: '2026-12-05',
   related: ['mcp-and-skills', 'computer-use', 'privacy'],
-  posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-10-6'],
+  posts: ['atd-0-13-0', 'atd-0-12-1', 'atd-0-12-0', 'atd-0-10-6'],
   copy: {
     en: {
       name: 'Automations',
@@ -37,6 +37,7 @@ export const automations = {
             'A run follows a prompt you write for it, or runs one of your saved commands with its parameters and input. Each run starts fresh, so a prompt should say what to do, where to look and what a good result looks like. A folder run also hands its command the files that changed. You can bind an automation to a reusable model alias so editing the alias updates every automation that uses it.',
             'To automate a saved command, choose Automate… from its More menu in Settings › Commands, or ask Atd in a conversation to set up the automation for you. Commands that read the selection, the clipboard or a screenshot need you there, so they can’t run as automations.',
             'New installations include an editable Consolidate memory automation that merges duplicate memories and rewrites outdated ones, at most once a day after two hours of Mac inactivity. Memories it would remove become suggestions you confirm in Settings › Memory.',
+            'A plugin can bring automations too. The plugin decides when such an automation runs and what it does; you choose what its runs may do and how results reach you, and it runs only once you have saved those choices. Duplicate it to change the rest.',
           ],
         },
         {
@@ -50,7 +51,7 @@ export const automations = {
             'Runs can use what Atd remembers about you, but never add to memory.',
             'A run still going after its time limit, from 5 minutes to 4 hours, is stopped and counts as failed.',
             'Runs missed while Atd was closed or your Mac was asleep can run once when Atd is back, marked late, or be skipped.',
-            'Computer actions need separate authorization: run a trial of the exact steps, then choose Save and authorize. Only website targets run unattended.',
+            'Computer actions need separate authorization: run a trial of the exact steps, then choose Save and authorize. Only website targets in Atd’s own browser run unattended, never your own Chrome.',
           ],
         },
         {
@@ -99,7 +100,7 @@ export const automations = {
         {
           question: 'Can an automation work in websites or apps?',
           answer:
-            'Only within a scope you authorize. Do the work once with Atd in a task, ask Atd to turn that task into an automation, then run a trial of exactly those steps and choose Save and authorize in Settings › Automations. Unattended runs act only on websites, only through the authorized steps, and stop for your review when Atd can’t confirm an action took effect.',
+            'Only within a scope you authorize. Do the work once with Atd in a task, ask Atd to turn that task into an automation, then run a trial of exactly those steps and choose Save and authorize in Settings › Automations. Unattended runs act only on websites in Atd’s own browser, never in your own Chrome, only through the authorized steps, and stop for your review when Atd can’t confirm an action took effect.',
         },
       ],
       keywords: [
@@ -141,6 +142,7 @@ export const automations = {
             '每次运行可以执行你为它写的提示词，也可以带着参数和输入运行一个已保存的命令。每次运行都从零开始，所以提示词要写清楚做什么、去哪里找，以及怎样才算好结果。由文件夹触发的运行还会把变化的文件交给命令。你还可以将自动化绑定到可复用的模型别名，修改别名即可同步更新所有绑定它的自动化。',
             '要让已保存的命令自动运行，可以在“设置 › 命令”中打开它的“更多”菜单，选择“设为自动化…”；也可以直接在对话中让 Atd 帮你设置。读取选中文字、剪贴板或截图的命令需要你在场，因此不能设为自动化。',
             '新安装的 Atd 自带一个可编辑的“整理记忆”自动化：每天最多一次，在 Mac 连续两小时无操作后合并重复的记忆、改写过时的记忆。它认为该删除的记忆会变成建议，由你在“设置 › 记忆”中确认。',
+            '插件也可以带来自动化。这类自动化何时运行、做什么由插件决定；你来选择它的运行可以做什么、结果如何通知你，保存这些选择后它才会运行。如需更改其余部分，可以复制一份。',
           ],
         },
         {
@@ -154,7 +156,7 @@ export const automations = {
             '运行时可以使用 Atd 记住的关于你的信息，但不会写入记忆。',
             '超过最长运行时间（5 分钟到 4 小时）仍未结束的运行会被停止，并记为失败。',
             'Atd 关闭或 Mac 睡眠期间错过的运行，可以在 Atd 恢复后补运行一次并标为延迟，也可以直接跳过。',
-            '电脑操作需要单独授权：先现场试跑完全相同的步骤，再选择“保存并授权”。无人值守时只能操作网站。',
+            '电脑操作需要单独授权：先现场试跑完全相同的步骤，再选择“保存并授权”。无人值守时只能操作 Atd 自己浏览器中的网站，不会使用你自己的 Chrome。',
           ],
         },
         {
@@ -201,7 +203,7 @@ export const automations = {
         {
           question: '自动化可以操作网站或应用吗？',
           answer:
-            '只能在你授权的范围内操作。先和 Atd 在任务中完成一次，再让 Atd 把那个任务变成自动化，然后在“设置 › 自动化”中现场试跑完全相同的步骤，并选择“保存并授权”。无人值守的运行只操作网站，只执行授权过的步骤；Atd 无法确认某个操作是否生效时，会停下来等你检查。',
+            '只能在你授权的范围内操作。先和 Atd 在任务中完成一次，再让 Atd 把那个任务变成自动化，然后在“设置 › 自动化”中现场试跑完全相同的步骤，并选择“保存并授权”。无人值守的运行只操作 Atd 自己浏览器中的网站，不会使用你自己的 Chrome，而且只执行授权过的步骤；Atd 无法确认某个操作是否生效时，会停下来等你检查。',
         },
       ],
       keywords: [

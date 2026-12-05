@@ -3,9 +3,9 @@ import type { FeaturePage } from './types.ts';
 export const screenCapture = {
   slug: 'screen-capture',
   illustration: { case: 'screenshot' },
-  updated: '2026-12-03',
+  updated: '2026-12-05',
   related: ['selection-toolbar', 'computer-use', 'privacy'],
-  posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-11-0', 'atd-0-10-7'],
+  posts: ['atd-0-13-0', 'atd-0-12-1', 'atd-0-12-0', 'atd-0-11-0', 'atd-0-10-7'],
   copy: {
     en: {
       name: 'Screen capture',

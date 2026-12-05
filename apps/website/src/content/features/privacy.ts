@@ -8,9 +8,9 @@ export const privacy = {
       zh: '权限设置中选中了“自动批准”，两侧是“手动批准”和“始终允许”，下方的命令允许列表包含 git status、git diff、npm test 和 ls。',
     },
   },
-  updated: '2026-12-03',
+  updated: '2026-12-05',
   related: ['models', 'computer-use', 'automations'],
-  posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-11-1', 'atd-0-11-0', 'atd-0-10-6'],
+  posts: ['atd-0-13-0', 'atd-0-12-1', 'atd-0-12-0', 'atd-0-11-1', 'atd-0-11-0', 'atd-0-10-6'],
   copy: {
     en: {
       name: 'Privacy and control',
@@ -50,6 +50,8 @@ export const privacy = {
             'Always allow runs actions without asking, including terminal commands and files outside the task folder; a few still ask, such as saving an automation or an MCP server. Atd asks you to confirm before switching to it.',
             'The shell allowlist lets commands that start with an entry you add run right away; commands that chain, redirect or substitute always ask.',
             'Computer use asks for access to each app or website a task needs, and Stop all in Settings › Computer use stops computer actions across tasks and automations.',
+            'In your own Chrome, Atd for Chrome lets Atd use only the tabs it puts in its Atd tab group, never your other tabs, bookmarks, history or cookies, and asks before every submission, whatever the permission level.',
+            'Plugins start turned off and run nothing at install. Atd asks once for each permission a plugin needs, and plugin code runs in a sandbox that reaches only the internet hosts the plugin declares, unless you choose Trust this plugin for one installed from your Mac or built by Atd.',
           ],
         },
         {
@@ -143,6 +145,8 @@ export const privacy = {
             '始终允许：操作不经询问直接执行，包括终端命令和任务文件夹外的文件；少数操作仍会询问，例如保存自动化或 MCP 服务器。切换前 Atd 会请你确认。',
             '命令允许列表：以你添加的条目开头的命令直接运行；包含串联、重定向或替换的命令始终需要确认。',
             '电脑操作会逐一请求任务所需应用和网站的访问权限；在“设置 › 电脑操作”中选择“全部停止”，可以停止所有任务和自动化中的电脑操作。',
+            '在你自己的 Chrome 中，Atd for Chrome 只让 Atd 使用它放进 Atd 标签页组的标签页，从不读取你的其他标签页、书签、历史记录或 Cookie；无论权限级别如何，每次提交前都会先问你。',
+            '插件默认关闭，安装时不会运行任何代码。插件需要的每项权限，Atd 只询问一次；插件代码运行在沙盒中，只能访问插件声明的网络主机；从你的 Mac 安装或由 Atd 构建的插件，可由你选择“信任此插件”来解除这一限制。',
           ],
         },
         {
