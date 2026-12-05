@@ -74,7 +74,7 @@ Run each command at the project's root, or pass the project folder. Pass `--json
    - `atd plugin status` shows the plugin's install, revision, review, runtime, last failed reinstall, and the problems its page in Atd shows. A project whose plugin is not installed yet answers `state: 'not-installed'`: push it. `atd plugin logs` shows the runtime's log, and `--follow` keeps reading it.
    - After fixing what stopped the runtime, `atd plugin reload` restarts it and clears the failures that keep it stopped.
 7. **Iterate.** Edit, check and push again. `atd plugin dev` watches `plugin/`, pushes every change and streams the log until it is stopped. Use it only when you can leave a command running and still read its output; otherwise push by hand.
-8. **Finish.** Tell the user what the plugin does and where they find each part in Atd. Say what they must still do: turn it on, grant a capability on first use, enter a secret on the plugin's Settings tab, turn on an automation, or pick a theme. Name what you could not verify yourself, such as a surface you cannot see or a hook that only Atd's runs exercise.
+8. **Finish.** Tell the user what the plugin does and where they find each part in Atd. Say what they must still do: turn it on, grant a capability on first use, enter a secret on the plugin's Settings tab, turn on an automation, or pick a theme. Name what you could not verify yourself, such as a surface you cannot see or a hook that only Atd's runs exercise. When the user plans to share the plugin over Git or npm, remind them to publish the built bundle from `.atd/build` (or `plugin/` when the plugin has no runtime code or surfaces) rather than raw `.ts` source, since Atd never compiles TypeScript on install.
 
 ## What `push` answers
 

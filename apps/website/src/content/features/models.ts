@@ -54,7 +54,7 @@ export const models = {
             'Other features can use their own model: saved commands in Settings → Commands, automations in Settings → Automations, and Screen understanding in Settings → Computer use, which can hand screens to an image-capable model.',
           ],
           points: [
-            'Model aliases bundle a connection, model, context window and reasoning effort under one name; edit an alias once to update every bound command and automation, or cycle aliases in the composer with ⇧ ⌘ M or /model.',
+            'Model aliases bundle a connection, model, context window and reasoning effort under one name; edit an alias once to update every bound command and automation, or cycle aliases in the composer with ⌘ ⇧ M or /model.',
             'Refresh models updates a connection’s model list.',
             'Verify model access sends one small request to confirm a connection works; it may use credits.',
             'Make default provider changes which connection new tasks start with.',
@@ -65,7 +65,7 @@ export const models = {
           title: 'See how much of your plan or balance is left',
           paragraphs: [
             'For providers that report it, Atd shows how much of your coding plan or prepaid balance is left: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.',
-            'In Settings → Models, a connection’s second line shows its plan, how much of each window is used or the balance left, and when the next window resets; values change color at 75% and again at 90%. The composer’s model menu shows the same windows as bars, and View usage in a connection’s More menu lists them in full, with Refresh to check again. Connections whose provider reports nothing, ChatGPT plans included, say No usage limits reported.',
+            'In Settings → Models, a connection’s second line shows its plan, how much of each window is used or the balance left, and when the next window resets; values change color at 75% and again at 90%. The composer’s model menu shows the same windows as bars or the remaining balance, and View usage in a connection’s More menu lists them in full, with Refresh to check again. Connections whose provider reports nothing, ChatGPT plans included, say No usage limits reported.',
           ],
         },
         {
@@ -159,7 +159,7 @@ export const models = {
             '其他功能也能单独指定模型：已保存的命令在「设置 → 命令」中设置，自动化在「设置 → 自动化」中设置，「设置 → 电脑操作」的「画面理解」则可以交给支持图像的模型。',
           ],
           points: [
-            '「模型别名」将连接、模型、上下文窗口和推理强度打包为一个名称；修改一处即可同步更新所有绑定的命令和自动化，也可以在输入框中按 ⇧ ⌘ M 或输入 /model 快速切换。',
+            '「模型别名」将连接、模型、上下文窗口和推理强度打包为一个名称；修改一处即可同步更新所有绑定的命令和自动化，也可以在输入框中按 ⌘ ⇧ M 或输入 /model 快速切换。',
             '「刷新模型」会更新连接的模型列表。',
             '「校验模型访问」会发送一个小请求确认连接可用，可能消耗额度。',
             '「设为默认提供商」决定新任务从哪个连接开始。',
@@ -170,7 +170,7 @@ export const models = {
           title: '查看套餐和余额还剩多少',
           paragraphs: [
             '对于会报告用量的提供商，Atd 会显示你的编程套餐或预付余额还剩多少：Kimi Code、Z.AI 与智谱 Coding Plan、MiniMax M Plan 和 OpenCode Go 的 5 小时与每周额度（OpenCode Go 另有每月额度），以及 Moonshot、DeepSeek 和 OpenRouter 的余额。',
-            '在「设置 → 模型」中，连接的第二行会显示套餐、每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；用量达到 75% 时数值会变色，达到 90% 时再次变色。输入框的模型菜单会用进度条显示同样的额度窗口；在连接的「更多」菜单中选择「查看用量」可以看到完整信息，点按「刷新」即可重新查询。提供商不报告用量的连接（包括 ChatGPT 订阅）会显示「未提供额度信息」。',
+            '在「设置 → 模型」中，连接的第二行会显示套餐、每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；用量达到 75% 时数值会变色，达到 90% 时再次变色。输入框的模型菜单会用进度条显示同样的额度窗口，或显示剩余余额；在连接的「更多」菜单中选择「查看用量」可以看到完整信息，点按「刷新」即可重新查询。提供商不报告用量的连接（包括 ChatGPT 订阅）会显示「未提供额度信息」。',
           ],
         },
         {

@@ -123,16 +123,21 @@ any other source refuses such a name, so no installed plugin can take over an ap
 
 ## Fetching
 
-| Source  | How                                                                                    | Pinned by                 |
-| ------- | -------------------------------------------------------------------------------------- | ------------------------- |
-| local   | directory copy (no `.git`, `node_modules`)                                             | content hash              |
-| git     | `isomorphic-git` shallow clone over HTTPS                                              | resolved commit           |
-| npm     | registry packument + tarball, verified against `dist.integrity` (SRI)                  | exact version + integrity |
-| catalog | catalog JSON + same-origin tarball, verified against strong SRI (`sha256`/`384`/`512`) | exact version + integrity |
+| Source  | How                                                                                       | Pinned by                 |
+| ------- | ----------------------------------------------------------------------------------------- | ------------------------- |
+| local   | directory copy (no `.git`, `node_modules`)                                                | content hash              |
+| git     | `isomorphic-git` shallow clone over HTTPS (optional `ref` and `subdir` via `#ref:folder`) | resolved commit           |
+| npm     | registry packument + tarball, verified against `dist.integrity` (SRI)                     | exact version + integrity |
+| catalog | catalog JSON + same-origin tarball, verified against strong SRI (`sha256`/`384`/`512`)    | exact version + integrity |
 
 Symlinks that resolve outside the plugin are dropped before publishing. Limits: 50 MiB and 5000
 files per bundle by default. `publish({ dir, taskId })` copies an agent-built directory like a
 local source and records it as `{ kind: 'agent', taskId }`.
+
+Because installing only copies or unpacks files and never compiles TypeScript or installs npm
+dependencies, bundles distributed via Git, npm or a catalog must ship built outputs (such as
+`.atd/build` from `atd plugin build`, or `plugin/` directly when declarative-only) with
+`plugin.json` at the bundle root rather than raw `.ts` source.
 
 Development mode is the host's: Atd can follow a plugin installed from a local folder, and after
 each change it installs the folder again as a new revision through the same install path. A

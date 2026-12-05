@@ -37,7 +37,7 @@ Run from the repository root:
 `react-router.config.ts` lists (`ssr: false`), so the site stays static:
 
 1. `src/routes.ts` gives every page a route matching it in both languages (`/blog`, `/zh/blog`),
-   with each post, doc and capability page a route of its own, so an address the site does not have
+   with each post, doc, plugin and capability page a route of its own, so an address the site does not have
    matches only the missing page. The config expands each route into its English and Chinese
    paths and adds `/404`.
 2. Each page is rendered through `src/root.tsx`, the document: `<html lang>` attributes, the inline
@@ -53,7 +53,7 @@ Run from the repository root:
    deletes the server bundle, and, using `scripts/seo-outputs.ts`, writes `sitemap.xml` (only
    indexable pages, each with `<lastmod>`, `hreflang` alternates and, for posts, their images),
    bilingual RSS 2.0 feeds (`feed.xml` and `zh/feed.xml`) and `robots.txt`; using
-   `scripts/llms-outputs.ts` and `scripts/llms-docs.ts`, dynamic `llms.txt` / `llms-full.txt`.
+   `scripts/llms-outputs.ts`, `scripts/llms-docs.ts` and `scripts/llms-plugins.ts`, dynamic `llms.txt` / `llms-full.txt`.
 
 The pages are complete before any JavaScript runs; the browser hydrates them, and the WebGL hero, the
 interactive demos and the interface showcase's timeline only enhance what is already there. Links
@@ -76,7 +76,7 @@ src/
                        Open Graph (and article tags for posts), X cards and the structured data
   seo/page-head.ts     Each page's head facts: copy, visibility, share image and schema.org graph
   structured-data.ts   Shared schema.org nodes (site, author, breadcrumbs) and the home page's app
-  seo/*-structured-data.ts  The blog, capability-page, FAQ and docs graphs
+  seo/*-structured-data.ts  The blog, capability-page, FAQ, docs and plugins graphs
   i18n/                Languages, routes and the `useCopy` hook; each section keeps its own copy.ts
   styles/              apple-kit.css (generated), tokens.css, base.css, motion.css (entrance effects)
   ui/                  Shared section frame (a plate), dot-matrix glyphs, keycap, question items
@@ -85,9 +85,12 @@ src/
   gl/                  The WebGL2 dot-matrix field: power-on, word changes, loupe, ripples
   sections/<name>/     One folder per section: index.tsx, CSS, copy.ts
   pages/<name>/        Other routes: capability hub and pages (`features/`), FAQ, docs (`docs/`,
-                       with its search in `docs/search/`), blog, diagnostic downloads (`/debug`),
-                       and 404 fallback
-  content/             Site facts (links, version), the interface scenes and archived captures
+                       with its search in `docs/search/`), plugins marketplace (`plugins/`, with
+                       its search and live demos in `plugins/scene/`), blog, diagnostic downloads
+                       (`/debug`), and 404 fallback
+  content/             Site facts (links, version), the interface scenes, archived captures, and
+                       plugin catalog schemas (`plugins-schema.ts`, `plugins-market-schema.ts`,
+                       `plugins-capabilities.ts`)
   content/features/    One module per capability page, the hub's copy, and their types
   content/faq/         The FAQ's page copy and one module per question group
   content/blog/        The blog's posts, one YAML file per language and release (the CMS's)
@@ -100,6 +103,9 @@ public/
   media/docs/          Each doc's images, one folder per doc, served by Vercel
   site.webmanifest     Web app manifest (name, colors, icons)
 admin/                 The blog's and docs' CMS (Sveltia CMS), served only by the dev server
+plugins/               Curated marketplace plugins: one folder per slug with `bundle/` and `market.yaml`
+plugins-*.ts           Loads, validates, derives, packs and indexes the marketplace bundles as
+                       `virtual:atd-plugins*` modules at build time
 blog-content.ts        Validates the blog at build time and serves it as virtual:atd-blog
 docs-content.ts        Validates the docs at build time and serves them as virtual:atd-docs, each
                        doc's body and each language's search records as chunks of their own
@@ -319,13 +325,15 @@ than the home page's HTML.
 ## Plugins Marketplace
 
 `/plugins` (and `/zh/plugins`) is the curated plugin catalog for Atd, backed by real Agent Plugins
-1.0 bundles under `apps/website/plugins/<slug>/`. Its pages answer two questions first: what a
-plugin does for you, and what it looks like at work in Atd. Every fact about how it is built comes
-from the bundle itself, so the page never disagrees with what Atd installs.
+1.0 bundles under `apps/website/plugins/<slug>/` and updated through pull requests to `main`. Its
+pages answer two questions first: what a plugin does for you, and what it looks like at work in Atd.
+Every fact about how it is built comes from the bundle itself, so the page never disagrees with what
+Atd installs.
 
 ### Content contract
 
-Each plugin folder holds a `bundle/` and a bilingual `market.yaml`, validated at build time
+Each plugin folder holds a built `bundle/` (from `atd plugin build`'s `.atd/build`, or `plugin/`
+directly when declarative-only) and a bilingual `market.yaml`, validated at build time
 (`plugins-validate.ts`, schema in `src/content/plugins-market-schema.ts`). `market.yaml` holds only
 what the bundle cannot say: `category` (the shelf: `safety`, `productivity`, `integrations` or
 `appearance`), `order`, `updated`, an optional `featured: true` (exactly one plugin sets it; the hub
@@ -598,10 +606,11 @@ with an `ItemList` of the capabilities, a capability page a `WebPage` with bread
 `FAQPage` of its questions, `/faq` an `FAQPage` with breadcrumbs, and the docs as [Docs](#docs)
 describes.
 
-The sitemap's `lastmod` is a post's date for posts, `updated` for a capability page, a doc and the
-FAQ, the latest `updated` for each hub, and the newest post's date for the other pages; posts list
-their images. `robots.txt` allows everything except `/api/` and `/downloads/`. `llms.txt` indexes
-every page; `llms-full.txt` holds the capabilities, the FAQ, the docs and every release in English.
+The sitemap's `lastmod` is a post's date for posts, `updated` for a capability page, a doc, a
+plugin and the FAQ, the latest `updated` for each hub, and the newest post's date for the other
+pages; posts list their images. `robots.txt` allows everything except `/api/` and `/downloads/`.
+`llms.txt` indexes every page; `llms-full.txt` holds the capabilities, the FAQ, the docs, the
+plugins and every release in English.
 `public/llms.txt` is the static copy the build replaces; keep its page list in step.
 
 ## Header language menu and GitHub entry

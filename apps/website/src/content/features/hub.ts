@@ -7,7 +7,7 @@ export const featuresHub = {
     en: {
       headTitle: 'Features of the open-source AI agent for Mac — Atd',
       headDescription:
-        'What Atd does on your Mac: computer use and Atd for Chrome, screenshots and recording, a selection toolbar, cloud or local models, MCP, skills and plugins, automations and apps.',
+        'Atd on Mac: computer use, Atd for Chrome, screenshots and recording, selection toolbar, cloud or local models, MCP, skills, plugins, automations and apps.',
       title: 'Everything Atd can do on your Mac',
       lede: 'Atd is a free, open-source AI agent for macOS. Start from ⌘ ⇧ Space, selected text or a screenshot, and it works with your models, tools and apps within the permissions you set.',
     },

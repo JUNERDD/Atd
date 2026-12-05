@@ -124,7 +124,7 @@ From the repository root (or `pnpm --filter @atd/chrome-extension build` / `dev`
   Shortcuts… opens `chrome://extensions/shortcuts`; Chrome sends no event for a change, so the page
   reads them again whenever it shows or gains focus. Allowed websites can only be removed there
   (allowing stays in the panel, on the site); like the panel's switch, a removal needs a paired,
-  ready connection. Language and glow effects follow Atd (D13), and pairing and disconnecting stay
+  ready connection. Language and glow effects follow Atd, and pairing and disconnecting stay
   in the panel and in Atd.
 
 ## Layout
@@ -140,6 +140,7 @@ From the repository root (or `pnpm --filter @atd/chrome-extension build` / `dev`
 | `src/panel/`                             | The panel (React) on the apple-design web kit, laid out as a Mac sidebar: Chrome's side panel, or the toolbar popup where a browser has none. A toolbar (connection, More menu with this site's permission), the runs, and the composer.      |
 | `src/options/`                           | The settings page (React, `options_ui` in a tab), a macOS System Settings pane on the same kit: Toolbar Button, Keyboard Shortcuts, Allowed Websites and Atd groups.                                                                          |
 | `src/pages/`, `src/kit/`                 | What the extension's own pages share: the connection rules (`link.ts`), following Atd's language, base styles (`page.css`), and the generated kit.                                                                                            |
+| `src/diagnostics/`                       | Ring buffer, event recorder, and sanitizer for the redacted log tail exported with Atd's support bundle.                                                                                                                                      |
 | `src/own-input.ts`                       | Timestamps of the person's input on Atd's own UI (HUD, panel), sent with their requests so the host tells them from input to the page.                                                                                                        |
 | `src/i18n/`                              | One i18next namespace per surface (`background`, `hud`, `panel`, `options`) in `en` and `zh-CN`; `public/_locales` holds only the manifest strings.                                                                                           |
 | `icons/`                                 | Toolbar and manifest icons per flavor, exported by `node scripts/export-brand.mjs apps/chrome-extension` (never edited by hand).                                                                                                              |

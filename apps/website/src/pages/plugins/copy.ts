@@ -166,7 +166,7 @@ export const pluginsCopy = {
     ],
     buildHeading: 'Build your own',
     buildLede:
-      'Turn the way you work into a plugin: rules, commands, menu bar items, themes or sandboxed code. Ask Atd’s agent to write it, or build it in your project with the atd command.',
+      'Turn the way you work into a plugin: rules, commands, menu bar items, themes or sandboxed code. Ask Atd’s agent to write it, or build it in your project with the atd command — share the built bundle via Git or npm, or open a GitHub pull request to submit it to this marketplace.',
     buildLink: 'Read the plugin guide',
     missing: 'There is no plugin at this address.',
     search: {
@@ -229,7 +229,7 @@ export const pluginsCopy = {
       taskPanel: '任务面板',
       slashMenu: '/ 菜单',
       homeScreen: '主屏幕',
-      selectionToolbar: '划词工具栏',
+      selectionToolbar: '选择文字工具栏',
       screenshots: '屏幕截取',
       window: '独立窗口',
       notifications: '通知',
@@ -267,7 +267,7 @@ export const pluginsCopy = {
     ],
     buildHeading: '构建你自己的插件',
     buildLede:
-      '把你的工作习惯做成插件：规则、命令、菜单栏项、配色主题或沙盒代码。可以让 Atd 的智能体来写，也可以在自己的项目里用 atd 命令构建。',
+      '把你的工作习惯做成插件：规则、命令、菜单栏项目、颜色主题或沙盒代码。可以让 Atd 的智能体来写，也可以在自己的项目里用 atd 命令构建——直接通过 Git 或 npm 分享构建产物，或提交 GitHub PR 申请收录到官方插件市场。',
     buildLink: '阅读插件开发指南',
     missing: '这个地址没有对应的插件。',
     search: {

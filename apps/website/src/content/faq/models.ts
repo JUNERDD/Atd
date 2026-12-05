@@ -29,11 +29,11 @@ export const models = {
       answer: {
         en: [
           'Yes, for providers that report it: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.',
-          'In Settings → Models, a connection’s second line shows how much of each window is used or the balance left, and when the next window resets; the composer’s model menu shows the same windows as bars. View usage in a connection’s More menu lists every window, with Refresh to check again. A connection whose provider reports nothing says No usage limits reported.',
+          'In Settings → Models, a connection’s second line shows how much of each window is used or the balance left, and when the next window resets; the composer’s model menu shows the same windows as bars or the remaining balance. View usage in a connection’s More menu lists every window, with Refresh to check again. A connection whose provider reports nothing says No usage limits reported.',
         ],
         zh: [
           '可以，前提是提供商会报告用量：Kimi Code、Z.AI 与智谱 Coding Plan、MiniMax M Plan 和 OpenCode Go 的 5 小时与每周额度（OpenCode Go 另有每月额度），以及 Moonshot、DeepSeek 和 OpenRouter 的余额。',
-          '在“设置 → 模型”中，连接的第二行会显示每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；输入框的模型菜单会用进度条显示同样的额度窗口。在连接的“更多”菜单中选择“查看用量”可以看到全部额度窗口，点按“刷新”即可重新查询。提供商不报告用量的连接会显示“未提供额度信息”。',
+          '在“设置 → 模型”中，连接的第二行会显示每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；输入框的模型菜单会用进度条显示同样的额度窗口，或显示剩余余额。在连接的“更多”菜单中选择“查看用量”可以看到全部额度窗口，点按“刷新”即可重新查询。提供商不报告用量的连接会显示“未提供额度信息”。',
         ],
       },
       see: 'models',
