@@ -17,7 +17,7 @@ type Select = (href: string) => void;
 function HitItem({ hit, select }: { hit: PluginSearchHit; select: Select }) {
   const t = useCopy(pluginsCopy);
   const { record, snippet } = hit;
-  const trail = `${t.categoryNames[record.category]} · ${t.layerShort(record.layer)}`;
+  const trail = t.categoryNames[record.category];
   return (
     <Command.Item className="docs-search__item" value={record.id} onSelect={() => select(hit.href)}>
       <Package className="docs-search__icon" aria-hidden="true" />
@@ -58,11 +58,9 @@ function Browse({ select }: { select: Select }) {
         >
           <Package className="docs-search__icon" aria-hidden="true" />
           <span className="docs-search__body">
-            <span className="docs-search__trail">
-              {t.categoryNames[plugin.category]} · v{plugin.version} · {t.layerShort(plugin.layer)}
-            </span>
+            <span className="docs-search__trail">{t.categoryNames[plugin.category]}</span>
             <span className="docs-search__title">{plugin.copy[lang].title}</span>
-            <span className="docs-search__snippet">{plugin.copy[lang].summary}</span>
+            <span className="docs-search__snippet">{plugin.copy[lang].tagline}</span>
           </span>
         </Command.Item>
       ))}

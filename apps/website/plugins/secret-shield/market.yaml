@@ -1,0 +1,90 @@
+category: safety
+order: 1
+updated: '2026-12-04'
+featured: true
+en:
+  title: Secret Shield
+  tagline: Your agent can read your config without ever seeing your keys.
+  summary: Hides API keys, tokens, passwords and private keys from the agent wherever they appear, and asks you before it changes, deletes, commits or uploads .env and other credential files.
+  overview: |
+    Your agent reads config files, logs and command output to get work done, and API keys come along with them. Once a key is in a conversation, it can end up in a reply, a commit or a log. Secret Shield hides each secret before the agent sees it, leaving the variable name in place so the agent can still make sense of your setup, and asks you before the agent changes, deletes, moves, commits or uploads a file that holds credentials.
+
+    It recognizes the key formats of popular services, private keys, tokens and values assigned to names such as password or secret, and leaves ordinary code and settings readable. Your files are never modified; only what the agent reads is filtered. In runs nobody is watching, such as automations, changes to credential files are refused. Like any filter it can miss an unusual format, so keep secrets out of your repository too.
+  uses:
+    - title: Let the agent read your config
+      text: It can open .env, credential files and logs to debug for you. Keys, tokens, passwords and private keys reach it as placeholders, with names like OPENAI_API_KEY left intact.
+    - title: Catch keys wherever they turn up
+      text: Secrets in command output, diffs, search results, HTTP headers and connection URLs are hidden too, while ordinary code and settings stay readable.
+    - title: Approve changes to credential files
+      text: Before the agent edits, deletes, moves, stages or uploads .env, SSH keys or cloud credentials, Atd asks you, whether it uses a file tool or a shell command.
+    - title: See what was kept from the agent
+      text: A daily tally shows how many keys of each kind were hidden and how often you were asked. It keeps counts only, never the values.
+  demo:
+    surface: panel
+    caption: The agent reads .env to fix a broken connection. Its keys arrive hidden, and Atd asks before the file changes.
+    steps:
+      - user: The app can't reach OpenAI anymore. Can you check my config?
+      - tool:
+          name: read
+          input: .env
+          output:
+            - 'OPENAI_API_KEY=[hidden: OpenAI key]'
+            - 'OPENAI_BASE_URL=http://localhost:8080/v1'
+            - 'DATABASE_URL=postgres://acme:[hidden: password]@localhost:5432/web'
+            - 'STRIPE_SECRET_KEY=[hidden: Stripe key]'
+          note: 'Hid 3 secrets from the agent: OpenAI key, Stripe key, password. Your files are unchanged.'
+      - agent: OPENAI_BASE_URL still points to a local proxy on port 8080 that isn't running. I'll point it back to the OpenAI API and leave your key as it is.
+      - ask:
+          title: Edit .env?
+          reason: This changes .env, which holds credentials.
+          allow: Allow once
+          deny: Decline
+      - tool:
+          name: edit
+          input: .env
+          output:
+            - 'OPENAI_BASE_URL=https://api.openai.com/v1'
+      - agent: Done. The app reaches OpenAI again, and your keys stayed hidden from me the whole time.
+zh:
+  title: 密钥护盾
+  tagline: 智能体可以读你的配置，却看不到你的密钥。
+  summary: 无论 API 密钥、令牌、密码还是私钥出现在哪里，都不让智能体看到；智能体要修改、删除、提交或上传 .env 等凭据文件前，会先征求你的同意。
+  overview: |
+    智能体会读取配置文件、日志和命令输出来完成工作，API 密钥也随之进入对话。密钥一旦出现在对话里，就可能被写进回复、提交或日志。密钥护盾会在智能体看到之前把每个密钥隐藏起来，只保留变量名，让智能体仍能看懂你的配置；智能体要修改、删除、移动、提交或上传存有凭据的文件时，它会先征求你的同意。
+
+    它能识别常见服务的密钥格式、私钥、令牌，以及赋给 password、secret 等名称的值，普通代码和设置则保持可读。你的文件不会被改动，过滤的只是智能体读到的内容。在无人值守的运行（例如自动化）中，对凭据文件的修改一律不执行。和所有过滤器一样，它可能漏掉少见的格式，所以仍应避免把密钥放进代码仓库。
+  uses:
+    - title: 放心让智能体读配置
+      text: 它可以打开 .env、凭据文件和日志帮你排查问题。读到的 API 密钥、令牌、密码和私钥都会换成占位符，OPENAI_API_KEY 这样的变量名保持不变。
+    - title: 密钥出现在哪里都能拦住
+      text: 命令输出、代码差异、搜索结果、HTTP 头和连接地址里的密钥同样会被隐藏，普通代码和设置照常可读。
+    - title: 修改凭据文件前先问你
+      text: 智能体要编辑、删除、移动、暂存或上传 .env、SSH 密钥、云服务凭据时，无论用文件工具还是终端命令，Atd 都会先询问你。
+    - title: 看看今天隐藏了什么
+      text: 每日统计会显示各类密钥被隐藏了多少次，以及征求过你几次同意。只记录次数，从不保存密钥本身。
+  demo:
+    surface: panel
+    caption: 智能体读取 .env 排查连接故障，读到的密钥已被隐藏；要修改文件时，Atd 先问你。
+    steps:
+      - user: 应用连不上 OpenAI 了，帮我看看配置？
+      - tool:
+          name: read
+          input: .env
+          output:
+            - 'OPENAI_API_KEY=[hidden: OpenAI key]'
+            - 'OPENAI_BASE_URL=http://localhost:8080/v1'
+            - 'DATABASE_URL=postgres://acme:[hidden: password]@localhost:5432/web'
+            - 'STRIPE_SECRET_KEY=[hidden: Stripe key]'
+          note: '已向智能体隐藏 3 处密钥：OpenAI 密钥、Stripe 密钥、密码。文件本身未改动。'
+      - agent: OPENAI_BASE_URL 仍指向 8080 端口上的本地代理，而它没有在运行。我会把它改回 OpenAI 官方地址，密钥保持不动。
+      - ask:
+          title: 要编辑 .env 吗？
+          reason: 此操作会修改 .env，其中存有凭据。
+          allow: 允许一次
+          deny: 拒绝
+      - tool:
+          name: edit
+          input: .env
+          output:
+            - 'OPENAI_BASE_URL=https://api.openai.com/v1'
+      - agent: 改好了，应用已能连上 OpenAI。整个过程中，你的密钥一直对我隐藏。

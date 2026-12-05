@@ -1,46 +1,44 @@
-import { ArrowRight } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { plugins } from 'virtual:atd-plugins';
-import { useCopy, useLang } from '../../i18n/lang';
-import { pagePath } from '../../i18n/routes';
-import {
-  formatComponentCount,
-  PLUGIN_FILTER_CATEGORIES,
-  PLUGIN_FILTER_LAYERS,
-  pluginsCopy,
-  type PluginFilterCategory,
-  type PluginFilterLayer,
-} from './copy';
+import type { PluginEntry } from '../../content/plugins-schema';
+import { useCopy } from '../../i18n/lang';
+import { PLUGIN_SHELVES, pluginsCopy, type PluginShelf } from './copy';
+import { FeaturedPlugin } from './featured';
+import { BuildCta, InstallSteps, ShelfFilter } from './hub-sections';
+import { PluginCard } from './plugin-card';
 import { PluginsSearchProvider, PluginsSearchTrigger } from './search/plugins-search';
 import '../blog/blog.css';
 import './plugins.css';
 
+const shelfCounts = (list: readonly PluginEntry[]) =>
+  Object.fromEntries(
+    PLUGIN_SHELVES.map((shelf) => [
+      shelf,
+      shelf === 'all' ? list.length : list.filter((plugin) => plugin.category === shelf).length,
+    ]),
+  ) as Record<PluginShelf, number>;
+
 /**
- * The plugins marketplace hub (`/plugins`, `/zh/plugins`): centered dot-lit heading and lede,
- * search key (`⌘K` / `/`), monochrome category and layer filter chips, opaque `--ink-2` plugin
- * cards linking to each plugin's detail page, and a closing CTA into `/docs/plugins`.
+ * The plugins hub (`/plugins`, `/zh/plugins`): the dot-lit heading, a plain lede and the search key
+ * (`⌘K` / `/`); the shelves; the featured plugin with its live demo; every plugin as a card with its
+ * preview, the places it shows up in and its trust summary; how installing works; and the call to
+ * build your own.
+ *
+ * Shelves hide cards rather than unmount them, so cards keep their reveal state. All shows the
+ * featured plugin in its own card and leaves it out of the grid; a shelf shows it with the rest.
  */
 export function PluginsHub() {
   const t = useCopy(pluginsCopy);
-  const lang = useLang();
-  const [category, setCategory] = useState<PluginFilterCategory>('all');
-  const [layer, setLayer] = useState<PluginFilterLayer>('all');
-
-  const presentLayers = new Set(plugins.map((plugin) => plugin.layer));
-  const visibleLayers = PLUGIN_FILTER_LAYERS.filter(
-    (item) => item === 'all' || presentLayers.has(item),
-  );
-  const filtered = plugins.filter(
-    (plugin) =>
-      (category === 'all' || plugin.category === category) &&
-      (layer === 'all' || plugin.layer === layer),
-  );
+  const [shelf, setShelf] = useState<PluginShelf>('all');
+  const featured = plugins.find((plugin) => plugin.featured) ?? null;
+  const counts = shelfCounts(plugins);
+  const shows = (plugin: PluginEntry) =>
+    shelf === 'all' ? plugin !== featured : plugin.category === shelf;
 
   return (
     <PluginsSearchProvider>
       <section className="blog plugins-hub plate" aria-labelledby="plugins-hub-title">
-        <div className="blog__inner container">
+        <div className="blog__inner plugins-hub__inner container">
           <header className="blog__intro" data-reveal-group="">
             <h1
               id="plugins-hub-title"
@@ -50,7 +48,7 @@ export function PluginsHub() {
             >
               {t.title}
             </h1>
-            <p className="blog__lede" data-reveal="fade" data-reveal-delay="200">
+            <p className="blog__lede plugins-hub__lede" data-reveal="fade" data-reveal-delay="200">
               {t.lede}
             </p>
             <div className="plugins-hub__search" data-reveal="fade" data-reveal-delay="280">
@@ -58,100 +56,36 @@ export function PluginsHub() {
             </div>
           </header>
 
-          <div className="plugins-hub__controls" data-reveal="fade">
-            <fieldset className="plugins-filters">
-              <legend className="sr-only">{t.filterCategoriesLabel}</legend>
-              {PLUGIN_FILTER_CATEGORIES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className="plugin-filter-chip"
-                  aria-pressed={category === item}
-                  onClick={() => setCategory(item)}
-                >
-                  {t.categories[item]}
-                </button>
-              ))}
-            </fieldset>
-            <fieldset className="plugins-filters">
-              <legend className="sr-only">{t.filterLayersLabel}</legend>
-              {visibleLayers.map((item) => (
-                <button
-                  key={String(item)}
-                  type="button"
-                  className="plugin-filter-chip"
-                  data-kind="layer"
-                  aria-pressed={layer === item}
-                  onClick={() => setLayer(item)}
-                >
-                  {item === 'all' ? t.allLayers : t.layerLabel[item]}
-                </button>
-              ))}
-            </fieldset>
-          </div>
-
-          {filtered.length === 0 ? (
-            <div className="card plugins-empty">
-              <p className="plugins-empty__text">{t.emptyFilter}</p>
-              <button
-                type="button"
-                className="btn-bordered"
-                onClick={() => {
-                  setCategory('all');
-                  setLayer('all');
-                }}
-              >
-                {t.resetFilters}
-              </button>
-            </div>
+          {plugins.length === 0 ? (
+            <p className="card plugins-hub__empty">{t.noPlugins}</p>
           ) : (
-            <ul className="plugins-hub__grid">
-              {filtered.map((plugin) => {
-                const copy = plugin.copy[lang];
-                return (
-                  <li key={plugin.slug} className="plugins-hub__item" data-reveal="rise">
-                    <Link
-                      className="card pressable blog-card plugin-card"
-                      to={pagePath(lang, `plugins/${plugin.slug}`)}
-                    >
-                      <div className="plugin-card__meta">
-                        <span className="readout plugin-card__readout">
-                          v{plugin.version} · {t.layerShort(plugin.layer)}
-                        </span>
-                        <span className="legend">{t.categoryNames[plugin.category]}</span>
-                      </div>
-                      <h2 className="plugin-card__title">{copy.title}</h2>
-                      <p className="blog-card__summary plugin-card__summary">{copy.summary}</p>
-                      <ul className="plugin-card__chips" aria-label={t.review.contents}>
-                        {plugin.componentCounts.map((item) => (
-                          <li key={item.kind} className="plugin-count-chip">
-                            {formatComponentCount(lang, item.kind, item.count)}
-                          </li>
-                        ))}
-                      </ul>
-                    </Link>
+            <div className="plugins-hub__catalog">
+              <div data-reveal="fade">
+                <ShelfFilter shelf={shelf} counts={counts} onChange={setShelf} />
+              </div>
+              {featured ? (
+                <div className="plugins-hub__featured" hidden={shelf !== 'all'}>
+                  <FeaturedPlugin plugin={featured} />
+                </div>
+              ) : null}
+              <h2 className="sr-only">{shelf === 'all' ? t.allPlugins : t.shelves[shelf]}</h2>
+              <ul className="plugins-hub__grid" data-reveal-group="">
+                {plugins.map((plugin) => (
+                  <li
+                    key={plugin.slug}
+                    className="plugins-hub__item"
+                    hidden={!shows(plugin)}
+                    data-reveal="rise"
+                  >
+                    <PluginCard plugin={plugin} level="h3" />
                   </li>
-                );
-              })}
-            </ul>
+                ))}
+              </ul>
+            </div>
           )}
 
-          <aside
-            className="card plugins-cta"
-            aria-labelledby="plugins-cta-title"
-            data-reveal="fade"
-          >
-            <div className="plugins-cta__copy">
-              <h2 id="plugins-cta-title" className="plugins-cta__title">
-                {t.buildHeading}
-              </h2>
-              <p className="plugins-cta__lede">{t.buildLede}</p>
-            </div>
-            <Link className="btn-bordered plugins-cta__action" to={pagePath(lang, 'docs/plugins')}>
-              {t.buildLink}
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </aside>
+          <InstallSteps />
+          <BuildCta />
         </div>
       </section>
     </PluginsSearchProvider>

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "github-radar",
+  "version": "1.0.0",
+  "description": "Shows what's waiting on you on GitHub: pull requests waiting for your review, your pull requests with changes requested and issues assigned to you. Counts your review requests in the menu bar, notifies you once about each new one, lets Atd's agent review a pull request for you, and answers the agent when you ask what's waiting on you.",
+  "homepage": "https://atd.best/plugins/github-radar",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["github", "pull-requests", "code-review", "issues", "menu-bar", "notifications"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs",
+        "resident": true
+      },
+      "locales": "locales",
+      "permissions": {
+        "capabilities": [
+          {
+            "op": "net.fetch",
+            "hosts": ["api.github.com"],
+            "purpose": "%cap.net%"
+          },
+          {
+            "op": "status.set",
+            "purpose": "%cap.status%"
+          },
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          },
+          {
+            "op": "agent.tasks.create",
+            "purpose": "%cap.agent%"
+          }
+        ]
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "views": [
+          {
+            "name": "radar",
+            "title": "%view.radar.title%",
+            "description": "%view.radar.desc%",
+            "home": true
+          }
+        ],
+        "commands": [
+          {
+            "name": "show-radar",
+            "title": "%cmd.show.title%",
+            "description": "%cmd.show.desc%",
+            "symbol": "arrow.triangle.pull",
+            "handler": {
+              "kind": "view",
+              "view": "radar"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "refresh-radar",
+            "title": "%cmd.refresh.title%",
+            "description": "%cmd.refresh.desc%",
+            "symbol": "arrow.clockwise",
+            "handler": {
+              "kind": "runtime",
+              "fn": "refreshNow"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "statusItems": [
+          {
+            "name": "reviews",
+            "title": "%status.reviews.title%",
+            "symbol": "arrow.triangle.pull",
+            "command": "show-radar"
+          }
+        ],
+        "tools": [
+          {
+            "name": "waiting_on_me",
+            "title": "%tool.waiting.title%",
+            "description": "Lists what is waiting on the user on GitHub: open pull requests where their review is requested (directly or through a team), their own open pull requests where a reviewer requested changes, and open issues assigned to them. Answers JSON with, for each kind, the total count and up to 25 items (repository, number, title, author, URL, last update, draft state, labels), plus when GitHub was last checked and any problem that kept the list from being current. Use it when the user asks what needs their attention on GitHub, which reviews are waiting, or what to work on next.",
+            "parameters": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": ["review_requested", "changes_requested", "assigned_issues"],
+                  "description": "Only this kind of item. Leave it out to get all three."
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        ],
+        "triggers": [
+          {
+            "name": "background-check",
+            "title": "%trigger.check.title%",
+            "fn": "backgroundCheck",
+            "kind": "schedule",
+            "schedule": {
+              "kind": "interval",
+              "everyMinutes": 15
+            }
+          }
+        ]
+      }
+    }
+  }
+}

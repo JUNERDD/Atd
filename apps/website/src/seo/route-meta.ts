@@ -16,6 +16,7 @@ import {
   type Page,
 } from '../i18n/routes.ts';
 import { pluginsCopy } from '../pages/plugins/copy.ts';
+import { detailCopy } from '../pages/plugins/detail-copy.ts';
 import type { loader as rootLoader } from '../root.tsx';
 import type { BlogIndexPostData } from './blog-structured-data.ts';
 import type { DocHead } from './docs-structured-data.ts';
@@ -83,6 +84,7 @@ function pluginHead(lang: Lang, plugin: PluginEntry): PluginHead {
     version: plugin.version,
     category: pluginsCopy[lang].categoryNames[plugin.category],
     updated: plugin.updated,
+    requirements: detailCopy[lang].requires(plugin.minAtd),
   };
 }
 

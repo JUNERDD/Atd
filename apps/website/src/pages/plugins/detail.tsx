@@ -1,23 +1,76 @@
 import { ArrowRight, ChevronLeft } from 'lucide-react';
 import { Link } from 'react-router';
 import { plugins } from 'virtual:atd-plugins';
-import type { PluginDetail } from '../../content/plugins-schema';
+import type { PluginDetail, PluginEntry } from '../../content/plugins-schema';
 import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 import { pluginsCopy } from './copy';
-import { PluginInstallBar } from './install-bar';
-import { PluginPermissionsPanel } from './permissions-panel';
+import { detailCopy } from './detail-copy';
+import { PluginHero } from './detail-hero';
+import { PlacesSection } from './places-section';
+import { PluginCard } from './plugin-card';
+import { PrivacySection } from './privacy-section';
 import { PluginsSearchProvider } from './search/plugins-search';
+import { SettingsSection } from './settings-section';
 import '../blog/blog.css';
 import './plugins.css';
+import './detail.css';
+
+const MORE_PLUGINS = 3;
+
+/** Up to three other plugins: the same shelf first, then the rest, each in catalog order. */
+function morePlugins(entry: PluginEntry): PluginEntry[] {
+  const others = plugins.filter((plugin) => plugin.slug !== entry.slug);
+  return [
+    ...others.filter((plugin) => plugin.category === entry.category),
+    ...others.filter((plugin) => plugin.category !== entry.category),
+  ].slice(0, MORE_PLUGINS);
+}
+
+/** What you can do: the overview, then each use the plugin's page names. */
+function UsesSection({ detail }: { detail: PluginDetail }) {
+  const d = useCopy(detailCopy);
+  const copy = detail.copy[useLang()];
+  return (
+    <section
+      id="uses"
+      className="plugin-section"
+      aria-labelledby="plugin-uses-title"
+      data-reveal-group=""
+    >
+      <header className="plugin-section__intro">
+        <h2 id="plugin-uses-title" className="plugin-section__heading" data-reveal="rise">
+          {d.usesHeading}
+        </h2>
+        {copy.overview.map((paragraph, index) => (
+          <p key={index} className="plugin-section__lede" data-reveal="fade">
+            {paragraph}
+          </p>
+        ))}
+      </header>
+      <ul className="plugin-uses">
+        {copy.uses.map((use, index) => (
+          <li key={use.title} className="card plugin-use" data-reveal="rise">
+            <span className="plugin-use__number readout" aria-hidden="true">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <h3 className="plugin-use__title">{use.title}</h3>
+            <p className="plugin-use__text">{use.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /**
- * One plugin's detail page (`/plugins/<slug>`, `/zh/plugins/<slug>`): back link, header readout,
- * One-Click Install bar with fallback, overview, highlights, transparent Review & Permissions
- * panel, and closing navigation.
+ * One plugin's page (`/plugins/<slug>`, `/zh/plugins/<slug>`): back to the hub; the hero with
+ * Install in Atd and the demo; what you can do; where it shows up; its settings (when it has any);
+ * privacy and permissions with the technical details; more plugins; and the way on.
  */
 export function PluginDetailPage({ slug, detail }: { slug: string; detail: PluginDetail }) {
   const t = useCopy(pluginsCopy);
+  const d = useCopy(detailCopy);
   const lang = useLang();
   const hub = pagePath(lang, 'plugins');
   const entry = plugins.find((candidate) => candidate.slug === slug);
@@ -26,7 +79,7 @@ export function PluginDetailPage({ slug, detail }: { slug: string; detail: Plugi
     <div className="post__bar">
       <Link className="btn-plain post__back" to={hub} aria-label={t.back}>
         <ChevronLeft aria-hidden="true" />
-        {t.title}
+        {t.allPlugins}
       </Link>
     </div>
   );
@@ -44,89 +97,46 @@ export function PluginDetailPage({ slug, detail }: { slug: string; detail: Plugi
     );
   }
 
-  const hubCopy = entry.copy[lang];
-  const detailCopy = detail.copy[lang];
-
+  const more = morePlugins(entry);
   return (
     <PluginsSearchProvider>
       <article className="post plugin-detail plate" aria-labelledby="plugin-detail-title">
         <div className="post__inner plugin-detail__inner container">
           {back}
-
-          <header className="post__hero plugin-detail__hero" data-reveal-group="">
-            <p className="post__release readout" data-reveal="decode">
-              {t.categoryNames[entry.category]} · v{entry.version} · {t.layerShort(entry.layer)}
-            </p>
-            <h1
-              id="plugin-detail-title"
-              className="post__title"
-              data-reveal="rise"
-              data-reveal-delay="80"
-            >
-              {hubCopy.title}
-            </h1>
-            <p className="post__summary" data-reveal="fade" data-reveal-delay="160">
-              {hubCopy.summary}
-            </p>
-            <p className="legend plugin-detail__reqs" data-reveal="fade" data-reveal-delay="220">
-              {t.requirements(entry.engines.atd, hubCopy.updatedLabel)}
-              {detail.license ? ` · ${detail.license}` : ''}
-            </p>
-            <div className="plugin-detail__install" data-reveal="fade" data-reveal-delay="280">
-              <PluginInstallBar slug={entry.slug} />
-            </div>
-          </header>
-
-          <div className="plugin-detail__content">
-            <section
-              id="overview"
-              className="post__section plugin-section"
-              aria-labelledby="plugin-overview-title"
-              data-reveal="rise"
-            >
-              <div className="post__copy">
-                <h2 id="plugin-overview-title" className="post__heading">
-                  {t.overview}
+          <PluginHero entry={entry} detail={detail} />
+          <div className="plugin-detail__sections">
+            <UsesSection detail={detail} />
+            {detail.places.length > 0 ? <PlacesSection places={detail.places} /> : null}
+            {detail.settings.length > 0 ? <SettingsSection settings={detail.settings} /> : null}
+            <PrivacySection entry={entry} detail={detail} />
+            {more.length > 0 ? (
+              <section
+                id="more"
+                className="plugin-section"
+                aria-labelledby="plugin-more-title"
+                data-reveal-group=""
+              >
+                <h2 id="plugin-more-title" className="plugin-section__heading" data-reveal="rise">
+                  {d.moreHeading}
                 </h2>
-                {detailCopy.overview.map((paragraph, index) => (
-                  <p key={index} className="post__text">
-                    {paragraph}
-                  </p>
-                ))}
-              </div>
-            </section>
-
-            <section
-              id="highlights"
-              className="post__section plugin-section"
-              aria-labelledby="plugin-highlights-title"
-              data-reveal="rise"
-            >
-              <div className="post__copy">
-                <h2 id="plugin-highlights-title" className="post__heading">
-                  {t.highlights}
-                </h2>
-                <ul className="post__list">
-                  {detailCopy.highlights.map((item, index) => (
-                    <li key={index}>{item}</li>
+                <ul className="plugins-hub__grid">
+                  {more.map((plugin) => (
+                    <li key={plugin.slug} className="plugins-hub__item" data-reveal="rise">
+                      <PluginCard plugin={plugin} level="h3" />
+                    </li>
                   ))}
                 </ul>
-              </div>
-            </section>
-
-            <PluginPermissionsPanel entry={entry} review={detail.review} />
+              </section>
+            ) : null}
           </div>
-
-          <footer className="post__end">
-            <p className="post__end-release readout">
-              v{entry.version} · {t.layerShort(entry.layer)}
-            </p>
+          <footer className="post__end plugin-detail__end">
+            <p className="plugin-detail__end-title dot-text">{d.endTitle}</p>
             <div className="post__actions">
               <Link className="btn-bordered" to={hub}>
                 {t.allPlugins}
               </Link>
               <Link className="btn-plain" to={pagePath(lang, 'docs/plugins')}>
-                {t.buildLink}
+                {t.buildHeading}
                 <ArrowRight aria-hidden="true" />
               </Link>
             </div>

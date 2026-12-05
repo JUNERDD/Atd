@@ -1,0 +1,83 @@
+category: productivity
+order: 5
+updated: '2026-12-04'
+en:
+  title: Morning Brief
+  tagline: Today's weather and the headlines you care about, ready each morning.
+  summary: Each morning, Atd's home screen shows the day's forecast for your city and three to five one-line headlines on topics you choose, each linked to its source.
+  overview: |
+    Tell it your city and up to three topics, and Morning Brief prepares a short brief at the time you choose. It gets the day's forecast from Open-Meteo, searches the web once per topic, and has your own model condense the results into three to five one-line headlines, each linking to the story it came from. If your Mac is asleep at that time, the brief is ready soon after it wakes.
+
+    Choose Morning Brief for your home screen in Settings › General › Interface layout, or open it any time with the Morning brief command. If one source fails, you still get the rest, with a note on what's missing. The brief follows Atd's language, the weather service only ever sees your city, and the web search only your topics.
+  uses:
+    - title: Start the day informed
+      text: Open Atd in the morning and the forecast and your headlines are already there, before you type a thing.
+    - title: Follow only what you care about
+      text: Pick up to three topics, like AI, climate or cycling. Each headline is one line with a link to the full story.
+    - title: Plan around the weather
+      text: See the day's conditions, the high and low, and the chance of rain for your city, in °C or °F.
+    - title: Refresh whenever you like
+      text: Run Refresh brief from the home screen or your quick commands to get the latest weather and news.
+  demo:
+    surface: home
+    caption: Atd's home screen with today's brief, the forecast for Lisbon and four headlines on the topics AI, climate and cycling.
+    steps:
+      - list:
+          title: Weather
+          rows:
+            - title: Partly cloudy, 12° to 19°C
+              meta: Lisbon, Portugal · 10% chance of rain
+      - list:
+          title: Headlines
+          rows:
+            - title: Small open model matches larger ones on everyday coding tasks
+              meta: techwire.example · AI
+            - title: Harbor city opens its first car-free school streets
+              meta: citydesk.example · climate
+            - title: New standard makes bike lights easier to see from the side
+              meta: pedalpost.example · cycling
+            - title: Researchers share a free dataset of rooftop solar output
+              meta: sciencenote.example · climate
+      - command:
+          title: Refresh brief
+          hint: Gets fresh weather and headlines now.
+zh:
+  title: 晨间简报
+  tagline: 每天早上，当天的天气和你关心的头条都已备好。
+  summary: 每天早上，Atd 主屏幕会显示你所在城市当天的天气预报，以及你所选话题的三到五条一句话头条，每条都附有原文链接。
+  overview: |
+    告诉它你所在的城市和最多三个话题，晨间简报就会在你设定的时间准备一份简短的简报：从 Open-Meteo 获取当天的天气预报，为每个话题搜索一次网页，再由你自己的模型把结果整理成三到五条一句话头条，每条都链接到原文。如果那时 Mac 正在睡眠，简报会在唤醒后很快准备好。
+
+    在 设置 › 通用 › 界面布局 中把晨间简报设为主屏幕，或随时用“晨间简报”命令打开。某个来源出错时，其余内容照常显示，并注明缺了什么。简报跟随 Atd 的语言；天气服务只会收到你的城市，网页搜索只会收到你的话题。
+  uses:
+    - title: 一早就心中有数
+      text: 早上打开 Atd，天气和头条已经准备好，不用输入任何内容。
+    - title: 只看你关心的
+      text: 最多选择三个话题，比如人工智能、气候或骑行。每条头条只有一句话，并附有原文链接。
+    - title: 按天气安排一天
+      text: 查看所在城市当天的天气、最高和最低气温以及降水概率，可选摄氏度或华氏度。
+    - title: 想看就刷新
+      text: 在主屏幕或快捷命令中运行“刷新简报”，随时获取最新的天气和新闻。
+  demo:
+    surface: home
+    caption: Atd 主屏幕上的今日简报：里斯本的天气预报，以及人工智能、气候和骑行三个话题的四条头条。
+    steps:
+      - list:
+          title: 天气
+          rows:
+            - title: 局部多云，12°～19°C
+              meta: 里斯本，葡萄牙 · 降水概率 10%
+      - list:
+          title: 头条
+          rows:
+            - title: 小型开源模型在日常编程任务上追平大模型
+              meta: techwire.example · 人工智能
+            - title: 一座港口城市开通首批无车上学街道
+              meta: citydesk.example · 气候
+            - title: 新标准让自行车灯从侧面也更容易被看见
+              meta: pedalpost.example · 骑行
+            - title: 研究人员公开免费的屋顶太阳能发电数据集
+              meta: sciencenote.example · 气候
+      - command:
+          title: 刷新简报
+          hint: 立即获取最新的天气和头条。

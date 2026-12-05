@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "properties": {
+    "redact": {
+      "type": "boolean",
+      "title": "%settings.redact.title%",
+      "description": "%settings.redact.desc%",
+      "default": true
+    },
+    "onChange": {
+      "type": "string",
+      "title": "%settings.onChange.title%",
+      "description": "%settings.onChange.desc%",
+      "oneOf": [
+        { "const": "ask", "title": "%settings.onChange.ask%" },
+        { "const": "block", "title": "%settings.onChange.block%" }
+      ],
+      "default": "ask"
+    },
+    "extraPaths": {
+      "type": "string",
+      "title": "%settings.extraPaths.title%",
+      "description": "%settings.extraPaths.desc%",
+      "maxLength": 4000,
+      "examples": ["secrets/, config/master.key, *.keystore"]
+    }
+  }
+}

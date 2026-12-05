@@ -1,0 +1,95 @@
+category: integrations
+order: 2
+updated: '2026-12-04'
+en:
+  title: GitHub Radar
+  tagline: See what's waiting on you on GitHub, right from the menu bar.
+  summary: Counts the reviews waiting on you in the menu bar, lists them with your pull requests that need changes and your assigned issues, and lets Atd's agent take a first pass at a review.
+  overview: |
+    Review requests get lost between email, chat and a dozen browser tabs. GitHub Radar keeps one list of what needs you: pull requests waiting for your review, your own pull requests where a reviewer asked for changes, and open issues assigned to you. The number of waiting reviews sits in your menu bar, and each new request gets one notification, never a repeat.
+
+    Choose Review with Atd on a request and the agent starts a task with the pull request's description and diff, then answers with a verdict and its findings, without posting anything to GitHub. You can also simply ask the agent what's waiting on you. GitHub Radar connects only to api.github.com, with a token you create and Atd keeps in your keychain.
+  uses:
+    - title: See your review queue at a glance
+      text: The menu bar shows how many reviews are waiting on you. Click it for the full list, grouped by what each item needs from you.
+    - title: Hear about new review requests
+      text: Get one notification the first time someone asks for your review on a pull request. GitHub Radar checks every 15 minutes, or on the schedule you choose.
+    - title: Let Atd take the first pass
+      text: Review with Atd starts a task in which the agent reads the pull request's description and diff and returns a verdict with findings by file and line.
+    - title: Ask the agent what's next
+      text: Ask “what's waiting on me on GitHub?” and the agent answers from your list, so you can plan the day right in the conversation.
+  demo:
+    surface: desktop
+    caption: A new review request lands. The menu bar count goes up, a notification appears, and the list it opens offers Review with Atd.
+    steps:
+      - status:
+          text: '3'
+          label: Reviews waiting on you
+      - notification:
+          title: 'Review requested: acme/web#482'
+          body: Fix rounding in checkout totals — from @lena-acme
+          device: mac
+      - list:
+          title: Waiting on you
+          rows:
+            - title: Fix rounding in checkout totals
+              meta: 'acme/web#482 · @lena-acme · 2m ago'
+              action: Review with Atd
+            - title: Retry failed webhook deliveries
+              meta: 'acme/web#479 · @jun-acme · 3h ago'
+              action: Review with Atd
+            - title: Move feature flags to the config service
+              meta: 'acme/web#471 · @ari-acme · yesterday'
+              action: Review with Atd
+            - title: Cache product images at the edge
+              meta: 'Changes requested · acme/web#477'
+              action: Open on GitHub
+            - title: Checkout button overlaps on small screens
+              meta: 'Assigned to you · acme/web#469'
+              action: Open on GitHub
+zh:
+  title: GitHub 雷达
+  tagline: 在菜单栏就能看到 GitHub 上有什么在等你。
+  summary: 在菜单栏显示等你审查的 PR 数量，把它们和被要求修改的 PR、指派给你的议题列在一起，还能让智能体先替你审一遍。
+  overview: |
+    审查请求常常淹没在邮件、聊天和一堆浏览器标签页里。GitHub 雷达把需要你处理的事放进一个列表：等你审查的 PR、审查者要求修改的你的 PR，以及指派给你的未关闭议题。等你审查的数量显示在菜单栏；每个新的审查请求只通知你一次，不会重复提醒。
+
+    在审查请求上选择“用 Atd 审查”，智能体就会新建任务，阅读这个 PR 的描述和差异，给出结论和发现的问题，并且不会在 GitHub 上发布任何内容。你也可以直接问智能体有什么在等你。GitHub 雷达只连接 api.github.com，使用你自己创建、由 Atd 保存在钥匙串中的令牌。
+  uses:
+    - title: 一眼看清审查队列
+      text: 菜单栏显示有多少个审查在等你，点一下就能看到完整列表，并按每一项需要你做的事分组。
+    - title: 新的审查请求及时知道
+      text: 有人第一次请你审查某个 PR 时，你会收到一条通知。GitHub 雷达默认每 15 分钟检查一次，也可以按你选择的频率检查。
+    - title: 让 Atd 先审一遍
+      text: “用 Atd 审查”会新建任务，智能体阅读 PR 的描述和差异，给出结论，并按文件和行号列出发现的问题。
+    - title: 问智能体接下来做什么
+      text: 问一句“GitHub 上有什么在等我？”，智能体会根据你的列表回答，方便你直接在对话里安排今天的工作。
+  demo:
+    surface: desktop
+    caption: 新的审查请求到了：菜单栏上的数量增加，弹出一条通知，打开的列表里可以直接“用 Atd 审查”。
+    steps:
+      - status:
+          text: '3'
+          label: 等你审查的 PR
+      - notification:
+          title: 请你审查：acme/web#482
+          body: 修复结账金额的舍入问题 — 来自 @lena-acme
+          device: mac
+      - list:
+          title: 等你处理
+          rows:
+            - title: 修复结账金额的舍入问题
+              meta: 'acme/web#482 · @lena-acme · 2分钟前'
+              action: 用 Atd 审查
+            - title: 重试投递失败的 Webhook
+              meta: 'acme/web#479 · @jun-acme · 3小时前'
+              action: 用 Atd 审查
+            - title: 把功能开关迁移到配置服务
+              meta: 'acme/web#471 · @ari-acme · 昨天'
+              action: 用 Atd 审查
+            - title: 在边缘节点缓存商品图片
+              meta: '被要求修改 · acme/web#477'
+              action: 在 GitHub 上打开
+            - title: 小屏幕上结账按钮与其他元素重叠
+              meta: '指派给你 · acme/web#469'
+              action: 在 GitHub 上打开

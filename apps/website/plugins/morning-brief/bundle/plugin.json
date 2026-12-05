@@ -1,0 +1,95 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "morning-brief",
+  "version": "1.0.0",
+  "description": "A short brief on Atd's home screen every morning: today's weather for your city and a few one-line headlines on topics you choose, each linked to its source.",
+  "homepage": "https://atd.best/plugins/morning-brief",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["weather", "news", "headlines", "home-screen", "daily"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "capabilities": [
+          {
+            "op": "net.fetch",
+            "hosts": ["geocoding-api.open-meteo.com", "api.open-meteo.com"],
+            "purpose": "%cap.net%"
+          },
+          {
+            "op": "web.search",
+            "purpose": "%cap.search%"
+          },
+          {
+            "op": "ai.generate",
+            "purpose": "%cap.ai%"
+          },
+          {
+            "op": "ui.open",
+            "purpose": "%cap.open%"
+          }
+        ]
+      },
+      "contributes": {
+        "views": [
+          {
+            "name": "brief",
+            "title": "%view.brief.title%",
+            "description": "%view.brief.desc%",
+            "home": true
+          }
+        ],
+        "commands": [
+          {
+            "name": "show-brief",
+            "title": "%cmd.show.title%",
+            "description": "%cmd.show.desc%",
+            "symbol": "sunrise",
+            "handler": {
+              "kind": "view",
+              "view": "brief"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "refresh-brief",
+            "title": "%cmd.refresh.title%",
+            "description": "%cmd.refresh.desc%",
+            "symbol": "arrow.clockwise",
+            "handler": {
+              "kind": "runtime",
+              "fn": "refreshBrief"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "triggers": [
+          {
+            "name": "prepare-brief",
+            "title": "%trigger.prepare.title%",
+            "fn": "prepareBrief",
+            "kind": "schedule",
+            "schedule": {
+              "kind": "cron",
+              "expression": "0,30 * * * *"
+            }
+          }
+        ],
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

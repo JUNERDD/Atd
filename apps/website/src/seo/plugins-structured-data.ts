@@ -15,6 +15,8 @@ export interface PluginHead {
   version: string;
   category: string;
   updated: string;
+  /** The Atd release it needs, in the page's language (`Requires Atd 0.13 or later`). */
+  requirements: string;
 }
 
 /** Latest `updated` date across all plugins: hub `dateModified` and sitemap `lastmod`. */
@@ -120,7 +122,9 @@ export function pluginStructuredData(
         name: plugin.title,
         description: plugin.description,
         softwareVersion: plugin.version,
+        softwareRequirements: plugin.requirements,
         applicationCategory: 'DeveloperApplication',
+        applicationSubCategory: plugin.category,
         operatingSystem: 'macOS 15+',
         url,
         inLanguage: htmlLang[lang],

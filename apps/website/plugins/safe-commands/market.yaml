@@ -1,0 +1,69 @@
+category: safety
+order: 4
+updated: '2026-12-04'
+en:
+  title: Safe Commands
+  tagline: A second look before the agent runs anything it can't undo.
+  summary: Atd asks you before its agent force-pushes, hard-resets, deletes folders, drops databases or publishes packages, and refuses the few commands that would wreck your Mac.
+  overview: |
+    The agent runs shell commands to get work done, and a handful of them can't be taken back. Safe Commands stops at those and shows you what is about to happen, so a confident mistake never costs you a branch, a folder or a database.
+
+    It is a set of fixed rules that Atd applies itself. No plugin code runs, it asks for no permissions, and it never slows down ordinary commands. In runs nobody is watching, such as automations, the answer is no.
+  uses:
+    - title: Keep Git history safe
+      text: Force pushes, hard resets, cleaning untracked files and deleting unmerged branches wait for your OK. A push with --force-with-lease goes through.
+    - title: Protect files and data
+      text: Recursive deletes, dropped tables and databases, Docker volume prunes and Kubernetes deletes ask first.
+    - title: Catch what reaches the world
+      text: Publishing a package, destroying cloud infrastructure, running sudo or opening permissions to everyone needs your approval.
+    - title: Refuse the unthinkable
+      text: Wiping your disk or home folder and formatting a drive are blocked outright, even if you would have clicked Allow.
+  demo:
+    surface: panel
+    caption: The agent wants to force-push over the shared main branch. Atd stops and asks first.
+    steps:
+      - user: Squash my last three commits and update main.
+      - tool:
+          name: bash
+          input: git rebase -i HEAD~3
+          output:
+            - Successfully rebased and updated refs/heads/main.
+      - ask:
+          title: Run git push --force origin main?
+          reason: A force push replaces history on the remote that others may already have pulled.
+          allow: Allow once
+          deny: Deny
+      - agent: Understood, I won't force-push. I've opened a pull request with the squashed commits instead.
+zh:
+  title: 安全命令
+  tagline: 智能体执行无法撤销的命令前，先让你看一眼。
+  summary: 智能体要强制推送、硬重置、删除文件夹、删除数据库或发布软件包时，Atd 会先征求你的同意；少数会毁掉 Mac 的命令则直接拒绝。
+  overview: |
+    智能体会通过终端命令完成工作，其中少数命令一旦执行就无法挽回。安全命令会在这些命令前停下来，让你看清即将发生什么，避免一次自信的失误让你丢掉分支、文件夹或数据库。
+
+    它是一组由 Atd 直接执行的固定规则：不运行任何插件代码，不申请任何权限，也不会拖慢普通命令。在无人值守的运行（例如自动化）中，这类命令一律不执行。
+  uses:
+    - title: 守住 Git 历史
+      text: 强制推送、硬重置、清理未跟踪文件和删除未合并分支，都要等你点头。使用 --force-with-lease 的推送照常放行。
+    - title: 保护文件和数据
+      text: 递归删除、删除数据表或数据库、清理 Docker 卷和删除 Kubernetes 资源前，都会先询问你。
+    - title: 拦住对外的操作
+      text: 发布软件包、销毁云基础设施、使用 sudo 或把权限开放给所有人，都需要你批准。
+    - title: 拒绝不可想象的命令
+      text: 抹掉磁盘或主文件夹、格式化硬盘会被直接拒绝，即使你本来会点“允许”。
+  demo:
+    surface: panel
+    caption: 智能体想强制推送覆盖共享的 main 分支，Atd 先停下来问你。
+    steps:
+      - user: 把最近三个提交合并成一个，并更新 main。
+      - tool:
+          name: bash
+          input: git rebase -i HEAD~3
+          output:
+            - Successfully rebased and updated refs/heads/main.
+      - ask:
+          title: 要运行 git push --force origin main 吗？
+          reason: 强制推送会替换远端历史，而别人可能已经拉取了这些提交。
+          allow: 允许一次
+          deny: 拒绝
+      - agent: 好的，我不会强制推送。我改为用合并后的提交开了一个拉取请求。

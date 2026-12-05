@@ -300,9 +300,29 @@ than the home page's HTML.
 ## Plugins Marketplace
 
 `/plugins` (and `/zh/plugins`) is the curated plugin catalog for Atd, backed by real Agent Plugins
-1.0 bundles under `apps/website/plugins/<slug>/`. Each plugin folder holds a bilingual `market.yaml`
-(`category`, `order`, `updated`, `en`, `zh`) and a `bundle/` directory validated at build time with
-`@atd/plugin-kit` (`plugins-content.ts`, `plugins-validate.ts`).
+1.0 bundles under `apps/website/plugins/<slug>/`. Its pages answer two questions first: what a
+plugin does for you, and what it looks like at work in Atd. Every fact about how it is built comes
+from the bundle itself, so the page never disagrees with what Atd installs.
+
+### Content contract
+
+Each plugin folder holds a `bundle/` and a bilingual `market.yaml`, validated at build time
+(`plugins-validate.ts`, schema in `src/content/plugins-market-schema.ts`). `market.yaml` holds only
+what the bundle cannot say: `category` (the shelf: `safety`, `productivity`, `integrations` or
+`appearance`), `order`, `updated`, an optional `featured: true` (exactly one plugin sets it; the hub
+shows it first), and per language a `title`, a one-line `tagline`, a `summary` for search, SEO,
+`catalog.json` and `llms.txt`, an `overview`, three or four `uses`, and a `demo`. The demo is a short
+scene on one surface (`panel`, `desktop` or `home`) of up to seven steps (a message, the agent's
+reply, a tool call, an approval card, a refused call, a command, a notification, a menu bar item or
+a list); it is required in both languages unless the bundle contributes a theme, whose palettes the
+page previews itself.
+
+`plugins-load.ts` normalizes each bundle with `@atd/plugin-kit` and derives the rest:
+`plugins-places.ts` where each part shows up in Atd (task panel, slash menu, home screen, menu bar,
+notifications, agent rules and hooks, background triggers, appearance), `plugins-derive.ts` the
+settings form, the minimum Atd release and the trust summary (code, permissions, hosts) from the
+permission review, and `plugins-themes.ts` each theme's light and dark palette. The capability
+tiers and module names the privacy section uses live in `src/content/plugins-capabilities.ts`.
 
 ### Build outputs and one-click install
 
@@ -313,21 +333,83 @@ than the home page's HTML.
 - `scripts/site-files.ts` writes `dist/client/plugins/catalog.json` (version 1) and every immutable
   archive at `dist/client/plugins/packages/<id>-<sha256_16>.tgz`; `plugins-content.ts` serves the
   same endpoints live on `pnpm dev:website`. Vercel caches `/plugins/packages/*` immutably.
-- `@atd/plugin-kit` runs strictly in Node build modules; the browser receives only plain JSON data via
-  `virtual:atd-plugins`, `virtual:atd-plugin/<slug>`, and lazy `virtual:atd-plugins-search/<lang>`.
-- Each detail page (`/plugins/<slug>`, `/zh/plugins/<slug>`) offers an **Install in Atd** link
-  (`atd://plugins/<slug>`) that reveals a calm fallback strip with permission-review guidance, a
-  copyable canonical URL (`https://atd.best/plugins/<slug>`), and a download link, followed by a
-  transparent Review & Permissions card derived directly from the normalized bundle.
+- `@atd/plugin-kit` and `typebox` run strictly in Node build modules; the browser receives only
+  plain data via `virtual:atd-plugins` (the hub's entries), `virtual:atd-plugin/<slug>` (a detail
+  page), lazy `virtual:atd-plugins-search/<lang>`, `virtual:atd-plugin-demos` (every demo, for the
+  cards' previews) and `virtual:atd-plugin-themes.css`, the generated stylesheet that gives each
+  theme preview its colors. Theme palettes ship only in that stylesheet.
+- **Install in Atd** opens `atd://plugins/<slug>` and reveals a fallback: the copyable canonical URL
+  (`https://atd.best/plugins/<slug>`) to paste in Settings › Extensions › Add › Install plugin, a
+  link to download Atd, and the archive itself. Atd reviews the plugin's permissions before it turns
+  on, whichever way it arrives.
+
+### Pages
+
+- The hub: the title lit in dots, a lede and the ⌘K search; shelves with their counts (All, Safety,
+  Productivity, Integrations, Appearance); the featured plugin beside its live demo with its install
+  bar; a card per plugin with a compact preview (its demo, or its themes' swatches), tagline, the
+  places it shows up in and a one-line trust summary; how installing works in three steps; and a
+  call to build your own in the plugin docs. Every plugin's card, the featured one included, opens
+  the plugin's page from anywhere on the card, its demo too; only the featured card's install bar
+  and details button take their own clicks.
+- A detail page: the hero (shelf, title, tagline, summary, install bar, license, required Atd,
+  updated date and trust badges) beside the demo, or a light and dark gallery of each theme; What
+  you can do; Where it shows up in Atd; Make it yours (the settings, when there are any); Privacy &
+  permissions in plain words, with a collapsed Technical details list (id, version, layer, parts,
+  capability operations, hooks, runtime entry, archive size, SHA-512 and source); then more plugins
+  from the same shelf first.
+- Demos (`src/pages/plugins/scene/`) are HTML and CSS drawn from the demo steps, never images. Each
+  step reveals after the one before it, the whole scene reads as text to screen readers, and it
+  shows complete and still under reduced motion. On the `desktop` surface a list opens in Atd's own
+  panel over the desktop, as a status item's command does in Atd. A full scene keeps Atd's default
+  500 × 680 pt panel: a longer conversation scrolls inside it and follows its latest step, as Atd's
+  transcript does (`scene/use-follow-latest.ts`), and rests at its end under reduced motion. The
+  hub's featured card draws its scene a step smaller (zoom at most 0.7), so the card fits on a
+  laptop screen.
+- The copy lives in `src/pages/plugins/copy.ts`, `detail-copy.ts`, `privacy-copy.ts` and
+  `scene/scene-copy.ts`, in English and Chinese, with Atd's own wording for its controls.
 
 ### Design
 
 The marketplace pages are designed in `Website / Plugins · Review · code-backed` (`4937:29044`):
-hub frames `4937:29081` (Desktop, English) and `4937:29335` (Compact, Chinese), detail frames
-`4938:29465` (Desktop, English) and `4938:29701` (Compact, Chinese), local components
-`Website / Plugin count chip` (`4937:29045`), `Website / Plugin filter chip` (`4937:29051`),
-`Website / Plugin card` (`4937:29080`), and `Website / Plugin review row` (`4938:29464`), alongside
-the updated `Website / Site nav` (`3686:8984`) and `Website / Site footer` (`3686:9020`).
+
+- Frames: hub `4937:29081` (Desktop, English) and `4937:29335` (Compact, Chinese); detail of GitHub
+  Radar `4938:29465` (Desktop, English) and `4938:29701` (Compact, Chinese); and the Studio Themes
+  hero with its theme gallery `4968:31513` (Desktop, English). Each sets its `Website · Type scale`
+  mode.
+- Hub and detail parts: `Website / Plugin shelf` (`4937:29051`), `Website / Plugin chip`
+  (`4946:29779`), `Website / Plugin action` (`4946:29846`, filled, bordered and plain),
+  `Website / Plugin card` (`4951:29994`: Default, Hover and Focus), `Website / Plugin glance`
+  (`5005:36668`, the detail hero's six facts, Regular and Narrow) with its `glance fact`
+  (`5005:36567`), `Website / Plugin use card` (`4952:29937`), `Website / Plugin install step`
+  (`4952:29941`), `Website / Plugin install fallback` (`4953:30107`), `Website / Plugin place
+  part` (`4952:29945`) and `card` (`4952:29949`), `Website / Plugin setting row`
+  (`4952:30001`) with its `setting value`
+  (`5009:36734`: Secret, Menu and Field, drawn as Atd's Settings draws them) and `toggle value`
+  (`4952:29969`), `Website / Plugin permission` (`4953:29944`), `Website / Plugin privacy row`
+  (`4953:30045`), `Website / Plugin always card` (`4953:30046`), `Website / Plugin details`
+  (`4953:30092`) and `Website / Plugin fact` (`4938:29464`).
+- Demo scenes: `Website / Plugin display` (`4949:29888`) holds `Website / Plugin scene`
+  (`4949:29925`, one variant per surface, Full and Compact) built from the steps
+  `Website / Scene step / User` (`4959:31108`), `Agent` (`4947:29835`), `Tool` (`4978:32296`, Read,
+  Edit and Shell), `Ask` (`4947:29848`), `Blocked` (`4947:29860`), `Command` (`4947:29877`),
+  `Notification` (`4947:29896`), `Status` (`4947:29897`) and `List` (`4947:29981`, Card and
+  Framed: Atd's plugin view with its breadcrumb and 48 pt two-line rows), with
+  `Website / Scene · Traffic lights` (`4985:32769`) and `Website / Scene phone` (`4949:29926`). The
+  desktop docks Atd's panel 16 pt from the work area's edges, 20 pt under a banner. In the hub
+  frames the featured scene's steps sit in a clipped, bottom-aligned `Scroll viewport` frame inside
+  the steps slot, so its panel keeps Atd's height and shows the latest steps.
+- Themes: `Website / Plugin theme preview` (`4950:29887`) and `Website / Plugin theme swatches`
+  (`4998:36602`, Regular and Small), painted by explicit modes of the local plugin-themes variable
+  collection (`4943:5`): Moss, Indigo and Slate, each light and dark.
+- Shared: `Website / Site nav` (`3686:8984`, its Plugins link exposed) and `Website / Site footer`
+  (`3686:9020`).
+
+Known differences from the code: Figma has no dot-grid fill, so displays are plain ink with a
+hairline; it has no saturate, so the panel glass is approximated from the theme background with a
+heavier blur; the closing title's Chinese falls back from Doto to a solid face around the dotted
+“Atd”; and scaled scene instances round their text boxes up, so a notification banner reads a
+few points taller than the code draws it.
 
 ## Docs
 

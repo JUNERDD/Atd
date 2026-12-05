@@ -1,0 +1,204 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "safe-commands",
+  "version": "1.0.0",
+  "description": "Asks before the agent runs shell commands that destroy work or data, and refuses the few that wreck a Mac.",
+  "homepage": "https://atd.best/plugins/safe-commands",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["safety", "shell", "git", "database", "guardrails"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "instructions": [
+          {
+            "name": "reversible-first",
+            "file": "instructions/reversible-first.md",
+            "description": "%inst.reversibleFirst.desc%"
+          }
+        ],
+        "rules": [
+          {
+            "name": "wipe-root-or-home",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])rm\\s(?:[^;&|\\n]*\\s)?(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\\s|$)(?:[^;&|\\n]*)?\\s(?:\"|\\')?(?:/|/\\*|~|~/|~/\\*|\\$HOME|\\$\\{HOME\\}|\\$HOME/\\*?|/Users/[^/\\s\"\\']+/?|/System|/Library|/Applications)(?:\"|\\')?(?=\\s|$|[;&|)])"
+            },
+            "effect": "block",
+            "reason": "%rule.wipeRootOrHome%"
+          },
+          {
+            "name": "erase-disk",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])(?:mkfs(?:\\.\\w+)?|newfs_\\w+)\\s|\\bdiskutil\\s+(?:eraseDisk|eraseVolume|zeroDisk|randomDisk|secureErase|partitionDisk|reformat)\\b|\\bdd\\s[^;&|\\n]*\\bof=/dev/"
+            },
+            "effect": "block",
+            "reason": "%rule.eraseDisk%"
+          },
+          {
+            "name": "fork-bomb",
+            "tool": "bash",
+            "match": {
+              "command": ":\\(\\)\\s*\\{\\s*:\\s*\\|\\s*:\\s*&\\s*\\}\\s*;\\s*:"
+            },
+            "effect": "block",
+            "reason": "%rule.forkBomb%"
+          },
+          {
+            "name": "recursive-delete",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])rm\\s(?:[^;&|\\n]*\\s)?(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\\s|$)"
+            },
+            "effect": "ask",
+            "reason": "%rule.recursiveDelete%"
+          },
+          {
+            "name": "force-push",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bpush\\b[^;&|\\n]*\\s(?:--force(?![-\\w])|-[a-zA-Z]*f[a-zA-Z]*(?=\\s|$)|\\+[\\w./-]+)"
+            },
+            "effect": "ask",
+            "reason": "%rule.forcePush%"
+          },
+          {
+            "name": "rewrite-history",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\b(?:filter-branch|filter-repo)\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.rewriteHistory%"
+          },
+          {
+            "name": "hard-reset",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\breset\\b[^;&|\\n]*\\s--hard\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.hardReset%"
+          },
+          {
+            "name": "clean-untracked",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bclean\\b[^;&|\\n]*\\s-[a-zA-Z]*f"
+            },
+            "effect": "ask",
+            "reason": "%rule.cleanUntracked%"
+          },
+          {
+            "name": "discard-changes",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\b(?:checkout|restore)\\b[^;&|\\n]*\\s(?:--\\s+)?\\.(?=\\s|$|[;&|)])"
+            },
+            "effect": "ask",
+            "reason": "%rule.discardChanges%"
+          },
+          {
+            "name": "delete-branch",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bbranch\\b[^;&|\\n]*\\s-D(?=\\s|$)"
+            },
+            "effect": "ask",
+            "reason": "%rule.deleteBranch%"
+          },
+          {
+            "name": "drop-stash",
+            "tool": "bash",
+            "match": {
+              "command": "\\bgit\\s[^;&|\\n]*\\bstash\\s+(?:drop|clear)\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.dropStash%"
+          },
+          {
+            "name": "drop-data",
+            "tool": "bash",
+            "match": {
+              "command": "\\b[Dd][Rr][Oo][Pp]\\s+(?:[Tt][Aa][Bb][Ll][Ee]|[Dd][Aa][Tt][Aa][Bb][Aa][Ss][Ee]|[Ss][Cc][Hh][Ee][Mm][Aa]|[Cc][Oo][Ll][Ll][Ee][Cc][Tt][Ii][Oo][Nn])\\b|\\b[Tt][Rr][Uu][Nn][Cc][Aa][Tt][Ee]\\s+[Tt][Aa][Bb][Ll][Ee]\\b|(?:^|[\\s;&|(`])dropdb\\s|\\b(?:FLUSHALL|FLUSHDB|flushall|flushdb)\\b|\\.drop(?:Database)?\\(\\)"
+            },
+            "effect": "ask",
+            "reason": "%rule.dropData%"
+          },
+          {
+            "name": "cluster-delete",
+            "tool": "bash",
+            "match": {
+              "command": "\\bkubectl\\s[^;&|\\n]*\\bdelete\\b|\\bhelm\\s[^;&|\\n]*\\b(?:uninstall|delete)\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.clusterDelete%"
+          },
+          {
+            "name": "infra-destroy",
+            "tool": "bash",
+            "match": {
+              "command": "\\b(?:terraform|tofu|pulumi)\\s[^;&|\\n]*\\b(?:destroy\\b|apply\\b[^;&|\\n]*-auto-approve|up\\b[^;&|\\n]*--yes)"
+            },
+            "effect": "ask",
+            "reason": "%rule.infraDestroy%"
+          },
+          {
+            "name": "docker-prune",
+            "tool": "bash",
+            "match": {
+              "command": "\\bdocker\\s[^;&|\\n]*\\b(?:(?:system|volume|image|container|network|builder)\\s+prune|volume\\s+rm)\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.dockerPrune%"
+          },
+          {
+            "name": "publish-package",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])(?:npm|pnpm|yarn|bun)\\s(?:[^;&|\\n]*\\s)?publish\\b|\\bcargo\\s+publish\\b|\\btwine\\s+upload\\b|\\bgem\\s+push\\b|\\bpod\\s+trunk\\s+push\\b"
+            },
+            "effect": "ask",
+            "reason": "%rule.publishPackage%"
+          },
+          {
+            "name": "sudo",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])sudo\\s"
+            },
+            "effect": "ask",
+            "reason": "%rule.sudo%"
+          },
+          {
+            "name": "open-permissions",
+            "tool": "bash",
+            "match": {
+              "command": "\\bchmod\\s[^;&|\\n]*(?:\\s|^)(?:0?777|a\\+rwx|ugo\\+rwx)(?=\\s|$)"
+            },
+            "effect": "ask",
+            "reason": "%rule.openPermissions%"
+          },
+          {
+            "name": "power-off",
+            "tool": "bash",
+            "match": {
+              "command": "(?:^|[\\s;&|(`])(?:shutdown|reboot|halt)(?=\\s|$)"
+            },
+            "effect": "ask",
+            "reason": "%rule.powerOff%"
+          }
+        ]
+      }
+    }
+  }
+}

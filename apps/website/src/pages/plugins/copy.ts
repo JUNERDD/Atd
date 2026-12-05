@@ -1,21 +1,16 @@
-import type {
-  PluginCategory,
-  PluginComponentKind,
-  PluginLayer,
-} from '../../content/plugins-schema.ts';
+import type { PluginCategory } from '../../content/plugins-market-schema.ts';
+import type { PluginPlaceId } from '../../content/plugins-schema.ts';
 import type { Localized } from '../../i18n/routes.ts';
 
-export const PLUGIN_FILTER_CATEGORIES = [
+/** The hub's shelves: every marketplace category, and All. */
+export const PLUGIN_SHELVES = [
   'all',
-  'guardrails',
-  'workflow',
-  'interface',
-  'themes',
-] as const;
-export type PluginFilterCategory = (typeof PLUGIN_FILTER_CATEGORIES)[number];
-
-export const PLUGIN_FILTER_LAYERS = ['all', 1, 2, 3, 4] as const;
-export type PluginFilterLayer = (typeof PLUGIN_FILTER_LAYERS)[number];
+  'safety',
+  'productivity',
+  'integrations',
+  'appearance',
+] as const satisfies readonly ('all' | PluginCategory)[];
+export type PluginShelf = (typeof PLUGIN_SHELVES)[number];
 
 interface PluginsSearchCopy {
   open: string;
@@ -31,35 +26,30 @@ interface PluginsSearchCopy {
   dismiss: string;
 }
 
-interface PluginReviewCopy {
-  heading: string;
-  lede: string;
-  contents: string;
-  settings: string;
-  capabilities: string;
-  hooks: string;
-  network: string;
-  runtime: string;
-  integrity: string;
-  noneCapabilities: string;
-  noneHooks: string;
-  noneNetwork: string;
-  anyHostWarning: string;
-  runtimeSandboxed: string;
-  runtimeResident: string;
-  runtimeNone: string;
-  volatile: string;
-  hookModes: Record<'policy' | 'observe', string>;
+/** The parts of a plugin's one-line trust summary (`trust.ts`). */
+interface PluginTrustCopy {
+  noCode: string;
+  code: string;
+  permissions: (count: number) => string;
+  /** The network part, set after another part, so it starts in lower case in English. */
+  offline: string;
+  hosts: (hosts: string) => string;
+  manyHosts: (count: number) => string;
+  anyHost: string;
+  web: string;
+  /** Joins a list of hosts (`a and b`). */
+  join: (items: readonly string[]) => string;
 }
 
 interface PluginInstallCopy {
   cta: string;
-  manualToggle: string;
-  reviewNote: string;
+  more: string;
+  fallbackTitle: string;
+  fallbackText: string;
   copyUrl: string;
   copiedUrl: string;
-  pasteHint: string;
   downloadAtd: string;
+  archive: (size: string) => string;
 }
 
 interface PluginsCopy {
@@ -70,89 +60,114 @@ interface PluginsCopy {
   pluginTitle: (title: string) => string;
   back: string;
   allPlugins: string;
-  filterCategoriesLabel: string;
-  filterLayersLabel: string;
-  allLayers: string;
-  layerShort: (layer: PluginLayer) => string;
-  layerLabel: Record<PluginLayer, string>;
-  categories: Record<PluginFilterCategory, string>;
+  shelvesLabel: string;
+  shelves: Record<PluginShelf, string>;
   categoryNames: Record<PluginCategory, string>;
-  componentKinds: Record<PluginComponentKind, { label: string; one: string; many: string }>;
-  emptyFilter: string;
-  resetFilters: string;
+  showing: (count: number, shelf: string | null) => string;
+  emptyShelf: string;
+  showAll: string;
+  noPlugins: string;
+  featured: string;
+  details: string;
+  showsUpIn: string;
+  places: Record<PluginPlaceId, string>;
+  trust: PluginTrustCopy;
+  installHeading: string;
+  installLede: string;
+  installSteps: readonly { title: string; text: string }[];
   buildHeading: string;
   buildLede: string;
   buildLink: string;
-  overview: string;
-  highlights: string;
-  requirements: (engine: string, updated: string) => string;
-  updated: (date: string) => string;
   missing: string;
   search: PluginsSearchCopy;
   install: PluginInstallCopy;
-  review: PluginReviewCopy;
 }
 
 export const pluginsCopy = {
   en: {
     title: 'Plugins',
-    lede: 'Curated, open-source plugins for Atd. Inspect every permission before install, then add in one click.',
+    lede: 'Teach Atd new tricks: stop risky commands, get a ping when long tasks finish, see GitHub in your menu bar, or give it new colors. Every plugin shows what it can do before you turn it on.',
     headTitle: 'Plugins — Atd',
     headDescription:
-      'Browse official Atd plugins for macOS: guardrails, host views, menu bar workflows, and accessible color themes with transparent permission reviews and one-click install.',
+      'Official plugins for Atd on macOS: safety guardrails, pings when long tasks finish, GitHub in the menu bar, a morning brief and color themes. See what each one does, then install it in one click.',
     pluginTitle: (title) => `${title} — Atd Plugins`,
-    back: 'Back to Plugins',
+    back: 'Back to all plugins',
     allPlugins: 'All plugins',
-    filterCategoriesLabel: 'Filter by category',
-    filterLayersLabel: 'Filter by layer',
-    allLayers: 'All layers',
-    layerShort: (layer) => `L${layer}`,
-    layerLabel: {
-      1: 'L1 Declarative',
-      2: 'L2 Host UI',
-      3: 'L3 Surfaces',
-      4: 'L4 Runtime hooks',
-    },
-    categories: {
+    shelvesLabel: 'Show plugins for',
+    shelves: {
       all: 'All',
-      guardrails: 'Guardrails',
-      workflow: 'Workflow',
-      interface: 'Interface',
-      themes: 'Themes',
+      safety: 'Safety',
+      productivity: 'Productivity',
+      integrations: 'Integrations',
+      appearance: 'Appearance',
     },
     categoryNames: {
-      guardrails: 'Guardrails',
-      workflow: 'Workflow',
-      interface: 'Interface',
-      themes: 'Themes',
+      safety: 'Safety',
+      productivity: 'Productivity',
+      integrations: 'Integrations',
+      appearance: 'Appearance',
     },
-    componentKinds: {
-      instruction: { label: 'Instruction', one: 'instruction', many: 'instructions' },
-      rule: { label: 'Rule', one: 'rule', many: 'rules' },
-      command: { label: 'Command', one: 'command', many: 'commands' },
-      view: { label: 'Host view', one: 'host view', many: 'host views' },
-      surface: { label: 'Surface', one: 'surface', many: 'surfaces' },
-      tool: { label: 'Tool', one: 'tool', many: 'tools' },
-      hook: { label: 'Hook', one: 'hook', many: 'hooks' },
-      trigger: { label: 'Trigger', one: 'trigger', many: 'triggers' },
-      statusItem: { label: 'Menu bar item', one: 'menu bar item', many: 'menu bar items' },
-      automation: { label: 'Automation', one: 'automation', many: 'automations' },
-      theme: { label: 'Theme', one: 'theme', many: 'themes' },
-      skill: { label: 'Skill', one: 'skill', many: 'skills' },
-      agent: { label: 'Subagent', one: 'subagent', many: 'subagents' },
-      mcp: { label: 'MCP server', one: 'MCP server', many: 'MCP servers' },
-      preset: { label: 'Preset', one: 'preset', many: 'presets' },
+    showing: (count, shelf) => {
+      const plugins = count === 1 ? '1 plugin' : `${count} plugins`;
+      return shelf ? `${plugins} in ${shelf}` : `All ${plugins}`;
     },
-    emptyFilter: 'No plugins match the selected category and layer.',
-    resetFilters: 'Show all plugins',
-    buildHeading: 'Build your own plugin',
+    emptyShelf: 'Nothing on this shelf yet.',
+    showAll: 'Show all plugins',
+    noPlugins: 'The first plugins are on their way.',
+    featured: 'Featured',
+    details: 'See details',
+    showsUpIn: 'Shows up in',
+    places: {
+      menuBar: 'Menu bar',
+      taskPanel: 'Task panel',
+      slashMenu: '/ menu',
+      homeScreen: 'Home screen',
+      selectionToolbar: 'Selection toolbar',
+      screenshots: 'Screen captures',
+      window: 'Its own window',
+      notifications: 'Notifications',
+      agent: 'The agent itself',
+      background: 'In the background',
+      appearance: 'Color themes',
+      commands: 'Commands',
+    },
+    trust: {
+      noCode: 'No code',
+      code: 'Sandboxed code',
+      permissions: (count) =>
+        count === 0
+          ? 'No permissions'
+          : count === 1
+            ? 'Asks for 1 permission'
+            : `Asks for ${count} permissions`,
+      offline: 'never goes online',
+      hosts: (hosts) => `connects to ${hosts}`,
+      manyHosts: (count) => `connects to ${count} websites`,
+      anyHost: 'can connect to any website',
+      web: 'searches the web through Atd',
+      join: (items) =>
+        items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`,
+    },
+    installHeading: 'How installing works',
+    installLede: 'You stay in charge from the first click. Nothing runs until you say so.',
+    installSteps: [
+      {
+        title: 'Install in Atd',
+        text: 'Click Install and Atd opens with the plugin ready to add. Nothing runs while it installs.',
+      },
+      {
+        title: 'Review what it can do',
+        text: 'Atd lists every part, the websites it may reach and each permission it will ask for, in plain words.',
+      },
+      {
+        title: 'Turn it on',
+        text: 'Plugins start off. Turn one on in Settings › Extensions. Each permission is asked once, and you can take it back there anytime.',
+      },
+    ],
+    buildHeading: 'Build your own',
     buildLede:
-      'Extend Atd with declarative rules, native host views, color themes, or sandboxed runtime hooks using the built-in atd CLI.',
+      'Turn the way you work into a plugin: rules, commands, menu bar items, themes or sandboxed code. Ask Atd’s agent to write it, or build it in your project with the atd command.',
     buildLink: 'Read the plugin guide',
-    overview: 'Overview',
-    highlights: 'What it adds',
-    requirements: (engine, updated) => `Atd API ${engine} · macOS 15+ · Updated ${updated}`,
-    updated: (date) => `Updated ${date}`,
     missing: 'There is no plugin at this address.',
     search: {
       open: 'Search plugins',
@@ -169,94 +184,91 @@ export const pluginsCopy = {
     },
     install: {
       cta: 'Install in Atd',
-      manualToggle: 'Install URL',
-      reviewNote:
-        'Atd opens Settings › Extensions › Install plugin so you can review permissions first. Nothing runs during install, and plugins start turned off.',
-      copyUrl: 'Copy plugin URL',
-      copiedUrl: 'Copied — paste in Settings › Extensions › Install plugin',
-      pasteHint: 'Or paste the URL directly in Settings › Extensions › Install plugin.',
+      more: 'Other ways to install',
+      fallbackTitle: 'Atd didn’t open?',
+      fallbackText:
+        'Copy the plugin’s address and paste it in Settings › Extensions › Add › Install plugin, or download Atd first. You review the plugin before anything is added.',
+      copyUrl: 'Copy address',
+      copiedUrl: 'Copied',
       downloadAtd: 'Download Atd',
-    },
-    review: {
-      heading: 'Review & permissions',
-      lede: 'Generated directly from the package manifest and checked against its SHA-512 archive integrity before install.',
-      contents: 'Contents',
-      settings: 'Settings form',
-      capabilities: 'Permissions & capabilities',
-      hooks: 'Hooks',
-      network: 'Network hosts',
-      runtime: 'Runtime',
-      integrity: 'Integrity',
-      noneCapabilities: 'None — requests no host capabilities.',
-      noneHooks: 'None — does not intercept agent runs.',
-      noneNetwork: 'None — no network access.',
-      anyHostWarning: 'Any internet host (*)',
-      runtimeSandboxed: 'Sandboxed Node runtime',
-      runtimeResident: 'Requests background resident mode (opt-in)',
-      runtimeNone: 'None — declarative bundle only.',
-      volatile: 'volatile',
-      hookModes: { policy: 'policy', observe: 'observe' },
+      archive: (size) => `Download the plugin (${size})`,
     },
   },
   zh: {
     title: '插件',
-    lede: '精选开源 Atd 插件。安装前透明审阅每一项权限，在 macOS 上一键安装。',
-    headTitle: '插件市场 — Atd',
+    lede: '让 Atd 学会新本领：拦下危险命令、长任务结束时提醒你、在菜单栏里看 GitHub，或者换一套配色。每个插件在你打开之前，都会先说清楚它能做什么。',
+    headTitle: '插件 — Atd',
     headDescription:
-      '浏览 Atd 官方精选 macOS 插件：安全护栏、原生宿主视图、菜单栏工作流与高对比度主题，安装前完整展示权限审阅并支持一键安装。',
+      '适用于 macOS 版 Atd 的官方插件：危险操作防护、长任务完成提醒、菜单栏里的 GitHub、每日简报和配色主题。先看清每个插件能做什么，再一键安装。',
     pluginTitle: (title) => `${title} — Atd 插件`,
-    back: '返回插件',
+    back: '返回全部插件',
     allPlugins: '全部插件',
-    filterCategoriesLabel: '按分类筛选',
-    filterLayersLabel: '按层级筛选',
-    allLayers: '全部层级',
-    layerShort: (layer) => `L${layer}`,
-    layerLabel: {
-      1: 'L1 声明式',
-      2: 'L2 宿主界面',
-      3: 'L3 自定义界面',
-      4: 'L4 运行时钩子',
-    },
-    categories: {
+    shelvesLabel: '按类别查看插件',
+    shelves: {
       all: '全部',
-      guardrails: '安全护栏',
-      workflow: '工作流',
-      interface: '界面扩展',
-      themes: '配色主题',
+      safety: '安全',
+      productivity: '效率',
+      integrations: '集成',
+      appearance: '外观',
     },
     categoryNames: {
-      guardrails: '安全护栏',
-      workflow: '工作流',
-      interface: '界面扩展',
-      themes: '配色主题',
+      safety: '安全',
+      productivity: '效率',
+      integrations: '集成',
+      appearance: '外观',
     },
-    componentKinds: {
-      instruction: { label: '指令', one: '条指令', many: '条指令' },
-      rule: { label: '规则', one: '条规则', many: '条规则' },
-      command: { label: '命令', one: '个命令', many: '个命令' },
-      view: { label: '宿主视图', one: '个宿主视图', many: '个宿主视图' },
-      surface: { label: '自定义界面', one: '个自定义界面', many: '个自定义界面' },
-      tool: { label: '工具', one: '个工具', many: '个工具' },
-      hook: { label: '钩子', one: '个钩子', many: '个钩子' },
-      trigger: { label: '触发器', one: '个触发器', many: '个触发器' },
-      statusItem: { label: '菜单栏项', one: '个菜单栏项', many: '个菜单栏项' },
-      automation: { label: '自动化', one: '项自动化', many: '项自动化' },
-      theme: { label: '主题', one: '套主题', many: '套主题' },
-      skill: { label: '技能', one: '项技能', many: '项技能' },
-      agent: { label: '子代理', one: '个子代理', many: '个子代理' },
-      mcp: { label: 'MCP 服务器', one: '个 MCP 服务器', many: '个 MCP 服务器' },
-      preset: { label: '预设', one: '个预设', many: '个预设' },
+    showing: (count, shelf) => (shelf ? `${shelf}类共 ${count} 个插件` : `全部 ${count} 个插件`),
+    emptyShelf: '这个类别还没有插件。',
+    showAll: '显示全部插件',
+    noPlugins: '首批插件即将上线。',
+    featured: '精选',
+    details: '查看详情',
+    showsUpIn: '出现在',
+    places: {
+      menuBar: '菜单栏',
+      taskPanel: '任务面板',
+      slashMenu: '/ 菜单',
+      homeScreen: '主屏幕',
+      selectionToolbar: '划词工具栏',
+      screenshots: '屏幕截取',
+      window: '独立窗口',
+      notifications: '通知',
+      agent: '智能体本身',
+      background: '后台',
+      appearance: '颜色主题',
+      commands: '命令',
     },
-    emptyFilter: '没有同时匹配当前分类与层级的插件。',
-    resetFilters: '显示全部插件',
+    trust: {
+      noCode: '不含代码',
+      code: '沙盒中运行代码',
+      permissions: (count) => (count === 0 ? '无需权限' : `需要 ${count} 项权限`),
+      offline: '从不联网',
+      hosts: (hosts) => `只连接 ${hosts}`,
+      manyHosts: (count) => `连接 ${count} 个网站`,
+      anyHost: '可连接任意网站',
+      web: '通过 Atd 搜索网页',
+      join: (items) => items.join('、'),
+    },
+    installHeading: '安装是怎么进行的',
+    installLede: '从第一次点击起，一切都由你决定。你点头之前，什么都不会运行。',
+    installSteps: [
+      {
+        title: '在 Atd 中安装',
+        text: '点击“安装”，Atd 会打开并准备好这个插件。安装过程中不会运行任何东西。',
+      },
+      {
+        title: '看清它能做什么',
+        text: 'Atd 会用平实的话列出它包含的每个部分、可能访问的网站，以及会向你申请的每项权限。',
+      },
+      {
+        title: '打开它',
+        text: '插件安装后默认关闭，在“设置 › 扩展”中打开即可。每项权限只询问一次，之后随时可以在那里撤销。',
+      },
+    ],
     buildHeading: '构建你自己的插件',
     buildLede:
-      '使用 Atd 内置的 atd 命令行，编写声明式规则、原生宿主视图、颜色主题或沙盒运行时钩子。',
-    buildLink: '阅读插件开发文档',
-    overview: '简介',
-    highlights: '主要特性',
-    requirements: (engine, updated) => `Atd API ${engine} · macOS 15+ · 更新于 ${updated}`,
-    updated: (date) => `更新于 ${date}`,
+      '把你的工作习惯做成插件：规则、命令、菜单栏项、配色主题或沙盒代码。可以让 Atd 的智能体来写，也可以在自己的项目里用 atd 命令构建。',
+    buildLink: '阅读插件开发指南',
     missing: '这个地址没有对应的插件。',
     search: {
       open: '搜索插件',
@@ -273,49 +285,20 @@ export const pluginsCopy = {
     },
     install: {
       cta: '在 Atd 中安装',
-      manualToggle: '手动安装链接',
-      reviewNote:
-        'Atd 会打开“设置 › 扩展 › 安装插件”供你先审阅权限。安装期间不会运行任何代码，插件默认处于关闭状态。',
-      copyUrl: '复制插件链接',
-      copiedUrl: '已复制 — 请粘贴到“设置 › 扩展 › 安装插件”',
-      pasteHint: '也可以复制链接，粘贴到“设置 › 扩展 › 安装插件”。',
+      more: '其他安装方式',
+      fallbackTitle: 'Atd 没有打开？',
+      fallbackText:
+        '复制插件地址，粘贴到“设置 › 扩展 › 添加 › 安装插件”；如果还没有 Atd，请先下载。添加之前，你都会先审阅这个插件。',
+      copyUrl: '复制地址',
+      copiedUrl: '已复制',
       downloadAtd: '下载 Atd',
-    },
-    review: {
-      heading: '审阅与权限',
-      lede: '直接由包清单生成，安装前会核验压缩包的 SHA-512 完整性。',
-      contents: '包含内容',
-      settings: '设置表单',
-      capabilities: '权限与能力',
-      hooks: '智能体钩子',
-      network: '网络主机',
-      runtime: '运行时',
-      integrity: '完整性校验',
-      noneCapabilities: '无 — 不请求任何宿主能力。',
-      noneHooks: '无 — 不介入智能体运行流程。',
-      noneNetwork: '无 — 不访问任何网络地址。',
-      anyHostWarning: '任意互联网主机（*）',
-      runtimeSandboxed: '沙盒 Node 运行时',
-      runtimeResident: '请求后台常驻运行（需手动开启）',
-      runtimeNone: '无 — 纯声明式插件包。',
-      volatile: '每次运行重算',
-      hookModes: { policy: '策略', observe: '观察' },
+      archive: (size) => `下载插件包（${size}）`,
     },
   },
 } satisfies Localized<PluginsCopy>;
 
-/** Formats a component count chip concisely (`2 hooks` / `2 个钩子`). */
-export function formatComponentCount(
-  lang: 'en' | 'zh',
-  kind: PluginComponentKind,
-  count: number,
-): string {
-  const labels = pluginsCopy[lang].componentKinds[kind];
-  return `${count} ${count === 1 ? labels.one : labels.many}`;
-}
-
-/** Formats bundle byte size cleanly (`2.4 KB` / `888 B`). */
-export function formatBundleBytes(bytes: number): string {
+/** Formats a package size (`2.4 KB` / `888 B`). */
+export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   return `${(bytes / 1024).toFixed(1)} KB`;
 }

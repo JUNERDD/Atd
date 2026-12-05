@@ -1,21 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
-import {
-  localize,
-  pluginPermissions,
-  reviewHosts,
-  type NormalizedPlugin,
-  type PluginComponent,
-} from '@atd/plugin-kit';
+import { localize, pluginPermissions, reviewHosts, type NormalizedPlugin } from '@atd/plugin-kit';
 import { Value } from 'typebox/value';
 import { parse } from 'yaml';
-import {
-  PluginMarketSchema,
-  type PluginComponentCount,
-  type PluginComponentKind,
-  type PluginComponentSummary,
-  type PluginLayer,
-  type PluginMarket,
-  type PluginReviewSummary,
+import { capabilityTier } from './src/content/plugins-capabilities.ts';
+import { PluginMarketSchema, type PluginMarket } from './src/content/plugins-market-schema.ts';
+import type {
+  PluginComponentKind,
+  PluginLayer,
+  PluginReviewSummary,
 } from './src/content/plugins-schema.ts';
 import { htmlLang } from './src/i18n/routes.ts';
 
@@ -177,45 +169,36 @@ export function layerOf(plugin: NormalizedPlugin): PluginLayer {
   return 1;
 }
 
-function componentLabel(
-  plugin: NormalizedPlugin,
-  component: PluginComponent,
-): { en: string; zh: string } | undefined {
-  const raw =
-    'title' in component && typeof component.title === 'string' ? component.title : undefined;
-  if (!raw) return undefined;
-  const locales = plugin.atd?.locales;
-  return {
-    en: localize(locales, raw, htmlLang.en),
-    zh: localize(locales, raw, htmlLang.zh),
-  };
-}
-
-/** Extracts the transparent install review summary directly from a normalized bundle. */
+/** The raw facts of the install review, read straight from the normalized bundle. */
 export function buildReviewSummary(plugin: NormalizedPlugin): PluginReviewSummary {
+  const slug = plugin.manifest.name;
   const locales = plugin.atd?.locales;
   const permissions = pluginPermissions(plugin);
   const { netHosts, anyHost } = reviewHosts(permissions);
-  const countsMap = new Map<PluginComponentKind, number>();
-  const contents: PluginComponentSummary[] = plugin.components.map((component) => {
-    const kind = component.kind as PluginComponentKind;
-    countsMap.set(kind, (countsMap.get(kind) ?? 0) + 1);
-    const label = componentLabel(plugin, component);
-    return { kind, name: component.name, ...(label ? { label } : {}) };
+  const counts = new Map<PluginComponentKind, number>();
+  const contents = plugin.components.map((component) => {
+    const kind: PluginComponentKind = component.kind;
+    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    return { kind, name: component.name };
   });
-  const counts: PluginComponentCount[] = [...countsMap].map(([kind, count]) => ({ kind, count }));
   return {
     contents,
-    counts,
-    hasSettings: plugin.atd?.settings !== undefined,
-    capabilities: permissions.capabilities.map((cap) => ({
-      op: cap.op,
-      ...(cap.hosts ? { hosts: [...cap.hosts] } : {}),
-      purpose: {
-        en: localize(locales, cap.purpose, htmlLang.en),
-        zh: localize(locales, cap.purpose, htmlLang.zh),
-      },
-    })),
+    counts: [...counts].map(([kind, count]) => ({ kind, count })),
+    capabilities: permissions.capabilities.map((cap) => {
+      const tier = capabilityTier(cap.op);
+      if (tier === null) {
+        failPlugin(slug, `asks for "${cap.op}", which src/content/plugins-capabilities.ts lacks.`);
+      }
+      return {
+        op: cap.op,
+        ...(cap.hosts ? { hosts: [...cap.hosts] } : {}),
+        purpose: {
+          en: localize(locales, cap.purpose, htmlLang.en),
+          zh: localize(locales, cap.purpose, htmlLang.zh),
+        },
+        tier,
+      };
+    }),
     hooks: permissions.hooks.map((hook) => ({
       event: hook.event,
       mode: hook.mode,
@@ -225,7 +208,7 @@ export function buildReviewSummary(plugin: NormalizedPlugin): PluginReviewSummar
     netHosts,
     anyHost,
     runtime: plugin.atd?.runtime
-      ? { entry: plugin.atd.runtime.entry, sandboxed: true, resident: plugin.atd.runtime.resident }
+      ? { entry: plugin.atd.runtime.entry, resident: plugin.atd.runtime.resident }
       : null,
   };
 }

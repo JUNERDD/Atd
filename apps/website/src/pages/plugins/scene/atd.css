@@ -1,0 +1,320 @@
+/* Atd's task panel in dark appearance (atd-panel.tsx), in the app's own points. The tokens are the
+   renderer's `.dark` values (packages/ui/src/styles.css); a theme preview sets them from a theme's
+   colors instead (themes.css). The panel is the native glass under the renderer's fill: measured
+   on the home page's matte of the real panel over this same desktop (cases/layers/main-panel), each
+   channel reads 0.18 of the blurred desktop plus 0.82 of the fill's gray, with no added saturation.
+   The glass itself passes 45% of what the 60% fill leaves, so the two read as one 82% fill. */
+
+.atd {
+  --atd-background: oklch(0.145 0 0);
+  --atd-foreground: oklch(0.985 0 0);
+  --atd-muted-foreground: #b4b4b4;
+  --atd-border: oklch(1 0 0 / 10%);
+  --atd-input: oklch(1 0 0 / 15%);
+  --atd-primary: oklch(0.922 0 0);
+  --atd-primary-foreground: oklch(0.205 0 0);
+  --atd-secondary: oklch(0.269 0 0);
+  --atd-muted: oklch(0.269 0 0);
+  --atd-accent: oklch(0.269 0 0);
+  --atd-destructive: oklch(0.704 0.191 22.216);
+  --atd-ring: oklch(0.556 0 0);
+  --atd-panel-fill: rgb(24 24 24 / 82%);
+  --atd-glass-fill: rgb(255 255 255 / 5%);
+  --atd-line-number: #a8a8a8;
+  --atd-diff-added: color-mix(in oklab, #22c55e 65%, var(--atd-foreground));
+  --atd-raised: color-mix(in oklab, var(--atd-foreground) 8%, transparent);
+  --atd-detail: color-mix(in oklch, var(--atd-muted) 55%, transparent);
+  --atd-glass-edge: color-mix(in oklch, var(--atd-foreground) 10%, transparent);
+  --atd-control-fill: color-mix(in oklch, var(--atd-secondary) 72%, transparent);
+  --atd-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--atd-foreground);
+  font-family: 'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  letter-spacing: normal;
+  text-align: start;
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(zh) .atd {
+  font-family:
+    'Inter Variable', Inter, -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI',
+    sans-serif;
+}
+
+:where(.atd) :where(p, ol, ul) {
+  margin: 0;
+}
+
+:where(.atd) :where(code, kbd) {
+  font: inherit;
+}
+
+.atd svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* ---------- The panel ---------- */
+
+.atd-panel {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  inline-size: 500px;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  border-radius: 22px;
+  background-color: var(--atd-panel-fill);
+  -webkit-backdrop-filter: blur(28px);
+  backdrop-filter: blur(28px);
+  box-shadow:
+    inset 0 0 0 1px var(--atd-glass-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.6),
+    0 22px 48px -12px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+
+.atd-panel__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+/* ---------- The header on the unified title bar ---------- */
+
+.atd-header {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 52px;
+  padding: 8px 12px 8px 88px;
+  border-block-end: 1px solid var(--atd-border);
+}
+
+.atd-lights {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 20px;
+  display: flex;
+  gap: 10px;
+  translate: 0 -50%;
+}
+
+.atd-lights > span {
+  inline-size: 13px;
+  block-size: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.22);
+}
+
+.atd-lights > [data-light='close'] {
+  background-color: #ff5f57;
+}
+
+.atd-lights > [data-light='minimize'] {
+  background-color: #febc2e;
+}
+
+.atd-lights > [data-light='zoom'] {
+  background-color: #28c840;
+}
+
+.atd-header__brand,
+.atd-header__button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 999px;
+}
+
+.atd-header__brand {
+  margin-inline: -4px;
+}
+
+.atd .atd-header__mark {
+  inline-size: 15px;
+  block-size: 15px;
+  fill: currentcolor;
+}
+
+.atd-header__title {
+  flex: 1;
+  min-inline-size: 0;
+  padding-inline-start: 5px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-header__controls {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+/* ---------- The composer ---------- */
+
+.atd-composer {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 16px 16px;
+}
+
+.atd-composer__field {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  background-color: var(--atd-control-fill);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 0 0 1px var(--atd-glass-edge);
+}
+
+.atd-composer__attach,
+.atd-composer__send {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 999px;
+}
+
+.atd-composer__input {
+  overflow: hidden;
+  color: var(--atd-muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-composer__input[data-draft] {
+  color: var(--atd-foreground);
+}
+
+.atd-composer__send {
+  background-color: var(--atd-primary);
+  color: var(--atd-primary-foreground);
+  opacity: 0.5;
+}
+
+.atd-composer__send[data-enabled] {
+  opacity: 1;
+}
+
+.atd-composer__config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* An extra-small glass-ghost button: the permission tier and the model. */
+.atd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 24px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.atd .atd-pill svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+/* ---------- Buttons and keys ---------- */
+
+/* An outline button with its shortcut, as the approval's decisions are. */
+.atd-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--atd-border);
+  border-radius: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.atd-button[data-focused] {
+  border-color: var(--atd-ring);
+  box-shadow: 0 0 0 3px color-mix(in oklch, var(--atd-ring) 30%, transparent);
+}
+
+.atd-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 4px;
+  border-radius: 10px;
+  background-color: var(--atd-raised);
+  color: var(--atd-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* ---------- The home screen ---------- */
+
+/* The home (apps/desktop: home.css) at the default 680pt panel: its top inset is 10% of the page
+   (63pt), and the launch row ends 8pt above the composer's field, where the composer's
+   click-through band would otherwise start. */
+.atd-home {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 20px;
+  min-block-size: 0;
+  padding: 63px 16px 0;
+}
+
+.atd-panel[data-view='home'] .atd-composer {
+  padding-block-start: 8px;
+}
+
+.atd-home__welcome {
+  display: grid;
+  gap: 8px;
+}
+
+.atd-home__title {
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 24px;
+}
+
+.atd-home__subtitle {
+  color: var(--atd-muted-foreground);
+}
+
+/* One 28pt row of pills, 6pt apart, docked to the bottom; pills past the panel's edge are cut off,
+   as the row's strip scrolls them, while the open tooltip still rises above it. */
+.atd-home__launch {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin-block-start: auto;
+  overflow-x: clip;
+}

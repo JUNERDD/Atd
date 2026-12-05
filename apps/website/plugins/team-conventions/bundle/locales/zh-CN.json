@@ -1,7 +1,0 @@
-{
-  "inst.issueIds.desc": "统一工单编号与提交标题的书写格式。",
-  "rule.forcePush": "强制推送会改写可能已被他人共享的提交历史。",
-  "cmd.triage.title": "分诊问题",
-  "cmd.triage.desc": "按紧急程度整理指定时间以来新开的仓库 Issue。",
-  "auto.mondayTriage.title": "周一问题分诊"
-}
