@@ -300,7 +300,7 @@ export class TaskRunner {
     this.runAbort.abort();
     const unsent = this.pending.withdraw();
     await abortSubagentsForTask(this.taskId);
-    await this.ctx.confirms.cancelRun(this.taskId, runId, 'Task stopped.');
+    await this.ctx.confirms.cancelRun(this.taskId, runId);
     // Before the session's abort: the host is told to stop first, so the computer call that the
     // abort unblocks waits for the host's terminal reply instead of guessing.
     await this.ctx.computer.cancelRun(this.taskId, runId, 'stopped');

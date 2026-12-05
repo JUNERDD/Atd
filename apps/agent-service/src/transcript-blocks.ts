@@ -2,6 +2,7 @@ import type { AssistantMessage, ToolResultMessage } from '@earendil-works/pi-ai'
 import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 import type { MessageUsage, ServiceBlock, ServiceToolStatus } from '@atd/agent-contracts';
+import { STOPPED_CONFIRM_MESSAGE } from './errors.js';
 import { thinkingBlockId } from './generation.js';
 import type { Logger } from './logging.js';
 import type { StepList } from './transcript-details/codemode.js';
@@ -164,6 +165,7 @@ export function projectAssistantServiceBlocks(input: AssistantBlockInput): Servi
         if (part.name === ASK_USER_TOOL) {
           const answer = lookups.questions.get(part.id) ?? null;
           const answered = lookups.questions.has(part.id);
+          const stopped = result?.isError && input.outputOf(result) === STOPPED_CONFIRM_MESSAGE;
           blocks.push({
             kind: 'question',
             id: `q:${part.id}`,
@@ -173,7 +175,7 @@ export function projectAssistantServiceBlocks(input: AssistantBlockInput): Servi
             callId: part.id,
             title: typeof args.question === 'string' ? args.question : '',
             options: stringOptions(args.options),
-            status: resolveStatus(result, false, live),
+            status: stopped ? 'interrupted' : resolveStatus(result, false, live),
             answer,
             skipped: answered && answer === null,
             ...shared,
