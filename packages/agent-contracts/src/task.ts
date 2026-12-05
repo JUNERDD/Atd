@@ -204,9 +204,11 @@ export const RunSnapshotSchema = Type.Object(
 export type RunSnapshot = Static<typeof RunSnapshotSchema>;
 
 /**
- * A task the user did not start: a user app's backend started it through `ctx.agent.run`, or an
- * automation fired. History shows the app or automation on it; an app task's confirms still go
- * through the task panel, while an automation's runs are unattended (`RunSnapshot.trigger`).
+ * A task the user did not start: a user app's backend started it through `ctx.agent.run`, an
+ * automation fired, or a plugin's runtime started it (`agent.run`, `agent.tasks.create`). History
+ * shows the app, automation or plugin on it; app and plugin tasks' confirms still go through the
+ * task panel, while an automation's runs are unattended (`RunSnapshot.trigger`). An app's or a
+ * plugin's first run is background inference.
  */
 export const TaskOriginSchema = Type.Union([
   Type.Object({ kind: Type.Literal('app'), appId: AppIdSchema }, { additionalProperties: false }),
@@ -214,8 +216,19 @@ export const TaskOriginSchema = Type.Union([
     { kind: Type.Literal('automation'), automationId: Identifier },
     { additionalProperties: false },
   ),
+  Type.Object(
+    {
+      kind: Type.Literal('plugin'),
+      // `PluginIdSchema`'s shape; plugins.ts cannot be imported here (it imports this module).
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type TaskOrigin = Static<typeof TaskOriginSchema>;
+
+/** The longest `TaskRun.answerPreview`, in characters. */
+export const ANSWER_PREVIEW_CHARS = 300;
 
 export const TaskRunSchema = Type.Object(
   {
@@ -230,6 +243,17 @@ export const TaskRunSchema = Type.Object(
      * answers. It stays when a later run withdraws the suggestions, since it was spent either way.
      */
     nextStepsUsage: Type.Optional(MessageUsageSchema),
+    /**
+     * The opening of the run's final answer, collapsed to one paragraph; saved with the
+     * `completed` status and only then.
+     */
+    answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
+    /**
+     * A settled result nobody has opened yet: set with the `completed` or `failed` status, or when
+     * a restart settles the run `interrupted` or `unknown`; cleared when the person opens the task
+     * (`PatchTaskRequest.read`). Absent means read, so runs saved before it never show as unread.
+     */
+    unread: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );
@@ -278,7 +302,7 @@ export function isActiveStatus(status: RunStatus | undefined): boolean {
 
 /**
  * Terminal statuses after which the run's status and snapshot never change again; only usage
- * metadata such as `nextStepsUsage` may still be added.
+ * metadata such as `nextStepsUsage` may still be added, and `unread` cleared.
  */
 export function isTerminalStatus(status: RunStatus | undefined): boolean {
   return (

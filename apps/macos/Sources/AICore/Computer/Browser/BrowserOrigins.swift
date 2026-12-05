@@ -37,6 +37,18 @@ public enum BrowserOrigins {
     return origins.contains { normalized(origin: $0) == site }
   }
 
+  /// An explicit page request includes the encoded path, query and fragment. Chrome normalizes
+  /// the origin and shows a slash even when the request named the host alone.
+  public static func samePage(_ lhs: String, _ rhs: String) -> Bool {
+    guard let origin = origin(of: lhs), origin == self.origin(of: rhs),
+      let left = URLComponents(string: lhs), let right = URLComponents(string: rhs)
+    else { return false }
+    let leftPath = left.percentEncodedPath.isEmpty ? "/" : left.percentEncodedPath
+    let rightPath = right.percentEncodedPath.isEmpty ? "/" : right.percentEncodedPath
+    return leftPath == rightPath && left.percentEncodedQuery == right.percentEncodedQuery
+      && left.percentEncodedFragment == right.percentEncodedFragment
+  }
+
   /// Whether a page of the profile is the binding's target: its URL starts with the page rule's
   /// prefix and is on an allowed origin.
   public static func isTarget(url: String, urlPrefix: String, origins: [String]) -> Bool {

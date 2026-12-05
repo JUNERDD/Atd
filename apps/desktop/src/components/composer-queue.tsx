@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from '@atd/ui/components/item';
 import type { QueueState } from '../client/agent/transcript-schema';
 import { IconButton } from './icon-button';
+import { useDragCursor } from './use-drag-cursor';
 import { agentApi } from '../features/agent/use-agent';
 import { showErrorToast } from './toast-store';
 
@@ -171,6 +172,7 @@ function QueuedRow({
   const { t } = useTranslation('panel');
   const controls = useDragControls();
   const [dragging, setDragging] = useState(false);
+  useDragCursor(dragging);
   const locked = disabled || !movable;
   return (
     <Item size="xs" className="composer-queue-row py-1" data-dragging={dragging} asChild>

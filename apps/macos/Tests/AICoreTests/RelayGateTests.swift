@@ -105,16 +105,23 @@ struct ViewRequestGateTests {
   private static func check(
     _ method: String = "GET", url: URL? = view, headers: [String: String] = [:],
     document: URL? = renderer
-  ) -> Result<ViewDocument, ViewRequestGate.Refusal> {
+  ) -> Result<ViewOriginDocument, ViewRequestGate.Refusal> {
     ViewRequestGate.check(method: method, url: url, headers: headers, mainDocumentURL: document)
   }
 
   @Test("Serves GET and HEAD under the renderer page, with no Origin or the renderer's")
   func serves() {
-    let view = ViewDocument(taskId: "t1", callId: "c1")
+    let view = ViewOriginDocument.view(ViewDocument(taskId: "t1", callId: "c1"))
     #expect(Self.check() == .success(view))
     #expect(Self.check("HEAD") == .success(view))
     #expect(Self.check(headers: ["Origin": "ai-app://renderer"]) == .success(view))
+    let plugin = URL(string: "ai-view://plugin/acme.notes/0123456789abcdef/card?theme=dark")
+    let card = PluginSurfaceDocument(
+      pluginId: "acme.notes", revision: "0123456789abcdef", surface: "card")
+    #expect(Self.check(url: plugin) == .success(.plugin(card)))
+    #expect(Self.check("HEAD", url: plugin) == .success(.plugin(card)))
+    #expect(Self.check(url: plugin, document: nil) == .failure(.foreignDocument))
+    #expect(Self.check("POST", url: plugin) == .failure(.methodNotAllowed))
   }
 
   @Test(
@@ -139,7 +146,10 @@ struct ViewRequestGateTests {
     for method in ["POST", "PUT", "DELETE", "OPTIONS", "get"] {
       #expect(Self.check(method) == .failure(.methodNotAllowed))
     }
-    for url in ["ai-view://view/t1", "ai-view://view/t%2F1/c1", "ai-app://renderer/v1/echo"] {
+    for url in [
+      "ai-view://view/t1", "ai-view://view/t%2F1/c1", "ai-app://renderer/v1/echo",
+      "ai-view://plugin/acme.notes/0123456789abcdef/c%61rd",
+    ] {
       #expect(Self.check(url: URL(string: url)) == .failure(.notFound))
     }
     #expect(Self.check(url: nil) == .failure(.notFound))

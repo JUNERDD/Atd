@@ -19,27 +19,62 @@ public enum WebViewRole: String, Sendable {
 ///   `~/Library/Logs/AI`.
 ///
 /// `AI_AGENT_DATA_DIR` overrides the data directory in both; in Debug `AI_RENDERER_DEV_ORIGIN`
-/// overrides the dev server origin (`http://127.0.0.1:5173`), for isolated runs.
+/// overrides the dev server origin (`http://127.0.0.1:5181`), for isolated runs.
 public final class ShellServices {
   public static let devOriginVariable = "AI_RENDERER_DEV_ORIGIN"
-  public static let defaultDevOrigin = "http://127.0.0.1:5173"
+  public static let defaultDevOrigin = "http://127.0.0.1:5181"
 
   public let link: ServiceLink
   public let renderer: RendererSource
   public let dataDirectory: URL
   public let decisionRings: ShellDecisionRings
   public let shellLog: ShellLogWriter
+  public let chromeExtensionLog: ChromeExtensionLogWriter
   let supervisor: ServiceSupervisor?
   let logDirectory: URL?
   let liveProbes = LiveProbeCoordinator()
   var diagnosticsTemporaryDirectoryURL = FileManager.default.temporaryDirectory
   var nativeDiagnosticsConsentOverrideForTesting: (() async -> Bool?)?
+  private var cachedSchemeHandler: RendererSchemeHandler?
+  private var linkResolutionObservation: ServiceLinkObservation?
+  private var devAvailabilityObservers: [UUID: () -> Void] = [:]
   /// One handler serves every window's web view and every rebuild of them.
-  private(set) lazy var schemeHandler = RendererSchemeHandler(renderer: renderer, link: link)
+  var schemeHandler: RendererSchemeHandler {
+    if let existing = cachedSchemeHandler { return existing }
+    let created = RendererSchemeHandler(
+      renderer: renderer, link: link, decisionRing: decisionRings.relaySupervisor)
+    created.onDevRendererAvailabilityChange = { [weak self, weak created] in
+      guard let self else { return }
+      if let unreachable = created?.isDevRendererUnreachable {
+        self.shellLog.enqueue(
+          level: unreachable ? .error : .info,
+          category: "relay",
+          message: unreachable ? "dev_renderer_unreachable" : "dev_renderer_recovered")
+      }
+      for observer in self.devAvailabilityObservers.values { observer() }
+    }
+    cachedSchemeHandler = created
+    return created
+  }
   /// Generative views' documents, for the same web views.
   private(set) lazy var viewSchemeHandler = ViewSchemeHandler(link: link)
 
   var isDevelopment: Bool { supervisor == nil }
+  var isDevRendererUnreachable: Bool { cachedSchemeHandler?.isDevRendererUnreachable ?? false }
+  var devServerOrigin: DevServerOrigin? {
+    if case .devServer(let origin) = renderer { return origin }
+    return nil
+  }
+
+  func observeDevRendererAvailability(_ observer: @escaping () -> Void) -> UUID {
+    let id = UUID()
+    devAvailabilityObservers[id] = observer
+    return id
+  }
+
+  func removeDevRendererAvailabilityObserver(_ id: UUID) {
+    devAvailabilityObservers.removeValue(forKey: id)
+  }
 
   private init(
     source: any ServiceEndpointSource,
@@ -48,7 +83,8 @@ public final class ShellServices {
     supervisor: ServiceSupervisor?,
     logDirectory: URL?,
     decisionRings: ShellDecisionRings,
-    shellLog: ShellLogWriter
+    shellLog: ShellLogWriter,
+    chromeExtensionLog: ChromeExtensionLogWriter
   ) {
     link = ServiceLink(source: source)
     self.renderer = renderer
@@ -57,6 +93,11 @@ public final class ShellServices {
     self.logDirectory = logDirectory
     self.decisionRings = decisionRings
     self.shellLog = shellLog
+    self.chromeExtensionLog = chromeExtensionLog
+    linkResolutionObservation = link.observeResolutionChanges { [weak self] _ in
+      guard let self else { return }
+      for observer in self.devAvailabilityObservers.values { observer() }
+    }
   }
 
   /// The services of this build configuration.
@@ -83,6 +124,9 @@ public final class ShellServices {
     let shellLog = ShellLogWriter(
       logFileURL: ShellLogWriter.defaultLogURL(
         dataDirectory: data, homeDirectory: home, isDevelopment: true))
+    let chromeExtensionLog = ChromeExtensionLogWriter(
+      logFileURL: ChromeExtensionLogWriter.defaultLogURL(
+        dataDirectory: data, homeDirectory: home, isDevelopment: true))
     return ShellServices(
       source: DevelopmentServiceSource(dataDirectory: data),
       renderer: .devServer(origin),
@@ -90,7 +134,8 @@ public final class ShellServices {
       supervisor: nil,
       logDirectory: nil,
       decisionRings: rings,
-      shellLog: shellLog)
+      shellLog: shellLog,
+      chromeExtensionLog: chromeExtensionLog)
   }
 
   public static func bundled(resources: URL, environment: [String: String], home: URL)
@@ -103,6 +148,9 @@ public final class ShellServices {
     let shellLog = ShellLogWriter(
       logFileURL: ShellLogWriter.defaultLogURL(
         dataDirectory: data, homeDirectory: home, isDevelopment: false))
+    let chromeExtensionLog = ChromeExtensionLogWriter(
+      logFileURL: ChromeExtensionLogWriter.defaultLogURL(
+        dataDirectory: data, homeDirectory: home, isDevelopment: false))
     let supervisor = ServiceSupervisor(
       plan: ServiceLaunchPlan(resources: resources, dataDirectory: data),
       logDirectory: logs,
@@ -114,7 +162,8 @@ public final class ShellServices {
       supervisor: supervisor,
       logDirectory: logs,
       decisionRings: rings,
-      shellLog: shellLog)
+      shellLog: shellLog,
+      chromeExtensionLog: chromeExtensionLog)
   }
 
   /// Brings the supervised service up (Release); Debug only connects.
@@ -155,6 +204,7 @@ public final class ShellServices {
     liveProbes.stop()
     await supervisor?.stop()
     shellLog.close(timeout: .milliseconds(500))
+    chromeExtensionLog.close(timeout: .milliseconds(500))
   }
 
   /// Pre-scrubbed context consumed by ``WindowRecoveryView``.
@@ -171,21 +221,18 @@ public final class ShellServices {
         unavailable: unavailable,
         lastFailureSummary: supervisor.lastFailureSummary)
     }
-    let unavailable: ServiceUnavailable?
-    if case .failure(let reason) = link.latest {
-      unavailable = reason
-    } else {
+    let unavailable: ServiceUnavailable? =
       switch ServiceDiscovery.read(dataDirectory: dataDirectory) {
       case .success:
-        unavailable = nil
+        nil
       case .failure(.notRunning), .failure(.stale):
-        unavailable = .developmentServiceNotRunning
+        .developmentServiceNotRunning
       case .failure(let err):
-        unavailable = .invalidEndpoint(err)
+        .invalidEndpoint(err)
       }
-    }
     return WindowRecoveryView.ServiceContext(
       isDevelopment: true,
+      devRendererUnreachable: isDevRendererUnreachable,
       unavailable: unavailable,
       lastFailureSummary: link.lastFailureSummary)
   }

@@ -4,7 +4,6 @@ import { after, before, test } from 'node:test';
 import {
   CAPTURE_ANSWER_TOOL,
   CommandGetResponseSchema,
-  CommandRunResponseSchema,
   DEFAULT_RUN_TOOLS,
   isActiveStatus,
   parse,
@@ -275,7 +274,7 @@ test('saved commands on screenshotText take lite only without tokens or tools, w
       body: JSON.stringify({ operationId: randomUUID(), ...body }),
     });
     assert.equal(res.status, 200, await res.clone().text());
-    const accepted = parse(CommandRunResponseSchema, await res.json());
+    const accepted = parse(SubmitTaskResponseSchema, await res.json());
     return settled(accepted.taskId, accepted.runId);
   };
   const plain = await createCmd({ name: 'Explain Shot', instructions: 'Explain {{input}}.' });

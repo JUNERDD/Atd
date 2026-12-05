@@ -1,0 +1,1 @@
+Prefer operations that can be undone. Move files to the Trash or a backup folder instead of deleting them, commit or stash before bulk edits, and use `git push --force-with-lease` rather than `--force`. Never run a destructive command just to get unstuck. When one is truly needed, say exactly what it will remove or overwrite before you run it.

@@ -4,15 +4,15 @@
 
 **A quiet, open-source AI desktop agent for macOS** — _anything, anytime, anywhere, to do._
 
-Select text, capture your screen, or press **⌘ ⇧ Space** to start a conversation. Atd brings your cloud or local models, MCP tools, computer use, and local context into a small desktop panel—for everyday work, coding tasks, and apps of your own.
+Select text, capture your screen, ask about a page in Chrome, or press **⌘ ⇧ Space** to start a conversation. Atd brings your cloud or local models, MCP tools, plugins, computer use, and local context into a small desktop panel—for everyday work, coding tasks, and apps of your own.
 
 **macOS 15+ · Apple silicon and Intel · Signed and notarized by Apple**
 
 [![Download Atd for Apple silicon](https://img.shields.io/badge/Download_for_Mac-Apple_silicon-111111?style=for-the-badge&logo=apple&logoColor=white)](https://downloads.atd.best/latest/Atd-arm64.dmg) [![Download Atd for Intel](https://img.shields.io/badge/Download_for_Mac-Intel-111111?style=for-the-badge&logo=apple&logoColor=white)](https://downloads.atd.best/latest/Atd-x64.dmg)
 
-[Atd Website (atd.best)](https://atd.best) · [Features](https://atd.best/features) · [FAQ](https://atd.best/faq) · [Blog](https://atd.best/blog) · GitHub download mirror: [Apple silicon](https://github.com/JUNERDD/Atd/releases/latest/download/Atd-arm64.dmg), [Intel](https://github.com/JUNERDD/Atd/releases/latest/download/Atd-x64.dmg) · [Release notes](https://github.com/JUNERDD/Atd/releases/latest) · [Interface previews](#interface-previews) · [Report an issue](https://github.com/JUNERDD/Atd/issues)
+[Atd Website (atd.best)](https://atd.best) · [Features](https://atd.best/features) · [Plugins](https://atd.best/plugins) · [Docs](https://atd.best/docs) · [FAQ](https://atd.best/faq) · [Blog](https://atd.best/blog) · GitHub download mirror: [Apple silicon](https://github.com/JUNERDD/Atd/releases/latest/download/Atd-arm64.dmg), [Intel](https://github.com/JUNERDD/Atd/releases/latest/download/Atd-x64.dmg) · [Release notes](https://github.com/JUNERDD/Atd/releases/latest) · [Interface previews](#interface-previews) · [Report an issue](https://github.com/JUNERDD/Atd/issues)
 
-[![Atd main panel on the desktop: a new task with quick commands, All commands, Create app and My apps, the composer, its approval mode and the model](.github/readme/main-panel.jpg)](.github/readme/main-panel.jpg)
+[![Atd main panel on the desktop: the home screen of a new task with three active tasks (one waiting for an answer with Review, one completed, one running), command pills above the composer, its approval mode and the model, and My apps, Tasks and Settings in the header](.github/readme/main-panel.jpg)](.github/readme/main-panel.jpg)
 
 _Interface preview of the main panel._
 
@@ -40,18 +40,20 @@ Atd includes what it needs to run; you do not need to install Node.js. If a task
 | Send a message         | Enter            |
 | Insert a new line      | Shift + Enter    |
 
-Change these in **Settings → General**. The menu bar icon is another way to open the panel.
+Change these in **Settings → General**. The menu bar icon is another way to open the panel. In Chrome, **⌘ ⇧ K** asks Atd about the current page once [Atd for Chrome](#atd-for-chrome) is set up; change it at `chrome://extensions/shortcuts`.
 
 ## What you can do
 
 - **Bring the right context.** Use selected text, annotated screenshots, attachments, `@` mentions for files or earlier conversations, or drag files onto the Mini Panel.
 - **Capture and annotate your screen.** Mark up screenshots with shapes, arrows, Smart Shapes, spotlight, step numbers, and mosaic; pin any capture as a floating window across Spaces; stitch scrolling pages into a long screenshot; record your screen with detected steps and on-device narration (without sending the video file to the model); or run commands directly on text inside a screenshot.
 - **Follow the work.** Streamed conversations show tool activity, file diffs, terminal output, web results, todo lists, and subagent activity. Continue a task with a follow-up, or stop an active run.
-- **Use your models.** Connect cloud, local, and custom providers—including ChatGPT plan sign-in, API keys, cloud services, and local runtimes such as Ollama, LM Studio, llama.cpp, and vLLM. Save reusable **Model aliases** that bundle a connection, model, context window, and reasoning effort, and switch them with `⌘ ⇧ M` or `/model`.
-- **Make work reusable.** Save commands with parameters and up to eight shortcuts. Add skills, subagents, and MCP servers individually or through [supported plugin bundles](packages/plugin-kit/README.md).
+- **Pick up where you left off.** A new conversation opens on a home screen that lists the tasks running, waiting on you, or holding a result you haven't read, with **Review** on any that waits. Your enabled commands sit in a row above the composer.
+- **Use your models.** Connect cloud, local, and custom providers—including ChatGPT plan sign-in, API keys, cloud services, and local runtimes such as Ollama, LM Studio, llama.cpp, and vLLM. Save reusable **Model aliases** that bundle a connection, model, context window, and reasoning effort, and switch them with `⌘ ⇧ M` or `/model`. For providers that report it, see how much of a coding plan or prepaid balance is left in **Settings → Models** and the composer's model menu.
+- **Make work reusable.** Save commands with parameters and up to eight shortcuts. Add skills, subagents, and MCP servers individually or through plugins.
+- **Extend Atd with plugins.** Beyond skills, commands, subagents, and MCP servers, a plugin can add instructions and rules for the agent, hooks and tools, commands in Atd's own places, views, menu bar items, settings, color themes, pages, automations, and triggers. Install one from the [plugin marketplace](https://atd.best/plugins), a folder, a Git repository, or an npm package; Atd lists what it contains, runs, and reaches before you install it, and plugins start turned off. Ask Atd to build one under **Create** in **Settings → Extensions → Add**, or build it in your own project with the `atd` command that ships with Atd ([plugin docs](https://atd.best/docs/plugins)).
 - **Answer in place.** Run a command from the selection toolbar or its shortcut: tap to use the options you picked last, or hold to choose them. Its answer can replace the selected text, go in after it or at the cursor, be copied, show in a floating Markdown card, or open in a conversation.
-- **Build personal apps.** Describe a small tool, create it in a conversation, and open it from **My apps**. Apps can have an independent window, their own backend, and desktop widgets; return to the task to refine them.
-- **Work across websites and apps.** Let a task request access to the websites and Mac apps it needs. Manage that access, browser environments, and computer-use controls in **Settings → Computer use**.
+- **Build personal apps.** Describe a small tool, create it in a conversation, and open it from **My apps** in the task panel header. Apps can have an independent window, their own backend, and desktop widgets; return to the task to refine them, and manage them under the **Apps** filter in **Settings → Extensions**.
+- **Work across websites and apps.** Let a task request access to the websites and Mac apps it needs. Websites run in your own signed-in Chrome through **Atd for Chrome**, or in a separate browser environment. Manage that access, Atd for Chrome, browser environments, and computer-use controls in **Settings → Computer use**.
 - **Run work automatically.** Schedule prompts or saved commands, react to folder changes, run when your Mac is idle, or chain work after another automation. Inspect status and run history, and pause automations from settings.
 - **Keep control.** Set permissions per task, manage the shell allowlist, review stored memories, and pause memory learning.
 
@@ -61,11 +63,19 @@ Automations run while Atd is running. Unattended tasks decline actions that requ
 
 Ask Atd to work in a website or Mac app from a conversation. It requests access to the apps and sites the task needs. Open **Settings → Computer use** to review saved access, add a website or app yourself, and grant the macOS app-control and Screen Recording permissions.
 
-For websites, install the optional browser engine from **Engines**, then choose **Add browser environment**. Sign in to the separate Chrome profile Atd opens and choose which sites it may use. Mac app control is included with Atd; choose **Add application** to make an app available.
+Mac app control is included with Atd; choose **Add application** to make an app available. Websites need the optional browser engine from **Engines**, which works in one of two places: your own Chrome through [Atd for Chrome](#atd-for-chrome), or a browser environment for automations and sites you'd rather keep apart. For a browser environment, choose **Add browser environment**, sign in to the separate Chrome profile Atd opens, and choose which sites it may use.
 
-Atd works in the background where the website or app supports it. In a task you start, a step that needs the foreground can briefly bring a Mac app forward, send clicks or keys without moving your pointer, and then return to the app you were using. Computer actions in automations need separate authorization and apps or websites checked for automation use.
+Atd works in the background where the website or app supports it. In a task you start, a step that needs the foreground can briefly bring a Mac app forward, send clicks or keys without moving your pointer, and then return to the app you were using. Computer actions in automations need separate authorization and work only on websites in a browser environment—never in Mac apps or your own Chrome.
 
 Use **Stop all** in Computer use settings to stop computer actions across tasks and automations. Disconnecting a website or app revokes its saved access; browser sign-in data is kept.
+
+### Atd for Chrome
+
+Atd for Chrome connects Atd to the Chrome you use every day, or another Chromium browser such as Arc. On any page, click Atd in the toolbar or press **⌘ ⇧ K** to ask about it: include the page or leave it out, and pick up to five elements on it. A card on the page shows each step and the answer as it is written; reply there to continue the task, or open the side panel to see every run in that browser. Tasks started from Chrome are listed under **Browser extension** in Tasks.
+
+When a task needs a website, Atd can work in your signed-in Chrome, but only in the tabs it puts in its **Atd** tab group, and it asks before every submission whatever the permission level. **Take over** a tab at any point and **Hand back** when you're done; on a sign-in page, Atd asks you to sign in yourself. A site you allowed there opens in your Chrome without you naming a browser.
+
+The extension isn't in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it with each release, and the extension reloads itself. To set it up, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and pick that folder, then choose **Connect…** in the extension and confirm the same code in Atd. The task panel walks you through it once, and **Settings → Computer use → Atd for Chrome** keeps the steps and lists your paired profiles.
 
 ## Interface previews
 
@@ -115,7 +125,7 @@ _Screenshot tool: capture an area and mark the details that matter._
 
 _Computer use: with your permission, Atd works websites and apps with a pointer of its own._
 
-[![My apps alongside an independent Notes application window](.github/readme/apps.jpg)](.github/readme/apps.jpg)
+[![My apps with Create app at the top of its app cards, alongside an independent Notes application window](.github/readme/apps.jpg)](.github/readme/apps.jpg)
 
 _My apps: turn an idea into an app you can open again._
 
@@ -129,11 +139,12 @@ _Models and settings: connect a ChatGPT plan or API credentials, after agreeing 
 
 ## Data and permissions
 
-- **Local storage.** The installed app stores task history, settings, and memories in `~/Library/Application Support/AgentService`. Personal skills and agents live in `~/.atd` by default. Browser environments keep their sign-in data in separate profiles on your Mac.
+- **Local storage.** The installed app stores task history, settings, and memories in `~/Library/Application Support/AgentService`. Personal skills and agents live in `~/.atd` by default. Browser environments keep their sign-in data in separate profiles on your Mac; in your own Chrome, Atd for Chrome uses only the tabs in its Atd group, never your other tabs, bookmarks, history, or cookies.
 - **Model and tool access.** Requests go to the model providers you configure. Tools and MCP servers can access the files or external services allowed by their configuration and the task's permissions.
 - **Credentials.** Provider and MCP credentials are stored in your Mac’s keychain.
-- **Approval controls.** Each task can use Manual approval, Auto approval, or Always allow; new installations start on Auto approval, which still asks when an action looks risky. Settings also owns the shell allowlist and memory-learning controls.
-- **Lifecycle and diagnostics.** Atd starts its local agent service when you open the app and stops it when you quit. To troubleshoot permissions, toolchains, or network issues, open **Diagnostics** beside **About** in Settings to run the 7-layer Doctor, test live probes without recording text or pixels, or preview and export a redacted support bundle; **Export Diagnostics…** and **Show Service Logs** are also available from the menu bar menu.
+- **Approval controls.** Each task can use Manual approval, Auto approval, or Always allow; new installations start on Auto approval, which still asks when an action looks risky. Always allow still asks for a few actions, such as saving an automation or an MCP server. Settings also owns the shell allowlist and memory-learning controls.
+- **Plugins.** Nothing runs during install, and plugins start turned off. Atd asks once for each permission a plugin needs, and an update that asks for more runs with only what you approved until you accept the changes. Plugin code runs in a sandbox with no network of its own and reaches only the hosts it declares, unless you choose **Trust this plugin** for one installed from your Mac or built by Atd.
+- **Lifecycle and diagnostics.** Atd starts its local agent service when you open the app and stops it when you quit. To troubleshoot permissions, toolchains, or network issues, open **Diagnostics** beside **About** in Settings to run the 7-layer Doctor, test live probes without recording text or pixels, or preview and export a redacted support bundle (it includes a redacted tail of Atd for Chrome's log); **Export Diagnostics…** and **Show Service Logs** are also available from the menu bar menu.
 
 ## Contributing
 

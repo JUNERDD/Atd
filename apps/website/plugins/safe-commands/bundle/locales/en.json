@@ -1,0 +1,22 @@
+{
+  "inst.reversibleFirst.desc": "Prefer undoable operations and say what a destructive command removes before running it.",
+  "rule.wipeRootOrHome": "Deleting your whole disk, home folder or a system folder can't be undone, so this is never run.",
+  "rule.eraseDisk": "Formatting or overwriting a disk destroys everything on it, so this is never run.",
+  "rule.forkBomb": "This command floods the Mac with processes until it freezes, so it is never run.",
+  "rule.recursiveDelete": "Deletes a folder and everything in it. Files removed this way skip the Trash.",
+  "rule.forcePush": "A force push replaces history on the remote that others may already have pulled.",
+  "rule.rewriteHistory": "Rewrites every commit in the repository's history.",
+  "rule.hardReset": "Throws away uncommitted changes and moves the branch, with no way back for unsaved work.",
+  "rule.cleanUntracked": "Deletes untracked files, which Git cannot bring back.",
+  "rule.discardChanges": "Discards every uncommitted change in this folder.",
+  "rule.deleteBranch": "Deletes a branch even if its commits were never merged.",
+  "rule.dropStash": "Deletes stashed work for good.",
+  "rule.dropData": "Deletes a database, table or all stored keys.",
+  "rule.clusterDelete": "Removes resources from a Kubernetes cluster.",
+  "rule.infraDestroy": "Destroys or changes cloud infrastructure without a review step.",
+  "rule.dockerPrune": "Deletes Docker volumes, images or containers, including data kept in volumes.",
+  "rule.publishPackage": "Publishes a package for everyone to download. Published versions are hard to take back.",
+  "rule.sudo": "Runs a command with administrator rights over the whole Mac.",
+  "rule.openPermissions": "Makes files readable and writable by every user and process.",
+  "rule.powerOff": "Shuts down or restarts the Mac and closes your open work."
+}

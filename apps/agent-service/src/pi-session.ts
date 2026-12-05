@@ -14,8 +14,15 @@ import { leadingSystemMessage, runMaterialContext } from './prompt-context.js';
 import { markInvocation } from './invocation-marker.js';
 import type { LiveState } from './live-state.js';
 import { mcpServersSection } from './mcp/servers-section.js';
+import { sessionPluginInstructions } from './plugins/instructions-section.js';
+import { parentPluginExtensions } from './plugins/hooks/session-plugins.js';
+import { pluginRulesExtension } from './plugins/rules-policy.js';
 import { ResourceStore } from './resources.js';
-import { DEFERRED_SERVICE_TOOLS, type RunBinding } from './run-binding.js';
+import {
+  DEFERRED_SERVICE_TOOL_SUBJECTS,
+  DEFERRED_SERVICE_TOOLS,
+  type RunBinding,
+} from './run-binding.js';
 import { rewindSession } from './session-rewind.js';
 import { reuseRunModel } from './run-model.js';
 import type { RunMaterial } from './run-material.js';
@@ -26,6 +33,7 @@ import { sessionSkills } from './skills/session-skills.js';
 import type { RunnerContext } from './task-runner.js';
 import { effectiveTaskTier } from './tasks/tier.js';
 import { isUnattendedRun } from './unattended.js';
+import { PARENT_CONFIRMING_TOOLS } from './harness/forced-ask-tools.js';
 import { createGate, prepareHarness } from './harness/index.js';
 import type { Reviewer } from './harness/auto-review.js';
 import { serviceTools, type ServiceToolHost } from './tool-proxies.js';
@@ -60,6 +68,8 @@ export interface SessionFactoryDeps {
   setStatus: (runId: string, status: RunStatus) => void;
   /** Whether Stop was requested for the current run. */
   stopRequested: () => boolean;
+  /** Aborted when Stop is requested for the current run; unblocks pre-session waits. */
+  runSignal?: () => AbortSignal;
   /**
    * Whether the task was deleted (`TaskRunner.discard`), set before its session closes. From then
    * on the session's memory reads off, so its memory learning stops at once
@@ -99,7 +109,7 @@ export async function createLiveState(
     unattended: () => isUnattendedRun(ctx.ledger, taskId, deps.currentRunId()),
     sessions: manager,
     confirms: ctx.confirms,
-    capabilities: ctx.capabilities,
+    broker: ctx.capabilityLayer.broker,
     audit: deps.audit,
     log: ctx.log,
     setStatus: (status) => deps.setStatus(deps.currentRunId(), status),
@@ -118,6 +128,9 @@ export async function createLiveState(
     upsertMcp: binding.mcp.upsertMcp,
     listMcp: binding.mcp.listMcp,
   };
+  const gate = createGate(host);
+  // The run's plugin hooks and tools, as its binding froze them (run-binding.ts).
+  const plugins = parentPluginExtensions(deps, binding.plugins, { manager, tier: host.tier, gate });
   // The memory learner reviews this session's model and branch, also while it shuts down.
   let session: AgentSession | null = null;
   // Set once the session is followed; the full reprojection that ends its build covers before.
@@ -130,7 +143,7 @@ export async function createLiveState(
       binding,
       cwd,
       sessions: manager,
-      gate: createGate(host),
+      gate,
       reproject: () => state?.transcript.reproject(false),
       source: () =>
         session && {
@@ -150,18 +163,30 @@ export async function createLiveState(
         : []),
       ...DEFERRED_SERVICE_TOOLS.filter((name) => binding.tools.includes(name)).map(
         (name) =>
-          `The ${name} management tool loads on demand: if it is not declared, use tool_search with query: "${name}" and limit: 1 before managing ${name === 'command' ? 'saved commands' : 'automations'}.`,
+          `The ${name} management tool loads on demand: if it is not declared, use tool_search with query: "${name}" and limit: 1 before managing ${DEFERRED_SERVICE_TOOL_SUBJECTS[name]}.`,
       ),
     ].join(' '),
     extensionFactories: [
+      // First, so a plugin rule decides a call before any other extension's `tool_call` handler.
+      pluginRulesExtension({
+        taskId,
+        runId: deps.currentRunId,
+        executionId: deps.executionId,
+        rules: () => deps.currentMaterial().pluginRules,
+        confirming: PARENT_CONFIRMING_TOOLS,
+        audit: deps.audit,
+      }),
+      // Plugin `tool.before` hooks decide a call next, then `input.transform` changes the prompt.
+      plugins.policy,
       serviceTools(host),
+      plugins.tools,
       captureAnswerExtension(() => ({
         ledger: ctx.ledger,
         taskId,
         runId: deps.currentRunId(),
       })),
       binding.mcp.factory,
-      mcpServersSection(binding.mcp.bindings),
+      mcpServersSection(binding.mcp.bindings, binding.mcp.skipped),
       // Registered inactive; the allowlist declares it for deferred service tools or MCP servers.
       createToolSearchExtension(),
       // Registered inactive; every parent run's allowlist declares it (run-binding.ts).
@@ -172,8 +197,10 @@ export async function createLiveState(
         log: ctx.log,
       }),
       subagentsFactory,
-      // Before the harness, so the memory sections render after the skill catalog.
+      // Before the harness, so the memory sections render after the skill catalog and the plugin
+      // instructions.
       sessionSkillCatalog(() => deps.currentMaterial().catalog),
+      sessionPluginInstructions(() => deps.currentMaterial().pluginInstructions),
       sessionSkills({ runId: deps.currentRunId, skills: () => deps.currentMaterial().skills }),
       loadSkillTool({ catalog: () => deps.currentMaterial().catalog }),
       // Before the harness: it marks a compaction prepared ahead of the memory learner's hook.
@@ -182,6 +209,9 @@ export async function createLiveState(
       runMaterialContext(deps.currentMaterial),
       leadingSystemMessage(),
       ...harness,
+      // Last: plugin sections and context follow the app's own, and results reach them as the
+      // harness left them.
+      plugins.context,
     ],
     tools: binding.tools,
     bindingKey: binding.key,

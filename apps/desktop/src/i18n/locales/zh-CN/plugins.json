@@ -1,0 +1,267 @@
+{
+  "shortcutSuggestion": {
+    "title": "建议的快捷键",
+    "description": "{{plugin}} 为这个命令建议了一组按键。在你使用之前不会注册。",
+    "use": "使用",
+    "dismiss": "忽略",
+    "remove": "移除",
+    "state": {
+      "offered": {
+        "title": "来自 {{plugin}} 的建议",
+        "description": "尚未注册。"
+      },
+      "accepted": {
+        "title": "使用中",
+        "description": "已为这个命令注册。移除它或关闭 {{plugin}} 都会释放这组按键。"
+      },
+      "declined": {
+        "title": "已忽略",
+        "description": "你忽略了这条建议，除非你使用它，否则这组按键不会注册。"
+      }
+    }
+  },
+  "presets": {
+    "tab": "预设",
+    "note": "预设仅在这里展示，模型选择器还不会提供它们。",
+    "model": "模型：{{model}}",
+    "thinking": "推理强度：{{level}}",
+    "off": "已关闭",
+    "problem": {
+      "role": "没有名为“{{value}}”的模型别名。",
+      "model": "没有已连接的提供商提供“{{value}}”。",
+      "thinking": "“{{value}}”不是本应用支持的推理强度。"
+    }
+  },
+  "themes": {
+    "off": "无法使用：它已在插件中关闭。",
+    "invalid": "无法使用：它的定义无效，插件页面列出了问题。",
+    "missing": "无法使用：它所属的插件未安装。"
+  },
+  "consent": {
+    "anyHost": "任意网站",
+    "unsupported": "此版本的 Atd 不认识 {{list}}，它们不会获得任何权限。",
+    "tiers": {
+      "sensitive": {
+        "title": "敏感访问",
+        "description": "会读取个人数据或代你执行操作。开启插件时 Atd 会询问，使用时会提示，你也可以随时撤销。"
+      },
+      "grant": {
+        "title": "仅询问一次",
+        "description": "开启插件或首次需要时，Atd 只询问一次。之后你可以逐项撤销。"
+      },
+      "gesture": {
+        "title": "仅在你操作时",
+        "description": "只有在你每次点击或选择时才会发生。"
+      },
+      "open": {
+        "title": "无需权限",
+        "description": "无法访问你的数据，也不能更改系统。"
+      }
+    },
+    "badges": {
+      "sensitive": "敏感",
+      "grant": "询问一次",
+      "gesture": "操作时",
+      "open": "无需权限",
+      "hook": "钩子",
+      "new": "新增"
+    },
+    "modules": {
+      "ai": "使用 AI",
+      "agent": "运行智能体任务",
+      "memory": "使用你的记忆",
+      "web": "搜索和阅读网页",
+      "net": "从网络获取内容",
+      "mcp": "使用 MCP 工具",
+      "files": "选择文件",
+      "clipboard": "使用剪贴板",
+      "selection": "读取所选文本",
+      "links": "打开链接",
+      "notifications": "显示通知",
+      "status": "更新其菜单栏项目",
+      "ui": "打开其视图和窗口",
+      "resources": "存储自己的数据",
+      "computer": "控制你的电脑"
+    },
+    "hooks": {
+      "promptCompose": "添加到系统提示词",
+      "turnEnd": "在一轮对话结束时执行",
+      "runEnd": "在运行结束时执行",
+      "modelSelect": "为运行选择模型",
+      "inputTransform": "在发送前修改你的消息",
+      "contextInject": "在每次提示前添加上下文",
+      "toolBefore": "在工具调用运行前检查",
+      "toolAfter": "在工具结果返回后检查",
+      "compactBefore": "在压缩前读取对话"
+    },
+    "hookModes": {
+      "policy": "可以更改或阻止智能体的操作。",
+      "observe": "只观察，不能更改任何内容。"
+    },
+    "scopes": {
+      "parent": "主运行",
+      "subagent": "子代理",
+      "codemode": "代码模式"
+    },
+    "resident": {
+      "title": "在后台保持运行",
+      "description": "随 Atd 启动，让它的触发器和菜单栏项目立即响应。空闲时也会占用内存。"
+    },
+    "note": {
+      "gestures": "{{list}}仅在你操作时发生。它添加的其他内容无需权限。",
+      "none": "它添加的其他内容无需权限。",
+      "gesturesOnly": "{{list}}仅在你操作时发生。",
+      "openOnly": "{{list}}无需权限。"
+    },
+    "dialog": {
+      "grantTitle": "允许 {{name}} 使用这些吗？",
+      "grantDescription": "Atd 只询问一次。你可以在插件页面逐项撤销。",
+      "sensitiveTitle": "允许 {{name}} 进行敏感访问吗？",
+      "sensitiveDescription": "开启期间，它可以读取个人数据或代你执行操作。Atd 会在它这样做时提示，你也可以在插件页面撤销。",
+      "pendingTitle": "{{name}} 正在等待你的答复",
+      "pendingDescription": "它刚刚请求使用这项权限。Atd 只询问一次，你可以在插件页面撤销。",
+      "subject": "用于 {{label}}",
+      "keepOff": "保持关闭",
+      "allowAndTurnOn": "允许并开启",
+      "cancel": "取消",
+      "allow": "允许",
+      "dontAllow": "不允许",
+      "allowing": "正在允许…"
+    },
+    "section": {
+      "title": "权限",
+      "description": "在你开启插件时已允许。关闭你不再希望它使用的项目，依赖这些权限的功能将停止工作。",
+      "loadFailed": "无法加载它的权限。",
+      "none": "它不需要你允许任何权限。",
+      "hooks": "钩子跟随插件开关：关闭插件即可停止它们。",
+      "switch": "允许：{{name}}"
+    },
+    "pending": {
+      "title": "{{name}} 正在等待授权",
+      "description_one": "有一个请求正在等待你的答复。",
+      "description_other": "有 {{count}} 个请求正在等待你的答复。",
+      "review": "查看"
+    },
+    "review": {
+      "title": "自你批准以来的更改",
+      "keep": "保留之前的权限",
+      "accept": "接受更改",
+      "sections": {
+        "permissions": "权限",
+        "hooks": "钩子",
+        "code": "运行的代码",
+        "kinds": "内容类型"
+      },
+      "markers": {
+        "added": "新增",
+        "removed": "移除",
+        "changed": "已更改"
+      },
+      "code": {
+        "runtime": "它的运行时",
+        "tool": "一个工具",
+        "command": "一个命令",
+        "trigger": "一个触发器",
+        "other": "代码"
+      },
+      "kind": "内容类型"
+    },
+    "install": {
+      "runtime": "运行时与信任",
+      "isolation": "隔离",
+      "sandboxed": "沙盒",
+      "starts": "启动时机",
+      "startsWhen": "当{{list}}需要时",
+      "activation": {
+        "onRun": "运行",
+        "onCommand": "命令",
+        "onView": "视图",
+        "onSurface": "自定义界面",
+        "onTrigger": "触发器"
+      },
+      "background": "后台",
+      "resident": "请求保持运行",
+      "notResident": "仅在需要时运行",
+      "entry": "入口",
+      "note": "开启插件时 Atd 会请求这些权限。安装期间不会运行任何内容。",
+      "none": "不请求任何权限。",
+      "network": "网络与代码",
+      "networkDescription": "允许后它可能访问的主机和可能运行的代码。",
+      "hosts": "可能访问的主机"
+    }
+  },
+  "settings": {
+    "tab": "设置",
+    "title": "插件设置",
+    "save": "保存设置",
+    "saved": "设置已保存。",
+    "note": "保存后，插件会立即收到你的更改。",
+    "unsupported": "此版本的 Atd 无法编辑 {{list}}，插件将使用它们的默认值。",
+    "choose": "请选择…",
+    "requiredLabel": "必填",
+    "set": "已设置",
+    "unset": "未设置",
+    "clear": "清除",
+    "keep": "保留",
+    "secretStored": "已存储在钥匙串中。输入新值以替换",
+    "issues": {
+      "required": "请输入值。",
+      "number": "请输入数字。",
+      "integer": "请输入整数。",
+      "minimum": "请输入不小于 {{limit}} 的值。",
+      "exclusiveMinimum": "请输入大于 {{limit}} 的数字。",
+      "maximum": "请输入不大于 {{limit}} 的值。",
+      "exclusiveMaximum": "请输入小于 {{limit}} 的数字。",
+      "minLength_one": "请至少输入 {{count}} 个字符。",
+      "minLength_other": "请至少输入 {{count}} 个字符。",
+      "maxLength_one": "最多可输入 {{count}} 个字符。",
+      "maxLength_other": "最多可输入 {{count}} 个字符。",
+      "format": "请按插件要求的格式输入。",
+      "invalid": "不允许使用此值。"
+    }
+  },
+  "hostView": {
+    "back": "返回",
+    "breadcrumb": "插件视图位置",
+    "viewActions": "视图操作",
+    "moreActions": "更多操作",
+    "moreActionsFor": "“{{title}}”的更多操作",
+    "search": "搜索",
+    "loading": "正在加载…",
+    "noMatches": "没有匹配项。",
+    "retry": "重试",
+    "submit": "提交",
+    "copied": "已复制",
+    "openInPanel": "在面板中打开",
+    "failure": {
+      "title": "无法显示此视图",
+      "nodes": "插件发送的内容超出了一个视图能显示的数量。",
+      "depth": "插件发送的视图嵌套过深，无法显示。",
+      "invalid": "插件的响应不是 Atd 能显示的视图。"
+    }
+  },
+  "surface": {
+    "loading": "正在加载页面…",
+    "breadcrumb": "插件页面位置",
+    "retry": "重试",
+    "notOpenable": "此命令要打开的窗口类型 Atd 无法显示。",
+    "failure": {
+      "title": "无法显示此插件视图",
+      "tooLarge": "页面超过 2 MB。",
+      "invalid": "页面无法加载。",
+      "unavailable": "{{plugin}} 未在运行。"
+    },
+    "refused": {
+      "engage": "请先与此页面交互。",
+      "tooSoon": "请稍候再试。",
+      "tooMany": "此页面的请求过多，请一分钟后再试。",
+      "link": "只能打开网页链接。",
+      "message": "此页面无法向智能体发送消息。",
+      "close": "只有在面板中打开的页面才能关闭自己。"
+    },
+    "settingsSection": {
+      "title": "{{plugin}} 页面",
+      "description": "此页面由 {{plugin}} 自己绘制，在沙箱框架中运行，并通过插件保存。"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { Identifier, OperationId } from './identifiers.js';
 import { RunContextChoiceSchema } from './model-aliases.js';
 import { ThinkingLevelSchema } from './models.js';
 import { ModelSelectionSchema, ServiceToolIdSchema, TaskInputSchema } from './task.js';
+import { SlotSubjectSchema } from './ui-slots.js';
 
 /**
  * How a saved command runs: the model and reasoning level it asks for, the run-time picks that
@@ -103,11 +104,23 @@ export const CommandRunRequestSchema = Type.Object(
      * describe in that grammar. Absent for every other run.
      */
     screenshotText: Type.Optional(CommandScreenshotTextSchema),
+    /**
+     * What an item menu entry runs on (`itemMenu:<entity>`), handed to a `runtime` command's
+     * function; a prompt command ignores it. Absent for every other launch.
+     */
+    subject: Type.Optional(SlotSubjectSchema),
   },
   { additionalProperties: false },
 );
 export type CommandRunRequest = Static<typeof CommandRunRequestSchema>;
 
-/** A command run is accepted like a task submit. */
-export const CommandRunResponseSchema = SubmitTaskResponseSchema;
-export type CommandRunResponse = SubmitTaskResponse;
+/**
+ * A command run is accepted like a task submit, except a plugin command whose handler runs in its
+ * plugin's runtime: that answers `{dispatched: true}` once the plugin's function returned, and
+ * opens no task (whatever tasks the function creates are its own).
+ */
+export const CommandRunResponseSchema = Type.Union([
+  SubmitTaskResponseSchema,
+  Type.Object({ dispatched: Type.Literal(true) }, { additionalProperties: false }),
+]);
+export type CommandRunResponse = SubmitTaskResponse | { dispatched: true };

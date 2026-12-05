@@ -5,6 +5,10 @@ import {
   ErrorEnvelopeSchema,
   Identifier,
   parse,
+  PLUGIN_SURFACE_API_ROUTE,
+  PLUGIN_SURFACE_DOCUMENT_ROUTE,
+  PLUGIN_SURFACE_EVENTS_ROUTE,
+  PLUGIN_SURFACE_HOST_ROUTE,
   RELAY_EPOCH_CURRENT_HEADER,
   RouteManifestResponseSchema,
 } from '@atd/agent-contracts';
@@ -60,16 +64,29 @@ const SHELL_APP_PATHS = new Set([
 ]);
 
 /**
- * Automation and task notices: the shell pulls and acknowledges them once for all windows, so a
- * page cannot swallow a notification before it is posted. Only the shell reports how long the Mac
- * has been idle, so a page cannot make idle triggers fire.
+ * Automation, task and plugin notices: the shell pulls and acknowledges them once for all windows,
+ * so a page cannot swallow a notification before it is posted. Only the shell reports how long
+ * the Mac has been idle, so a page cannot make idle triggers fire.
  */
 const SHELL_AUTOMATION_PATHS = new Set([
   '/v1/automation-notices',
   '/v1/automation-notices/ack',
   '/v1/task-notices',
   '/v1/task-notices/ack',
+  '/v1/plugin-notices',
+  '/v1/plugin-notices/ack',
   '/v1/system-activity',
+]);
+
+/**
+ * Plugin surfaces (C36): only the shell fetches an embedded surface's document, for the view origin
+ * it serves, and hosts standalone surfaces (their host description, `api` calls and events).
+ */
+const SHELL_SURFACE_PATHS = new Set([
+  PLUGIN_SURFACE_DOCUMENT_ROUTE,
+  PLUGIN_SURFACE_HOST_ROUTE,
+  PLUGIN_SURFACE_API_ROUTE,
+  PLUGIN_SURFACE_EVENTS_ROUTE,
 ]);
 
 /** The routes only direct main-token clients may call (the relay refuses them). */
@@ -79,10 +96,11 @@ function isShellPath(pathPattern: string): boolean {
     SHELL_APP_PATHS.has(pathPattern) ||
     SHELL_MCP_PATHS.has(pathPattern) ||
     SHELL_AUTOMATION_PATHS.has(pathPattern) ||
-    pathPattern === '/v1/capabilities/result' ||
+    SHELL_SURFACE_PATHS.has(pathPattern) ||
     pathPattern === '/v1/resources/import' ||
     pathPattern === '/v1/folders/register' ||
     pathPattern === '/v1/computer/bindings' ||
+    pathPattern === '/v1/computer/chrome-sites' ||
     pathPattern === '/v1/integrations/wps-selection' ||
     pathPattern === '/v1/tasks/:taskId/views/:callId' ||
     pathPattern === '/v1/tasks/:taskId/views/:callId/widget' ||
@@ -136,10 +154,12 @@ test('the route manifest classifies every route the service serves', async () =>
     'POST /v1/system-activity',
     'GET /v1/task-notices',
     'POST /v1/task-notices/ack',
-    // Computer use: only the shell writes a target's content; the page reads, deletes and stops.
+    // Computer use: only the shell writes a target's content, including a site the person allowed
+    // in Atd for Chrome; the page reads, deletes and stops.
     'GET /v1/computer',
     'GET /v1/computer/progress',
     'POST /v1/computer/bindings',
+    'POST /v1/computer/chrome-sites',
     'DELETE /v1/computer/bindings/:id',
     'GET /v1/computer/facts/unresolved',
     'POST /v1/computer/facts/resolve',
@@ -153,6 +173,10 @@ test('the route manifest classifies every route the service serves', async () =>
     // origin it serves.
     'GET /v1/tasks/:taskId/views/:callId',
     'GET /v1/tasks/:taskId/views/:callId/widget',
+    `GET ${PLUGIN_SURFACE_DOCUMENT_ROUTE}`,
+    `GET ${PLUGIN_SURFACE_HOST_ROUTE}`,
+    `POST ${PLUGIN_SURFACE_API_ROUTE}`,
+    `GET ${PLUGIN_SURFACE_EVENTS_ROUTE}`,
     ...[...SHELL_MCP_PATHS].map((pathPattern) =>
       pathPattern === '/v1/mcp/snapshot' ? `GET ${pathPattern}` : `POST ${pathPattern}`,
     ),

@@ -16,22 +16,26 @@ import { appsBridge, useAppDetail, useAppVersions } from './use-apps';
 import './apps.css';
 
 /**
- * One app's page in Settings, a sub-page of Apps ("Apps › name" in the header's breadcrumb):
- * the app's identity with Open, Continue editing and More (Rename, Delete), then its versions
- * with Revert, the widgets it declares, its permissions, and last, apart, its data (Clear data,
- * Delete app). The whole page scrolls as one, so nothing important sits at the window's bottom
- * edge. The control that started a write shows it in place (`useAppIntent`). Every group reloads
- * on the `apps` invalidation, so a build or a consent answered elsewhere shows here at once.
+ * One app's page in Settings, a sub-page of Extensions ("Extensions › name" in the header's
+ * breadcrumb, `ExtensionAppPage`): the app's identity with Open, Continue editing and More
+ * (Rename, Delete), then its versions with Revert, the widgets it declares, its permissions (with a
+ * link to its plugin page once it is a plugin), and last, apart, its data (Clear data, Delete
+ * app). The whole page scrolls as one, so nothing important sits at the window's bottom edge. The
+ * control that started a write shows it in place (`useAppIntent`). Every group reloads on the
+ * `apps` invalidation, so a build or a consent answered elsewhere shows here at once.
  */
 export function AppDetailPage({
   app,
   actions,
   confirmations,
+  onOpenPlugin,
 }: {
   /** The app as the list has it, shown while its details load. */
   app: AppSummary;
   actions: AppActions;
   confirmations: ReturnType<typeof useAppConfirmations>;
+  /** Opens the plugin page of an app that became a plugin. */
+  onOpenPlugin?: (() => void) | undefined;
 }) {
   const { t } = useTranslation('apps');
   const { detail, error, retry } = useAppDetail(app.id);
@@ -92,6 +96,7 @@ export function AppDetailPage({
             onChange={(capability, state) =>
               start(`grant:${capability}`, () => void actions.setGrant(app.id, capability, state))
             }
+            pluginPage={onOpenPlugin && { appName: name, onOpen: onOpenPlugin }}
           />
           <AppDataSection
             busy={busy}

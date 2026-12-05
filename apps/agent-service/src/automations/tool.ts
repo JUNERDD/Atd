@@ -13,7 +13,7 @@ import {
 import type { HarnessDeps } from '../harness/deps.js';
 import type { Gate } from '../harness/gate.js';
 import { isUnattendedRun } from '../unattended.js';
-import { checkDraft } from './checks.js';
+import { checkDraft, problemError } from './checks.js';
 import { computerConfirmation } from './computer-tool.js';
 import { automationDetail } from './describe.js';
 import {
@@ -22,6 +22,7 @@ import {
   setAutomationEnabled,
   updateAutomation,
 } from './edits.js';
+import { refusePluginDelete, refusePluginEdit } from './plugin-layer.js';
 import { processTimeZone, wallClock } from './schedule.js';
 import { AutomationService } from './service.js';
 
@@ -30,7 +31,9 @@ import { AutomationService } from './service.js';
  * and runs the person's automations through the same edits the routes make, and reads the clock,
  * time zone and attached folders a new trigger is written against. Every change and every run
  * waits for the person's confirmation (`askAlways`: a saved automation acts later with nobody
- * present), described in plain words, and a run an automation started can only read.
+ * present), described in plain words, and a run an automation started can only read. An
+ * automation an installed plugin contributes keeps its plugin's name, trigger and action
+ * (plugin-layer.ts): the agent may set it up, switch it and run it, and copies it to change more.
  */
 
 const Revision = Type.Integer({ minimum: 1 });
@@ -117,7 +120,7 @@ export const AutomationToolParametersSchema = Type.Object(
 );
 
 const DESCRIPTION =
-  "Manage the person's automations: saved work that starts by itself on a schedule, when files arrive in a folder attached to this conversation, once a day when the Mac is idle, or after another automation, and either runs a prompt or command as a new task with nobody present or consolidates memory. Read context for the time, time zone and folders a trigger is written against, and preview a trigger before saving it. Saving, deleting, switching and running ask the person to confirm. A run that an automation started cannot change or run automations. To update, get the automation first and pass its revision.";
+  "Manage the person's automations: saved work that starts by itself on a schedule, when files arrive in a folder attached to this conversation, once a day when the Mac is idle, or after another automation, and either runs a prompt or command as a new task with nobody present or consolidates memory. Read context for the time, time zone and folders a trigger is written against, and preview a trigger before saving it. Saving, deleting, switching and running ask the person to confirm. A run that an automation started cannot change or run automations. To update, get the automation first and pass its revision. An automation with createdBy plugin comes from an installed plugin: update may change only enabled, policy (never policy.computer) and delivery, and it cannot be deleted. While its status problem is needsConfiguration it can neither be turned on nor run: set it up with an update that keeps its name, trigger and action and sets the policy and delivery the person chose. To change more, create a copy of it as the person's own automation.";
 
 interface ToolContext {
   dataDir: string;
@@ -132,8 +135,9 @@ interface ToolContext {
 }
 
 function summary(automation: Automation) {
-  const { id, revision, name, enabled, trigger } = automation;
-  return { id, revision, name, enabled, trigger: trigger.kind };
+  const { id, revision, name, enabled, trigger, createdBy, plugin } = automation;
+  const from = plugin ? { plugin: plugin.pluginName } : {};
+  return { id, revision, name, enabled, trigger: trigger.kind, createdBy, ...from };
 }
 
 type ReadCall = Extract<AutomationCall, { op: 'list' | 'context' | 'get' | 'preview' }>;
@@ -229,6 +233,7 @@ async function write(service: AutomationService, call: WriteCall, approve: Appro
       const current = service.automation(call.automationId);
       if (current.revision !== call.expectedRevision)
         throw new Error('This automation changed. Get it again, then apply your change.');
+      refusePluginEdit(current, call.automation);
       await checkDraft(call.automation, service.checkContext(), current.id);
       const computer = await computerConfirmation(service, call.automation, current);
       await approve(
@@ -243,6 +248,7 @@ async function write(service: AutomationService, call: WriteCall, approve: Appro
     }
     case 'delete': {
       const current = service.automation(call.automationId);
+      refusePluginDelete(current);
       const note = 'Deletes the automation and its run history.\n\n';
       await approve(`Delete the automation "${current.name}"?`, current, note);
       await deleteAutomation(edits, current.id, (taskId, runId) => service.cancel(taskId, runId));
@@ -252,6 +258,7 @@ async function write(service: AutomationService, call: WriteCall, approve: Appro
     case 'disable': {
       const current = service.automation(call.automationId);
       const enabled = call.op === 'enable';
+      if (enabled) refuseUnconfigured(service, current.id);
       if (enabled) await checkDraft(current, service.checkContext(), current.id);
       const verb = enabled ? 'Turn on' : 'Turn off';
       const computer = enabled
@@ -265,6 +272,7 @@ async function write(service: AutomationService, call: WriteCall, approve: Appro
     }
     case 'run': {
       const current = service.automation(call.automationId);
+      refuseUnconfigured(service, current.id);
       if (service.engine.running(current.id)) throw new Error('The automation is already running.');
       const note =
         current.action.kind === 'consolidateMemory'
@@ -276,6 +284,11 @@ async function write(service: AutomationService, call: WriteCall, approve: Appro
       return JSON.stringify({ runId: run.id, outcome: run.outcome });
     }
   }
+}
+
+/** A plugin automation nobody set up yet can be neither turned on nor run; refused before asking. */
+function refuseUnconfigured(service: AutomationService, id: string): void {
+  if (service.store.unconfigured(id)) throw problemError('needsConfiguration');
 }
 
 /** The parent session's `automation` tool. */

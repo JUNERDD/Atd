@@ -16,12 +16,28 @@ import type {
   ServiceConnection,
 } from '@atd/agent-contracts';
 import { isInsecureEndpoint, validateConfig } from './configuration';
-import type { Connection, ConnectionDraft, ProviderCatalogEntry } from './schema';
+import type {
+  Connection,
+  ConnectionDraft,
+  ProviderCatalogEntry,
+  ProviderUsageReport,
+} from './schema';
 
-/** Maps a secret-free service connection into the desktop settings row. */
+/** What only the providers list carries for a connection, beside the connection itself. */
+interface ListedState {
+  credentialIssue?: ProviderCredentialIssue | undefined;
+  usageReport?: ProviderUsageReport | undefined;
+}
+
+/**
+ * Maps a secret-free service connection into the desktop settings row. Only the providers list
+ * carries `listed`; single-connection responses (create, update, disconnect) map without it, and
+ * their results never reach a rendered row because every write reloads the list
+ * (`ProviderService.write`).
+ */
 export function toDesktopConnection(
   connection: ServiceConnection,
-  credentialIssue?: ProviderCredentialIssue,
+  { credentialIssue, usageReport }: ListedState = {},
 ): Connection {
   return {
     connectionId: connection.connectionId,
@@ -37,9 +53,11 @@ export function toDesktopConnection(
     ...(connection.contextTiers ? { contextTiers: { ...connection.contextTiers } } : {}),
     ...(connection.contextWindows ? { contextWindows: { ...connection.contextWindows } } : {}),
     revision: connection.revision,
+    ...(connection.preferenceWrite ? { preferenceWrite: { ...connection.preferenceWrite } } : {}),
     connected: connection.connected,
     ...(connection.authNotice ? { authNotice: connection.authNotice } : {}),
     ...(credentialIssue ? { credentialIssue } : {}),
+    ...(usageReport ? { usageReport } : {}),
     ...(connection.accountLabel ? { accountLabel: connection.accountLabel } : {}),
     ...(connection.chatgptConsent ? { chatgptConsent: connection.chatgptConsent } : {}),
     ...(connection.chatgptPlanEnabled === undefined
@@ -96,7 +114,10 @@ export async function fetchLiveProviders(
     defaultConnectionId: listed.defaultConnectionId,
     defaultAliasId: listed.defaultAliasId,
     connections: listed.connections.map((connection) =>
-      toDesktopConnection(connection, listed.credentialIssues?.[connection.connectionId]),
+      toDesktopConnection(connection, {
+        credentialIssue: listed.credentialIssues?.[connection.connectionId],
+        usageReport: listed.usageReports[connection.connectionId],
+      }),
     ),
     aliases: listed.aliases,
   };

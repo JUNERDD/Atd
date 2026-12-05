@@ -9,7 +9,7 @@
     "appIdPattern": "^app-[a-z0-9]{10}$",
     "maxFileBytes": 8388608,
     "calls": ["clipboard.write", "link.open", "files.pick", "files.save"],
-    "posts": ["app.ready", "app.error", "window.dragRegions"]
+    "posts": ["app.ready", "app.error", "window.dragRegions", "surface.close"]
   },
   "$ref": "#/$defs/UserAppMessage",
   "$defs": {
@@ -245,6 +245,26 @@
             }
           },
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
+              "const": "surface.close"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       ]
     },
@@ -437,6 +457,11 @@
           "maxItems": 64
         }
       },
+      "additionalProperties": false
+    },
+    "UserAppSurfaceClosePost": {
+      "type": "object",
+      "properties": {},
       "additionalProperties": false
     }
   }

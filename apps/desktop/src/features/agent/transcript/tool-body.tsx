@@ -9,6 +9,8 @@ import { ComputerBody } from './computer-body';
 import { EditBody } from './edit-body';
 import { ReadBody, WriteBody } from './file-bodies';
 import { GenericBody } from './generic-body';
+import { pluginToolLabel } from './plugin-tool';
+import { PluginToolBody } from './plugin-tool-body';
 import { SearchBody } from './search-bodies';
 import { SubagentDefineBody } from './subagent-define-body';
 import { ToolCard } from './tool-card';
@@ -56,6 +58,8 @@ function DetailsBody({ block, data }: { block: BlockOf<'tool'>; data: RowDetails
       return <SubagentDefineBody details={data} copyText={block.output} />;
     case 'computer':
       return <ComputerBody block={block} data={data} />;
+    case 'plugin':
+      return <PluginToolBody block={block} />;
     default: {
       const _exhaustive: never = data;
       void _exhaustive;
@@ -66,8 +70,8 @@ function DetailsBody({ block, data }: { block: BlockOf<'tool'>; data: RowDetails
 
 /**
  * The expanded detail of one call, by tool family: structured results first (codemode, web,
- * diff, subagent definitions), then the tool's own body. Each family module owns its card layout;
- * tools without one read through the generic body.
+ * diff, subagent definitions, plugin tools), then the tool's own body. Each family module owns
+ * its card layout; tools without one read through the generic body.
  */
 export function ToolBody({ block }: { block: BlockOf<'tool'> }) {
   if (!hasToolDetail(block)) return null;
@@ -91,7 +95,12 @@ export function ToolBody({ block }: { block: BlockOf<'tool'> }) {
     case 'ls':
       return <SearchBody block={block} />;
     default:
-      return <GenericBody block={block} />;
+      // A plugin tool's call before its details arrive still names its tool and plugin.
+      return pluginToolLabel(block) ? (
+        <PluginToolBody block={block} />
+      ) : (
+        <GenericBody block={block} />
+      );
   }
 }
 

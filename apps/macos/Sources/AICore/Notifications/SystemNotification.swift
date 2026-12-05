@@ -1,9 +1,10 @@
 import Foundation
 
 /// A system notification the shell posts, worded from the String Catalog in the shell's language
-/// around user and runtime data that goes in as written. Made from an ``AutomationNotice`` or a
-/// ``TaskNotice`` under the person's preferences (``NotificationPreferences``): runtime text only
-/// while message previews are on, the default sound only while sound is on.
+/// around user and runtime data that goes in as written. Made from an ``AutomationNotice``, a
+/// ``TaskNotice`` or a ``PluginNotice`` under the person's preferences
+/// (``NotificationPreferences``): runtime text only while message previews are on, the default
+/// sound only while sound is on.
 public struct SystemNotification: Equatable, Sendable {
   /// The registered category, which decides the actions a notification offers. Every category
   /// has a placeholder body for when the system hides previews.
@@ -17,18 +18,26 @@ public struct SystemNotification: Equatable, Sendable {
     case taskNeedsInput = "task.needsInput"
     /// An approval: offers Deny only; approving needs the panel, where the action shows in full.
     case taskNeedsConfirmation = "task.needsConfirmation"
+    /// A plugin's message, or a permission it asks for: no actions, a click opens its page.
+    case plugin
   }
 
   /// Posting with the same identifier replaces the notification: an automation notice's id, or
-  /// one per task (``taskIdentifier(_:)``), so a task's newer state replaces its older one.
+  /// one per task (``taskIdentifier(_:)``), so a task's newer state replaces its older one; a
+  /// plugin's tagged messages and permission requests likewise (``pluginTagIdentifier(_:tag:)``,
+  /// ``pluginConsentIdentifier(_:)``).
   public let identifier: String
   public let title: String
+  /// A second line under the title; empty for none.
+  public let subtitle: String
   public let body: String
-  /// Notification Center groups by it: the automation's id, or the task's.
+  /// Notification Center groups by it: the automation's id, the task's, or the plugin's.
   public let threadIdentifier: String
   public let category: Category
   /// The task a click opens.
   public let taskId: String?
+  /// The plugin whose page in Settings a click opens.
+  public let pluginId: String?
   /// The request a Reply, an option or Deny answers.
   public let request: TaskNotice.Request?
   /// A question's suggested answers in full, each offered as an action that answers with it:
@@ -42,16 +51,18 @@ public struct SystemNotification: Equatable, Sendable {
   public let sound: Bool
 
   public init(
-    identifier: String, title: String, body: String, threadIdentifier: String,
-    category: Category, taskId: String?, request: TaskNotice.Request?, options: [String] = [],
-    relevance: Double, sound: Bool
+    identifier: String, title: String, subtitle: String = "", body: String,
+    threadIdentifier: String, category: Category, taskId: String?, pluginId: String? = nil,
+    request: TaskNotice.Request?, options: [String] = [], relevance: Double, sound: Bool
   ) {
     self.identifier = identifier
     self.title = title
+    self.subtitle = subtitle
     self.body = body
     self.threadIdentifier = threadIdentifier
     self.category = category
     self.taskId = taskId
+    self.pluginId = pluginId
     self.request = request
     self.options = category == .taskNeedsInput && request != nil ? options : []
     self.relevance = relevance

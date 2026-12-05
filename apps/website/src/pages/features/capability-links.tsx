@@ -1,5 +1,6 @@
 import type { BlogPost } from '../../content/blog-schema';
 import type { FeaturePage } from '../../content/features';
+import { Link } from 'react-router';
 import { useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 
@@ -27,13 +28,13 @@ export function RelatedFeatures({
           const copy = page.copy[lang];
           return (
             <li key={page.slug}>
-              <a
+              <Link
                 className="card pressable blog-card capability__card"
-                href={pagePath(lang, `features/${page.slug}`)}
+                to={pagePath(lang, `features/${page.slug}`)}
               >
                 <h3 className="card__title blog-card__title">{copy.name}</h3>
                 <p className="card__subtitle blog-card__summary">{copy.summary}</p>
-              </a>
+              </Link>
             </li>
           );
         })}
@@ -69,7 +70,7 @@ export function ReleaseNotes({
           const copy = post.copy[lang];
           return (
             <li key={post.slug} className="capability__posts-item">
-              <a className="capability__post" href={pagePath(lang, `blog/${post.slug}`)}>
+              <Link className="capability__post" to={pagePath(lang, `blog/${post.slug}`)}>
                 <span className="capability__post-meta">
                   <span className="capability__post-release readout">{release(post.version)}</span>
                   <time className="legend" dateTime={post.date}>
@@ -77,7 +78,7 @@ export function ReleaseNotes({
                   </time>
                 </span>
                 <span className="capability__post-title">{copy.title}</span>
-              </a>
+              </Link>
             </li>
           );
         })}

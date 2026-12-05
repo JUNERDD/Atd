@@ -3,6 +3,7 @@ import {
   ChatGPTConsentSchema,
   ChatGPTConsentRequestSchema,
   ChatGPTUsageLimitErrorSchema,
+  PreferenceWriteSchema,
   type ModelAlias,
   type ModelAliasDraft,
   type ProviderCredentialIssue,
@@ -11,6 +12,7 @@ import {
   type ProviderContextsResponse,
   type ProviderLevelsResponse,
   type ProviderContextChoice,
+  type ProviderUsageReport,
   type ProviderUsageResponse,
   type RunContextChoice,
 } from '@atd/agent-contracts';
@@ -50,6 +52,7 @@ export type ModelContextChoice = ProviderContextChoice;
 export type ModelLevels = ProviderLevelsResponse;
 /** Provider-reported allowance windows and balance for one connection. */
 export type ProviderUsage = ProviderUsageResponse;
+export type { ProviderUsageReport };
 
 export const ModelDefinitionSchema = Type.Object(
   {
@@ -154,6 +157,8 @@ export const StoredConnectionSchema = Type.Object(
     ...ConnectionConfigSchema.properties,
     connectionId: id,
     revision: Type.Integer({ minimum: 1 }),
+    /** Keeps the usage identity across model preference writes (`connectionUsageRevision`). */
+    preferenceWrite: Type.Optional(PreferenceWriteSchema),
     connected: Type.Boolean(),
     authNotice: Type.Optional(Type.String({ maxLength: 2000 })),
     accountLabel: Type.Optional(Type.String({ maxLength: 320 })),
@@ -172,6 +177,8 @@ export type StoredConnection = Static<typeof StoredConnectionSchema>;
 export type Connection = Omit<StoredConnection, 'encryptedCredential'> & {
   hasCredential: boolean;
   credentialIssue?: ProviderCredentialIssue;
+  /** What the service declares this connection reports as usage; absent when it publishes none. */
+  usageReport?: ProviderUsageReport;
 };
 
 /** Model metadata is frozen separately from the connection's mutable default preference. */

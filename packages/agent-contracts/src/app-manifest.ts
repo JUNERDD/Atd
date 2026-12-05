@@ -5,6 +5,7 @@ import {
   AppNameSchema,
   CapabilitySchema,
 } from './app-identity.js';
+import { CAPABILITY_NAMED_HOST_PATTERN } from './capabilities.js';
 
 /**
  * `atd-app.json`, the manifest at the root of an app's source: written by the agent, validated by
@@ -82,12 +83,29 @@ export const AppDependenciesSchema = Type.Record(
 export type AppDependencies = Static<typeof AppDependenciesSchema>;
 
 /**
+ * The hosts an app's backend reaches through `ctx.net.fetch` (U9): named hosts, optionally with a
+ * leading `*.`, never any host. Each is asked on first use and goes through the broker; a backend
+ * has no direct network access unless it is a migrated app that still holds its migration grant.
+ */
+export const AppNetworkSchema = Type.Object(
+  {
+    hosts: Type.Array(Type.String({ maxLength: 255, pattern: CAPABILITY_NAMED_HOST_PATTERN }), {
+      maxItems: 32,
+      uniqueItems: true,
+    }),
+  },
+  { additionalProperties: false },
+);
+export type AppNetwork = Static<typeof AppNetworkSchema>;
+
+/**
  * `capabilities` lists the consent-gated services the backend may use; a capability request the
  * manifest does not list fails without asking. `purposes` optionally explains each one to the
  * user in its consent. `accentColor` is the app's identity color; without one the app keeps the
  * neutral theme. `dependencies` names the npm packages the app imports besides those Atd
  * provides; the build installs them (app-kit `prepareDependencies` refuses provided, toolchain
  * and `@atd` packages), and an app without the field builds exactly as before it existed.
+ * `network` declares the hosts `ctx.net.fetch` may reach.
  */
 export const AppManifestSchema = Type.Object(
   {
@@ -109,6 +127,7 @@ export const AppManifestSchema = Type.Object(
       ),
     ),
     dependencies: Type.Optional(AppDependenciesSchema),
+    network: Type.Optional(AppNetworkSchema),
   },
   { additionalProperties: false },
 );

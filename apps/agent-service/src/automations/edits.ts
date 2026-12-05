@@ -17,6 +17,7 @@ import type { ComputerTrials } from './computer-trials.js';
 import { startCursor } from './due.js';
 import type { AutomationEngine } from './engine.js';
 import { emptyAutomationState } from './files.js';
+import { ownAutomations, refusePluginDelete, refusePluginEdit } from './plugin-layer.js';
 import { stateOf } from './records.js';
 import type { AutomationData, AutomationStore } from './store.js';
 
@@ -28,6 +29,8 @@ import type { AutomationData, AutomationStore } from './store.js';
  * baseline before the change answers, so a file added right after it fires (folder-watch.ts).
  * A computer grant never survives an edit of what it approved, and a computer automation turns
  * on only with a grant that covers it as saved (computer-grant.ts); no plain edit mints one.
+ * A plugin automation (plugin-layer.ts) takes only the person's switch, policy and delivery, is
+ * set up by its first save, turns on only once set up, and is never deleted here.
  */
 
 export interface EditContext {
@@ -52,17 +55,17 @@ function find(data: AutomationData, id: string): Automation {
   return automation;
 }
 
-function refuseFull(count: number): void {
-  if (count >= MAX_AUTOMATIONS)
+function refuseFull(automations: readonly Automation[]): void {
+  if (ownAutomations(automations).length >= MAX_AUTOMATIONS)
     throw new TypeError(`Invalid automation: at most ${MAX_AUTOMATIONS} automations can be saved.`);
 }
 
 export async function createAutomation(
   ctx: EditContext,
   draft: AutomationDraft,
-  createdBy: Automation['createdBy'],
+  createdBy: Exclude<Automation['createdBy'], 'plugin'>,
 ): Promise<Automation> {
-  refuseFull(ctx.store.data.definitions.automations.length);
+  refuseFull(ctx.store.data.definitions.automations);
   await checkDraft(draft, ctx.check(), undefined);
   // A new automation has no grant, and none can cite a trial before it exists.
   if (draft.enabled && draft.policy.computer) throw problemError('computerNeedsAuthorization');
@@ -76,7 +79,7 @@ export async function createAutomation(
     updatedAt: iso(now),
   };
   await ctx.store.change((data) => {
-    refuseFull(data.definitions.automations.length);
+    refuseFull(data.definitions.automations);
     data.definitions.automations.push(automation);
     const state = emptyAutomationState();
     if (automation.enabled) startCursor(automation, state, now);
@@ -100,6 +103,7 @@ export async function updateAutomation(
   const current = find(ctx.store.data, id);
   if (current.revision !== request.expectedRevision)
     throw new ConflictError('This automation changed. Reload it before saving.');
+  refusePluginEdit(current, request.automation);
   const check = ctx.check();
   await checkDraft(request.automation, check, id);
   const command = await commandOf(request.automation, check);
@@ -181,6 +185,7 @@ export async function setAutomationEnabled(
   if (request.expectedRevision !== undefined && current.revision !== request.expectedRevision)
     throw new ConflictError('This automation changed. Reload it before switching it.');
   if (current.enabled === request.enabled) return current;
+  if (request.enabled && ctx.store.unconfigured(id)) throw problemError('needsConfiguration');
   const check = ctx.check();
   if (request.enabled) await checkDraft(current, check, id);
   const command = request.enabled ? await commandOf(current, check) : null;
@@ -213,7 +218,7 @@ export async function deleteAutomation(
   id: string,
   cancel: (taskId: string, runId: string) => Promise<unknown>,
 ): Promise<void> {
-  find(ctx.store.data, id);
+  refusePluginDelete(find(ctx.store.data, id));
   ctx.engine.stopConsolidation(id);
   await stopComputerWork(ctx, id, 'revoked', false);
   const runs = ctx.store.data.state.automations[id]?.runs ?? [];

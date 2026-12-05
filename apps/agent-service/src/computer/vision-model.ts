@@ -86,7 +86,7 @@ export class ScreenVisionResolver {
       if (!model?.input.includes('image'))
         throw new ScreenVisionUnavailable(
           'unsupportedModel',
-          'The current task model does not accept images. Select a visual model in Settings → Computer.',
+          'The current task model does not accept images. Select a vision model in Settings → Computer use.',
         );
       return {
         kind: 'direct',

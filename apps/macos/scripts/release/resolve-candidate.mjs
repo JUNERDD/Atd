@@ -196,6 +196,7 @@ function resolveCandidate() {
   checks.push(
     check(`${source.prefix}Build the current renderer`, [
       'Build the renderer and workspace dependencies',
+      'Build Atd for Chrome',
       'Upload the renderer',
     ]),
   );

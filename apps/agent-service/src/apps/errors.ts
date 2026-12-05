@@ -1,5 +1,6 @@
 import type { FastifyReply } from 'fastify';
 import { errorMessage, type AppError } from '@atd/agent-contracts';
+import { CAPABILITY_FAILURE_STATUS, CapabilityFailure } from '../capabilities/errors.js';
 
 /**
  * A failure of the apps feature with the HTTP status and code it answers with. `code` is a
@@ -22,45 +23,62 @@ export class AppFailure extends Error {
   }
 }
 
-export const appNotFound = (appId: string) =>
-  new AppFailure(404, 'app_not_found', `No app has the id ${appId}.`);
-
-export const backendUnavailable = (message: string) =>
-  new AppFailure(503, 'app_backend_unavailable', message);
-
-export const capabilityDenied = (message: string) =>
-  new AppFailure(403, 'app_capability_denied', message);
-
-export const buildFailed = (message: string) => new AppFailure(422, 'app_build_failed', message);
-
 /**
- * Statuses of the codes a backend's answer can carry: its own (`not_found`, `cancelled`,
- * `payload_too_large`) and the service's that a failed capability request passed through it.
+ * The HTTP status of every code an apps failure carries, in one table: the capability broker's
+ * codes (`CAPABILITY_FAILURE_STATUS`: `bad_request`, `payload_too_large`, `cancelled`,
+ * `timeout`…), the apps feature's own, and the codes capability hosts raise (`not_found`,
+ * `auth_required`, `upstream_failed`…). A backend's answer carries only `{code, message}`, so its
+ * status comes from here too; a code an app made up is an app error (422).
  */
-const BACKEND_STATUS: ReadonlyMap<string, number> = new Map([
+const APP_FAILURE_STATUS: ReadonlyMap<string, number> = new Map([
+  ...CAPABILITY_FAILURE_STATUS,
   ['not_found', 404],
-  ['payload_too_large', 413],
-  ['cancelled', 499],
+  ['app_not_found', 404],
+  ['forbidden', 403],
   ['app_capability_denied', 403],
-  ['app_backend_unavailable', 503],
   ['auth_required', 409],
-  ['upstream_failed', 502],
+  ['app_build_failed', 422],
   ['not_implemented', 501],
+  ['upstream_failed', 502],
+  ['bad_response', 502],
+  ['app_backend_unavailable', 503],
 ]);
 
-/** The HTTP status of an error code an app backend answered with; app errors are 422. */
+/** The HTTP status of an apps error code; codes an app backend made up are 422. */
 export function backendErrorStatus(code: string): number {
-  return BACKEND_STATUS.get(code) ?? 422;
+  return APP_FAILURE_STATUS.get(code) ?? 422;
 }
+
+/** A failure whose status follows its code. */
+export const appFailure = (code: string, message: string) =>
+  new AppFailure(backendErrorStatus(code), code, message);
+
+export const appNotFound = (appId: string) =>
+  appFailure('app_not_found', `No app has the id ${appId}.`);
+
+export const backendUnavailable = (message: string) =>
+  appFailure('app_backend_unavailable', message);
+
+export const capabilityDenied = (message: string) => appFailure('app_capability_denied', message);
+
+export const buildFailed = (message: string) => appFailure('app_build_failed', message);
 
 /** A failure from a backend's `{code, message}`. */
 export function fromBackendError(error: AppError): AppFailure {
-  return new AppFailure(backendErrorStatus(error.code), error.code, error.message);
+  return appFailure(error.code, error.message);
 }
 
-/** The `{code, message}` of anything thrown, for IPC replies and stream lines. */
+/**
+ * The `{code, message}` of anything thrown, for IPC replies and stream lines. A capability
+ * failure keeps its code, except that the broker's `capability_denied` is the App SDK's
+ * `app_capability_denied`; its remedy is the plugin consent UI's and has no place here.
+ */
 export function toAppError(error: unknown, fallback = 'internal'): AppError {
   if (error instanceof AppFailure) return error.toWire();
+  if (error instanceof CapabilityFailure) {
+    const code = error.code === 'capability_denied' ? 'app_capability_denied' : error.code;
+    return { code, message: error.message.slice(0, 4000) };
+  }
   return { code: fallback, message: errorMessage(error).slice(0, 4000) };
 }
 

@@ -5,9 +5,9 @@ import {
   type ChildTranscriptPatchData,
   type SubagentChildEntry,
 } from '@atd/agent-contracts';
-import type { ExtensionFactory, ModelRuntime } from '@earendil-works/pi-coding-agent';
+import type { ExtensionAPI, ExtensionFactory, ModelRuntime } from '@earendil-works/pi-coding-agent';
 import type { HintResolver } from '../file-loader/read-tool.js';
-import type { PermissionLookup } from '../transcript-blocks.js';
+import type { PermissionLookup } from '../transcript-lookups.js';
 import type { ChildApprovals, ChildApprovalsRequest } from './approvals.js';
 import type { ParentAgents } from './task-agents.js';
 
@@ -82,6 +82,11 @@ export interface SubagentHost {
    * (pi-session-mcp.ts `childFactory`); like every child tool they stay within the ceiling.
    */
   mcpBuilder: (child: ChildApprovalsRequest) => ExtensionFactory;
+  /**
+   * The run's plugin hooks and tools for one child (plugins/hooks/session-plugins.ts
+   * `childPluginBuilder`); its ceiling admits the tools by name once enrich.ts narrowed it.
+   */
+  pluginBuilder: (child: ChildApprovalsRequest) => (pi: ExtensionAPI) => void;
   /** Ledger resource ids frozen for this run (resource-ref checks). */
   resourceIds: string[];
   /** A resource file's stored name and media type, which a child's read loads it by. */

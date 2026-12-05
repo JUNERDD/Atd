@@ -19,7 +19,16 @@ import type { ExtensionAgentRow, ExtensionMcpRow, ExtensionSkillRow } from './ex
  * against its contract schema here before a page reads it.
  */
 
+/** A source the install field fetches: a local folder, an npm package or a Git repository. */
 export type PluginSourceSpec = PluginPreviewRequest['source'];
+
+/** Where an installed plugin or a preview came from, which may also be an agent task. */
+export type RecordedPluginSource = PluginInstallPreview['source'];
+
+/** The source as a fetchable one, or null for a plugin an agent task built, which no one types. */
+export function fetchableSource(source: RecordedPluginSource): PluginSourceSpec | null {
+  return source.kind === 'agent' ? null : source;
+}
 
 /** The Personal plugin: the user's own commands, skills, subagents, MCP servers and memory. */
 export const USER_PLUGIN_ID = 'user';
@@ -57,8 +66,8 @@ export function pluginSection(plugin: Pick<PluginSummary, 'id' | 'origin'>): Plu
   return plugin.origin === 'host' && plugin.id.startsWith('builtin:') ? 'builtin' : 'personal';
 }
 
-/** What a plugin's source badge says; installed plugins name where they were fetched from. */
-export type PluginSourceBadge = 'builtin' | 'personal' | 'shared' | PluginSourceSpec['kind'];
+/** What a plugin's source badge says; installed plugins name where they came from. */
+export type PluginSourceBadge = 'builtin' | 'personal' | 'shared' | RecordedPluginSource['kind'];
 
 export function pluginSourceBadge(
   plugin: Pick<PluginSummary, 'id' | 'origin' | 'source'>,
@@ -68,7 +77,17 @@ export function pluginSourceBadge(
   return plugin.id.startsWith('builtin:') ? 'builtin' : 'shared';
 }
 
-/** The source as the user would type it: a path, an npm spec, or a Git URL with its pin. */
+/** The plugin's engine range rejects this app's plugin API, so it cannot be turned on. */
+export function pluginIncompatible(plugin: Pick<PluginSummary, 'engine'>): boolean {
+  return plugin.engine?.compatible === false;
+}
+
+/** The installed revision asks for more than the user approved; only the approved part runs. */
+export function pluginNeedsReview(plugin: Pick<PluginSummary, 'review'>): boolean {
+  return plugin.review?.state === 'needs-review';
+}
+
+/** The source as the user would type it: a path, an npm spec, a Git URL, or a catalog page. */
 export function pluginSourceText(source: PluginSourceSpec): string {
   switch (source.kind) {
     case 'local':
@@ -80,6 +99,8 @@ export function pluginSourceText(source: PluginSourceSpec): string {
       return source.ref || source.subdir
         ? `${source.url}#${source.ref ?? ''}${source.subdir ? `:${source.subdir}` : ''}`
         : source.url;
+    case 'catalog':
+      return `https://atd.best/plugins/${source.id}`;
     default: {
       const _exhaustive: never = source;
       return _exhaustive;

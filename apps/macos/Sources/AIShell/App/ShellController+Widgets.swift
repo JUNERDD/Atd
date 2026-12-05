@@ -11,21 +11,24 @@ extension ShellController {
   /// Shows the saved desktop pins, then pulls on every widget invalidation; the first pull runs
   /// once the control stream connects.
   func startWidgets() {
-    control.onWidgetsInvalidated = { [weak self] in self?.widgets.invalidated() }
+    control.invalidations.onWidgets = { [weak self] in self?.widgets.invalidated() }
     startDesktopPins()
     widgets.start()
   }
 
-  /// A widget tap's URL (``WidgetLink``), the only non-file URL the shell accepts besides the
-  /// Finder Sync extension's: it shows the task panel, or opens an app's window at the route, and
-  /// nothing else. A link without a route (a launcher tile) brings an open window forward without
-  /// reloading it.
+  /// A custom-scheme URL (``WidgetLink``), the only non-file URL the shell accepts besides the
+  /// Finder Sync extension's: it shows the task panel, opens an app's window at the route, or opens
+  /// Settings at a catalog plugin's install review, and nothing else. A link without a route (a
+  /// launcher tile) brings an open app window forward without reloading it.
   func openWidgetLink(_ url: URL) {
     guard let scheme = WidgetLink.mainBundleScheme,
       let link = WidgetLink.parse(url, scheme: scheme)
     else { return Self.widgetLog.error("Refused a URL that is not a widget link.") }
-    guard case .app(let appId, let route) = link else { return showPanel() }
-    openUserAppWhenConnected(appId, route: route)
+    switch link {
+    case .panel: showPanel()
+    case .app(let appId, let route): openUserAppWhenConnected(appId, route: route)
+    case .pluginInstall(let slug): _ = openPluginInstall(slug)
+    }
   }
 
   /// Opens an app's window for a widget or a desktop pin, at `route` or as it is. A cold launch

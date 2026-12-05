@@ -19,8 +19,9 @@
   }
 
   /* The drop effect only moves: it is meant for floating bars, whose backdrop blur breaks while
-     an ancestor fades. */
-  :root[data-motion] [data-reveal='drop']:not([data-revealed]) {
+     an ancestor fades. The bars drop in on the first page of a visit; a page opened after that
+     (`data-bars-entered`, set by the page template) shows them in place. */
+  :root[data-motion]:not([data-bars-entered]) [data-reveal='drop']:not([data-revealed]) {
     translate: 0 calc(-100% - 32px);
   }
 
@@ -49,7 +50,7 @@
     animation: rv-power var(--rv-dur, 0.9s) var(--curve-out) var(--rv-delay, 0s) backwards;
   }
 
-  :root[data-motion] [data-reveal='drop'][data-revealed] {
+  :root[data-motion]:not([data-bars-entered]) [data-reveal='drop'][data-revealed] {
     animation: rv-drop var(--rv-dur, 1s) var(--spring-smooth) var(--rv-delay, 0s) backwards;
   }
 

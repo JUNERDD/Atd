@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, Download, Package } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
@@ -15,62 +15,91 @@ import { Label } from '@atd/ui/components/label';
 import { ExtensionDetailStatus } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
 import { PluginInstallPreviewView } from './plugin-install-preview';
-import { pluginSourceText, type PluginSourceSpec } from './plugin-rows';
+import { fetchableSource, pluginSourceText, type PluginSourceSpec } from './plugin-rows';
 import { parsePluginSource } from './plugin-source';
 import type { PluginResult } from './use-plugin-mutations';
 
 /**
- * Installs a plugin in two steps. Fetch copies the bundle from a local folder, a Git repository or
- * an npm package into staging and shows what it holds; nothing runs. Install publishes that
- * preview, and the root then opens the plugin's page, where it waits turned off. Editing the source
- * drops the preview, so what is installed is always what was reviewed. With `updateOf` the page
- * fetches that plugin's recorded source at once and Install updates it. Errors stay on the page.
+ * Installs a plugin in two steps. Fetch copies the bundle from the plugin marketplace, a local
+ * folder, a Git repository or an npm package into staging and shows what it holds; nothing runs.
+ * Install publishes that preview, and the root then opens the plugin's page, where it waits turned
+ * off. Editing the source drops the preview, so what is installed is always what was reviewed. With
+ * `updateOf` the page fetches that plugin's recorded source at once and Install updates it. With
+ * `previewOf` it loads a preview made outside the app (`atd plugin push`) at once and Install
+ * installs that one. With `installOf` (`atd://plugins/<slug>`) it pre-fills and fetches that
+ * catalog plugin's preview at once. Errors stay on the page.
  */
 export function PluginInstallPage({
   updateOf,
   updateName,
+  previewOf,
+  installOf,
   connected,
   busy,
   onBack,
   onPreview,
   onPreviewUpdate,
+  onReadPreview,
   onInstall,
 }: {
   /** The installed plugin to update, or undefined to install a new one. */
   updateOf?: string | undefined;
   updateName?: string | undefined;
+  /** A preview the service already made, to review and install as it is. */
+  previewOf?: string | undefined;
+  /** A catalog plugin slug from an `atd://plugins/<slug>` link to fetch and review at once. */
+  installOf?: string | undefined;
   connected: boolean;
   busy: boolean;
   onBack: () => void;
   onPreview: (source: PluginSourceSpec) => Promise<PluginResult<PluginInstallPreview>>;
   onPreviewUpdate: (id: string) => Promise<PluginResult<PluginInstallPreview>>;
+  onReadPreview: (previewId: string) => Promise<PluginResult<PluginInstallPreview>>;
   onInstall: (previewId: string) => Promise<PluginResult<PluginDetail>>;
 }) {
   const { t } = useTranslation('settings');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() =>
+    installOf !== undefined ? pluginSourceText({ kind: 'catalog', id: installOf }) : '',
+  );
   const [preview, setPreview] = useState<PluginInstallPreview | null>(null);
   const [error, setError] = useState('');
-  // An update fetches as the page opens; the root keys the page by `updateOf`.
-  const [fetching, setFetching] = useState(updateOf !== undefined);
+  // An update, made preview, or deep-linked catalog plugin loads as the page opens; the root keys
+  // the page by whichever opened it.
+  const [fetching, setFetching] = useState(
+    updateOf !== undefined || previewOf !== undefined || installOf !== undefined,
+  );
+  const autoLoadDone = useRef(false);
   const locked = busy || !connected;
   const source = parsePluginSource(text);
   const updating = updateOf !== undefined;
 
   useEffect(() => {
-    if (updateOf === undefined) return;
+    if (!connected || autoLoadDone.current) return;
+    const load =
+      updateOf !== undefined
+        ? onPreviewUpdate(updateOf)
+        : previewOf !== undefined
+          ? onReadPreview(previewOf)
+          : installOf !== undefined
+            ? onPreview({ kind: 'catalog', id: installOf })
+            : null;
+    if (!load) return;
     let active = true;
-    void onPreviewUpdate(updateOf).then((result) => {
+    void load.then((result) => {
       if (!active) return;
+      autoLoadDone.current = true;
       setFetching(false);
       if (result.ok) {
         setPreview(result.value);
-        setText(pluginSourceText(result.value.source));
+        // The service refuses to re-fetch an agent-built plugin, so an update always has one.
+        const fetchable = fetchableSource(result.value.source);
+        if (fetchable) setText(pluginSourceText(fetchable));
       } else setError(result.error);
     });
     return () => {
       active = false;
     };
-  }, [onPreviewUpdate, updateOf]);
+  }, [connected, installOf, onPreview, onPreviewUpdate, onReadPreview, previewOf, updateOf]);
 
   function fetchPreview() {
     if (!text.trim() || !source) {

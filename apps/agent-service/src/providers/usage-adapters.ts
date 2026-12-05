@@ -5,12 +5,13 @@ import type {
   ProviderUsageWindowId,
 } from '@atd/agent-contracts';
 
-/** One provider usage request: the connection's endpoint and the API key to authenticate it. */
+/**
+ * One provider usage request: the connection's endpoint and the API key to authenticate it. The
+ * endpoint is already vetted by `usagePlan`; vendor-only reads receive their origin separately.
+ */
 export interface UsageRequest {
   baseUrl: string;
   apiKey: string;
-  /** The user explicitly allowed this connection's usage URL to use plain HTTP. */
-  allowInsecure?: boolean;
   fetch: typeof fetch;
   signal: AbortSignal;
 }

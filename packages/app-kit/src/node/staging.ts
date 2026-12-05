@@ -3,13 +3,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 /**
- * Step 1–2 of an app build: copy the agent-written source (`output/app/`) into a staging
- * directory the toolchain reads, refusing anything that could steer the toolchain or reach
- * outside the app. The builder never runs agent JavaScript: it loads no config files and no app
- * plugins, so files that tools would otherwise pick up (package manifests, Vite/Tailwind/PostCSS/
- * TypeScript configs) are refused, as are the Tailwind CSS directives that load JavaScript into
- * the builder (`@plugin`, `@config`) or point its native scanner at other paths (`@source`,
- * `@reference`).
+ * Step 1–2 of an app or plugin build: copy the agent-written source (`output/app/`, a task's
+ * `plugin/`) into a staging directory the toolchain reads, refusing anything that could steer the
+ * toolchain or reach outside the source. The builder never runs agent JavaScript: it loads no
+ * config files and no Vite plugins, so files that tools would otherwise pick up (package
+ * manifests, Vite/Tailwind/PostCSS/TypeScript configs) are refused, as are the Tailwind CSS
+ * directives that load JavaScript into the builder (`@plugin`, `@config`) or point its native
+ * scanner at other paths (`@source`, `@reference`). What each kind must contain is its own rule
+ * (`StagingRules`); plugins stage through `staging-plugin.ts`.
  */
 
 export const MAX_TOTAL_BYTES = 16 * 1024 * 1024;
@@ -30,11 +31,13 @@ export type StagingErrorCode =
   | 'total_too_large'
   | 'too_many_files'
   | 'css_directive'
-  | 'missing_file';
+  | 'missing_file'
+  /** A plugin surface folder that is not named like a plugin item. */
+  | 'invalid_name';
 
 export interface StagingError {
   code: StagingErrorCode;
-  /** Relative to the app root, with `/` separators; `''` for the app as a whole. */
+  /** Relative to the source root, with `/` separators; `''` for the source as a whole. */
   path: string;
   message: string;
 }
@@ -62,6 +65,21 @@ export class StagedApp {
 }
 
 export type StagingResult = { ok: true; app: StagedApp } | { ok: false; errors: StagingError[] };
+
+/** What one kind of source must contain, and the word its messages use for it. */
+export interface StagingRules {
+  subject: 'app' | 'plugin';
+  /** The errors of a source whose files (relative paths) lack what its kind needs. */
+  check: (paths: readonly string[]) => StagingError[];
+}
+
+/** A source that passed its rules, copied: the staging directory (a realpath) and its files. */
+export interface StagedSource {
+  dir: string;
+  /** Relative paths with `/` separators. */
+  paths: string[];
+  bytes: number;
+}
 
 /** File names (case-insensitive) that configure a tool, which only the service may write. */
 const RESERVED = [
@@ -101,19 +119,19 @@ export function cssDirective(text: string): { directive: string; line: number } 
 }
 
 /** Checks one CSS file. */
-function cssErrors(relative: string, text: string): StagingError[] {
+function cssErrors(relative: string, text: string, subject: string): StagingError[] {
   const found = cssDirective(text);
   if (!found) return [];
   return [
     {
       code: 'css_directive',
       path: relative,
-      message: `${relative}:${found.line}: "@${found.directive}" is not allowed in app CSS.`,
+      message: `${relative}:${found.line}: "@${found.directive}" is not allowed in ${subject} CSS.`,
     },
   ];
 }
 
-async function walk(root: string, errors: StagingError[]): Promise<SourceFile[]> {
+async function walk(root: string, subject: string, errors: StagingError[]): Promise<SourceFile[]> {
   const files: SourceFile[] = [];
   const visit = async (dir: string) => {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -124,7 +142,7 @@ async function walk(root: string, errors: StagingError[]): Promise<SourceFile[]>
       if (entry.name.startsWith('.'))
         fail('hidden_file', `${relative}: hidden files are not allowed.`);
       else if (entry.name === 'node_modules')
-        fail('node_modules', `${relative}: apps cannot ship node_modules.`);
+        fail('node_modules', `${relative}: ${subject}s cannot ship node_modules.`);
       else if (entry.isSymbolicLink())
         fail('symlink', `${relative}: symbolic links are not allowed.`);
       else if (entry.isDirectory()) await visit(absolute);
@@ -152,7 +170,7 @@ async function walk(root: string, errors: StagingError[]): Promise<SourceFile[]>
  * Reads a validated file without following a symlink swapped in since validation: the final
  * component is opened `O_NOFOLLOW`, and a swapped parent directory shows as another inode.
  */
-async function readValidated(file: SourceFile): Promise<Buffer> {
+async function readValidated(file: SourceFile, subject: string): Promise<Buffer> {
   const handle = await fs.open(file.absolute, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stat = await handle.stat();
@@ -162,7 +180,7 @@ async function readValidated(file: SourceFile): Promise<Buffer> {
       stat.ino !== file.ino ||
       stat.size > MAX_FILE_BYTES
     ) {
-      throw new Error(`${file.relative} changed while the app was being staged.`);
+      throw new Error(`${file.relative} changed while the ${subject} was being staged.`);
     }
     return await handle.readFile();
   } finally {
@@ -179,14 +197,29 @@ async function isEmptyOrMissing(dir: string): Promise<boolean> {
   }
 }
 
+/** `missing_file` for each of `required` that `paths` lacks. */
+export function missingFiles(
+  paths: readonly string[],
+  required: readonly string[],
+): StagingError[] {
+  return required
+    .filter((file) => !paths.includes(file))
+    .map((file) => ({ code: 'missing_file', path: file, message: `${file} is required.` }));
+}
+
 /**
- * Validates `srcDir` and copies it into `stagingDir` (which must be missing or empty). Every
- * violation is reported, up to 100; nothing is copied unless the source passes. Copies are
- * written `0644`, whatever the source mode.
+ * Validates `srcDir` against the shared refusals and limits and `rules`, and copies it into
+ * `stagingDir` (which must be missing or empty). Every violation is reported, up to 100; nothing
+ * is copied unless the source passes. Copies are written `0644`, whatever the source mode.
  */
-export async function prepareStaging(srcDir: string, stagingDir: string): Promise<StagingResult> {
-  const fail = (code: StagingErrorCode, message: string): StagingResult => ({
-    ok: false,
+export async function stageSource(
+  srcDir: string,
+  stagingDir: string,
+  rules: StagingRules,
+): Promise<{ ok: true; source: StagedSource } | { ok: false; errors: StagingError[] }> {
+  const { subject } = rules;
+  const fail = (code: StagingErrorCode, message: string) => ({
+    ok: false as const,
     errors: [{ code, path: '', message }],
   });
   const source = await fs.realpath(srcDir).catch(() => null);
@@ -198,25 +231,26 @@ export async function prepareStaging(srcDir: string, stagingDir: string): Promis
   }
 
   const errors: StagingError[] = [];
-  const files = await walk(source, errors);
+  const files = await walk(source, subject, errors);
   const bytes = files.reduce((sum, file) => sum + file.size, 0);
   if (bytes > MAX_TOTAL_BYTES) {
-    errors.push({ code: 'total_too_large', path: '', message: 'The app source exceeds 16 MiB.' });
+    errors.push({
+      code: 'total_too_large',
+      path: '',
+      message: `The ${subject} source exceeds 16 MiB.`,
+    });
   }
   if (files.length > MAX_FILES) {
     errors.push({
       code: 'too_many_files',
       path: '',
-      message: `The app has more than ${MAX_FILES} files.`,
+      message: `The ${subject} has more than ${MAX_FILES} files.`,
     });
   }
-  for (const required of ['atd-app.json', 'web/index.html']) {
-    if (!files.some((file) => file.relative === required)) {
-      errors.push({ code: 'missing_file', path: required, message: `${required} is required.` });
-    }
-  }
+  const paths = files.map((file) => file.relative);
+  errors.push(...rules.check(paths));
   for (const file of files.filter((candidate) => candidate.relative.endsWith('.css'))) {
-    errors.push(...cssErrors(file.relative, await fs.readFile(file.absolute, 'utf8')));
+    errors.push(...cssErrors(file.relative, await fs.readFile(file.absolute, 'utf8'), subject));
   }
   if (errors.length > 0) return { ok: false, errors: errors.slice(0, MAX_ERRORS) };
 
@@ -225,8 +259,21 @@ export async function prepareStaging(srcDir: string, stagingDir: string): Promis
   for (const file of files) {
     const destination = path.join(target, ...file.relative.split('/'));
     await fs.mkdir(path.dirname(destination), { recursive: true });
-    await fs.writeFile(destination, await readValidated(file), { mode: 0o644 });
+    await fs.writeFile(destination, await readValidated(file, subject), { mode: 0o644 });
   }
-  const hasServer = files.some((file) => file.relative === 'server/index.ts');
-  return { ok: true, app: new StagedApp(target, hasServer, files.length, bytes) };
+  return { ok: true, source: { dir: target, paths, bytes } };
+}
+
+const APP_RULES: StagingRules = {
+  subject: 'app',
+  check: (paths) => missingFiles(paths, ['atd-app.json', 'web/index.html']),
+};
+
+/** Stages an app source (`stageSource`), which needs `atd-app.json` and `web/index.html`. */
+export async function prepareStaging(srcDir: string, stagingDir: string): Promise<StagingResult> {
+  const staged = await stageSource(srcDir, stagingDir, APP_RULES);
+  if (!staged.ok) return staged;
+  const { dir, paths, bytes } = staged.source;
+  const hasServer = paths.includes('server/index.ts');
+  return { ok: true, app: new StagedApp(dir, hasServer, paths.length, bytes) };
 }

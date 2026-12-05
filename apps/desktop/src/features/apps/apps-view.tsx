@@ -45,8 +45,10 @@ import { useApps } from './use-apps';
  * panel pins it to the desktop; its actions are the pin toggle (Pin to Desktop or Remove from
  * Desktop), Continue editing (the conversation that builds the app) and More (Figma
  * `App / App actions menu`: Rename, Versions in Settings, Delete), which a right-click on the card
- * opens too. An empty list offers Create
- * app, which starts the same seeded conversation as the new-task entry.
+ * opens too. Above the cards, as above task history's, a bar counts the apps and leads to Create
+ * app, the view's primary action like a Settings list's New, which starts the seeded conversation
+ * that builds one; it stays there while the list loads, is empty or failed, since creating needs
+ * none of it.
  */
 export function AppsView({
   onCreate,
@@ -65,6 +67,15 @@ export function AppsView({
   const [now] = useState(() => new Date());
   return (
     <section className="panel-content task-history" aria-label={t('panel.label')}>
+      <div className="flex items-center gap-2 pb-3">
+        <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+          {apps?.length ? t('panel.count', { count: apps.length }) : null}
+        </p>
+        <Button onClick={onCreate}>
+          <Sparkles data-icon="inline-start" />
+          {t('panel.create')}
+        </Button>
+      </div>
       <ScrollArea className="apps-view-scroll min-h-0 flex-1" gutter="none" scrollShadow>
         <div className="apps-view-body">
           {apps?.length ? (
@@ -159,18 +170,13 @@ export function AppsView({
                 </EmptyTitle>
                 <EmptyDescription>{error ?? t('panel.emptyDescription')}</EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                {error ? (
+              {error && (
+                <EmptyContent>
                   <Button variant="outline" onClick={retry}>
                     {t('panel.retry')}
                   </Button>
-                ) : (
-                  <Button variant="outline" onClick={onCreate}>
-                    <Sparkles data-icon="inline-start" />
-                    {t('panel.create')}
-                  </Button>
-                )}
-              </EmptyContent>
+                </EmptyContent>
+              )}
             </Empty>
           )}
         </div>

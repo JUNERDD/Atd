@@ -8,12 +8,14 @@ import type {
   WidgetTextStyle,
   WidgetTimeline,
 } from '../../contracts.ts';
-import type { BackendContext } from './types.ts';
+import type { CallContext } from './types.ts';
 
 export interface WidgetRenderOptions {
   family: WidgetFamily;
   /** The instance's configuration; `{}` in v1, where a widget has no parameters. */
   config: Record<string, string | number | boolean>;
+  /** Aborts when the service stopped waiting for this render; also on `ctx.signal`. */
+  signal: AbortSignal;
 }
 
 /**
@@ -30,10 +32,7 @@ export interface WidgetDefinition {
   families: WidgetFamily[];
   /** How often the service re-renders it, in minutes (15–1440). */
   refreshMinutes: number;
-  render(
-    ctx: BackendContext,
-    options: WidgetRenderOptions,
-  ): WidgetTimeline | Promise<WidgetTimeline>;
+  render(ctx: CallContext, options: WidgetRenderOptions): WidgetTimeline | Promise<WidgetTimeline>;
 }
 
 /** Declares a widget; pass the result in `defineBackend({ widgets: [...] })`. */

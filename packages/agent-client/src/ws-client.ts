@@ -1,6 +1,5 @@
 import { Value } from 'typebox/value';
 import {
-  CapabilityRequestSchema,
   ComputerProgressSchema,
   InvalidateFrameSchema,
   parse,
@@ -9,7 +8,6 @@ import {
   STREAM_PROTOCOL,
   SummariesFrameSchema,
   TaskSnapshotSchema,
-  type CapabilityRequest,
   type ServiceEvent,
 } from '@atd/agent-contracts';
 import {
@@ -17,12 +15,7 @@ import {
   type StreamTransport,
   type StreamTransportFactory,
 } from './stream-transport.js';
-import type {
-  CapabilityHandler,
-  RelayClientOptions,
-  StreamHandlers,
-  TokenClientOptions,
-} from './types.js';
+import type { RelayClientOptions, StreamHandlers, TokenClientOptions } from './types.js';
 
 /**
  * Stream connection options; `transport` replaces the default `WebSocket` transport. A relayed page
@@ -47,8 +40,6 @@ const MAX_BACKOFF_MS = 5000;
 export class AgentStreamClient {
   /** The latest connection attempt, open or not. */
   private socket: StreamTransport | null = null;
-  /** The connection that has opened and not yet closed; capability results go here. */
-  private live: StreamTransport | null = null;
   private readonly transport: StreamTransportFactory;
   private readonly state: StreamState = { epoch: 0, seq: 0 };
   private failures = 0;
@@ -64,7 +55,6 @@ export class AgentStreamClient {
     private readonly options: AgentStreamOptions,
     private readonly handlers: StreamHandlers,
     private readonly taskIds: string[] = [],
-    private readonly capabilities: CapabilityHandler[] = [],
   ) {
     this.transport =
       'token' in options
@@ -103,7 +93,6 @@ export class AgentStreamClient {
     this.timer = null;
     const socket = this.socket;
     this.socket = null;
-    this.live = null;
     socket?.close();
   }
 
@@ -117,7 +106,6 @@ export class AgentStreamClient {
       onOpen: () => {
         if (!current()) return;
         this.failures = 0;
-        this.live = socket;
         socket.send(
           JSON.stringify({
             type: 'subscribe',
@@ -126,27 +114,21 @@ export class AgentStreamClient {
             ...(this.taskIds.length ? { taskIds: this.taskIds } : {}),
           }),
         );
-        if (this.capabilities.length)
-          socket.send(
-            JSON.stringify({
-              type: 'capability.register',
-              capabilities: this.capabilities.map((item) => item.capability),
-            }),
-          );
       },
       onMessage: (text) => {
         if (!current()) return;
-        void this.onMessage(text).catch((error: unknown) => {
+        try {
+          this.onMessage(text);
+        } catch (error) {
           // Drop malformed individual frames rather than reporting a disconnect without closing,
           // which would flap connection state and trigger full reload storms on the next frame.
           console.warn('Ignored malformed stream frame:', error);
-        });
+        }
       },
       onClose: (code, reason) => {
         // `close()` already forgot its connection, so this is a drop the client did not ask for.
         if (!current()) return;
         this.socket = null;
-        this.live = null;
         const detail = reason ? ` ${reason}` : '';
         this.handlers.onDisconnect?.(`Stream closed (${code}${detail}).`, code);
         this.scheduleReconnect();
@@ -167,7 +149,7 @@ export class AgentStreamClient {
     }, delay);
   }
 
-  private async onMessage(raw: string): Promise<void> {
+  private onMessage(raw: string): void {
     const message: unknown = JSON.parse(raw);
     if (typeof message !== 'object' || message === null || !('type' in message)) return;
     switch ((message as { type: string }).type) {
@@ -207,11 +189,6 @@ export class AgentStreamClient {
           this.handlers.onComputerProgress?.(progress);
         break;
       }
-      case 'capability.request': {
-        const request = parse(CapabilityRequestSchema, field(message, 'request'));
-        await this.serveCapability(request);
-        break;
-      }
       default:
         break;
     }
@@ -229,42 +206,6 @@ export class AgentStreamClient {
       return;
     }
     if (event.seq > this.state.seq) this.state.seq = event.seq;
-  }
-
-  private async serveCapability(request: CapabilityRequest): Promise<void> {
-    const handler = this.capabilities.find((item) => item.capability === request.capability);
-    const socket = this.live;
-    if (!socket) return;
-    if (!handler) {
-      socket.send(
-        JSON.stringify({
-          type: 'capability.result',
-          result: {
-            requestId: request.id,
-            revision: request.revision,
-            ok: false,
-            error: `Capability ${request.capability} is not served by this client.`,
-          },
-        }),
-      );
-      return;
-    }
-    try {
-      const result = await handler.handle(request);
-      socket.send(JSON.stringify({ type: 'capability.result', result }));
-    } catch (error: unknown) {
-      socket.send(
-        JSON.stringify({
-          type: 'capability.result',
-          result: {
-            requestId: request.id,
-            revision: request.revision,
-            ok: false,
-            error: error instanceof Error ? error.message : 'Capability failed.',
-          },
-        }),
-      );
-    }
   }
 }
 

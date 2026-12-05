@@ -4,254 +4,236 @@
 
 import Foundation
 
-/// Result of the `approval.request` call.
-public enum ApprovalRequestResult: Codable, Equatable, Sendable {
-  case approved(Approved)
-  case notApproved(NotApproved)
+/// Result of the `computer.primeCaptureConsent` call.
+public enum ComputerPrimeCaptureConsentResult: Codable, Equatable, Sendable {
+  case prepared(Prepared)
+  case denied(Denied)
+  case unavailable(Unavailable)
 
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: Discriminator.self)
-    switch try container.decode(Bool.self, forKey: .approved) {
-    case true: self = try .approved(Approved(from: decoder))
-    case false: self = try .notApproved(NotApproved(from: decoder))
+    switch try container.decode(String.self, forKey: .state) {
+    case "prepared": self = try .prepared(Prepared(from: decoder))
+    case "denied": self = try .denied(Denied(from: decoder))
+    case "unavailable": self = try .unavailable(Unavailable(from: decoder))
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .state, in: container,
+        debugDescription: "Unknown ComputerPrimeCaptureConsentResult state.")
     }
   }
 
   public func encode(to encoder: any Encoder) throws {
     switch self {
-    case .approved(let value): try value.encode(to: encoder)
-    case .notApproved(let value): try value.encode(to: encoder)
+    case .prepared(let value): try value.encode(to: encoder)
+    case .denied(let value): try value.encode(to: encoder)
+    case .unavailable(let value): try value.encode(to: encoder)
     }
   }
 
   private enum Discriminator: String, CodingKey {
-    case approved
+    case state
   }
 
-  public struct Approved: Codable, Equatable, Sendable {
+  public struct Prepared: Codable, Equatable, Sendable {
+    public let primedAt: String
+
+    public init(primedAt: String) {
+      self.primedAt = primedAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.state, "prepared")
+      primedAt = try container.dateTime(.primedAt, maxLength: 64)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("prepared", forKey: .state)
+      try container.encode(primedAt, forKey: .primedAt)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case state
+      case primedAt
+    }
+  }
+
+  public struct Denied: Codable, Equatable, Sendable {
     public init() {}
 
     public init(from decoder: any Decoder) throws {
       let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.approved, true)
+      try container.literal(.state, "denied")
     }
 
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(true, forKey: .approved)
+      try container.encode("denied", forKey: .state)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-      case approved
+      case state
     }
   }
 
-  public struct NotApproved: Codable, Equatable, Sendable {
-    public let reason: Reason
-
-    public init(reason: Reason) {
-      self.reason = reason
-    }
+  public struct Unavailable: Codable, Equatable, Sendable {
+    public init() {}
 
     public init(from decoder: any Decoder) throws {
       let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.approved, false)
-      reason = try container.value(.reason, Reason.self)
+      try container.literal(.state, "unavailable")
     }
 
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode(false, forKey: .approved)
-      try container.encode(reason, forKey: .reason)
+      try container.encode("unavailable", forKey: .state)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
-      case approved
-      case reason
-    }
-
-    public enum Reason: String, Codable, Equatable, Sendable {
-      case cancelled
-      case changed
-      case unavailable
-      case busy
+      case state
     }
   }
 }
 
-/// Params of the `toolbar.set` call.
-public struct ToolbarSetParams: Codable, Equatable, Sendable {
-  public let enabled: Bool
-  public let activation: Activation
-  public let activationKeys: [ActivationKey]
-  public let showHud: Bool
-  public let smallIcon: SmallIcon
-  public let position: Position
-  public let excludedBundleIds: [String]
-  public let commands: [Command]
+/// Params of the `computer.chrome.disconnect` call.
+public struct ComputerChromeDisconnectParams: Codable, Equatable, Sendable {
+  public let installationId: String
 
-  public init(
-    enabled: Bool, activation: Activation, activationKeys: [ActivationKey], showHud: Bool,
-    smallIcon: SmallIcon, position: Position, excludedBundleIds: [String], commands: [Command]
-  ) {
-    self.enabled = enabled
-    self.activation = activation
-    self.activationKeys = activationKeys
-    self.showHud = showHud
-    self.smallIcon = smallIcon
-    self.position = position
-    self.excludedBundleIds = excludedBundleIds
-    self.commands = commands
+  public init(installationId: String) {
+    self.installationId = installationId
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    enabled = try container.boolean(.enabled)
-    activation = try container.value(.activation, Activation.self)
-    activationKeys = try container.array(
-      .activationKeys, of: ActivationKey.self, minItems: 1, maxItems: 3)
-    showHud = try container.boolean(.showHud)
-    smallIcon = try container.value(.smallIcon, SmallIcon.self)
-    position = try container.value(.position, Position.self)
-    excludedBundleIds = try container.array(.excludedBundleIds, of: String.self, maxItems: 100)
-    commands = try container.array(.commands, of: Command.self, maxItems: 64)
+    installationId = try container.string(
+      .installationId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case enabled
-    case activation
-    case activationKeys
-    case showHud
-    case smallIcon
-    case position
-    case excludedBundleIds
-    case commands
-  }
-
-  public enum Activation: String, Codable, Equatable, Sendable {
-    case always
-    case hold
-    case toggle
-  }
-
-  public enum ActivationKey: String, Codable, Equatable, Sendable {
-    case option
-    case command
-    case shift
-  }
-
-  public enum SmallIcon: String, Codable, Equatable, Sendable {
-    case off
-    case click
-    case hover
-  }
-
-  public enum Position: String, Codable, Equatable, Sendable {
-    case pointer
-    case above
-    case below
-  }
-
-  public struct Command: Codable, Equatable, Sendable {
-    public let id: String
-    public let name: String
-
-    public init(id: String, name: String) {
-      self.id = id
-      self.name = name
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      id = try container.string(.id, minLength: 1, maxLength: 128)
-      name = try container.string(.name, minLength: 1, maxLength: 256)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case id
-      case name
-    }
+    case installationId
   }
 }
 
-/// Result of the `toolbar.set` call.
-public typealias ToolbarSetResult = NativeEmpty
+/// Result of the `computer.chrome.disconnect` call.
+public struct ComputerChromeDisconnectResult: Codable, Equatable, Sendable {
+  public init() {}
 
-/// Params of the `accessibility.request` call.
-public typealias AccessibilityRequestParams = NativeEmpty
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
 
-/// Result of the `accessibility.request` call.
-public typealias AccessibilityRequestResult = NativeEmpty
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
 
-/// Params of the `screenRecording.request` call.
-public typealias ScreenRecordingRequestParams = NativeEmpty
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
 
-/// Result of the `screenRecording.request` call.
-public typealias ScreenRecordingRequestResult = NativeEmpty
+/// Params of the `computer.chrome.refresh` call.
+public typealias ComputerChromeRefreshParams = NativeEmpty
 
-/// Params of the `apps.pick` call.
-public typealias AppsPickParams = NativeEmpty
+/// Result of the `computer.chrome.refresh` call.
+public struct ComputerChromeRefreshResult: Codable, Equatable, Sendable {
+  public init() {}
 
-/// Result of the `apps.pick` call.
-public struct AppsPickResult: Codable, Equatable, Sendable {
-  public let apps: [App]
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
 
-  public init(apps: [App]) {
-    self.apps = apps
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.chrome.revealFolder` call.
+public typealias ComputerChromeRevealFolderParams = NativeEmpty
+
+/// Result of the `computer.chrome.revealFolder` call.
+public struct ComputerChromeRevealFolderResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.chrome.openExtensions` call.
+public typealias ComputerChromeOpenExtensionsParams = NativeEmpty
+
+/// Result of the `computer.chrome.openExtensions` call.
+public struct ComputerChromeOpenExtensionsResult: Codable, Equatable, Sendable {
+  public init() {}
+
+  public init(from decoder: any Decoder) throws {
+    let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+    try container.literal(.ok, true)
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(true, forKey: .ok)
+  }
+
+  private enum CodingKeys: String, CodingKey, CaseIterable {
+    case ok
+  }
+}
+
+/// Params of the `computer.preview.show` call.
+public struct ComputerPreviewShowParams: Codable, Equatable, Sendable {
+  public let taskId: String
+
+  public init(taskId: String) {
+    self.taskId = taskId
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    apps = try container.array(.apps, of: App.self, maxItems: 20)
+    taskId = try container.string(
+      .taskId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case apps
-  }
-
-  public struct App: Codable, Equatable, Sendable {
-    public let bundleId: String
-    public let name: String
-
-    public init(bundleId: String, name: String) {
-      self.bundleId = bundleId
-      self.name = name
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      bundleId = try container.string(.bundleId, minLength: 1, maxLength: 255)
-      name = try container.string(.name, minLength: 1, maxLength: 255)
-    }
-
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case bundleId
-      case name
-    }
+    case taskId
   }
 }
 
-/// Params of the `shortcuts.recording` call.
-public struct ShortcutsRecordingParams: Codable, Equatable, Sendable {
-  public let session: Int
-  public let active: Bool
+/// Result of the `computer.preview.show` call.
+public struct ComputerPreviewShowResult: Codable, Equatable, Sendable {
+  public let shown: Bool
 
-  public init(session: Int, active: Bool) {
-    self.session = session
-    self.active = active
+  public init(shown: Bool) {
+    self.shown = shown
   }
 
   public init(from decoder: any Decoder) throws {
     let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-    session = try container.integer(.session, minimum: 1)
-    active = try container.boolean(.active)
+    shown = try container.boolean(.shown)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
-    case session
-    case active
+    case shown
   }
 }
-
-/// Result of the `shortcuts.recording` call.
-public typealias ShortcutsRecordingResult = NativeEmpty

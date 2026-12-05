@@ -18,7 +18,33 @@
     "running": "Running",
     "failed": "Failed",
     "interrupted": "Interrupted",
-    "completed": "Completed"
+    "completed": "Completed",
+    "starting": "Starting",
+    "stopping": "Stopping",
+    "stopped": "Stopped"
+  },
+  "activeTasks": {
+    "label": "Active tasks",
+    "needYou_one": "{{count}} needs you",
+    "needYou_other": "{{count}} need you",
+    "review": "Review",
+    "openLabel": "{{title}}, {{status}}",
+    "openLabelActivity": "{{title}}, {{status}}, {{activity}}",
+    "announce": {
+      "attention": "{{title}} needs your attention",
+      "failed": "{{title}} failed"
+    },
+    "age": {
+      "now": "now",
+      "minutes": "{{minutes}} min",
+      "hours": "{{hours}} h {{minutes}} min",
+      "days": "{{days}} d"
+    },
+    "at": {
+      "started": "Started {{time}}",
+      "finished": "Finished {{time}}",
+      "ended": "Ended {{time}}"
+    }
   },
   "conversation": {
     "legacyTitle": "Imported draft · Not executed",
@@ -133,7 +159,14 @@
       "app": "Build or run this task's app",
       "automation": "Save, delete or run an automation",
       "computer": "Act on a registered website or app",
-      "computerAccess": "Allow computer access"
+      "computerAccess": "Allow computer access",
+      "capability": {
+        "clipboard": "Use the clipboard",
+        "selection": "Read the selected text",
+        "other": "Use a desktop capability"
+      },
+      "plugin": "Use {{plugin}}'s tools",
+      "pluginBuild": "Build or restart {{plugin}}"
     },
     "outcome": {
       "once": "Allowed once",
@@ -170,11 +203,27 @@
       "flaggedNoReason": "Auto review flagged this action.",
       "unavailable": "Auto review is unavailable; decide this one yourself."
     },
+    "forced": {
+      "reason": "asks you to confirm: {{reason}}",
+      "noReason": "asks you to confirm this call."
+    },
     "allowAccess": "Allow access",
     "accessSaved": "Allow access to {{target}} and save it in Computer use settings for later tasks. Remove it there at any time.",
+    "accessSavedChrome": "Allow access to {{target}} in your Chrome and remember it for later tasks. Turn it off for that site in Atd for Chrome at any time.",
     "accessRun": "Allow access to {{target}} for this run only. Access ends when the run finishes or stops.",
     "accessBackground": "Atd will operate this target in the background, without bringing it forward or using your pointer and keyboard.",
-    "accessApplication": "Atd will operate this app in the background. When the background can’t do a step, Atd briefly brings the app forward and sends that step’s clicks and keys straight to it, without moving your pointer, then switches back to the app and window you were using."
+    "accessApplication": "Atd will operate this app in the background. When the background can’t do a step, Atd briefly brings the app forward and sends that step’s clicks and keys straight to it, without moving your pointer, then switches back to the app and window you were using.",
+    "accessChrome": "Atd will work in your own Chrome, signed in as you, only in tabs it puts in the “Atd” tab group. Your other tabs, bookmarks, history and cookies stay untouched, and Atd asks before it submits anything.",
+    "act": {
+      "read": "Read {{target}}",
+      "navigate": "Open a page on {{target}}",
+      "input": "Enter text on {{target}}",
+      "click": "Click on {{target}}",
+      "invoke": "Run an action on {{target}}",
+      "submit": "Submit on {{target}}"
+    },
+    "actChrome": "Atd does this in your own Chrome, signed in as you, in a tab of the “Atd” tab group.",
+    "actChromeSubmit": "Atd does this in your own Chrome, signed in as you, and asks every time before it submits there."
   },
   "question": {
     "skip": "Skip",
@@ -204,14 +253,31 @@
   "retry": {
     "running": "Request failed · Retrying ({{attempt}}/{{max}})…"
   },
+  "pluginEffect": {
+    "blocked": "blocked this call.",
+    "blockedReason": "blocked this call: {{reason}}",
+    "asked": "asked you to confirm this call.",
+    "askedReason": "asked you to confirm this call: {{reason}}",
+    "changedInput": "changed the input.",
+    "changedInputReason": "changed the input: {{reason}}",
+    "changedResult": "changed the result.",
+    "changedResultReason": "changed the result: {{reason}}",
+    "addedContext": "added context.",
+    "addedContextReason": "added context: {{reason}}",
+    "changedMessage": "changed your message.",
+    "changedMessageReason": "answered your message: {{reason}}",
+    "paused": "is responding slowly. Its hooks are paused.",
+    "pausedReason": "is responding slowly, so its hooks are paused: {{reason}}",
+    "openPlugin": "Open {{name}} in Settings"
+  },
   "requestTooLarge": {
     "message": "The model provider refused this request as too large, most likely because of the images in this conversation. Older images are now left out of what the model sees. Send your message again; if it still fails, compact the context or start a new task.",
     "details": "Error details"
   },
   "credentialAuth": {
-    "unreadable": "The saved credentials for this provider could not be read from the OS keychain (common after an app update or signature change). Re-enter your API key or sign in again in Settings → Providers; your model configuration is still intact.",
-    "missing": "No usable credentials were found for this provider. Re-enter your API key or sign in again in Settings → Providers; your model configuration is still intact.",
-    "openSettings": "Open provider settings",
+    "unreadable": "The saved credentials for this provider could not be read from the OS keychain (common after an app update or signature change). Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
+    "missing": "No usable credentials were found for this provider. Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
+    "openSettings": "Open model settings",
     "details": "Error details"
   },
   "files": {
@@ -247,6 +313,7 @@
     "moreActionsFor": "More actions for {{title}}",
     "rename": "Rename",
     "copyId": "Copy session ID",
+    "stop": "Stop",
     "empty": "No tasks yet",
     "noMatches": "No results for “{{query}}”",
     "deleteTitle": "Delete “{{title}}”?",
@@ -254,7 +321,7 @@
     "cancel": "Cancel",
     "deleteAction": "Delete task",
     "taskGone": "That task was deleted.",
-    "emptyDescription": "Conversations you start appear here. Command runs and captures have their own tabs.",
+    "emptyDescription": "Conversations you start appear here. Command runs, captures and browser extension tasks have their own tabs.",
     "noMatchesDescription": "Check the spelling or try a different search.",
     "noModel": "No model",
     "view": {
@@ -263,6 +330,7 @@
       "sortBy": "Sort by",
       "showCommandTasksInAll": "Show command runs in All",
       "showCaptureTasksInAll": "Show captures in All",
+      "showChromeTasksInAll": "Show browser extension tasks in All",
       "groups": {
         "date": "Date",
         "status": "Status",
@@ -287,11 +355,14 @@
     "originSection": {
       "automation": "Automations",
       "app": "Apps",
+      "plugin": "Plugins",
       "personal": "Started by you"
     },
     "origin": {
       "automation": "Started by {{name}}",
-      "automationUnknown": "Automation"
+      "automationUnknown": "Automation",
+      "plugin": "Started by {{name}}",
+      "pluginUnknown": "Plugin"
     },
     "section": {
       "today": "Today",
@@ -310,12 +381,13 @@
       "failed": "Failed",
       "commands": "Command runs",
       "captures": "Captures",
+      "chrome": "Browser extension",
       "automated": "Automated"
     },
     "filterEmpty": {
       "all": {
         "title": "No conversations yet",
-        "description": "Find command runs and captures in their own tabs, or include them here in View options."
+        "description": "Find command runs, captures and browser extension tasks in their own tabs, or include them here in View options."
       },
       "pinned": {
         "title": "No pinned tasks",
@@ -336,6 +408,10 @@
       "captures": {
         "title": "No capture tasks yet",
         "description": "Questions and commands started from screenshots or screen recordings appear here."
+      },
+      "chrome": {
+        "title": "No browser extension tasks yet",
+        "description": "Tasks you start from the browser extension appear here, with everything you send them afterwards."
       },
       "automated": {
         "title": "No automated tasks",
@@ -698,15 +774,21 @@
     },
     "outcome": {
       "verified": "Done and checked",
+      "conditionMet": "Condition met",
+      "readOnly": "Read only",
       "partial": "Result unconfirmed",
       "unknown": "Result unknown",
+      "effectUnconfirmedAfterWait": "Effect unconfirmed",
       "notDispatched": "Not carried out",
       "none": "Nothing changed"
     },
     "outcomeDetail": {
-      "verified": "Atd checked that this took effect.",
+      "verified": "Atd checked the expected result on the target.",
+      "conditionMet": "Atd observed the expected state on the target.",
+      "readOnly": "Nothing was sent to the target.",
       "partial": "{{completed}} of {{total}} steps ran. The result is not fully confirmed. Check the target before anything is tried again.",
       "unknown": "Atd couldn’t confirm whether this took effect. Check the target yourself before anything is tried again.",
+      "effectUnconfirmedAfterWait": "Atd observed the state it waited for. The effect of the input remains unconfirmed.",
       "notDispatched": "Nothing was sent to the target.",
       "none": "The action finished without changing anything.",
       "partialUnverified": "Every step ran, but Atd could not verify the requested result. Check the target before anything is tried again."
@@ -721,6 +803,7 @@
     },
     "stepState": {
       "done": "Done",
+      "conditionMet": "Condition met",
       "stopped": "Stopped here",
       "notReached": "Not reached"
     },
@@ -766,7 +849,8 @@
       "openBrowser": "Atd couldn’t start the browser in the background.",
       "screenLocked": "Your Mac was locked, and macOS hides app windows while it’s locked.",
       "covered": "Atd brought the app forward, but another window (possibly Atd’s own panel) still covered the spot, so Atd sent nothing and put things back.",
-      "notActivated": "macOS wouldn’t let Atd bring the app to the front, so Atd sent nothing and put back anything it had changed."
+      "notActivated": "macOS wouldn’t let Atd bring the app to the front, so Atd sent nothing and put back anything it had changed.",
+      "chromeDisconnected": "Your Chrome isn’t connected to Atd right now."
     },
     "retry": {
       "never": "Atd won’t repeat this on its own.",
@@ -842,7 +926,8 @@
         "openBrowser": "Open the browser for {{target}}, then tell Atd to continue.",
         "screenLocked": "Once your Mac is unlocked, tell Atd to continue.",
         "covered": "Move the window covering {{target}}, or do this step yourself, then tell Atd to continue.",
-        "notActivated": "Do this step yourself in {{target}}, then tell Atd to continue."
+        "notActivated": "Do this step yourself in {{target}}, then tell Atd to continue.",
+        "chromeDisconnected": "Open Chrome and make sure Atd for Chrome is connected, then tell Atd to continue."
       },
       "inUse": "When you’re done in {{target}}, tell Atd to continue.",
       "consent": "Prepare screen access in Settings, then tell Atd to continue.",

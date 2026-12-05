@@ -131,7 +131,10 @@ export const AgentRequestSchema = Type.Union([
     taskId: Identifier,
     tier: PermissionTierSchema,
   }),
-  /** Renames and/or pins a task; the bridge's `renameTask` and `pinTask` send one field each. */
+  /**
+   * Renames, pins or marks a task read; the bridge's `renameTask`, `pinTask` and `markTaskRead`
+   * send one field each.
+   */
   Type.Object({
     action: Type.Literal('patchTask'),
     taskId: Identifier,
@@ -139,6 +142,7 @@ export const AgentRequestSchema = Type.Union([
       {
         title: Type.Optional(Type.String({ minLength: 1, maxLength: 120 })),
         pinned: Type.Optional(Type.Boolean()),
+        read: Type.Optional(Type.Literal(true)),
       },
       { additionalProperties: false, minProperties: 1 },
     ),

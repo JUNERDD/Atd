@@ -9,6 +9,7 @@ import {
 } from '../dist/providers/credential-issues.js';
 import type { ProviderStores } from '../dist/providers/runtime.js';
 import { providerUsage } from '../dist/providers/usage.js';
+import { providerUsageReport } from '../dist/providers/usage-reports.js';
 
 function connectionFixture(overrides: Partial<ServiceConnection> = {}): ServiceConnection {
   return {
@@ -75,40 +76,67 @@ test('a new connection revision bypasses cached usage', async () => {
   }
 });
 
-test('a prototype-named provider is unsupported without reading the credential', async () => {
-  let reads = 0;
-  const connection = connectionFixture({
-    provider: 'constructor',
-    connectionId: 'usage-prototype',
-  });
-  assert.deepEqual(
-    await providerUsage(
-      storesFor(connection, () => (reads += 1)),
-      connection,
-    ),
-    { kind: 'unsupported' },
-  );
-  assert.equal(reads, 0);
-});
+test('a connection without a usage report answers unsupported before reading its credential', async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+  }) as typeof fetch;
+  try {
+    const unreported: Partial<ServiceConnection>[] = [
+      { provider: 'constructor' },
+      // ChatGPT OAuth must not read or refresh its credential either.
+      {
+        provider: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        authType: 'oauth',
+        chatgptPlanEnabled: true,
+      },
+      { provider: 'zai', baseUrl: 'https://gateway.example.com/api/coding/paas/v4' },
+      { provider: 'minimax', baseUrl: 'https://gateway.example.com/anthropic' },
+      { provider: 'opencode-go', baseUrl: 'https://gateway.example.com/zen/go/v1' },
+      { provider: 'minimax', presetId: 'minimax-api', baseUrl: '' },
+    ];
+    for (const [index, overrides] of unreported.entries()) {
+      let reads = 0;
+      const connection = connectionFixture({
+        connectionId: `usage-unreported-${index}`,
+        ...overrides,
+      });
+      assert.equal(providerUsageReport(connection), null);
+      for (const refresh of [false, true])
+        assert.deepEqual(
+          await providerUsage(
+            storesFor(connection, () => (reads += 1)),
+            connection,
+            { refresh },
+          ),
+          { kind: 'unsupported' },
+        );
+      assert.equal(reads, 0, connection.provider);
+    }
+    assert.equal(calls, 0);
 
-test('ChatGPT OAuth stays unsupported without reading or refreshing its credential', async () => {
-  let reads = 0;
-  const connection = connectionFixture({
-    connectionId: 'usage-chatgpt-unsupported',
-    provider: 'openai',
-    name: 'ChatGPT',
-    baseUrl: 'https://api.openai.com/v1',
-    authType: 'oauth',
-    chatgptPlanEnabled: true,
-  });
-  assert.deepEqual(
-    await providerUsage(
-      storesFor(connection, () => (reads += 1)),
-      connection,
-    ),
-    { kind: 'unsupported' },
-  );
-  assert.equal(reads, 0);
+    // A declared report is what reaches the credential and the vendor's endpoint.
+    let reads = 0;
+    const reported = connectionFixture({
+      connectionId: 'usage-reported',
+      provider: 'minimax',
+      presetId: 'minimax-subscription',
+      baseUrl: '',
+    });
+    assert.notEqual(providerUsageReport(reported), null);
+    const usage = await providerUsage(
+      storesFor(reported, () => (reads += 1)),
+      reported,
+    );
+    assert.notEqual(usage.kind, 'unsupported');
+    assert.equal(reads, 1);
+    assert.equal(calls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test('an explicit refresh bypasses the 30 second success cache', async () => {

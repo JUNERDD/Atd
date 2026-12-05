@@ -30,6 +30,11 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
   case userAppPins(UserAppPinsEvent)
   case taskOpen(TaskOpenEvent)
   case taskQueueWithdrawn(TaskQueueWithdrawnEvent)
+  case settingsOpenSection(SettingsOpenSectionEvent)
+  case settingsOpenPlugin(SettingsOpenPluginEvent)
+  case settingsOpenPluginReview(SettingsOpenPluginReviewEvent)
+  case settingsOpenPluginInstall(SettingsOpenPluginInstallEvent)
+  case pluginSurfaceState(PluginSurfaceStateEvent)
   case commandProgressAction(CommandProgressActionEvent)
   case textWriteOffer(TextWriteOfferEvent)
   case commandOptionsPicked(CommandOptionsPickedEvent)
@@ -68,6 +73,11 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins: "userApp.pins"
     case .taskOpen: "task.open"
     case .taskQueueWithdrawn: "task.queueWithdrawn"
+    case .settingsOpenSection: "settings.openSection"
+    case .settingsOpenPlugin: "settings.openPlugin"
+    case .settingsOpenPluginReview: "settings.openPluginReview"
+    case .settingsOpenPluginInstall: "settings.openPluginInstall"
+    case .pluginSurfaceState: "pluginSurface.state"
     case .commandProgressAction: "commandProgress.action"
     case .textWriteOffer: "text.writeOffer"
     case .commandOptionsPicked: "commandOptions.picked"
@@ -107,6 +117,11 @@ public enum NativeEvent: Encodable, Equatable, Sendable {
     case .userAppPins(let payload): try payload.encode(to: encoder)
     case .taskOpen(let payload): try payload.encode(to: encoder)
     case .taskQueueWithdrawn(let payload): try payload.encode(to: encoder)
+    case .settingsOpenSection(let payload): try payload.encode(to: encoder)
+    case .settingsOpenPlugin(let payload): try payload.encode(to: encoder)
+    case .settingsOpenPluginReview(let payload): try payload.encode(to: encoder)
+    case .settingsOpenPluginInstall(let payload): try payload.encode(to: encoder)
+    case .pluginSurfaceState(let payload): try payload.encode(to: encoder)
     case .commandProgressAction(let payload): try payload.encode(to: encoder)
     case .textWriteOffer(let payload): try payload.encode(to: encoder)
     case .commandOptionsPicked(let payload): try payload.encode(to: encoder)

@@ -5,7 +5,7 @@ import { createSyntheticSourceInfo, ExtensionRunner } from '@earendil-works/pi-c
 import {
   CancelRunResponseSchema,
   CommandGetResponseSchema,
-  CommandRunResponseSchema,
+  SubmitTaskResponseSchema,
   isActiveStatus,
   parse,
   QueueStateSchema,
@@ -88,7 +88,7 @@ async function startLiteRun(name: string) {
   const held = holdNextRequest();
   const input = plainInput('good morning');
   const accepted = parse(
-    CommandRunResponseSchema,
+    SubmitTaskResponseSchema,
     await post(`/v1/commands/${command.id}/run`, { operationId: randomUUID(), input }),
   );
   await held.reached;

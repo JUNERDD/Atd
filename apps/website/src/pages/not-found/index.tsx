@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useCopy, useLang } from '../../i18n/lang';
 import { langPath, pagePath } from '../../i18n/routes';
 import { notFoundCopy } from './copy';
@@ -22,15 +23,15 @@ export function NotFoundPage() {
           {t.description}
         </p>
         <div className="not-found__actions" data-reveal="fade">
-          <a className="btn-filled btn-large" href={langPath[lang]}>
+          <Link className="btn-filled btn-large" to={langPath[lang]}>
             {t.home}
-          </a>
-          <a className="btn-bordered" href={pagePath(lang, 'blog')}>
+          </Link>
+          <Link className="btn-bordered" to={pagePath(lang, 'blog')}>
             {t.blog}
-          </a>
-          <a className="btn-plain" href={langPath[other]}>
+          </Link>
+          <Link className="btn-plain" to={langPath[other]}>
             {t.alternateLabel}
-          </a>
+          </Link>
         </div>
       </div>
     </section>

@@ -11,11 +11,11 @@ export const general = {
       answer: {
         en: [
           'Atd is a free, open-source AI agent for macOS that lives in a small desktop panel. Press ⌘ ⇧ Space, select text in an app, or capture your screen to start a task, and Atd works on it with the models you connect, showing its tool activity, file changes and terminal output as it goes.',
-          'Beyond conversation, Atd can work in websites and Mac apps with your permission, run automations on a schedule or when files arrive, use MCP servers, skills and subagents, and build small personal apps you can open again.',
+          'Beyond conversation, Atd can work in websites and Mac apps with your permission, including your own Chrome through Atd for Chrome, run automations on a schedule or when files arrive, use MCP servers, skills and subagents, take plugins that change how it works, and build small personal apps you can open again.',
         ],
         zh: [
           'Atd 是一款免费开源的 macOS AI 智能体，常驻在桌面上的一个小面板里。按下 ⌘ ⇧ Space、在应用中选中文字或截一张图，就能开始一个任务；Atd 会用你接入的模型完成它，并实时显示工具调用、文件改动和终端输出。',
-          '除了对话，Atd 还能经你授权操作网站和 Mac 应用，按计划或在文件到达时运行自动化，使用 MCP 服务器、技能和子代理，并为你搭建可以随时再打开的个人小应用。',
+          '除了对话，Atd 还能经你授权操作网站和 Mac 应用（包括通过 Atd for Chrome 在你自己的 Chrome 里工作），按计划或在文件到达时运行自动化，使用 MCP 服务器、技能和子代理，安装能改变其工作方式的插件，并为你搭建可以随时再打开的个人小应用。',
         ],
       },
     },

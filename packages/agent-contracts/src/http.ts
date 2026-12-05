@@ -1,13 +1,10 @@
 import { Type, type Static } from 'typebox';
+import { AskedPageSchema } from './asked-page.js';
 import { ScreenshotTextFollowUpSchema } from './capture-answer.js';
 import { ComputerRunRequestSchema } from './computer-grants.js';
 import { Identifier, OperationId, SessionEntryId } from './identifiers.js';
 import { RunContextChoiceSchema } from './model-aliases.js';
-import {
-  CapabilityResultSchema,
-  PermissionAnswerSchema,
-  PermissionRequestSchema,
-} from './confirms.js';
+import { PermissionAnswerSchema, PermissionRequestSchema } from './confirms.js';
 import { ThinkingLevelSchema } from './models.js';
 import { ResourceRefSchema, StoredResourceSchema } from './resources.js';
 import {
@@ -63,8 +60,9 @@ export const SubmitTaskRequestSchema = Type.Object(
      */
     sideChatOf: Type.Optional(Identifier),
     /**
-     * Registered computer targets the run may act on, frozen as `RunSnapshot.computer`. Absent
-     * keeps the task's last run's bindings (never an automation's grant), else no computer use.
+     * Registered computer targets the run may act on, and its default browser, frozen as
+     * `RunSnapshot.computer`. Absent keeps the task's last run's bindings and default browser
+     * (never an automation's grant), else no computer use.
      */
     computer: Type.Optional(ComputerRunRequestSchema),
     /**
@@ -74,6 +72,12 @@ export const SubmitTaskRequestSchema = Type.Object(
      * every other run.
      */
     screenshotText: Type.Optional(ScreenshotTextFollowUpSchema),
+    /**
+     * The web page an ask from Atd for Chrome came from (`AskedPageSchema`), which the service tells
+     * this run in hidden run material while `input.text` stays the person's words. Never with
+     * `screenshotText`, which tells the run something else.
+     */
+    page: Type.Optional(AskedPageSchema),
   },
   { additionalProperties: false },
 );
@@ -130,15 +134,6 @@ export const ConfirmReplyResponseSchema = Type.Object(
 );
 export type ConfirmReplyResponse = Static<typeof ConfirmReplyResponseSchema>;
 
-/** Desktop client delivery for a live capability request. */
-export const CapabilityReplyRequestSchema = Type.Object(
-  {
-    result: CapabilityResultSchema,
-  },
-  { additionalProperties: false },
-);
-export type CapabilityReplyRequest = Static<typeof CapabilityReplyRequestSchema>;
-
 /** Queue a mid-run message on the active run; rejects when no run is active. */
 export const QueueMessageRequestSchema = Type.Object(
   {
@@ -189,8 +184,12 @@ export const LedgerDataSchema = Type.Object(
     ),
     /** Every stored resource; clients receive only each row's `ResourceRef` part. */
     resources: Type.Array(StoredResourceSchema),
-    /** Serialized pending confirms/capabilities; recovery revalidates them. */
+    /** Serialized pending confirms; recovery revalidates them. */
     pendingConfirms: Type.Array(PermissionRequestSchema),
+    /**
+     * Desktop capability requests builds before the shell modules persisted. Nothing writes them
+     * now; recovery clears what an older ledger still holds.
+     */
     pendingCapabilities: Type.Array(
       Type.Object(
         {

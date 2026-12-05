@@ -14,6 +14,8 @@ An app's `textAppears` checks fresh screenshot OCR when accessibility text does 
 
 When a transition takes longer than the host keeps reading, include a wait for the real resulting condition with a timeout beyond that, followed by the same postcondition. A timeout ends remaining steps and proves no success. Do not use nonexistent text as a delay. For a later observation use `observe.afterMs` (0–5000).
 
+Use `press` with effect `submit` for a website action that registers, sends or saves data, even when the site uses an ordinary button. A browser `textAppears` postcondition on a press or invoke checks a complete visible line absent before input. For example, `Receipt 1` matches that whole result line, while `Receipt 10` is a different result. A browser read-only `textAppears` postcondition also checks a complete line. An ordinary wait uses substring matching. To wait for a receipt and check it as the same act's result, repeat the condition as its postcondition.
+
 A read-only check still uses the complete action shape:
 
 ```json

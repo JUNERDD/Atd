@@ -1,17 +1,45 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { Browser, Frame, Locator, Page } from 'playwright-core';
-import { connectBrowser } from './connection.js';
+import type { Browser, Page } from 'playwright-core';
+import { connectBrowser, type BrowserChannel } from './connection.js';
 import type { Downloads } from './downloads.js';
-import { untilCancelled, WorkerError, type Operation } from './operations.js';
-import { parseSnapshot, type SnapshotElement } from './snapshot.js';
+import { workerLog } from './log.js';
+import {
+  orIfActive,
+  throwIfCancelled,
+  untilCancelled,
+  whileActive,
+  WorkerError,
+  type Operation,
+} from './operations.js';
+import {
+  locatorFor,
+  originOf,
+  refOf,
+  type DocumentState,
+  type Element,
+  type Origins,
+  type PageRead,
+} from './page-elements.js';
+import { PageIdentityCache, type PageIdentity } from './page-identity.js';
+import { parseSnapshot } from './snapshot.js';
+
+export {
+  locatorFor,
+  originOf,
+  refOf,
+  type DocumentState,
+  type Element,
+  type Origins,
+  type PageRead,
+};
 
 /**
  * Exact page access over one playwright-core `connectOverCDP` connection per worker, with
- * Playwright's defaults (downloads accepted into the artifacts directory, focus emulation) except
- * for JavaScript dialogs: Playwright closes a dialog nobody listens for at once (dismissing
- * `alert`/`confirm`/`prompt`, accepting `beforeunload`), so the worker listens on every context
- * and page and leaves each dialog open for the person, as Chrome does without a client attached.
- *
+ * Playwright's defaults on a managed profile (downloads accepted into the artifacts directory,
+ * focus emulation; none in the person's own Chrome) except for JavaScript dialogs: Playwright
+ * closes a dialog nobody listens for at once (dismissing `alert`/`confirm`/`prompt`, accepting
+ * `beforeunload`), so the worker listens on every context and page and leaves each dialog open
+ * for the person, as Chrome does without a client attached.
  * The worker connects only to the browser socket the host verified (connection.ts).
  * Playwright attaches to every page of the browser, so the worker itself
  * enforces "only the host-named page": a `pageId` is a CDP target id, mapped to a `Page` through
@@ -45,56 +73,6 @@ interface PageState {
   baselines: Map<string, string>;
 }
 
-interface PageIdentity {
-  targetId: string;
-  openerId?: string;
-}
-
-/** One listed element with the frame and role/name locator that addresses it. */
-export interface Element extends SnapshotElement {
-  frame: Frame;
-  origin: string;
-  /** Index among the frame's elements with the same role (and name, when named). */
-  nth: number;
-}
-
-/** The main document as one fixed evaluation read it. */
-export interface DocumentState {
-  url: string;
-  title: string;
-  navigationGeneration: number;
-}
-
-/** A full read of a page: document, elements of allowed frames and the observation version. */
-export interface PageRead extends DocumentState {
-  observationVersion: number;
-  elements: Element[];
-}
-
-/** The binding's origins as the host passes them; absent: the main frame's own origin. */
-export type Origins = readonly string[] | undefined;
-
-export function originOf(url: string): string {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return 'null';
-  }
-}
-
-/** The Playwright locator of a listed element: its role and exact name, nth in its frame. */
-export function locatorFor(element: Element): Locator {
-  const base =
-    element.name === ''
-      ? element.frame.getByRole(element.role)
-      : element.frame.getByRole(element.role, { name: element.name, exact: true });
-  return base.nth(element.nth);
-}
-
-export function refOf(read: PageRead, element: Element): string {
-  return `${read.navigationGeneration}.${read.elements.indexOf(element) + 1}`;
-}
-
 /**
  * A dialog listener that does nothing: with a listener registered Playwright neither dismisses nor
  * accepts the dialog (its client closes one only when no `dialog` listener answered), so it stays
@@ -104,27 +82,43 @@ function leaveOpen(): void {}
 
 export class Pages {
   private browser: Promise<Browser> | undefined;
-  private readonly ids = new WeakMap<Page, PageIdentity>();
+  private closing = false;
+  private readonly identities = new PageIdentityCache();
   private readonly states = new Map<string, PageState>();
 
   constructor(
     private readonly socket: string | undefined,
     readonly downloads: Downloads,
+    /** Which browser the socket is (connection.ts): a managed profile or the person's Chrome. */
+    readonly channel: BrowserChannel,
   ) {}
 
   connect(): Promise<Browser> {
     const { socket } = this;
     if (socket === undefined)
       throw new WorkerError('engineFailed', 'ATD_CDP_WS is missing or not a local browser socket.');
+    this.closing = false;
     this.browser ??= (async () => {
-      const browser = await connectBrowser(socket, this.downloads.staging());
+      const browser = await connectBrowser(socket, this.channel, this.downloads.staging());
       for (const context of browser.contexts()) {
         // The context listener also covers a page between its creation and `track`.
         context.on('dialog', leaveOpen);
         for (const page of context.pages()) this.track(page);
         context.on('page', (page) => this.track(page));
       }
-      browser.on('disconnected', () => (this.browser = undefined));
+      browser.on('disconnected', () => {
+        this.browser = undefined;
+        this.identities.resetDrops();
+        if (!this.closing) {
+          workerLog({
+            level: 'warn',
+            cat: 'cdp',
+            code: 'browser_disconnected',
+            channel: this.channel,
+            msg: 'Browser CDP connection disconnected unexpectedly.',
+          });
+        }
+      });
       return browser;
     })().catch((error: unknown) => {
       this.browser = undefined;
@@ -148,7 +142,7 @@ export class Pages {
     const openers = new Map(
       (await this.attached()).map((entry) => [entry.targetId, entry.openerId] as const),
     );
-    const chain = [(await this.identity(page)).targetId];
+    const chain = [(await this.identities.resolve(page)).targetId];
     for (let hop = 0; hop < OPENER_HOPS; hop += 1) {
       const opener = openers.get(chain[chain.length - 1] ?? '');
       if (opener === undefined || chain.includes(opener)) break;
@@ -157,44 +151,30 @@ export class Pages {
     return chain;
   }
 
-  private async identity(page: Page): Promise<PageIdentity> {
-    const known = this.ids.get(page);
-    if (known !== undefined) return known;
-    const session = await page.context().newCDPSession(page);
-    try {
-      const { targetInfo } = await session.send('Target.getTargetInfo');
-      const id: PageIdentity =
-        targetInfo.openerId === undefined
-          ? { targetId: targetInfo.targetId }
-          : { targetId: targetInfo.targetId, openerId: targetInfo.openerId };
-      this.ids.set(page, id);
-      return id;
-    } finally {
-      await session.detach().catch(() => undefined);
-    }
-  }
-
-  private async attached(): Promise<({ page: Page } & PageIdentity)[]> {
-    const browser = await this.connect();
+  private async attached(op?: Operation): Promise<({ page: Page } & PageIdentity)[]> {
+    const browser = await whileActive(op, this.connect());
     const result: ({ page: Page } & PageIdentity)[] = [];
     for (const context of browser.contexts())
       for (const page of context.pages()) {
+        if (op !== undefined) throwIfCancelled(op);
         if (page.isClosed()) continue;
-        const id = await this.identity(page).catch(() => undefined);
+        const id = await this.identities.tryResolve(page, op, this.channel);
         if (id !== undefined) result.push({ page, ...id });
       }
     return result;
   }
 
   /** The page targets of the browser, with the page that opened each, when Chrome knows it. */
-  async list(): Promise<{ pageId: string; url: string; title: string; openerId?: string }[]> {
-    const pages = await this.attached();
+  async list(
+    op: Operation,
+  ): Promise<{ pageId: string; url: string; title: string; openerId?: string }[]> {
+    const pages = await this.attached(op);
     const ids = new Set(pages.map((entry) => entry.targetId));
     for (const pageId of this.states.keys()) if (!ids.has(pageId)) this.states.delete(pageId);
     this.downloads.keepOnly(ids);
     return Promise.all(
       pages.map(async ({ page, targetId, openerId }) => {
-        const title = await page.title().catch(() => '');
+        const title = await orIfActive(op, page.title(), '');
         const entry = { pageId: targetId, url: page.url(), title };
         return openerId === undefined ? entry : { ...entry, openerId };
       }),
@@ -204,7 +184,7 @@ export class Pages {
   /** Runs `work` on exactly `pageId`; an unknown page is `notFound` before anything is sent. */
   async withPage<T>(op: Operation, pageId: string, work: (page: Page) => Promise<T>): Promise<T> {
     if (!PAGE_ID.test(pageId)) throw new WorkerError('notFound', 'The page id is malformed.');
-    const pages = await untilCancelled(op, this.attached()).catch((error: unknown) => {
+    const pages = await this.attached(op).catch((error: unknown) => {
       if (error instanceof WorkerError) throw error;
       throw new WorkerError('engineFailed', 'Could not connect to the browser.');
     });
@@ -284,10 +264,12 @@ export class Pages {
   }
 
   /** The page's visible text (`innerText`), bounded. */
-  async text(op: Operation, page: Page): Promise<string> {
+  async text(op: Operation, page: Page, complete = false): Promise<string> {
     const value: unknown = await untilCancelled(op, page.evaluate(TEXT_EXPRESSION));
     if (typeof value !== 'string')
       throw new WorkerError('engineFailed', 'The page did not report its text.');
+    if (complete && value.length > BASELINE_TEXT_LIMIT)
+      throw new WorkerError('unsupported', 'The page text is too long to verify a complete line.');
     return value.slice(0, BASELINE_TEXT_LIMIT);
   }
 
@@ -307,13 +289,15 @@ export class Pages {
   }
 
   /** A baseline's text, or `staleObservation` when this worker no longer has it. */
-  baseline(pageId: string, baselineId: string): string {
+  baseline(pageId: string, baselineId: string, complete = false): string {
     const text = this.states.get(pageId)?.baselines.get(baselineId);
     if (text === undefined)
       throw new WorkerError(
         'staleObservation',
         'The baseline is unknown or expired; observe again.',
       );
+    if (complete && text.length === BASELINE_TEXT_LIMIT)
+      throw new WorkerError('unsupported', 'The baseline is too long to verify a new text line.');
     return text;
   }
 
@@ -338,6 +322,7 @@ export class Pages {
 
   /** Disconnects (over CDP Playwright only detaches, so Chrome and its pages stay) and removes this worker's download staging. */
   async closeAll(): Promise<void> {
+    this.closing = true;
     const browser = await this.browser?.catch(() => undefined);
     await browser?.close().catch(() => undefined);
     await this.downloads.removeStaging();

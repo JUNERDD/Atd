@@ -4,14 +4,16 @@ import type { DependencyTree } from './deps/store.js';
 import { SANDBOX_EXEC, tscProfile, writeProfile } from './seatbelt.js';
 import { runSandboxed } from './spawn.js';
 import type { StagedApp } from './staging.js';
+import type { StagedPlugin } from './staging-plugin.js';
 import { isInside, loadToolchain, realpath } from './toolchain.js';
 
 /**
- * Step 3 of an app build: `tsc --noEmit` over a copy of the staged app. The result never blocks
- * a build; it is shown to the agent as diagnostics. The service writes the project scaffold:
- * `tsconfig.json`, a `declare module '*.css'` shim, and a `node_modules` of symlinks to the
- * allow-listed packages and the app's declared packages only (tsconfig `paths` cannot express
- * subpath exports such as `@atd/ui/components/*`).
+ * Step 3 of an app or plugin build: `tsc --noEmit` over a copy of the staged source. The result
+ * never blocks a build; it is shown to the agent as diagnostics. The service writes the project
+ * scaffold: `tsconfig.json`, a `declare module '*.css'` shim, and a `node_modules` of symlinks to
+ * the allow-listed packages and the app's declared packages only (tsconfig `paths` cannot express
+ * subpath exports such as `@atd/ui/components/*`). `@atd/app-kit` is linked whole, so its
+ * `client`, `server` and `plugin` entries resolve with their types.
  */
 
 export const TYPECHECK_TIMEOUT_MS = 60_000;
@@ -40,6 +42,13 @@ export interface TypecheckOptions {
   deps?: Pick<DependencyTree, 'root' | 'names'> | null;
 }
 
+export interface TypecheckPluginOptions {
+  plugin: StagedPlugin;
+  /** Scratch directory; the project copy and the sandbox profile go here. */
+  workDir: string;
+  timeoutMs?: number;
+}
+
 export interface TypecheckResult {
   ok: boolean;
   errorCount: number;
@@ -50,26 +59,41 @@ export interface TypecheckResult {
   failure?: string;
 }
 
-const TSCONFIG = {
-  compilerOptions: {
-    target: 'ES2022',
-    // One program covers the browser and the backend code, so the WebKit 18.0 baseline applies to
-    // all of it (ES2024 plus the Set methods); the Node 24 backend itself does run ES2025.
-    lib: ['ES2024', 'ES2025.Collection', 'DOM', 'DOM.Iterable'],
-    module: 'ESNext',
-    moduleResolution: 'Bundler',
-    jsx: 'react-jsx',
-    strict: true,
-    noEmit: true,
-    skipLibCheck: true,
-    verbatimModuleSyntax: true,
-    allowImportingTsExtensions: true,
-    // The client SDK imports the runtime's shared `.mjs` helpers.
-    allowJs: true,
-    types: ['node'],
-  },
-  include: ['web/src', 'server', 'shared', 'atd-env.d.ts'],
+const COMPILER_OPTIONS = {
+  target: 'ES2022',
+  // One program covers the browser and the backend code, so the WebKit 18.0 baseline applies to
+  // all of it (ES2024 plus the Set methods); the Node 24 backend itself does run ES2025.
+  lib: ['ES2024', 'ES2025.Collection', 'DOM', 'DOM.Iterable'],
+  module: 'ESNext',
+  moduleResolution: 'Bundler',
+  jsx: 'react-jsx',
+  strict: true,
+  noEmit: true,
+  skipLibCheck: true,
+  verbatimModuleSyntax: true,
+  allowImportingTsExtensions: true,
+  // The client SDK imports the runtime's shared `.mjs` helpers.
+  allowJs: true,
+  types: ['node'],
 };
+/** The CSS shim the scaffold writes beside the source. */
+const ENV_DECLARATIONS = 'atd-env.d.ts';
+const ENV_TEXT = "declare module '*.css';\n";
+/** What an app program covers; `surfaces` holds embedded surface pages (`buildApp` `surfaces`). */
+const APP_INCLUDE = ['web/src', 'server', 'shared', 'surfaces', ENV_DECLARATIONS];
+/** What a plugin program covers: its runtime, its surface pages and code they share. */
+const PLUGIN_INCLUDE = ['runtime', 'surfaces', 'shared', ENV_DECLARATIONS];
+
+/**
+ * What a plugin's type check runs with: its compiler options, what its program covers (relative
+ * to the plugin folder) and the CSS shim. An editor configuration written from these agrees with
+ * the check, which stays the reference (`typecheckPlugin`).
+ */
+export const PLUGIN_TYPECHECK = Object.freeze({
+  compilerOptions: COMPILER_OPTIONS,
+  include: PLUGIN_INCLUDE,
+  envDeclarations: Object.freeze({ file: ENV_DECLARATIONS, text: ENV_TEXT }),
+});
 
 /**
  * The backend runtime's modules, which the SDKs import, as explicit program files. In the Release
@@ -118,24 +142,38 @@ export function parseTscOutput(output: string, projectDir: string): TypecheckDia
   return diagnostics;
 }
 
+/** One program to check: a staged source, what of it to include, and its dependency tree. */
+interface TypecheckProject {
+  dir: string;
+  include: readonly string[];
+  workDir: string;
+  timeoutMs: number | undefined;
+  deps: Pick<DependencyTree, 'root' | 'names'> | null;
+}
+
 /**
- * Typechecks a staged app with the native `tsc` inside its own Seatbelt profile (no network, no
- * writes, reads under `/Users` only the project copy and the toolchain): `tsc` is a native binary,
- * so Node's permission model does not apply to it.
+ * Typechecks a staged source with the native `tsc` inside its own Seatbelt profile (no network,
+ * no writes, reads under `/Users` only the project copy and the toolchain): `tsc` is a native
+ * binary, so Node's permission model does not apply to it.
  */
-export async function typecheckApp(options: TypecheckOptions): Promise<TypecheckResult> {
+async function typecheckProject(options: TypecheckProject): Promise<TypecheckResult> {
   const started = performance.now();
   const toolchain = loadToolchain();
   await fs.mkdir(options.workDir, { recursive: true });
   const projectDir = path.join(realpath(options.workDir), 'typecheck');
   await fs.rm(projectDir, { recursive: true, force: true });
-  await fs.cp(options.app.dir, projectDir, { recursive: true });
+  await fs.cp(options.dir, projectDir, { recursive: true });
+  const tsconfig = {
+    compilerOptions: COMPILER_OPTIONS,
+    include: options.include,
+    files: await runtimeModules(toolchain.runtimeDir),
+  };
   await fs.writeFile(
     path.join(projectDir, 'tsconfig.json'),
-    `${JSON.stringify({ ...TSCONFIG, files: await runtimeModules(toolchain.runtimeDir) }, null, 2)}\n`,
+    `${JSON.stringify(tsconfig, null, 2)}\n`,
   );
-  await fs.writeFile(path.join(projectDir, 'atd-env.d.ts'), "declare module '*.css';\n");
-  const deps = options.deps ?? null;
+  await fs.writeFile(path.join(projectDir, ENV_DECLARATIONS), ENV_TEXT);
+  const deps = options.deps;
   const declared = deps
     ? Object.fromEntries(
         deps.names.map((name) => [name, path.join(deps.root, 'node_modules', name)]),
@@ -184,4 +222,29 @@ export async function typecheckApp(options: TypecheckOptions): Promise<Typecheck
     diagnostics: diagnostics.slice(0, MAX_DIAGNOSTICS),
     durationMs,
   };
+}
+
+/** Typechecks a staged app: its page, backend, shared code and surfaces, with its declared tree. */
+export function typecheckApp(options: TypecheckOptions): Promise<TypecheckResult> {
+  return typecheckProject({
+    dir: options.app.dir,
+    include: APP_INCLUDE,
+    workDir: options.workDir,
+    timeoutMs: options.timeoutMs,
+    deps: options.deps ?? null,
+  });
+}
+
+/**
+ * Typechecks a staged plugin strictly: `runtime/`, `surfaces/` and `shared/` (whichever exist),
+ * with `@atd/app-kit/plugin`, `@atd/app-kit/client` and the `node:` types available.
+ */
+export function typecheckPlugin(options: TypecheckPluginOptions): Promise<TypecheckResult> {
+  return typecheckProject({
+    dir: options.plugin.dir,
+    include: PLUGIN_INCLUDE,
+    workDir: options.workDir,
+    timeoutMs: options.timeoutMs,
+    deps: null,
+  });
 }

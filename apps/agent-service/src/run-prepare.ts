@@ -78,6 +78,9 @@ export async function prepareRun(
     viewInitiative: await timePreparation('view_initiative', () =>
       freezeViewInitiative(deps.ctx.paths),
     ),
+    pluginInstructions: frozen.pluginInstructions,
+    pluginRules: frozen.pluginRules,
+    pluginAgent: frozen.pluginAgent,
   };
   return { blocked: null, material, agents: frozen.agents };
 }

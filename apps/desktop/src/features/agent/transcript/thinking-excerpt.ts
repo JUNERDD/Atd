@@ -24,7 +24,7 @@ const SENTENCE = /^(.+?(?:[.!?](?=$|\s+[^\sa-z])|[。！？]))/;
 const TRAILING_PUNCTUATION = /[\s.:：。]+$/;
 
 /** Inline markdown reduced to its text: links, images, code, emphasis, strikethrough. */
-function plainInline(text: string): string {
+export function plainInline(text: string): string {
   return text
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/`([^`]+)`/g, '$1')

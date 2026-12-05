@@ -63,6 +63,9 @@
       "notifications.state",
       "notifications.set",
       "notifications.openSystemSettings",
+      "statusItems.set",
+      "pluginSurface.open",
+      "pluginSurface.close",
       "computer.applicationIcon",
       "computer.listApplications",
       "computer.prepareBrowser",
@@ -73,6 +76,10 @@
       "computer.setTyping",
       "computer.setPointerVisible",
       "computer.primeCaptureConsent",
+      "computer.chrome.disconnect",
+      "computer.chrome.refresh",
+      "computer.chrome.revealFolder",
+      "computer.chrome.openExtensions",
       "computer.preview.show",
       "approval.request",
       "toolbar.set",
@@ -98,6 +105,7 @@
       "resultMarkdown.set",
       "screenshotPreferences.set",
       "panelBackground.set",
+      "pluginTheme.set",
       "typing.set",
       "window.dragRegions",
       "onboarding.surface",
@@ -137,6 +145,11 @@
       "userApp.pins",
       "task.open",
       "task.queueWithdrawn",
+      "settings.openSection",
+      "settings.openPlugin",
+      "settings.openPluginReview",
+      "settings.openPluginInstall",
+      "pluginSurface.state",
       "commandProgress.action",
       "text.writeOffer",
       "commandOptions.picked",
@@ -2709,6 +2722,180 @@
             },
             "method": {
               "type": "string",
+              "const": "statusItems.set"
+            },
+            "params": {
+              "type": "object",
+              "required": ["items"],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["id", "label", "commandId"],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "symbol": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128,
+                        "pattern": "^[a-z0-9.]+$"
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 256
+                      },
+                      "commandId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "maxItems": 32
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "pluginSurface.open"
+            },
+            "params": {
+              "type": "object",
+              "required": ["pluginId", "surface"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                },
+                "context": {
+                  "type": "object",
+                  "properties": {
+                    "subject": {
+                      "type": "object",
+                      "required": ["entity", "id"],
+                      "properties": {
+                        "entity": {
+                          "type": "string",
+                          "const": "session"
+                        },
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128,
+                          "pattern": "^[a-zA-Z0-9_-]+$"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 100000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "pluginSurface.close"
+            },
+            "params": {
+              "type": "object",
+              "required": ["pluginId", "surface"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
               "const": "computer.applicationIcon"
             },
             "params": {
@@ -3046,6 +3233,110 @@
             },
             "method": {
               "type": "string",
+              "const": "computer.chrome.disconnect"
+            },
+            "params": {
+              "type": "object",
+              "required": ["installationId"],
+              "properties": {
+                "installationId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "computer.chrome.refresh"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "computer.chrome.revealFolder"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
+              "const": "computer.chrome.openExtensions"
+            },
+            "params": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "id", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "call"
+            },
+            "id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "method": {
+              "type": "string",
               "const": "computer.preview.show"
             },
             "params": {
@@ -3081,21 +3372,42 @@
               "const": "approval.request"
             },
             "params": {
-              "type": "object",
-              "required": ["kind", "serverId"],
-              "properties": {
-                "kind": {
-                  "type": "string",
-                  "const": "mcpServer"
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "serverId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "mcpServer"
+                    },
+                    "serverId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 193,
+                      "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+                    }
+                  },
+                  "additionalProperties": false
                 },
-                "serverId": {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 193,
-                  "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+                {
+                  "type": "object",
+                  "required": ["kind", "pluginId"],
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "pluginTrust"
+                    },
+                    "pluginId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                    }
+                  },
+                  "additionalProperties": false
                 }
-              },
-              "additionalProperties": false
+              ]
             }
           },
           "additionalProperties": false
@@ -4716,6 +5028,62 @@
             },
             "method": {
               "type": "string",
+              "const": "pluginTheme.set"
+            },
+            "params": {
+              "type": "object",
+              "required": ["theme"],
+              "properties": {
+                "theme": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": ["light", "dark"],
+                      "properties": {
+                        "light": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                            }
+                          },
+                          "additionalProperties": false
+                        },
+                        "dark": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                              "type": "string",
+                              "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                            }
+                          },
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "method", "params"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "post"
+            },
+            "method": {
+              "type": "string",
               "const": "typing.set"
             },
             "params": {
@@ -6008,7 +6376,8 @@
                 "engines",
                 "unsettled",
                 "captureConsent",
-                "postEventAccess"
+                "postEventAccess",
+                "chrome"
               ],
               "properties": {
                 "host": {
@@ -6182,6 +6551,148 @@
                 },
                 "postEventAccess": {
                   "type": "boolean"
+                },
+                "chrome": {
+                  "type": "object",
+                  "required": [
+                    "hostManifest",
+                    "browsers",
+                    "extensionIds",
+                    "extensionFolder",
+                    "connections"
+                  ],
+                  "properties": {
+                    "hostManifest": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "installed"
+                        },
+                        {
+                          "type": "string",
+                          "const": "chromeMissing"
+                        },
+                        {
+                          "type": "string",
+                          "const": "blockedLocation"
+                        },
+                        {
+                          "type": "string",
+                          "const": "failed"
+                        }
+                      ]
+                    },
+                    "browsers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "maxItems": 32
+                    },
+                    "extensionIds": {
+                      "type": "object",
+                      "required": ["expected"],
+                      "properties": {
+                        "expected": {
+                          "type": "string",
+                          "minLength": 32,
+                          "maxLength": 32,
+                          "pattern": "^[a-p]{32}$"
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "extensionFolder": {
+                      "type": "object",
+                      "required": ["status"],
+                      "properties": {
+                        "status": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "installed"
+                            },
+                            {
+                              "type": "string",
+                              "const": "preparing"
+                            },
+                            {
+                              "type": "string",
+                              "const": "unbundled"
+                            },
+                            {
+                              "type": "string",
+                              "const": "failed"
+                            }
+                          ]
+                        },
+                        "path": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1024
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "installationId",
+                          "label",
+                          "browser",
+                          "connected",
+                          "lastSeenAt",
+                          "sites",
+                          "outdated"
+                        ],
+                        "properties": {
+                          "installationId": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 128,
+                            "pattern": "^[a-zA-Z0-9_-]+$"
+                          },
+                          "label": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "email": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 320
+                          },
+                          "browser": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "connected": {
+                            "type": "boolean"
+                          },
+                          "lastSeenAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "maxLength": 64
+                          },
+                          "sites": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "outdated": {
+                            "type": "boolean"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      "maxItems": 32
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "additionalProperties": false
@@ -6477,6 +6988,149 @@
                     }
                   },
                   "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openSection"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["section"],
+              "properties": {
+                "section": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openPlugin"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["pluginId"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openPluginReview"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["previewId"],
+              "properties": {
+                "previewId": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9-]{1,64}$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "settings.openPluginInstall"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["slug"],
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["type", "event", "payload"],
+          "properties": {
+            "type": {
+              "type": "string",
+              "const": "event"
+            },
+            "event": {
+              "type": "string",
+              "const": "pluginSurface.state"
+            },
+            "payload": {
+              "type": "object",
+              "required": ["pluginId", "surface", "open"],
+              "properties": {
+                "pluginId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+                },
+                "surface": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+                },
+                "open": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -8757,6 +9411,142 @@
         },
         "excerptTruncated": {
           "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeState": {
+      "type": "object",
+      "required": ["hostManifest", "browsers", "extensionIds", "extensionFolder", "connections"],
+      "properties": {
+        "hostManifest": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "installed"
+            },
+            {
+              "type": "string",
+              "const": "chromeMissing"
+            },
+            {
+              "type": "string",
+              "const": "blockedLocation"
+            },
+            {
+              "type": "string",
+              "const": "failed"
+            }
+          ]
+        },
+        "browsers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": 32
+        },
+        "extensionIds": {
+          "type": "object",
+          "required": ["expected"],
+          "properties": {
+            "expected": {
+              "type": "string",
+              "minLength": 32,
+              "maxLength": 32,
+              "pattern": "^[a-p]{32}$"
+            }
+          },
+          "additionalProperties": false
+        },
+        "extensionFolder": {
+          "type": "object",
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "installed"
+                },
+                {
+                  "type": "string",
+                  "const": "preparing"
+                },
+                {
+                  "type": "string",
+                  "const": "unbundled"
+                },
+                {
+                  "type": "string",
+                  "const": "failed"
+                }
+              ]
+            },
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            }
+          },
+          "additionalProperties": false
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "installationId",
+              "label",
+              "browser",
+              "connected",
+              "lastSeenAt",
+              "sites",
+              "outdated"
+            ],
+            "properties": {
+              "installationId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 320
+              },
+              "email": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 320
+              },
+              "browser": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "connected": {
+                "type": "boolean"
+              },
+              "lastSeenAt": {
+                "type": "string",
+                "format": "date-time",
+                "maxLength": 64
+              },
+              "sites": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outdated": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 32
         }
       },
       "additionalProperties": false
@@ -11683,6 +12473,138 @@
       "properties": {},
       "additionalProperties": false
     },
+    "StatusItemsSetParams": {
+      "type": "object",
+      "required": ["items"],
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "commandId"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "symbol": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[a-z0-9.]+$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256
+              },
+              "commandId": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "maxItems": 32
+        }
+      },
+      "additionalProperties": false
+    },
+    "StatusItemsSetResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PluginSurfaceOpenParams": {
+      "type": "object",
+      "required": ["pluginId", "surface"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "context": {
+          "type": "object",
+          "properties": {
+            "subject": {
+              "type": "object",
+              "required": ["entity", "id"],
+              "properties": {
+                "entity": {
+                  "type": "string",
+                  "const": "session"
+                },
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "text": {
+              "type": "string",
+              "maxLength": 100000
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceOpenResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PluginSurfaceCloseParams": {
+      "type": "object",
+      "required": ["pluginId", "surface"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceCloseResult": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
     "ComputerApplicationIconParams": {
       "type": "object",
       "required": ["bundleId"],
@@ -12152,6 +13074,78 @@
         }
       ]
     },
+    "ComputerChromeDisconnectParams": {
+      "type": "object",
+      "required": ["installationId"],
+      "properties": {
+        "installationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeDisconnectResult": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeRefreshParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerChromeRefreshResult": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeRevealFolderParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerChromeRevealFolderResult": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ComputerChromeOpenExtensionsParams": {
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerChromeOpenExtensionsResult": {
+      "type": "object",
+      "required": ["ok"],
+      "properties": {
+        "ok": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
     "ComputerPreviewShowParams": {
       "type": "object",
       "required": ["taskId"],
@@ -12176,21 +13170,42 @@
       "additionalProperties": false
     },
     "ApprovalRequestParams": {
-      "type": "object",
-      "required": ["kind", "serverId"],
-      "properties": {
-        "kind": {
-          "type": "string",
-          "const": "mcpServer"
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["kind", "serverId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "mcpServer"
+            },
+            "serverId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 193,
+              "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+            }
+          },
+          "additionalProperties": false
         },
-        "serverId": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 193,
-          "pattern": "^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$"
+        {
+          "type": "object",
+          "required": ["kind", "pluginId"],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "pluginTrust"
+            },
+            "pluginId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+            }
+          },
+          "additionalProperties": false
         }
-      },
-      "additionalProperties": false
+      ]
     },
     "ApprovalRequestResult": {
       "anyOf": [
@@ -14091,6 +15106,47 @@
       },
       "additionalProperties": false
     },
+    "PluginThemeSetPost": {
+      "type": "object",
+      "required": ["theme"],
+      "properties": {
+        "theme": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": ["light", "dark"],
+              "properties": {
+                "light": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                    }
+                  },
+                  "additionalProperties": false
+                },
+                "dark": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$": {
+                      "type": "string",
+                      "pattern": "^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "TypingSetPost": {
       "type": "object",
       "required": ["typing", "animation"],
@@ -14892,7 +15948,8 @@
         "engines",
         "unsettled",
         "captureConsent",
-        "postEventAccess"
+        "postEventAccess",
+        "chrome"
       ],
       "properties": {
         "host": {
@@ -15066,6 +16123,148 @@
         },
         "postEventAccess": {
           "type": "boolean"
+        },
+        "chrome": {
+          "type": "object",
+          "required": [
+            "hostManifest",
+            "browsers",
+            "extensionIds",
+            "extensionFolder",
+            "connections"
+          ],
+          "properties": {
+            "hostManifest": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "installed"
+                },
+                {
+                  "type": "string",
+                  "const": "chromeMissing"
+                },
+                {
+                  "type": "string",
+                  "const": "blockedLocation"
+                },
+                {
+                  "type": "string",
+                  "const": "failed"
+                }
+              ]
+            },
+            "browsers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "maxItems": 32
+            },
+            "extensionIds": {
+              "type": "object",
+              "required": ["expected"],
+              "properties": {
+                "expected": {
+                  "type": "string",
+                  "minLength": 32,
+                  "maxLength": 32,
+                  "pattern": "^[a-p]{32}$"
+                }
+              },
+              "additionalProperties": false
+            },
+            "extensionFolder": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "installed"
+                    },
+                    {
+                      "type": "string",
+                      "const": "preparing"
+                    },
+                    {
+                      "type": "string",
+                      "const": "unbundled"
+                    },
+                    {
+                      "type": "string",
+                      "const": "failed"
+                    }
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024
+                }
+              },
+              "additionalProperties": false
+            },
+            "connections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "installationId",
+                  "label",
+                  "browser",
+                  "connected",
+                  "lastSeenAt",
+                  "sites",
+                  "outdated"
+                ],
+                "properties": {
+                  "installationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[a-zA-Z0-9_-]+$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 320
+                  },
+                  "email": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 320
+                  },
+                  "browser": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "connected": {
+                    "type": "boolean"
+                  },
+                  "lastSeenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "maxLength": 64
+                  },
+                  "sites": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "outdated": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "maxItems": 32
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -15271,6 +16470,74 @@
             }
           },
           "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenSectionEvent": {
+      "type": "object",
+      "required": ["section"],
+      "properties": {
+        "section": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenPluginEvent": {
+      "type": "object",
+      "required": ["pluginId"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenPluginReviewEvent": {
+      "type": "object",
+      "required": ["previewId"],
+      "properties": {
+        "previewId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]{1,64}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsOpenPluginInstallEvent": {
+      "type": "object",
+      "required": ["slug"],
+      "properties": {
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PluginSurfaceStateEvent": {
+      "type": "object",
+      "required": ["pluginId", "surface", "open"],
+      "properties": {
+        "pluginId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$"
+        },
+        "surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "open": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

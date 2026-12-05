@@ -45,6 +45,11 @@ export const SettingsItemLinkSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  // One plugin's page (its items, settings and permissions), as a plugin notice opens it.
+  Type.Object(
+    { section: Type.Literal('extensions'), plugin: Type.String({ minLength: 1, maxLength: 128 }) },
+    { additionalProperties: false },
+  ),
 ]);
 export type SettingsItemLink = Static<typeof SettingsItemLinkSchema>;
 

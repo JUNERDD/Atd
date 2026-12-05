@@ -260,6 +260,9 @@ async function savedCommand(dataDir: string, id: string): Promise<ServiceCommand
   if (!command) throw new CommandLaunchError('notFound', `Command ${id} was not found.`);
   if (!command.enabled)
     throw new CommandLaunchError('disabled', 'This command is disabled. Enable it first.');
+  // Its plugin runs or shows it (commands/plugin-dispatch.ts); it never starts as a task.
+  if (command.dispatch !== undefined)
+    throw new CommandLaunchError('invalidInput', 'This command runs in its plugin, not as a task.');
   return command;
 }
 

@@ -6,6 +6,8 @@ import UserNotifications
 nonisolated enum NotificationResponse: Sendable {
   /// A click (the default action): open the task it names, or the place its notice points to.
   case open(taskId: String?)
+  /// A click on a plugin's notification: Settings at that plugin's page.
+  case openPlugin(pluginId: String)
   /// Reply, a suggested answer, or Decline on a task's question or approval: answer the request
   /// from here. The
   /// notification's identifier goes away once the answer is taken; the task opens instead when
@@ -14,8 +16,8 @@ nonisolated enum NotificationResponse: Sendable {
 }
 
 /// The notification center's delegate. Atd's notifications show as banners even while it is the
-/// active app; a click on one opens the task it names, and a task's Reply, suggested answer or
-/// Decline answers its request.
+/// active app; a click on one opens the task or the plugin page it names, and a task's Reply,
+/// suggested answer or Decline answers its request.
 ///
 /// The center calls the delegate on a queue of its own, so both callbacks are nonisolated: they
 /// take what they need from the system's objects and hand it to the main actor. A response that
@@ -78,6 +80,9 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
     let answer: ConfirmReply.Answer
     switch action {
     case UNNotificationDefaultActionIdentifier:
+      if let pluginId = userInfo[ShellNotifier.pluginIdKey] as? String {
+        return .openPlugin(pluginId: pluginId)
+      }
       return .open(taskId: taskId)
     case NotificationCategories.replyAction:
       let text = (response as? UNTextInputNotificationResponse)?.userText

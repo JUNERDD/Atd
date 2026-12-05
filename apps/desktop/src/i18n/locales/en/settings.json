@@ -18,7 +18,6 @@
     "commands": "Commands",
     "automations": "Automations",
     "memory": "Memory",
-    "apps": "Apps",
     "general": "General",
     "agent": "Agent",
     "diagnostics": "Diagnostics",
@@ -47,12 +46,11 @@
     },
     "keywords": {
       "sectionPermissions": "approval security safety allow ask confirm access",
-      "sectionExtensions": "plugin plugins skill skills subagent agents mcp server tools marketplace add-on",
+      "sectionExtensions": "plugin plugins skill skills subagent agents mcp server tools marketplace add-on apps app applications built widgets",
       "sectionProviders": "model models provider providers api key connection account login sign in service openai anthropic ollama",
       "sectionCommands": "command prompt snippet template macro instruction saved",
       "sectionAutomations": "automation automations schedule scheduled recurring repeat cron timer daily weekly monthly trigger watch folder background run automatically workflow routine",
       "sectionMemory": "preferences remember learn context profile",
-      "sectionApps": "apps app applications tools built widgets versions permissions",
       "sectionGeneral": "general keyboard shortcut hotkey keybinding key binding record window preferences dock login startup",
       "sectionAgent": "agent conversation chat behavior preferences summary titles interactive views suggested next steps",
       "tierManual": "manual ask confirm every action prompt each time",
@@ -88,7 +86,7 @@
       "memoryCreate": "add new save remember memory",
       "memoryProfile": "profile about me user preferences",
       "memoryCorrections": "corrections learnings mistakes feedback",
-      "installPlugin": "plugin install add folder git repository npm package",
+      "installPlugin": "plugin install add marketplace catalog atd.best folder git repository npm package",
       "skills": "skill skills create with ai instructions",
       "subagents": "subagent subagents agent roles delegate specialist",
       "mcp": "mcp server servers tools model context protocol stdio http oauth",
@@ -116,17 +114,20 @@
       "computerBrowser": "browser chrome profile website sign in login site",
       "computerStop": "stop cancel halt emergency computer",
       "computerEngines": "engine add-on download install remove browser component",
+      "computerChrome": "chrome chromium arc aside brave edge dia vivaldi extension browser profile pair connect disconnect tab daily signed in",
       "computerApplication": "application app program window native mac",
       "computerTyping": "computer typing typewriter highlight animation input command",
       "computerVision": "vision model screen monitor sharing",
       "computerCapture": "screen access capture recording consent prepare permission prompt",
+      "colorTheme": "color theme colour colors palette scheme skin plugin theme nord dracula solarized",
       "panelBackground": "panel background backdrop fill surface transparency transparent opacity opaque translucent see-through tone tint color glass liquid glass blur readability heavy",
       "panelTransparency": "transparency transparent opacity opaque translucent see-through solid alpha panel background",
       "panelTone": "tone brightness dark light gray grey shade darkness lightness level panel background color",
       "panelTint": "tint hue color colour accent blue purple green sand rose graphite neutral panel background",
       "liquidGlass": "liquid glass variant regular clear material vibrancy",
       "panelBlur": "blur blurry frosted frost sharp liquid glass desktop behind",
-      "panelRefraction": "refraction refract lens distortion bend edge liquid glass"
+      "panelRefraction": "refraction refract lens distortion bend edge liquid glass",
+      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu"
     }
   },
   "providers": {
@@ -187,11 +188,11 @@
   },
   "permissions": {
     "title": "Permissions",
-    "description": "Default approval tier for new tasks. Each task can change its own tier from the composer.",
+    "description": "Default permission level for new tasks. Each task can change its own level from the composer.",
     "tiers": {
       "manual": {
         "label": "Manual approval",
-        "description": "Ask before every file or terminal action."
+        "description": "Ask before every action except reading the task folder: file changes, terminal commands, web access, tools, apps and computer use."
       },
       "auto": {
         "label": "Auto approval",
@@ -199,12 +200,12 @@
       },
       "always": {
         "label": "Always allow",
-        "description": "Never ask. Terminal commands and files outside the task folder run unattended."
+        "description": "Actions run without asking, including terminal commands and files outside the task folder. A few still ask, such as saving an automation or an MCP server."
       }
     },
     "alwaysConfirm": {
       "title": "Turn on Always allow?",
-      "description": "Every action will run without asking, including terminal commands and files outside the task folder. Use it only for work you trust.",
+      "description": "Actions will run without asking, including terminal commands and files outside the task folder; only a few, such as saving an automation or an MCP server, still ask. Use it only for work you trust.",
       "cancel": "Cancel",
       "confirm": "Always allow"
     },
@@ -242,6 +243,29 @@
   "general": {
     "title": "General",
     "description": "Appearance, window, notifications, toolbar, screenshot, and shortcuts. Click a shortcut, then press the new keys; Escape cancels."
+  },
+  "colorTheme": {
+    "title": "Color theme",
+    "description": "Colors for the task panel, Settings and floating surfaces. Plugins can add themes; each one must keep text readable in light and dark.",
+    "back": "Back to General",
+    "group": "Themes",
+    "note": "Light or dark follows General › Theme. A theme changes colors only.",
+    "loading": "Loading the installed themes…",
+    "fallback": "The chosen theme can’t be used right now, so the default colors show. It applies again once it can.",
+    "saveFailed": "The color theme couldn’t be saved. Your previous theme is still in use.",
+    "default": {
+      "title": "Default",
+      "description": "Atd’s own colors."
+    },
+    "summary": {
+      "applied": "{{title}} · from {{plugin}}",
+      "unavailable": "{{title}} · can’t be used, default colors show",
+      "loading": "Loading…"
+    },
+    "reason": {
+      "contrastDark": "Can’t be used: text contrast is {{ratio}}:1 in dark; it needs at least {{minimum}}:1.",
+      "contrastLight": "Can’t be used: text contrast is {{ratio}}:1 in light; it needs at least {{minimum}}:1."
+    }
   },
   "panelBackground": {
     "title": "Panel background",
@@ -415,8 +439,8 @@
       }
     },
     "confirmInComposer": {
-      "title": "Apply to composer \"+ › Screenshot\"",
-      "description": "When on, confirming a screenshot started from \"+ › Screenshot\" in the main panel composer also follows the confirmation behavior above; when off, ✓ always attaches to the current composer.",
+      "title": "Apply to composer \"+ › Screenshot or recording\"",
+      "description": "When on, confirming a screenshot started from \"+ › Screenshot or recording\" in the main panel composer also follows the confirmation behavior above; when off, ✓ always attaches to the current composer.",
       "saveFailed": "The composer screenshot confirmation setting could not be saved."
     },
     "longScreenshotConfirmAction": {
@@ -622,7 +646,7 @@
     "errors": {
       "register": "This shortcut could not be registered. macOS or another app may be using it; choose another combination.",
       "unsupportedCombination": "This key combination is not supported. Try another shortcut.",
-      "modifierRequired": "Include a modifier such as Command, Control, or Alt.",
+      "modifierRequired": "Include a modifier such as Command, Control, or Option.",
       "shortcutSave": "The shortcut could not be saved.",
       "defaultsRestore": "Default shortcuts could not be restored.",
       "windowPreferenceSave": "The window preference could not be saved.",
@@ -671,7 +695,7 @@
     "agentToolsWithinTask": "{{tools}} (within the task's tools)",
     "agentPermissionsAction": "Permissions…",
     "customPermissions": "Custom permissions",
-    "detailApproval": "Approval",
+    "detailApproval": "Permission level",
     "agentPermissions": {
       "title": "Permissions for {{name}}",
       "description": "Applies from the next run and never exceeds the task's own permissions.",
@@ -727,7 +751,7 @@
           "description": "Fetch and read a web page."
         }
       },
-      "approval": "Approval",
+      "approval": "Permission level",
       "approvalDescription": "Only stricter than the task. When the task asks for every action, so does the subagent.",
       "approvalTask": "Same as task",
       "restore": "Restore defaults",
@@ -766,6 +790,7 @@
     "sourceLocal": "local",
     "sourceNpm": "npm",
     "sourceGit": "Git",
+    "sourceCatalog": "Catalog",
     "sourceAgents": "~/.agents/skills",
     "sourceAtd": "Atd",
     "sourceSystem": "System",
@@ -939,19 +964,21 @@
       "searchPlaceholder": "Search plugins, commands, skills, subagents, or MCP servers…",
       "add": "Add",
       "installPlugin": "Install plugin",
+      "createPlugin": "Create plugin",
       "install": {
         "title": "Install plugin",
         "updateTitle": "Update {{name}}",
-        "description": "Fetch a plugin from a folder, Git, or npm, and review it before installing.",
+        "description": "Fetch a plugin from the plugin marketplace (atd.best/plugins/…), a folder, Git, or npm, and review it before installing.",
         "source": "Source",
-        "sourcePlaceholder": "/path/to/plugin, https://github.com/owner/repo.git, or @scope/package",
+        "sourcePlaceholder": "https://atd.best/plugins/slug, /path/to/plugin, https://github.com/owner/repo.git, or @scope/package",
         "sourceHint": "For Git, add #ref:folder to pick a branch and folder, e.g. #main:plugins/tools.",
         "sourceRequired": "Enter a source to fetch.",
-        "sourceInvalid": "Enter a folder path, a Git URL, or an npm package name.",
+        "sourceInvalid": "Enter a plugin marketplace link (atd.best/plugins/…), a folder path, a Git URL, or an npm package name.",
         "detected": {
           "local": "Local folder",
           "npm": "npm package",
-          "git": "Git repository"
+          "git": "Git repository",
+          "catalog": "Plugin marketplace"
         },
         "fetch": "Fetch",
         "fetching": "Fetching…",
@@ -970,7 +997,8 @@
           "urls": "Servers it connects to",
           "scripts": "Scripts in its skills",
           "updatesExisting": "{{name}} is already installed (revision {{revision}}). Installing updates it and keeps its settings and on/off state.",
-          "trust": "Plugins are not signed. The pinned Git commit or npm package integrity is the only check that these contents are what the source published, so install plugins only from sources you trust."
+          "trust": "Plugins are not signed. The pinned Git commit or npm package integrity is the only check that these contents are what the source published, so install plugins only from sources you trust.",
+          "needsReview": "This update asks for more than you approved. Until you review the changes, {{name}} runs with only what you approved."
         },
         "emptyTitle": "Nothing fetched yet",
         "emptyDescription": "Its contents appear here once fetched.",
@@ -978,20 +1006,50 @@
       },
       "createGroup": "Create",
       "create": {
+        "plugin": "Plugin",
         "skill": "Skill",
         "agent": "Subagent",
         "mcp": "MCP server",
         "command": "Command",
-        "memory": "Memory"
+        "memory": "Memory",
+        "app": "App"
       },
       "sections": {
         "builtin": "Built-in",
         "personal": "Personal & shared"
       },
+      "filter": {
+        "label": "Filter plugins",
+        "all": "All",
+        "skill": "Skills",
+        "command": "Commands",
+        "agent": "Subagents",
+        "mcp": "MCP",
+        "apps": "Apps"
+      },
+      "kindEmpty": {
+        "skill": {
+          "title": "No skills yet",
+          "action": "New skill"
+        },
+        "command": {
+          "title": "No commands yet",
+          "action": "New command"
+        },
+        "agent": {
+          "title": "No subagents yet",
+          "action": "New subagent"
+        },
+        "mcp": {
+          "title": "No MCP servers yet",
+          "action": "Add MCP server"
+        }
+      },
+      "kindEmptyDescription": "Make one in Personal, or install a plugin that brings some.",
       "resultsPlugins": "Plugins",
       "loadFailed": "Couldn't load plugins. {{message}}",
       "emptyTitle": "No plugins yet",
-      "emptyDescription": "Install one from a folder, Git, or npm to add commands, skills, subagents, and MCP servers.",
+      "emptyDescription": "Install one from a folder, Git, or npm, or have the agent create one, to add commands, skills, subagents, and MCP servers.",
       "disconnectedTitle": "The service isn't connected",
       "disconnectedDescription": "Plugins appear here once the agent service is running again.",
       "host": {
@@ -1014,7 +1072,9 @@
         "shared": "Shared",
         "local": "Local",
         "npm": "npm",
-        "git": "Git"
+        "git": "Git",
+        "catalog": "Catalog",
+        "agent": "Agent"
       },
       "format": {
         "agent-plugins": "Agent Plugins",
@@ -1030,11 +1090,35 @@
         "agent_one": "{{count}} subagent",
         "agent_other": "{{count}} subagents",
         "mcp_one": "{{count}} MCP server",
-        "mcp_other": "{{count}} MCP servers"
+        "mcp_other": "{{count}} MCP servers",
+        "instruction_one": "{{count}} instruction",
+        "instruction_other": "{{count}} instructions",
+        "rule_one": "{{count}} rule",
+        "rule_other": "{{count}} rules",
+        "tool_one": "{{count}} tool",
+        "tool_other": "{{count}} tools",
+        "hook_one": "{{count}} hook",
+        "hook_other": "{{count}} hooks",
+        "preset_one": "{{count}} preset",
+        "preset_other": "{{count}} presets",
+        "view_one": "{{count}} view",
+        "view_other": "{{count}} views",
+        "surface_one": "{{count}} surface",
+        "surface_other": "{{count}} surfaces",
+        "statusItem_one": "{{count}} menu bar item",
+        "statusItem_other": "{{count}} menu bar items",
+        "theme_one": "{{count}} theme",
+        "theme_other": "{{count}} themes",
+        "automation_one": "{{count}} automation",
+        "automation_other": "{{count}} automations",
+        "trigger_one": "{{count}} trigger",
+        "trigger_other": "{{count}} triggers"
       },
       "noContents": "Nothing to use yet",
       "needsConfig": "Needs configuration",
       "disabled": "Disabled",
+      "needsReview": "Needs review",
+      "incompatible": "Incompatible",
       "update": "Update",
       "configure": "Configure",
       "uninstall": "Uninstall",
@@ -1051,7 +1135,81 @@
         "skill": "Skills",
         "agent": "Subagents",
         "mcp": "MCP servers",
-        "memory": "Memory"
+        "memory": "Memory",
+        "tool": "Tools",
+        "hook": "Hooks",
+        "instruction": "Instructions",
+        "rule": "Rules",
+        "view": "Views",
+        "surface": "Surfaces",
+        "theme": "Themes",
+        "statusItem": "Menu bar items",
+        "automation": "Automations",
+        "trigger": "Triggers"
+      },
+      "runtime": {
+        "title": "Runtime",
+        "loadFailed": "Couldn’t read this plugin’s runtime.",
+        "tier": {
+          "sandboxed": "Sandboxed",
+          "trusted": "Trusted"
+        },
+        "state": {
+          "running": "Running",
+          "stopped": "Not running",
+          "starting": "Starting…",
+          "stopping": "Stopping…",
+          "failed": "Stopped after errors",
+          "changed": "Stopped: code changed"
+        },
+        "detail": {
+          "started": "Started {{time}}.",
+          "justNow": "just now",
+          "idleStop": "Stops after 5 idle minutes.",
+          "stopped": "Starts when needed.",
+          "stoppedOff": "Starts when needed once {{name}} is on.",
+          "starting": "Loading its code.",
+          "stopping": "Ending its processes.",
+          "failed": "Failed 3 times in a minute. Its tools and hooks are paused.",
+          "changed": "Stays stopped until you trust it again or turn off trust."
+        },
+        "memory": "Memory",
+        "memoryValue": "{{used}} of {{limit}}",
+        "cpu": "CPU",
+        "cpuValue": "{{percent}}%",
+        "warning": {
+          "memory": "Over its memory limit. Atd stops it if this continues.",
+          "cpu": "Over its CPU limit. Atd stops it if this continues."
+        },
+        "lastError": "Last error:",
+        "restart": "Restart",
+        "stop": "Stop",
+        "startAgain": "Start again",
+        "trustAgain": "Trust again…",
+        "resident": {
+          "title": "Keep running in the background",
+          "description": "Responds right away, but uses memory while idle."
+        },
+        "trust": {
+          "title": "Trust this plugin",
+          "description": "Runs outside the sandbox with your access. Ends when its code changes.",
+          "changedDescription": "Turn off to run it in the sandbox.",
+          "changed": "{{name}} changed during review, so review it again.",
+          "unavailable": "The system dialog isn’t available, so {{name}} can’t be trusted here.",
+          "busy": "Close the other system dialog, then try again."
+        }
+      },
+      "development": {
+        "title": "Development",
+        "follow": "Follow source folder",
+        "followDescription": "Reinstall when files in {{path}} change, then reload its runtime and views.",
+        "source": "Source folder",
+        "sourceRevision": "{{path}} · revision {{revision}}",
+        "reinstall": "Reinstall now",
+        "reinstalling": "Reinstalling…",
+        "failedTitle": "Couldn’t reinstall from the source folder",
+        "failedFollowing": "{{name}} keeps running revision {{revision}}. Fix the error and save the file, or choose Reinstall now.",
+        "failed": "{{name}} keeps running revision {{revision}}. Fix the error, then choose Reinstall now."
       },
       "page": {
         "label": "Plugin details",
@@ -1073,7 +1231,12 @@
         "openInCommandsFor": "Open {{name}} in Commands",
         "readOnlyNote": "Items from this plugin are read-only. Duplicate one to Personal to change it.",
         "versionLabel": "v{{version}}",
-        "kindsLabel": "Item kinds"
+        "appDetails": "View app details",
+        "kindsLabel": "Item kinds",
+        "needsReviewTitle": "{{name}} asks for more",
+        "needsReview": "Until you review the changes, it runs with only what you approved.",
+        "incompatibleTitle": "{{name}} can't be turned on",
+        "incompatible": "It needs plugin API {{required}}, which this version of the app doesn't support."
       },
       "item": {
         "duplicate": "Duplicate to Personal",
@@ -1139,7 +1302,7 @@
   },
   "computer": {
     "title": "Computer use",
-    "description": "Atd requests access to the apps and websites a task needs. Automatic and Full approval save approved access here for later tasks; Manual approval lasts for one run. Remove a target here to revoke its saved access. Automations use only their separately authorized scope.",
+    "description": "Atd requests access to the apps and websites a task needs. Under Auto approval and Always allow, approved access is saved here for later tasks; under Manual approval it lasts for one run. Remove a target here to revoke its saved access. Automations use only their separately authorized scope.",
     "statusLabel": "Computer use status",
     "host": {
       "ready": {
@@ -1271,6 +1434,50 @@
     "engines": {
       "searchDescription": "Download or remove the browser engine that website targets run on."
     },
+    "chrome": {
+      "title": "Atd for Chrome",
+      "searchDescription": "Connect your own Chromium browser so Atd can work in the tabs you hand it, signed in as you.",
+      "browsers": "Browsers: {{browsers}}",
+      "refresh": "Refresh",
+      "showFolder": "Show in Finder",
+      "manifest": {
+        "installed": {
+          "title": "Ready to connect",
+          "description": "Your browsers can reach Atd."
+        },
+        "chromeMissing": {
+          "title": "No compatible browser found",
+          "description": "Open a Chromium browser such as Chrome or Arc, then click Refresh."
+        },
+        "blockedLocation": {
+          "title": "Move Atd to Applications",
+          "description": "Browsers can’t start Atd from where it is now. Move it, then open it again."
+        },
+        "failed": {
+          "title": "Couldn’t set up the browser connection",
+          "description": "Click Refresh or reopen Atd to try again."
+        }
+      },
+      "addProfile": "To add another profile, load {{name}} in it and choose Connect…",
+      "install": {
+        "title": "Connect a browser profile",
+        "extensions": "Open <page>chrome://extensions</page> and turn on Developer mode.",
+        "load": "Click Load unpacked and choose the {{folder}} folder of the {{name}} build.",
+        "loadFolder": "Click Load unpacked and choose this folder:",
+        "loadPreparing": "Click Load unpacked and choose the folder Atd is preparing. It appears here when it’s ready.",
+        "loadFailed": "Atd couldn’t prepare the extension folder. Click Refresh to try again.",
+        "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd."
+      },
+      "connected": "Connected",
+      "sites_one": "{{count}} site allowed",
+      "sites_other": "{{count}} sites allowed",
+      "noSites": "No sites allowed",
+      "lastSeen": "Last connected {{time}}",
+      "outdated": "Loaded from another folder, so it can’t update. Remove it in <page>chrome://extensions</page>, then load the folder Atd keeps.",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect {{name}}?",
+      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}."
+    },
     "application": {
       "title": "Add application",
       "description": "Atd works in this app’s windows in the background. In tasks you run, when the background can’t do a step, Atd briefly brings the app forward and sends that step’s clicks and keys straight to it, without moving your pointer, then switches back to the app you were using. It checks what it can read without opening or activating the app.",
@@ -1321,6 +1528,49 @@
       "choose": "Choose vision model: {{model}}",
       "search": "Search image-capable models",
       "unavailable": "Model unavailable. Reconnect or choose another."
+    }
+  },
+  "interfaceLayout": {
+    "title": "Interface layout",
+    "description": "Choose what each place shows and in what order. Plugins add entries; your choices win over their defaults.",
+    "back": "Back to General",
+    "loading": "Loading the entries…",
+    "groups": {
+      "slash": "Quick commands",
+      "turnActions": "Turn actions",
+      "panelHeader": "Task panel header",
+      "sessionMenu": "Session menu"
+    },
+    "where": {
+      "slash": "The list that opens when a message starts with /.",
+      "turnActions": "The More menu in the actions under each answer.",
+      "panelHeader": "The buttons at the top of the task panel.",
+      "sessionMenu": "A task’s menu in Tasks, opened from its More button or by right-clicking it."
+    },
+    "hiddenCount": "{{count}} hidden",
+    "alwaysShown": "Always shown",
+    "move": "Move {{name}}",
+    "reorderHint": "Drag the handle to reorder, or focus it and press the up or down arrow key.",
+    "moved": "{{name}} moved to position {{position}} of {{count}}.",
+    "home": {
+      "group": "Home screen",
+      "builtin": "Built-in welcome",
+      "default": "Default",
+      "kind": {
+        "view": "View",
+        "surface": "Page"
+      },
+      "note": "What a new task shows before you send anything: the welcome, or a view or page a plugin offers.",
+      "unavailable": "The chosen view or page isn’t available right now, so the home screen shows the built-in welcome.",
+      "saveFailed": "The home screen choice couldn’t be saved. Your previous choice is still in use."
+    },
+    "restore": "Restore plugin defaults",
+    "saveFailed": "The interface layout couldn’t be saved. Your previous layout is still in use.",
+    "summary": {
+      "hidden": "{{count}} hidden",
+      "plugins": "{{count}} from plugins",
+      "default": "Everything shown, in the default order",
+      "loading": "Loading…"
     }
   }
 }

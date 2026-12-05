@@ -22,7 +22,7 @@ import {
   selectRunModel,
   type RunCatalog,
 } from './run-selection.js';
-import type { InternalSubmitOptions } from './submit-options.js';
+import { isBackgroundOrigin, type InternalSubmitOptions } from './submit-options.js';
 
 /**
  * Loads the catalog facts of the model `freezeRunSnapshot` selects for the request, before
@@ -101,7 +101,7 @@ export function freezeRunSnapshot(
     tools: [...(request.tools ?? last?.snapshot.tools ?? DEFAULT_RUN_TOOLS)],
     // Runs with memory search and learn through the service memory authority (harness slot).
     memory: request.memory ?? last?.snapshot.memory ?? true,
-    background: trigger !== undefined || internal.origin?.kind === 'app',
+    background: trigger !== undefined || isBackgroundOrigin(internal.origin),
     ...(thinkingLevel ? { thinkingLevel } : {}),
     ...(contextWindow ? { contextWindow } : {}),
     ...(request.branchBefore ? { branchBefore: request.branchBefore } : {}),
@@ -120,8 +120,9 @@ export function freezeRunSnapshot(
 /**
  * The computer use a run freezes (`RunSnapshot.computer`). An automation's run takes exactly what
  * the automation passed (its grant or trial, `InternalSubmitOptions.computer`), and no other run
- * it starts may act on the computer. A person's run takes the bindings the request names, else
- * those of the task's last run; a follow-up copies only the binding ids, never a grant or a trial.
+ * it starts may act on the computer. A person's run takes the bindings and default browser the
+ * request names, else those of the task's last run; a follow-up copies only those, never a grant
+ * or a trial, so a task started from Atd for Chrome keeps opening websites there.
  * Nothing here selects a delivery: the host picks one per step, and only a person's run lets it
  * fall back to the foreground on an app (computer/foreground.ts).
  */
@@ -132,8 +133,12 @@ function runComputer(
 ): RunComputer | undefined {
   if (internal.computer) return internal.computer;
   if (internal.trigger) return undefined;
-  const bindingIds = request.computer?.bindingIds ?? last?.snapshot.computer?.bindingIds;
-  return bindingIds ? { bindingIds: [...bindingIds] } : undefined;
+  const source = request.computer ?? last?.snapshot.computer;
+  if (!source) return undefined;
+  return {
+    bindingIds: [...source.bindingIds],
+    ...(source.browser ? { browser: source.browser } : {}),
+  };
 }
 
 /**

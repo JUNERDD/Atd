@@ -6,6 +6,7 @@ import { AppApiNameSchema, AppIdSchema, parse } from '@atd/agent-contracts';
 import { recordCreated, type ViewSession } from '../file-view/ledger.js';
 import type { HarnessDeps } from '../harness/deps.js';
 import type { Gate } from '../harness/gate.js';
+import { buildReview } from './build-review.js';
 import { dependencyChange } from './dependencies.js';
 import { AppFailure } from './errors.js';
 import { buildFromTask } from './lifecycle.js';
@@ -133,12 +134,14 @@ export async function runAppCall(
     ctx.gate({ toolCallId, scope: { tool: 'app' }, title, detail, signal });
   switch (call.op) {
     case 'list': {
-      const apps = service.store.list().map((app) => ({
+      const apps = service.directory.entries().map(({ kind, app }) => ({
         appId: app.id,
         name: app.name,
         description: app.description,
         version: app.currentVersion,
         thisTask: app.sourceTaskId === ctx.taskId,
+        // False while the app still runs on its old backend, where only the global fetch works.
+        migrated: kind === 'plugin',
       }));
       return {
         text: apps.length ? JSON.stringify(apps) : 'The user has no apps yet.',
@@ -146,7 +149,7 @@ export async function runAppCall(
       };
     }
     case 'diagnostics': {
-      service.store.get(call.appId);
+      service.directory.get(call.appId);
       const lines = (await service.diagnostics.read(call.appId)).slice(-DIAGNOSTICS_LINES);
       const text = lines
         .map(
@@ -174,15 +177,16 @@ export async function runAppCall(
     case 'build': {
       const folder = taskFolder(ctx.cwd, call.dir);
       const dir = path.relative(ctx.cwd, folder);
-      // New third-party code shows in the prompt before it is installed.
-      const existing = service.store.bySourceTask(ctx.taskId);
-      const change = await dependencyChange(
-        service.paths,
-        existing,
-        path.join(folder, 'atd-app.json'),
-      );
+      // New third-party code shows in the prompt before it is installed, and so does what the
+      // build may use: approving it reviews the app's plugin (build-review.ts).
+      const existing = service.directory.bySourceTask(ctx.taskId);
+      const previous = existing ? await service.directory.buildDir(existing) : null;
+      const manifestFile = path.join(folder, 'atd-app.json');
+      const change = await dependencyChange(previous, manifestFile);
       const packages = change ? `; npm packages: ${change}` : '';
-      await gate('Build and publish the app', `${dir}: ${call.summary}${packages}`);
+      const review = await buildReview(manifestFile, existing?.kind === 'legacy');
+      const detail = `${dir}: ${call.summary}${packages}${review ? `\n${review}` : ''}`;
+      await gate('Build and publish the app', detail);
       const outcome = await buildFromTask(service, {
         taskId: ctx.taskId,
         runId: ctx.runId(),
@@ -192,11 +196,11 @@ export async function runAppCall(
       return { text: JSON.stringify(outcome.report), details: outcome.details };
     }
     case 'call': {
-      const app = service.store.get(call.appId);
+      const app = await service.detail(call.appId);
       if (app.sourceTaskId !== ctx.taskId)
         throw new AppFailure(403, 'forbidden', 'call runs only the app this task builds.');
-      // A capability nobody answered yet waits for the person's consent (consents.ts); with
-      // nobody present that wait would only time out, so the call is refused at once.
+      // A capability nobody answered yet waits for the person's consent (its module consent);
+      // with nobody present that wait would only time out, so the call is refused at once.
       const unanswered = app.capabilities.filter((cap) => app.grants[cap] === undefined);
       if (unanswered.length && ctx.unattended()) {
         const title = `${app.name} needs consent for ${unanswered.join(', ')}`;

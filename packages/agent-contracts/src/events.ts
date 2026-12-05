@@ -3,7 +3,7 @@ import { Identifier } from './identifiers.js';
 import { CapabilityRequestSchema, PermissionRequestSchema } from './confirms.js';
 import { TaskContextStateSchema } from './snapshot.js';
 import { TaskNextStepsSchema } from './next-steps.js';
-import { RunStatusSchema } from './task.js';
+import { ANSWER_PREVIEW_CHARS, RunStatusSchema } from './task.js';
 
 /** Execution identity: `root:<runId>` today; T5 adds `child:<runId>:<n>`. */
 export function rootExecutionId(runId: string): string {
@@ -60,6 +60,9 @@ export const RunStatusDataSchema = Type.Object(
      * the run settled and its suggestions loading in one update (`AgentTask.nextSteps`).
      */
     nextSteps: Type.Optional(TaskNextStepsSchema),
+    /** The run's `answerPreview` and `unread` as the same write saved them (`TaskRun`). */
+    answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
+    unread: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );

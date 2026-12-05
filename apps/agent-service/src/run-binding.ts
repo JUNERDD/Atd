@@ -16,9 +16,11 @@ import {
   type TaskRun,
 } from '@atd/agent-contracts';
 import { APP_TOOL } from './apps/tool-name.js';
+import { PLUGIN_TOOL } from './plugins/authoring/tool-name.js';
 import { isRestrictedComputerRun, restrictedComputerTools } from './computer/tool-set.js';
 import type { SessionFactoryDeps } from './pi-session.js';
 import { prepareSessionMcp, type SessionMcpPrep } from './pi-session-mcp.js';
+import { pluginBindingKey, type PluginAgentSet } from './plugins/hooks/frozen-set.js';
 import { skillProfilePaths } from './skills/profile.js';
 import { effectiveTaskTier } from './tasks/tier.js';
 import { loadRunRole } from './skills/roles.js';
@@ -26,8 +28,8 @@ import type { RuntimeAgent } from './subagents/agents.js';
 
 /**
  * Service tools every parent run keeps beside its snapshot tools. Roles do not grant them;
- * subagent children inherit only the web tools (subagents/intersection.ts), so `app` and
- * `automation` stay parent-only. The harness registers the feature tools (harness/index.ts).
+ * subagent children inherit only the web tools (subagents/intersection.ts), so `app`, `plugin`
+ * and `automation` stay parent-only. The harness registers the feature tools (harness/index.ts).
  * `codemode` (codemode/extension.ts) scripts reach only tools this allowlist registers, and only
  * those pi's exposure makes callable.
  */
@@ -41,13 +43,23 @@ const SERVICE_TOOLS = [
   WEB_SEARCH_TOOL,
   WEB_FETCH_TOOL,
   APP_TOOL,
+  PLUGIN_TOOL,
   AUTOMATION_TOOL,
   SHOW_UI_TOOL,
   UPDATE_UI_TOOL,
 ];
 
 /** Large management schemas load on demand; registration and permission checks stay unchanged. */
-export const DEFERRED_SERVICE_TOOLS = ['command', AUTOMATION_TOOL];
+export const DEFERRED_SERVICE_TOOLS = ['command', AUTOMATION_TOOL, PLUGIN_TOOL] as const;
+
+/** What each deferred tool manages, as the system prompt names it (pi-session.ts). */
+export const DEFERRED_SERVICE_TOOL_SUBJECTS: Readonly<
+  Record<(typeof DEFERRED_SERVICE_TOOLS)[number], string>
+> = {
+  command: 'saved commands',
+  [AUTOMATION_TOOL]: 'automations',
+  [PLUGIN_TOOL]: 'Atd plugins',
+};
 
 /**
  * The delegator tool pi-subagents registers on the parent. What its children
@@ -77,6 +89,11 @@ export interface RunBinding {
   mcp: SessionMcpPrep;
   /** The runtime agents the session registers: its enabled catalog subagents, possibly none. */
   agents: RuntimeAgent[];
+  /**
+   * The plugin hooks and tools the session registers, as the run froze them: the parent's and,
+   * through the child bridge, its children's (plugins/hooks/session-plugins.ts).
+   */
+  plugins: PluginAgentSet;
 }
 
 /**
@@ -100,7 +117,14 @@ export async function prepareRunBinding(
   // `mcp_servers` section, so what the model is told, what pi keeps and what runs all agree.
   const restricted = isRestrictedComputerRun(run.snapshot);
   const mcp = restricted
-    ? { ...prepared, factory: () => undefined, bindings: [], resourceServers: [], tools: [] }
+    ? {
+        ...prepared,
+        factory: () => undefined,
+        bindings: [],
+        resourceServers: [],
+        skipped: [],
+        tools: [],
+      }
     : prepared;
   // Memory tools follow the frozen memory flag and `load_skill` the catalog; `tools` is in the key.
   // An unattended run (an automation's, unattended.ts) may search and read memory but never
@@ -109,6 +133,8 @@ export async function prepareRunBinding(
     ? MEMORY_READ_TOOLS
     : [...MEMORY_READ_TOOLS, ...MEMORY_WRITE_TOOLS];
   const captureTools = run.snapshot.captureOutput !== undefined ? [CAPTURE_ANSWER_TOOL] : [];
+  // A restricted computer run keeps its exact tool set: its plugin hooks run, its tools do not.
+  const plugins = restricted ? { ...material.pluginAgent, tools: [] } : material.pluginAgent;
   const tools = restricted
     ? restrictedComputerTools(run.snapshot, { loadable, computer })
     : [
@@ -122,6 +148,7 @@ export async function prepareRunBinding(
           ...(loadable ? [LOAD_SKILL_TOOL] : []),
           SUBAGENT_TOOL,
           ...mcp.tools,
+          ...plugins.tools.map((tool) => tool.proxyName),
         ]),
       ];
   const deferred = DEFERRED_SERVICE_TOOLS.filter((name) => tools.includes(name));
@@ -142,6 +169,7 @@ export async function prepareRunBinding(
       binding.namespace,
     ]),
     mcpResources: mcp.resourceServers,
+    mcpSkipped: mcp.skipped,
     role: role && [role.role.roleId, role.role.revision, role.capabilities.revokedTools],
     memory: run.snapshot.memory,
     // The computer tool reads the run's targets and grant per call; the key still separates
@@ -150,6 +178,8 @@ export async function prepareRunBinding(
     computer: (computer && run.snapshot.computer) || null,
     // A child's approval binds once per session (subagents/approvals.ts), beside the definition.
     agents: agents.map((agent) => [agent.name, agent.definition, agent.approval]),
+    // The session registers handlers for exactly these hooks and proxies for these tools.
+    plugins: pluginBindingKey(plugins),
   });
-  return { key, tools, mcp, agents };
+  return { key, tools, mcp, agents, plugins };
 }

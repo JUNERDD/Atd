@@ -1,0 +1,324 @@
+/*
+ * The in-page composer: the HUD's glass with the product composer's expanded anatomy (the request
+ * on top, context, tools and send on a 28 px row below; 14 px text) and the HUD's 22 px corner.
+ * Its first line, its mark and its send button stand on that corner's centre, 22 px from the
+ * edges, so its bottom row centres on the same line, and its mark on the same point, as the
+ * working HUD it turns into. The tools (inspector, panel) are 28 px round controls beside the
+ * send button, concentric with it. Values are the prototype's (`prototype.css`, "In-page
+ * composer"); the status row and the element chips follow its note and page chip.
+ */
+.hud.compose {
+  width: min(560px, 100%);
+}
+
+/* The rows space themselves: a grid gap would stand below the note's row while it is hidden. */
+.ask-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  grid-template-areas:
+    'prompt prompt prompt'
+    'meta tools send'
+    'status status status'
+    'note note note';
+  column-gap: 8px;
+  padding: 11px 8px 8px 14px;
+}
+
+.ask-input {
+  grid-area: prompt;
+  display: block;
+  width: 100%;
+  height: 22px;
+  max-height: 110px;
+  margin: 0 0 6px;
+  padding: 0 6px 0 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: none;
+  color: var(--fg);
+  caret-color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.ask-input::placeholder {
+  color: var(--fg-2);
+}
+
+.ask-input:focus-visible {
+  outline: none;
+}
+
+/* Only the chips scroll. The mark and count stay with the tools on a single 28 px row. */
+.ask-meta {
+  grid-area: meta;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 28px;
+}
+
+.ask-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.ask-strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Fade the content itself so the glass still shows through. The chevrons sit in the clear ends. */
+.ask-strip-track {
+  /* Widen the fade once there is room without shortening any chip's label. */
+  --ask-chip-limit: 220px;
+  --ask-edge: min(48px, 25cqi, max(24px, calc((100cqi - var(--ask-chip-limit)) / 2)));
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+  scrollbar-width: none;
+  touch-action: none;
+}
+
+.ask-strip-track[data-control] {
+  --ask-clear: calc(var(--ask-edge) / 3);
+  --ask-ramp: calc(var(--ask-edge) - var(--ask-clear));
+  /* Eased alpha on both shoulders, shared by the two directional masks. */
+  --ask-fade:
+    transparent var(--ask-clear), rgb(0 0 0 / 16%) calc(var(--ask-clear) + var(--ask-ramp) * 0.25),
+    rgb(0 0 0 / 50%) calc(var(--ask-clear) + var(--ask-ramp) * 0.5),
+    rgb(0 0 0 / 84%) calc(var(--ask-clear) + var(--ask-ramp) * 0.75), black var(--ask-edge);
+  cursor: default;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  mask-image:
+    var(--ask-start-mask, linear-gradient(black, black)),
+    var(--ask-end-mask, linear-gradient(black, black));
+  mask-composite: intersect;
+}
+
+.ask-strip[data-clip-start] .ask-strip-track {
+  --ask-start-mask: linear-gradient(to right, var(--ask-fade));
+}
+
+.ask-strip[data-clip-end] .ask-strip-track {
+  --ask-end-mask: linear-gradient(to left, var(--ask-fade));
+}
+
+.ask-strip-items {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  cursor: default;
+}
+
+.ask-strip-nav {
+  position: absolute;
+  inset-block: 2px;
+  display: grid;
+  place-items: center;
+  width: min(18px, 25%);
+  border-radius: 6px;
+  color: var(--fg-2);
+}
+
+.ask-strip-nav.start {
+  left: 0;
+}
+
+.ask-strip-nav.end {
+  right: 0;
+}
+
+.ask-strip-nav:hover {
+  background: var(--wash);
+  color: var(--fg);
+}
+
+.ask-chip {
+  --chip-max: var(--ask-chip-limit);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: min(var(--chip-max), max(64px, calc(100cqi - 2 * var(--ask-edge))));
+  height: 24px;
+  padding: 0 3px 0 7px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.ask-chip .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
+
+.ask-chip .x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  color: var(--fg-2);
+}
+
+.ask-chip .x:hover {
+  background: var(--wash-strong);
+  color: var(--fg);
+}
+
+/* A picked element: its label is the page's own words, so it truncates sooner. */
+.ask-chip.element {
+  --chip-max: 180px;
+}
+
+/* The conversation a request replies to: named by its last request, which can run long. */
+.ask-chip.reply {
+  --chip-max: 200px;
+}
+
+.ask-chip.add {
+  padding: 0 8px 0 7px;
+  background: none;
+  border: 1px dashed var(--border);
+}
+
+.ask-chip.add .name {
+  color: var(--fg-2);
+}
+
+.ask-chip.add:hover {
+  background: var(--wash);
+}
+
+/* How much of the field's limit is used, near the limit only. */
+.ask-count {
+  flex: none;
+  font-size: 11px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ask-count.full {
+  color: var(--attn);
+}
+
+.ask-tools {
+  grid-area: tools;
+  align-self: end;
+  display: flex;
+  gap: 2px;
+}
+
+.ask-tool {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  color: var(--fg-2);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.ask-tool:hover:not(:disabled) {
+  background: var(--wash);
+  color: var(--fg);
+}
+
+/* Picking: the inspector stays pressed until a pick, Esc, or a second press. */
+.ask-tool[aria-pressed='true'] {
+  background: var(--wash-strong);
+  color: var(--fg);
+}
+
+.ask-tool:disabled {
+  opacity: 0.4;
+}
+
+.ask-send {
+  grid-area: send;
+  align-self: end;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--primary-fg);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.ask-send:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.ask-send:disabled {
+  opacity: 0.5;
+}
+
+/* Why Atd cannot take a request now, or how picking works; the panel's way out at its end. */
+.ask-status {
+  grid-area: status;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding-right: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--fg-2);
+}
+
+.ask-status .text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ask-status .gbtn {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--fg);
+}
+
+.ask-note {
+  grid-area: note;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--attn);
+  padding-right: 6px;
+  overflow-wrap: anywhere;
+}

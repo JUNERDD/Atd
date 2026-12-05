@@ -1,5 +1,6 @@
 import { AgentHttpClient } from '@atd/agent-client';
 import {
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_PANEL_BACKGROUND,
   DEFAULT_SHORTCUTS,
   type InvalidateFrame,
@@ -30,6 +31,9 @@ function settingsResponse(language: 'en' | 'zh-CN' = 'en', revision = 1): Settin
       glowEffects: true,
       resultMarkdown: true,
       panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
+      theme: { source: 'builtin' },
+      layout: structuredClone(DEFAULT_LAYOUT_SETTING),
+      homeEmpty: null,
       summaryTitles: true,
       computerVisionModel: null,
       permissionTier: 'manual',
@@ -203,7 +207,13 @@ describe('nativeSettings prime & onConnected', () => {
       }
       if (target.endsWith('/v1/providers')) {
         return Promise.resolve(
-          json({ connections: [], defaultConnectionId: null, aliases: [], defaultAliasId: null }),
+          json({
+            connections: [],
+            defaultConnectionId: null,
+            aliases: [],
+            defaultAliasId: null,
+            usageReports: {},
+          }),
         );
       }
       throw new Error(`Unexpected URL: ${target}`);

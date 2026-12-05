@@ -54,6 +54,7 @@ public enum ProviderBrands {
     "amazon-aws",
     "anthropic",
     "cerebras",
+    "chrome",
     "claude",
     "cloudflare",
     "deepseek",

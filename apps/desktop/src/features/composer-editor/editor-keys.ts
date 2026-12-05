@@ -10,6 +10,8 @@ export interface KeyRouting {
   shortcuts(): { sendMessage: string; newLine: string };
   platform: string;
   send(): void;
+  /** Moves focus out of the empty composer, above it (-1) or below (1); false keeps the key. */
+  leave(direction: -1 | 1): boolean;
 }
 
 /** Plain Enter inserts a newline like a textarea when no shortcut claims it, never mid-composition. */
@@ -38,15 +40,27 @@ export function routePanelKey(
   return (event.key === 'Enter' || event.key === 'Tab') && panel.select();
 }
 
+/** Unmodified ↑ (-1) or ↓ (1) in an empty prompt, which may leave it; a chip makes it non-empty. */
+function leaveDirection(event: KeyboardEvent, view: EditorView): -1 | 1 | null {
+  if (view.state.doc.length > 0) return null;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+  if (event.key === 'ArrowUp') return -1;
+  return event.key === 'ArrowDown' ? 1 : null;
+}
+
 /**
  * Keys reach the composer in one order: an IME composition keeps every key; an open quick panel
- * takes ↑/↓/Enter/Tab and ⌘↑/⌘↓; then the user's send and newline shortcuts, matched on physical
- * keys like the rest of the panel's shortcuts. Esc is never bound here: the quick panel's popover
- * or the panel-level handler owns it.
+ * takes ↑/↓/Enter/Tab and ⌘↑/⌘↓; with it closed, unmodified ↑/↓ in an empty prompt may leave the
+ * composer for what its host lists around it; then the user's send and newline shortcuts, matched
+ * on physical keys like the rest of the panel's shortcuts. Esc is never bound here: the quick
+ * panel's popover or the panel-level handler owns it.
  */
 function routeKey(event: KeyboardEvent, view: EditorView, routing: KeyRouting): boolean {
   if (composingKey(event, view)) return false;
-  if (routePanelKey(event, view, routing.panel())) return true;
+  const panel = routing.panel();
+  if (routePanelKey(event, view, panel)) return true;
+  const direction = panel ? null : leaveDirection(event, view);
+  if (direction !== null && routing.leave(direction)) return true;
   const { sendMessage, newLine } = routing.shortcuts();
   if (matchesAccelerator(event, sendMessage, routing.platform)) {
     // Holding the key never repeats a send; the default newline stays suppressed.

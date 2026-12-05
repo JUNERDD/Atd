@@ -70,7 +70,9 @@ const SETTLE = { duration: 0.15, ease: 'easeOut' } as const;
  * user's own command records its first shortcut when the keys are clicked (`CommandRowShortcut`),
  * and More removes a plain one or opens the editor at several, so no action appears beside the
  * keys to shift the columns. A plugin command keeps the same columns with its shortcut read-only;
- * its More menu narrows to Duplicate to Personal, since it cannot be edited or deleted.
+ * its More menu narrows to Duplicate to Personal, since it cannot be edited or deleted, and one
+ * that does not prompt (runs in its plugin, opens a view or a surface) has no More menu, only
+ * More's empty slot.
  */
 export function CommandRow({
   command,
@@ -95,9 +97,10 @@ export function CommandRow({
   const { t } = useTranslation('commands');
   const { t: tAutomations } = useTranslation('automations');
   const automate = useOpenSettingsAutomation();
-  // A command that reads the selection, the clipboard or a screenshot needs someone there, so it
-  // is never offered as an automation.
-  const automatable = !needsPresence(command);
+  // A command that reads the selection, the clipboard or a screenshot needs someone there, and one
+  // that does not prompt (runs in its plugin, opens a view or a surface) starts no task, so neither
+  // is offered as an automation.
+  const automatable = !needsPresence(command) && command.dispatch === undefined;
   const plugin = Boolean(command.pluginId);
   const recorder = useCommandShortcutCapture((accelerator) =>
     onShortcuts(command, withRowRecording(command, accelerator)),
@@ -107,20 +110,23 @@ export function CommandRow({
   const drag = useDragControls();
   const hold = useLongPressDrag(drag, Boolean(order?.movable));
   const open = useRef<HTMLButtonElement>(null);
-  // More's items, which a right-click on the row opens too.
+  // More's items, which a right-click on the row opens too. A plugin command that does not prompt
+  // has none: its Personal copy would keep only its description, and it is not automatable.
   const menu = plugin ? (
-    <>
-      <ItemMenuItem onSelect={() => onDuplicate(command)}>
-        <Copy />
-        {t('list.duplicateToPersonal')}
-      </ItemMenuItem>
-      {automatable && (
-        <ItemMenuItem onSelect={() => automate({ commandId: command.id })}>
-          <Zap />
-          {tAutomations('command.automate')}
+    command.dispatch !== undefined ? null : (
+      <>
+        <ItemMenuItem onSelect={() => onDuplicate(command)}>
+          <Copy />
+          {t('list.duplicateToPersonal')}
         </ItemMenuItem>
-      )}
-    </>
+        {automatable && (
+          <ItemMenuItem onSelect={() => automate({ commandId: command.id })}>
+            <Zap />
+            {tAutomations('command.automate')}
+          </ItemMenuItem>
+        )}
+      </>
+    )
   ) : (
     <>
       <ItemMenuItem onSelect={() => onOpen(command)}>
@@ -227,18 +233,23 @@ export function CommandRow({
               if (!busy) onToggle(command, enabled);
             }}
           />
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <IconButton
-                label={t('list.more')}
-                aria-label={t('list.moreActionsFor', { name: command.name })}
-                tooltip={false}
-              >
-                <MoreHorizontal />
-              </IconButton>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
-          </DropdownMenu>
+          {menu ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <IconButton
+                  label={t('list.more')}
+                  aria-label={t('list.moreActionsFor', { name: command.name })}
+                  tooltip={false}
+                >
+                  <MoreHorizontal />
+                </IconButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            // Without actions, More's slot stays empty at its button's size so the columns hold.
+            <span aria-hidden className="size-7 shrink-0" />
+          )}
         </ItemActions>
       </div>
     </>

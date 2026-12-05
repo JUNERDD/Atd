@@ -14,6 +14,26 @@ extension ShellBridge {
     case setPointerVisible(ComputerSetPointerVisibleParams)
     case prepareApplication(ComputerPrepareApplicationParams)
     case primeCaptureConsent
+    case chromeDisconnect(ComputerChromeDisconnectParams)
+    case chromeRefresh
+    case chromeRevealFolder
+    case chromeOpenExtensions
+  }
+
+  /// The answer of a computer call that would open a dialog while a capture runs, which would
+  /// run modal beneath the overlays and freeze them; nil for every other call.
+  static func busyComputerAnswer(_ call: NativeCall) throws(BridgeError) -> JSONValue? {
+    switch call {
+    case .computerAuthorizeAutomation:
+      try encode(ComputerAuthorizeAutomationResult.notApproved(.init(reason: .busy)))
+    case .computerPrepareBrowser:
+      try encode(ComputerPrepareBrowserResult.notOk(.init(reason: .busy)))
+    case .computerPrepareApplication:
+      try encode(ComputerPrepareApplicationResult.notOk(.init(reason: .busy)))
+    case .computerPrimeCaptureConsent:
+      try encode(ComputerPrimeCaptureConsentResult.unavailable(.init()))
+    default: nil
+    }
   }
 
   static func handleComputer(
@@ -50,6 +70,25 @@ extension ShellBridge {
       return try encode(await shell.prepareComputerApplication(params))
     case .primeCaptureConsent:
       return try encode(await shell.primeComputerCaptureConsent())
+    // Settings › Computer use › Atd for Chrome and the setup modal: the person disconnects a paired
+    // profile, refreshes the channel, asks to see the extension folder or opens Chrome's extensions
+    // page.
+    case .chromeDisconnect(let params):
+      await shell.disconnectChrome(installationId: params.installationId)
+      return try encode(ComputerChromeDisconnectResult())
+    case .chromeRefresh:
+      await shell.refreshChrome()
+      return try encode(ComputerChromeRefreshResult())
+    case .chromeRevealFolder:
+      guard shell.revealChromeFolder() else {
+        throw BridgeError("The Atd for Chrome folder is not ready.")
+      }
+      return try encode(ComputerChromeRevealFolderResult())
+    case .chromeOpenExtensions:
+      guard await ChromeExtensionsPage.open() else {
+        throw BridgeError("No Chromium browser could open chrome://extensions.")
+      }
+      return try encode(ComputerChromeOpenExtensionsResult())
     }
   }
 }

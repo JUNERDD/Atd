@@ -81,8 +81,39 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
       commandId.map { URLQueryItem(name: "commandId", value: $0) }
       ?? section.map { URLQueryItem(name: "section", value: $0) }
     guard let item else { return "settings" }
+    return fragment([item])
+  }
+
+  /// The page of the plugin `pluginId` in Extensions (`settings?section=extensions&plugin=…`):
+  /// the section a page that reads only `section` opens, and the plugin whose page it shows.
+  static func fragment(pluginId: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "plugin", value: pluginId),
+    ])
+  }
+
+  /// The install review of the preview `previewId` in Extensions
+  /// (`settings?section=extensions&review=…`), as ``fragment(pluginId:)`` names a plugin's page.
+  static func fragment(previewId: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "review", value: previewId),
+    ])
+  }
+
+  /// The install review of the catalog plugin `installSlug` in Extensions
+  /// (`settings?section=extensions&install=…`), as ``fragment(previewId:)`` names a preview's.
+  static func fragment(installSlug: String) -> String {
+    fragment([
+      URLQueryItem(name: "section", value: "extensions"),
+      URLQueryItem(name: "install", value: installSlug),
+    ])
+  }
+
+  private static func fragment(_ items: [URLQueryItem]) -> String {
     var query = URLComponents()
-    query.queryItems = [item]
+    query.queryItems = items
     // `URLSearchParams` reads `+` as a space.
     let encoded = query.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
     return "settings?" + (encoded ?? "")

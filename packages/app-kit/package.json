@@ -9,6 +9,7 @@
     "runtime",
     "src",
     "template",
+    "template-plugin",
     "types",
     "vendor"
   ],
@@ -22,6 +23,10 @@
       "types": "./src/sdk/server/index.ts",
       "default": "./src/sdk/server/index.ts"
     },
+    "./plugin": {
+      "types": "./src/sdk/plugin/index.ts",
+      "default": "./src/sdk/plugin/index.ts"
+    },
     "./node": {
       "types": "./src/node/index.ts",
       "source": "./src/node/index.ts",
@@ -33,7 +38,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && tsc -p tsconfig.build.json --noEmit",
-    "lint": "oxlint src runtime builder template types"
+    "lint": "oxlint src runtime builder template template-plugin types"
   },
   "dependencies": {
     "@atd/agent-contracts": "workspace:*",

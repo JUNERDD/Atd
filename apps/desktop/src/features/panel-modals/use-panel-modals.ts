@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
+import type { ComputerShellState } from '../../client/computer-contract';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { readPersistedRecord, usePersistRecord } from '../../lib/persisted-record';
 import { onWindowVisible } from '../../window-state';
 import type { PanelView } from '../agent/use-task-panel';
+import { useComputerShellState } from '../computer/use-computer';
 import {
   PANEL_MODAL_STORAGE_PREFIX,
   PanelModalStateSchema,
@@ -52,19 +54,25 @@ function readWindowVisible(): boolean {
   );
 }
 
-function readEnvironment(windowVisible: boolean, now: number): PanelModalEnvironment {
+function readEnvironment(
+  windowVisible: boolean,
+  now: number,
+  computer: ComputerShellState | null,
+): PanelModalEnvironment {
   return {
     platform: window.desktop?.platform ?? 'web',
     hasDesktopBridge: window.desktop !== undefined,
     windowVisible,
     now,
+    computer,
   };
 }
 
 /**
- * Evaluates registered main-panel modals against live settings, panel view, persisted state, real
- * window visibility, and the generic macOS menu reopen trigger. Supports multiple simultaneous
- * eligible modals inside a swipeable deck plus independent per-modal dismissal and completion.
+ * Evaluates registered main-panel modals against live settings, the shell's computer state, panel
+ * view, persisted state, real window visibility, and the generic macOS menu reopen trigger.
+ * Supports multiple simultaneous eligible modals inside a swipeable deck plus independent
+ * per-modal dismissal and completion.
  */
 export function usePanelModals(
   definitions: readonly PanelModalDefinition[],
@@ -73,6 +81,7 @@ export function usePanelModals(
   ready = true,
 ) {
   const reducedMotion = useReducedMotion() ?? false;
+  const computer = useComputerShellState();
   const [windowVisible, setWindowVisible] = useState(readWindowVisible);
   const [evaluatedAt, setEvaluatedAt] = useState(() => Date.now());
   const [states, setStates] = useState<Record<string, PanelModalState>>(() =>
@@ -99,14 +108,15 @@ export function usePanelModals(
 
   useEffect(() => {
     if (!snapshot) return;
-    const reopenable = selectReopenablePanelModals(definitions, snapshot, view, states, {
-      platform: window.desktop?.platform ?? 'web',
-      hasDesktopBridge: window.desktop !== undefined,
-      windowVisible,
-      now: evaluatedAt,
-    });
+    const reopenable = selectReopenablePanelModals(
+      definitions,
+      snapshot,
+      view,
+      states,
+      readEnvironment(windowVisible, evaluatedAt, computer),
+    );
     void window.desktop?.setPanelModalsAvailable?.(reopenable.length > 0).catch(() => undefined);
-  }, [definitions, evaluatedAt, snapshot, states, view, windowVisible]);
+  }, [computer, definitions, evaluatedAt, snapshot, states, view, windowVisible]);
 
   useEffect(() => {
     return window.desktop?.onPanelModalOpen?.(() => {
@@ -115,7 +125,7 @@ export function usePanelModals(
     });
   }, []);
 
-  const env = readEnvironment(windowVisible, evaluatedAt);
+  const env = readEnvironment(windowVisible, evaluatedAt, computer);
   const reopenableTarget =
     ready && snapshot && pendingManualOpen
       ? selectReopenablePanelModals(definitions, snapshot, view, states, env)
@@ -263,12 +273,12 @@ export function usePanelModals(
     const now = Date.now();
     const ids = session.entries.map((entry) => entry.id);
     const manual = session.manual;
-    const currentEnv = readEnvironment(windowVisible, now);
+    const currentEnv = readEnvironment(windowVisible, now, computer);
     setStates((prev) =>
       withDismissedAllModalStates(prev, ids, byId, snapshot, view, currentEnv, manual),
     );
     setSession(null);
-  }, [byId, session, snapshot, view, windowVisible]);
+  }, [byId, computer, session, snapshot, view, windowVisible]);
 
   // Auto-complete any active slide that transitions from unresolved to resolved while open.
   const autoResolvingIdsKey = activeItems

@@ -85,14 +85,6 @@ export class McpAuthority {
     return pending;
   }
 
-  /** Builds an authority outside the per-profile cache; `options` are test seams. */
-  static async createAuthority(
-    deps: McpAuthorityDeps,
-    options: McpAuthorityOptions = {},
-  ): Promise<McpAuthority> {
-    return McpAuthority.assemble(deps, options);
-  }
-
   /**
    * Reloads the plugin layer of the profile's authority after a plugin change. An authority that
    * is not loaded yet reads the layer when it loads, so this never loads one.
@@ -118,13 +110,14 @@ export class McpAuthority {
   }
 
   /**
-   * Wires the layers in dependency order: records and states, then the saved sign-ins (moved in
-   * from pi-mcp-adapter before anything can connect or sign in), launch approvals, the
-   * connections they gate, the facade over those and the sign-in flow.
+   * Builds an authority outside the per-profile cache; `options` are test seams. Wires the layers
+   * in dependency order: records and states, then the saved sign-ins (moved in from
+   * pi-mcp-adapter before anything can connect or sign in), launch approvals, the connections
+   * they gate, the facade over those and the sign-in flow.
    */
-  private static async assemble(
+  static async createAuthority(
     deps: McpAuthorityDeps,
-    options: McpAuthorityOptions,
+    options: McpAuthorityOptions = {},
   ): Promise<McpAuthority> {
     const audit =
       deps.audit ?? ((entry: Record<string, unknown>) => deps.log.debug('MCP audit.', entry));
@@ -216,6 +209,11 @@ export class McpAuthority {
   /** The user's servers (servers.json) in full; clients and the model see `serverView`s. */
   configured(): McpServerConfig[] {
     return this.servers.userRecords();
+  }
+
+  /** Every server in full: the user's, then the plugin layer's (disabled unless in effect). */
+  allServers(): McpServerConfig[] {
+    return this.servers.all();
   }
 
   /** The servers a run may reference and bind: the user's and its frozen plugin servers. */
@@ -317,6 +315,7 @@ export class McpAuthority {
       {
         facade: this.facade,
         records: await this.runServers(host.runId()),
+        rendered: (serverId, tool) => this.servers.renderedTool(serverId, tool),
         ...(selection ? { selected: selection.tools } : {}),
       },
       signal,

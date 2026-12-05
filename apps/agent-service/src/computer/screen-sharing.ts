@@ -32,7 +32,7 @@ export async function runScreenSharing(ctx: CallBase, call: ScreenCall): Promise
   )
     refuse(
       ctx,
-      'Screen sharing needs an image-capable task model or an available visual model in Settings → Computer.',
+      'Screen sharing needs an image-capable task model or an available vision model in Settings → Computer use.',
     );
   const { coordinator } = ctx.runtime;
   const previous = coordinator.screens.get(ctx.taskId, ctx.runId);

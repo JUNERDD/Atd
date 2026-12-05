@@ -11,7 +11,7 @@ import {
   TextQuote,
   Volume2,
 } from 'lucide-react';
-import { useRef } from 'react';
+import { Fragment, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DropdownMenu,
@@ -26,6 +26,14 @@ import { NextStepsToggle } from '../next-steps/next-steps-card';
 import { useTurnNextSteps } from '../next-steps/use-next-steps-offer';
 import type { AdaptedTurn } from './adapter';
 import { showErrorToast } from '../../../components/toast-store';
+import { PluginMenuItem } from '../../plugins/plugin-source';
+import {
+  pluginItems,
+  runEntryOnText,
+  runnableOnText,
+  useSlotItems,
+} from '../../plugins/slot-entries';
+import { useTaskTurns } from './turn-context';
 import { CommandMenuItems } from './command-menu-items';
 import { TurnApplyButton } from './turn-apply-button';
 import { speakableText } from './turn-markdown';
@@ -38,8 +46,9 @@ import { useTurnSpeech } from './use-turn-speech';
  * stop note and approval banners included): Copy for the final answer `answer`, writing a command's
  * answer where the person's focus is now (`TurnApplyButton`), Regenerate on the task's last turn,
  * Read aloud, Fork, the last turn's toggle for its suggested next steps (`NextStepsToggle`), and a
- * More menu with the exports, Share and Remember, then the commands placed on turn actions, which
- * run on the answer.
+ * More menu with the exports, Share, Remember and the plugin entries of the `turnActions` slot in
+ * their arranged order (Interface layout hides or moves them), then the commands placed on turn
+ * actions; plugin entries and commands run on the answer.
  * Only what applies is listed, and nothing renders when nothing does. The last turn's bar always
  * shows; an earlier turn's appears on hover or keyboard focus (`data-reveal`) in space it always
  * keeps.
@@ -73,7 +82,53 @@ export function TurnActions({
       : { x: 0, y: 0, width: 0, height: 0 };
     window.desktop?.share?.(answer, anchor).catch(showErrorToast);
   }
-  const builtIn = copyMarkdown || saveMarkdown || canShare || remember;
+  const opener = useTaskTurns()?.runCommand;
+  const slot = useSlotItems('turnActions');
+  // Plugin entries run on the answer, so a turn without one offers none.
+  const plugins = answer ? runnableOnText(pluginItems(slot), opener) : [];
+  /** The built-ins by slot name, each null when it does not apply to this turn. */
+  const builtins: Record<string, ReactNode> = {
+    copyMarkdown: copyMarkdown && (
+      <DropdownMenuItem disabled={actions.pending} onSelect={() => void copyMarkdown()}>
+        <TextQuote />
+        {t('turnActions.copyMarkdown')}
+      </DropdownMenuItem>
+    ),
+    saveMarkdown: saveMarkdown && (
+      <DropdownMenuItem disabled={actions.pending} onSelect={() => void saveMarkdown()}>
+        <FileDown />
+        {t('turnActions.saveMarkdown')}
+      </DropdownMenuItem>
+    ),
+    share: canShare && (
+      <DropdownMenuItem onSelect={share}>
+        <Share />
+        {t('turnActions.share')}
+      </DropdownMenuItem>
+    ),
+    remember: remember && (
+      <DropdownMenuItem onSelect={remember}>
+        <Brain />
+        {t('turnActions.remember')}
+      </DropdownMenuItem>
+    ),
+  };
+  // The slot's entries that apply to this turn, in their arranged order.
+  const rows = slot.flatMap((item) => {
+    if (item.kind === 'builtin') {
+      const row = builtins[item.name];
+      return row ? [<Fragment key={item.key}>{row}</Fragment>] : [];
+    }
+    if (!plugins.includes(item)) return [];
+    return [
+      <PluginMenuItem
+        key={item.key}
+        item={item}
+        onRun={(command) => void runEntryOnText(command, answer, opener, moreButton.current)}
+      />,
+    ];
+  });
+  const builtIn = rows.length > 0;
   const more = builtIn || commands.length > 0;
   if (!answer && !regenerate && !speech && !fork && !nextSteps && !more) return null;
 
@@ -130,30 +185,7 @@ export function TurnActions({
             </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="bottom" align="start">
-            {copyMarkdown && (
-              <DropdownMenuItem disabled={actions.pending} onSelect={() => void copyMarkdown()}>
-                <TextQuote />
-                {t('turnActions.copyMarkdown')}
-              </DropdownMenuItem>
-            )}
-            {saveMarkdown && (
-              <DropdownMenuItem disabled={actions.pending} onSelect={() => void saveMarkdown()}>
-                <FileDown />
-                {t('turnActions.saveMarkdown')}
-              </DropdownMenuItem>
-            )}
-            {canShare && (
-              <DropdownMenuItem onSelect={share}>
-                <Share />
-                {t('turnActions.share')}
-              </DropdownMenuItem>
-            )}
-            {remember && (
-              <DropdownMenuItem onSelect={remember}>
-                <Brain />
-                {t('turnActions.remember')}
-              </DropdownMenuItem>
-            )}
+            {rows}
             {commands.length > 0 && (
               <>
                 {builtIn && <DropdownMenuSeparator />}

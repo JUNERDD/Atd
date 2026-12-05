@@ -1,15 +1,23 @@
 import { Type, type Static } from 'typebox';
+import { AppEventChannelSchema } from './apps.js';
 import { PermissionTierSchema } from './confirms.js';
 import { Identifier } from './identifiers.js';
 import { ShellAllowlistSchema } from './shell.js';
 import { NextStepClickSchema } from './next-steps.js';
 import { PanelBackgroundSchema } from './panel-background.js';
+import { ThemeSettingSchema } from './plugin-theme.js';
+import {
+  HomeEmptySettingSchema,
+  PluginOpenContextSchema,
+  PluginOpenTargetSchema,
+} from './plugin-ui-targets.js';
 import {
   LongScreenshotConfirmActionSchema,
   ScreenshotConfirmActionSchema,
 } from './screenshot-preferences.js';
 import { SelectionToolbarSettingsSchema } from './selection-toolbar.js';
 import { ModelSelectionSchema } from './task.js';
+import { LayoutSettingSchema } from './ui-slots.js';
 import { ViewInitiativeSchema } from './views.js';
 
 /**
@@ -127,6 +135,15 @@ export const UserSettingsSchema = Type.Object(
     resultMarkdown: Type.Boolean(),
     /** The panel's and floating surfaces' fill and glass (`DEFAULT_PANEL_BACKGROUND`). */
     panelBackground: PanelBackgroundSchema,
+    /** The color theme: built-in or an installed plugin's (`DEFAULT_THEME_SETTING`). */
+    theme: ThemeSettingSchema,
+    /** What each UI slot shows and in what order (`LayoutSetting`, `DEFAULT_LAYOUT_SETTING`). */
+    layout: LayoutSettingSchema,
+    /**
+     * The plugin view or surface that fills the home screen's empty state; null for the built-in
+     * welcome block (`DEFAULT_HOME_EMPTY_SETTING`).
+     */
+    homeEmpty: HomeEmptySettingSchema,
     /** Summarize lengthy or structured initial requests; short plain requests keep direct titles. */
     summaryTitles: Type.Boolean(),
     /** Null follows the current task model; a selection is only for read-only screen analysis. */
@@ -191,6 +208,9 @@ export const PatchSettingsRequestSchema = Type.Object(
     glowEffects: Type.Optional(Type.Boolean()),
     resultMarkdown: Type.Optional(Type.Boolean()),
     panelBackground: Type.Optional(PanelBackgroundSchema),
+    theme: Type.Optional(ThemeSettingSchema),
+    layout: Type.Optional(LayoutSettingSchema),
+    homeEmpty: Type.Optional(HomeEmptySettingSchema),
     summaryTitles: Type.Optional(Type.Boolean()),
     computerVisionModel: Type.Optional(Type.Union([ModelSelectionSchema, Type.Null()])),
     permissionTier: Type.Optional(PermissionTierSchema),
@@ -232,6 +252,8 @@ export const InvalidateScopeSchema = Type.Union([
   Type.Literal('task.deleted'),
   /** Any user app, version, grant or pending consent changed (`/v1/apps`). */
   Type.Literal('apps'),
+  /** The saved website grants for paired Chrome profiles changed. */
+  Type.Literal('chromeSites'),
   /**
    * The widget catalog, a widget snapshot or the launcher's app list changed
    * (`/v1/widgets/snapshots`).
@@ -244,8 +266,37 @@ export const InvalidateScopeSchema = Type.Union([
   Type.Literal('automations'),
   /** The pending task notices changed (`/v1/task-notices`); only the shell reads them. */
   Type.Literal('taskNotices'),
+  /** The pending plugin notices changed (`/v1/plugin-notices`); only the shell reads them. */
+  Type.Literal('pluginNotices'),
+  /** A plugin's menu bar status item changed (`/v1/status-items`). */
+  Type.Literal('statusItems'),
+  /**
+   * A plugin consent or waiting consent request changed (`/v1/plugins/:id/permissions`,
+   * `/v1/plugin-consents/pending`); settings windows reload them and show new requests.
+   */
+  Type.Literal('pluginConsents'),
   /** An add-on's install state changed (`/v1/addons`): a phase, the active install or an error. */
   Type.Literal('addons'),
+  /**
+   * What `/v1/ui/contributions` serves changed: a plugin, a command, or the `layout` or `language`
+   * setting.
+   */
+  Type.Literal('contributions'),
+  /**
+   * A plugin asked its open views to reload (`views.refresh`); hosts send their open views of
+   * that plugin a `refresh` event. `pluginId` names it.
+   */
+  Type.Literal('pluginViews'),
+  /**
+   * A channel of a plugin with an active embedded surface has a new value
+   * (`/v1/plugins/:id/channels/:channel`); `pluginId` and `channel` name it.
+   */
+  Type.Literal('pluginSurfaces'),
+  /**
+   * A plugin runtime opened its own view or surface (`ui.open`) during a command the user started;
+   * `pluginId`, `target` and `context` describe it. Only the panel window acts on it.
+   */
+  Type.Literal('pluginOpen'),
 ]);
 export type InvalidateScope = Static<typeof InvalidateScopeSchema>;
 
@@ -258,6 +309,14 @@ export const InvalidateFrameSchema = Type.Object(
     type: Type.Literal('invalidate'),
     scope: InvalidateScopeSchema,
     taskId: Type.Optional(Identifier),
+    /** The plugin a `pluginViews`, `pluginSurfaces` or `pluginOpen` frame is about. */
+    pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+    /** The channel a `pluginSurfaces` frame names. */
+    channel: Type.Optional(AppEventChannelSchema),
+    /** What a `pluginOpen` frame opens, one of the plugin's own. */
+    target: Type.Optional(PluginOpenTargetSchema),
+    /** What a `pluginOpen` frame's view or surface acts on. */
+    context: Type.Optional(PluginOpenContextSchema),
   },
   { additionalProperties: false },
 );

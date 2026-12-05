@@ -46,6 +46,8 @@ async function renderWindow(native: NativeBridge) {
       ? import('./features/settings/use-settings')
       : null;
   const serviceModule = windowKind === 'panel' ? import('./features/service/use-service') : null;
+  const contributionsModule =
+    windowKind === 'settings' ? import('./features/plugins/use-contributions') : null;
   const agentModule = windowKind === 'panel' ? import('./features/agent/use-agent') : null;
   await installNativeHost(native, windowKind);
   // Every window runs the application menu's Undo/Redo through this entry.
@@ -54,9 +56,9 @@ async function renderWindow(native: NativeBridge) {
   // A non-English first language loads its translations (started when i18n loaded) before any
   // text renders; panel and settings also prime their initial query snapshots and hydrated
   // language in parallel so the first frame paints with settled theme, language, and state.
-  const settingsReady = settingsModule
-    ? settingsModule
-        .then(({ readSettingsSnapshot }) => readSettingsSnapshot())
+  const snapshotRead = settingsModule?.then(({ readSettingsSnapshot }) => readSettingsSnapshot());
+  const settingsReady = snapshotRead
+    ? snapshotRead
         .then(async (snapshot) => {
           await initialLanguageReady;
           if (
@@ -68,6 +70,14 @@ async function renderWindow(native: NativeBridge) {
         })
         .catch(() => undefined)
     : Promise.resolve();
+  // General › Interface layout summarizes the slots' entries in the window's language: read them
+  // with the snapshot, so the row's first frame shows its summary rather than a loading line.
+  const contributionsReady =
+    snapshotRead && contributionsModule
+      ? Promise.all([snapshotRead, contributionsModule])
+          .then(([snapshot, { readContributions }]) => readContributions(snapshot.language))
+          .catch(() => undefined)
+      : Promise.resolve();
   const panelReady =
     serviceModule && agentModule
       ? Promise.all([
@@ -79,6 +89,7 @@ async function renderWindow(native: NativeBridge) {
     windowRoot,
     initialLanguageReady,
     settingsReady,
+    contributionsReady,
     panelReady,
   ]);
   // The welcome guide's window is a transparent full-screen stage: a loading surface would paint

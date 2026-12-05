@@ -7,7 +7,7 @@ import { reactPlugin, workspaceResolve } from './vite.shared.js';
  * The dev server port. `AI_RENDERER_PORT` moves it for an isolated run beside another dev server;
  * a Debug macOS shell then takes the same origin from `AI_RENDERER_DEV_ORIGIN`.
  */
-const devPort = Number(process.env.AI_RENDERER_PORT ?? 5173);
+const devPort = Number(process.env.AI_RENDERER_PORT ?? 5181);
 if (!Number.isInteger(devPort) || devPort < 1 || devPort > 65535)
   throw new Error(`AI_RENDERER_PORT must be a TCP port, not ${process.env.AI_RENDERER_PORT}.`);
 

@@ -1,3 +1,4 @@
+import type { ShortcutCommand } from '@atd/agent-contracts';
 import type { HostPlugin, HostPluginItem, PluginDiagnostic, PluginItemKind } from '@atd/plugin-kit';
 import { listAtdAgents } from '../atd-agents/catalog.js';
 import { readAgentHarness } from '../atd-agents/harness.js';
@@ -26,6 +27,15 @@ export const HOST_PLUGIN_IDS: readonly string[] = [CORE_PLUGIN, USER_PLUGIN, SHA
  */
 export const MEMORY_ITEM = 'memory';
 
+/**
+ * The kinds host plugins list: what the service's own stores hold. Every other kind comes only
+ * from installed plugins.
+ */
+export type HostItemKind = Extract<
+  PluginItemKind,
+  'skill' | 'agent' | 'command' | 'mcp' | 'memory'
+>;
+
 /** Key of one item in `HostCatalog.descriptions`. */
 export function hostItemKey(pluginId: string, kind: PluginItemKind, name: string): string {
   return `${pluginId}\0${kind}\0${name}`;
@@ -49,6 +59,8 @@ export interface HostCatalog {
   titles: ReadonlyMap<string, string>;
   /** Loader problems remain visible even when an invalid skill contributes no catalog item. */
   diagnostics: ReadonlyMap<string, PluginDiagnostic[]>;
+  /** Personal commands with their shortcuts, which hold their keys before any plugin's. */
+  commands: readonly ShortcutCommand[];
 }
 
 /**
@@ -98,7 +110,7 @@ export async function loadHostPlugins(
   const titles = new Map<string, string>();
   const add = (
     pluginId: string,
-    kind: PluginItemKind,
+    kind: HostItemKind,
     name: string,
     enabled: boolean,
     description: string,
@@ -162,5 +174,6 @@ export async function loadHostPlugins(
     descriptions,
     titles,
     diagnostics: hostSkillDiagnostics(atd.diagnostics, shared.diagnostics),
+    commands,
   };
 }

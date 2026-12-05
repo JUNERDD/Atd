@@ -23,6 +23,12 @@ export const WEB_PACKAGES = [
 /** Bare packages app backend code may import (plus `@atd/app-kit/server` and `node:` builtins). */
 export const SERVER_PACKAGES = ['typebox'] as const;
 /**
+ * The plugin starter (`template-plugin/`): `plugin.json` with a `best.atd` runtime entry and one
+ * runtime command, and `runtime/index.ts`, whose `definePlugin` serves it. Shipped with this
+ * package, so the repository and the Release service pack copy the same files.
+ */
+export const PLUGIN_TEMPLATE_DIR = fileURLToPath(new URL('../../template-plugin', import.meta.url));
+/**
  * Packages Atd provides, one copy each per bundle: an app imports them without declaring them,
  * and a package from its dependency tree that imports one gets Atd's copy (one React per page).
  */
@@ -65,7 +71,8 @@ export interface Toolchain {
    * here; the SDK entries are pinned so app code reaches only the side it runs on.
    */
   cssAliases: ModuleAlias[];
-  sdk: { client: string; server: string };
+  /** The SDK entries: pages and surfaces, app backends, plugin runtimes. */
+  sdk: { client: string; server: string; plugin: string };
   /** The native TypeScript compiler binary. */
   tsc: string;
   /** Packages an app typecheck sees in its `node_modules`, by name. */
@@ -210,6 +217,7 @@ export function loadToolchain(): Toolchain {
     sdk: {
       client: path.join(root, 'src', 'sdk', 'client', 'index.ts'),
       server: path.join(root, 'src', 'sdk', 'server', 'index.ts'),
+      plugin: path.join(root, 'src', 'sdk', 'plugin', 'index.ts'),
     },
     tsc: realpath(path.join(path.dirname(platformCompiler), 'lib', 'tsc')),
     typePackages: {

@@ -15,7 +15,7 @@ import {
   catalogDeferredFolders,
   type WriteCall,
 } from './atd-agents/catalog-writes.js';
-import type { CapabilityRegistry } from './capabilities.js';
+import type { CapabilityBroker } from './capabilities/index.js';
 import { commandToolDefinition } from './commands/tool.js';
 import { registerMcpCatalogTools, type ListMcp, type UpsertMcp } from './configure-mcp-tool.js';
 import { ConfirmStore } from './confirms.js';
@@ -51,7 +51,8 @@ export interface ServiceToolHost {
   unattended: () => boolean;
   sessions: SessionManager;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
+  /** The capability broker the desktop tool calls the shell modules through. */
+  broker: CapabilityBroker;
   audit: (entry: Record<string, unknown>) => void;
   log: Logger;
   setStatus: (status: 'awaiting_input' | 'awaiting_confirmation' | 'running') => void;
@@ -232,7 +233,7 @@ export function serviceTools(host: ServiceToolHost): ExtensionFactory {
     pi.registerTool(controlled(views.write(write), 'write'));
     pi.registerTool(bashToolDefinition(host, authorize, invocation));
     pi.registerTool(commandToolDefinition(host.dataDir, authorize));
-    registerDesktopTool(pi, host);
+    registerDesktopTool(pi, host, authorize);
     registerMcpCatalogTools(pi, host, authorize);
   };
 }

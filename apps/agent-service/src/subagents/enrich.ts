@@ -19,8 +19,8 @@ export interface ChildToolCeiling {
 
 /**
  * Narrows the child tools of the ceiling and host once the sync registrations landed. `mcpTools`
- * are the MCP tools the run binding froze (pi-session-mcp.ts `SessionMcpPrep.tools`), the same
- * ones the parent has. The session start awaits it, so task agents replay and validate against
+ * and `pluginTools` are the MCP and plugin tools the run binding froze (pi-session-mcp.ts
+ * `SessionMcpPrep.tools`, run-binding.ts `plugins`), the same ones the parent has. The session start awaits it, so task agents replay and validate against
  * the narrowed tools. It leaves the parent record alone: the run binding is lifecycle.ts's, and a
  * reset here would drop the delegation the guard admitted. Never throws.
  */
@@ -30,6 +30,7 @@ export async function narrowChildCeiling(
   runId: string,
   ceiling: ChildToolCeiling,
   mcpTools: readonly string[],
+  pluginTools: readonly string[],
 ): Promise<void> {
   try {
     const profile = skillProfilePaths(deps.ctx.paths.root, deps.ctx.paths.agentDir);
@@ -42,6 +43,7 @@ export async function narrowChildCeiling(
       roleAllowsTools: roleAllows,
       revokedTools: revoked,
       mcpTools,
+      pluginTools,
       runMemory: run.snapshot.memory,
     });
     ceiling.narrowTools(allowedTools);

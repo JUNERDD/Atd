@@ -1,4 +1,5 @@
 import { Type, type Static } from 'typebox';
+import { ItemNameSchema } from '@atd/plugin-kit/model';
 import { CommandOutputSchema } from './command-output.js';
 import { CommandPlacementSchema } from './command-placement.js';
 import { CommandModelSchema, CommandThinkingLevelSchema } from './command-run.js';
@@ -8,6 +9,7 @@ import {
   MAX_COMMAND_SHORTCUTS,
 } from './command-shortcuts.js';
 import { Identifier } from './identifiers.js';
+import { PluginIconSchema, SfSymbolNameSchema } from './plugin-icons.js';
 import { SkillName } from './skills.js';
 
 // The placement lives in its own module; the package index reaches it through this one.
@@ -16,9 +18,12 @@ export {
   defaultCommandPlacement,
   offeredAt,
   placeAvailable,
+  PLUGIN_NATIVE_PLACES,
+  pluginCommandPlace,
   readsSelection,
   type CommandPlace,
   type CommandPlacement,
+  type PluginCommandPlace,
 } from './command-placement.js';
 
 /**
@@ -187,6 +192,23 @@ export const ServiceCommandFullSchema = Type.Object({
    * `enabled`, and their `name` is qualified (`<plugin>:<item>`).
    */
   pluginId: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
+  /**
+   * Set on a plugin command that does something other than prompt the agent (C32), computed by
+   * the service and never persisted; `instructions` then only describes it. `runtime` runs a
+   * function of its plugin's runtime (a `runtime` handler or a hotkey trigger): running it answers
+   * `{dispatched: true}` and opens no task (`CommandRunResponse`). `view` opens the plugin view
+   * `view` in the host (`host-views.ts`), which clients do themselves; the run route refuses it.
+   * `surface` opens the plugin surface `surface`, which is not available yet.
+   */
+  dispatch: Type.Optional(
+    Type.Union([Type.Literal('runtime'), Type.Literal('view'), Type.Literal('surface')]),
+  ),
+  view: Type.Optional(ItemNameSchema),
+  surface: Type.Optional(ItemNameSchema),
+  /** A plugin command's icon, normalized from its SVG; absent shows the plugin's initial. */
+  icon: Type.Optional(PluginIconSchema),
+  /** The SF Symbol native places show for a plugin command. */
+  symbol: Type.Optional(SfSymbolNameSchema),
   /**
    * The argument values the user's last run from the app used, computed by the service and never
    * persisted with the command (nor part of its `revision`). Holds only parameters the command

@@ -1,0 +1,428 @@
+/*
+ * The place previews on Interface layout (slot-preview.tsx). Each slot's card opens with a stage:
+ * a quiet inset strip, divided from the rows by the card's hairline, holding a slice of the task
+ * panel at a panel's width, cropped where the place does not need the rest. A stage stays short
+ * (about 200px, a list or menu showing its first rows), so in a small settings window the card's
+ * own rows stay in view under it. Inside, menus and rows
+ * copy the shared primitives' geometry (`DropdownMenuContent` / `DropdownMenuItem`,
+ * `DropdownMenuSeparator`, `CommandItem`, the panel header in styles.css) so the picture is the
+ * app's own; the tokens are the same ones those primitives use.
+ */
+.layout-preview {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in oklab, var(--foreground) 3%, transparent);
+  container-type: inline-size;
+  user-select: none;
+}
+
+/* The panel slice: the panel's own fill and edge, as wide as a panel (420px by default, never
+   wider than the stage). The crop runs off the stage's edge, so the slice keeps no edge or corner
+   there. */
+.layout-preview-panel {
+  display: flex;
+  width: min(100%, 420px);
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2xl);
+  background: var(--ata-surface-panel);
+}
+.layout-preview-panel[data-crop='top'] {
+  margin-top: 16px;
+  padding: 0 0 16px;
+  border-bottom-width: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.layout-preview-panel[data-crop='top'] > .layout-preview-lines {
+  padding: 4px 16px 0;
+}
+.layout-preview-panel[data-crop='bottom'] {
+  margin-bottom: 16px;
+  padding: 16px 12px 12px;
+  border-top-width: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.layout-preview-panel[data-crop='middle'] {
+  padding-block: 16px;
+  border-block-width: 0;
+  border-radius: 0;
+}
+/* A stage narrower than the narrowest panel (320px) gives the slice all of its width: the slice
+   runs off both sides too, so it keeps no side edge or corner. */
+@container (max-width: 320px) {
+  .layout-preview-panel {
+    width: calc(100% + 32px);
+    margin-inline: -16px;
+    border-inline-width: 0;
+    border-radius: 0;
+  }
+}
+
+/* A wide card (from 600px) sets a tall place's stage (`data-beside`) beside its list instead of
+   above it: the stage takes the card's start, ahead of the rows it pictures, as tall as the list
+   (its own content never sizes it), and the slice fills it. A place taller than the list is drawn
+   smaller until all of it shows (use-preview-fit.ts), down to three quarters, and past that its
+   list or menu is cut where the stage ends. The rows keep the card to their own height and the
+   room their titles leave, and each row's entry lights right beside it. The header, a bar across
+   the panel, keeps its stage on top. */
+.layout-slot-group {
+  container: layout-slot / inline-size;
+}
+@container layout-slot (min-width: 600px) {
+  .layout-slot-card:has(> .layout-preview[data-beside]) {
+    display: grid;
+    grid-template-columns: min(45%, 452px) minmax(0, 1fr);
+  }
+  .layout-slot-card > .layout-slot-list {
+    grid-row: 1;
+    grid-column: 2;
+    min-width: 0;
+  }
+  .layout-slot-card > .layout-preview[data-beside] {
+    /* Read by use-preview-fit.ts: this stage fits its place by scaling it. */
+    --layout-preview-fit: 1;
+    min-height: 13rem;
+    grid-row: 1;
+    grid-column: 1;
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-inline: 0;
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+    /* The slice fills the stage, running off all four sides, so no strip of stage shows around it:
+       the stage carries the slice's fill, under a place that may draw shorter than the stage. */
+    background:
+      linear-gradient(var(--ata-surface-panel), var(--ata-surface-panel)),
+      color-mix(in oklab, var(--foreground) 3%, transparent);
+    contain: size;
+  }
+  /* The place at its own height, laid out at the stage's size divided by its scale and drawn at
+     that scale from its top corner (`--layout-preview-scale`, set below 1 only), so a scaled place
+     covers the stage exactly. */
+  .layout-preview[data-beside] > .layout-preview-panel {
+    width: calc(100% / var(--layout-preview-scale, 1));
+    max-height: calc(100% / var(--layout-preview-scale, 1));
+    min-height: 0;
+    flex: none;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background: none;
+    transform-origin: 0 0;
+    scale: var(--layout-preview-scale);
+  }
+  /* The composer stays at the stage's foot under a short list. */
+  .layout-preview[data-beside] > .layout-preview-panel[data-crop='bottom'] {
+    margin-top: auto;
+  }
+  .layout-preview[data-beside] > .layout-preview-panel[data-crop='middle'] {
+    padding-block: 12px;
+  }
+  .layout-preview[data-beside] .layout-preview-panel > .layout-preview-lines {
+    flex: none;
+  }
+  .layout-preview[data-beside] .layout-preview-quick,
+  .layout-preview[data-beside] .layout-preview-menu-line {
+    display: flex;
+    min-height: 0;
+    flex: 0 1 auto;
+    flex-direction: column;
+  }
+  .layout-preview[data-beside] .layout-preview-menu-line {
+    flex-direction: row;
+  }
+  .layout-preview[data-beside] .layout-preview-clip {
+    max-height: none;
+  }
+}
+
+/* Text the preview stands in for: an answer, a task's title and meta line. */
+.layout-preview-lines {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+}
+.layout-preview-line {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.layout-preview-line[data-length='full'] {
+  width: 100%;
+}
+.layout-preview-line[data-length='long'] {
+  width: 78%;
+}
+.layout-preview-line[data-length='short'] {
+  width: 42%;
+}
+
+/* The childless glass layer behind a surface's changing rows (`glass-host`). */
+.layout-preview-glass {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* The line an open menu sits on. At the start it opens under the turn's More button (the fifth of
+   the bar's 28px buttons, 4px apart), and the room before it gives way first where the panel is
+   too narrow, the way the menu's collision padding moves it; at the end it opens under a task's
+   More. */
+.layout-preview-menu-line {
+  display: flex;
+  min-width: 0;
+}
+.layout-preview-menu-line[data-align='start']::before {
+  content: '';
+  min-width: 0;
+  flex: 0 1 128px;
+}
+.layout-preview-menu-line[data-align='end'] {
+  justify-content: flex-end;
+}
+
+/* An open menu, as `DropdownMenuContent`: content width from 8rem, 4px inset (its list's), 18px
+   corners; three and a half rows in view. */
+.layout-preview-menu {
+  display: flex;
+  width: max-content;
+  min-width: min(8rem, 100%);
+  max-width: 100%;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-radius: var(--radius-2xl);
+  color: var(--popover-foreground);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* A menu row, as `DropdownMenuItem`; lit with the highlight's wash while its row below is. */
+.layout-preview-menu-item {
+  display: flex;
+  min-width: 0;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xl);
+}
+.layout-preview-menu-item[data-active] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+.layout-preview-menu-item[data-variant='destructive'],
+.layout-preview-menu-item[data-variant='destructive'] > svg {
+  color: var(--destructive);
+}
+.layout-preview-menu-item[data-variant='destructive'][data-active] {
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.dark .layout-preview-menu-item[data-variant='destructive'][data-active] {
+  background: color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+.layout-preview-menu-title {
+  min-width: 0;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layout-preview-menu-separator {
+  height: 1px;
+  margin: 4px -4px;
+  background: color-mix(in oklab, var(--border) 50%, transparent);
+}
+
+.layout-preview-menu-item > svg,
+.layout-preview-option > svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+/* A list cut to its place's room (preview-clip.tsx): the surface's 4px inset is the list's own, so
+   a menu's rules still reach its edges, and it fades where it is clipped, as the app's lists fade
+   at a scrolled edge. */
+.layout-preview-clip {
+  overflow: hidden;
+}
+.layout-preview-menu > .layout-preview-clip {
+  max-height: calc(3.5 * 32px + 4px);
+}
+.layout-preview-quick > .layout-preview-clip {
+  max-height: calc(28px + 2.5 * 48px + 4px);
+}
+.layout-preview-clip-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+}
+.layout-preview-clip[data-clip-end] {
+  mask-image: linear-gradient(to bottom, black calc(100% - 8px), transparent);
+}
+.layout-preview-clip[data-clip-start] {
+  mask-image: linear-gradient(to bottom, transparent, black 8px);
+}
+.layout-preview-clip[data-clip-start][data-clip-end] {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black 8px,
+    black calc(100% - 8px),
+    transparent
+  );
+}
+/* The `/` list, as the quick panel: 18px corners; its heading and two and a half rows in view. */
+.layout-preview-quick {
+  border-radius: var(--radius-2xl);
+  color: var(--popover-foreground);
+}
+.layout-preview-heading {
+  padding: 6px 8px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A `/` row, as `QuickRow` in a `CommandItem`: icon, title over its description, `/name`. */
+.layout-preview-option {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-xl);
+  font-size: 14px;
+  line-height: 20px;
+}
+.layout-preview-option[data-active] {
+  background: var(--accent);
+  color: var(--foreground);
+}
+.layout-preview-option-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+.layout-preview-option-status {
+  max-width: 40%;
+  flex-shrink: 0;
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layout-preview-option[data-active] .layout-preview-option-status {
+  color: var(--foreground);
+}
+/* The draft in the composer: a leading `/` and the caret after it. */
+.layout-preview-draft {
+  display: flex;
+  min-width: 0;
+  grid-area: prompt;
+  align-items: center;
+  font-size: 14px;
+  line-height: 20px;
+}
+.layout-preview-caret {
+  width: 1px;
+  height: 16px;
+  margin-left: 1px;
+  background: currentColor;
+}
+
+/* The panel header, as `.panel-header`: 52px under its hairline. The window's controls stand in
+   for the traffic lights (inactive, so in the window's quiet gray) where the native bar paints
+   them, 88px of leading room in all; a narrow stage drops them, then the brand mark, so the
+   header's buttons keep their room as a narrow panel's do. */
+.layout-preview-header {
+  display: flex;
+  min-width: 0;
+  height: 52px;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.layout-preview-window-controls {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  margin-right: 8px;
+}
+.layout-preview-window-controls > span {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 16%, transparent);
+}
+.layout-preview-brand {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+.layout-preview-title {
+  min-width: 0;
+  flex: 1;
+  padding-left: 5px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layout-preview-header .header-controls {
+  position: relative;
+}
+@container (max-width: 400px) {
+  .layout-preview-window-controls {
+    display: none;
+  }
+  .layout-preview-header {
+    padding-left: 12px;
+  }
+}
+@container (max-width: 300px) {
+  .layout-preview-brand {
+    display: none;
+  }
+}
+
+/* A task in Tasks (`.task-row`): title and meta lines, lit while its menu is open. */
+.layout-preview-task {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 8px;
+  border-radius: var(--radius-xl);
+}
+.layout-preview-task[data-open] {
+  background: var(--ata-material-selected);
+}

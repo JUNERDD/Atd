@@ -11,6 +11,7 @@ import type {
 import { fixtureCommands } from './command-fixtures';
 import { emptyInput, type RunStatus } from '../src/client/agent/task-schema';
 import type { PermissionRequest } from '../src/client/agent/permission-schema';
+import type { ExtensionSessionKind } from '../src/client/agent/session-handoff';
 import type { QueueState } from '../src/client/agent/transcript-schema';
 import { initialTestSettings } from './app-test-settings';
 import { providerBridgeFixture } from './provider-bridge-fixture';
@@ -44,6 +45,7 @@ export function installBridge(extras?: {
     connectionId: 'test',
     commands: fixtureCommands(),
     tasks: [],
+    activity: {},
     shortcutErrors: {},
     error: '',
   };
@@ -142,6 +144,7 @@ export function installBridge(extras?: {
     setPermissionTier: vi.fn(async () => {}),
     renameTask: vi.fn(async () => {}),
     pinTask: vi.fn(async () => {}),
+    markTaskRead: vi.fn(async () => {}),
     deleteTask: vi.fn(async () => {}),
     compactTask: vi.fn(async () => null),
     contextBreakdown: vi.fn(async () => ({
@@ -225,7 +228,7 @@ export function installBridge(extras?: {
       startCommandSession: vi.fn(async (_commandId: string | null) => {}),
       startAutomationSession: vi.fn(async (_automation: { id: string; name: string } | null) => {}),
       startExtensionSession: vi.fn(
-        async (_kind: 'skill' | 'subagent' | 'mcp' | 'memory', _target?: string | null) => {},
+        async (_kind: ExtensionSessionKind, _target?: string | null) => {},
       ),
       close: vi.fn(async () => {}),
       get: vi.fn(async () => settings),
@@ -239,6 +242,9 @@ export function installBridge(extras?: {
       setGlowEffects: vi.fn(async (glowEffects) => writeSettings({ glowEffects })),
       setResultMarkdown: vi.fn(async (resultMarkdown) => writeSettings({ resultMarkdown })),
       setPanelBackground: vi.fn(async (panelBackground) => writeSettings({ panelBackground })),
+      setTheme: vi.fn(async (theme) => writeSettings({ theme })),
+      setLayout: vi.fn(async (layout) => writeSettings({ layout })),
+      setHomeEmpty: vi.fn(async (homeEmpty) => writeSettings({ homeEmpty })),
       saveShortcuts: vi.fn(async () => settings),
       setComputerVisionModel: vi.fn(async (computerVisionModel) =>
         writeSettings({ computerVisionModel }),
@@ -285,6 +291,9 @@ export function installBridge(extras?: {
       onOpenCommand: () => () => {},
       onOpenSection: () => () => {},
       onOpenItem: () => () => {},
+      onOpenPlugin: () => () => {},
+      onOpenPluginReview: () => () => {},
+      onOpenPluginInstall: () => () => {},
     },
   };
   return { api, setPinned, setPanelPlacement, hide, open, openCommand, askSelection };

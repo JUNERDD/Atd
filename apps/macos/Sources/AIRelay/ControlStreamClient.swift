@@ -1,13 +1,15 @@
 import AICore
 import Foundation
 
-/// Serves the five desktop capabilities the control stream registers. Implemented by the window
-/// side of the shell (panels, pasteboard, selection); called on the main actor, possibly for
-/// several requests at once.
-public protocol CapabilityHandling: AnyObject {
-  /// Returns the capability's result value, or throws; the error's description becomes the
-  /// failure message the agent sees (cut to 2000 characters).
-  func handle(_ request: CapabilityRequest) async throws -> JSONValue
+/// Serves the shell modules' calls the service forwards (``ShellCall``): the window side of the
+/// shell (panels, pasteboard, selection, prompts). Called on the main actor, possibly for several
+/// calls at once.
+public protocol ShellModuleServing: AnyObject {
+  /// The modules and ops this shell serves; declared on every connection.
+  var declaredModules: [ShellModuleId: [ShellOpId]] { get }
+  /// Serves one call to its answer. Cancelling the task that awaits it means the call ended
+  /// (`capability.cancel`, or its connection closed): an open panel or prompt closes.
+  func serve(_ call: ShellCall) async -> Result<JSONValue, ShellFailure>
 }
 
 /// Serves the computer frames (D3) for the shell that may be the computer host. Called on the
@@ -27,10 +29,12 @@ public protocol ComputerRequestHandling: AnyObject {
 }
 
 /// The shell's own stream connection (decisions Q4-4', Q5-A1/A2): the only connection Swift
-/// reconnects itself. On every open it subscribes with no tasks, status and task activity, registers
-/// the five desktop capabilities, and pings inside the capability lease. It decodes only the
-/// control frames (``ControlFrame``), including the `widgets`, `automations`, `taskNotices` and
-/// `addons` invalidations, and drops everything else.
+/// reconnects itself. On every open it subscribes with no tasks, status and task activity,
+/// declares the shell modules it serves (`capability.declare`), and pings as a keepalive. It
+/// decodes only the control frames (``ControlFrame``), hands the invalidations to
+/// ``invalidations``, and drops everything else. A shell module call is
+/// answered only on the connection it came on: the service bound it to that connection's
+/// declaration, and a new connection declares afresh.
 public final class ControlStreamClient {
   public enum ConnectionState: Equatable, Sendable {
     /// Trying to connect, and never connected since ``start()``: keep the last known status.
@@ -56,23 +60,20 @@ public final class ControlStreamClient {
   public var onStatus: (@MainActor (Status) -> Void)?
   /// A complete authoritative board; each reconnect receives a fresh snapshot, even when empty.
   public var onTaskActivity: (@MainActor (TaskActivitySnapshotWire) -> Void)?
-  /// The service's widget catalog or snapshots changed (`invalidate` scope `widgets`).
-  public var onWidgetsInvalidated: (@MainActor () -> Void)?
-  /// An automation, its runs or the pending notices changed (`invalidate` scope `automations`).
-  public var onAutomationsInvalidated: (@MainActor () -> Void)?
-  /// The service queued a task notice (`invalidate` scope `taskNotices`).
-  public var onTaskNoticesInvalidated: (@MainActor () -> Void)?
-  /// The installed add-ons may have changed: a connection opened (a new or restarted service) or
-  /// the service sent `invalidate` scope `addons`.
-  public var onAddonsChanged: (@MainActor () -> Void)?
+  /// The listeners of the `invalidate` scopes the shell acts on.
+  public let invalidations = ControlInvalidations()
   /// Why the service is unavailable while ``state`` is ``ConnectionState/disconnected``.
   public private(set) var unavailable: ServiceUnavailable?
 
   /// The computer host, when this shell serves computer requests; set before ``start()``.
   public weak var computer: (any ComputerRequestHandling)?
+  /// Presents what the service asks the app to show (`shell.present`); set before ``start()``.
+  public weak var presenter: (any ShellPresenting)?
 
   private let link: ServiceLink
-  private weak var capabilities: (any CapabilityHandling)?
+  private weak var modules: (any ShellModuleServing)?
+  /// Shell module calls being served, by call id, with the connection each came on.
+  private var shellCalls: [String: (task: Task<Void, Never>, connection: Int)] = [:]
   /// Computer requests being served, by request id, with the connection each came on.
   private var computerRequests:
     [String: (task: Task<Void, Never>, connection: Int?, screenSharing: Bool)] = [:]
@@ -92,9 +93,9 @@ public final class ControlStreamClient {
     }
   }
 
-  public init(link: ServiceLink, capabilities: any CapabilityHandling) {
+  public init(link: ServiceLink, modules: any ShellModuleServing) {
     self.link = link
-    self.capabilities = capabilities
+    self.modules = modules
   }
 
   public func start() {
@@ -170,11 +171,11 @@ public final class ControlStreamClient {
   private func opened() {
     guard let socket else { return }
     socket.send(ControlStream.subscribe())
-    socket.send(ControlStream.register(DesktopCapability.allCases))
+    if let modules { socket.send(ControlStream.declare(modules.declaredModules)) }
     connections += 1
     liveConnection = connections
     announceComputerHost()
-    onAddonsChanged?()
+    invalidations.connectionOpened()
     systemProxy.start()
     state = .connected
     pinger = Task { [weak self] in
@@ -188,6 +189,9 @@ public final class ControlStreamClient {
 
   private func connectionEnded() {
     liveConnection = nil
+    // The service ended these calls with the connection; their panels and prompts close.
+    for call in shellCalls.values { call.task.cancel() }
+    shellCalls = [:]
     // Sharing is session-scoped read access. Unlike input actions it has nothing to converge
     // after disconnection, and a queued start must never present a picker on a later connection.
     for request in computerRequests.values where request.screenSharing { request.task.cancel() }
@@ -201,62 +205,80 @@ public final class ControlStreamClient {
 
   private func handle(_ text: String) {
     switch ControlFrameDecoder.decode(text) {
-    case .frame(.status(let running, let attention)):
-      let status = Status(running: running, attention: attention)
-      self.status = status
-      onStatus?(status)
-    case .frame(.taskActivity(let snapshot)):
-      onTaskActivity?(snapshot)
-    case .frame(.capabilityRequest(let request)):
-      serve(request)
-    case .frame(.capabilityRegistered(let clientId)):
-      RelayLog.control.info("Desktop capabilities registered as \(clientId, privacy: .public).")
-    case .frame(.capabilityAck(let requestId, let ok, let error)):
-      if !ok {
-        RelayLog.control.error(
-          "The service refused capability result \(requestId): \(error ?? "no reason")")
-      }
-    case .frame(.widgetsInvalidated):
-      onWidgetsInvalidated?()
-    case .frame(.automationsInvalidated):
-      onAutomationsInvalidated?()
-    case .frame(.taskNoticesInvalidated):
-      onTaskNoticesInvalidated?()
-    case .frame(.addonsInvalidated):
-      onAddonsChanged?()
-    case .frame(.computerRequest(let request)):
-      serveComputer(request)
-    case .frame(.computerCancel(let cancel)):
-      computer?.cancel(cancel)
-    case .frame(.pong), .ignored:
+    case .frame(let frame):
+      handle(frame)
+    case .ignored:
       break
-    case .frame(.error(let message)):
-      RelayLog.control.error("The control stream reported: \(message)")
     case .malformed(let type):
       RelayLog.control.error("Dropped a malformed \(type, privacy: .public) frame.")
     }
   }
 
-  /// Results go to whichever connection is live when the handler finishes: the service matches
-  /// them by request id and revision, not by connection. With none live the result is lost and
-  /// the request expires.
-  private func serve(_ request: CapabilityRequest) {
-    Task {
-      let result: CapabilityResult
-      if let capabilities {
-        do {
-          result = .success(request, value: try await capabilities.handle(request))
-        } catch {
-          result = .failure(request, error: Self.message(for: error))
-        }
-      } else {
-        result = .failure(request, error: "The desktop app cannot serve this request now.")
+  private func handle(_ frame: ControlFrame) {
+    switch frame {
+    case .status(let running, let attention):
+      let status = Status(running: running, attention: attention)
+      self.status = status
+      onStatus?(status)
+    case .taskActivity(let snapshot):
+      onTaskActivity?(snapshot)
+    case .capabilityCall(let call):
+      serveShell(call)
+    case .capabilityUnreadable(let id):
+      let failure = ShellFailure(.badRequest, "This version of Atd cannot read the call.")
+      socket?.send(ControlStream.reply(id: id, .failure(failure)))
+    case .capabilityCancel(let id):
+      shellCalls.removeValue(forKey: id)?.task.cancel()
+    case .capabilityDeclared(let ack):
+      RelayLog.control.info("Shell modules registered as \(ack.connectionId, privacy: .public).")
+    case .widgetsInvalidated, .automationsInvalidated, .taskNoticesInvalidated,
+      .pluginNoticesInvalidated, .addonsInvalidated, .extensionsInvalidated,
+      .chromeSitesInvalidated:
+      invalidations.notify(frame)
+    case .computerRequest(let request):
+      serveComputer(request)
+    case .computerCancel(let cancel):
+      computer?.cancel(cancel)
+    case .shellPresent(let id, let request):
+      guard let connection = liveConnection, let presenter else { break }
+      Task { [weak self] in
+        let frame = ShellPresentFrames.presented(id: id, await presenter.present(request))
+        if self?.liveConnection == connection { self?.socket?.send(frame) }
       }
-      let frame =
-        (try? ControlStream.result(result))
-        ?? (try? ControlStream.result(.failure(request, error: "The result could not be encoded.")))
-      if let frame { socket?.send(frame) }
+    case .shellPresentUnreadable(let id, let refusal):
+      socket?.send(ShellPresentFrames.presented(id: id, refusal))
+    case .pong:
+      break
+    case .error(let message):
+      RelayLog.control.error("The control stream reported: \(message)")
     }
+  }
+
+  /// Serves a call in a tracked task bound to the connection it came on. A repeated call id
+  /// joins the one already running; without a module host the call is refused at once.
+  private func serveShell(_ call: ShellCall) {
+    guard let connection = liveConnection, shellCalls[call.id] == nil else { return }
+    guard let modules else {
+      let failure = ShellFailure(.failed, "The desktop app cannot serve this call now.")
+      socket?.send(ControlStream.reply(id: call.id, .failure(failure)))
+      return
+    }
+    let task = Task { [weak self] in
+      let result = await modules.serve(call)
+      self?.finishShell(call.id, result, connection: connection)
+    }
+    shellCalls[call.id] = (task, connection)
+  }
+
+  /// Sends the answer on the call's own connection; a cancelled call, or one whose connection
+  /// closed, is not answered.
+  private func finishShell(
+    _ id: String, _ result: Result<JSONValue, ShellFailure>, connection: Int
+  ) {
+    guard shellCalls[id]?.connection == connection else { return }
+    shellCalls[id] = nil
+    guard connection == liveConnection, let socket else { return }
+    socket.send(ControlStream.reply(id: id, result))
   }
 
   /// Sends `computer.hello` on the open connection: after every subscribe, and again when the
@@ -324,9 +346,5 @@ public final class ControlStreamClient {
       RelayLog.control.error("Could not encode a computer reply.")
       return false
     }
-  }
-
-  private static func message(for error: any Error) -> String {
-    (error as? any LocalizedError)?.errorDescription ?? String(describing: error)
   }
 }

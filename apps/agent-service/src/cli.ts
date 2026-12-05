@@ -5,7 +5,7 @@
  */
 import path from 'node:path';
 import { errorMessage } from '@atd/agent-contracts';
-import { approveMcp } from './cli-approve.js';
+import { approveMcp, approvePluginTrust } from './cli-approve.js';
 import { prepareServe, readEndpoint, readLocalToken, releaseLock } from './config.js';
 import { createService } from './index.js';
 import { createLogger } from './logging.js';
@@ -16,7 +16,7 @@ import { resolveAtdHome, resolveDataDir } from './storage.js';
 import { installedProfile } from './development/plan.js';
 import { scrubPersonalPaths } from './diagnostics/scrub-paths.js';
 
-const RENDERER_PORT = 5173;
+const RENDERER_PORT = 5181;
 
 interface Flags {
   dataDir?: string;
@@ -24,7 +24,6 @@ interface Flags {
   port?: number;
   tier?: 'manual' | 'auto' | 'always';
   loginShellPath?: boolean;
-  yes?: boolean;
   development?: boolean;
 }
 
@@ -36,7 +35,6 @@ function parseFlags(argv: string[]): Flags {
     const value = argv[index + 1];
     if (arg === '--login-shell-path') flags.loginShellPath = true;
     else if (arg === '--development') flags.development = true;
-    else if (arg === '--yes') flags.yes = true;
     else if (!value) throw new Error(`Unknown argument: ${arg}`);
     else {
       index += 1;
@@ -63,7 +61,8 @@ function usage(): string {
     '  serve [--dataDir <dir>] [--host 127.0.0.1] [--port 0] [--tier auto] [--login-shell-path] [--development]',
     '  status [--dataDir <dir>]',
     '  stop [--dataDir <dir>]',
-    '  approve mcp <serverId> [--dataDir <dir>] [--yes]',
+    '  approve mcp <serverId> [--dataDir <dir>]',
+    '  approve plugin-trust <pluginId> [--dataDir <dir>]',
     '',
     '  --help, -h       Show this help',
     '  --version, -v    Print version and Node requirement',
@@ -71,12 +70,13 @@ function usage(): string {
     `Requires Node.js ${engines} on PATH (workspace toolchain; covers Pi 1.0.0`,
     '≥22.19.0); there is no auto-download.',
     'AI_AGENT_DATA_DIR overrides --dataDir.',
-    'approve asks the running service what an MCP server would launch and approves it after a',
-    'y on the terminal; without a terminal it refuses unless --yes is given.',
+    "approve shows what an MCP server would launch, or what trusting a plugin's runtime allows,",
+    "and asks for the approval: in Atd's own confirmation while the app is connected, otherwise",
+    'with a y typed on an interactive terminal; without either it approves nothing.',
     '--login-shell-path makes serve adopt the login shell PATH before it starts',
     '(for launchers with a minimal GUI PATH; off by default).',
     'Default host is loopback; --port 0',
-    'lets the OS assign a port (never 5173). Runs without a saved provider',
+    'lets the OS assign a port (never 5181). Runs without a saved provider',
     'connection use AI_AGENT_TEMP_API_KEY (+PROVIDER/MODEL/BASE_URL), never stored.',
   ].join('\n');
 }
@@ -86,7 +86,7 @@ async function serve(flags: Flags, onLockAcquired: () => void): Promise<void> {
   const log = createLogger(process.env.AI_AGENT_LOG_LEVEL === 'debug' ? 'debug' : 'info');
   const systemProxy = await createSystemProxy(log);
   if (flags.port === RENDERER_PORT)
-    throw new Error('Port 5173 belongs to the renderer preview; choose another port.');
+    throw new Error(`Port ${RENDERER_PORT} belongs to the renderer preview; choose another port.`);
   if (
     flags.host &&
     flags.host !== '127.0.0.1' &&
@@ -218,7 +218,7 @@ async function main(): Promise<void> {
   let lockAcquired = false;
   try {
     assertSupportedNode();
-    // `approve` takes two positionals before its flags: `approve mcp <serverId>`.
+    // `approve` takes two positionals before its flags: `approve <kind> <id>`.
     const positionals = command === 'approve' ? rest.splice(0, 2) : [];
     const flags = parseFlags(rest);
     switch (command) {
@@ -234,9 +234,11 @@ async function main(): Promise<void> {
         await stop(flags);
         break;
       case 'approve': {
-        const [kind, serverId] = positionals;
-        if (kind !== 'mcp' || !serverId) throw new Error('Usage: approve mcp <serverId>');
-        await approveMcp(path.resolve(locate(flags)), serverId, { yes: flags.yes ?? false });
+        const [kind, id] = positionals;
+        if (kind === 'mcp' && id) await approveMcp(path.resolve(locate(flags)), id);
+        else if (kind === 'plugin-trust' && id)
+          await approvePluginTrust(path.resolve(locate(flags)), id);
+        else throw new Error('Usage: approve mcp <serverId> | approve plugin-trust <pluginId>');
         break;
       }
       case undefined:

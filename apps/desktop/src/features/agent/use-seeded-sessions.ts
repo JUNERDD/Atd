@@ -6,7 +6,7 @@ import { extensionSeed, type SeedKind } from './extension-seed';
 /** Longest answer a Remember seed quotes in full. */
 const REMEMBER_LIMIT = 90_000;
 
-/** The edit-with-AI sentence per extension kind; memory sessions never carry a target. */
+/** The edit-with-AI sentence per extension kind; memory and plugin sessions never carry a target. */
 const EDIT_SEEDS = {
   skill: 'session.editSkillSeed',
   subagent: 'session.editSubagentSeed',
@@ -59,7 +59,9 @@ export function useSeededSessions(apply: (seed: ReturnType<typeof extensionSeed>
       latest.current(
         extensionSeed(
           kind,
-          target === null || kind === 'memory' ? '' : t(EDIT_SEEDS[kind], { name: target }),
+          target === null || kind === 'memory' || kind === 'plugin'
+            ? ''
+            : t(EDIT_SEEDS[kind], { name: target }),
         ),
       ),
     );

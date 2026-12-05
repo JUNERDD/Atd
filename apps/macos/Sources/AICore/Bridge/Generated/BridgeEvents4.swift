@@ -15,10 +15,12 @@ public struct ComputerStateEvent: Codable, Equatable, Sendable {
   public let unsettled: Unsettled
   public let captureConsent: CaptureConsent?
   public let postEventAccess: Bool
+  public let chrome: ComputerChromeState
 
   public init(
     host: Host, pointerVisible: Bool, typing: Bool, typingAnimation: Bool, previews: [Preview],
-    engines: [Engine], unsettled: Unsettled, captureConsent: CaptureConsent?, postEventAccess: Bool
+    engines: [Engine], unsettled: Unsettled, captureConsent: CaptureConsent?, postEventAccess: Bool,
+    chrome: ComputerChromeState
   ) {
     self.host = host
     self.pointerVisible = pointerVisible
@@ -29,6 +31,7 @@ public struct ComputerStateEvent: Codable, Equatable, Sendable {
     self.unsettled = unsettled
     self.captureConsent = captureConsent
     self.postEventAccess = postEventAccess
+    self.chrome = chrome
   }
 
   public init(from decoder: any Decoder) throws {
@@ -44,6 +47,7 @@ public struct ComputerStateEvent: Codable, Equatable, Sendable {
       try container.value($0, CaptureConsent.self)
     }
     postEventAccess = try container.boolean(.postEventAccess)
+    chrome = try container.value(.chrome, ComputerChromeState.self)
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -57,6 +61,7 @@ public struct ComputerStateEvent: Codable, Equatable, Sendable {
     try container.encode(unsettled, forKey: .unsettled)
     try container.encode(captureConsent, forKey: .captureConsent)
     try container.encode(postEventAccess, forKey: .postEventAccess)
+    try container.encode(chrome, forKey: .chrome)
   }
 
   private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -69,6 +74,7 @@ public struct ComputerStateEvent: Codable, Equatable, Sendable {
     case unsettled
     case captureConsent
     case postEventAccess
+    case chrome
   }
 
   public enum Host: String, Codable, Equatable, Sendable {

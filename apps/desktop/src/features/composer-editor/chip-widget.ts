@@ -6,6 +6,7 @@ import { revealQuote } from '../agent/transcript/selection-toolbar/quote-reveal'
 import { ChipContent, type ChipLabel } from './chip-content';
 import { editImageChip, isEditableImage } from './chip-image-edit';
 import { chipName, type Chip } from './draft';
+import { FileChipMenu } from './file-chip-menu';
 
 const mounted = new WeakMap<HTMLElement, { root: Root; resize: ResizeObserver }>();
 
@@ -65,7 +66,19 @@ export class ChipWidget extends WidgetType {
       chip.kind === 'application'
         ? { kind: chip.kind, bundleId: chip.bundleId, name: chip.name }
         : { kind: chip.kind, name: chipName(chip) };
-    root.render(createElement(ChipContent, { ...label, image, detail: chipDetail(chip) }));
+    const content = createElement(ChipContent, { ...label, image, detail: chipDetail(chip) });
+    // A file chip offers "Send to <plugin>" when a plugin takes its type (file-chip-menu.tsx).
+    root.render(
+      chip.kind === 'file'
+        ? createElement(FileChipMenu, {
+            chipRoot: dom,
+            view,
+            file: chip.file,
+            image,
+            content,
+          })
+        : content,
+    );
     let frame = 0;
     let lastWidth = -1;
     let lastHeight = -1;

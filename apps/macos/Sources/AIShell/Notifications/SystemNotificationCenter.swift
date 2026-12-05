@@ -25,6 +25,7 @@ final class SystemNotificationCenter: UserNotificationCenter {
   func add(_ notification: SystemNotification) async throws {
     let content = UNMutableNotificationContent()
     content.title = notification.title
+    content.subtitle = notification.subtitle
     content.body = notification.body
     content.sound = notification.sound ? .default : nil
     content.threadIdentifier = notification.threadIdentifier
@@ -32,6 +33,7 @@ final class SystemNotificationCenter: UserNotificationCenter {
     content.relevanceScore = notification.relevance
     var userInfo: [String: Any] = [:]
     if let taskId = notification.taskId { userInfo[ShellNotifier.taskIdKey] = taskId }
+    if let pluginId = notification.pluginId { userInfo[ShellNotifier.pluginIdKey] = pluginId }
     if let request = notification.request {
       userInfo[ShellNotifier.requestIdKey] = request.id
       userInfo[ShellNotifier.revisionKey] = request.revision

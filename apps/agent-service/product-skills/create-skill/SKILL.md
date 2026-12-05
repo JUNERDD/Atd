@@ -49,9 +49,11 @@ To update an existing skill, which the user's request names or plainly points at
 - Change only what the user asks; keep the folder name and the frontmatter `name`.
 - Save with the edit or write tool at the same path. The request to change it is the permission to overwrite it; do not ask again.
 
+Only Personal skills can be changed this way. Built-in skills (named under Rules; their folders sit in `skillsDir` too), skills from an installed plugin (most are listed as `<plugin>:<skill>`) and the skills in `~/.agents/skills` that other agent tools share are read-only: never write into their folders. When the user wants one of them changed, they duplicate it to Personal from its page in Settings › Extensions, which copies it into `skillsDir` under its own name, or with `-copy` added when that name is taken; then update the copy as above. The original stays available until the user turns it off there, so offer that when both would do the same work.
+
 Rules:
 
-- Do not create or change a skill under the name of a built-in skill: `create-skill`, `create-subagent`, `create-mcp`, `create-memory`, `create-command`, `create-automation`, `create-app`, `plan-mode` or `grill-me`. Offer a new skill under another name instead.
+- Do not create or change a skill under the name of a built-in skill: `create-skill`, `create-subagent`, `create-mcp`, `create-memory`, `create-command`, `create-automation`, `create-app`, `create-plugin`, `computer-use`, `file-loader`, `generative-ui`, `plan-mode` or `grill-me`. Offer a new skill under another name instead.
 - Refuse any path outside the resolved `skillsDir`. This catalog does not authorize writing elsewhere in the service data directory or under `~/.pi`.
 - Use the write and edit tools; keep the skill self-contained and practical.
 - Do not put secrets such as passwords, tokens or keys into a skill.

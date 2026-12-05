@@ -1,55 +1,34 @@
 /**
  * The plain-text references for language models written beside the pages: `llms.txt`, an index
  * of the site's pages with one line each, and `llms-full.txt`, the English content of the
- * capability pages, the FAQ and every release post. The crawler-facing files are in
- * `seo-outputs.ts`.
+ * capability pages, the FAQ, the docs (`llms-docs.ts`) and every release post. The crawler-facing
+ * files are in `seo-outputs.ts`.
  */
-import type { BlogBlock, BlogInline, BlogPost } from '../src/content/blog-schema.ts';
+import type { BlogPost } from '../src/content/blog-schema.ts';
+import type { DocContent, DocEntry } from '../src/content/docs-schema.ts';
 import { faq, type FaqPage } from '../src/content/faq/index.ts';
 import { featurePage, featurePages, featuresHub } from '../src/content/features/index.ts';
+import type { PluginDetail, PluginEntry } from '../src/content/plugins-schema.ts';
 import { site } from '../src/content/site.ts';
-import { pagePath, type Page } from '../src/i18n/routes.ts';
-
-function inlineToText(nodes: readonly BlogInline[]): string {
-  return nodes
-    .map((node) => {
-      if (typeof node === 'string') return node;
-      if (node.kind === 'code') return `\`${node.text}\``;
-      if (node.kind === 'link') return `${inlineToText(node.children)} (${node.href})`;
-      return inlineToText(node.children);
-    })
-    .join('');
-}
-
-function blockToMarkdown(block: BlogBlock): string {
-  if (block.kind === 'paragraph') return inlineToText(block.children);
-  return block.items
-    .map((item, index) => `${block.ordered ? `${index + 1}.` : '-'} ${inlineToText(item)}`)
-    .join('\n');
-}
-
-/** An index line: the English page, what it holds, and its Chinese edition. */
-function indexLine(origin: string, page: Page, name: string, summary: string): string {
-  return `- [${name}](${origin}${pagePath('en', page)}): ${summary} ([中文](${origin}${pagePath('zh', page)}))`;
-}
-
-/** Both editions' URLs, under a heading of `llms-full.txt`. */
-function editionLines(origin: string, page: Page): string[] {
-  return [
-    `- English: ${origin}${pagePath('en', page)}`,
-    `- 简体中文: ${origin}${pagePath('zh', page)}`,
-  ];
-}
+import { pagePath } from '../src/i18n/routes.ts';
+import { docsIndexLines, docsReferenceLines } from './llms-docs.ts';
+import { pluginsIndexLines, pluginsReferenceLines } from './llms-plugins.ts';
+import { blockToMarkdown, editionLines, indexLine, inlineToText } from './llms-text.ts';
 
 /**
  * Generates `llms.txt` at build time with canonical URLs, version, installers, and release links.
  */
-export function buildLlmsTxt(origin: string, posts: readonly BlogPost[]): string {
+export function buildLlmsTxt(
+  origin: string,
+  posts: readonly BlogPost[],
+  docs: readonly DocEntry[],
+  plugins: readonly PluginEntry[] = [],
+): string {
   const [appleSilicon, intel] = site.downloads;
   return [
     `# ${site.name}`,
     '',
-    `> Atd (anything, anytime, anywhere, to do) is a free, open-source macOS AI desktop agent (current stable v${site.version}, MIT licensed, Developer ID signed and notarized by Apple). Press ${site.shortcut.join(' ')} anywhere on macOS ${appleSilicon.minMacOS}+ (Apple silicon or Intel) to run coding, computer use, MCP/skill workflows, screenshot and screen-recording captures, and everyday automation using cloud or local models.`,
+    `> Atd (anything, anytime, anywhere, to do) is a free, open-source macOS AI desktop agent (current stable v${site.version}, MIT licensed, Developer ID signed and notarized by Apple). Press ${site.shortcut.join(' ')} anywhere on macOS ${appleSilicon.minMacOS}+ (Apple silicon or Intel) to run coding, computer use in Mac apps, websites and your own Chrome (Atd for Chrome), MCP/skill/plugin workflows, screenshot and screen-recording captures, and everyday automation using cloud or local models.`,
     '',
     '## Core Pages',
     '',
@@ -58,7 +37,7 @@ export function buildLlmsTxt(origin: string, posts: readonly BlogPost[]): string
     `- [Blog & Release Notes (English)](${origin}/blog): version updates, newest first ([RSS feed](${origin}/feed.xml))`,
     `- [博客与更新日志 (简体中文)](${origin}/zh/blog): release notes in Simplified Chinese ([RSS feed](${origin}/zh/feed.xml))`,
     indexLine(origin, 'faq', faq.copy.en.title, faq.copy.en.headDescription),
-    `- [Full LLM Reference](${origin}/llms-full.txt): complete plain-text product summary, capability pages, FAQ, and release history`,
+    `- [Full LLM Reference](${origin}/llms-full.txt): complete plain-text product summary, capability pages, FAQ, docs, and release history`,
     '',
     '## Features',
     '',
@@ -66,6 +45,14 @@ export function buildLlmsTxt(origin: string, posts: readonly BlogPost[]): string
     ...featurePages.map((feature) =>
       indexLine(origin, `features/${feature.slug}`, feature.copy.en.name, feature.copy.en.summary),
     ),
+    '',
+    '## Plugins',
+    '',
+    ...pluginsIndexLines(origin, plugins),
+    '',
+    '## Docs',
+    '',
+    ...docsIndexLines(origin, docs),
     '',
     '## Downloads & Source',
     '',
@@ -163,10 +150,17 @@ function releaseSections(origin: string, posts: readonly BlogPost[]): string[] {
 }
 
 /**
- * Generates `llms-full.txt`: the product summary, the capability pages and the FAQ in English,
- * then the release history as clean Markdown.
+ * Generates `llms-full.txt`: the product summary, the capability pages, the FAQ and the docs in
+ * English, then the release history as clean Markdown. `docBodies` holds every doc's body.
  */
-export function buildLlmsFullTxt(origin: string, posts: readonly BlogPost[]): string {
+export function buildLlmsFullTxt(
+  origin: string,
+  posts: readonly BlogPost[],
+  docs: readonly DocEntry[],
+  docBodies: ReadonlyMap<string, DocContent>,
+  plugins: readonly PluginEntry[] = [],
+  pluginDetails: ReadonlyMap<string, PluginDetail> = new Map(),
+): string {
   return [
     `# ${site.name} — Complete Product & Release Reference`,
     '',
@@ -181,9 +175,11 @@ export function buildLlmsFullTxt(origin: string, posts: readonly BlogPost[]): st
     '',
     '- Selection toolbar: ask Atd or execute inline commands beside any selected text, with quick option controls, floating Markdown result cards, and in-place write-back at the caret.',
     '- Screen captures & recordings: annotated screenshots with Smart Shapes and floating pins across Spaces, live scrolling long screenshots, inline commands directly on text inside captures, and step-aware screen recording with timeline trimming.',
-    '- Agent panel & Mini Panel: floating main panel supporting dragged files and `@` conversation references, transparent tool/subagent inspection, and edge Mini Panel tracking.',
-    '- Computer use, Apps & Automations: permission-gated UI control of Mac apps and websites, turning prompts into personal mini apps with widgets, and scheduled, folder-triggered, idle, or chained automations.',
-    '- Extensions, models & diagnostics: custom Skills, subagents, MCP servers, slash commands, reusable model aliases (`⌘ ⇧ M` / `/model`), locally stored reviewable Memory, built-in 7-layer Diagnostics with redacted support bundles, and cloud or local model endpoints without an Atd account.',
+    '- Agent panel & Mini Panel: floating main panel supporting dragged files and `@` conversation references, a home screen of active tasks (running, waiting on you, or unread) with a row of command pills above the composer, transparent tool/subagent inspection, and edge Mini Panel tracking.',
+    '- Computer use, Apps & Automations: permission-gated UI control of Mac apps and websites, turning prompts into personal mini apps with widgets (opened from My apps in the panel header, managed under Settings › Extensions › Apps), and scheduled, folder-triggered, idle, or chained automations.',
+    '- Atd for Chrome: a Chrome (or other Chromium browser) extension to ask about any page (`⌘ ⇧ K`, up to five picked elements) and let tasks work in your signed-in Chrome, only in tabs inside its Atd tab group and asking before every submission; loaded unpacked from a folder Atd keeps up to date, never used by automations.',
+    '- Plugins: beyond skills, commands, subagents and MCP servers, plugins add agent instructions and rules, hooks, tools, commands in Atd’s own places, views, menu bar items, settings, color themes, pages, automations and triggers; installed from the curated marketplace, a folder, Git or npm after a review, off by default, with sandboxed code limited to declared hosts; built by Atd’s agent or with the bundled `atd` command line.',
+    '- Extensions, models & diagnostics: custom Skills, subagents, MCP servers, slash commands, reusable model aliases (`⌘ ⇧ M` / `/model`), coding-plan usage windows and prepaid balances for providers that report them, locally stored reviewable Memory, built-in 7-layer Diagnostics with redacted support bundles, and cloud or local model endpoints without an Atd account.',
     '',
     '## Features',
     '',
@@ -195,6 +191,16 @@ export function buildLlmsFullTxt(origin: string, posts: readonly BlogPost[]): st
     ...editionLines(origin, 'faq'),
     '',
     ...faqSections(origin),
+    '## Plugins',
+    '',
+    ...editionLines(origin, 'plugins'),
+    '',
+    ...pluginsReferenceLines(origin, plugins, pluginDetails),
+    '## Docs',
+    '',
+    ...editionLines(origin, 'docs'),
+    '',
+    ...docsReferenceLines(origin, docs, docBodies),
     '## Release History',
     '',
     ...releaseSections(origin, posts),

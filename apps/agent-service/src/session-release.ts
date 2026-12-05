@@ -1,5 +1,5 @@
 import { errorMessage, isActiveStatus } from '@atd/agent-contracts';
-import type { CapabilityRegistry } from './capabilities.js';
+import type { ShellHost } from './capabilities/shell-host.js';
 import type { ConfirmStore } from './confirms.js';
 import type { Ledger } from './ledger.js';
 import type { LiveState } from './live-state.js';
@@ -88,7 +88,7 @@ export interface ReleasableRunner {
 }
 
 export interface SessionReleaseDeps {
-  ctx: { ledger: Ledger; confirms: ConfirmStore; capabilities: CapabilityRegistry; log: Logger };
+  ctx: { ledger: Ledger; confirms: ConfirmStore; shellHost: ShellHost; log: Logger };
   /** Idle time before a release; `IDLE_RELEASE_MS` unless set. */
   idleMs: number | undefined;
   draining: () => boolean;
@@ -170,6 +170,6 @@ export class SessionReleases {
     if (requireLive !== runner.isLive() || runner.isCompacting() || runner.isReleasing())
       return false;
     if (task.runs.some((run) => isActiveStatus(run.status) || executing(run.id))) return false;
-    return !ctx.confirms.forTask(taskId).length && !ctx.capabilities.forTask(taskId).length;
+    return !ctx.confirms.forTask(taskId).length && !ctx.shellHost.forTask(taskId).length;
   }
 }

@@ -581,23 +581,31 @@
   display: grid;
   gap: 16px;
 }
+/* One line (`useActionFooter`): where the actions are short of room, the leading group's actions
+   show their icons alone (`BarAction`) instead of the groups wrapping. A hint or note beside them
+   takes the room they leave and wraps its own text. */
 .editor-footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   flex-shrink: 0;
   min-width: 0;
   /* The band reserves room above the controls for the overlay fade to finish. */
   padding-top: 24px;
 }
+.editor-footer > * {
+  flex-shrink: 0;
+}
+.editor-footer > :is(p, span) {
+  flex: 1 1 0;
+  min-width: 0;
+  text-wrap: pretty;
+}
 .editor-footer > div {
   display: flex;
   gap: 8px;
 }
-/* Only the trailing group is pushed to the end (onto a line of its own when the groups do not
-   fit); a leading group stays at the start edge. */
+/* Only the trailing group is pushed to the end; a leading group stays at the start edge. */
 .editor-footer > div:last-child {
   margin-left: auto;
 }
@@ -1208,6 +1216,18 @@
 .settings-card .settings-card-row {
   border-radius: 0;
 }
+/* Rows meet square, but the card's first and last rows take its own corners through the group,
+   so a row's fill and focus ring follow the card's curve instead of being cut by its clip. */
+.settings-card > [data-slot='item-group']:first-child,
+.settings-card > [data-slot='item-group'] > .settings-card-row:first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.settings-card > [data-slot='item-group']:last-child,
+.settings-card > [data-slot='item-group'] > .settings-card-row:last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
 /* Only inside a card too: standalone rows keep their rounded corners, which a hairline would bend. */
 .settings-card .settings-card-row + .settings-card-row {
   border-top-color: var(--border);
@@ -1363,6 +1383,12 @@
  * pointer passes through them to that button. */
 .settings-panel-summary.open-row [data-slot='item-actions'] {
   pointer-events: none;
+}
+/* In a card, the row's button covers the Item's 1px border too, so its fill reaches the card edge
+ * on the card's own curve; inside the border it stood 1px off the edge, and the card's clip cut its
+ * corners into a different curve. */
+.settings-card .settings-card-row > .open-row-button {
+  inset: -1px;
 }
 /* The card clips its rows at its edges, so the row's focus ring draws inside it. */
 .settings-card .settings-panel-summary > .open-row-button:focus-visible {

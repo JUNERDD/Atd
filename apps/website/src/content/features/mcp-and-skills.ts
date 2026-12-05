@@ -8,14 +8,14 @@ export const mcpAndSkills = {
       zh: '“个人”扩展页列出五个 MCP 服务器：github、filesystem 和 docs-search 已就绪，sqlite 需要允许，calendar 已停用，旁边是命令、技能、子代理和记忆标签。',
     },
   },
-  updated: '2026-11-18',
+  updated: '2026-12-05',
   related: ['selection-toolbar', 'automations', 'apps'],
-  posts: ['atd-0-11-0'],
+  posts: ['atd-0-13-0', 'atd-0-11-0'],
   copy: {
     en: {
       name: 'MCP and skills',
       summary:
-        'Connect MCP servers, add skills and subagents, and save commands you can run from anywhere on your Mac.',
+        'Connect MCP servers, add skills, subagents and plugins, and save commands you can run from anywhere on your Mac.',
       headTitle: 'MCP Client, AI Skills and Subagents for Mac — Atd',
       headDescription:
         'Atd is a free, open-source MCP client for macOS. Connect MCP servers, add skills and subagents, install plugin bundles and save reusable commands.',
@@ -42,7 +42,7 @@ export const mcpAndSkills = {
           paragraphs: [
             'A skill is a folder with a SKILL.md file that tells the agent how to carry out a kind of work, such as your team’s release notes or a review checklist. Every task lists your skills by name and description, and the agent loads a skill’s instructions when the task matches.',
             'Personal skills live in ~/.atd/skills, and skills in ~/.agents/skills are shared with other agent tools. Type / in the composer to pick a skill yourself, or set a skill to start only when you pick it.',
-            'Atd also ships built-in skills, including the ones it uses to create skills, subagents, MCP servers, commands, automations and apps when you ask. You can edit a built-in skill and restore the shipped version later.',
+            'Atd also ships built-in skills, including the ones it uses to create skills, subagents, MCP servers, commands, automations, apps and plugins when you ask. Built-in skills are read-only: to change one, duplicate it to Personal and edit the copy.',
           ],
         },
         {
@@ -71,10 +71,17 @@ export const mcpAndSkills = {
         },
         {
           id: 'plugins',
-          title: 'Install plugin bundles',
+          title: 'Install and build plugins',
           paragraphs: [
-            'A plugin bundles commands, skills, subagents and MCP servers. Install one from a local folder, from a Git repository pinned to its commit, or from an npm package checked against the registry’s integrity hash. Atd reads several common bundle layouts, including the open Agent Plugins and Agent Skills formats.',
-            'Before installing, Atd lists what the plugin contains, the programs it can run on your Mac and the servers it connects to. Nothing runs during install, plugins start turned off, and their items stay read-only until you duplicate one to Personal. Plugins aren’t signed, so install them only from sources you trust.',
+            'A plugin bundles commands, skills, subagents and MCP servers, and with Atd’s extension to the open Agent Plugins format it can also change how Atd works: instructions and rules for the agent, hooks that take part in its work, tools, commands in Atd’s own places such as the task panel header and a session’s menu, views, menu bar items, settings, color themes, pages of its own, automations and triggers. Atd also reads other common bundle layouts, including Agent Skills folders.',
+            'Install a plugin from the plugin marketplace on atd.best, from a local folder, from a Git repository pinned to its commit, or from an npm package checked against the registry’s integrity hash. Choose a plugin’s theme in Settings › General › Color theme, and arrange its entries beside Atd’s own in Settings › General › Interface layout.',
+            'To make your own, choose Plugin under Create in Settings › Extensions › Add, and Atd’s agent asks what it needs and builds it. To keep the source in your own project, build it with the atd command that comes with Atd, by hand or with a coding agent.',
+          ],
+          points: [
+            'Before installing, Atd lists what the plugin contains, its code, the internet hosts it may reach and its hooks. Nothing runs during install, and plugins start turned off.',
+            'Atd asks once for each permission a plugin needs, and an update that asks for more runs with only what you approved until you accept the changes.',
+            'Plugin code runs in a sandbox with no network of its own and reaches only the hosts it declares, unless you choose Trust this plugin for one installed from your Mac or built by Atd.',
+            'A plugin’s items stay read-only until you duplicate one to Personal. Plugins aren’t signed, so install them only from sources you trust.',
           ],
         },
       ],
@@ -104,6 +111,11 @@ export const mcpAndSkills = {
           answer:
             'No. Ask Atd in a conversation to add an MCP server, create a skill or subagent, or save a command; it asks only about choices that change the result, and saving a server, subagent or command asks you to confirm what will be stored. You can also add each one by hand in Settings.',
         },
+        {
+          question: 'Can I build my own plugin?',
+          answer:
+            'Yes. In Settings › Extensions › Add, choose Plugin under Create: Atd’s agent asks what it needs, builds the plugin, and approving the first build turns it on. To build it in your own repository instead, use the atd command that comes with Atd 0.13.0 and later; it checks and builds the plugin and hands it to Atd, where you review and install it. atd plugin skill export teaches a coding agent the same workflow.',
+        },
       ],
       keywords: [
         'MCP client for Mac',
@@ -113,12 +125,13 @@ export const mcpAndSkills = {
         'AI subagents',
         'slash commands',
         'AI plugins for Mac',
+        'build AI agent plugins',
         'custom AI commands',
       ],
     },
     zh: {
       name: 'MCP 与技能',
-      summary: '连接 MCP 服务器，添加技能和子代理，保存可在 Mac 上随处运行的命令。',
+      summary: '连接 MCP 服务器，添加技能、子代理和插件，保存可在 Mac 上随处运行的命令。',
       headTitle: 'Mac 上的 MCP 客户端与 AI 技能 — Atd',
       headDescription:
         'Atd 是免费开源的 macOS MCP 客户端：连接 MCP 服务器，添加技能与子代理，安装插件，保存可复用的命令。',
@@ -145,7 +158,7 @@ export const mcpAndSkills = {
           paragraphs: [
             '技能是一个包含 SKILL.md 文件的文件夹，告诉智能体如何完成某一类工作，比如团队的发布说明写法或代码审查清单。每个任务都会按名称和描述列出你的技能，任务对得上时再加载技能的具体说明。',
             '个人技能保存在 ~/.atd/skills，~/.agents/skills 中的技能则与其他代理工具共用。在输入框中输入 / 可以手动选择技能，也可以把技能设为只在你选择时才启用。',
-            'Atd 还自带内置技能，其中包括它在你提出需求时用来创建技能、子代理、MCP、命令、自动化和应用的技能。内置技能可以修改，之后也能恢复为应用自带的版本。',
+            'Atd 还自带内置技能，其中包括它在你提出需求时用来创建技能、子代理、MCP、命令、自动化、应用和插件的技能。内置技能是只读的：如需修改，可将它复制到个人，再编辑副本。',
           ],
         },
         {
@@ -153,14 +166,14 @@ export const mcpAndSkills = {
           title: '把工作委派给子代理',
           paragraphs: [
             '子代理是智能体可以把某一类工作交给它的专门助手，定义在 ~/.atd/agents 中的一个 Markdown 文件里：何时委派给它、它能用哪些工具，以及它的指令。每次委派都从零开始，只带着这些指令和交给它的工作；运行过程会显示在对话中。',
-            '子代理使用发起委派的任务所用的模型，只能在任务文件夹内写入文件。在“设置 › 扩展”中可以限制子代理的工具，或给它比任务更严格的批准方式；它的权限永远不会超出任务本身。',
+            '子代理使用发起委派的任务所用的模型，只能在任务文件夹内写入文件。在“设置 › 扩展”中可以限制子代理的工具，或给它比任务更严格的权限级别；它的权限永远不会超出任务本身。',
           ],
         },
         {
           id: 'commands',
           title: '已保存的命令与斜杠命令',
           paragraphs: [
-            '命令是可复用的提示词，可以带参数。你可以在面板中运行它，用它自己的全局快捷键运行，在其他应用中选中文字后从选区工具栏运行，对截图里选取的文字运行，或从截图工具栏运行。',
+            '命令是可复用的提示词，可以带参数。你可以在面板中运行它，用它自己的全局快捷键运行，在其他应用中选中文字后从选择文字工具栏运行，对截图里选取的文字运行，或从截图工具栏运行。',
             '在输入框中输入 / 可以使用 /new、/model、/compact 等斜杠命令并选择技能；输入 @ 则可以把已保存的命令、子代理、MCP 服务器、文件或以前的对话加入消息。',
             '每个命令都可以设定读取什么（输入的文字、选中的文字、剪贴板或截图），以及回答去往哪里。命令还可以加载技能、允许调用子代理、建议使用某个 MCP 服务器的工具，或引用另一段对话的摘录。',
           ],
@@ -174,10 +187,17 @@ export const mcpAndSkills = {
         },
         {
           id: 'plugins',
-          title: '安装插件包',
+          title: '安装和构建插件',
           paragraphs: [
-            '插件把命令、技能、子代理和 MCP 打包在一起。可以从本地文件夹、锁定到具体提交的 Git 仓库，或经注册表完整性校验的 npm 软件包安装。Atd 支持多种常见的插件结构，包括开放的 Agent Plugins 和 Agent Skills 格式。',
-            '安装前，Atd 会列出插件包含的内容、可在这台 Mac 上运行的程序以及会连接的服务器。安装过程不会运行任何代码，插件默认关闭；其中的项目为只读，复制到“个人”后才能修改。插件没有签名，请只安装来自可信来源的插件。',
+            '插件把命令、技能、子代理和 MCP 打包在一起；借助 Atd 对开放的 Agent Plugins 格式的扩展，插件还能改变 Atd 的工作方式：为智能体添加指令和规则、参与其工作的钩子和工具，在任务面板标题栏、会话菜单等 Atd 自己的位置添加命令，还能提供视图、菜单栏项目、设置、颜色主题、自己的页面、自动化和触发器。Atd 也支持其他常见的插件结构，包括 Agent Skills 文件夹。',
+            '可以从 atd.best 的插件市场、本地文件夹、锁定到具体提交的 Git 仓库，或经注册表完整性校验的 npm 软件包安装插件。在“设置 › 通用 › 颜色主题”中可以选择插件提供的主题，在“设置 › 通用 › 界面布局”中可以把插件条目与 Atd 自带的条目一起排列。',
+            '想自己做一个，可以在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并完成构建。如果想把源码放在自己的项目里，可以用 Atd 自带的 atd 命令构建，手动或交给编程智能体都行。',
+          ],
+          points: [
+            '安装前，Atd 会列出插件包含的内容、代码、可访问的网络主机和钩子。安装过程不会运行任何代码，插件默认关闭。',
+            '插件需要的每项权限，Atd 只询问一次；更新若要求更多权限，在你接受更改之前，插件只按你批准过的范围运行。',
+            '插件代码运行在沙盒中，本身无法联网，只能访问它声明的主机；从你的 Mac 安装或由 Atd 构建的插件，可由你选择“信任此插件”来解除这一限制。',
+            '插件中的项目为只读，复制到“个人”后才能修改。插件没有签名，请只安装来自可信来源的插件。',
           ],
         },
       ],
@@ -195,7 +215,7 @@ export const mcpAndSkills = {
         {
           question: '技能、子代理和命令有什么区别？',
           answer:
-            '技能是一套做事方法，工作与它的描述对得上时，智能体会把它加载到当前任务中；子代理是独立的专门助手，智能体会把部分工作交给它，它有自己的指令和工具；命令是你自己运行的提示词，可以从面板、快捷键、选区工具栏或截图工具栏启动。',
+            '技能是一套做事方法，工作与它的描述对得上时，智能体会把它加载到当前任务中；子代理是独立的专门助手，智能体会把部分工作交给它，它有自己的指令和工具；命令是你自己运行的提示词，可以从面板、快捷键、选择文字工具栏或截图工具栏启动。',
         },
         {
           question: '能用我为其他代理工具准备的技能吗？',
@@ -207,6 +227,11 @@ export const mcpAndSkills = {
           answer:
             '不需要。在对话中让 Atd 添加 MCP 服务器、创建技能或子代理、保存命令即可：它只会询问影响结果的选择，保存服务器、子代理或命令前会请你确认将要保存的内容。你也可以在设置中逐项手动添加。',
         },
+        {
+          question: '可以自己构建插件吗？',
+          answer:
+            '可以。在“设置 › 扩展 › 添加”中选择“创建”下的“插件”，Atd 的智能体会问清所需信息并构建插件，批准第一次构建后插件即会开启。如果想在自己的仓库里构建，可以使用 Atd 0.13.0 及以后版本自带的 atd 命令：它会检查并构建插件，再交给 Atd 由你审查和安装；atd plugin skill export 还能把同样的流程教给编程智能体。',
+        },
       ],
       keywords: [
         'Mac MCP 客户端',
@@ -216,6 +241,7 @@ export const mcpAndSkills = {
         '子代理',
         '斜杠命令',
         'AI 插件',
+        '构建 AI 智能体插件',
         '自定义 AI 命令',
       ],
     },

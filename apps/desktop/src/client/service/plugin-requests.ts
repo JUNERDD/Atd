@@ -1,25 +1,35 @@
 import {
   configurePlugin,
+  decidePluginShortcut,
   duplicatePluginItem,
   getPlugin,
   installPlugin,
+  listPluginShortcuts,
   listPlugins,
   previewPlugin,
   previewPluginUpdate,
+  readPluginPreview,
   setPluginEnabled,
   setPluginItemEnabled,
+  setPluginSettings,
   uninstallPlugin,
   type AgentClientOptions,
 } from '@atd/agent-client';
 import {
+  Identifier,
   PluginConfigRequestSchema,
   PluginIdSchema,
   PluginInstallRequestSchema,
   PluginItemKindSchema,
+  PluginPreviewIdSchema,
   PluginPreviewRequestSchema,
+  PluginSettingsRequestSchema,
+  PluginShortcutDecisionRequestSchema,
   type PluginConfigRequest,
   type PluginItemKind,
   type PluginPreviewRequest,
+  type PluginSettingsRequest,
+  type PluginShortcutDecisionRequest,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 
@@ -61,6 +71,14 @@ export const PluginRequestSchema = Type.Union([
   ),
   Type.Object(
     {
+      action: Type.Literal('pluginsSettings'),
+      id: PluginIdSchema,
+      values: PluginSettingsRequestSchema.properties.values,
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
       action: Type.Literal('pluginsDuplicate'),
       id: PluginIdSchema,
       kind: PluginItemKindSchema,
@@ -80,6 +98,10 @@ export const PluginRequestSchema = Type.Union([
     { additionalProperties: false },
   ),
   Type.Object(
+    { action: Type.Literal('pluginsReadPreview'), previewId: PluginPreviewIdSchema },
+    { additionalProperties: false },
+  ),
+  Type.Object(
     {
       action: Type.Literal('pluginsInstall'),
       previewId: PluginInstallRequestSchema.properties.previewId,
@@ -88,6 +110,15 @@ export const PluginRequestSchema = Type.Union([
   ),
   Type.Object(
     { action: Type.Literal('pluginsUninstall'), id: PluginIdSchema },
+    { additionalProperties: false },
+  ),
+  Type.Object({ action: Type.Literal('pluginShortcuts') }, { additionalProperties: false }),
+  Type.Object(
+    {
+      action: Type.Literal('pluginShortcutsDecide'),
+      commandId: Identifier,
+      decision: PluginShortcutDecisionRequestSchema.properties.decision,
+    },
     { additionalProperties: false },
   ),
 ]);
@@ -113,6 +144,8 @@ export interface ServicePluginBridge {
   }) => Promise<unknown>;
   /** Saves user config values (`null` clears one); answers the `PluginDetail`. */
   configurePlugin: (id: string, values: PluginConfigRequest['values']) => Promise<unknown>;
+  /** Saves schema settings values (`null` clears one); answers the `PluginDetail`. */
+  setPluginSettings: (id: string, values: PluginSettingsRequest['values']) => Promise<unknown>;
   /** Copies an item into Personal; answers `PluginDuplicateResponse`. */
   duplicatePluginItem: (input: {
     id: string;
@@ -123,9 +156,18 @@ export interface ServicePluginBridge {
   previewPlugin: (source: PluginPreviewRequest['source']) => Promise<unknown>;
   /** Re-fetches an installed plugin's source; answers the `PluginInstallPreview` of the update. */
   previewPluginUpdate: (id: string) => Promise<unknown>;
+  /** Reads a preview made outside the app (`atd plugin push`); answers its `PluginInstallPreview`. */
+  readPluginPreview: (previewId: string) => Promise<unknown>;
   /** Installs (or updates) from a preview; answers the plugin's `PluginDetail`. */
   installPlugin: (previewId: string) => Promise<unknown>;
   uninstallPlugin: (id: string) => Promise<{ removed: true }>;
+  /** `PluginShortcutListResponse`: every plugin command's suggested shortcut and its state. */
+  pluginShortcuts: () => Promise<unknown>;
+  /** Accepts or declines one suggestion; answers the `PluginShortcutListResponse`. */
+  decidePluginShortcut: (
+    commandId: string,
+    decision: PluginShortcutDecisionRequest['decision'],
+  ) => Promise<unknown>;
 }
 
 /** Runs one validated plugin action against the service. */
@@ -149,6 +191,8 @@ export function handlePluginRequest(
       });
     case 'pluginsConfigure':
       return configurePlugin(options, request.id, request.values);
+    case 'pluginsSettings':
+      return setPluginSettings(options, request.id, request.values);
     case 'pluginsDuplicate':
       return duplicatePluginItem(options, {
         id: request.id,
@@ -159,10 +203,19 @@ export function handlePluginRequest(
       return previewPlugin(options, request.source);
     case 'pluginsUpdatePreview':
       return previewPluginUpdate(options, request.id);
+    case 'pluginsReadPreview':
+      return readPluginPreview(options, request.previewId);
     case 'pluginsInstall':
       return installPlugin(options, request.previewId);
     case 'pluginsUninstall':
       return uninstallPlugin(options, request.id);
+    case 'pluginShortcuts':
+      return listPluginShortcuts(options);
+    case 'pluginShortcutsDecide':
+      return decidePluginShortcut(options, {
+        commandId: request.commandId,
+        decision: request.decision,
+      });
     default: {
       const _exhaustive: never = request;
       throw new Error(`Unsupported plugin action: ${JSON.stringify(_exhaustive)}`);

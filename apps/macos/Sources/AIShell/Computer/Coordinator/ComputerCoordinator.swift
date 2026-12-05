@@ -55,6 +55,8 @@ final class ComputerCoordinator: ComputerRequestHandling {
   var announce: (() -> Void)?
   /// The host, its engines or the pointer setting changed (`computer.state`).
   var onStateChange: (() -> Void)?
+  /// Atd for Chrome's part of `computer.state`, owned by the shell's Chrome channel.
+  var chromeState: () -> ComputerChromeState = { ChromeChannelState.unavailable }
 
   /// Actions in flight, by action id.
   var executions: [String: ActionExecution] = [:]
@@ -125,6 +127,7 @@ final class ComputerCoordinator: ComputerRequestHandling {
   func start() {
     guard !started else { return }
     started = true
+    disturbance.startOwnUIMonitor()
     if !host.start() { retryLock() }
     observeGrants()
     onStateChange?()
@@ -135,6 +138,7 @@ final class ComputerCoordinator: ComputerRequestHandling {
   func shutdown() async {
     guard !stopping else { return }
     stopping = true
+    disturbance.stopOwnUIMonitor()
     await sharing.shutdown()
     await previews.stopAll()
     lockRetry?.cancel()

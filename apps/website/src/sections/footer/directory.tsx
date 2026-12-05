@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { featurePages } from '../../content/features';
 import { site } from '../../content/site';
 import { useLang } from '../../i18n/lang';
@@ -10,13 +11,13 @@ function PageLink({ current, target, label }: { current: Page; target: Page; lab
   const lang = useLang();
   return (
     <li className="footer__item">
-      <a
+      <Link
         className="footer__link"
-        href={pagePath(lang, target)}
+        to={pagePath(lang, target)}
         aria-current={current === target ? 'page' : undefined}
       >
         {label}
-      </a>
+      </Link>
     </li>
   );
 }
@@ -35,8 +36,8 @@ function ExternalLink({ href, label }: { href: string; label: string }) {
 
 /**
  * Every page of the site, so each one links to all the others: the features hub and each
- * capability under Features, then the questions page, the blog and the project on GitHub under
- * Resources. The groups stack on narrow screens, each list in two columns; from 760px they share
+ * capability under Features, then the questions page, the docs, the blog and the project on
+ * GitHub under Resources. The groups stack on narrow screens, each list in two columns; from 760px they share
  * four equal tracks, the capabilities filling three of them and the resources the fourth.
  */
 export function FooterDirectory({ page, labels }: { page: Page; labels: DirectoryLabels }) {
@@ -65,6 +66,8 @@ export function FooterDirectory({ page, labels }: { page: Page; labels: Director
         </h2>
         <ul className="footer__list" aria-labelledby="footer-resources">
           <PageLink current={page} target="faq" label={labels.faq} />
+          <PageLink current={page} target="plugins" label={labels.plugins} />
+          <PageLink current={page} target="docs" label={labels.docs} />
           <PageLink current={page} target="blog" label={labels.blog} />
           <ExternalLink href={site.repoUrl} label={labels.github} />
           <ExternalLink href={site.releasesUrl} label={labels.releases} />

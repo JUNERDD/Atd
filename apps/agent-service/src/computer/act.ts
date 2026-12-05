@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import {
   canonicalJson,
-  COMPUTER_ENGINE_FOR_KIND,
+  computerEngineFor,
   COMPUTER_TOOL,
   isUnresolvedFact,
   type ActionResult,
@@ -9,6 +9,7 @@ import {
   type ComputerActionInput,
   type ComputerError,
   type ComputerFact,
+  type TargetBinding,
 } from '@atd/agent-contracts';
 import { answerText } from './act-answer.js';
 import {
@@ -18,6 +19,7 @@ import {
   type CallContext,
   type ToolAnswer,
 } from './call-context.js';
+import { asksAlways } from './chrome-channel.js';
 import type { HostOutcome } from './coordinator.js';
 import { computerDetails, stepSummary } from './details.js';
 import { foregroundAllowed } from './foreground.js';
@@ -48,10 +50,11 @@ function stepTime(step: ComputerAction['steps'][number]): number {
       return SLOW_STEP_MS;
     case 'type':
       return step.text.length * TYPE_MS_PER_CHAR;
+    case 'scroll':
+      return step.measure === true ? SLOW_STEP_MS : 0;
     case 'navigate':
     case 'fill':
     case 'press':
-    case 'scroll':
     case 'setValue':
     case 'click':
     case 'key':
@@ -152,10 +155,13 @@ export async function runAct(
   const targetRef = runtime.coordinator.target(ctx.runId, input.targetRefId);
   if (!targetRef) refuse(ctx, 'Unknown or outdated targetRefId: call targets again.');
   const known = { bindingId: targetRef.bindingId };
-  if (!runtime.engineInstalled(targetRef.engine))
+  if (!(await runtime.ensureEngineInstalled(targetRef.engine, ctx.signal)))
     refuse(
       ctx,
-      'The target engine was removed. Install its add-on and call targets again; nothing was sent.',
+      runtime.engineUnavailableReason(
+        targetRef.engine,
+        'The target engine was removed. Install its add-on and call targets again; nothing was sent.',
+      ),
       known,
     );
   const binding = runBinding(ctx.computer, targetRef.bindingId, runtime.bindings);
@@ -170,7 +176,7 @@ export async function runAct(
       unattended: ctx.unattended,
       binding,
       targetRef,
-      profile: coordinator.profile(COMPUTER_ENGINE_FOR_KIND[binding.kind]),
+      profile: coordinator.profile(computerEngineFor(binding)),
       facts,
       taskUnresolved: runtime.records
         .unresolved()
@@ -198,8 +204,15 @@ export async function runAct(
   };
   await authorize(ctx, allowed, binding);
   ctx.signal?.throwIfAborted();
-  if (!runtime.engineInstalled(targetRef.engine))
-    refuse(ctx, 'The target engine was removed while awaiting approval; nothing was sent.', known);
+  if (!(await runtime.ensureEngineInstalled(targetRef.engine, ctx.signal)))
+    refuse(
+      ctx,
+      runtime.engineUnavailableReason(
+        targetRef.engine,
+        'The target engine was removed while awaiting approval; nothing was sent.',
+      ),
+      known,
+    );
   const { action, effect, recipeStepId } = allowed;
   const grantRef = ctx.scope.mode === 'grant' ? ctx.scope.grantRef : undefined;
   const automationRunId = ctx.snapshot.trigger?.automationRunId;
@@ -287,13 +300,14 @@ export async function runAct(
  * (`computer:<binding>@<revision>:<effect>`) in attended runs, trial runs included, so an approval
  * never covers an edited target. The scope names no delivery: approving an action approves it
  * however the host delivers it, and a step the host completes in the foreground asks nothing more
- * (foreground.ts). An unattended run acts only under its live grant, which the scope check already
- * verified; it never reaches the gate, whose tier would not apply to it.
+ * (foreground.ts). A submit in the person's own Chrome always asks (chrome-channel.ts). An
+ * unattended run acts only under its live grant, which the scope check already verified; it never
+ * reaches the gate, whose tier would not apply to it.
  */
 async function authorize(
   ctx: CallContext,
   allowed: AllowedAction,
-  binding: { bindingId: string; revision: number; label: string },
+  binding: TargetBinding,
 ): Promise<void> {
   const { bindingId, revision, label } = binding;
   const { effect } = allowed;
@@ -308,5 +322,6 @@ async function authorize(
     title: `${label}: ${effect}`,
     detail: [`Target: ${label}`, ...lines].join('\n'),
     signal: ctx.signal,
+    ...(asksAlways(binding, effect) ? { askAlways: true } : {}),
   });
 }

@@ -35,10 +35,12 @@ async function exists(file: string): Promise<boolean> {
  * `installedItemName`), so `/skill:<name>` references keep resolving. `revisions.json` is then renamed to `revisions.legacy.json`: it stays
  * as a backup without serving the same skills a second time under their old bare names.
  * A skill that fails is listed in the marker and left in the backup; the pass never repeats.
+ * Answers the ids of the plugins it installed, which the host announces as `installed` once it
+ * exists (plugins/host.ts).
  */
-export async function migrateLegacySkills(host: PluginHost): Promise<void> {
+export async function migrateLegacySkills(host: PluginHost): Promise<string[]> {
   const marker = host.hostDir('legacy-skills-migrated.json');
-  if (await exists(marker)) return;
+  if (await exists(marker)) return [];
   const profile = skillProfilePaths(host.dataDir, host.agentDir);
   const records = await listCurrent(profile);
   const disabled = await readDisabledSkillNames(profile);
@@ -83,4 +85,5 @@ export async function migrateLegacySkills(host: PluginHost): Promise<void> {
       migrated: result.migrated.length,
       failed: result.failed.length,
     });
+  return result.migrated.map(({ pluginId }) => pluginId);
 }

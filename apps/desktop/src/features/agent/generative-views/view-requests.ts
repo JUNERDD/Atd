@@ -69,7 +69,8 @@ export function watchEngagement(frame: HTMLIFrameElement): Engagement {
   };
 }
 
-type Refusal = 'engage' | 'tooSoon' | 'tooMany';
+/** Why a gesture request was refused: the user is not engaged, or it breaks the rate. */
+export type Refusal = 'engage' | 'tooSoon' | 'tooMany';
 
 const REFUSALS = {
   engage: 'tasks:view.refused.engage',
@@ -77,7 +78,10 @@ const REFUSALS = {
   tooMany: 'tasks:view.refused.tooMany',
 } as const satisfies Record<Refusal, string>;
 
-/** When each view's requests were accepted in the last minute, by view key and request kind. */
+/**
+ * When each gate's requests were accepted in the last minute: a view's key and request kind, or a
+ * mounted plugin surface's gestures (`surface-requests.ts`).
+ */
 const accepted = new Map<string, number[]>();
 const MAX_RATE_ENTRIES = 64;
 
@@ -89,8 +93,8 @@ function pruneAccepted(now: number): void {
   }
 }
 
-/** Accepts a request when the user is engaged and the view keeps to its rate; records it then. */
-function admit(gate: string, engaged: boolean, now: number): Refusal | null {
+/** Accepts a request when the user is engaged and its gate keeps to the rate; records it then. */
+export function admit(gate: string, engaged: boolean, now: number): Refusal | null {
   if (!engaged) return 'engage';
   pruneAccepted(now);
   const recent = (accepted.get(gate) ?? []).filter((at) => now - at < MINUTE_MS);

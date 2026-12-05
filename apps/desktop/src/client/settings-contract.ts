@@ -1,4 +1,11 @@
-import type { ModelAlias, ModelSelection } from '@atd/agent-contracts';
+import type {
+  HomeEmptySetting,
+  LayoutSetting,
+  ModelAlias,
+  ModelSelection,
+  PluginThemesResponse,
+  ThemeSetting,
+} from '@atd/agent-contracts';
 import type { Connection, ProviderBridge } from './providers/schema';
 import type { AutomationSessionTarget, ExtensionSessionKind } from './agent/session-handoff';
 import type { PermissionTier } from './agent/permission-schema';
@@ -103,6 +110,17 @@ export interface SettingsSnapshot {
   resultMarkdown: boolean;
   /** The panel's and floating surfaces' fill and glass; the service's default until it loads. */
   panelBackground: PanelBackground;
+  /** The chosen color theme; the built-in one until the service's settings load. */
+  theme: ThemeSetting;
+  /**
+   * The installed plugin themes (`GET /v1/plugin-themes`); null until the list first loads, while
+   * a chosen plugin theme can neither apply nor be called unavailable.
+   */
+  pluginThemes: PluginThemesResponse | null;
+  /** What each slot shows and in what order (Interface layout); the default until settings load. */
+  layout: LayoutSetting;
+  /** The plugin view or surface filling the empty home screen; null for the welcome block. */
+  homeEmpty: HomeEmptySetting;
   /** Null reads screens with the task model; a selection uses a separate image model. */
   computerVisionModel: ModelSelection | null;
   shortcuts: ShortcutBindings;
@@ -215,9 +233,9 @@ export interface SettingsBridge {
    */
   startAutomationSession: (automation: AutomationSessionTarget) => Promise<void>;
   /**
-   * Opens a new task-panel session seeded for creating a skill, subagent, MCP server, or memory.
-   * `target` names an existing skill, subagent, or MCP serverId to edit instead; omitted or null
-   * creates. Memory takes no target.
+   * Opens a new task-panel session seeded for creating a skill, subagent, MCP server, memory, or
+   * plugin. `target` names an existing skill, subagent, or MCP serverId to edit instead; omitted or
+   * null creates. Memory and plugin take no target.
    */
   startExtensionSession: (kind: ExtensionSessionKind, target?: string | null) => Promise<void>;
   close: () => Promise<void>;
@@ -232,6 +250,12 @@ export interface SettingsBridge {
   setResultMarkdown: (enabled: boolean) => Promise<SettingsSnapshot>;
   /** Replaces the whole panel background setting. */
   setPanelBackground: (background: PanelBackground) => Promise<SettingsSnapshot>;
+  /** Chooses the color theme: the built-in one or an installed plugin's. */
+  setTheme: (theme: ThemeSetting) => Promise<SettingsSnapshot>;
+  /** Replaces the whole Interface layout setting (the PATCH writes all of it). */
+  setLayout: (layout: LayoutSetting) => Promise<SettingsSnapshot>;
+  /** Chooses what fills the empty home screen; null restores the built-in welcome block. */
+  setHomeEmpty: (homeEmpty: HomeEmptySetting) => Promise<SettingsSnapshot>;
   setComputerVisionModel: (model: ModelSelection | null) => Promise<SettingsSnapshot>;
   saveShortcuts: (shortcuts: ShortcutBindings) => Promise<SettingsSnapshot>;
   restoreShortcuts: () => Promise<SettingsSnapshot>;
@@ -292,4 +316,20 @@ export interface SettingsBridge {
    * for it while it was not open yet, then each one asked while it is open.
    */
   onOpenItem: (listener: (item: SettingsItemLink) => void) => () => void;
+  /**
+   * A plugin page the shell asked this open settings window to show (`settings.openPlugin`, a click
+   * on a plugin notice); a new window reads it from its URL hash instead.
+   */
+  onOpenPlugin: (listener: (pluginId: string) => void) => () => void;
+  /**
+   * An install review the shell asked this open settings window to show
+   * (`settings.openPluginReview`, a preview `atd plugin push` made); a new window reads it from its
+   * URL hash instead.
+   */
+  onOpenPluginReview: (listener: (previewId: string) => void) => () => void;
+  /**
+   * A catalog plugin install review from an `atd://plugins/<slug>` link
+   * (`settings.openPluginInstall`); a new window reads it from its URL hash instead.
+   */
+  onOpenPluginInstall: (listener: (slug: string) => void) => () => void;
 }

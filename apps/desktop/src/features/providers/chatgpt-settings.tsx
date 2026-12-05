@@ -90,7 +90,7 @@ export function ChatGPTSettings({
                 : 'chatgpt.usageLimit',
             )}
           </AlertDescription>
-          <AlertAction className="flex flex-wrap gap-2">
+          <AlertAction className="flex gap-2">
             <ManageChatGPTUsage variant="default" />
             <Button
               variant="outline"
@@ -147,7 +147,7 @@ function ChatGPTPrivacyDialog() {
             <p>{t('chatgpt.backgroundDescription')}</p>
           </div>
         </ScrollArea>
-        <DialogFooter className="shrink-0 sm:justify-between">
+        <DialogFooter className="shrink-0 justify-between">
           <Button
             variant="link"
             size="sm"

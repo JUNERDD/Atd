@@ -78,7 +78,7 @@ extension ComputerCoordinator {
     let observation: ObservationWire
     do throws(ComputerFailure) {
       (entry, observation) = try await revalidate(action, engine: engine, execution: execution)
-      try await engine.validateConditions(action, baseline: observation)
+      try await engine.validateConditions(action, on: entry.ref, baseline: observation)
       _ = try await revalidate(action, engine: engine, execution: execution)
     } catch {
       claim.release()

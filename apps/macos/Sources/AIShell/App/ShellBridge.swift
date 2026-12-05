@@ -40,6 +40,7 @@ final class ShellBridge {
     case .glowEffectsSet(let post): GlowEffects.shared.apply(post.enabled)
     case .resultMarkdownSet(let post): ResultMarkdown.shared.apply(post.enabled)
     case .panelBackgroundSet(let post): PanelBackground.shared.apply(post)
+    case .pluginThemeSet(let post): Self.setPluginTheme(post, shell: shell)
     case .screenshotPreferencesSet(let post): ScreenshotPreferences.shared.apply(post)
     case .typingSet(let post):
       shell?.summoner.writeTargets.animatesTyping = post.animation
@@ -73,17 +74,10 @@ final class ShellBridge {
     guard let shell else { throw BridgeError("The app is shutting down.") }
     // A dialog opened during a capture would run modal beneath the overlays and freeze them.
     if shell.isCapturingScreenshot {
+      if let busy = try Self.busyComputerAnswer(call) { return busy }
       switch call {
       case .approvalRequest:
         return try Self.encode(ApprovalRequestResult.notApproved(.init(reason: .busy)))
-      case .computerAuthorizeAutomation:
-        return try Self.encode(ComputerAuthorizeAutomationResult.notApproved(.init(reason: .busy)))
-      case .computerPrepareBrowser:
-        return try Self.encode(ComputerPrepareBrowserResult.notOk(.init(reason: .busy)))
-      case .computerPrepareApplication:
-        return try Self.encode(ComputerPrepareApplicationResult.notOk(.init(reason: .busy)))
-      case .computerPrimeCaptureConsent:
-        return try Self.encode(ComputerPrimeCaptureConsentResult.unavailable(.init()))
       case .filesPick, .filesPickFolder, .filesSave, .diagnosticsExportBundle, .artifact,
         .shareText, .appsPick, .saveLocationPick:
         throw BridgeError("Finish the screenshot first.")
@@ -156,8 +150,7 @@ final class ShellBridge {
     case .capture:
       return try Self.encode(await shell.captureSelection())
     case .clipboardRead:
-      let text = NSPasteboard.general.string(forType: .string) ?? ""
-      return try Self.encode(ClipboardReadResult(text: text))
+      return try await Self.handleModule(.clipboardRead, shell: shell)
     case .screenshotCapture(let params):
       return try Self.encode(await Self.captureScreenshot(params, shell: shell))
     case .screenshotToolbarSet(let params):
@@ -192,10 +185,7 @@ final class ShellBridge {
       shell.commandProgress.hide(target: params.target)
       return try Self.encode(NativeEmpty())
     case .clipboardWrite(let params):
-      guard await shell.deviceArbiter.copyToClipboard(params.text) else {
-        throw BridgeError("The clipboard is in use; try again.")
-      }
-      return try Self.encode(NativeEmpty())
+      return try await Self.handleModule(.clipboardWrite(params), shell: shell)
     case .shareText(let params):
       try ShareSheet.show(text: params.text, anchor: params.anchor, in: host.webView)
       return try Self.encode(NativeEmpty())
@@ -209,28 +199,21 @@ final class ShellBridge {
       shell.speech.stop()
       return try Self.encode(NativeEmpty())
     case .linkOpen(let params):
-      guard let url = ExternalLink.openable(params.url) else {
-        throw BridgeError("Only web links can be opened.")
-      }
-      guard NSWorkspace.shared.open(url) else {
-        throw BridgeError("The link could not be opened.")
-      }
-      return try Self.encode(NativeEmpty())
+      return try await Self.handleModule(.linkOpen(params), shell: shell)
     case .artifact(let params):
       return try Self.encode(
         await shell.artifacts.perform(artifactId: params.artifactId, operation: params.operation))
     case .filesPick:
-      return try Self.encode(FilesPickResult(await shell.attachments.pick()))
+      return try await Self.handleModule(.filesPick, shell: shell)
     case .filesPickFolder:
       return try Self.encode(await shell.attachments.pickFolders())
     case .filesSave(let params):
-      let saved = try await shell.attachments.save(params)
-      return try Self.encode(FilesSaveResult(saved: saved))
+      return try await Self.handleModule(.filesSave(params), shell: shell)
     case .filesOpenPrivacySettings:
       shell.attachments.openPrivacySettings()
       return try Self.encode(NativeEmpty())
     case .approvalRequest(let params):
-      return try Self.encode(await shell.launchApprovals.request(serverId: params.serverId))
+      return try Self.encode(await shell.launchApprovals.request(params))
     case .toolbarSet(let params):
       shell.applyToolbar(SelectionToolbarSettings(params))
       return try Self.encode(NativeEmpty())
@@ -274,6 +257,10 @@ final class ShellBridge {
       return try await Self.handleUserApp(.pin(params), from: host, shell: shell)
     case .userAppUnpin(let params):
       return try await Self.handleUserApp(.unpin(params), from: host, shell: shell)
+    case .pluginSurfaceOpen(let params):
+      return try await Self.handlePluginSurface(.open(params), shell: shell)
+    case .pluginSurfaceClose(let params):
+      return try await Self.handlePluginSurface(.close(params), shell: shell)
     case .viewOpen(let params):
       try shell.openView(params)
       return try Self.encode(NativeEmpty())
@@ -283,6 +270,9 @@ final class ShellBridge {
       return try await Self.setNotifications(params, shell: shell)
     case .notificationsOpenSystemSettings:
       return try Self.openNotificationSettings(shell: shell)
+    case .statusItemsSet(let params):
+      try shell.setPluginStatusItems(params, from: host)
+      return try Self.encode(NativeEmpty())
     case .computerPreviewShow(let params):
       return try await Self.handleComputer(
         .previewShow(params, document: document), from: host, shell: shell)
@@ -302,6 +292,14 @@ final class ShellBridge {
       return try await Self.handleComputer(.prepareApplication(params), from: host, shell: shell)
     case .computerPrimeCaptureConsent:
       return try await Self.handleComputer(.primeCaptureConsent, from: host, shell: shell)
+    case .computerChromeDisconnect(let params):
+      return try await Self.handleComputer(.chromeDisconnect(params), from: host, shell: shell)
+    case .computerChromeRefresh:
+      return try await Self.handleComputer(.chromeRefresh, from: host, shell: shell)
+    case .computerChromeRevealFolder:
+      return try await Self.handleComputer(.chromeRevealFolder, from: host, shell: shell)
+    case .computerChromeOpenExtensions:
+      return try await Self.handleComputer(.chromeOpenExtensions, from: host, shell: shell)
     case .panelModalSetAvailable(let params):
       guard host === shell.panelHost else {
         throw BridgeError("Only the task panel can set panel modals.")

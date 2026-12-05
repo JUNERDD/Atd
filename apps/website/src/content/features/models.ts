@@ -3,9 +3,9 @@ import type { FeaturePage } from './types.ts';
 export const models = {
   slug: 'models',
   illustration: { case: 'settings' },
-  updated: '2026-11-19',
+  updated: '2026-12-05',
   related: ['privacy', 'automations', 'computer-use'],
-  posts: ['atd-0-12-0', 'atd-0-11-1', 'atd-0-11-0'],
+  posts: ['atd-0-13-0', 'atd-0-12-0', 'atd-0-11-1', 'atd-0-11-0'],
   copy: {
     en: {
       name: 'Models',
@@ -61,6 +61,14 @@ export const models = {
           ],
         },
         {
+          id: 'plan-usage',
+          title: 'See how much of your plan or balance is left',
+          paragraphs: [
+            'For providers that report it, Atd shows how much of your coding plan or prepaid balance is left: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.',
+            'In Settings → Models, a connection’s second line shows its plan, how much of each window is used or the balance left, and when the next window resets; values change color at 75% and again at 90%. The composer’s model menu shows the same windows as bars, and View usage in a connection’s More menu lists them in full, with Refresh to check again. Connections whose provider reports nothing, ChatGPT plans included, say No usage limits reported.',
+          ],
+        },
+        {
           id: 'credentials',
           title: 'Where your keys and requests go',
           paragraphs: [
@@ -103,6 +111,7 @@ export const models = {
         'LM Studio AI agent',
         'local LLM agent for Mac',
         'OpenAI-compatible endpoint',
+        'coding plan usage tracker',
         'Amazon Bedrock desktop app',
       ],
     },
@@ -157,6 +166,14 @@ export const models = {
           ],
         },
         {
+          id: 'plan-usage',
+          title: '查看套餐和余额还剩多少',
+          paragraphs: [
+            '对于会报告用量的提供商，Atd 会显示你的编程套餐或预付余额还剩多少：Kimi Code、Z.AI 与智谱 Coding Plan、MiniMax M Plan 和 OpenCode Go 的 5 小时与每周额度（OpenCode Go 另有每月额度），以及 Moonshot、DeepSeek 和 OpenRouter 的余额。',
+            '在「设置 → 模型」中，连接的第二行会显示套餐、每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；用量达到 75% 时数值会变色，达到 90% 时再次变色。输入框的模型菜单会用进度条显示同样的额度窗口；在连接的「更多」菜单中选择「查看用量」可以看到完整信息，点按「刷新」即可重新查询。提供商不报告用量的连接（包括 ChatGPT 订阅）会显示「未提供额度信息」。',
+          ],
+        },
+        {
           id: 'credentials',
           title: '密钥存在哪里，请求发往哪里',
           paragraphs: [
@@ -199,6 +216,7 @@ export const models = {
         'LM Studio AI 智能体',
         'Mac 本地大模型智能体',
         'OpenAI 兼容接口',
+        '编程套餐用量查询',
         '阿里云百炼 Mac 客户端',
       ],
     },

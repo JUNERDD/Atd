@@ -11,7 +11,7 @@
       "name": "renderer",
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["run", "dev:renderer"],
-      "port": 5173
+      "port": 5181
     },
     {
       "name": "website",

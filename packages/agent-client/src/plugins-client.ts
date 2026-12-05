@@ -11,6 +11,7 @@ import {
   type PluginItemKind,
   type PluginListResponse,
   type PluginPreviewRequest,
+  type PluginSettingsRequest,
 } from '@atd/agent-contracts';
 import { Type } from 'typebox';
 import { manageRequest } from './manage-request.js';
@@ -96,6 +97,16 @@ export function configurePlugin(
   return manageRequest(options, `${pluginPath(id)}/config`, 'PUT', { values }, detail, fetchImpl);
 }
 
+/** Saves schema settings values (`plugin-settings.ts`); `null` clears one. */
+export function setPluginSettings(
+  options: AgentClientOptions,
+  id: string,
+  values: PluginSettingsRequest['values'],
+  fetchImpl?: typeof fetch,
+): Promise<PluginDetail> {
+  return manageRequest(options, `${pluginPath(id)}/settings`, 'PUT', { values }, detail, fetchImpl);
+}
+
 /** Copies a read-only plugin item into Personal; answers the copy's kind and name. */
 export function duplicatePluginItem(
   options: AgentClientOptions,
@@ -139,6 +150,25 @@ export function previewPluginUpdate(
     `${pluginPath(id)}/update/preview`,
     'POST',
     {},
+    (json) => parse(PluginInstallPreviewSchema, json),
+    fetchImpl,
+  );
+}
+
+/**
+ * A preview made outside this client (`atd plugin push`) whose review the shell asked Settings to
+ * show; the service answers 404 for one it does not know or that expired.
+ */
+export function readPluginPreview(
+  options: AgentClientOptions,
+  previewId: string,
+  fetchImpl?: typeof fetch,
+): Promise<PluginInstallPreview> {
+  return manageRequest(
+    options,
+    `/v1/plugin-previews/${encodeURIComponent(previewId)}`,
+    'GET',
+    undefined,
     (json) => parse(PluginInstallPreviewSchema, json),
     fetchImpl,
   );

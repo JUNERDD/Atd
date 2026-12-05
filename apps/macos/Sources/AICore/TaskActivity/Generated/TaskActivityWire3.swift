@@ -4,6 +4,80 @@
 
 import Foundation
 
+extension TaskActivityGrantWire {
+  public struct ComputerAct: Codable, Equatable, Sendable {
+    public let bindingId: String
+    public let targetLabel: String
+    public let effect: Effect
+
+    public init(bindingId: String, targetLabel: String, effect: Effect) {
+      self.bindingId = bindingId
+      self.targetLabel = targetLabel
+      self.effect = effect
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+      try container.literal(.kind, "computerAct")
+      bindingId = try container.string(
+        .bindingId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
+      targetLabel = try container.string(.targetLabel, maxLength: 256)
+      effect = try container.value(.effect, Effect.self)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode("computerAct", forKey: .kind)
+      try container.encode(bindingId, forKey: .bindingId)
+      try container.encode(targetLabel, forKey: .targetLabel)
+      try container.encode(effect, forKey: .effect)
+    }
+
+    private enum CodingKeys: String, CodingKey, CaseIterable {
+      case kind
+      case bindingId
+      case targetLabel
+      case effect
+    }
+
+    public enum Effect: String, Codable, Equatable, Sendable {
+      case read
+      case navigate
+      case input
+      case click
+      case invoke
+      case submit
+    }
+  }
+}
+
+public enum TaskActivityRequestWire: Codable, Equatable, Sendable {
+  case confirmation(Confirmation)
+  case input(Input)
+
+  public init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: Discriminator.self)
+    switch try container.decode(String.self, forKey: .kind) {
+    case "confirmation": self = try .confirmation(Confirmation(from: decoder))
+    case "input": self = try .input(Input(from: decoder))
+    default:
+      throw DecodingError.dataCorruptedError(
+        forKey: .kind, in: container, debugDescription: "Unknown TaskActivityRequestWire kind.")
+    }
+  }
+
+  public func encode(to encoder: any Encoder) throws {
+    switch self {
+    case .confirmation(let value): try value.encode(to: encoder)
+    case .input(let value): try value.encode(to: encoder)
+    }
+  }
+
+  private enum Discriminator: String, CodingKey {
+    case kind
+  }
+}
+
 extension TaskActivityRequestWire {
   public struct Confirmation: Codable, Equatable, Sendable {
     public let requestId: String
@@ -16,11 +90,13 @@ extension TaskActivityRequestWire {
     public let detailClipped: Bool
     public let allowlistEntry: String?
     public let review: Review?
+    public let forcedBy: ForcedBy?
+    public let askAlways: Bool
 
     public init(
       requestId: String, revision: Int, createdAt: String, subagent: String?,
       scope: TaskActivityGrantWire, title: String, detail: String, detailClipped: Bool,
-      allowlistEntry: String?, review: Review?
+      allowlistEntry: String?, review: Review?, forcedBy: ForcedBy?, askAlways: Bool
     ) {
       self.requestId = requestId
       self.revision = revision
@@ -32,6 +108,8 @@ extension TaskActivityRequestWire {
       self.detailClipped = detailClipped
       self.allowlistEntry = allowlistEntry
       self.review = review
+      self.forcedBy = forcedBy
+      self.askAlways = askAlways
     }
 
     public init(from decoder: any Decoder) throws {
@@ -50,6 +128,8 @@ extension TaskActivityRequestWire {
         try container.string($0, minLength: 1, maxLength: 500)
       }
       review = try container.optional(.review) { try container.value($0, Review.self) }
+      forcedBy = try container.optional(.forcedBy) { try container.value($0, ForcedBy.self) }
+      askAlways = try container.boolean(.askAlways)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -65,6 +145,8 @@ extension TaskActivityRequestWire {
       try container.encode(detailClipped, forKey: .detailClipped)
       try container.encodeIfPresent(allowlistEntry, forKey: .allowlistEntry)
       try container.encodeIfPresent(review, forKey: .review)
+      try container.encodeIfPresent(forcedBy, forKey: .forcedBy)
+      try container.encode(askAlways, forKey: .askAlways)
     }
 
     private enum CodingKeys: String, CodingKey, CaseIterable {
@@ -79,6 +161,8 @@ extension TaskActivityRequestWire {
       case detailClipped
       case allowlistEntry
       case review
+      case forcedBy
+      case askAlways
     }
 
     public struct Review: Codable, Equatable, Sendable {
@@ -106,68 +190,37 @@ extension TaskActivityRequestWire {
         case unavailable
       }
     }
-  }
-}
 
-extension TaskActivityRequestWire {
-  public struct Input: Codable, Equatable, Sendable {
-    public let requestId: String
-    public let revision: Int
-    public let createdAt: String
-    public let subagent: String?
-    public let title: String
-    public let options: [String]
-    public let viewCallId: String?
+    public struct ForcedBy: Codable, Equatable, Sendable {
+      public let pluginId: String
+      public let pluginName: String
+      public let reason: String?
 
-    public init(
-      requestId: String, revision: Int, createdAt: String, subagent: String?, title: String,
-      options: [String], viewCallId: String?
-    ) {
-      self.requestId = requestId
-      self.revision = revision
-      self.createdAt = createdAt
-      self.subagent = subagent
-      self.title = title
-      self.options = options
-      self.viewCallId = viewCallId
-    }
-
-    public init(from decoder: any Decoder) throws {
-      let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
-      try container.literal(.kind, "input")
-      requestId = try container.string(
-        .requestId, minLength: 1, maxLength: 128, pattern: "^[a-zA-Z0-9_-]+$")
-      revision = try container.integer(.revision, minimum: 1)
-      createdAt = try container.string(.createdAt)
-      subagent = try container.optional(.subagent) { try container.string($0, maxLength: 1_024) }
-      title = try container.string(.title, maxLength: 4_000)
-      options = try container.array(.options, of: String.self, maxItems: 8)
-      viewCallId = try container.optional(.viewCallId) {
-        try container.string($0, minLength: 1, maxLength: 256)
+      public init(pluginId: String, pluginName: String, reason: String?) {
+        self.pluginId = pluginId
+        self.pluginName = pluginName
+        self.reason = reason
       }
-    }
 
-    public func encode(to encoder: any Encoder) throws {
-      var container = encoder.container(keyedBy: CodingKeys.self)
-      try container.encode("input", forKey: .kind)
-      try container.encode(requestId, forKey: .requestId)
-      try container.encode(revision, forKey: .revision)
-      try container.encode(createdAt, forKey: .createdAt)
-      try container.encodeIfPresent(subagent, forKey: .subagent)
-      try container.encode(title, forKey: .title)
-      try container.encode(options, forKey: .options)
-      try container.encodeIfPresent(viewCallId, forKey: .viewCallId)
-    }
+      public init(from decoder: any Decoder) throws {
+        let container = try BridgeCoding.keyed(decoder, CodingKeys.self)
+        pluginId = try container.string(.pluginId, minLength: 1, maxLength: 128)
+        pluginName = try container.string(.pluginName, minLength: 1, maxLength: 256)
+        reason = try container.optional(.reason) { try container.string($0, maxLength: 500) }
+      }
 
-    private enum CodingKeys: String, CodingKey, CaseIterable {
-      case kind
-      case requestId
-      case revision
-      case createdAt
-      case subagent
-      case title
-      case options
-      case viewCallId
+      public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(pluginId, forKey: .pluginId)
+        try container.encode(pluginName, forKey: .pluginName)
+        try container.encodeIfPresent(reason, forKey: .reason)
+      }
+
+      private enum CodingKeys: String, CodingKey, CaseIterable {
+        case pluginId
+        case pluginName
+        case reason
+      }
     }
   }
 }

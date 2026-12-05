@@ -92,6 +92,7 @@ struct EngineObserveContext {
 /// ends a polling check as unmet, and whether the coordinator stopped the action meanwhile
 /// (cancel, deadline, quit), which ends it `cancelled` at its next read.
 struct EngineCheckContext {
+  let action: ComputerActionWire
   let deadline: ContinuousClock.Instant
   let isStopping: () -> Bool
   /// The action's phases, where the engine records its reads.
@@ -111,7 +112,8 @@ struct EngineStepContext {
   let taskId: String
   let runId: String
   let operationId: String
-  let actionId: String
+  let action: ComputerActionWire
+  var actionId: String { action.actionId }
   let stepIndex: Int
   /// The surface the action acts on; nil is the target's root surface.
   let surfaceRefId: String?
@@ -233,7 +235,8 @@ protocol ComputerEngine: AnyObject {
   /// Discards host tokens after a read the caller can no longer receive.
   func invalidateObservation(_ ref: TargetRefWire)
   /// Refuses unusable verification conditions before any step can send input.
-  func validateConditions(_ action: ComputerActionWire, baseline: ObservationWire)
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire)
     async throws(ComputerFailure)
   /// Performs one step whose element refs come from `observation`.
   func perform(
@@ -270,6 +273,12 @@ protocol ComputerEngine: AnyObject {
   /// input that makes it in use, and the host yields (`targetInUse`) instead of acting under
   /// their hands (``ComputerCoordinator/interruption(_:engine:)``).
   func isInFront(_ ref: TargetRefWire) async -> Bool
+  /// Whether the person holds `ref` themselves (they took it over and have not handed it back),
+  /// which makes it in use whatever their input.
+  func isHeld(_ ref: TargetRefWire) -> Bool
+  /// When the person last typed, clicked or scrolled in `ref` itself, as the target reports it
+  /// (Atd for Chrome, per tab); nil when the engine knows only the host's own reading of input.
+  func lastInput(on ref: TargetRefWire) -> ContinuousClock.Instant?
   /// Undoes the engine's per-target preparation (occlusion keep-alive; web accessibility stays
   /// on) when the run releases `ref`, the run ends, its binding is deleted or the host quits.
   /// The host calls it once no live run uses `ref`, also for a ref that went stale meanwhile;
@@ -289,7 +298,9 @@ protocol ComputerEngine: AnyObject {
 }
 
 extension ComputerEngine {
-  func validateConditions(_ action: ComputerActionWire, baseline: ObservationWire)
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire
+  )
     async throws(ComputerFailure)
   {}
 
@@ -311,6 +322,10 @@ extension ComputerEngine {
     guard let pid = foregroundProcess(of: ref) else { return false }
     return NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
   }
+
+  func isHeld(_ ref: TargetRefWire) -> Bool { false }
+
+  func lastInput(on ref: TargetRefWire) -> ContinuousClock.Instant? { nil }
 
   func releaseTarget(_ ref: TargetRefWire) async {}
 

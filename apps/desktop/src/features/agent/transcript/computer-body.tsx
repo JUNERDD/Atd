@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { ComputerDetails } from '@atd/agent-contracts';
 import type { BlockOf } from '../../../client/agent/transcript-schema';
 import { ImageLightbox } from '../image-lightbox';
-import { computerOutcome, computerVisualOff } from './computer-call';
+import { computerReceiptOutcome, computerVisualOff } from './computer-call';
 import { ComputerFollowUp } from './computer-follow-up';
 import { ComputerDisturbances, ComputerErrorLine, ComputerSummary } from './computer-outcome';
 import { ComputerEvidence, ComputerSteps } from './computer-steps';
@@ -47,7 +47,7 @@ function LatestView({ resourceId, recordedAt }: { resourceId: string; recordedAt
 export function ComputerBody({ block, data }: { block: BlockOf<'tool'>; data: ComputerDetails }) {
   const { t } = useTranslation('tasks');
   const { result, steps } = data;
-  const outcome = result ? computerOutcome(result) : null;
+  const outcome = result ? computerReceiptOutcome(result, steps) : null;
   const latestView = data.resourceIds.at(-1);
   const visualOff = computerVisualOff(data);
   const evidence = result?.evidence ?? [];

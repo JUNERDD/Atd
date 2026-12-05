@@ -37,6 +37,78 @@
         }
       }
     },
+    "chrome.pair.title" : {
+      "comment" : "Title of the alert that asks whether a Chrome profile with the Atd for Chrome extension may connect to Atd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow “Atd for Chrome” to connect?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许“Atd for Chrome”连接吗？"
+          }
+        }
+      }
+    },
+    "chrome.pair.message" : {
+      "comment" : "Body of the Atd for Chrome pairing alert; %1$@ is the browser profile (an email or a name), %2$@ the browser (Google Chrome, Aside…), %3$@ the browser's signed developer label, %4$@ the 4-character code the extension shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%1$@” in %2$@ (%3$@) wants to use Atd. Atd can then work in the tabs you hand it and show its progress there; it never reads your other tabs, bookmarks or history. Connect only if %2$@ shows the code %4$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@（%3$@）中的“%1$@”想要使用 Atd。连接后，Atd 可以在你交给它的标签页中工作并在那里显示进度，但绝不会读取你的其他标签页、书签或历史记录。只有当 %2$@ 显示代码 %4$@ 时才连接。"
+          }
+        }
+      }
+    },
+    "chrome.pair.messageUnnamed" : {
+      "comment" : "Body of the Atd for Chrome pairing alert for a browser profile without a name or account; %1$@ is the browser (Google Chrome, Aside…), %2$@ the browser's signed developer label, %3$@ the 4-character code the extension shows",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A profile in %1$@ (%2$@) wants to use Atd. Atd can then work in the tabs you hand it and show its progress there; it never reads your other tabs, bookmarks or history. Connect only if %1$@ shows the code %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@（%2$@）中的一个个人资料想要使用 Atd。连接后，Atd 可以在你交给它的标签页中工作并在那里显示进度，但绝不会读取你的其他标签页、书签或历史记录。只有当 %1$@ 显示代码 %3$@ 时才连接。"
+          }
+        }
+      }
+    },
+    "chrome.pair.allow" : {
+      "comment" : "Button of the Atd for Chrome pairing alert that connects the Chrome profile",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        }
+      }
+    },
     "artifact.open.message" : {
       "comment" : "Message of the confirmation before opening a downloaded file that can run code",
       "extractionState" : "manual",
@@ -9736,7 +9808,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "代理服务未运行，请运行 pnpm dev"
+            "value" : "智能体服务未运行，请运行 pnpm dev"
           }
         }
       }
@@ -10132,7 +10204,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重启代理服务"
+            "value" : "重启智能体服务"
           }
         }
       }
@@ -10853,6 +10925,726 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法显示这个小组件。"
+          }
+        }
+      }
+    },
+    "pluginNotice.consent.body" : {
+      "comment" : "Body of a plugin's permission notification; %@ lists what it asks to use (for example: the network and notifications); names where the person answers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It wants to use %@. You can allow or decline this on its page in Settings › Extensions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它想要使用%@。你可以在“设置 › 扩展”中该插件的页面允许或拒绝。"
+          }
+        }
+      }
+    },
+    "pluginNotice.consent.bodyGeneric" : {
+      "comment" : "Body of a plugin's permission notification when Atd cannot name what it asks for; names where the person answers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can allow or decline this on its page in Settings › Extensions."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以在“设置 › 扩展”中该插件的页面允许或拒绝。"
+          }
+        }
+      }
+    },
+    "pluginNotice.consent.title" : {
+      "comment" : "Title of the notification sent when a plugin asked for a permission while no window could ask; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin “%@” asks for permission"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件“%@”请求权限"
+          }
+        }
+      }
+    },
+    "pluginNotice.hooksPaused.body" : {
+      "comment" : "Body of the notification sent when Atd paused a plugin's hooks for the rest of a conversation because they kept answering too late",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It didn’t answer in time, so Atd paused its hooks for the rest of that conversation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它未能及时响应，Atd 已暂停它在该对话中的钩子。"
+          }
+        }
+      }
+    },
+    "pluginNotice.hooksPaused.title" : {
+      "comment" : "Title of the notification sent when Atd paused a plugin's hooks because they kept answering too late; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin “%@” is responding slowly"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件“%@”响应过慢"
+          }
+        }
+      }
+    },
+    "pluginNotice.message.title" : {
+      "comment" : "Title of a notification a plugin posted, naming the plugin as its source; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件“%@”"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.agent" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: running agent tasks",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent tasks"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体任务"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.ai" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: AI models",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 模型"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.clipboard" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: the clipboard",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the clipboard"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪贴板"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.mcp" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: tools of MCP servers",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP tools"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MCP 工具"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.memory" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: the person's saved memory",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "your memory"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的记忆"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.net" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: network requests to the hosts it declared",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the network"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.notifications" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: posting notifications",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "notifications"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.selection" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: the text selected in another app",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the selected text"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中的文本"
+          }
+        }
+      }
+    },
+    "pluginNotice.module.web" : {
+      "comment" : "What a plugin asks to use, in the list of a permission notification: web search and page reading",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "web search"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网页搜索"
+          }
+        }
+      }
+    },
+    "pluginRuntime.error.message" : {
+      "comment" : "Alert message when the agent service did not answer a plugin runtime action",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent service did not answer. Try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代理服务没有响应，请重试。"
+          }
+        }
+      }
+    },
+    "pluginRuntime.error.restartTitle" : {
+      "comment" : "Alert title when a plugin running in the background could not be restarted; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not restart “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法重新启动“%@”"
+          }
+        }
+      }
+    },
+    "pluginRuntime.error.stopTitle" : {
+      "comment" : "Alert title when a plugin running in the background could not be stopped; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not stop “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法停止“%@”"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.failed" : {
+      "comment" : "Subtitle of a plugin that stopped after repeated errors, in the status menu's background section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopped after errors"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "因出错已停止"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.header" : {
+      "comment" : "Section header in the status item's menu above the plugins that run in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running in Background"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台运行"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.notRunning" : {
+      "comment" : "Subtitle of a plugin that is not running, in the status menu's background section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未运行"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.residentReminder" : {
+      "comment" : "Status menu item shown when many plugins keep running in the background; it opens Settings › Extensions; %lld is how many",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review %lld Background Plugins…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看 %lld 个后台插件…"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.residentReminderDetail" : {
+      "comment" : "Subtitle of the status menu item that reminds of many plugins running in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each one uses memory even when idle."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个插件即使空闲也会占用内存。"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.restart" : {
+      "comment" : "Submenu item that restarts a plugin running in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新启动"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.running" : {
+      "comment" : "Subtitle of a running plugin in the status menu's background section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行中"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.runningUsage" : {
+      "comment" : "Subtitle of a running plugin in the status menu's background section; %@ is the memory it uses, such as 84 MB",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行中 · %@"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.showInSettings" : {
+      "comment" : "Submenu item that opens the plugin's page in Settings",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Settings…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中显示…"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.startAgain" : {
+      "comment" : "Submenu item that starts a plugin again after it stopped after errors",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次启动"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.starting" : {
+      "comment" : "Subtitle of a plugin that is starting, in the status menu's background section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在启动…"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.stop" : {
+      "comment" : "Submenu item that stops a plugin running in the background",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
+          }
+        }
+      }
+    },
+    "pluginRuntime.menu.stopping" : {
+      "comment" : "Subtitle of a plugin that is stopping, in the status menu's background section",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止…"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.againMessage" : {
+      "comment" : "Message of the alert that asks to trust a plugin again after its code changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its code changed since you trusted it. Trusted plugins run outside Atd’s sandbox with your access to files, the network and other apps, and with the permissions you gave Atd, such as Screen Recording and Accessibility. Trust ends when its code changes again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自你信任它以来，它的代码已更改。受信任的插件在 Atd 的沙盒之外运行，可以像你一样访问文件、网络和其他应用，并可以使用你授予 Atd 的权限（例如屏幕录制和辅助功能）。代码再次更改时，信任即失效。"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.againTitle" : {
+      "comment" : "Title of the native alert that asks to trust a plugin again after its trusted code changed; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust “%@” again?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次信任“%@”？"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.message" : {
+      "comment" : "Message of the plugin trust alert: what trust grants, including the privacy permissions macOS attributes to Atd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its code will run outside Atd’s sandbox, with your access to files, the network and other apps. macOS treats it as part of Atd: it can use the permissions you gave Atd, such as Screen Recording and Accessibility, and asks for new ones in Atd’s name. Calls through Atd stay audited. Trust ends when its code changes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "它的代码将在 Atd 的沙盒之外运行，可以像你一样访问文件、网络和其他应用。macOS 会把它视为 Atd 的一部分：它可以使用你授予 Atd 的权限（例如屏幕录制和辅助功能），并以 Atd 的名义请求新的权限。通过 Atd 的调用仍会被审计。代码一旦更改，信任即失效。"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.title" : {
+      "comment" : "Title of the native alert that asks to run a plugin's code outside the sandbox; %@ is the plugin's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust “%@”?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信任“%@”？"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.trust" : {
+      "comment" : "Button of the plugin trust alert that trusts the plugin; Cancel stays the default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信任"
+          }
+        }
+      }
+    },
+    "pluginRuntime.trust.trustAgain" : {
+      "comment" : "Button of the alert that trusts a plugin again after its code changed; Cancel stays the default",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trust Again"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "再次信任"
+          }
+        }
+      }
+    },
+    "pluginSurface.open.failed" : {
+      "comment" : "Error the panel shows when a plugin's window or panel could not open",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The plugin window could not be opened."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开这个插件窗口。"
+          }
+        }
+      }
+    },
+    "pluginSurface.open.missing" : {
+      "comment" : "Error the panel shows when the plugin or its window to open no longer exists",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This plugin window no longer exists."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个插件窗口已不存在。"
+          }
+        }
+      }
+    },
+    "pluginSurface.open.off" : {
+      "comment" : "Error the panel shows when the plugin whose window was asked for is switched off",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn the plugin on to open this window."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启这个插件后才能打开这个窗口。"
           }
         }
       }
@@ -12562,7 +13354,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已关闭"
+            "value" : "选择文字工具栏已关闭"
           }
         }
       }
@@ -12580,7 +13372,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选区工具栏已开启"
+            "value" : "选择文字工具栏已开启"
           }
         }
       }
@@ -12689,6 +13481,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更多命令"
+          }
+        }
+      }
+    },
+    "shellModules.requester.task" : {
+      "comment" : "Who asks, in a link confirmation an agent task requested",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体任务"
           }
         }
       }
@@ -12885,6 +13695,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atd 将在后台操作此目标，不会把它切到前台，也不会占用你的指针和键盘。"
+          }
+        }
+      }
+    },
+    "taskActivity.access.chrome" : {
+      "comment" : "How Atd uses a website in the person's own Chrome, shown on a computer access approval",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atd will use this website in your own Chrome, in a tab of the Atd tab group, with the accounts you are signed in to. It never types your passwords."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atd 将在你自己的 Chrome 中使用此网站：在“Atd”标签页组的标签页里操作，沿用你已登录的账号。Atd 绝不会输入你的密码。"
           }
         }
       }
@@ -13875,6 +14703,132 @@
         }
       }
     },
+    "taskActivity.problem.targetUnavailable" : {
+      "comment" : "Task activity detail for a computer step that stopped: the page or app it works in is gone or changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page or app isn't available right now."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面或应用现在不可用。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.inUse" : {
+      "comment" : "Task activity detail for a computer step that stopped: the person was using the page or app, so Atd waited",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused while you were using it."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你正在使用，已暂停。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.permission" : {
+      "comment" : "Task activity detail for a computer step that stopped: the step needs a permission the person grants in Atd",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs your permission in Atd."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要你在 Atd 中授权。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.timeout" : {
+      "comment" : "Task activity detail for a computer step that stopped: the step took too long",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A step took too long."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "某个步骤耗时过长。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.cancelled" : {
+      "comment" : "Task activity detail for a computer step that stopped: the step was stopped",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The step was stopped."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该步骤已停止。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.unconfirmed" : {
+      "comment" : "Task activity detail for a computer step that stopped: Atd cannot tell what the last step changed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check what the last step changed."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查上一步做了哪些更改。"
+          }
+        }
+      }
+    },
+    "taskActivity.problem.failed" : {
+      "comment" : "Task activity detail for a computer step that stopped: any other problem",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A step didn't work. Open the task for details."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一个步骤未完成。打开任务查看详情。"
+          }
+        }
+      }
+    },
     "taskActivity.fromSubagent" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14385,6 +15339,57 @@
         }
       }
     },
+    "taskActivity.forcedAsk" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认：%@"
+          }
+        }
+      }
+    },
+    "taskActivity.forcedAskNoReason" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认。"
+          }
+        }
+      }
+    },
+    "taskActivity.forcedAskShort" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ asks you to confirm"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 要求你确认"
+          }
+        }
+      }
+    },
     "taskActivity.rowAccessibility" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14487,6 +15492,60 @@
         }
       }
     },
+    "taskActivity.scope.computerAct" : {
+      "comment" : "Title of an approval for one computer action on a registered website or app; %@ is the target's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Act on %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作 %@"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.computerAct.submit" : {
+      "comment" : "Title of an approval for a submit (sending a form, a purchase, a message) on a registered target; %@ is the target's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Submit on %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上提交"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.computerAct.invoke" : {
+      "comment" : "Title of an approval for an action whose effect Atd cannot know on a registered target; %@ is the target's name",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run an action on %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %@ 上执行操作"
+          }
+        }
+      }
+    },
     "taskActivity.scope.bash" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14500,6 +15559,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行终端命令"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.capability" : {
+      "comment" : "Approval title for a desktop capability (clipboard, selection) a task asks for",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a desktop capability"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用桌面能力"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.plugin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@'s tools"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「%@」的工具"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.pluginBuild" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Build or restart %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构建或重启「%@」"
           }
         }
       }
@@ -14521,23 +15632,6 @@
         }
       }
     },
-    "taskActivity.scope.computer" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Act on a registered website or app"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作已登记的网站或应用"
-          }
-        }
-      }
-    },
     "taskActivity.scope.computerAccess" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14551,6 +15645,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授权电脑操作"
+          }
+        }
+      }
+    },
+    "taskActivity.scope.computerAccess.chrome" : {
+      "comment" : "Title of an approval that lets Atd use a website in the person's own Chrome through Atd for Chrome",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow access in your Chrome"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许在你的 Chrome 中访问"
           }
         }
       }
@@ -14857,6 +15969,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "对话"
+          }
+        }
+      }
+    },
+    "taskActivity.source.plugin" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plugin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插件"
           }
         }
       }
@@ -17101,6 +18230,23 @@
         }
       }
     },
+    "diagnostics.recovery.body.devRendererUnreachable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Vite renderer dev server is not reachable. Check the terminal running pnpm dev, then reload the page or export a redacted diagnostic archive."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接 Vite 前端开发服务器。请检查运行 pnpm dev 的终端，随后重新加载页面或导出脱敏诊断包。"
+          }
+        }
+      }
+    },
     "diagnostics.recovery.body.rendererStalled" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -17114,6 +18260,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你可以重新加载页面、重启后台服务，或导出脱敏诊断包以供排查。"
+          }
+        }
+      }
+    },
+    "diagnostics.recovery.body.rendererStalledDev" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can reload the page or export a redacted diagnostic archive."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以重新加载页面，或导出脱敏诊断包以供排查。"
           }
         }
       }

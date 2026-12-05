@@ -1,0 +1,255 @@
+/*
+ * Tokens and controls shared by the in-page surfaces (HUD and composer). The values are
+ * the prototype's (`tmp/browser-extension-prototype/prototype.css`, its tokens and "In-tab HUD"
+ * section), which mirror `packages/ui/src/styles.css` (Rhea b27GcrRo) in plain CSS: page styles
+ * never reach a closed shadow root and Tailwind's @property rules do not apply inside one. Tokens sit
+ * on `.root`, not `:host`, so custom properties a page sets on the host element cannot override them.
+ * Glass is a dense fill over a blur with no tint of its own: the page and the tab's light show
+ * through in their own colours, faintly enough that text on it stays readable over any page. With
+ * the page pure white or pure black behind it, `--fg` keeps at least 7:1 on the glass, `--fg-2` and
+ * `--attn` at least 4.5:1 (measured in Chrome: light 14.3–19.8, 5.2–7.2 and 4.6–6.3; dark 9.6–17.6,
+ * 4.8–8.9 and 6.0–11.0). Change the fill, the text tokens and these numbers together.
+ */
+:host {
+  all: initial;
+}
+
+/* A page may style the host's own pseudo-elements; important rules here outrank the page's. */
+:host::before,
+:host::after {
+  content: none !important;
+  display: none !important;
+}
+
+.root {
+  --fg: #0a0a0a;
+  --fg-2: #575757;
+  --border: rgb(0 0 0 / 10%);
+  --primary: #171717;
+  --primary-fg: #fafafa;
+  --wash: rgb(0 0 0 / 6%);
+  --wash-strong: rgb(0 0 0 / 10%);
+  --wash-press: rgb(0 0 0 / 15%);
+  --ring: rgb(0 0 0 / 30%);
+  --attn: #a3410c;
+  --ok: #15803d;
+  --glass-fill: rgb(255 255 255 / 86%);
+  --glass-edge: rgb(0 0 0 / 10%);
+  --glass-shadow: 0 10px 30px rgb(0 0 0 / 14%), 0 1px 2px rgb(0 0 0 / 8%);
+  --glass-backdrop: blur(24px) saturate(150%);
+  /* System fonts only: a page's fonts never load into the shadow root and no web font ships. */
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  font-size: 13px;
+  line-height: normal;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .root {
+    --fg: #fafafa;
+    --fg-2: #b4b4b4;
+    --border: rgb(255 255 255 / 10%);
+    --primary: #e5e5e5;
+    --primary-fg: #171717;
+    --wash: rgb(255 255 255 / 8%);
+    --wash-strong: rgb(255 255 255 / 14%);
+    --wash-press: rgb(255 255 255 / 20%);
+    --ring: rgb(255 255 255 / 40%);
+    --attn: #fbbf24;
+    --ok: #4ade80;
+    --glass-fill: rgb(24 24 27 / 82%);
+    --glass-edge: rgb(255 255 255 / 12%);
+    --glass-shadow: 0 10px 30px rgb(0 0 0 / 40%), 0 1px 2px rgb(0 0 0 / 30%);
+    color-scheme: dark;
+  }
+}
+
+:where(.root) *,
+:where(.root) *::before,
+:where(.root) *::after {
+  box-sizing: border-box;
+}
+
+.root [hidden] {
+  display: none !important;
+}
+
+/* Zero-specificity resets, so every control class below overrides them. */
+:where(.root) button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  margin: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+:where(.root) button:disabled {
+  cursor: default;
+}
+
+/* Focus draws inside the control's box, as on the product's glass. */
+.root :focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.glass {
+  color: var(--fg);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: var(--glass-backdrop);
+  backdrop-filter: var(--glass-backdrop);
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 0 0 1px var(--glass-edge);
+}
+
+.i,
+.mark {
+  display: block;
+  flex: none;
+}
+
+.gbtn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.gbtn:hover:not(:disabled) {
+  background: var(--wash);
+}
+
+.gbtn:active:not(:disabled) {
+  background: var(--wash-strong);
+}
+
+.gbtn:disabled {
+  opacity: 0.5;
+}
+
+.gbtn.icon {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+/* The primary action: hover and press move its fill toward its label, so both show in either theme. */
+.gbtn.solid {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+.gbtn.solid:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary), var(--primary-fg) 12%);
+}
+
+.gbtn.solid:active:not(:disabled) {
+  background: color-mix(in srgb, var(--primary), var(--primary-fg) 22%);
+}
+
+.gbtn.outline {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* An answer that is not the primary one: a neutral fill on the glass, deeper on hover and press. */
+.gbtn.fill {
+  background: var(--wash);
+}
+
+.gbtn.fill:hover:not(:disabled) {
+  background: var(--wash-strong);
+}
+
+.gbtn.fill:active:not(:disabled) {
+  background: var(--wash-press);
+}
+
+.attn {
+  color: var(--attn);
+}
+
+.ok {
+  color: var(--ok);
+}
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * The working step echoes the tab's glyph stream (`glow/glyph.ts`): a stepped scan, a short bright
+ * block led by a cool cell, sweeps the text in character-sized jumps, then rests off the text
+ * before it loops. Outside the block the text keeps `--fg-2`, so it stays legible on light and dark
+ * glass. The prototype's `glyph` option (`shimmer-glyph`).
+ */
+.shimmer {
+  --glyph-lead: #0f7c99;
+  --glyph-mid: color-mix(in srgb, var(--fg-2) 50%, var(--fg));
+  background-image: linear-gradient(
+    90deg,
+    var(--fg-2) 0 44%,
+    var(--glyph-mid) 44% 46%,
+    var(--fg) 46% 49%,
+    var(--glyph-lead) 49% 50.5%,
+    var(--fg-2) 50.5% 100%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+  animation: shimmer 2.6s steps(26, end) infinite;
+}
+
+/* On dark glass the leading cell is a lighter cyan. */
+@media (prefers-color-scheme: dark) {
+  .shimmer {
+    --glyph-lead: #7fdcf0;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* With glow effects off or Reduce Motion, the step text is still; the spinner keeps turning. */
+.root[data-effects='off'] .shimmer {
+  animation: none;
+  color: var(--fg-2);
+  background: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+    color: var(--fg-2);
+    background: none;
+  }
+}

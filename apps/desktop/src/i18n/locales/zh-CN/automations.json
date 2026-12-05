@@ -18,6 +18,7 @@
     "runFor": "立即运行 {{name}}",
     "runRunning": "正在运行",
     "runProblem": "解决问题后才能运行",
+    "runNeedsSetup": "设置完成后才能运行",
     "runUnavailable": "目前无法读取自动化",
     "enableFor": "开启 {{name}}",
     "editFor": "编辑 {{name}}",
@@ -26,6 +27,7 @@
     "edit": "编辑",
     "runHistory": "运行记录",
     "duplicate": "创建副本",
+    "duplicateToPersonal": "复制为个人自动化",
     "delete": "删除",
     "copyName": "{{name}} 副本",
     "deleteTitle": "删除 {{name}}？",
@@ -65,7 +67,8 @@
     "folderUnavailable": "它使用的某个文件夹已不可用。",
     "modelUnavailable": "它的模型不可用。请选择其他模型，或连接该模型的提供商。",
     "computerNeedsAuthorization": "它的电脑操作尚未获得此版本的授权。请先试跑并完成授权。",
-    "computerHold": "之前的一次运行留下了未确认的电脑操作。请查看那次运行后再继续。"
+    "computerHold": "之前的一次运行留下了未确认的电脑操作。请查看那次运行后再继续。",
+    "needsConfiguration": "它来自插件，尚未设置。请选择它的运行可以做什么，然后保存。"
   },
   "summary": {
     "once": "仅一次：{{when}}",
@@ -238,7 +241,7 @@
     "title": "如何运行",
     "description": "使用的模型、单次运行的时长上限，以及 Atd 关闭期间错过的运行如何处理。",
     "descriptionChain": "使用的模型和单次运行的时长上限。",
-    "tier": "批准方式",
+    "tier": "权限级别",
     "tiers": {
       "manual": "无人在场批准，因此所有文件更改和终端命令都会被拒绝。运行仍可读取内容并汇报。",
       "auto": "由模型对照此自动化检查每个操作：安全的直接执行，原本需要询问你的操作会被拒绝。",
@@ -312,6 +315,12 @@
     "saveAndRun": "保存并运行",
     "reload": "重新加载最新版本",
     "conflict": "自你打开后，此自动化已被更改。请重新加载，在最新版本上继续编辑。"
+  },
+  "plugin": {
+    "title": "来自插件",
+    "description": "{{name}} 插件决定此自动化何时运行、做什么。你可以选择它的运行可以做什么、结果如何通知你；如需更改其余部分，请复制一份。",
+    "source": "来自 {{name}} 插件",
+    "commandInput": "{{name}}，输入为“{{input}}”"
   },
   "session": {
     "trigger": "用 AI 创建",
@@ -407,6 +416,7 @@
     "targets": "目标",
     "targetGone": "已断开的目标",
     "targetGoneDescription": "请在“设置 › 电脑操作”中重新登记，或在这里关闭它。",
+    "chromeTargetDescription": "这是你自己的 Chrome 中的网站。自动化在你不在时运行，无法使用它，请在这里关闭它。",
     "targetsNote": "自动化至少需要一个目标，所以不能关闭最后一个。",
     "steps": "步骤",
     "stepsNote": "步骤来自录制它们的任务，无法在这里调整顺序。如需修改，请让 Atd 修改。",

@@ -1,5 +1,6 @@
 import type { PluginDiagnostic } from '../model/diagnostics.js';
-import type { McpTransport, PluginFormat, UserConfigValue } from '../model/manifest.js';
+import type { McpTransport } from '../model/components.js';
+import type { PluginFormat, UserConfigValue } from '../model/manifest.js';
 import {
   claudeTransportResolver,
   expander,

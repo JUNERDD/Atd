@@ -4,10 +4,11 @@ import Foundation
 import OSLog
 
 /// The shell's half of notifications: the service decides what happened and queues notices; this
-/// pulls them (one feed per kind of notice), decides whether the person is looking at the task and
-/// what the preferences allow, posts through ``ShellNotifier``, and answers a task's request from
-/// a notification's action. It also owns the preferences (``NotificationPreferences``) and the
-/// task the panel's page shows (`task.shown`), whose delivered notifications it clears.
+/// pulls them (one feed per source: automations, tasks, plugins), decides whether the person is
+/// looking at the task and what the preferences allow, posts through ``ShellNotifier``, and
+/// answers a task's request from a notification's action. It also owns the preferences
+/// (``NotificationPreferences``) and the task the panel's page shows (`task.shown`), whose
+/// delivered notifications it clears.
 final class ShellNotifications {
   private let services: ShellServices
   private let defaults: UserDefaults
@@ -38,6 +39,13 @@ final class ShellNotifications {
     post: { [weak self] in await self?.post($0) },
     report: { Self.log(failure: $0, of: "Task") })
 
+  lazy var plugins = PluginNoticeFeed(
+    connect: { [services] in
+      (try? await services.client()).map(PluginNoticeFeed.Service.init(client:))
+    },
+    post: { [weak self] in await self?.post($0) },
+    report: { Self.log(failure: $0, of: "Plugin") })
+
   /// Nil outside an app bundle (tests, `swift run`), where there is no notification center.
   init?(services: ShellServices, defaults: UserDefaults, panelFocused: @escaping () -> Bool) {
     guard Bundle.main.bundleIdentifier != nil else { return nil }
@@ -47,10 +55,11 @@ final class ShellNotifications {
     preferences = NotificationPreferences(defaults: defaults)
   }
 
-  /// Both feeds, for notices made while the shell was away from the service.
+  /// Every feed, for notices made while the shell was away from the service.
   func pull() {
     automations.pull()
     tasks.pull()
+    plugins.pull()
   }
 
   /// The categories and their actions in the current language; at launch and on every change.
@@ -68,6 +77,13 @@ final class ShellNotifications {
     }
     let looking = panelFocused() && shownTaskId == notice.taskId
     guard preferences.posts(notice.kind, looking: looking) else { return }
+    await notifier.post(notice)
+  }
+
+  /// Posts a plugin's message, or a permission it asks for, unless the preferences leave it out.
+  /// Nothing tells whether the person is looking at the plugin's page, so presence plays no part.
+  private func post(_ notice: PluginNotice) async {
+    guard preferences.posts(notice.kind) else { return }
     await notifier.post(notice)
   }
 

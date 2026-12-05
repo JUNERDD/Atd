@@ -1,4 +1,4 @@
-import type { CommandComponent } from '../model/manifest.js';
+import type { CommandComponent } from '../model/components.js';
 import { parseCommandTemplate } from './command-template.js';
 import {
   addComponent,
@@ -125,6 +125,8 @@ export async function loadClaudeCommand(
       ),
       allowedTools: tools.filter((tool) => tool.length <= 256).slice(0, 256),
       ...(model === undefined ? {} : { model: model.slice(0, 256) }),
+      handler: { kind: 'prompt' },
+      placements: [],
       source: path,
     },
     path,

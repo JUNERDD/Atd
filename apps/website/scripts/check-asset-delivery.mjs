@@ -15,7 +15,7 @@ const { values } = parseArgs({
     origin: { type: 'string', default: 'https://atd.best' },
   },
 });
-const directory = resolve(values.dir ?? 'dist');
+const directory = resolve(values.dir ?? 'dist/client');
 const base = normalizeAssetBase(
   values.base ?? loadEnv('production', process.cwd()).VITE_ASSET_BASE_URL,
 );

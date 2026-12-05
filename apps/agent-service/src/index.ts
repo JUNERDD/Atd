@@ -1,7 +1,11 @@
 import { DEFAULT_PERMISSION_TIER, errorMessage, type PermissionTier } from '@atd/agent-contracts';
 import { AddonRegistry } from './addons/index.js';
+import { AppOverlayStore } from './apps/plugin/overlay-store.js';
 import { AutomationService } from './automations/service.js';
-import { CapabilityRegistry } from './capabilities.js';
+import { createCapabilityLayer } from './capabilities/index.js';
+import { PluginNotices } from './capabilities/modules/notifications.js';
+import { registerServiceModules } from './capabilities/modules/service-modules.js';
+import { ShellHost } from './capabilities/shell-host.js';
 import { launchCommand } from './commands/launch.js';
 import { automationComputer } from './automations/computer-deps.js';
 import { createComputerGrantCheck } from './computer/grants-live.js';
@@ -20,15 +24,22 @@ import { EventLog } from './event-log.js';
 import { FolderStore } from './folders/store.js';
 import { invalidateOffRoute } from './invalidate.js';
 import { Ledger } from './ledger.js';
-import { createLogger, type Logger } from './logging.js';
+import { createLogger } from './logging.js';
 import { migrateMcpSecrets } from './mcp/secrets-migration.js';
 import { createMemoryConsolidator } from './memory/consolidation/index.js';
 import { createSystemProxy, type SystemProxy } from './network/system-proxy.js';
+import { readPluginAutomations } from './plugins/automations.js';
+import { PluginConsentUi } from './plugins/consent-routes.js';
 import { PluginHost } from './plugins/host.js';
-import { recoverService, type RecoveryReport } from './recovery.js';
+import { pluginPermissionSource } from './plugins/permissions.js';
+import { shortcutHoldingCommands } from './plugins/shortcut-suggestions.js';
+import { createPluginServices } from './plugin-services.js';
+import { recoverService } from './recovery.js';
 import { ResourceStore } from './resources.js';
 import { RunnerManager } from './runner-manager.js';
 import { buildServer, type ServerDeps } from './server.js';
+import type { ServiceHandle } from './service-handle.js';
+import { mcpAuthorityDeps } from './server-routes.js';
 import { effectiveLanguage } from './settings/language.js';
 import { SettingsStore } from './settings/store.js';
 import { SystemActivity } from './system-activity.js';
@@ -39,30 +50,14 @@ import type { SyncProfile } from './development/plan.js';
 
 export type { ServiceConfig } from './config.js';
 export type { RecoveryReport } from './recovery.js';
+export type { ServiceHandle } from './service-handle.js';
 export { Ledger } from './ledger.js';
 export { EventLog } from './event-log.js';
 export { ConfirmStore } from './confirms.js';
-export { CapabilityRegistry } from './capabilities.js';
+export { ShellHost } from './capabilities/shell-host.js';
 export { RunnerManager } from './runner-manager.js';
 export { TaskRunner } from './task-runner.js';
 export { ComputerRuntime } from './computer/runtime.js';
-
-export interface ServiceHandle {
-  config: ServiceConfig;
-  ledger: Ledger;
-  events: EventLog;
-  confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
-  resources: ResourceStore;
-  computer: ComputerRuntime;
-  manager: RunnerManager;
-  automations: AutomationService;
-  log: Logger;
-  startedAt: string;
-  report: RecoveryReport;
-  start: () => Promise<{ url: string; port: number }>;
-  stop: () => Promise<void>;
-}
 
 /**
  * Importable service entry. Wires ledger, events, confirms, capabilities,
@@ -111,13 +106,40 @@ export async function createService(
   ]);
   const events = new EventLog(config.serviceId, config.epoch);
   const confirms = new ConfirmStore(ledger, events, log);
-  const capabilities = new CapabilityRegistry(ledger, events, log);
   const resources = new ResourceStore(ledger, config.paths);
+  // The unified capability layer (plan T0). Authorization reads installed plugins from the plugin
+  // host (plugins/permissions.ts); consent prompts wait only while a settings window can show them
+  // (plugins/consent-routes.ts), otherwise a plugin notice points to the waiting request.
+  const pluginPermissions = pluginPermissionSource(config.paths.root);
+  const pluginNotices = new PluginNotices(pluginPermissions);
+  const consentUi = new PluginConsentUi(config.paths.root, log, pluginNotices);
+  const capabilityLayer = await createCapabilityLayer({
+    paths: config.paths,
+    log,
+    plugins: pluginPermissions,
+    prompts: consentUi,
+    notifier: pluginNotices,
+  });
+  // The shell modules, registered per shell connection while its control stream is connected.
+  const shellHost = new ShellHost({ modules: capabilityLayer.modules, events, log });
+  const mcpIdentity = mcpAuthorityDeps({ config, events, confirms, resources, log });
+  registerServiceModules(capabilityLayer.modules, { paths: config.paths, log, mcp: mcpIdentity });
+  // Plugin-scoped modules, lifecycle cleanup, runtimes and what dispatches into them (plan T3).
+  const plugins = createPluginServices({
+    paths: config.paths,
+    log,
+    capabilityLayer,
+    permissions: pluginPermissions,
+    notices: pluginNotices,
+    resources,
+    presenter: shellHost.presenter,
+  });
+  const { runtimes } = plugins;
   // Grants and trials are checked by the automations module; until it injects its check through
   // `computer.setGrantCheck`, every recipe-bound computer action is refused (grant-check.ts).
   const [computer, report] = await Promise.all([
     ComputerRuntime.create({ dataDir: config.paths.root, log, addons, development: isDev }),
-    recoverService({ ledger, events, confirms, capabilities, log }),
+    recoverService({ ledger, events, confirms, log }),
     effectiveLanguage(settings.current().settings.language)
       .then((language) => syncStarterCommands(config.paths.root, language))
       .catch((error: unknown) => {
@@ -127,7 +149,8 @@ export async function createService(
         return null;
       })
       .then((store) => store ?? CommandStore.load(config.paths.root))
-      .then((commands) => settings.releaseTakenAddedShortcuts(commands.list()))
+      .then((store) => shortcutHoldingCommands(config.paths.root, store))
+      .then((commands) => settings.releaseTakenAddedShortcuts(commands))
       .catch((error: unknown) =>
         log.warn('A new app shortcut may share keys in use; the next start checks again.', {
           error: errorMessage(error),
@@ -149,12 +172,15 @@ export async function createService(
     ledger,
     events,
     confirms,
-    capabilities,
+    shellHost,
+    capabilityLayer,
     computer,
     paths: config.paths,
     log,
     tier,
     nextSteps,
+    runtimes,
+    notices: pluginNotices,
   };
   const titles = new TaskTitles({
     ledger,
@@ -171,6 +197,7 @@ export async function createService(
     newTaskTier: () => settings.newTaskTier(),
     titles,
   });
+  plugins.attachAgent({ paths: config.paths, ledger, manager, events });
   // After recovery and before any run dispatches: its reconciliation may cancel queued runs.
   const automations = await AutomationService.create({
     paths: config.paths,
@@ -186,6 +213,7 @@ export async function createService(
     language: () => settings.current().settings.language,
     log,
     computer: automationComputer(computer),
+    pluginAutomations: () => readPluginAutomations(config.paths.root, log),
   });
   computer.setGrantCheck(createComputerGrantCheck(automations.store, computer.bindings));
 
@@ -197,7 +225,8 @@ export async function createService(
     ledger,
     events,
     confirms,
-    capabilities,
+    shellHost,
+    capabilityLayer,
     resources,
     computer,
     addons,
@@ -217,26 +246,30 @@ export async function createService(
       }),
   };
   const app = await buildServer(serverDeps);
+  plugins.serve(app);
+  consentUi.serve(app, capabilityLayer.consents);
   // Runs drain and HTTP closes first, so MCP has lost its callers when the
   // close ends every MCP connection (base and per-task aliases) and its
   // stdio children. The plugin host settles after everything that reaches it,
   // so its creation (started with the service, unawaited) stops writing under
-  // the dataDir; only then does the lock free the profile for a new service.
+  // the dataDir, and the app overlays after it, which its creation may write;
+  // only then does the lock free the profile for a new service.
   // Clearing the endpoint tells the native supervisor the stop has finished
   // (`ServiceStopper`): it gives the process a short grace to exit, then kills it.
   const stopService = async () => {
-    // No automation fires once draining begins; the runs it started stop with the manager.
-    await automations.stop();
-    // Running add-on installs stop before anything else writes under the dataDir for the last time.
-    await addons.stop();
+    // Stop automations and add-on installs together: both flip stopping synchronously, so aborting
+    // add-on downloads unblocks any automation launch awaiting an outdated engine update.
+    await Promise.all([automations.stop(), addons.stop()]);
     // The host stops every computer action first; the runs then drain with the manager.
     await computer.stopAll('shuttingDown');
     await manager.shutdown();
     await app.close();
-    capabilities.dispose();
+    plugins.stop();
+    await capabilityLayer.close();
     const { McpAuthority } = await import('./mcp/authority.js');
     await McpAuthority.closeFor(config.paths.root);
     await PluginHost.closeFor(config.paths.root);
+    await AppOverlayStore.closeFor(config.paths.root);
     await systemProxy.close();
     await clearEndpoint(config.paths);
     await releaseLock(config.paths);
@@ -250,7 +283,8 @@ export async function createService(
     ledger,
     events,
     confirms,
-    capabilities,
+    shellHost,
+    capabilityLayer,
     resources,
     computer,
     manager,

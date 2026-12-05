@@ -17,13 +17,14 @@ export function registerStream(app: FastifyInstance, deps: ServerDeps): void {
     steps,
     ledger: deps.ledger,
     coordinator: deps.computer.coordinator,
+    bindings: deps.computer.bindings,
     serviceId: deps.config.serviceId,
     epoch: deps.config.epoch,
   });
   const hub = new StreamHub({
     systemProxy: deps.systemProxy,
     events: deps.events,
-    capabilities: deps.capabilities,
+    shellHost: deps.shellHost,
     computer: deps.computer.coordinator,
     activity,
     snapshot: (taskId) => deps.manager.snapshot(taskId),

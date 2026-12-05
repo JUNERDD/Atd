@@ -2,24 +2,27 @@ import { subagentTier, type PermissionTier } from '@atd/agent-contracts';
 import type { SessionManager } from '@earendil-works/pi-coding-agent';
 import { createGate, type Gate } from '../harness/gate.js';
 import type { SessionFactoryDeps } from '../pi-session.js';
+import type { FrozenRule } from '../plugins/rules.js';
 import { effectiveTaskTier } from '../tasks/tier.js';
 import {
   collectPermissionLookups,
   type PermissionLookup,
   type PermissionLookups,
-} from '../transcript-blocks.js';
+} from '../transcript-lookups.js';
 import { fromServiceBranch } from '../transcript.js';
 import { isUnattendedRun } from '../unattended.js';
 import type { RuntimeAgent } from './agents.js';
 
 /**
- * The parent's approval rules as one child sees them: the tier it runs under and the service gate
+ * The parent's approval rules as one child sees them: the tier it runs under, the service gate
  * (harness/gate.ts) over the parent's confirms, session grants, audit and session, with confirms
- * attributed to the child's execution id.
+ * attributed to the child's execution id, and the plugin rules its parent run froze.
  */
 export interface ChildApprovals {
   tier: PermissionTier;
   gate: Gate;
+  /** The parent run's plugin rules (plugins/rules-policy.ts), which bind its children too. */
+  rules: () => readonly FrozenRule[];
 }
 
 /** One child execution asking for its approvals; `agent` is its runtime agent name. */
@@ -63,6 +66,7 @@ export function childApprovals(
         audit: deps.audit,
         setStatus: (status) => deps.setStatus(child.runId, status),
       }),
+      rules: () => deps.currentMaterial().pluginRules,
     };
   };
 }

@@ -15,7 +15,6 @@ import {
   TaskResponseSchema,
   TaskSummaryResponseSchema,
   type CancelRunResponse,
-  type CapabilityReplyRequest,
   type ChildTranscriptResponse,
   type ConfirmReplyRequest,
   type ConfirmReplyResponse,
@@ -109,12 +108,6 @@ export class AgentHttpClient {
   confirm(body: ConfirmReplyRequest): Promise<ConfirmReplyResponse> {
     return this.request('/v1/confirms', 'POST', parse(ConfirmReplyRequestSchema, body), (json) =>
       parse(ConfirmReplyResponseSchema, json),
-    );
-  }
-
-  capabilityResult(body: CapabilityReplyRequest): Promise<{ ok: boolean }> {
-    return this.request('/v1/capabilities/result', 'POST', body, (json) =>
-      parse(CapabilityOkSchema, json),
     );
   }
 

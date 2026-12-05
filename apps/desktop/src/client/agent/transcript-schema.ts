@@ -3,6 +3,7 @@ import {
   ProductArtifactSchema,
   SessionEntryId,
   ToolBlockDetailsSchema,
+  ToolPluginEffectSchema,
 } from '@atd/agent-contracts';
 import { Identifier } from './command-schema';
 import { GrantScopeSchema, PermissionOutcomeSchema } from './permission-schema';
@@ -189,6 +190,8 @@ export const BlockSchema = Type.Union([
       details: ToolDetailsSchema,
       /** `null` for tools that never pass through the permission gate (memory tools). */
       permission: Type.Union([ToolPermissionSchema, Type.Null()]),
+      /** What plugins did to this call (blocked, asked, rewrote it), in the order they did it. */
+      pluginEffects: Type.Optional(Type.Array(ToolPluginEffectSchema)),
       ...messageFields,
     },
     { additionalProperties: false },
@@ -256,6 +259,11 @@ export const BlockSchema = Type.Union([
       /** The provider error that failed the previous attempt. */
       error: Type.String(),
     },
+    { additionalProperties: false },
+  ),
+  /** A plugin effect that belongs to no call (changed the message or context, hooks paused). */
+  Type.Object(
+    { kind: Type.Literal('pluginEffect'), ...blockBase, ...ToolPluginEffectSchema.properties },
     { additionalProperties: false },
   ),
 ]);

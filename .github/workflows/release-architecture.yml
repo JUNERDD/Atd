@@ -74,12 +74,15 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      # The renderer job's artifact is rooted at `apps/` (release-candidate.yml): extracting it
+      # there restores apps/desktop/dist-native and apps/chrome-extension/dist/release, where
+      # scripts/release/embed-components.sh reads them.
       - name: Download the current renderer
         uses: actions/download-artifact@v8.0.2
         with:
           artifact-ids: ${{ inputs.renderer_id }}
           merge-multiple: true
-          path: apps/desktop/dist-native
+          path: apps
       - name: Restore the verified components
         env:
           GH_TOKEN: ${{ github.token }}

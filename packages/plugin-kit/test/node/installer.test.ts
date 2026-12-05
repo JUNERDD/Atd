@@ -2,6 +2,7 @@ import { cp, mkdir, readdir, readlink, symlink, writeFile } from 'node:fs/promis
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { InvalidPluginError } from '../../src/formats/index.js';
+import { kindRecord } from '../../src/model/kinds.js';
 import type { Logger } from '../../src/ports.js';
 import {
   createPluginInstaller,
@@ -19,7 +20,8 @@ import {
   tempDir,
 } from './helpers.js';
 
-const EMPTY_ITEMS = { skill: [], agent: [], command: [], mcp: [], memory: [] };
+const EMPTY_ITEMS = kindRecord(() => []);
+const EMPTY_CONTENT = { instruction: [], rule: [], hook: [], tool: [] };
 
 async function setup(
   options: { gitClone?: GitClone; fetch?: typeof globalThis.fetch; logger?: Logger } = {},
@@ -31,6 +33,7 @@ async function setup(
   const installer = createPluginInstaller({
     root,
     secrets: memorySecrets(),
+    hostApiVersion: '1.0.0',
     clock,
     previewTtlMs: 60_000,
     npmRegistry: 'https://registry.test',
@@ -80,6 +83,7 @@ describe('PluginInstaller (local)', () => {
     await installer.retain('run-1', {
       plugins: [{ id, revision: first.revision }],
       items: EMPTY_ITEMS,
+      content: EMPTY_CONTENT,
     });
     const stateBefore = await installer.readState();
 

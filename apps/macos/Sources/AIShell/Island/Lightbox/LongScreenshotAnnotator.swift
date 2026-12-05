@@ -98,7 +98,7 @@ final class LongScreenshotAnnotator {
     toolbar.pinDark()
     styleBar.pinDark()
     hover = LongScreenshotAnnotatorHover(bars: [toolbar, styleBar])
-    store.load(card.state.annotations)
+    store.load(AnnotationStyleMemory.seeded(card.state.annotations, from: defaults))
     lastCardAnnotations = store.document
     wire()
     observeCard()
@@ -216,7 +216,8 @@ final class LongScreenshotAnnotator {
     lastCardAnnotations = document
     textEditor.cancel()
     interaction.cancelGesture()
-    store.load(document)
+    // A card with nothing drawn (one restored, say) starts again from the remembered settings.
+    store.load(AnnotationStyleMemory.seeded(document, from: defaults))
     return true
   }
 

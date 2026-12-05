@@ -239,7 +239,7 @@ public nonisolated struct DownloadedArtifact: Equatable, Sendable {
   public let size: Int
 }
 
-extension McpApprovalGate.Service {
+extension NativeApprovalGate.Service where Details == McpLaunchApprovalDetails {
   /// The gate's routes through the shell's own client.
   public init(client: ShellClient) {
     self.init(

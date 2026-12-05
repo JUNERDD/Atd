@@ -26,7 +26,7 @@ import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { useCompositionQuery } from '@atd/ui/lib/ime';
 import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showErrorToast } from '../../components/toast-store';
-import { useOverlayFooter } from '../../components/use-overlay-footer';
+import { useActionFooter } from '../../components/use-overlay-footer';
 import { ExtensionLoadError } from '../service/extension-detail-fields';
 import { SettingsFooterSwitch } from '../settings/settings-footer-switch';
 import { SettingsHeading } from '../settings/settings-heading';
@@ -50,7 +50,7 @@ export function AutomationOverview({
   onOpen,
   onRuns,
   onRun,
-  onReschedule,
+  onTurnOnInEditor,
   onDuplicate,
 }: {
   list: ReturnType<typeof useAutomations>;
@@ -58,8 +58,12 @@ export function AutomationOverview({
   onOpen: (item: AutomationItem) => void;
   onRuns: (item: AutomationItem) => void;
   onRun: (item: AutomationItem) => void;
-  /** Turning on a one-time automation whose time has passed: its editor, for a new time. */
-  onReschedule: (item: AutomationItem) => void;
+  /**
+   * Turning on what the service refuses as saved: a one-time automation whose time has passed,
+   * or a plugin's automation nobody set up yet. Its editor opens switched on, for a new time or
+   * for the settings its runs need.
+   */
+  onTurnOnInEditor: (item: AutomationItem) => void;
   onDuplicate: (item: AutomationItem) => void;
 }) {
   const { t } = useTranslation('automations');
@@ -69,7 +73,7 @@ export function AutomationOverview({
   useSettingsSectionExit(() => search.change(''));
   const [deleting, setDeleting] = useState<AutomationItem | null>(null);
   const { toggle, pending, pause } = useAutomationSwitches(t);
-  const footerRef = useOverlayFooter<HTMLElement>();
+  const footerRef = useActionFooter<HTMLElement>();
   const create = (
     <Button disabled={!automations} onClick={onCreate}>
       <Plus />
@@ -129,9 +133,9 @@ export function AutomationOverview({
               }}
               onOpen={onOpen}
               onToggle={(item, enabled) =>
-                // The service refuses a one-time time that has passed; the editor asks for a new one.
-                enabled && needsNewTime(item.automation)
-                  ? onReschedule(item)
+                enabled &&
+                (needsNewTime(item.automation) || item.status.problem === 'needsConfiguration')
+                  ? onTurnOnInEditor(item)
                   : toggle(item.automation.id, enabled)
               }
               onRun={onRun}
@@ -158,7 +162,7 @@ export function AutomationOverview({
       {automations !== null && (automations.length > 0 || paused) && (
         <footer ref={footerRef} className="editor-footer overlay-footer">
           {/* The trailing actions slot, where the other footers keep theirs. */}
-          <div className="flex-wrap justify-end">
+          <div>
             <SettingsFooterSwitch
               label={t('list.pause')}
               description={t('list.pauseDescription')}

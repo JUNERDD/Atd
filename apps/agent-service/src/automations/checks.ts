@@ -43,6 +43,8 @@ export interface CheckContext {
   computer?: AutomationComputer;
   /** The automation's standing computer hold (`AutomationState.computerHold`). */
   hold: (automationId: string) => ComputerHold | undefined;
+  /** Whether it is a plugin automation nobody has set up yet (`AutomationStore.unconfigured`). */
+  unconfigured: (automationId: string) => boolean;
 }
 
 /** The saved commands and provider connections, read once per check. */
@@ -124,6 +126,8 @@ const PROBLEM_TEXT: Record<Exclude<Problem, 'commandUnavailable'>, string> = {
   computerNeedsAuthorization:
     'Its computer actions are not authorized for this version; run a trial and authorize it again.',
   computerHold: 'An earlier run left computer actions unresolved; review that run first.',
+  needsConfiguration:
+    'It comes from a plugin and is not set up yet: review and save its settings first.',
 };
 
 /** The 400 a save answers: the code in parentheses, then a sentence. */
@@ -198,7 +202,8 @@ export async function findCommand(dataDir: string, id: string): Promise<ServiceC
 
 /**
  * Why the command cannot run unattended with the action's values, or undefined. Selection,
- * clipboard and screenshot input need a person at the Mac, and `{{files}}` needs a folder trigger.
+ * clipboard and screenshot input need a person at the Mac, `{{files}}` needs a folder trigger,
+ * and a plugin command that runs in its plugin (`dispatch`) starts no task to run.
  */
 export function commandRefusal(
   command: ServiceCommandFull | null,
@@ -207,6 +212,7 @@ export function commandRefusal(
 ): string | undefined {
   if (!command) return 'The command no longer exists.';
   if (!command.enabled) return 'The command is turned off.';
+  if (command.dispatch !== undefined) return 'The command runs in its plugin and starts no task.';
   const { input } = command;
   if (input.source === 'selection' || input.selection)
     return 'The command reads selected text, which nobody selects while an automation runs.';
@@ -317,16 +323,17 @@ export function computerAuthorized(
 }
 
 /**
- * Why a saved automation cannot fire as it is now (`AutomationStatus.problem`): its trigger, a
- * folder, its command or its model no longer resolves, a computer hold stands, or its computer
- * scope is not authorized as it is now. `folderTrouble` is what the last scan of its watched
- * folder found.
+ * Why a saved automation cannot fire as it is now (`AutomationStatus.problem`): it is a plugin
+ * automation not set up yet, its trigger, a folder, its command or its model no longer resolves,
+ * a computer hold stands, or its computer scope is not authorized as it is now. `folderTrouble`
+ * is what the last scan of its watched folder found.
  */
 export async function firingProblem(
   automation: Automation,
   ctx: CheckContext,
   folderTrouble: boolean,
 ): Promise<Problem | undefined> {
+  if (ctx.unconfigured(automation.id)) return 'needsConfiguration';
   const trigger = triggerProblem(automation.trigger, ctx, automation.id, false);
   if (trigger) return trigger;
   if (folderTrouble || !policyFoldersRegistered(automation, ctx.folders))

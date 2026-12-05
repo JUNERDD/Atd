@@ -2,8 +2,8 @@ import AICore
 import AIRelay
 import OSLog
 
-/// Notifications: pulling the service's automation and task notices, the presence they depend
-/// on, the permission asks, and what a click or an action on a notification does.
+/// Notifications: pulling the service's automation, task and plugin notices, the presence they
+/// depend on, the permission asks, and what a click or an action on a notification does.
 extension ShellController {
   private static let notificationLog = Logger(
     subsystem: "com.junerdd.ai", category: "notifications")
@@ -15,12 +15,15 @@ extension ShellController {
     ShellNotifications(services: services, defaults: defaults) { panel.isVisible && panel.isKey }
   }
 
-  /// Pulls each kind of notice on its invalidation; the control stream's connection pulls both
-  /// the first time and after every reconnection. The categories register with the language
-  /// (``applyLanguage()``).
+  /// Pulls each kind of notice on its invalidation; the control stream's connection pulls them
+  /// all the first time and after every reconnection. The categories register with the language
+  /// (``applyLanguage()``). The service's requests to present something (`shell.present`) come
+  /// on the same stream (``present(_:)``).
   func startNotifications() {
-    control.onAutomationsInvalidated = { [weak self] in self?.notifications?.automations.pull() }
-    control.onTaskNoticesInvalidated = { [weak self] in self?.notifications?.tasks.pull() }
+    control.invalidations.onAutomations = { [weak self] in self?.notifications?.automations.pull() }
+    control.invalidations.onTaskNotices = { [weak self] in self?.notifications?.tasks.pull() }
+    control.invalidations.onPluginNotices = { [weak self] in self?.notifications?.plugins.pull() }
+    control.presenter = self
   }
 
   /// The panel's visibility: shown again, it clears the notifications of the task it shows;
@@ -41,6 +44,8 @@ extension ShellController {
     switch response {
     case .open(let taskId):
       openNotifiedTask(taskId)
+    case .openPlugin(let pluginId):
+      openPluginSettings(pluginId)
     case .answer(let reply, let taskId, let identifier):
       Task { [weak self] in
         do {

@@ -151,13 +151,14 @@ final class RecordingSchemeTask: NSObject, WKURLSchemeTask {
   func didFailWithError(_ error: any Error) { ended = true }
 }
 
-/// Records capability requests and answers them.
+/// Records shell module calls and answers each with the clipboard's text.
 @MainActor
-final class RecordingCapabilities: CapabilityHandling {
-  var requests: [CapabilityRequest] = []
+final class RecordingModules: ShellModuleServing {
+  var calls: [ShellCall] = []
+  let declaredModules: [ShellModuleId: [ShellOpId]] = [.clipboard: [.clipboardRead]]
 
-  func handle(_ request: CapabilityRequest) async throws -> JSONValue {
-    requests.append(request)
-    return .object(["text": .string("clipboard text")])
+  func serve(_ call: ShellCall) async -> Result<JSONValue, ShellFailure> {
+    calls.append(call)
+    return .success(.object(["text": .string("clipboard text")]))
   }
 }

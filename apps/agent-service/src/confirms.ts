@@ -7,7 +7,7 @@ import {
   type PermissionRequest,
 } from '@atd/agent-contracts';
 import type { EventLog } from './event-log.js';
-import { ConflictError } from './errors.js';
+import { ConflictError, STOPPED_CONFIRM_MESSAGE } from './errors.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
 
@@ -105,7 +105,7 @@ export class ConfirmStore {
     });
     const answer = new Promise<PermissionAnswer>((resolve, reject) => {
       const abort = () => {
-        this.takeWaiter(created.id)?.reject(new Error('Task stopped.'));
+        this.takeWaiter(created.id)?.reject(new Error(STOPPED_CONFIRM_MESSAGE));
         // A subagent can abort while its parent run keeps going, so no cancelRun follows.
         void this.withdraw(created);
       };
@@ -216,7 +216,7 @@ export class ConfirmStore {
   }
 
   /** Cancels every pending request of a run (stop/drain); late replies go `gone`. */
-  async cancelRun(taskId: string, runId: string, reason: string): Promise<void> {
+  async cancelRun(taskId: string, runId: string, reason = STOPPED_CONFIRM_MESSAGE): Promise<void> {
     let doomed: PermissionRequest[] = [];
     await this.ledger.change((data) => {
       // A request may still be queued for persistence before it registers its waiter. Select

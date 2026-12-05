@@ -39,7 +39,7 @@ import {
   resumeChatGPTUsage,
   withInferencePurpose,
 } from './chatgpt-usage.js';
-import { providerUsage } from './usage.js';
+import { advancePreferenceRevision, providerUsage } from './usage.js';
 import { isSecureUsageUrl } from './usage-adapters.js';
 
 const STALE = 'This connection changed. Reload its saved settings and try again.';
@@ -150,7 +150,7 @@ export function registerConnectionRoutes(
         current.defaultThinkingLevel = clampThinkingLevel(model, body.thinkingLevel);
       else if (model && level && !getSupportedThinkingLevels(model).includes(level))
         delete current.defaultThinkingLevel;
-      current.revision += 1;
+      advancePreferenceRevision(current);
       if (!data.defaultConnectionId && current.connected)
         data.defaultConnectionId = current.connectionId;
     });
@@ -222,7 +222,7 @@ export function registerConnectionRoutes(
         if (Object.keys(tiers).length) current.contextTiers = tiers;
         else delete current.contextTiers;
       }
-      current.revision += 1;
+      advancePreferenceRevision(current);
     });
     return { connection: await presentStored(connections, live.connectionId) };
   });

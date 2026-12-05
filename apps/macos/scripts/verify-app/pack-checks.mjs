@@ -39,6 +39,11 @@ async function checkRequiredModules(packRoot, arch) {
   const pi = path.join(modules, '@earendil-works', 'pi-coding-agent', 'dist', 'index.js');
   const required = [
     path.join(packRoot, 'dist', 'cli.js'),
+    // The `atd` command line's entry (Launcher/atd).
+    path.join(packRoot, 'dist', 'plugin-cli.js'),
+    // What `atd plugin skill export` copies: the external skill and the references it shares.
+    path.join(packRoot, 'external-skills', 'atd-plugin', 'SKILL.md'),
+    path.join(packRoot, 'product-skills', 'create-plugin', 'references', 'manifest.md'),
     path.join(packRoot, PACK_ADDONS_LOCK),
     pi,
     path.join(modules, '@atd', 'app-kit', 'dist', 'node', 'index.js'),

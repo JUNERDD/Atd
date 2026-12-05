@@ -1,6 +1,8 @@
 import { setImmediate as yieldToEventLoop } from 'node:timers/promises';
 import {
   isCaptureSnapshot,
+  isChromeSnapshot,
+  type RunSnapshot,
   type TaskSearchHit,
   type TaskSearchQuery,
   type TaskSearchResponse,
@@ -23,10 +25,34 @@ export interface TaskSearchDeps {
   live: (taskId: string) => LiveState | null;
 }
 
+/** The task categories a search scopes, each fixed by the task's first run. */
+const SCOPES = ['commands', 'captures', 'chrome'] as const;
+type Scope = (typeof SCOPES)[number];
+
+function categoriesOf(snapshot: RunSnapshot | undefined): Record<Scope, boolean> {
+  return {
+    commands: snapshot?.fromCommand === true,
+    captures: snapshot !== undefined && isCaptureSnapshot(snapshot),
+    chrome: snapshot !== undefined && isChromeSnapshot(snapshot),
+  };
+}
+
 /**
- * History search (`GET /v1/tasks/search`) over tasks in the requested command and capture scopes,
- * side chats included. Tasks are visited most recently updated first and the search stops once one
- * more than `limit` matched, so older sessions are read only when newer ones do not fill the page.
+ * Whether the query's scopes keep a task of these categories: each `only` needs its category, and
+ * a task in any category stays while one of its categories is not excluded, as the history's All
+ * shows it while the view shows any of its categories there.
+ */
+function inScope(query: TaskSearchQuery, categories: Record<Scope, boolean>): boolean {
+  if (SCOPES.some((scope) => query[scope] === 'only' && !categories[scope])) return false;
+  const member = SCOPES.filter((scope) => categories[scope]);
+  return !member.length || member.some((scope) => query[scope] !== 'exclude');
+}
+
+/**
+ * History search (`GET /v1/tasks/search`) over tasks in the requested command, capture and Chrome
+ * scopes, side chats included. Tasks are visited most recently updated first and the search stops
+ * once one more than `limit` matched, so older sessions are read only when newer ones do not fill
+ * the page.
  */
 export class TaskSearch {
   private readonly text: TaskSearchText;
@@ -48,16 +74,7 @@ export class TaskSearch {
     const hits: TaskSearchHit[] = [];
     let visited = 0;
     for (const task of ordered) {
-      const snapshot = task.runs[0]?.snapshot;
-      const fromCommand = snapshot?.fromCommand === true;
-      const fromCapture = snapshot !== undefined && isCaptureSnapshot(snapshot);
-      if (query.commands === 'only' && !fromCommand) continue;
-      if (query.captures === 'only' && !fromCapture) continue;
-      const commandExcluded = query.commands === 'exclude';
-      const captureExcluded = query.captures === 'exclude';
-      if (commandExcluded && captureExcluded && (fromCommand || fromCapture)) continue;
-      if (commandExcluded && !captureExcluded && fromCommand && !fromCapture) continue;
-      if (captureExcluded && !commandExcluded && fromCapture && !fromCommand) continue;
+      if (!inScope(query, categoriesOf(task.runs[0]?.snapshot))) continue;
       const messages = await this.text.messages(task, this.deps.live(task.id));
       const hit = matchTask(task.id, messages, terms);
       if (hit) {

@@ -1,6 +1,8 @@
 import {
   DEFAULT_COMMAND_TYPING,
   DEFAULT_GLOW_EFFECTS,
+  DEFAULT_HOME_EMPTY_SETTING,
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_NEXT_STEP_CLICK,
   DEFAULT_NEXT_STEPS,
@@ -10,6 +12,7 @@ import {
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   LONG_SCREENSHOT_CONFIRM_ACTIONS,
   SCREENSHOT_CONFIRM_ACTIONS,
@@ -22,15 +25,21 @@ import {
  * stores every field.
  */
 export function upgradeSettingsFile(raw: unknown): unknown {
-  return withAddedScreenshotPreferences(
-    withAddedResultMarkdown(
-      withAddedPanelBackground(
-        withAddedTaskPreferences(
-          withAddedVisionModel(
-            withAddedAppearance(
-              withAddedCommandTypingAnimation(
-                withAddedCommandTyping(
-                  withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+  return withAddedHomeEmpty(
+    withAddedLayout(
+      withAddedTheme(
+        withAddedScreenshotPreferences(
+          withAddedResultMarkdown(
+            withAddedPanelBackground(
+              withAddedTaskPreferences(
+                withAddedVisionModel(
+                  withAddedAppearance(
+                    withAddedCommandTypingAnimation(
+                      withAddedCommandTyping(
+                        withAddedOnboarding(withAddedSelectionToolbar(withAddedShortcuts(raw))),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -39,6 +48,30 @@ export function upgradeSettingsFile(raw: unknown): unknown {
       ),
     ),
   );
+}
+
+/** A file written before plugins could fill the empty home screen shows the welcome block. */
+function withAddedHomeEmpty(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { homeEmpty: DEFAULT_HOME_EMPTY_SETTING, ...settings } };
+}
+
+/** A file written before plugins could arrange UI slots shows every slot's defaults. */
+function withAddedLayout(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { layout: structuredClone(DEFAULT_LAYOUT_SETTING), ...settings } };
+}
+
+/** A file written before plugin themes existed keeps the built-in colors. */
+function withAddedTheme(file: unknown): unknown {
+  if (typeof file !== 'object' || file === null || !('settings' in file)) return file;
+  const { settings } = file;
+  if (typeof settings !== 'object' || settings === null) return file;
+  return { ...file, settings: { theme: structuredClone(DEFAULT_THEME_SETTING), ...settings } };
 }
 
 /**

@@ -25,7 +25,9 @@
  * keeps `ATD_SPARKLE_ARM64_FEED_URL` from project.yml, the feed a Rosetta process moves to.
  * `--marketing-version` and `--build-version` override MARKETING_VERSION and
  * CURRENT_PROJECT_VERSION for release candidates; Sparkle compares the build version and stops
- * at a `-`, so a build version must not contain one.
+ * at a `-`, so a build version must not contain one. Without `--build-version`, a marketing
+ * version with a dash (the flag's, or project.yml's for a Release build) gives the build version
+ * without its dashes, as the release workflows derive it.
  */
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
@@ -93,20 +95,29 @@ function readOptions() {
   }
   if (buildVersion?.includes('-'))
     fail(`--build-version ${buildVersion} contains '-', where Sparkle stops comparing versions.`);
-  // CURRENT_PROJECT_VERSION defaults to $(MARKETING_VERSION), so the rule holds for it too.
-  if (marketingVersion?.includes('-') && buildVersion === undefined)
-    fail(
-      `--marketing-version ${marketingVersion} contains '-'; pass a --build-version without one.`,
-    );
+  // CURRENT_PROJECT_VERSION defaults to $(MARKETING_VERSION), so the rule holds for it too: like
+  // the release workflows, a release candidate's marketing version (project.yml's for a Release
+  // build) yields its build version without the dashes, 0.13.0-rc.1 giving 0.13.0rc.1.
+  const marketing =
+    marketingVersion ?? (configuration === 'Release' ? projectMarketingVersion() : undefined);
   return {
     configuration,
     arch: parsed.arch,
     marketingVersion,
-    buildVersion,
+    buildVersion:
+      buildVersion ?? (marketing?.includes('-') ? marketing.replaceAll('-', '') : undefined),
     timingSummary: parsed['timing-summary'],
     nativeComponent: parsed['native-component'],
     dryRun: parsed['dry-run'],
   };
+}
+
+/** MARKETING_VERSION as project.yml sets it. */
+function projectMarketingVersion() {
+  const project = readFileSync(path.join(packageRoot, 'project.yml'), 'utf8');
+  const version = project.match(/^\s*MARKETING_VERSION:\s*(\S+)\s*$/m)?.[1];
+  if (version === undefined) fail('project.yml sets no MARKETING_VERSION.');
+  return version;
 }
 
 /** The xcodebuild arguments for one configuration and architecture. */

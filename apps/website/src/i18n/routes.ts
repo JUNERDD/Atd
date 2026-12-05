@@ -1,16 +1,23 @@
+import { FEATURE_SLUGS } from '../content/features/types.ts';
+
 /** The site's languages. Each one is prerendered to its own route; English is the source language. */
 export const LANGS = ['en', 'zh'] as const;
 
 /**
  * A page of the site, which is also its path below the language's root: the home page, the
  * capability hub (`features`) and one capability (`features/<slug>`), the questions page (`faq`),
- * the blog's list of posts, one post (`blog/<slug>`), diagnostic downloads, or a missing route.
+ * the docs' hub (`docs`) and one doc (`docs/<slug>`), the blog's list of posts, one post
+ * (`blog/<slug>`), diagnostic downloads, or a missing route.
  */
 export type Page =
   | 'home'
   | 'features'
   | `features/${string}`
   | 'faq'
+  | 'plugins'
+  | `plugins/${string}`
+  | 'docs'
+  | `docs/${string}`
   | 'blog'
   | `blog/${string}`
   | 'debug'
@@ -38,21 +45,79 @@ export function pageFromPath(path: string): Page {
   const clean = path.replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html' || clean === '/zh' || clean === '/zh/index.html')
     return 'home';
-  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|features)(?:\/[a-z0-9-]+)?)$/.exec(clean)?.[1];
+  const page = /^\/(?:zh\/)?(debug|faq|(?:blog|docs|features|plugins)(?:\/[a-z0-9-]+)?)$/.exec(
+    clean,
+  )?.[1];
   if (page === undefined) return 'not-found';
-  if (page === 'debug' || page === 'faq' || page === 'blog' || page === 'features') return page;
+  if (
+    page === 'debug' ||
+    page === 'faq' ||
+    page === 'blog' ||
+    page === 'docs' ||
+    page === 'features' ||
+    page === 'plugins'
+  )
+    return page;
   if (page.startsWith('features/')) return `features/${page.slice('features/'.length)}` as const;
+  if (page.startsWith('plugins/')) return `plugins/${page.slice('plugins/'.length)}` as const;
+  if (page.startsWith('docs/')) return `docs/${page.slice('docs/'.length)}` as const;
   return `blog/${page.slice('blog/'.length)}` as const;
 }
 
-export function pageFromDocument(): Page {
-  if (document.documentElement.dataset.page === 'not-found') return 'not-found';
-  return pageFromPath(location.pathname);
+/**
+ * The page a route renders: `src/routes.ts` gives each page's route its `Page` as its id, and any
+ * other id (the root or a layout, when nothing below it matched) reads as the missing page.
+ */
+export function pageOfRoute(id: string | undefined): Page {
+  if (id === 'home' || id === 'not-found') return id;
+  return id === undefined ? 'not-found' : pageFromPath(`/${id}`);
+}
+
+/**
+ * The language of the page at `path`: Chinese under `/zh`, English elsewhere. The missing page is
+ * English at every address, as its one prerendered copy (`404.html`) is.
+ */
+export function langOfPage(page: Page, path: string): Lang {
+  return page !== 'not-found' && /^\/zh(?:\/|$)/.test(path) ? 'zh' : 'en';
+}
+
+/**
+ * Every page of the site for the given posts and docs, in the order the sitemap lists them. The
+ * route table (`src/routes.ts`) and the build's crawler files both come from it.
+ */
+export function sitePages(
+  posts: readonly { slug: string }[],
+  docs: readonly { slug: string }[],
+  plugins: readonly { slug: string }[] = [],
+): Page[] {
+  return [
+    'home',
+    'features',
+    ...FEATURE_SLUGS.map((slug) => `features/${slug}` as const),
+    'faq',
+    'plugins',
+    ...plugins.map((plugin) => `plugins/${plugin.slug}` as const),
+    'docs',
+    ...docs.map((doc) => `docs/${doc.slug}` as const),
+    'blog',
+    ...posts.map((post) => `blog/${post.slug}` as const),
+    'debug',
+  ];
 }
 
 /** The post a `blog/<slug>` page shows, or `null` for every other page. */
 export function postSlugOf(page: Page): string | null {
   return page.startsWith('blog/') ? page.slice('blog/'.length) : null;
+}
+
+/** The doc a `docs/<slug>` page shows, or `null` for every other page. */
+export function docSlugOf(page: Page): string | null {
+  return page.startsWith('docs/') ? page.slice('docs/'.length) : null;
+}
+
+/** The plugin a `plugins/<slug>` page shows, or `null` for every other page. */
+export function pluginSlugOf(page: Page): string | null {
+  return page.startsWith('plugins/') ? page.slice('plugins/'.length) : null;
 }
 
 /** The capability a `features/<slug>` page shows, or `null` for every other page. */
@@ -65,21 +130,6 @@ export const LANG_CHOICE_KEY = 'atd-lang';
 
 export function isLang(value: unknown): value is Lang {
   return value === 'en' || value === 'zh';
-}
-
-/**
- * The language of the current page. Prerendered pages carry it on `<html data-lang>`; the dev server
- * serves one unmarked template for every path, so there the path decides and the page is marked here,
- * which also gives Chinese its `:lang(zh)` typography.
- */
-export function langFromDocument(): Lang {
-  const root = document.documentElement;
-  const marked = root.dataset.lang;
-  if (isLang(marked)) return marked;
-  const lang: Lang = location.pathname.startsWith('/zh') ? 'zh' : 'en';
-  root.lang = htmlLang[lang];
-  root.dataset.lang = lang;
-  return lang;
 }
 
 /** Remembers an explicit choice so the root page stops suggesting the visitor's browser language. */

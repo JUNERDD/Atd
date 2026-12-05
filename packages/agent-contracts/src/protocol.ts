@@ -61,6 +61,19 @@ export const ErrorCodeSchema = Type.Union([
   /** 403: the user denied the capability, or the app's manifest does not list it. */
   Type.Literal('app_capability_denied'),
   /**
+   * A request a route dispatched into a plugin runtime (plugin-runtime.ts) failed:
+   * 409 `runtime_blocked` (the plugin is off, unreviewed or gone), 409 `trust_required` (its
+   * trusted code changed), 503 `runtime_failed` (stopped after repeated failures until restarted),
+   * 503 `runtime_unavailable` (it could not start), 504 `runtime_timeout`, and 502 `plugin_error`
+   * (the plugin's own code failed or answered wrongly; `message` carries its text).
+   */
+  Type.Literal('runtime_blocked'),
+  Type.Literal('trust_required'),
+  Type.Literal('runtime_failed'),
+  Type.Literal('runtime_unavailable'),
+  Type.Literal('runtime_timeout'),
+  Type.Literal('plugin_error'),
+  /**
    * 409 before any handler ran: the request's `x-relay-epoch` names another service epoch than
    * the running one. The response also carries `x-relay-epoch-current` (see relay.ts).
    */

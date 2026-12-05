@@ -82,10 +82,13 @@ describe('provider credential issue UI', () => {
       </TooltipProvider>,
     );
 
-    expect(screen.queryByText('Verified')).not.toBeInTheDocument();
-    expect(screen.getByText('Re-enter key')).toBeInTheDocument();
-    await userEvent.hover(screen.getByRole('button', { name: 'Manage OpenAI API' }));
+    expect(screen.queryByText('API key saved · Verified')).not.toBeInTheDocument();
+    // An action state keeps its label; its tooltip and the open button carry the status line.
+    await userEvent.hover(screen.getByText('Re-enter key'));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Credential unreadable · Re-enter key',
+    );
+    expect(screen.getByRole('button', { name: 'Manage OpenAI API' })).toHaveAccessibleDescription(
       'Credential unreadable · Re-enter key',
     );
     expect(
@@ -93,6 +96,45 @@ describe('provider credential issue UI', () => {
         /saved API key cannot be read from the OS keychain \(common after an app update or signature change\)/i,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('marks routine states with an icon alone and the status line in its tooltip', async () => {
+    installBridge();
+    const verified = connectionFixture();
+    const unverified = connectionFixture({
+      connectionId: 'conn-2',
+      name: 'Second API',
+      verifiedModel: 'gpt-4o',
+    });
+    render(
+      <TooltipProvider>
+        <ProviderConnections
+          rows={[{ connection: verified }, { connection: unverified }]}
+          defaultConnectionId={null}
+          pending={false}
+          canManage
+          onManage={vi.fn()}
+          onConfirm={vi.fn()}
+          perform={vi.fn(async () => {})}
+        />
+      </TooltipProvider>,
+    );
+
+    const marks = document.querySelectorAll('.provider-status-icon');
+    expect(marks).toHaveLength(2);
+    expect(marks[0]).toHaveTextContent('API key saved · Verified');
+    expect(marks[1]?.querySelector('svg')).toHaveClass('lucide-circle-dashed');
+    expect(marks[1]).toHaveAttribute('data-tone', 'muted');
+    expect(screen.queryByText('Unverified')).not.toBeInTheDocument();
+    await userEvent.hover(marks[1]!);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'API key saved · Not yet verified',
+    );
+    expect(screen.getByRole('button', { name: 'Manage Second API' })).toHaveAccessibleDescription(
+      'API key saved · Not yet verified',
+    );
+    // Without a usage report the second line says so rather than leaving empty slots.
+    expect(screen.getAllByText('No usage limits reported')).toHaveLength(2);
   });
 
   it('asks an OAuth credential issue to sign in again rather than re-enter a key', () => {
@@ -217,9 +259,6 @@ describe('provider credential issue UI', () => {
     expect(toggle).toBeChecked();
     expect(refreshButton).toHaveAttribute('aria-disabled', 'true');
     expect(verifyButton).toHaveAttribute('aria-disabled', 'true');
-    expect(
-      screen.getByText('Save changes to refresh usage for the new credential.'),
-    ).toBeInTheDocument();
 
     fireEvent.change(endpointInput, { target: { value: 'https://api.example.com/v1' } });
     expect(
@@ -227,9 +266,6 @@ describe('provider credential issue UI', () => {
     ).not.toBeInTheDocument();
     expect(refreshButton).not.toHaveAttribute('aria-disabled');
     expect(verifyButton).not.toHaveAttribute('aria-disabled');
-    expect(
-      screen.queryByText('Save changes to refresh usage for the new credential.'),
-    ).not.toBeInTheDocument();
 
     fireEvent.change(endpointInput, { target: { value: 'http://api.example.com/v1' } });
     expect(
@@ -288,7 +324,7 @@ describe('provider credential issue UI', () => {
       rootTaskId: 'task-1',
       status: 'failed',
       error:
-        'auth_required: OpenAI API credentials in the OS keychain could not be read (ACL mismatch). Reconnect it in Settings → Providers, then send again. [credential_unreadable]',
+        'auth_required: OpenAI API credentials in the OS keychain could not be read (ACL mismatch). Reconnect it in Settings → Models, then send again. [credential_unreadable]',
     } as unknown as TaskRun;
 
     render(<StatusBar run={failedRun} />);
@@ -298,7 +334,7 @@ describe('provider credential issue UI', () => {
         /saved credentials for this provider could not be read from the OS keychain/i,
       ),
     ).toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Open provider settings' });
+    const button = screen.getByRole('button', { name: 'Open model settings' });
     await user.click(button);
     expect(openSection).toHaveBeenCalledWith('providers');
   });

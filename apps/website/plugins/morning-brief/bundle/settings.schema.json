@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "city": {
+      "type": "string",
+      "title": "%settings.city.title%",
+      "description": "%settings.city.desc%",
+      "maxLength": 100,
+      "examples": ["Lisbon"]
+    },
+    "topics": {
+      "type": "string",
+      "title": "%settings.topics.title%",
+      "description": "%settings.topics.desc%",
+      "maxLength": 300,
+      "examples": ["AI, climate, cycling"]
+    },
+    "time": {
+      "type": "string",
+      "title": "%settings.time.title%",
+      "description": "%settings.time.desc%",
+      "oneOf": [
+        { "const": "05:00", "title": "05:00" },
+        { "const": "05:30", "title": "05:30" },
+        { "const": "06:00", "title": "06:00" },
+        { "const": "06:30", "title": "06:30" },
+        { "const": "07:00", "title": "07:00" },
+        { "const": "07:30", "title": "07:30" },
+        { "const": "08:00", "title": "08:00" },
+        { "const": "08:30", "title": "08:30" },
+        { "const": "09:00", "title": "09:00" },
+        { "const": "09:30", "title": "09:30" },
+        { "const": "10:00", "title": "10:00" },
+        { "const": "10:30", "title": "10:30" },
+        { "const": "11:00", "title": "11:00" }
+      ],
+      "default": "07:00"
+    },
+    "units": {
+      "type": "string",
+      "title": "%settings.units.title%",
+      "oneOf": [
+        { "const": "celsius", "title": "%settings.units.celsius%" },
+        { "const": "fahrenheit", "title": "%settings.units.fahrenheit%" }
+      ],
+      "default": "celsius"
+    }
+  }
+}

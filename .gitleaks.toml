@@ -53,6 +53,14 @@ regexTarget = "line"
 regexes = ['''^\s*SUPublicEDKey: [A-Za-z0-9+/]{43}=$''']
 
 [[allowlists]]
+description = "Atd for Chrome's public manifest keys (they fix the extension IDs); the private halves were never kept"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)apps/chrome-extension/flavors\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s*key: 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]{342}IDAQAB',$''']
+
+[[allowlists]]
 description = "Exact public EdDSA key shipped to existing Atd users, pinned by the upgrade gate"
 targetRules = ["generic-api-key"]
 condition = "AND"
@@ -80,7 +88,7 @@ regexes = ['''^(alicecorp|atd|desktop|documents|downloads|extractions|memory|res
 description = "Public Cloudflare Web Analytics browser beacon token rendered into production website HTML"
 targetRules = ["generic-api-key"]
 condition = "AND"
-paths = ['''(^|/)apps/website/scripts/prerender\.ts$''']
+paths = ['''(^|/)apps/website/src/lib/site-facts\.server\.ts$''']
 regexTarget = "secret"
 regexes = ['''^f4cd11a22cbe46f2a97edb78d28184c1$''']
 

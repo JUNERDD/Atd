@@ -1,6 +1,6 @@
 {
   "name": "@atd/macos",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "private": true,
   "description": "Native macOS shell (Swift/AppKit). Requires Xcode 26, XcodeGen and SwiftLint.",
   "scripts": {
@@ -11,7 +11,7 @@
     "format": "swift format --in-place --recursive --parallel Package.swift App Sources Tests Widgets FinderSync",
     "format:check": "swift format lint --strict --recursive --parallel Package.swift App Sources Tests Widgets FinderSync",
     "build:release": "pnpm run bundle && node scripts/build.mjs --configuration Release",
-    "bundle": "pnpm run build:service-dependencies && pnpm --filter @atd/desktop build && node scripts/prepare-service-pack.mjs",
+    "bundle": "pnpm run build:service-dependencies && pnpm --filter @atd/desktop build && pnpm --filter @atd/chrome-extension build:release && node scripts/prepare-service-pack.mjs",
     "bundle:service": "pnpm run build:service-dependencies && node scripts/prepare-service-pack.mjs",
     "build:service-dependencies": "pnpm -w exec turbo run build --filter=@atd/agent-service... --filter=@atd/agent-client",
     "addons:pack": "node scripts/addons/pack.mjs",

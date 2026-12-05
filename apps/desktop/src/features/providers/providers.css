@@ -46,15 +46,6 @@
 .provider-connections {
   gap: 10px;
 }
-/* The usage summary is one grouped block rather than a list of rows: it keeps the card's 16px
-   inset on every edge, and its 20px corner stays concentric with the 8px meters inside it
-   (20px − 16px inset = 4px, the meter's own radius). The header sits 8px above its card. */
-.provider-usage-section.settings-fields {
-  gap: 8px;
-}
-.provider-usage-card[data-slot='card'] {
-  border-radius: calc(var(--radius) * 2);
-}
 .provider-connection-row {
   display: flex;
   flex-wrap: wrap;
@@ -71,8 +62,8 @@
 .provider-identity [data-slot='item-content'] {
   min-width: 0;
 }
-/* The status line wraps rather than truncating: it explains the connection (a base URL, why to
-   reconnect), and the row's open button now takes the pointer that showed its hover title. */
+/* An alias row's description (its model, context and effort) wraps rather than truncating: the
+   row's open button takes the pointer that would show a hover title. */
 .provider-identity [data-slot='item-description'] {
   display: block;
   white-space: normal;
@@ -92,16 +83,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The model trigger hugs its full summary (model, context, effort); a summary too long for the
-   row's line moves the controls to their own line, where the model name truncates last. */
-.provider-model-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex: 0 1 auto;
-  min-width: 0;
-  margin-left: auto;
-}
 .provider-model-trigger {
   height: 32px;
   min-width: 0;
@@ -112,21 +93,36 @@
 .provider-model-trigger:hover {
   background: var(--input);
 }
-/* The check keeps the success hue; the label keeps the badge's foreground, which clears 4.5:1. */
-.provider-status-badge[data-tone='ok'] > svg {
+/* The status mark takes the pointer inside the open row to show its tooltip. A routine state is
+   its 14px icon alone; an action state keeps its badge. The check keeps the success hue; a badge's
+   label keeps the badge's foreground, which clears 4.5:1. */
+.provider-status-mark {
+  pointer-events: auto;
+}
+.provider-status-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.provider-status-icon > svg {
+  width: 14px;
+  height: 14px;
+}
+.provider-status-mark[data-tone='ok'] > svg {
   color: var(--ata-status-progress);
 }
-.provider-status-badge[data-tone='warning'] {
+.provider-status-mark[data-tone='warning'] {
   color: var(--ata-status-warning);
 }
-.provider-status-badge[data-tone='danger'] {
+.provider-status-mark[data-tone='danger'] {
   color: var(--destructive);
 }
-.provider-status-badge[data-tone='muted'] {
+.provider-status-mark[data-tone='muted'] {
   color: var(--muted-foreground);
 }
 .provider-row-notice {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   font-size: 12px;
   line-height: 16px;
   color: var(--muted-foreground);
@@ -134,6 +130,284 @@
 }
 .provider-row-notice-warning {
   color: var(--ata-status-warning);
+}
+/*
+ * Provider connection rows share one anatomy and one size, so a usage read never moves a row. The
+ * list is the size container. Above the breakpoint a row is two columns: the model controls take
+ * their full summary when the row has room, and the identity takes the rest. The identity never
+ * narrows below its own usage line (its min-content), which the first frame already sizes: labels
+ * come before the read and the numbers fill fixed slots. The name never sizes the column; it takes
+ * the width left beside the line and truncates. Without room for the full summary, the model name
+ * truncates first, then the effort label. Notices span both columns. At or below the breakpoint
+ * every row stacks together: the identity on its own line, then the controls with the trigger
+ * filling the width.
+ *
+ * Identity floor, at most 380px: brand 22 + gap 14 + the widest first-frame line 2, 344px (en
+ *   "Pay-as-you-go API" badge + two windows measures 341px in Inter Variable).
+ * Model controls floor = 190px: trigger 154 + gap 8 + More 28, where the trigger is
+ *   border 2 + padding 2 × 10 + three 6px gaps + chevron 16 = 56,
+ *   + the widest context "9.99M" 42 + a 28px (2em) floor each for the model name and the effort.
+ *   The model name truncates first, then the effort label; the trigger's title and accessible name
+ *   keep the full summary.
+ * Breakpoint = 380 + column gap 14 + 190 + row padding 2 × 15 + border 2 × 1 = 616px, so the
+ * default 1000px settings window (a list about 685px wide) keeps rows on one line.
+ */
+.provider-connection-list {
+  container: provider-connections / inline-size;
+}
+.provider-connection-list .provider-connection-row {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
+}
+.provider-connection-list .provider-identity {
+  min-width: 0;
+}
+/* Width 0 with min-width 100%: the name track fills the identity without adding to its
+   min-content, so a long name never takes the floor from the model controls. */
+.provider-connection-list .provider-name-track {
+  width: 0;
+  min-width: 100%;
+}
+.provider-model-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+.provider-connection-list .provider-model-trigger {
+  flex: 0 1 auto;
+}
+/* Near the breakpoint a long effort label ("Model default") gives way once the model name is down
+   to its floor. */
+.provider-connection-list .provider-model-trigger .model-config-name {
+  min-width: 2em;
+}
+.provider-connection-list .provider-model-trigger .model-config-effort {
+  flex-shrink: 1;
+  min-width: 2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Container queries add no specificity, so the stacked rules restate the list's selectors. */
+@container provider-connections (max-width: 616px) {
+  .provider-connection-list .provider-connection-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .provider-connection-list .provider-model-trigger {
+    flex: 1 1 auto;
+  }
+}
+/* The row's second line: the plan badge and the allowance on one 20px line. Above the breakpoint
+   the line sizes the identity column's floor; in a stacked row narrower than the line, the badge
+   truncates first and the rest clips at the column's edge. The trailing slot stays outside the
+   clip, so its button and focus ring stay whole. */
+.provider-usage-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 20px;
+  white-space: nowrap;
+}
+.provider-usage-values {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+.provider-plan-badge {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.provider-usage-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+.provider-usage-group,
+.provider-usage-note {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.provider-usage-pair {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+/* A value slot holds its widest percentage, so a read never widens the line: "100%" measures
+   2.93em in tabular Inter. A balance takes the wider slot. */
+.provider-usage-value {
+  display: inline-block;
+  min-width: 3em;
+  font-variant-numeric: tabular-nums;
+}
+.provider-usage-value[data-wide] {
+  min-width: 4.6em;
+}
+.provider-usage-slot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+}
+/* The open row's content ignores the pointer; the retry and refresh buttons take it. */
+.provider-usage-action[data-slot='button'] {
+  width: 20px;
+  height: 20px;
+  pointer-events: auto;
+}
+.provider-usage-action[data-tone='warning'] {
+  color: var(--ata-status-warning);
+}
+/* The model popover's allowance keeps one height in every phase (header 16 + gap 8 + body 26)
+   inside the root view's 4px inset, with the rows' 8px content inset. The header never widens the
+   popover; the columns share the width the strip and the rows set. */
+.provider-usage-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 8px;
+}
+.provider-usage-strip-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 0;
+  min-width: 100%;
+  height: 16px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.provider-usage-strip-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--foreground);
+  font-weight: 500;
+}
+.provider-usage-strip-reset {
+  flex: none;
+}
+.provider-usage-link[data-slot='button'] {
+  flex: none;
+  height: 16px;
+  padding: 0;
+  gap: 4px;
+}
+.provider-usage-link[data-tone='warning'] > svg {
+  color: var(--ata-status-warning);
+}
+.provider-usage-strip-body {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+  height: 26px;
+}
+.provider-usage-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.provider-usage-cell-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.provider-usage-cell-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.provider-usage-strip-value {
+  flex: none;
+  min-width: 3em;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.provider-usage-strip-value[data-wide] {
+  min-width: 4.6em;
+}
+.provider-usage-strip-value[data-empty] {
+  font-weight: 400;
+}
+.provider-usage-strip-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+.provider-usage-bar[data-slot='progress'] {
+  height: 4px;
+  background: var(--muted);
+}
+.provider-usage-bar > [data-slot='progress-indicator'] {
+  transition-duration: 300ms;
+  transition-timing-function: ease-out;
+}
+.provider-usage-bar[data-level='warning'] > [data-slot='progress-indicator'] {
+  background: var(--ata-status-warning);
+}
+.provider-usage-bar[data-level='error'] > [data-slot='progress-indicator'] {
+  background: var(--destructive);
+}
+/* Usage numbers use the context ring's levels. A first arrival fades in; a changed value rolls its
+   digits (NumberFlow), and a level it crosses cross-fades its color. */
+:is(.provider-usage-value, .provider-usage-strip-value) {
+  color: var(--foreground);
+  transition: color 200ms ease-out;
+}
+:is(.provider-usage-value, .provider-usage-strip-value)[data-empty] {
+  color: var(--muted-foreground);
+}
+:is(.provider-usage-value, .provider-usage-strip-value)[data-level='warning'] {
+  color: var(--ata-status-warning);
+}
+:is(.provider-usage-value, .provider-usage-strip-value)[data-level='error'] {
+  color: var(--destructive);
+}
+:is(.provider-usage-value, .provider-usage-strip-value)[data-motion='enter'] {
+  animation: provider-usage-enter 200ms ease-out both;
+}
+@keyframes provider-usage-enter {
+  from {
+    opacity: 0;
+  }
+}
+/* NumberFlow pads the number and each digit by half its mask height, rounded to whole pixels, so
+   rolling digits fade at the edges; its own fallback text takes twice that padding. The matching
+   negative margin keeps the number one line tall, so its arrival never moves the line. */
+:is(.provider-usage-value, .provider-usage-strip-value) > number-flow-react {
+  margin-block: calc(round(nearest, calc(var(--number-flow-mask-height, 0.25em) / 2), 1px) * -2);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.provider-usage-value, .provider-usage-strip-value) {
+    transition: none;
+  }
+  :is(.provider-usage-value, .provider-usage-strip-value)[data-motion] {
+    animation: none;
+  }
+  .provider-usage-bar > [data-slot='progress-indicator'] {
+    transition: none;
+  }
 }
 /* The catalog's load error with its Retry, under the overview heading. */
 .provider-catalog-error {
@@ -341,10 +615,13 @@ button.model-config-row-nav:disabled {
   background: var(--muted);
   outline: none;
 }
+/* One line per option, so every row of a list keeps one height: the title truncates and a tag
+   beside it (the long tier's price) keeps its width. */
 .model-config-option-text {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   min-width: 0;
   text-align: left;
 }
@@ -352,27 +629,17 @@ button.model-config-row-nav:disabled {
   flex-shrink: 0;
   color: var(--muted-foreground);
 }
-/* The hint and the footnote stay within the width the rows already set (width 0, min-width 100%),
-   so a long translation never widens the popover. The footnote wraps; an option's hint keeps one
-   line, so every row of a list keeps one height, and a translation too long for it ends in an
-   ellipsis with the full text in its tooltip. */
-.model-config-option-hint,
+/* The footnote stays within the width the rows already set (width 0, min-width 100%), so a long
+   translation wraps instead of widening the popover. */
 .model-config-note {
+  flex-shrink: 0;
   width: 0;
   min-width: 100%;
+  margin: 0;
+  padding: 0 12px 8px;
   color: var(--muted-foreground);
   font-size: 12px;
   line-height: 16px;
-}
-.model-config-option-hint {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.model-config-note {
-  flex-shrink: 0;
-  margin: 0;
-  padding: 0 12px 8px;
 }
 /* The add-provider directory: small outlined cards (a shared `Item`), as many columns of at least
  * 220px as the page holds and one column at the narrowest widths. A card is one button: the brand
@@ -423,14 +690,6 @@ button.model-config-row-nav:disabled {
 }
 .provider-sign-in :is(output, code, label, [role='alert']) {
   overflow-wrap: anywhere;
-}
-@container settings (max-width: 475px) {
-  .provider-model-controls {
-    flex-basis: 100%;
-  }
-  .provider-model-controls > :first-child {
-    flex: 1;
-  }
 }
 
 /* Compact method selection uses shared buttons; native radios own keyboard behavior. */

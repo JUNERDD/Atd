@@ -24,8 +24,9 @@ public final class ShellController {
   let computerHost: ComputerHostSession
   /// The computer host's coordinator: requests, engines, targets, the live pointer.
   let computer: ComputerCoordinator
-  /// Serves the five desktop capabilities; the control stream holds it weakly.
-  private let capabilities: ShellCapabilities
+  /// The shell modules (files, clipboard, selection, links) for every caller; the control
+  /// stream declares and serves them for tasks and plugins, holding them weakly.
+  let modules: ShellModules
   let control: ControlStreamClient
   /// Security confirmations, one at a time across every surface that asks.
   let confirmations = ConfirmationPrompter()
@@ -67,6 +68,12 @@ public final class ShellController {
   /// The edge-docked quick entry, which every page follows as `miniPanel.state`.
   let miniPanel: MiniPanelController
   lazy var taskActivity = ShellTaskActivity(shell: self)
+  /// The status menu's plugin runtimes, read again on every `extensions` invalidation.
+  lazy var backgroundRuntimes = BackgroundRuntimes(services: services)
+  /// Plugins' menu bar items, as the panel's page last listed them (`statusItems.set`).
+  lazy var pluginStatusItems = makePluginStatusItems()
+  /// Atd for Chrome's channel; it starts with computer use (``startChrome()``).
+  lazy var chrome = makeChromeChannel()
   /// Generated apps' windows (`userApp.*`).
   let userApps: UserAppWindows
   /// Generative views' windows (`view.open`).
@@ -127,12 +134,6 @@ public final class ShellController {
     PermissionGuide.shared.onActiveChange = { open in
       open ? panel.lowerForSystemPanel() : panel.restoreAfterSystemPanel()
     }
-    let capabilities = ShellCapabilities(
-      services: services, panelVisible: { panel.isVisible }, systemPanels: systemPanels,
-      arbiter: arbiter)
-    self.capabilities = capabilities
-    let control = ControlStreamClient(link: services.link, capabilities: capabilities)
-    self.control = control
     artifacts = ArtifactActions(
       services: services, downloads: ArtifactActions.downloadsFolder(),
       confirmations: confirmations, arbiter: arbiter)
@@ -147,6 +148,13 @@ public final class ShellController {
       library: library, panel: panel, targeting: ElementResolver(), access: screenRecording,
       makeEditor: { AnnotationEditor() }, arbiter: arbiter)
     self.screenshots = screenshots
+    let modules = ShellModules(
+      systemPanels: systemPanels, confirmations: confirmations, arbiter: arbiter,
+      attachments: attachments, panelVisible: { panel.isVisible },
+      isCapturing: { screenshots.isCapturing })
+    self.modules = modules
+    let control = ControlStreamClient(link: services.link, modules: modules)
+    self.control = control
     launchApprovals = LaunchApprovals(
       services: services, confirmations: confirmations, systemPanels: systemPanels)
     summoner = Summoner(
@@ -156,8 +164,7 @@ public final class ShellController {
     miniPanel = MiniPanelController(defaults: defaults)
     // After the panel's web view: WebKit's static data store API needs one to exist.
     userApps = UserAppWindows(
-      services: services, storage: UserAppStorage(defaults: defaults), confirmations: confirmations,
-      arbiter: arbiter)
+      services: services, storage: UserAppStorage(defaults: defaults), modules: modules)
     widgets = WidgetSyncController(
       services: services, files: .forMainBundle())
     notifications = Self.makeNotifications(services: services, defaults: defaults, panel: panel)
@@ -233,6 +240,7 @@ public final class ShellController {
       self?.refreshStatus()
       self?.taskActivity.refresh()
     }
+    control.invalidations.onExtensions = { [weak self] in self?.backgroundRuntimes.refresh() }
     refreshStatus()
     services.start()
     startWidgets()

@@ -11,6 +11,7 @@ import {
   type TargetBindingContent,
 } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
+import { ConflictError } from '../errors.js';
 import type { ComputerBindingStore } from './bindings.js';
 
 const GrantSchema = Type.Object(
@@ -53,6 +54,7 @@ function withoutForeground(raw: unknown): unknown {
 /** Attended access, separate from automation grants and the immutable submission snapshot. */
 export class ComputerAccess {
   private readonly runs = new Map<string, Map<string, AccessGrant>>();
+  private readonly savedListeners = new Set<() => void>();
   private chain: Promise<unknown> = Promise.resolve();
 
   private constructor(
@@ -75,7 +77,12 @@ export class ComputerAccess {
     return new ComputerAccess(file, bindings, grants);
   }
 
-  /** A saved binding is reusable only while the host resolves the same identity and scope. */
+  /**
+   * A saved binding is reusable only while the host resolves the same identity and scope: an app's
+   * bundle, path and team; a website's browser channel and origins and, on the person's own Chrome,
+   * the same paired installation (`profileId`). A managed profile id is minted for each
+   * preparation, so it never decides a match.
+   */
   matching(content: TargetBindingContent, runId: string): TargetBinding | undefined {
     const available = [...this.bindings.list(), ...this.bindings.temporaryFor(runId)];
     return available.find((binding) => {
@@ -88,6 +95,8 @@ export class ComputerAccess {
       return (
         content.kind === 'browser' &&
         binding.kind === 'browser' &&
+        binding.channel === content.channel &&
+        (content.channel !== 'chrome' || binding.profileId === content.profileId) &&
         binding.allowedOrigins.length === content.allowedOrigins.length &&
         binding.allowedOrigins.every((origin) => content.allowedOrigins.includes(origin))
       );
@@ -101,21 +110,40 @@ export class ComputerAccess {
     );
   }
 
+  /** Subscribers reread the durable grants after a committed change, including revocation. */
+  onSavedChanged(listener: () => void): () => void {
+    this.savedListeners.add(listener);
+    return () => this.savedListeners.delete(listener);
+  }
+
   /** Whether the run was granted access to this binding at its current content. */
   inRun(runId: string, binding: TargetBinding): boolean {
     return this.runs.get(runId)?.get(binding.bindingId)?.hash === binding.hash;
   }
 
   async allow(runId: string, binding: TargetBinding, persistent: boolean): Promise<void> {
-    const grant = { bindingId: binding.bindingId, hash: binding.hash };
-    if (persistent)
-      await this.change(() => [
-        ...this.grants.filter((item) => item.bindingId !== binding.bindingId),
-        grant,
-      ]);
+    if (persistent) await this.save(binding);
     const run = this.runs.get(runId) ?? new Map<string, AccessGrant>();
-    run.set(binding.bindingId, grant);
+    run.set(binding.bindingId, { bindingId: binding.bindingId, hash: binding.hash });
     this.runs.set(runId, run);
+  }
+
+  /**
+   * Saves access to the binding at its current content for later attended runs, replacing an
+   * older grant of it; also for a site the person allowed outside any run (Atd for Chrome).
+   */
+  save(binding: TargetBinding): Promise<void> {
+    const grant = { bindingId: binding.bindingId, hash: binding.hash };
+    return this.change(() => {
+      if (
+        !this.bindings
+          .list()
+          .some((item) => item.bindingId === grant.bindingId && item.hash === grant.hash)
+      )
+        throw new ConflictError('The target was removed or changed before access could be saved.');
+      if (this.allows(binding)) return this.grants;
+      return [...this.grants.filter((item) => item.bindingId !== binding.bindingId), grant];
+    });
   }
 
   effective(runId: string, frozen: RunComputer | undefined): RunComputer | undefined {
@@ -138,14 +166,20 @@ export class ComputerAccess {
   private async revoke(bindingId: string): Promise<void> {
     for (const run of this.runs.values()) run.delete(bindingId);
     // Queue behind pending approvals even when their grant is not visible in memory yet.
-    await this.change(() => this.grants.filter((grant) => grant.bindingId !== bindingId));
+    await this.change(() =>
+      this.grants.some((grant) => grant.bindingId === bindingId)
+        ? this.grants.filter((grant) => grant.bindingId !== bindingId)
+        : this.grants,
+    );
   }
 
   private change(update: () => AccessGrant[]): Promise<void> {
     const next = this.chain.then(async () => {
       const grants = update();
+      if (grants === this.grants) return;
       await atomicWrite(this.file, { version: 1, grants });
       this.grants = grants;
+      for (const listener of this.savedListeners) listener();
     });
     this.chain = next.catch(() => undefined);
     return next;

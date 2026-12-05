@@ -1,0 +1,610 @@
+/* The docs build on the blog's pages (blog.css): the hub is laid out like the blog's list and uses
+   its cards without images, and a doc reads like a post. What is theirs alone is here: the list of
+   every doc, the three-column layout, and the parts a doc's text sets into the plate — code,
+   tables, callouts and figures — each an opaque part filled a shade above the plate, like the
+   blog's cards, never glass. */
+.blog-card.docs-card,
+.doc-code,
+.doc-table,
+.doc-note,
+.docs-menu {
+  --card-bg: var(--ink-2);
+}
+
+@media (prefers-contrast: more) {
+  .blog-card.docs-card,
+  .doc-code,
+  .doc-table,
+  .doc-note,
+  .docs-menu {
+    --card-bg: var(--ink-3);
+  }
+}
+
+/* ---------- Hub ---------- */
+
+.docs-hub__section {
+  display: grid;
+  gap: 24px;
+  inline-size: 100%;
+}
+
+.docs-hub__head {
+  display: grid;
+  gap: 8px;
+}
+
+.docs-hub__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+  font-weight: 700;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  text-wrap: balance;
+}
+
+.docs-hub__summary {
+  max-inline-size: 40rem;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* The search key sits on the page's center line under the lede. */
+.docs-hub__search {
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+}
+
+/* One column on phones, two from 640px, and from 1100px four. */
+.docs-hub__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+@media (width >= 640px) {
+  .docs-hub__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1100px) {
+  .docs-hub__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A doc's card: no image, so the text sits inset as far as a blog card's text is from its edges;
+   its place in the section in dots above its title. */
+.blog-card.docs-card {
+  --card-pad: 24px;
+  align-content: start;
+  gap: 8px;
+}
+
+.docs-card__index {
+  font-size: var(--fs-small);
+  color: var(--fg-2);
+}
+
+.docs-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  font-weight: 650;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  color: var(--fg-1);
+  text-wrap: balance;
+}
+
+.blog-card__summary.docs-card__summary {
+  font-size: 0.9375rem;
+}
+
+/* ---------- A doc's layout ---------- */
+
+/* Three columns need a wider measure than a post's; the reading column keeps its own. */
+.post__inner.doc__inner {
+  gap: 24px;
+  max-inline-size: 1440px;
+}
+
+/* The sticky columns stick at the top the page's content rests at (.post's padding), so from the
+   first scroll only the text moves, until the doc's end passes. */
+.doc__layout {
+  --doc-measure: 46rem;
+  --doc-sticky-top: calc(var(--nav-top) + var(--nav-h) + 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'menu' 'head' 'toc' 'main' 'pager';
+  row-gap: 40px;
+  inline-size: 100%;
+}
+
+.docs-tools {
+  display: grid;
+  grid-area: menu;
+  gap: 8px;
+}
+
+.docs-sidebar {
+  display: none;
+  grid-area: nav;
+}
+
+.doc__hero {
+  grid-area: head;
+  justify-self: center;
+}
+
+.doc .post__title {
+  font-size: clamp(2.25rem, 1.5rem + 2.8vw, 3.75rem);
+}
+
+.doc .post__toc {
+  grid-area: toc;
+}
+
+.doc__main {
+  display: grid;
+  grid-area: main;
+  min-inline-size: 0;
+  max-inline-size: var(--doc-measure);
+}
+
+/* From 1100px the list of docs stands beside the doc and stays as the reader scrolls; the
+   contents stay under the header, in the text's column. The way back to the hub leaves the bar
+   above the columns for the top of the list's, so the column and the header start together, where
+   the column sticks. */
+@media (width >= 1100px) {
+  .doc__layout {
+    grid-template-columns: 13.5rem minmax(0, var(--doc-measure));
+    grid-template-areas: 'nav head' 'nav toc' 'nav main' 'nav pager';
+    column-gap: 48px;
+  }
+
+  .doc__bar,
+  .docs-tools {
+    display: none;
+  }
+
+  /* The search key stays put; the list under it scrolls in the site's scroll area when the
+     window is too short for it. The 4 px of padding, taken back by the margin, keep the links'
+     focus rings inside the scrolling list; at the end, the region reaches a lane further, into
+     the gap beside the column, so its bar runs beside the links rather than over them. */
+  .docs-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    inset-block-start: var(--doc-sticky-top);
+    align-self: start;
+    max-block-size: calc(100dvh - var(--doc-sticky-top) - 24px);
+  }
+
+  /* The back button keeps the 24 px it had above the search key in the bar. */
+  .docs-sidebar > .post__back {
+    align-self: flex-start;
+    margin-block-end: 8px;
+  }
+
+  .docs-sidebar > .scroll-area {
+    margin: -4px;
+    margin-inline-end: calc(-4px - var(--scroll-lane));
+  }
+
+  .docs-sidebar .docs-nav {
+    padding: 4px;
+    padding-inline-end: calc(4px + var(--scroll-lane));
+  }
+
+  .doc__hero {
+    justify-self: stretch;
+  }
+
+  .doc .post__toc {
+    position: static;
+    max-block-size: none;
+  }
+}
+
+/* From 1280px the contents take a column of their own and stay beside the text. */
+@media (width >= 1280px) {
+  .doc__layout {
+    grid-template-columns: 13.5rem minmax(0, var(--doc-measure)) 12.5rem;
+    grid-template-areas: 'nav head toc' 'nav main toc' 'nav pager toc';
+    justify-content: space-between;
+  }
+
+  .doc .post__toc {
+    position: sticky;
+    inset-block-start: var(--doc-sticky-top);
+    align-self: start;
+    max-block-size: calc(100dvh - var(--doc-sticky-top) - 24px);
+  }
+}
+
+/* ---------- The list of docs ---------- */
+
+.docs-nav__group + .docs-nav__group {
+  margin-block-start: 20px;
+}
+
+.docs-nav__heading {
+  padding: 6px 12px;
+  font-size: var(--fs-legend);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg-3);
+}
+
+.docs-nav__list {
+  display: grid;
+  gap: 2px;
+}
+
+/* Rows are 44 px tall for touch and compact under a mouse; the doc being read sits on a part a
+   shade above its surroundings. */
+.docs-nav__link {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--hit);
+  padding: 6px 12px;
+  border-radius: var(--r-part);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  color: var(--fg-2);
+  text-wrap: pretty;
+  transition:
+    color var(--dur-fast) linear,
+    background-color var(--dur-fast) linear;
+}
+
+.docs-nav__link[aria-current='page'] {
+  background-color: var(--ink-3);
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .docs-nav__link {
+    min-block-size: 32px;
+  }
+
+  .docs-nav__link:hover {
+    color: var(--fg-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .docs-nav__link[aria-current='page'] {
+    outline: 1px solid CanvasText;
+  }
+}
+
+/* Below 1100px: a closed disclosure naming the doc being read, which opens on the whole list. */
+.docs-menu {
+  border-radius: var(--r-part);
+  background-color: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--line-1);
+}
+
+.docs-menu__toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: var(--hit);
+  padding-inline: 16px 12px;
+  border-radius: var(--r-part);
+  font-size: var(--fs-small);
+  line-height: 1.4;
+  list-style: none;
+  cursor: pointer;
+}
+
+.docs-menu__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.docs-menu__label {
+  flex: none;
+  color: var(--fg-3);
+}
+
+.docs-menu__current {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--fg-1);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.docs-menu__chevron {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--fg-3);
+  transition: rotate var(--dur-fast) var(--curve-out);
+}
+
+.docs-menu[open] .docs-menu__chevron {
+  rotate: 180deg;
+}
+
+.docs-menu__panel {
+  padding: 8px;
+  border-block-start: 1px solid var(--line-1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .docs-menu__toggle:hover {
+    background-image: linear-gradient(var(--hover-fill) 0 0);
+  }
+}
+
+/* ---------- A doc's text ---------- */
+
+.doc__main > * + * {
+  padding-block-start: round(clamp(40px, 5vw, 56px), 8px);
+}
+
+.doc__flow {
+  display: grid;
+  gap: 20px;
+  min-inline-size: 0;
+}
+
+.doc .doc__h2 {
+  margin-block-end: 4px;
+  font-size: clamp(1.5rem, 1.3rem + 0.8vw, 2rem);
+}
+
+.doc__h3 {
+  margin-block-start: 12px;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 650;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  text-wrap: balance;
+}
+
+.doc .doc__text {
+  font-size: var(--fs-body);
+  line-height: 1.65;
+}
+
+.doc__flow strong {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+/* Code: a bar naming the file or the language, with the copy key, over the code, which scrolls
+   sideways rather than wrapping. */
+.doc-code {
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--r-part);
+  background-color: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--line-1);
+}
+
+.doc-code__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: var(--hit);
+  padding-inline: 16px 4px;
+  border-block-end: 1px solid var(--line-1);
+}
+
+.doc-code__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--fs-legend);
+  color: var(--fg-3);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.btn-plain.doc-code__copy {
+  --_btn-h: 36px;
+  --_btn-fg: var(--fg-2);
+  flex: none;
+  gap: 6px;
+  padding-inline: 10px;
+  font-size: var(--fs-legend);
+  font-weight: 500;
+}
+
+.doc-code__copy > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* A line longer than the block scrolls sideways in the site's scroll area. */
+.doc-code__pre {
+  margin: 0;
+  padding: 14px 16px 16px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  color: var(--fg-1);
+  white-space: pre;
+  tab-size: 2;
+}
+
+.doc-code__pre code {
+  font: inherit;
+}
+
+/* Tables: rows between hairlines on an opaque part; the first column names what the row is. */
+.doc-table {
+  min-inline-size: 0;
+  border-radius: var(--r-part);
+  background-color: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--line-1);
+}
+
+/* The scroll area takes the part's corners, so its bar and fade stay inside them. */
+.doc-table > .scroll-area {
+  border-radius: inherit;
+}
+
+.doc-table table {
+  --doc-column-min: 8rem;
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* Each column keeps at least 8rem, about eight Chinese characters or two words a line, and a
+   table wider than its column scrolls in its scroll area. Without it, a narrow screen squeezes the
+   columns of Chinese text, which can break between any two characters, to one or two a line. */
+.doc-table table[data-columns='3'] {
+  min-inline-size: calc(3 * var(--doc-column-min));
+}
+
+.doc-table table[data-columns='4'] {
+  min-inline-size: calc(4 * var(--doc-column-min));
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 10px 16px;
+  text-align: start;
+}
+
+/* A header is a word or two: Chinese ones break only where English would, between words, so a
+   column's header never stacks a character a line. */
+.doc-table th {
+  vertical-align: bottom;
+  word-break: keep-all;
+  border-block-end: 1px solid var(--line-2);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.doc-table td {
+  vertical-align: top;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.doc-table tbody tr + tr td {
+  border-block-start: 1px solid var(--line-1);
+}
+
+.doc-table td:first-child {
+  color: var(--fg-1);
+}
+
+.doc-table td:first-child .post__code {
+  white-space: nowrap;
+}
+
+/* Callouts: a label beside an LED, unlit for a note, lit for a tip, lit with a halo for a
+   warning. */
+.doc-note {
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: var(--r-part);
+  background-color: var(--card-bg);
+  box-shadow: 0 0 0 1px var(--line-1);
+}
+
+.doc-note[data-tone='warning'] {
+  box-shadow: 0 0 0 1px var(--line-2);
+}
+
+.doc-note__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-legend);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--fg-1);
+}
+
+.doc-note__led {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--dot-mid);
+}
+
+.doc-note[data-tone='tip'] .doc-note__led,
+.doc-note[data-tone='warning'] .doc-note__led {
+  background-color: var(--dot-1);
+  box-shadow: none;
+}
+
+.doc-note[data-tone='warning'] .doc-note__led {
+  box-shadow: 0 0 0 3px var(--dot-near);
+}
+
+.doc .doc-note .doc__text {
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.doc-figure {
+  display: grid;
+  gap: 12px;
+  margin-block: 8px;
+}
+
+.doc-figure__caption {
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* ---------- The neighbouring docs ---------- */
+
+.doc__pager {
+  display: grid;
+  grid-area: pager;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-inline-size: var(--doc-measure);
+  padding-block-start: 40px;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.doc__pager-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.doc__pager-label > svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+@media (width >= 640px) {
+  .doc__pager {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doc__pager-link[data-direction='next'] {
+    grid-column: 2;
+    justify-items: end;
+    text-align: end;
+  }
+}
+
+/* PingFang's heaviest weight is semibold; asking for more would fall back to a synthetic bold. */
+:lang(zh) :is(.docs-hub__title, .docs-card__title, .doc__h3) {
+  font-weight: 600;
+}

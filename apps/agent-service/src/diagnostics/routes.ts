@@ -48,7 +48,7 @@ export function registerDiagnosticsRoutes(
         systemProxy: deps.systemProxy,
         ledger: deps.ledger,
         confirms: deps.confirms,
-        capabilities: deps.capabilities,
+        shellHost: deps.shellHost,
         computer: deps.computer,
         addons: deps.addons,
         manager: deps.manager,

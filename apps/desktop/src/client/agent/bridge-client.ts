@@ -51,6 +51,7 @@ export function createAgentBridge(
     setPermissionTier: (taskId, tier) => invoke({ action: 'setPermissionTier', taskId, tier }),
     renameTask: (taskId, title) => invoke({ action: 'patchTask', taskId, patch: { title } }),
     pinTask: (taskId, pinned) => invoke({ action: 'patchTask', taskId, patch: { pinned } }),
+    markTaskRead: (taskId) => invoke({ action: 'patchTask', taskId, patch: { read: true } }),
     deleteTask: (taskId) => invoke({ action: 'deleteTask', taskId }),
     compactTask: (taskId, instructions) =>
       invoke({

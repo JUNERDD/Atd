@@ -44,10 +44,17 @@ describe('buildReview', () => {
     await writeFile(path.join(root, 'skills', 'hello', 'lib', 'Tool.PY'), 'print(1)');
     await writeFile(path.join(root, 'db.js'), 'outside any skill');
 
-    expect(await buildReview(plugin, createNodeFs(root))).toEqual({
+    const source = { kind: 'local', path: root } as const;
+    const fingerprint = { permissionsHash: 'f'.repeat(64), executables: [], content: {} };
+    expect(await buildReview(plugin, createNodeFs(root), source, fingerprint)).toEqual({
       stdio: [{ name: 'db', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/db.js'] }],
       urls: [{ name: 'docs', url: 'https://docs.example/sse' }],
       scripts: ['skills/hello/lib/Tool.PY', 'skills/hello/scripts/greet.sh'],
+      capabilities: [],
+      hooks: [],
+      netHosts: [],
+      anyHost: false,
+      executables: [],
     });
   });
 });

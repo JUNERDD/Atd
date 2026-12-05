@@ -217,6 +217,13 @@
       "source": "https://raw.githubusercontent.com/ln-dev7/logos-apps/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/z-ai.svg",
       "sha256": "9cd7033db676e24f2dd706bd14521367b0bb6837f9b55e4fe8106703005609a4",
       "rendering": "foreground"
+    },
+    {
+      "brand": "Google Chrome",
+      "file": "chrome.svg",
+      "source": "https://raw.githubusercontent.com/ln-dev7/logos-apps/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chrome.svg",
+      "sha256": "55f003d0ed39d97943dacecd192a898a2056c056d0c9e5a1efddbdbdcf18cfac",
+      "rendering": "original"
     }
   ],
   "existingOpenAI": {

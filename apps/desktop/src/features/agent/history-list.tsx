@@ -1,35 +1,18 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Copy, Ellipsis, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Badge } from '@atd/ui/components/badge';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from '@atd/ui/components/dropdown-menu';
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
 import { Shimmer } from '@atd/ui/components/ai-elements/shimmer';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
-import type { AgentTask } from '../../client/agent/task-schema';
-import { isActive } from '../../client/agent/task-schema';
-import { IconButton } from '../../components/icon-button';
-import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
+import { ItemContextMenu } from '../../components/item-menu';
 import { ProviderBrand } from '../providers/provider-brand';
 import type { HistoryEntry, HistoryRow } from './history-rows';
 import { modelNameOf, rowDate, stampOf, type HistoryView } from './history-view';
 import { TaskOriginBadge } from './task-origin-badge';
 import { ConversationTitle } from './conversation-title';
-
-/** What the rows' menus do to their task; the history owns the dialogs these open. */
-export type HistoryActions = {
-  /** Pins an unpinned task, unpins a pinned one. */
-  togglePin: (task: AgentTask) => void;
-  rename: (task: AgentTask) => void;
-  copyId: (task: AgentTask) => void;
-  delete: (task: AgentTask) => void;
-};
+import { TaskMenuItems, TaskMoreMenu, type TaskMenuActions } from './task-menu/task-menu';
 
 /** Row geometry before measurement (styles.css `.task-row`, `.history-section-title`). */
 const ROW_HEIGHT = 62;
@@ -56,7 +39,7 @@ export function HistoryList({
   rows: HistoryRow[];
   view: HistoryView;
   now: Date;
-  actions: HistoryActions;
+  actions: TaskMenuActions;
   onChoose: (id: string) => void;
   children?: ReactNode;
 }) {
@@ -123,36 +106,6 @@ export function HistoryList({
   );
 }
 
-/** Row actions, shown by the More dropdown and by the right-click menu (`item-menu.tsx`). */
-function TaskMenuItems({ task, actions }: { task: AgentTask; actions: HistoryActions }) {
-  const { t } = useTranslation('tasks');
-  return (
-    <>
-      <ItemMenuItem onSelect={() => actions.togglePin(task)}>
-        {task.pinned ? <PinOff /> : <Pin />}
-        {task.pinned ? t('history.unpin') : t('history.pin')}
-      </ItemMenuItem>
-      <ItemMenuItem onSelect={() => actions.rename(task)}>
-        <Pencil />
-        {t('history.rename')}
-      </ItemMenuItem>
-      <ItemMenuItem onSelect={() => actions.copyId(task)}>
-        <Copy />
-        {t('history.copyId')}
-      </ItemMenuItem>
-      <ItemMenuSeparator />
-      <ItemMenuItem
-        variant="destructive"
-        disabled={isActive(task.runs.at(-1)?.status)}
-        onSelect={() => actions.delete(task)}
-      >
-        <Trash2 />
-        {t('history.delete')}
-      </ItemMenuItem>
-    </>
-  );
-}
-
 /** Run states that need the user's attention read in the destructive color, beside their text. */
 const ERROR_STATUSES = new Set(['failed', 'interrupted']);
 
@@ -171,7 +124,7 @@ function HistoryTaskRow({
   entry: HistoryEntry;
   view: HistoryView;
   now: Date;
-  actions: HistoryActions;
+  actions: TaskMenuActions;
   onChoose: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation('tasks');
@@ -182,16 +135,6 @@ function HistoryTaskRow({
   const stamp = stampOf(task, view.sort);
   const updated = new Date(stamp);
   const menu = <TaskMenuItems task={task} actions={actions} />;
-  const pendingDropdownAction = useRef<(() => void) | null>(null);
-  const dropdownActions: HistoryActions = {
-    ...actions,
-    rename: (target) => {
-      pendingDropdownAction.current = () => actions.rename(target);
-    },
-    delete: (target) => {
-      pendingDropdownAction.current = () => actions.delete(target);
-    },
-  };
   return (
     <ItemContextMenu menu={menu}>
       <div className="history-row">
@@ -247,30 +190,7 @@ function HistoryTaskRow({
             </span>
           )}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <IconButton
-              label={t('history.more')}
-              aria-label={t('history.moreActionsFor', { title: task.title })}
-              className="history-row-more"
-              tooltip={false}
-            >
-              <Ellipsis />
-            </IconButton>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent
-            align="end"
-            onCloseAutoFocus={(event) => {
-              const action = pendingDropdownAction.current;
-              pendingDropdownAction.current = null;
-              if (!action) return;
-              event.preventDefault();
-              action();
-            }}
-          >
-            <TaskMenuItems task={task} actions={dropdownActions} />
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <TaskMoreMenu task={task} actions={actions} className="history-row-more" />
       </div>
     </ItemContextMenu>
   );

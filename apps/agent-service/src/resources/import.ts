@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { attachmentMime, type ResourceImportResponse } from '@atd/agent-contracts';
-import type { ResourceStore } from '../resources.js';
+import type { ResourceScope, ResourceStore } from '../resources.js';
 import { AttachableRejected, inspectAttachable, readInspected } from './attachable-read.js';
 import { ResourceBatch } from './batch.js';
 
@@ -10,7 +10,8 @@ type Failure = ResourceImportResponse['failures'][number];
  * Stores each file the shell named as a resource, under the attachment rules, in one ledger
  * change. Paths are independent: a refused file lands in `failures` and the others still import.
  * A file the store already holds unchanged is not read or copied again (ResourceStore.save).
- * Resources carry no task id, so any later run can reference them.
+ * Without a `scope` the resources are shared attachments, which any later run can reference; with
+ * one they are that task's or plugin's own copies (`files.import`).
  *
  * When storing fails partway (a full disk, a ledger write), nothing of the batch stays: the
  * files it wrote are removed and every path lands in `failures`, refused ones with their own
@@ -20,6 +21,7 @@ type Failure = ResourceImportResponse['failures'][number];
 export async function importResources(
   store: Pick<ResourceStore, 'save'>,
   paths: string[],
+  scope: ResourceScope = {},
 ): Promise<ResourceImportResponse> {
   // A relative path would resolve against the service's working directory, never the caller's.
   if (!paths.every((filePath) => path.isAbsolute(filePath)))
@@ -32,6 +34,7 @@ export async function importResources(
         const file = await inspectAttachable(filePath);
         const resource = await store.save(
           {
+            ...scope,
             name: file.name,
             mime: attachmentMime(file.name),
             ...(file.source ? { source: file.source } : {}),

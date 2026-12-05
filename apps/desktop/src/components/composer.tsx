@@ -19,7 +19,7 @@ import { restoreQueue } from '../features/composer-editor/restore-queue';
 import { draftFiles } from '../features/composer-editor/draft-attachments';
 import type { ComboboxAria } from '../features/composer-editor/editor-state';
 import { useComposerEditor } from '../features/composer-editor/use-composer-editor';
-import { QUICK_COMMAND_IDS, type QuickActions } from '../features/quick-panel/quick-commands';
+import { useQuickCommandIds, type QuickActions } from '../features/quick-panel/quick-commands';
 import { QuickPanelHost } from '../features/quick-panel/quick-panel-host';
 import type { TriggerState } from '../features/quick-panel/trigger';
 import { isQuickPanelOpen, type QuickPanelHandle } from '../features/quick-panel/use-quick-panel';
@@ -145,6 +145,7 @@ export function Composer({
   const [queueRecall, setQueueRecall] = useState(0);
   const panel = useRef<QuickPanelHandle>(null);
   const { compact } = useCompactTask();
+  const quickCommands = useQuickCommandIds();
   const files = draftFiles(draft);
   const hasContent = Boolean(draft.text.trim() || files.length);
   const active = isActive(status);
@@ -238,7 +239,7 @@ export function Composer({
     panel,
     shortcuts,
     platform,
-    quickCommands: QUICK_COMMAND_IDS,
+    quickCommands,
     locked,
     limit,
     label: t('composer.promptLabel'),

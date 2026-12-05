@@ -13,7 +13,7 @@ export * from './types.ts';
 
 /**
  * Every capability page, in the hub's order. The modules are plain TypeScript with `.ts` import
- * extensions so the prerender scripts can read them under Node's type stripping.
+ * extensions, as the build's Node-side modules (src/routes.ts, scripts/) that read them use.
  */
 export const featurePages: readonly FeaturePage[] = [
   computerUse,

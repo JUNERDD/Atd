@@ -32,7 +32,8 @@
 
 /* A quote chip that knows its passage reveals it on click (quote-reveal.ts), in the composer and
    as a button in a sent message, which also takes keyboard focus. An image chip in the composer
-   opens the screenshot editor on click (chip-image-edit.ts). */
+   opens the screenshot editor on click (chip-image-edit.ts), and another file chip a plugin takes
+   opens its "Send to" menu (file-chip-menu.tsx). */
 .composer-chip[data-action] {
   font-family: inherit;
   cursor: pointer;

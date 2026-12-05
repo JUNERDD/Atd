@@ -12,6 +12,8 @@
   },
   "panel": {
     "label": "My apps",
+    "count_one": "{{count}} app",
+    "count_other": "{{count}} apps",
     "create": "Create app",
     "empty": "No apps yet",
     "emptyDescription": "Ask Atd to build one, such as a habit tracker or a budget sheet.",
@@ -48,7 +50,7 @@
     "allow": "Allow",
     "deny": "Deny",
     "purpose": "Why the app asks",
-    "remembered": "Atd remembers your choice for this app. Change it in Settings › Apps."
+    "remembered": "Atd remembers your choice for this app. Change it in Settings › Extensions."
   },
   "capability": {
     "ai": {
@@ -108,16 +110,20 @@
     "reverted": "Version {{version}} is current again, as version {{current}}"
   },
   "settings": {
-    "title": "Apps",
-    "description": "Apps you built with Atd. Open one, go back to an earlier version, or change what it can use.",
     "searchLabel": "Search apps",
     "searchPlaceholder": "Search apps",
     "noMatches": "No apps match “{{query}}”",
     "clearSearch": "Clear search",
     "showLabel": "Show {{name}}",
-    "rowMeta": "v{{version}} · Updated {{date}}",
     "waiting": "Waiting for permission",
     "emptyDescription": "Describe an app in the task panel and Atd builds it. It shows up here when the first version is ready."
+  },
+  "extensions": {
+    "migrationNotFinished": "Migration not finished",
+    "windows_one": "{{count}} window",
+    "windows_other": "{{count}} windows",
+    "edit": "Edit",
+    "revert": "Revert to previous version"
   },
   "detail": {
     "label": "App details",
@@ -157,6 +163,8 @@
       "title": "Permissions",
       "loading": "Loading permissions…",
       "footer": "Atd asks the first time the app uses each capability. Storage and logs need no permission.",
+      "pluginLink": "Open plugin page",
+      "pluginLinkLabel": "Open the plugin page of {{name}}",
       "none": "This app uses no AI models, agent tasks, memory, MCP tools or web access.",
       "status": "{{status}} · {{description}}",
       "granted": "Allowed",

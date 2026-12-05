@@ -1,5 +1,6 @@
 import { resourceHints } from '../file-loader/read-tool.js';
 import type { SessionFactoryDeps } from '../pi-session.js';
+import { childPluginBuilder } from '../plugins/hooks/session-plugins.js';
 import { ResourceStore } from '../resources.js';
 import type { RunBinding } from '../run-binding.js';
 import { SUBAGENT_CHILD_ENTRY } from '@atd/agent-contracts';
@@ -104,11 +105,11 @@ async function preload(): Promise<Preloaded> {
 /**
  * What a parent takes from its session's run binding, both fixed per session: the runtime agents
  * the session registers when it starts (every catalog agent enabled at freeze, Personal and
- * plugin; often none), and the MCP tools its runs bound, which children that keep the task's
- * tools inherit. The task agents the parent defines during the task register beside them
+ * plugin; often none), and the MCP and plugin tools its runs bound, which children that keep the
+ * task's tools inherit, with the plugin hooks. The task agents the parent defines during the task register beside them
  * (task-agents.ts).
  */
-type ParentBinding = Pick<RunBinding, 'agents' | 'mcp'>;
+type ParentBinding = Pick<RunBinding, 'agents' | 'mcp' | 'plugins'>;
 
 /**
  * Prepares the parent subagent factory. Writes the managed config into the agent dir that
@@ -181,6 +182,7 @@ export async function prepareSubagentsParent(
         started.runId,
         started.taskAgents,
         binding.mcp.tools,
+        binding.plugins.tools.map((tool) => tool.proxyName),
       );
       started.taskAgents.replay(configured.collision);
       void enrichMemoryAsync(deps, deps.taskId, started.runId);
@@ -295,6 +297,7 @@ function registerParentSession(
         executionId: child.executionId,
         tier: approvals(child).tier,
       }),
+    pluginBuilder: childPluginBuilder(deps, binding.plugins, approvals),
     publishChildTranscript: (child, data) => {
       deps.ctx.events.publish({
         taskId,

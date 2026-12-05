@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { AppWindow, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginSummary } from '@atd/agent-contracts';
 import { Alert, AlertAction, AlertDescription } from '@atd/ui/components/alert';
@@ -7,6 +7,8 @@ import { Button } from '@atd/ui/components/button';
 import { Switch } from '@atd/ui/components/switch';
 import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showToast } from '../../components/toast-store';
+import { useAppDelete } from '../apps/use-app-delete';
+import { hasPluginSettings } from '../plugins/surfaces/settings-surface';
 import {
   ExtensionDetailFields,
   ExtensionDetailFieldsPlaceholder,
@@ -15,11 +17,23 @@ import {
   type DetailField,
 } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
-import { PluginConfigForm } from './plugin-config-form';
+import { PluginConsentAlerts } from './plugin-consent-alerts';
+import { PluginDevelopmentCard, PluginReinstallAlert } from './plugin-development-card';
 import { PluginDiagnostics } from './plugin-diagnostics';
 import { PluginItemTabs } from './plugin-item-tabs';
+import { PluginPermissionsSection } from './plugin-permissions-section';
+import { presetRows } from './plugin-preset-rows';
+import { PluginRuntimeBlock } from './plugin-runtime-block';
+import { PluginSettingsTab } from './plugin-settings-tab';
 import { PluginBadges, PluginUninstallDialog } from './plugin-card';
-import { pluginKindRows, pluginSourceBadge, pluginSourceText, USER_PLUGIN_ID } from './plugin-rows';
+import {
+  fetchableSource,
+  pluginKindRows,
+  pluginSourceBadge,
+  pluginSourceText,
+  USER_PLUGIN_ID,
+} from './plugin-rows';
+import { PluginStatusAlerts } from './plugin-status';
 import type { Extensions } from './use-extensions';
 import { useExtensionMatches } from './use-extension-matches';
 import type { ExtensionItemKind } from './use-extension-route';
@@ -33,14 +47,16 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
   const labels = usePluginLabels();
   if (!plugin) return [];
   const badge = pluginSourceBadge(plugin);
+  // An agent-built plugin's source is a task, not text to fetch again; its label says so.
+  const fetchable = plugin.source ? fetchableSource(plugin.source) : null;
   const pinned = detail?.resolved?.commit ?? detail?.resolved?.version;
   const installedAt = plugin.installedAt ? new Date(plugin.installedAt) : null;
   const fields: (DetailField | null)[] = [
     badge
       ? {
           label: t('extensions.plugins.page.source'),
-          value: plugin.source ? pluginSourceText(plugin.source) : labels.source(badge),
-          mono: Boolean(plugin.source),
+          value: fetchable ? pluginSourceText(fetchable) : labels.source(badge),
+          mono: Boolean(fetchable),
         }
       : null,
     plugin.version ? { label: t('extensions.plugins.page.version'), value: plugin.version } : null,
@@ -66,11 +82,16 @@ function useMetadata(plugin: PluginSummary | null, detail: PluginDetail | null):
 }
 
 /**
- * One plugin's page: its switch and version in the heading, where it came from, then what it
- * contributes in one tab per kind (Commands, Skills, Subagents, MCP servers, and Personal's Memory), what could not be
- * imported (for Personal, also the ~/.atd/agents files that did not load), and its configuration.
- * A newly installed plugin is off, so its page offers to turn it on. Items of a plugin that is off
- * keep their own switches, locked until the plugin is on.
+ * One plugin's page: its switch and version in the heading, why it does less than it holds (its
+ * engine range rejects this app, it asks for more than the user approved, or its last reinstall
+ * from its source folder failed), where it came from, its runtime and development mode when it has
+ * them, its permissions (with what an update changed and the calls waiting for an answer), then
+ * what it contributes in one tab per kind (`PluginItemTabs`) and its settings in a Settings tab,
+ * then what could not be imported (for Personal, also the ~/.atd/agents files that did not load).
+ * A newly installed plugin is off, so its page offers to turn it on unless it cannot be. Items of a plugin that is off keep their own switches, locked
+ * until the plugin is on.
+ * An app's plugin links to the app's own page (`onOpenApp`), with its versions and data, and its
+ * Delete runs the app's delete (`useAppDelete`) where another plugin has Uninstall.
  */
 export function ExtensionPluginPage({
   pluginId,
@@ -80,6 +101,7 @@ export function ExtensionPluginPage({
   onBack,
   onOpenItem,
   onUpdate,
+  onOpenApp,
 }: {
   pluginId: string;
   focus?: 'config' | undefined;
@@ -88,10 +110,13 @@ export function ExtensionPluginPage({
   onBack: () => void;
   onOpenItem: (kind: ExtensionItemKind, name: string) => void;
   onUpdate: () => void;
+  onOpenApp: () => void;
 }) {
   const { t } = useTranslation('settings');
+  const { t: tApps } = useTranslation('apps');
   const labels = usePluginLabels();
   const { connected, busy, pluginMutations } = extensions;
+  const appDelete = useAppDelete(onBack);
   const { loaded, replace, setItemEnabled: patchItem, retry } = usePluginDetail(pluginId);
   const [uninstalling, setUninstalling] = useState(false);
   const detail = loaded && 'detail' in loaded ? loaded.detail : null;
@@ -152,9 +177,9 @@ export function ExtensionPluginPage({
   const setEnabled = (enabled: boolean) => extensions.setPluginEnabled(plugin.id, enabled, replace);
   // Personal holds the one memory item; the Memory section owns its switch, the learning pause.
   const memory = detail.items.find((item) => item.kind === 'memory');
-  const hasItems =
-    items.commands.length + items.skills.length + items.agents.length + items.mcp.length > 0 ||
-    Boolean(memory);
+  const presets = presetRows(detail);
+  // Every kind counts, as the kind tabs list every kind.
+  const hasItems = Object.values(plugin.counts).some((count) => count > 0);
   const installed = plugin.origin === 'installed';
 
   return (
@@ -177,7 +202,7 @@ export function ExtensionPluginPage({
                 aria-busy={pluginBusy || undefined}
                 className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
                 checked={plugin.enabled}
-                disabled={!connected}
+                disabled={!connected || !plugin.enableable}
                 onCheckedChange={(enabled) => {
                   if (!pluginBusy) setEnabled(enabled);
                 }}
@@ -189,17 +214,19 @@ export function ExtensionPluginPage({
       description={labels.description(plugin) || t('extensions.detailNoDescription')}
       backLabel={backLabel}
       actions={
-        installed && (plugin.updatable || plugin.removable) ? (
+        installed && (plugin.updatable || plugin.removable || plugin.app) ? (
           <>
-            {plugin.removable ? (
+            {plugin.app || plugin.removable ? (
               <Button
                 type="button"
                 variant="glass"
-                disabled={locked}
-                onClick={() => setUninstalling(true)}
+                disabled={locked || appDelete.busy(plugin.id)}
+                onClick={() =>
+                  plugin.app ? appDelete.confirm({ id: plugin.id, name }) : setUninstalling(true)
+                }
               >
                 <Trash2 data-icon="inline-start" />
-                {t('extensions.plugins.uninstall')}
+                {plugin.app ? tApps('panel.delete') : t('extensions.plugins.uninstall')}
               </Button>
             ) : null}
             {plugin.updatable ? (
@@ -212,7 +239,12 @@ export function ExtensionPluginPage({
         ) : null
       }
     >
-      {installed && !plugin.enabled ? (
+      <PluginStatusAlerts name={name} engine={plugin.engine} />
+      {installed ? <PluginConsentAlerts plugin={plugin} name={name} connected={connected} /> : null}
+      {detail.development ? (
+        <PluginReinstallAlert name={name} development={detail.development} />
+      ) : null}
+      {installed && !plugin.enabled && plugin.enableable ? (
         <Alert>
           <AlertDescription>{t('extensions.plugins.page.enablePrompt', { name })}</AlertDescription>
           <AlertAction>
@@ -223,6 +255,24 @@ export function ExtensionPluginPage({
         </Alert>
       ) : null}
       <ExtensionDetailFields fields={metadata} />
+      {plugin.app ? (
+        <Button type="button" variant="link" size="xs" className="self-start" onClick={onOpenApp}>
+          <AppWindow data-icon="inline-start" />
+          {t('extensions.plugins.page.appDetails')}
+        </Button>
+      ) : null}
+      {plugin.runtime ? (
+        <PluginRuntimeBlock plugin={plugin} name={name} connected={connected} locked={pluginBusy} />
+      ) : null}
+      {detail.development ? (
+        <PluginDevelopmentCard
+          plugin={plugin}
+          development={detail.development}
+          connected={connected}
+          locked={pluginBusy}
+        />
+      ) : null}
+      {installed ? <PluginPermissionsSection pluginId={plugin.id} connected={connected} /> : null}
       {detail.items.some((item) => item.readOnly && item.kind !== 'memory') ? (
         <p className="settings-field-note">{t('extensions.plugins.page.readOnlyNote')}</p>
       ) : null}
@@ -239,6 +289,22 @@ export function ExtensionPluginPage({
         onOpen={onOpenItem}
         onPatch={patchItem}
         memory={Boolean(memory)}
+        presets={presets}
+        openSettings={focus === 'config'}
+        settings={
+          // A Settings tab when the plugin declares settings, asks for config values or brings an
+          // enabled settings surface.
+          hasPluginSettings(detail) ? (
+            <PluginSettingsTab
+              detail={detail}
+              connected={connected}
+              pending={pluginBusy}
+              focus={focus === 'config'}
+              configure={pluginMutations.configure}
+              onReplace={replace}
+            />
+          ) : null
+        }
       />
       {!hasItems ? <ExtensionDetailStatus text={t('extensions.plugins.page.noItems')} /> : null}
       <PluginDiagnostics
@@ -249,20 +315,6 @@ export function ExtensionPluginPage({
             : plugin.diagnostics
         }
       />
-      {detail.userConfig.length ? (
-        <PluginConfigForm
-          key={`${plugin.id}\n${plugin.revision ?? ''}`}
-          detail={detail}
-          disabled={!connected}
-          pending={pluginBusy}
-          focus={focus === 'config'}
-          onSave={async (values) => {
-            const result = await pluginMutations.configure(plugin.id, values);
-            if (result.ok) replace(result.value);
-            return result;
-          }}
-        />
-      ) : null}
       <PluginUninstallDialog
         name={uninstalling ? name : null}
         onCancel={() => setUninstalling(false)}
@@ -275,6 +327,7 @@ export function ExtensionPluginPage({
           });
         }}
       />
+      {appDelete.dialog}
     </ExtensionPage>
   );
 }

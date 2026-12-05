@@ -11,9 +11,10 @@ protocol UserNotificationCenter {
   func add(_ notification: SystemNotification) async throws
 }
 
-/// Posts automation and task notices as system notifications, worded from the String Catalog in
-/// the shell's language at the moment each is posted and under the current preferences (sound,
-/// previews). Whether a task notice is posted at all is the caller's (``ShellNotifications``).
+/// Posts automation, task and plugin notices as system notifications, worded from the String
+/// Catalog in the shell's language at the moment each is posted and under the current
+/// preferences (sound, previews). Whether a task or plugin notice is posted at all is the
+/// caller's (``ShellNotifications``).
 ///
 /// Permission is asked while the person is there to answer (``askForPermission(again:)``); a
 /// notice that arrives while nobody has decided yet asks as a fallback, at most once per launch
@@ -21,9 +22,11 @@ protocol UserNotificationCenter {
 /// closed does not come back with every notice. Without permission a notice is not shown, and
 /// its feed acknowledges it all the same.
 final class ShellNotifier {
-  /// The `userInfo` keys of the task a notification opens (``NotificationResponder``), of the
-  /// request its action answers, and of the full suggested answers its option actions send.
+  /// The `userInfo` keys of the task or plugin a notification opens (``NotificationResponder``),
+  /// of the request its action answers, and of the full suggested answers its option actions
+  /// send.
   nonisolated static let taskIdKey = "taskId"
+  nonisolated static let pluginIdKey = "pluginId"
   nonisolated static let requestIdKey = "requestId"
   nonisolated static let revisionKey = "revision"
   nonisolated static let optionsKey = "options"
@@ -62,6 +65,13 @@ final class ShellNotifier {
         notice, text: text(), previews: current.previews, sound: current.sound)
     else { return }
     await post(notification)
+  }
+
+  /// Whether a plugin notice is posted at all is the caller's (``ShellNotifications``).
+  func post(_ notice: PluginNotice) async {
+    let current = preferences()
+    await post(
+      SystemNotification(notice, text: text(), previews: current.previews, sound: current.sound))
   }
 
   /// Shows the notification, asking for permission first when nobody has decided yet. Returns

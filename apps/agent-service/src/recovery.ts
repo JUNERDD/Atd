@@ -1,16 +1,19 @@
 import { stat } from 'node:fs/promises';
 import { rootExecutionId, type RunStatus } from '@atd/agent-contracts';
-import type { CapabilityRegistry } from './capabilities.js';
 import type { ConfirmStore } from './confirms.js';
 import type { EventLog } from './event-log.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
+import { markSettledResult, settledResultData } from './tasks/run-status.js';
 
 export interface RecoveryReport {
   requeued: string[];
   interrupted: string[];
   unknown: string[];
-  /** Pending confirms and capability requests of the previous process, dropped unanswered. */
+  /**
+   * Pending confirms of the previous process, and desktop capability requests an older build
+   * persisted, dropped unanswered.
+   */
   droppedConfirms: number;
   droppedCapabilities: number;
 }
@@ -18,24 +21,24 @@ export interface RecoveryReport {
 /**
  * Crash/restart recovery from the ledger and Pi JSONL. Queued runs that never
  * started stay queued; live runs become interrupted (or unknown when even the
- * session file cannot confirm what happened). Nothing is auto-replayed, so no
- * pending request outlives the restart: the tool call awaiting its answer ended
- * with the previous process, and a run that waited on one is interrupted.
+ * session file cannot confirm what happened), unread until the person opens
+ * them. Nothing is auto-replayed, so no pending request outlives the restart:
+ * the tool call awaiting its answer ended with the previous process, and a run
+ * that waited on one is interrupted.
  */
 export async function recoverService(options: {
   ledger: Ledger;
   events: EventLog;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
   log: Logger;
 }): Promise<RecoveryReport> {
-  const { ledger, events, confirms, capabilities } = options;
+  const { ledger, events, confirms } = options;
   const report: RecoveryReport = {
     requeued: [],
     interrupted: [],
     unknown: [],
     droppedConfirms: await confirms.recover(),
-    droppedCapabilities: await capabilities.recover(),
+    droppedCapabilities: await dropLegacyCapabilities(ledger),
   };
 
   // A title request belongs to the previous process; retain its saved fallback without retrying.
@@ -109,6 +112,19 @@ export async function recoverService(options: {
   return report;
 }
 
+/**
+ * Clears the desktop capability requests builds before the shell modules persisted. Nothing writes
+ * them now and nothing could answer them; their runs were live, so the loop below interrupts them.
+ */
+async function dropLegacyCapabilities(ledger: Ledger): Promise<number> {
+  const dropped = ledger.data.pendingCapabilities.length;
+  if (dropped)
+    await ledger.change((data) => {
+      data.pendingCapabilities = [];
+    });
+  return dropped;
+}
+
 async function sessionExists(sessionFile: string): Promise<boolean> {
   try {
     return (await stat(sessionFile)).isFile();
@@ -125,19 +141,21 @@ async function mark(
   status: RunStatus,
   error: string,
 ): Promise<void> {
-  await ledger.change((data) => {
+  const result = await ledger.change((data) => {
     const task = data.tasks.find((item) => item.id === taskId);
     const run = task?.runs.find((item) => item.id === runId);
-    if (!task || !run) return;
+    if (!task || !run) return {};
     run.status = status;
     run.error = error;
     task.updatedAt = new Date().toISOString();
+    markSettledResult(run, '');
+    return settledResultData(run);
   });
   events.publish({
     taskId,
     runId,
     executionId: rootExecutionId(runId),
     type: 'run.status',
-    data: { status, error },
+    data: { status, error, ...result },
   });
 }

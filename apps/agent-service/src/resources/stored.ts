@@ -1,10 +1,23 @@
 import type { LedgerData, ResourceRef, ResourceSource, StoredResource } from '@atd/agent-contracts';
 import { ConflictError } from '../errors.js';
 
-/** A stored resource as clients receive it: without its source path, hash or handout time. */
+/**
+ * A stored resource as clients receive it: without its source path, hash or handout time, and
+ * with the owner its task or plugin makes it (none for a shared attachment).
+ */
 export function toRef(row: StoredResource): ResourceRef {
-  const { id, name, size, mime, taskId, createdAt } = row;
-  return { id, name, size, mime, taskId, createdAt };
+  const { id, name, size, mime, taskId, pluginId, createdAt } = row;
+  const owner =
+    taskId !== null ? `task:${taskId}` : pluginId !== undefined ? `plugin:${pluginId}` : undefined;
+  return { id, name, size, mime, taskId, createdAt, ...(owner ? { owner } : {}) };
+}
+
+/**
+ * Whether a resource is a shared attachment of the user's: neither a task's nor a plugin's. Only
+ * those are reused by imports of the same content and collected once no run sends them.
+ */
+export function isShared(row: StoredResource): boolean {
+  return row.taskId === null && row.pluginId === undefined;
 }
 
 /** Whether two sources are the same file in the same version. */

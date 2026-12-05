@@ -18,6 +18,7 @@ import {
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
 import { Kbd, KbdGroup } from '@atd/ui/components/kbd';
 import { Popover, PopoverContent } from '@atd/ui/components/popover';
+import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { visibleGroups, type QuickOption, type QuickView } from './quick-options';
 import { QuickPanelSections } from './quick-panel-sections';
 import { useQuickPanel, type QuickPanelAria, type QuickPanelHandle } from './use-quick-panel';
@@ -142,43 +143,49 @@ export function QuickPanelSurface({
             onPick={jumpTo}
             onDismiss={onDismiss}
           >
-            <CommandList
-              ref={setList}
-              label={t('quickPanel.listLabel')}
-              scrollShadow
-              className="max-h-none min-h-0 flex-1"
-            >
-              {activeValue === '' && <CommandItem value={NO_OPTION} hidden />}
-              {empty !== null && (
-                <p className="px-2 py-6 text-center text-sm text-muted-foreground">{empty}</p>
-              )}
-              {groups.flatMap((group, index) => [
-                // The heading-less "Browse files…" group is set apart from whatever precedes it.
-                !group.heading && (index > 0 || empty !== null) && (
-                  <CommandSeparator key={`${group.id}:rule`} alwaysRender />
-                ),
-                <CommandGroup
-                  key={group.id}
-                  value={group.id}
-                  heading={
-                    group.heading === undefined ? undefined : (
-                      <HighlightedText text={group.heading} ranges={group.headingRanges} />
-                    )
-                  }
-                >
-                  {group.notice && (
-                    <p className="px-2 py-1.5 text-xs text-muted-foreground">{group.notice}</p>
-                  )}
-                  {group.options.map((option) => (
-                    <QuickRow
-                      key={option.value}
-                      option={option}
-                      track={trackOption(option.value)}
-                    />
-                  ))}
-                </CommandGroup>,
-              ])}
-            </CommandList>
+            {view.body ? (
+              <ScrollArea scrollShadow className="min-h-0 flex-1">
+                {view.body}
+              </ScrollArea>
+            ) : (
+              <CommandList
+                ref={setList}
+                label={t('quickPanel.listLabel')}
+                scrollShadow
+                className="max-h-none min-h-0 flex-1"
+              >
+                {activeValue === '' && <CommandItem value={NO_OPTION} hidden />}
+                {empty !== null && (
+                  <p className="px-2 py-6 text-center text-sm text-muted-foreground">{empty}</p>
+                )}
+                {groups.flatMap((group, index) => [
+                  // The heading-less "Browse files…" group is set apart from whatever precedes it.
+                  !group.heading && (index > 0 || empty !== null) && (
+                    <CommandSeparator key={`${group.id}:rule`} alwaysRender />
+                  ),
+                  <CommandGroup
+                    key={group.id}
+                    value={group.id}
+                    heading={
+                      group.heading === undefined ? undefined : (
+                        <HighlightedText text={group.heading} ranges={group.headingRanges} />
+                      )
+                    }
+                  >
+                    {group.notice && (
+                      <p className="px-2 py-1.5 text-xs text-muted-foreground">{group.notice}</p>
+                    )}
+                    {group.options.map((option) => (
+                      <QuickRow
+                        key={option.value}
+                        option={option}
+                        track={trackOption(option.value)}
+                      />
+                    ))}
+                  </CommandGroup>,
+                ])}
+              </CommandList>
+            )}
           </QuickPanelSections>
           <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-2 py-1.5 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1 whitespace-nowrap">

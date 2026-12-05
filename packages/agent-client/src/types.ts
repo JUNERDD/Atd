@@ -1,8 +1,5 @@
 import type {
-  CapabilityRequest,
-  CapabilityResult,
   ComputerProgress,
-  DesktopCapability,
   InvalidateFrame,
   ServiceEvent,
   SummariesFrame,
@@ -71,10 +68,4 @@ export interface StreamHandlers {
    * event of the log, so it moves no stream position. A frame that does not validate is dropped.
    */
   onComputerProgress?: (progress: ComputerProgress) => void;
-}
-
-/** Desktop capability served by this client with a result producer. */
-export interface CapabilityHandler {
-  capability: DesktopCapability;
-  handle: (request: CapabilityRequest) => Promise<CapabilityResult>;
 }

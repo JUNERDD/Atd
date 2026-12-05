@@ -16,6 +16,6 @@ extension ShellController {
       guard let computer = self?.computer else { return }
       Task { await computer.installEngines(.current(addons: installs)) }
     }
-    control.onAddonsChanged = { catalog.refresh() }
+    control.invalidations.onAddons = { catalog.refresh() }
   }
 }

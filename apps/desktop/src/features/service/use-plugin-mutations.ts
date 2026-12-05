@@ -55,6 +55,13 @@ const previewUpdate = extensionWrite(
   async ({ id }: { id: string }) => asInstallPreview(await serviceApi().previewPluginUpdate(id)),
   { quiet: true },
 );
+// A preview made outside the app (`atd plugin push`) loads like an update's.
+const readPreview = extensionWrite(
+  'install',
+  async ({ previewId }: { previewId: string }) =>
+    asInstallPreview(await serviceApi().readPluginPreview(previewId)),
+  { quiet: true },
+);
 // Installing and uninstalling change every list; the page moves on without waiting for them.
 const install = extensionWrite(
   'install',
@@ -87,6 +94,7 @@ export function usePluginMutations() {
   const copy = useMutation(duplicate, queryClient).mutateAsync;
   const previewSource = useMutation(preview, queryClient).mutateAsync;
   const previewNext = useMutation(previewUpdate, queryClient).mutateAsync;
+  const previewMade = useMutation(readPreview, queryClient).mutateAsync;
   const installPreview = useMutation(install, queryClient).mutateAsync;
   const remove = useMutation(uninstall, queryClient).mutateAsync;
   // Each `mutateAsync` is stable, so the writes are too: the install page previews from an effect.
@@ -112,6 +120,8 @@ export function usePluginMutations() {
         inPlace(previewSource({ source })),
       previewUpdate: (id: string): Promise<PluginResult<PluginInstallPreview>> =>
         inPlace(previewNext({ id })),
+      readPreview: (previewId: string): Promise<PluginResult<PluginInstallPreview>> =>
+        inPlace(previewMade({ previewId })),
       install: (previewId: string): Promise<PluginResult<PluginDetail>> =>
         inPlace(installPreview({ previewId })),
       uninstall: (id: string): Promise<boolean> =>
@@ -125,6 +135,7 @@ export function usePluginMutations() {
       installPreview,
       itemSwitch,
       pluginSwitch,
+      previewMade,
       previewNext,
       previewSource,
       remove,

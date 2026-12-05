@@ -96,7 +96,7 @@ export function EffortOptions({
     <ConfigOptionList listRef={listRef}>
       {levels.map((level) => (
         <ConfigOption key={level} checked={level === selected} onSelect={() => onSelect(level)}>
-          <span className="truncate">{t(`thinkingLevels.levels.${level}`)}</span>
+          <span className="min-w-0 truncate">{t(`thinkingLevels.levels.${level}`)}</span>
         </ConfigOption>
       ))}
     </ConfigOptionList>

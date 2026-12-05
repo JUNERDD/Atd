@@ -1,7 +1,9 @@
 import { useMemo, useRef } from 'react';
-import type { PluginDetail } from '@atd/agent-contracts';
+import type { PluginDetail, PluginItemKind } from '@atd/agent-contracts';
+import { showErrorToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import type { ExtensionCommandRow } from './extension-commands';
+import { confirmPluginEnable } from './plugin-consent-store';
 import { USER_PLUGIN_ID } from './plugin-rows';
 import { useExtensionBusy } from './extension-writes';
 import { useExtensionMutations } from './use-extension-mutations';
@@ -36,7 +38,7 @@ export interface ExtensionItemTarget {
  * back into view.
  */
 export function useExtensions() {
-  const { status } = useServiceStatus();
+  const { status, loading: statusLoading } = useServiceStatus();
   const connected = status?.state === 'connected';
   const skills = useServiceSkills();
   const agents = useServiceAgents();
@@ -45,7 +47,8 @@ export function useExtensions() {
   const mutations = useExtensionMutations();
   const pluginMutations = usePluginMutations();
   const { busy, locked } = useExtensionBusy();
-  const commands = useAgent().snapshot?.commands ?? null;
+  const agent = useAgent();
+  const commands = agent.snapshot?.commands ?? null;
   // The user's own commands carry no plugin id: they are the Personal plugin's.
   const commandRows = useMemo<ExtensionCommandRow[]>(
     () =>
@@ -107,14 +110,15 @@ export function useExtensions() {
   }
 
   /**
-   * A command or memory switch, which the service keeps for every plugin (a Personal command's own
-   * `enabled`, the memory pause) and no catalog row shows; the agent snapshot brings the change to
-   * the Commands and Memory sections. `patch` shows it on an open plugin page at once.
+   * A switch the service keeps and no catalog row shows: a command or memory switch for every
+   * plugin (a Personal command's own `enabled`, the memory pause), whose change the agent snapshot
+   * brings to the Commands and Memory sections, and the switch of any other item of an installed
+   * plugin (tools, hooks, views…). `patch` shows it on an open plugin page at once.
    */
   function setServiceItemEnabled(
     target: {
       pluginId: string;
-      kind: 'command' | 'memory';
+      kind: Exclude<PluginItemKind, ExtensionItemKind>;
       itemName: string;
       localName: string | null;
     },
@@ -133,21 +137,32 @@ export function useExtensions() {
     );
   }
 
-  /** A plugin switch; `onSaved` receives the plugin's new detail for an open plugin page. */
+  /**
+   * A plugin switch; `onSaved` receives the plugin's new detail for an open plugin page. Turning
+   * an installed plugin on first asks for the consents it needs (`confirmPluginEnable`): it stays
+   * off until the user allows them, and when its permissions cannot be read.
+   */
   function setPluginEnabled(
     id: string,
     enabled: boolean,
     onSaved?: (detail: PluginDetail) => void,
   ) {
-    toggle(
-      `plugin\n${id}`,
-      enabled,
-      (value) => plugins.setEnabled(id, value),
-      async (value) => {
-        // Save first: an optional call would skip evaluating its argument when nothing listens.
-        const detail = await pluginMutations.setEnabled(id, value);
-        onSaved?.(detail);
-      },
+    const save = () =>
+      toggle(
+        `plugin\n${id}`,
+        enabled,
+        (value) => plugins.setEnabled(id, value),
+        async (value) => {
+          // Save first: an optional call would skip evaluating its argument when nothing listens.
+          const detail = await pluginMutations.setEnabled(id, value);
+          onSaved?.(detail);
+        },
+      );
+    const installed = plugins.plugins?.some((row) => row.id === id && row.origin === 'installed');
+    if (!enabled || !installed) return save();
+    void confirmPluginEnable(id).then(
+      (allowed) => allowed && save(),
+      (error: unknown) => showErrorToast(error),
     );
   }
 
@@ -160,6 +175,20 @@ export function useExtensions() {
     mcp,
     plugins,
     commands: commandRows,
+    /** Whether the agent snapshot that lists the commands has arrived. */
+    commandsLoaded: commands !== null,
+    /**
+     * Whether the section is still on its first read: the service status has not answered, or a
+     * list has no rows yet and its read is under way. A failed read or a disconnected service ends
+     * it, as the lists then have nothing more to wait for.
+     */
+    firstRead:
+      statusLoading ||
+      (plugins.plugins === null && plugins.loading) ||
+      (skills.skills === null && skills.loading) ||
+      (agents.agents === null && agents.loading) ||
+      (mcp.mcp === null && mcp.loading) ||
+      (commands === null && agent.reading),
     mutations,
     pluginMutations,
     /** The target of the latest write still running; rows compare it with their own. */

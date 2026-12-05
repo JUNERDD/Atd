@@ -1,57 +1,23 @@
 import Foundation
 
-/// The desktop capabilities the shell serves (`DesktopCapabilitySchema`).
-public enum DesktopCapability: String, Codable, CaseIterable, Sendable {
-  case filePick = "file.pick"
-  case fileSave = "file.save"
-  case selectionRead = "selection.read"
-  case clipboardRead = "clipboard.read"
-  case clipboardWrite = "clipboard.write"
-}
-
-/// A pending capability request (`CapabilityRequestSchema`). The result is matched by
-/// `id` + `revision`, independent of the connection that registered.
-public struct CapabilityRequest: Codable, Equatable, Sendable {
-  public var id: String
-  public var revision: Int
-  public var capability: DesktopCapability
-  /// `unknown` in the contract; absent on the wire when the service's value was undefined.
-  public var input: JSONValue
-  public var taskId: String
-  public var runId: String
-  public var executionId: String
-  public var operationId: String
-  public var expiresAt: String
-  public var createdAt: String
-
-  public init(from decoder: any Decoder) throws {
-    let container = try decoder.container(keyedBy: CodingKeys.self)
-    id = try container.decode(String.self, forKey: .id)
-    revision = try container.decode(Int.self, forKey: .revision)
-    capability = try container.decode(DesktopCapability.self, forKey: .capability)
-    input = try container.decodeIfPresent(JSONValue.self, forKey: .input) ?? .null
-    taskId = try container.decode(String.self, forKey: .taskId)
-    runId = try container.decode(String.self, forKey: .runId)
-    executionId = try container.decode(String.self, forKey: .executionId)
-    operationId = try container.decode(String.self, forKey: .operationId)
-    expiresAt = try container.decode(String.self, forKey: .expiresAt)
-    createdAt = try container.decode(String.self, forKey: .createdAt)
-  }
-}
-
 /// The only service frames the shell's control stream acts on. Task events, `summaries`,
-/// `resumed`, `invalidate` of any scope but `widgets`, `automations`, `taskNotices` and `addons`,
-/// and anything newer are dropped: the shell holds the activity projection, not a task cache.
+/// `resumed`, `invalidate` of any scope but `widgets`, `automations`, `taskNotices`,
+/// `pluginNotices`, `addons`, `extensions` and `chromeSites`, and anything newer are dropped: the shell holds
+/// the activity projection, not a task cache.
 public enum ControlFrame: Equatable, Sendable {
   /// Menu bar counts: root tasks running (queued, running, stopping) and needing attention.
   case status(running: Int, attention: Int)
   /// The service's complete current/recent task activity, independent of task replay.
   case taskActivity(TaskActivitySnapshotWire)
-  case capabilityRequest(CapabilityRequest)
-  /// Registration accepted; the id is the service's name for this connection.
-  case capabilityRegistered(clientId: String)
-  /// The service's answer to a `capability.result`.
-  case capabilityAck(requestId: String, ok: Bool, error: String?)
+  /// `capability.call`: one shell module call to serve and answer on this connection.
+  case capabilityCall(ShellCall)
+  /// A `capability.call` whose call this build cannot read; the shell refuses it by id so the
+  /// caller is not left waiting for the op's time limit.
+  case capabilityUnreadable(id: String)
+  /// `capability.cancel`: the call ended without its answer; close its panel or prompt.
+  case capabilityCancel(id: String)
+  /// `capability.declared`: the ops the service registered for this connection.
+  case capabilityDeclared(ShellDeclaredFrame)
   case pong
   /// A frame the service could not handle (for example a refused registration).
   case error(String)
@@ -64,13 +30,27 @@ public enum ControlFrame: Equatable, Sendable {
   /// `invalidate` with scope `taskNotices`: the service queued a task notice, so the shell pulls
   /// `GET /v1/task-notices` for notifications to post.
   case taskNoticesInvalidated
+  /// `invalidate` with scope `pluginNotices`: the service queued a plugin notice, so the shell
+  /// pulls `GET /v1/plugin-notices` for notifications to post.
+  case pluginNoticesInvalidated
   /// `invalidate` with scope `addons`: an add-on's install state changed, so the shell pulls
   /// `GET /v1/addons` for the engine paths it runs.
   case addonsInvalidated
+  /// `invalidate` with scope `extensions`: a plugin or its runtime changed, so the shell pulls
+  /// `GET /v1/plugin-runtimes` for the status menu's background section.
+  case extensionsInvalidated
+  /// The saved access backing Chrome's per-profile site switches changed.
+  case chromeSitesInvalidated
   /// `computer.request`: one request to this shell as the bound computer host.
   case computerRequest(HostRequestWire)
   /// `computer.cancel`: stop a run's computer work, or one operation's.
   case computerCancel(ComputerCancelWire)
+  /// `shell.present`: interface to present for work that started outside the app, answered once
+  /// on this connection with `shell.presented` (``ShellPresentFrames``).
+  case shellPresent(id: String, request: ShellPresentRequest)
+  /// A `shell.present` of a known kind whose request this build cannot read; the shell answers it
+  /// with `refusal` at once.
+  case shellPresentUnreadable(id: String, refusal: ShellPresentAnswer)
 }
 
 public enum ControlFrameDecoding: Equatable, Sendable {
@@ -100,15 +80,21 @@ public enum ControlFrameDecoder {
       frame = (try? decoder.decode(TaskActivity.self, from: data)).map {
         .taskActivity($0.snapshot)
       }
-    case "capability.request":
-      frame = (try? decoder.decode(Request.self, from: data)).map { .capabilityRequest($0.request) }
-    case "capability.registered":
-      frame = (try? decoder.decode(Registered.self, from: data)).map {
-        .capabilityRegistered(clientId: $0.clientId)
+    case "capability.call":
+      if let call = try? decoder.decode(ShellCallFrame.self, from: data) {
+        frame = .capabilityCall(call.call)
+      } else {
+        frame = (try? decoder.decode(CallId.self, from: data)).map {
+          .capabilityUnreadable(id: $0.call.id)
+        }
       }
-    case "capability.ack":
-      frame = (try? decoder.decode(Ack.self, from: data)).map {
-        .capabilityAck(requestId: $0.requestId, ok: $0.ok, error: $0.error)
+    case "capability.cancel":
+      frame = (try? decoder.decode(ShellCancelFrame.self, from: data)).map {
+        .capabilityCancel(id: $0.id)
+      }
+    case "capability.declared":
+      frame = (try? decoder.decode(ShellDeclaredFrame.self, from: data)).map {
+        .capabilityDeclared($0)
       }
     case "computer.request":
       frame = (try? decoder.decode(ComputerServiceFrames.Request.self, from: data)).map {
@@ -118,6 +104,8 @@ public enum ControlFrameDecoder {
       frame = (try? decoder.decode(ComputerServiceFrames.Cancel.self, from: data)).map {
         .computerCancel($0.cancel)
       }
+    case "shell.present":
+      frame = ShellPresentFrames.decode(data)
     case "pong":
       frame = .pong
     case "error":
@@ -127,7 +115,10 @@ public enum ControlFrameDecoder {
       case "widgets": frame = .widgetsInvalidated
       case "automations": frame = .automationsInvalidated
       case "taskNotices": frame = .taskNoticesInvalidated
+      case "pluginNotices": frame = .pluginNoticesInvalidated
       case "addons": frame = .addonsInvalidated
+      case "extensions": frame = .extensionsInvalidated
+      case "chromeSites": frame = .chromeSitesInvalidated
       // Other scopes concern the renderer's data, which the shell does not hold.
       default: return .ignored(type: envelope.type)
       }
@@ -143,12 +134,9 @@ public enum ControlFrameDecoder {
     let running: Int
     let attention: Int
   }
-  private struct Request: Decodable { let request: CapabilityRequest }
-  private struct Registered: Decodable { let clientId: String }
-  private struct Ack: Decodable {
-    let requestId: String
-    let ok: Bool
-    let error: String?
+  private struct CallId: Decodable {
+    struct Call: Decodable { let id: String }
+    let call: Call
   }
   private struct Failure: Decodable { let error: String }
   private struct Invalidate: Decodable { let scope: String }

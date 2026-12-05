@@ -274,7 +274,8 @@ export function failureWords(error: unknown, t: Translate): string {
 
 /**
  * Why Run now cannot start the automation, as its tooltip says: the saved automations cannot be
- * read, a run is in progress, or the automation cannot run as saved. Null when it can run.
+ * read, a run is in progress, a plugin's automation is not set up yet, or the automation cannot
+ * run as saved. Null when it can run.
  */
 export function runBlockWords(
   status: AutomationStatus,
@@ -283,6 +284,7 @@ export function runBlockWords(
 ): string | null {
   if (unavailable) return t('list.runUnavailable');
   if (status.running) return t('list.runRunning');
+  if (status.problem === 'needsConfiguration') return t('list.runNeedsSetup');
   if (status.problem) return t('list.runProblem');
   return null;
 }

@@ -1,15 +1,19 @@
 // @ts-check
 /**
- * The `ctx` an app backend gets. Storage (db, kv, files) and logging run here in the child, on
- * `node:sqlite` and `fs` inside the data directory, which is all the sandbox lets it write; ai,
- * agent, memory, mcp and web go to the service's capability proxy over IPC, where grants are
- * checked and credentials stay.
+ * What a runtime's handlers get: `ctx` for app backends (`defineBackend`), `atd` for plugin
+ * runtimes (`definePlugin`). Storage (db, kv, files) and logging run here in the child, on
+ * `node:sqlite` and `fs` inside the data directory, which is all the sandbox lets it write;
+ * capabilities (ai, agent, memory, mcp, web, net…) go to the service over IPC, where grants are
+ * checked and credentials stay. `ctx.net.fetch` is the app's way to the network when its runtime
+ * has no direct access (net.mjs).
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { format } from 'node:util';
 import { capCall, capStream, send } from './ipc.mjs';
+import { netFetch } from './net.mjs';
+import { createPluginAtd } from './plugin-atd.mjs';
 import { fromWire, toWire } from './wire.mjs';
 
 /** @typedef {import('../src/sdk/server/types.ts').BackendContext} BackendContext */
@@ -123,38 +127,16 @@ function openFiles(dataDir) {
 }
 
 /**
- * @param {{ appId: string, dataDir: string }} options
- * @returns {{ ctx: BackendContext, close: () => void }}
+ * @param {{ runtimeId: string, dataDir: string, versionDir: string }} options
  */
-export function createContext({ appId, dataDir }) {
+export function createContext({ runtimeId, dataDir, versionDir }) {
   /** @type {DatabaseSync | null} */
   let db = null;
   const kv = openKv(dataDir);
   /** @type {AppFiles | null} */
   let files = null;
-
-  /** @type {BackendContext} */
-  const ctx = {
-    appId,
-    dataDir,
-    ai: {
-      generate: (input) => capCall('ai', 'generate', input),
-      stream: (input) => capStream('ai', 'stream', input),
-    },
-    agent: { run: (input) => capStream('agent', 'run', input) },
-    memory: {
-      search: (input) => capCall('memory', 'search', input),
-      read: (input) => capCall('memory', 'read', input),
-      write: (input) => capCall('memory', 'write', input),
-    },
-    mcp: {
-      listTools: (input) => capCall('mcp', 'listTools', input),
-      callTool: (input) => capCall('mcp', 'callTool', input),
-    },
-    web: {
-      search: (input) => capCall('web', 'search', input),
-      fetch: (input) => capCall('web', 'fetch', input),
-    },
+  const storage = {
+    /** `<dataDir>/app.db`, opened on first use. */
     get db() {
       db ??= new DatabaseSync(path.join(dataDir, 'app.db'));
       return db;
@@ -164,25 +146,65 @@ export function createContext({ appId, dataDir }) {
       files ??= openFiles(dataDir);
       return files;
     },
-    events: {
-      publish(channel, data) {
-        send({ t: 'event', channel, data: toWire(data ?? null) });
-      },
+  };
+  const logger = {
+    info: (/** @type {unknown[]} */ ...args) => log('info', args),
+    warn: (/** @type {unknown[]} */ ...args) => log('warn', args),
+    error: (/** @type {unknown[]} */ ...args) => log('error', args),
+  };
+  /** @param {string} channel @param {unknown} [data] */
+  const publish = (channel, data) =>
+    send({ t: 'publish', kind: 'event', channel, data: toWire(data ?? null) });
+
+  /** @type {BackendContext} */
+  const ctx = {
+    appId: runtimeId,
+    dataDir,
+    ai: {
+      generate: (input) => capCall('ai.generate', input),
+      stream: (input) => capStream('ai.stream', input),
     },
+    agent: { run: (input) => capStream('agent.run', input) },
+    memory: {
+      search: (input) => capCall('memory.search', input),
+      read: (input) => capCall('memory.read', input),
+      write: (input) => capCall('memory.write', input),
+    },
+    mcp: {
+      listTools: (input) => capCall('mcp.listTools', input),
+      callTool: (input) => capCall('mcp.callTool', input),
+    },
+    web: {
+      search: (input) => capCall('web.search', input),
+      fetch: (input) => capCall('web.fetch', input),
+    },
+    net: { fetch: netFetch },
+    get db() {
+      return storage.db;
+    },
+    kv: kv.store,
+    get files() {
+      return storage.files;
+    },
+    events: { publish },
     widgets: {
       reload(widgetId) {
         send(widgetId === undefined ? { t: 'widgetReload' } : { t: 'widgetReload', widgetId });
       },
     },
-    log: {
-      info: (...args) => log('info', args),
-      warn: (...args) => log('warn', args),
-      error: (...args) => log('error', args),
-    },
+    log: logger,
   };
+
+  const plugin = createPluginAtd({ runtimeId, dataDir, versionDir, storage, logger, publish });
 
   return {
     ctx,
+    atd: plugin.atd,
+    /** Applies one push from the service (`plugin-atd.mjs`). */
+    receive: (/** @type {import('../src/contracts.ts').RuntimeEvent} */ event) =>
+      plugin.receive(event),
+    /** The first request arrived; see `plugin-atd.mjs`. */
+    serving: () => plugin.serving(),
     close: () => {
       db?.close();
       kv.close();

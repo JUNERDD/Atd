@@ -56,7 +56,7 @@ export function taskSummary(
   return {
     task: ctx.ledger.task(taskId),
     requests: ctx.confirms.forTask(taskId),
-    capabilities: ctx.capabilities.forTask(taskId),
+    capabilities: ctx.shellHost.forTask(taskId),
     queue: runner?.pending.state() ?? { steering: [], followUp: [] },
   };
 }

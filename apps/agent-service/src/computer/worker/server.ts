@@ -6,24 +6,27 @@ import { fill, navigate, press, scroll } from './actions.js';
 import { wait } from './conditions.js';
 import { Downloads, downloadRootFor } from './downloads.js';
 import { key, select, upload } from './inputs.js';
+import { errorMessage, workerLog } from './log.js';
 import { observe } from './observe.js';
 import { pageFocus } from './occupancy.js';
 import { openPage } from './open.js';
 import * as openingSchemas from './opening-schemas.js';
-import { OperationRegistry, WorkerError, type Operation } from './operations.js';
-import { browserSocketFromEnvironment } from './connection.js';
+import { OperationRegistry, type Operation } from './operations.js';
+import { browserChannelFromEnvironment, browserSocketFromEnvironment } from './connection.js';
 import { Pages } from './pages.js';
 import { Previews } from './preview.js';
 import * as previewSchemas from './preview-schemas.js';
 import { profileDownloadDir } from './profile-downloads.js';
+import { runOperation, toolResult } from './run-operation.js';
 import * as schemas from './schemas.js';
-import { truncate } from './text.js';
 import { restoreWindows } from './windows.js';
 
 /**
  * The browser worker's entry (`dist/computer/worker/server.js`): a private MCP server on
  * stdin/stdout that the Swift shell starts with the bundled Node, one process per managed browser
- * profile, attached with playwright-core over CDP. The host builds the environment from scratch:
+ * profile or connected Chrome of the person's (`ATD_BROWSER_CHANNEL=chrome`, connection.ts, where
+ * `open_page`, `restore_windows` and download reporting are refused), attached with playwright-core
+ * over CDP. The host builds the environment from scratch:
  * the verified browser socket in `ATD_CDP_WS` and the upload root in `ATD_UPLOAD_ROOT`
  * (`<dataDir>/resources`), whose data directory also holds the download root
  * (`<dataDir>/computer/downloads`, downloads.ts). It is never registered as a user MCP server and
@@ -52,61 +55,14 @@ const PLAYWRIGHT_CORE_VERSION = (
   createRequire(import.meta.url)('playwright-core/package.json') as { version: string }
 ).version;
 
-type ToolResult = {
-  content: { type: 'text'; text: string }[];
-  structuredContent: Record<string, unknown>;
-  isError?: boolean;
-};
-
-/** The text content mirrors the structured result without screenshot data. */
-function toolResult(structured: Record<string, unknown>, isError: boolean): ToolResult {
-  const { screenshot, frame, ...rest } = structured;
-  if (frame !== undefined) rest.frame = '[preview jpeg]';
-  const text = JSON.stringify(screenshot === undefined ? rest : { ...rest, screenshot: '[png]' });
-  return isError
-    ? { content: [{ type: 'text', text }], structuredContent: structured, isError: true }
-    : { content: [{ type: 'text', text }], structuredContent: structured };
-}
-
-/**
- * Runs one page tool as an operation and shapes its result: `dispatched` comes from the
- * operation, so a failure after a dispatch still says the page may have changed. Errors that are
- * not a `WorkerError` (CDP failures, a closed socket) become `engineFailed`.
- */
-async function runOperation(
-  registry: OperationRegistry,
-  signal: AbortSignal,
-  input: { pageId?: string; operationId?: string | undefined },
-  work: (op: Operation) => Promise<Record<string, unknown>>,
-  report: () => Promise<Record<string, unknown>> = async () => ({}),
-): Promise<ToolResult> {
-  const op = registry.begin(signal, input.operationId);
-  const page = () => ({
-    dispatched: op.dispatched,
-    pageId: input.pageId,
-    navigationGeneration: op.navigationGeneration,
-    observationVersion: op.observationVersion,
-  });
-  try {
-    const fields = await work(op);
-    return toolResult({ ok: true, ...page(), ...fields, ...(await report()) }, false);
-  } catch (error) {
-    const code = error instanceof WorkerError ? error.code : 'engineFailed';
-    const message = truncate(error instanceof Error ? error.message : String(error), 2000);
-    const saved = await report();
-    return toolResult({ ok: false, ...page(), error: { code, message }, ...saved }, true);
-  } finally {
-    registry.end(op);
-  }
-}
-
 async function main(): Promise<void> {
   const uploadRoot = process.env['ATD_UPLOAD_ROOT'];
   const socket = browserSocketFromEnvironment();
-  const downloads = new Downloads(downloadRootFor(uploadRoot), () =>
+  const channel = browserChannelFromEnvironment();
+  const downloads = new Downloads(downloadRootFor(uploadRoot), channel, () =>
     profileDownloadDir(uploadRoot, socket),
   );
-  const pages = new Pages(socket, downloads);
+  const pages = new Pages(socket, downloads, channel);
   const previews = new Previews(pages);
   const registry = new OperationRegistry();
   const server = new McpServer({ name: 'atd-computer-browser-worker', version: WORKER_VERSION });
@@ -128,9 +84,10 @@ async function main(): Promise<void> {
       const ids = parsed as { pageId?: string; operationId?: string; downloadDir?: string };
       let dir: string | undefined;
       // Before the work: a download the call causes goes to the run directory it names; after
-      // it, success or not, the reply lists what was saved there and not reported before.
+      // it, success or not, the reply lists what was saved there and not reported before (never
+      // in the person's own Chrome, which keeps its downloads).
       const prepare = async (): Promise<void> => {
-        if (ids.pageId === undefined || ids.downloadDir === undefined) return;
+        if (ids.pageId === undefined || ids.downloadDir === undefined || !downloads.reports) return;
         dir = await downloads.runDir(ids.downloadDir);
         downloads.assign(ids.pageId, dir);
       };
@@ -147,6 +104,7 @@ async function main(): Promise<void> {
           return work(op, parsed);
         },
         report,
+        { tool: name, channel },
       );
     });
   };
@@ -156,7 +114,7 @@ async function main(): Promise<void> {
     'Lists the page targets of this browser profile (pageId = CDP target id, url, title).',
     z.strictObject(schemas.listPagesInput),
     schemas.listPagesOutput,
-    async () => ({ pages: await pages.list() }),
+    async (op) => ({ pages: await pages.list(op) }),
   );
   register(
     'observe',
@@ -188,7 +146,7 @@ async function main(): Promise<void> {
   );
   register(
     'wait',
-    'Polls one fixed condition (enabled, valueEquals, textAppears, urlMatches, newText) until it holds, timeoutMs passes, or the operation is cancelled. Never changes the page.',
+    'Polls one fixed condition (enabled, valueEquals, textAppears, exactTextLine, urlMatches, newText) until it holds, timeoutMs passes, or the operation is cancelled. Never changes the page.',
     z.strictObject(schemas.waitInput),
     schemas.waitOutput,
     (op, args) => wait(pages, op, args),
@@ -330,8 +288,11 @@ async function main(): Promise<void> {
 try {
   await main();
 } catch (error) {
-  process.stderr.write(
-    `computer worker: ${error instanceof Error ? error.message : String(error)}\n`,
-  );
+  workerLog({
+    level: 'error',
+    cat: 'worker',
+    code: 'startup_failed',
+    msg: errorMessage(error),
+  });
   process.exit(1);
 }

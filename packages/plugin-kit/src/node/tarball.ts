@@ -1,0 +1,98 @@
+import { mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import { extract, type ReadEntry } from 'tar';
+import type { FetchLimits } from './installer.js';
+import { createBudget, FetchLimitError } from './limits.js';
+
+/** Downloads a response body, refusing to buffer more than `maxBytes`. */
+export async function readCapped(
+  response: Response,
+  maxBytes: number,
+  label = 'tarball',
+): Promise<Buffer> {
+  if (response.body === null) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new FetchLimitError(`The ${label} is larger than ${maxBytes} bytes.`);
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks);
+}
+
+/** The entry path after tar strips the leading `package/` directory ('' when fully stripped). */
+function stripFirst(entryPath: string): string {
+  return entryPath.replace(/^\.\//, '').split('/').slice(1).join('/');
+}
+
+function escapes(target: string): boolean {
+  return path.posix.isAbsolute(target) || target === '..' || target.startsWith('../');
+}
+
+/**
+ * Extracts a tarball into `tree`, stripping the leading directory, and returns the paths of
+ * dropped links. Files, directories and links that stay inside the root are extracted; links
+ * pointing outside are dropped; any other entry type rejects the whole package.
+ */
+export async function extractTarball(
+  file: string,
+  tree: string,
+  limits: FetchLimits,
+): Promise<string[]> {
+  const budget = createBudget(limits);
+  const dropped: string[] = [];
+  let failure: Error | undefined;
+  await mkdir(tree, { recursive: true });
+  await extract({
+    file,
+    cwd: tree,
+    strip: 1,
+    strict: true,
+    preserveOwner: false,
+    filter(entryPath, entry) {
+      if (failure !== undefined) return false;
+      const readEntry = entry as ReadEntry;
+      const stripped = stripFirst(entryPath);
+      try {
+        // An if-chain rather than a switch: tar has many entry types and every unlisted one is refused.
+        const { type } = readEntry;
+        if (type === 'Directory') return true;
+        if (type === 'File' || type === 'OldFile' || type === 'ContiguousFile') {
+          budget.add(readEntry.size);
+          return true;
+        }
+        if (type === 'SymbolicLink') {
+          const link = readEntry.linkpath ?? '';
+          const target = path.posix.normalize(path.posix.join(path.posix.dirname(stripped), link));
+          if (path.posix.isAbsolute(link) || escapes(target)) {
+            dropped.push(stripped);
+            return false;
+          }
+          budget.add(0);
+          return true;
+        }
+        if (type === 'Link') {
+          if (escapes(path.posix.normalize(stripFirst(readEntry.linkpath ?? '')))) {
+            dropped.push(stripped);
+            return false;
+          }
+          budget.add(0);
+          return true;
+        }
+        throw new Error(`The tarball contains an unsupported ${type} entry.`);
+      } catch (error) {
+        failure = error as Error;
+        return false;
+      }
+    },
+  });
+  if (failure !== undefined) throw failure;
+  return dropped.sort();
+}

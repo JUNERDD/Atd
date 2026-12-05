@@ -105,6 +105,12 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "notifications.openSystemSettings":
         call = try .notificationsOpenSystemSettings(
           container.value(.params, NotificationsOpenSystemSettingsParams.self))
+      case "statusItems.set":
+        call = try .statusItemsSet(container.value(.params, StatusItemsSetParams.self))
+      case "pluginSurface.open":
+        call = try .pluginSurfaceOpen(container.value(.params, PluginSurfaceOpenParams.self))
+      case "pluginSurface.close":
+        call = try .pluginSurfaceClose(container.value(.params, PluginSurfaceCloseParams.self))
       case "computer.applicationIcon":
         call = try .computerApplicationIcon(
           container.value(.params, ComputerApplicationIconParams.self))
@@ -133,6 +139,18 @@ public enum JsMessage: Decodable, Equatable, Sendable {
       case "computer.primeCaptureConsent":
         call = try .computerPrimeCaptureConsent(
           container.value(.params, ComputerPrimeCaptureConsentParams.self))
+      case "computer.chrome.disconnect":
+        call = try .computerChromeDisconnect(
+          container.value(.params, ComputerChromeDisconnectParams.self))
+      case "computer.chrome.refresh":
+        call = try .computerChromeRefresh(
+          container.value(.params, ComputerChromeRefreshParams.self))
+      case "computer.chrome.revealFolder":
+        call = try .computerChromeRevealFolder(
+          container.value(.params, ComputerChromeRevealFolderParams.self))
+      case "computer.chrome.openExtensions":
+        call = try .computerChromeOpenExtensions(
+          container.value(.params, ComputerChromeOpenExtensionsParams.self))
       case "computer.preview.show":
         call = try .computerPreviewShow(container.value(.params, ComputerPreviewShowParams.self))
       case "approval.request":
@@ -194,6 +212,8 @@ public enum JsMessage: Decodable, Equatable, Sendable {
           container.value(.params, ScreenshotPreferencesSetPost.self))
       case "panelBackground.set":
         post = try .panelBackgroundSet(container.value(.params, PanelBackgroundSetPost.self))
+      case "pluginTheme.set":
+        post = try .pluginThemeSet(container.value(.params, PluginThemeSetPost.self))
       case "typing.set": post = try .typingSet(container.value(.params, TypingSetPost.self))
       case "window.dragRegions":
         post = try .windowDragRegions(container.value(.params, WindowDragRegionsPost.self))

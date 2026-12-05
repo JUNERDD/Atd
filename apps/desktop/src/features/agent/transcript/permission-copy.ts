@@ -28,7 +28,12 @@ export type ScopeKey =
   | 'permission.scope.app'
   | 'permission.scope.automation'
   | 'permission.scope.computer'
-  | 'permission.scope.computerAccess';
+  | 'permission.scope.computerAccess'
+  | 'permission.scope.capability.clipboard'
+  | 'permission.scope.capability.selection'
+  | 'permission.scope.capability.other'
+  | 'permission.scope.plugin'
+  | 'permission.scope.pluginBuild';
 
 export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
   switch (outcome) {
@@ -50,6 +55,16 @@ export function outcomeKey(outcome: PermissionOutcome): OutcomeKey {
       return 'permission.outcome.declined';
     }
   }
+}
+
+/**
+ * What a scope's label interpolates: a plugin scope names its plugin, as the run froze it; a
+ * build scope names the plugin as the build asked for it.
+ */
+export function scopeValues(scope: GrantScope): { plugin?: string } {
+  return scope.tool === 'plugin' || scope.tool === 'pluginBuild'
+    ? { plugin: scope.pluginName }
+    : {};
 }
 
 export function scopeKey(scope: GrantScope): ScopeKey {
@@ -74,6 +89,14 @@ export function scopeKey(scope: GrantScope): ScopeKey {
       return 'permission.scope.computerAccess';
     case 'computer':
       return 'permission.scope.computer';
+    case 'capability':
+      return scope.module === 'clipboard' || scope.module === 'selection'
+        ? `permission.scope.capability.${scope.module}`
+        : 'permission.scope.capability.other';
+    case 'plugin':
+      return 'permission.scope.plugin';
+    case 'pluginBuild':
+      return 'permission.scope.pluginBuild';
     default: {
       const _exhaustive: never = scope;
       void _exhaustive;

@@ -13,6 +13,7 @@ import {
   openCodeGoUsage,
   zhipuUsage,
 } from '../dist/providers/usage-plan-adapters.js';
+import { providerUsageReport } from '../dist/providers/usage-reports.js';
 
 function responding(
   body: unknown,
@@ -224,7 +225,7 @@ test('MiniMax maps interval and weekly remaining percentages', async () => {
       },
       { baseUrl: 'https://api.minimax.io/anthropic' },
     ),
-    true,
+    'https://api.minimax.io',
   );
   assert.equal(usage.kind, 'ok');
   if (usage.kind !== 'ok') return;
@@ -249,6 +250,7 @@ test('OpenCode Go maps rolling, weekly, and monthly windows', async () => {
       },
       { baseUrl: 'https://opencode.ai/zen/go/v1' },
     ),
+    'https://opencode.ai',
   );
   assert.equal(usage.kind, 'ok');
   if (usage.kind !== 'ok') return;
@@ -268,46 +270,52 @@ test('empty numeric strings are missing, not zero', () => {
   assert.equal(numberValue('12.5'), 12.5);
 });
 
-test('custom endpoints do not receive usage keys', async () => {
-  let calls = 0;
-  const request = responding({});
-  request.baseUrl = 'https://gateway.example.com';
-  request.fetch = (async () => {
-    calls += 1;
-    return new Response('{}');
-  }) as typeof fetch;
-  assert.deepEqual(await zhipuUsage(request, 'https://api.z.ai'), { kind: 'unsupported' });
-  assert.deepEqual(await minimaxUsage(request, false), { kind: 'unsupported' });
-  assert.deepEqual(await openCodeGoUsage(request), { kind: 'unsupported' });
-  assert.equal(calls, 0);
+test('each provider declares its usage report from the provider, preset and endpoint', () => {
+  const report = (provider: string, baseUrl = '', presetId?: string) =>
+    providerUsageReport({ provider, baseUrl, ...(presetId ? { presetId } : {}) });
+  const sessionWeekly = { kind: 'windows', windows: ['session', 'weekly'] };
+  assert.deepEqual(report('kimi-coding'), sessionWeekly);
+  assert.deepEqual(report('zai'), sessionWeekly);
+  assert.deepEqual(
+    report('zai-coding-cn', 'https://open.bigmodel.cn/api/coding/paas/v4'),
+    sessionWeekly,
+  );
+  assert.deepEqual(report('minimax', '', 'minimax-subscription'), sessionWeekly);
+  assert.deepEqual(report('minimax-cn', 'https://api.minimax.cn/anthropic'), sessionWeekly);
+  assert.deepEqual(report('opencode-go'), {
+    kind: 'windows',
+    windows: ['session', 'weekly', 'monthly'],
+  });
+  for (const provider of ['moonshotai', 'moonshotai-cn', 'deepseek', 'openrouter'])
+    assert.deepEqual(report(provider), { kind: 'balance' });
+  // A pay-as-you-go MiniMax key has no plan to read; OpenAI and generic endpoints have no API.
+  assert.equal(report('minimax', '', 'minimax-api'), null);
+  assert.equal(report('minimax-cn', 'https://api.minimax.cn/anthropic', 'minimax-cn-api'), null);
+  assert.equal(report('openai', 'https://api.openai.com/v1'), null);
+  assert.equal(report('openai-compatible', 'https://api.z.ai/api/paas/v4'), null);
+  assert.equal(report('constructor'), null);
 });
 
-test('cleartext and non-standard vendor origins are unsupported', async () => {
-  assert.deepEqual(
-    await zhipuUsage(
-      responding({}, { baseUrl: 'http://api.z.ai/api/coding/paas/v4' }),
-      'https://api.z.ai',
-    ),
-    { kind: 'unsupported' },
-  );
-  assert.deepEqual(
-    await zhipuUsage(
-      responding({}, { baseUrl: 'https://api.z.ai:8443/api/coding/paas/v4' }),
-      'https://api.z.ai',
-    ),
-    { kind: 'unsupported' },
-  );
-  assert.deepEqual(
-    await zhipuUsage(
-      {
-        ...responding(
-          { success: true, data: { limits: [] } },
-          { baseUrl: 'http://api.z.ai/api/coding/paas/v4' },
-        ),
-        allowInsecure: true,
-      },
-      'https://api.z.ai',
-    ),
-    { kind: 'ok', windows: [] },
-  );
+test('custom vendor hosts and unsafe transports publish no usage report', () => {
+  const report = (provider: string, baseUrl: string, allowInsecureUsage = false) =>
+    providerUsageReport({
+      provider,
+      baseUrl,
+      ...(allowInsecureUsage ? { allowInsecureUsage } : {}),
+    });
+  for (const provider of ['zai', 'zai-coding-cn', 'minimax', 'minimax-cn', 'opencode-go'])
+    assert.equal(report(provider, 'https://gateway.example.com/v1'), null);
+  assert.equal(report('zai', 'http://api.z.ai/api/coding/paas/v4'), null);
+  assert.equal(report('zai', 'https://api.z.ai:8443/api/coding/paas/v4'), null);
+  assert.equal(report('kimi-coding', 'http://gateway.lan/v1'), null);
+  assert.equal(report('kimi-coding', 'not a url'), null);
+  // An explicit opt-in allows plain HTTP, never another host; loopback needs no opt-in.
+  assert.deepEqual(report('zai', 'http://api.z.ai/api/coding/paas/v4', true), {
+    kind: 'windows',
+    windows: ['session', 'weekly'],
+  });
+  assert.equal(report('zai', 'http://gateway.lan/v4', true), null);
+  assert.equal(report('kimi-coding', 'http://localhost:8080/v1')?.kind, 'windows');
+  // Providers whose usage follows the inference endpoint keep reporting through a gateway.
+  assert.deepEqual(report('openrouter', 'https://gateway.example.com/v1'), { kind: 'balance' });
 });

@@ -1,7 +1,9 @@
 import { Type, type Static } from 'typebox';
+import { ComputerEffectSchema } from './computer-actions.js';
 import { ComputerActivitySchema } from './computer-activity.js';
 import { ComputerHostStateSchema } from './computer-http.js';
 import { Identifier } from './identifiers.js';
+import { ForcedAskSchema } from './plugin-rules.js';
 import { RunStatusSchema } from './task.js';
 
 /** Recent terminal results stay visible briefly; subscriptions never renew their lifetime. */
@@ -11,14 +13,15 @@ export const TASK_ACTIVITY_MAX_TERMINAL = 20;
 export const TASK_ACTIVITY_MAX_OPTIONS = 8;
 
 /**
- * Who started the task: the person in a conversation, a saved command, an automation, or a user
- * app's backend (`TaskOriginSchema`, `RunSnapshot.fromCommand`).
+ * Who started the task: the person in a conversation, a saved command, an automation, a user
+ * app's backend, or a plugin's runtime (`TaskOriginSchema`, `RunSnapshot.fromCommand`).
  */
 export const TaskActivitySourceSchema = Type.Union([
   Type.Literal('conversation'),
   Type.Literal('command'),
   Type.Literal('automation'),
   Type.Literal('app'),
+  Type.Literal('plugin'),
 ]);
 export type TaskActivitySource = Static<typeof TaskActivitySourceSchema>;
 
@@ -36,6 +39,25 @@ export const TaskActivityStepSchema = Type.Union([
 ]);
 export type TaskActivityStep = Static<typeof TaskActivityStepSchema>;
 
+/** The most of a run's live reply a row carries, in UTF-16 code units (`TaskActivityReply`). */
+export const TASK_ACTIVITY_REPLY_CHARS = 2_000;
+
+/**
+ * The message an active run is writing, or wrote last before the step it took since, as far as it
+ * has been written: its own words, which the person sees in its transcript too. Display state that
+ * changes as the message streams (at most a few times a second); the run's next message replaces
+ * it, and it leaves once the run ends, whose answer is read from the task itself. `clipped` when
+ * the message is longer than `TASK_ACTIVITY_REPLY_CHARS`.
+ */
+export const TaskActivityReplySchema = Type.Object(
+  {
+    text: Type.String({ minLength: 1, maxLength: TASK_ACTIVITY_REPLY_CHARS }),
+    clipped: Type.Boolean(),
+  },
+  { additionalProperties: false },
+);
+export type TaskActivityReply = Static<typeof TaskActivityReplySchema>;
+
 /** A request's text the card shows in full; longer details are cut and marked `detailClipped`. */
 export const TASK_ACTIVITY_DETAIL_CHARS = 20_000;
 /** Pending requests listed per task; the oldest come first. */
@@ -43,8 +65,10 @@ export const TASK_ACTIVITY_MAX_REQUESTS = 16;
 
 /**
  * What an approval would allow (`GrantScopeSchema`), reduced to what the card names and decides
- * on: a file tool and whether the path is inside the task folder, another guarded tool, or computer
- * access with the target as the person recognizes it and how long the access lasts.
+ * on: a file tool and whether the path is inside the task folder, another guarded tool, computer
+ * access with the target as the person recognizes it, its browser channel and how long the access
+ * lasts, or one computer action's highest effect on a registered target (`computerAct`, the
+ * `computer` grant scope with the target's label for its binding).
  */
 export const TaskActivityGrantSchema = Type.Union([
   Type.Object(
@@ -65,8 +89,26 @@ export const TaskActivityGrantSchema = Type.Union([
         Type.Literal('web'),
         Type.Literal('app'),
         Type.Literal('automation'),
-        Type.Literal('computer'),
+        Type.Literal('capability'),
       ]),
+    },
+    { additionalProperties: false },
+  ),
+  // A plugin's tools (`GrantScope` `plugin`), named for the card.
+  Type.Object(
+    {
+      kind: Type.Literal('plugin'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
+  // The agent building, publishing or restarting one plugin it wrote (`GrantScope` `pluginBuild`).
+  Type.Object(
+    {
+      kind: Type.Literal('pluginBuild'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
     },
     { additionalProperties: false },
   ),
@@ -74,10 +116,26 @@ export const TaskActivityGrantSchema = Type.Union([
     {
       kind: Type.Literal('computerAccess'),
       targetKind: Type.Union([Type.Literal('browser'), Type.Literal('application')]),
+      /**
+       * A website's browser: `chrome`, the person's own Chrome through Atd for Chrome, or
+       * `managed`, a profile the host manages; absent for an application.
+       */
+      channel: Type.Optional(Type.Union([Type.Literal('managed'), Type.Literal('chrome')])),
+      /** The paired Chrome installation whose website access is being requested. */
+      profileId: Type.Optional(Identifier),
       targetLabel: Type.String({ maxLength: 256 }),
       /** A website's allowed origins; empty for an application. */
       origins: Type.Array(Type.String({ maxLength: 2048 }), { maxItems: 32 }),
       persistence: Type.Union([Type.Literal('run'), Type.Literal('saved')]),
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object(
+    {
+      kind: Type.Literal('computerAct'),
+      bindingId: Identifier,
+      targetLabel: Type.String({ maxLength: 256 }),
+      effect: ComputerEffectSchema,
     },
     { additionalProperties: false },
   ),
@@ -89,8 +147,11 @@ export type TaskActivityGrant = Static<typeof TaskActivityGrantSchema>;
  * answer from answering a newer request. `subagent` names the subagent that asked, absent for the
  * task's own. An approval carries what the conversation's approval shows: the scope, the service's
  * title, the detail (cut at `TASK_ACTIVITY_DETAIL_CHARS`), a bash command's suggested allowlist
- * entry and the auto tier's review. A question carries its suggested answers; `viewCallId` marks
- * one a `show_ui` view waits on, answered in that view's window (`ViewOpenParams.callId`).
+ * entry, the auto tier's review and the plugin that forced the confirm (`forcedBy`, C30), so the
+ * card names it. `askAlways` is the confirm's own flag: the service never turns this answer into a
+ * session grant, so the card offers no broader control (nor for `forcedBy`). A question carries
+ * its suggested answers; `viewCallId` marks one a `show_ui` view waits on, answered in that view's
+ * window (`ViewOpenParams.callId`).
  */
 export const TaskActivityRequestSchema = Type.Union([
   Type.Object(
@@ -115,6 +176,8 @@ export const TaskActivityRequestSchema = Type.Union([
           { additionalProperties: false },
         ),
       ),
+      forcedBy: Type.Optional(ForcedAskSchema),
+      askAlways: Type.Boolean(),
     },
     { additionalProperties: false },
   ),
@@ -159,6 +222,8 @@ export const TaskActivityRunSchema = Type.Object(
     requests: Type.Array(TaskActivityRequestSchema, { maxItems: TASK_ACTIVITY_MAX_REQUESTS }),
     /** Absent between steps, and once the run ended. */
     step: Type.Optional(TaskActivityStepSchema),
+    /** Absent until the run has written a message, and once it ended. */
+    reply: Type.Optional(TaskActivityReplySchema),
     /** Present once the run called the computer tool. */
     computer: Type.Optional(ComputerActivitySchema),
   },

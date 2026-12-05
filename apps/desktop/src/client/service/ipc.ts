@@ -7,12 +7,34 @@ import {
   SubagentNameSchema,
   SubagentPermissionsSchema,
   type DevelopmentSyncResponse,
+  type PluginOpenContext,
+  type PluginOpenTarget,
   type ServiceUnavailableCode,
   type SubagentPermissions,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 import { McpApprovalRequestSchema, type ServiceMcpApprovalBridge } from './mcp-approval-requests';
+import {
+  PluginConsentRequestSchema,
+  type ServicePluginConsentBridge,
+} from './plugin-consent-requests';
+import {
+  PluginFileHandlerRequestSchema,
+  type ServicePluginFileHandlerBridge,
+} from './plugin-file-handlers';
+import {
+  PluginContributionRequestSchema,
+  type ServicePluginContributionBridge,
+} from './plugin-contribution-requests';
 import { PluginRequestSchema, type ServicePluginBridge } from './plugin-requests';
+import {
+  PluginRuntimeRequestSchema,
+  type ServicePluginRuntimeBridge,
+} from './plugin-runtime-requests';
+import {
+  PluginSurfaceRequestSchema,
+  type ServicePluginSurfaceBridge,
+} from './plugin-surface-requests';
 
 export const ServiceStateSchema = Type.Union([
   Type.Literal('disconnected'),
@@ -173,6 +195,11 @@ export const ServiceRequestSchema = Type.Union([
   }),
   McpApprovalRequestSchema,
   PluginRequestSchema,
+  PluginConsentRequestSchema,
+  PluginRuntimeRequestSchema,
+  PluginFileHandlerRequestSchema,
+  PluginContributionRequestSchema,
+  PluginSurfaceRequestSchema,
 ]);
 export type ServiceRequest = Static<typeof ServiceRequestSchema>;
 
@@ -183,9 +210,30 @@ export type ServiceEvent =
    * lists.
    */
   | { type: 'extensions' }
+  /** A plugin consent was given, revoked or answered, or a plugin call started waiting for one. */
+  | { type: 'pluginConsents' }
+  /** What the slots offer changed (`/v1/ui/contributions`): a plugin, a command or the layout. */
+  | { type: 'contributions' }
+  /** A plugin asked its open views to reload; each sends its view a `refresh` event. */
+  | { type: 'pluginViews'; pluginId: string }
+  /** A plugin channel has a new value; mounted surfaces following it read it again. */
+  | { type: 'pluginSurfaces'; pluginId: string; channel: string }
+  /**
+   * A plugin's runtime opened its own view or surface during a command the user started; only
+   * the panel window gets it and opens it.
+   */
+  | { type: 'pluginOpen'; pluginId: string; target: PluginOpenTarget; context?: PluginOpenContext }
   | { type: 'notice'; text: string; kind: 'info' | 'warning' | 'error' };
 
-export interface ServiceBridge extends ServicePluginBridge, ServiceMcpApprovalBridge {
+export interface ServiceBridge
+  extends
+    ServicePluginBridge,
+    ServicePluginConsentBridge,
+    ServicePluginRuntimeBridge,
+    ServicePluginFileHandlerBridge,
+    ServicePluginContributionBridge,
+    ServicePluginSurfaceBridge,
+    ServiceMcpApprovalBridge {
   syncDevelopment: () => Promise<DevelopmentSyncResponse>;
   status: () => Promise<ServiceStatusView>;
   connect: (dataDir: string) => Promise<ServiceStatusView>;

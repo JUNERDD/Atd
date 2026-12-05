@@ -22,10 +22,7 @@ extension CaptureAnnotationStyleCoordinator {
     cornerPopover.onChange = { [weak self] radius, burst in
       guard let self else { return }
       let continuous = radius < 0.25 ? 0 : min(max(0, (radius * 100).rounded() / 100), 48)
-      let cornerStyle: AnnotationCornerStyle = continuous > 0 ? .rounded : .sharp
-      let value: CGFloat? = continuous > 0 ? continuous : nil
-      onApplyStyle(
-        AnnotationStyleChange(cornerStyle: cornerStyle, cornerRadius: .some(value)), burst)
+      onApplyStyle(.corner(radius: continuous), burst)
       cornerPopover.currentRadius = continuous
     }
     interaction.onCornerRadiusChanged = { [weak self] radius in
@@ -129,6 +126,8 @@ extension CaptureAnnotationStyleCoordinator {
     }
   }
 
+  /// Sets the spotlight dim from the style bar, its wheel or the overlay's, and remembers it for
+  /// the next capture (``AnnotationStyleMemory/seeded(_:from:)``).
   func applySpotlightDim(_ dim: CGFloat, burst: UUID?) {
     let clamped = min(max(dim, 0.25), 0.85)
     guard abs(clamped - store.shown.spotlightDim) > 1e-6 else { return }
@@ -137,6 +136,7 @@ extension CaptureAnnotationStyleCoordinator {
     } else {
       store.setSpotlightDim(clamped, burst: burst)
     }
+    AnnotationStyleMemory.saveSpotlightDim(clamped, to: defaults)
   }
 
   func toggleFontPicker(relativeTo anchor: NSView) {
@@ -165,9 +165,13 @@ extension CaptureAnnotationStyleCoordinator {
     colorPopover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
   }
 
+  /// The step format is remembered for the next capture; the start index stays with this one.
   func updateStepConfig(format: AnnotationStepFormat?, delta: Int?) {
     var doc = store.document
-    if let format { doc.stepFormat = format }
+    if let format {
+      doc.stepFormat = format
+      AnnotationStyleMemory.saveStepFormat(format, to: defaults)
+    }
     if let delta { doc.stepStartIndex = max(1, doc.stepStartIndex + delta) }
     store.commit(doc)
   }

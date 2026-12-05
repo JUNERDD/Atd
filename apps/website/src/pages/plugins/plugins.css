@@ -1,0 +1,539 @@
+/* The plugins hub, and the parts both plugins pages share: cards, the install bar, chips and the
+   trust line. Strictly monochrome; what they hold sits on opaque cards a shade above the plate
+   (the kit's `card`, never glass), and each plugin's picture in a display set into its card. */
+
+.plugin-card,
+.plugin-featured,
+.plugins-step,
+.plugins-cta,
+.plugins-hub__empty,
+.plugin-install__fallback {
+  --card-bg: var(--ink-2);
+}
+
+@media (prefers-contrast: more) {
+  .plugin-card,
+  .plugin-featured,
+  .plugins-step,
+  .plugins-cta,
+  .plugins-hub__empty,
+  .plugin-install__fallback {
+    --card-bg: var(--ink-3);
+  }
+}
+
+/* ---------- Hub ---------- */
+
+.plugins-hub__lede {
+  max-inline-size: 40rem;
+}
+
+.plugins-hub__search {
+  display: grid;
+  justify-items: center;
+  inline-size: 100%;
+}
+
+.plugins-hub__catalog {
+  display: grid;
+  gap: 32px;
+  inline-size: 100%;
+}
+
+.plugins-hub__empty {
+  --card-pad: 32px 24px;
+  inline-size: 100%;
+  color: var(--fg-2);
+  text-align: center;
+}
+
+/* The shelves: pills with their counts, wrapping on narrow screens. */
+.plugin-shelves {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.plugin-shelf {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 16px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-pill);
+  background-color: var(--ink-2);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) linear,
+    border-color var(--dur-fast) linear,
+    color var(--dur-fast) linear;
+}
+
+.plugin-shelf__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 26px;
+  block-size: 26px;
+  padding-inline: 6px;
+  border-radius: var(--r-pill);
+  background-color: var(--fill-quaternary);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-legend);
+  color: var(--fg-3);
+}
+
+.plugin-shelf[aria-pressed='true'] {
+  border-color: var(--fg-1);
+  background-color: var(--fg-1);
+  color: var(--ink-0);
+}
+
+.plugin-shelf[aria-pressed='true'] .plugin-shelf__count {
+  background-color: var(--ink-0);
+  color: var(--fg-1);
+}
+
+.plugin-shelf:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.plugin-shelf:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plugin-shelf:not([aria-pressed='true'], :disabled):hover {
+    border-color: var(--fg-3);
+    color: var(--fg-1);
+  }
+}
+
+.plugins-hub__featured[hidden],
+.plugins-hub__item[hidden],
+.plugin-install__fallback[hidden] {
+  display: none;
+}
+
+/* The featured plugin: its words and actions beside its live demo, stacked when narrow. */
+.plugin-featured {
+  --card-pad: clamp(20px, 3.4vw, 44px);
+  display: grid;
+  gap: 32px;
+  inline-size: 100%;
+}
+
+.plugin-featured__copy {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+}
+
+.plugin-featured__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.plugin-featured__title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.3rem + 2.2vw, 3.25rem);
+  font-weight: 700;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-display);
+  text-wrap: balance;
+}
+
+.plugin-featured__tagline {
+  font-size: var(--fs-lede);
+  line-height: 1.45;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-featured__facts {
+  display: grid;
+  gap: 14px;
+}
+
+/* The whole card opens the plugin's page through its title link (the kit's card__link). The demo
+   follows the title and positions its own layers, so the link's cover is lifted over it; the
+   actions, the install fallback's text and URL included, sit above the cover and keep their own
+   clicks. */
+.plugin-featured .card__link::after {
+  z-index: 1;
+}
+
+.plugin-featured__actions {
+  position: relative;
+  z-index: 2;
+  inline-size: 100%;
+  margin-block-start: 8px;
+}
+
+.plugin-featured__details {
+  gap: 6px;
+}
+
+.plugin-featured__demo {
+  min-inline-size: 0;
+}
+
+/* The hub's teaser draws Atd a step smaller than a plugin's own page does, so the whole card fits on
+   a laptop screen; a narrow card still takes the scene's own smaller steps. */
+.plugin-featured .scene-zoom {
+  zoom: min(var(--scene-zoom), 0.7);
+}
+
+.plugin-featured .plugin-install__fallback {
+  --card-bg: var(--ink-3);
+}
+
+@media (width >= 960px) {
+  .plugin-featured {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    column-gap: clamp(32px, 4vw, 64px);
+  }
+}
+
+/* Cards fill as many columns as fit at 320 px or more. */
+.plugins-hub__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 24px;
+  inline-size: 100%;
+}
+
+.plugin-card {
+  --card-pad: 12px;
+  block-size: 100%;
+  gap: 0;
+}
+
+.plugin-card__preview {
+  aspect-ratio: 16 / 10;
+  padding: 14px;
+  border-radius: max(var(--corner-xs), calc(var(--card-radius) - var(--card-pad)));
+  overflow: hidden;
+}
+
+.plugin-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 12px 12px;
+}
+
+.plugin-card__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem);
+  font-weight: 650;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  text-wrap: balance;
+}
+
+.plugin-card__tagline {
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-card__places {
+  display: grid;
+  gap: 6px;
+}
+
+.plugin-card .plugin-trust {
+  margin-block-start: auto;
+  padding-block-start: 6px;
+}
+
+/* ---------- Shared parts ---------- */
+
+.plugin-places,
+.plugin-part__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.plugin-places__item,
+.plugin-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 26px;
+  padding-inline: 10px;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-pill);
+  background-color: var(--fill-quaternary);
+  font-size: var(--fs-legend);
+  line-height: 1.3;
+  color: var(--fg-2);
+}
+
+.plugin-chip:is([data-tier='grant'], [data-tier='sensitive']) {
+  border-color: var(--fg-3);
+  color: var(--fg-1);
+}
+
+.plugin-trust {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+
+.plugin-trust__icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 1px;
+}
+
+/* ---------- Install in Atd ---------- */
+
+.plugin-install {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  inline-size: 100%;
+}
+
+.plugin-install__primary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.plugin-install__cta {
+  gap: 8px;
+}
+
+/* The one secondary action is plain, a disclosure whose chevron turns as the fallback opens. */
+.plugin-install__more {
+  gap: 6px;
+}
+
+.plugin-install__chevron {
+  transition: rotate var(--dur-fast) var(--curve-out);
+}
+
+.plugin-install__more[aria-expanded='true'] .plugin-install__chevron {
+  rotate: 180deg;
+}
+
+/* Where the hero's column cannot hold both side by side, Install fills it and the disclosure
+   centers under it, rather than wrapping out of line with it. */
+@container (inline-size < 420px) {
+  .plugin-hero__install .plugin-install__primary {
+    flex-direction: column;
+    align-items: stretch;
+    inline-size: 100%;
+    gap: 4px;
+  }
+}
+
+.plugin-install__primary svg,
+.plugin-install__actions svg,
+.plugin-install__copy svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+.plugin-install__fallback {
+  --card-pad: 20px;
+  display: grid;
+  gap: 10px;
+  inline-size: 100%;
+  max-inline-size: 36rem;
+}
+
+.plugin-install__title {
+  font-weight: 600;
+}
+
+.plugin-install__text {
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-install__url-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 4px;
+}
+
+/* Size containment keeps the unbroken address out of the row's min-content width, so a narrow
+   window scrolls the address inside its field instead of widening the page around it. */
+.plugin-install__url-row > .scroll-area {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+  contain: inline-size;
+  border: 1px solid var(--line-1);
+  border-radius: var(--r-part);
+  background-color: var(--fill-quaternary);
+}
+
+.plugin-install__url {
+  display: block;
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-legend);
+  color: var(--fg-1);
+  white-space: nowrap;
+}
+
+.plugin-install__copy,
+.plugin-install__link {
+  gap: 6px;
+  font-size: var(--fs-small);
+}
+
+.plugin-install__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-inline-start: -12px;
+}
+
+/* ---------- How installing works, and building your own ---------- */
+
+.plugins-steps {
+  display: grid;
+  gap: 32px;
+  inline-size: 100%;
+}
+
+.plugins-steps__intro {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.plugins-steps__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  font-weight: 700;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+}
+
+.plugins-steps__lede {
+  max-inline-size: 34rem;
+  color: var(--fg-2);
+  text-wrap: balance;
+}
+
+.plugins-steps__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+}
+
+.plugins-step {
+  --card-pad: 24px;
+  gap: 10px;
+}
+
+.plugins-step__number {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.plugins-step__title {
+  margin-block-start: 6px;
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 650;
+  line-height: var(--lh-title);
+}
+
+.plugins-step__text {
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugins-cta {
+  --card-pad: 28px 24px;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  inline-size: 100%;
+}
+
+.plugins-cta__copy {
+  display: grid;
+  gap: 6px;
+  max-inline-size: 44rem;
+}
+
+.plugins-cta__title {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 650;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+}
+
+.plugins-cta__lede {
+  color: var(--fg-2);
+  font-size: 0.9375rem;
+  text-wrap: pretty;
+}
+
+.plugins-cta__action {
+  flex: none;
+  gap: 6px;
+}
+
+.plugins-cta__action > svg,
+.plugin-featured__details > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+@media (forced-colors: active) {
+  .plugin-shelf[aria-pressed='true'] {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* PingFang's heaviest weight is semibold. */
+:lang(zh)
+  :is(
+    .plugin-featured__title,
+    .plugin-card__title,
+    .plugins-steps__title,
+    .plugins-step__title,
+    .plugins-cta__title
+  ) {
+  font-weight: 600;
+}

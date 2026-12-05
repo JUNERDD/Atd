@@ -3,6 +3,7 @@ import { AppIdSchema } from './app-identity.js';
 import { ComputerDetailsSchema } from './computer-results.js';
 import { GrantScopeSchema, PermissionOutcomeSchema } from './confirms.js';
 import { McpServerIdSchema } from './mcp.js';
+import { PluginToolDetailsSchema } from './plugin-tool-details.js';
 import { TASK_AGENTS_PER_DEFINE, TaskAgentDefinitionSchema } from './subagents.js';
 
 /**
@@ -318,5 +319,6 @@ export const ToolBlockDetailsSchema = Type.Union([
   CodemodeDetailsSchema,
   AppBuildDetailsSchema,
   ComputerDetailsSchema,
+  PluginToolDetailsSchema,
 ]);
 export type ToolBlockDetails = Static<typeof ToolBlockDetailsSchema>;

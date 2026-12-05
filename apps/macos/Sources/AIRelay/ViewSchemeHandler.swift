@@ -2,19 +2,22 @@ import AICore
 import Foundation
 import WebKit
 
-/// The `ai-view://view/<taskId>/<callId>` handler of the renderer's web views: the documents of
-/// generative views, a view's widget (`…/<callId>/widget`), which the panel frames in its
-/// transcript, and its window document, which the view's own window frames. A user app's web view
-/// never registers it.
+/// The `ai-view://` handler of the renderer's web views: the documents of generative views
+/// (`ai-view://view/<taskId>/<callId>`), a view's widget (`…/<callId>/widget`), which the panel
+/// frames in its transcript, and its window document, which the view's own window frames; and the
+/// documents of plugins' embedded surfaces (`ai-view://plugin/<runtimeId>/<revision>/<surface>`,
+/// ``PluginSurfaceOrigin``). A user app's web view never registers it.
 ///
 /// Every request, in this order (the first refusal answers, in the service's error envelope):
 /// 1. ``ViewRequestGate``: the renderer page must be the main document and `Origin`, if present,
-///    the renderer's (403); GET and HEAD only (405); the URL must name a view document (404).
-/// 2. The document comes from the service's shell-only `GET /v1/tasks/:taskId/views/:callId`
-///    (`…/widget` for a widget, ``ViewDocument/servicePath``) with the token, in a request built
-///    from scratch: nothing of the page's request travels on. No service is 503. The service's
-///    status passes through; a document is answered with ``ViewOrigin/documentHeaders``, anything
-///    else with the relay's headers for API data.
+///    the renderer's (403); GET and HEAD only (405); the URL must name a document (404).
+/// 2. The document comes from the service's shell-only route (``ViewOriginDocument/servicePath``:
+///    `GET /v1/tasks/:taskId/views/:callId`, `…/widget` for a widget, or
+///    `GET /v1/plugins/:id/revisions/:revision/surfaces/:surface/document`) with the token, in a
+///    request built from scratch: nothing of the page's request travels on. No service is 503.
+///    The service's status passes through; a document is answered with
+///    ``ViewOrigin/documentHeaders`` whatever its kind, anything else with the relay's headers for
+///    API data.
 ///
 /// When WebKit stops a task (the frame went away), the responder goes quiet and the upstream
 /// request is cancelled.
@@ -41,8 +44,8 @@ public final class ViewSchemeHandler: NSObject, WKURLSchemeHandler {
     switch checked {
     case .failure(let refusal):
       responder.error(status: refusal.status, refusal.message)
-    case .success(let view):
-      fetch(view, headOnly: method == "HEAD", to: responder)
+    case .success(let document):
+      fetch(document, headOnly: method == "HEAD", to: responder)
     }
   }
 
@@ -52,14 +55,16 @@ public final class ViewSchemeHandler: NSObject, WKURLSchemeHandler {
 
   /// Always a GET upstream: the service exposes no HEAD routes, so a HEAD answer is the GET's
   /// head without its body.
-  private func fetch(_ view: ViewDocument, headOnly: Bool, to responder: SchemeResponder) {
+  private func fetch(
+    _ document: ViewOriginDocument, headOnly: Bool, to responder: SchemeResponder
+  ) {
     Task {
       guard case .success(let endpoint) = await link.endpoint() else {
         return responder.error(
           status: RelayPolicy.unavailableStatus, "The agent service is not available.")
       }
       guard responder.isLive else { return }
-      guard let url = endpoint.url(encodedPath: view.servicePath) else {
+      guard let url = endpoint.url(encodedPath: document.servicePath) else {
         return responder.error(status: RelayPolicy.deniedStatus, "The request URL is not valid.")
       }
       var upstream = URLRequest(url: url)
@@ -79,9 +84,9 @@ public final class ViewSchemeHandler: NSObject, WKURLSchemeHandler {
     }
   }
 
-  /// A document gets the view's own headers. An error (404 for an unknown or invalid call) keeps
-  /// the service's JSON with the relay's API headers, which sandbox it if a frame shows it, and is
-  /// never labelled HTML.
+  /// A document gets the view's own headers. An error (404 for an unknown call or surface, 409 for
+  /// a plugin that is off, 413 for a document over its cap) keeps the service's JSON with the
+  /// relay's API headers, which sandbox it if a frame shows it, and is never labelled HTML.
   private static func headers(for response: HTTPURLResponse) -> [String: String] {
     guard (200..<300).contains(response.statusCode) else {
       return RelayHeaders.forwardResponse(response.stringHeaders)

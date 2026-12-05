@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router';
 import { faq as faqContent, type FaqPage as FaqContent } from '../../content/faq';
 import { featurePage } from '../../content/features';
 import { site } from '../../content/site';
@@ -66,13 +67,13 @@ export function FaqPage() {
                           answer={entry.answer[lang]}
                         >
                           {feature === undefined ? null : (
-                            <a
+                            <Link
                               className="btn-plain faq__more"
-                              href={pagePath(lang, `features/${feature.slug}`)}
+                              to={pagePath(lang, `features/${feature.slug}`)}
                             >
                               {t.learnMore(feature.copy[lang].name)}
                               <ArrowRight aria-hidden="true" />
-                            </a>
+                            </Link>
                           )}
                         </QaItem>
                       );
@@ -86,13 +87,13 @@ export function FaqPage() {
         <footer className="post__end">
           <p className="post__end-release readout">{t.release(site.version)}</p>
           <div className="post__actions">
-            <a className="btn-filled btn-large" href={`${langPath[lang]}#download`}>
+            <Link className="btn-filled btn-large" to={`${langPath[lang]}#download`}>
               {t.download}
-            </a>
-            <a className="btn-plain" href={pagePath(lang, 'features')}>
+            </Link>
+            <Link className="btn-plain" to={pagePath(lang, 'features')}>
               {t.hub}
               <ArrowRight aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </footer>
       </div>

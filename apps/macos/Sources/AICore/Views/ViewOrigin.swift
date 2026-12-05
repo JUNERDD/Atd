@@ -6,7 +6,9 @@ import Foundation
 /// Renderer pages frame them, the panel's transcript a view's widget and the view's own window its
 /// window document; the view scheme handler serves each from the service under
 /// ``contentSecurityPolicy``, and the renderer's navigation lock lets subframes load nothing else.
-/// A view is never trusted: the bridge refuses its messages, and it has no network.
+/// A view is never trusted: the bridge refuses its messages, and it has no network. Plugins'
+/// embedded surfaces share the origin under their own host (``PluginSurfaceOrigin``);
+/// ``resolve(_:)`` names a document of either kind.
 public enum ViewOrigin {
   public static let scheme = "ai-view"
   public static let host = "view"
@@ -69,6 +71,13 @@ public enum ViewOrigin {
     return document(taskId: taskId, callId: callId, surface: surface)
   }
 
+  /// The document a URL of this origin names: a generative view's (``document(of:)``) or a
+  /// plugin's embedded surface's (``PluginSurfaceOrigin/document(of:)``); nil for anything else.
+  public static func resolve(_ url: URL?) -> ViewOriginDocument? {
+    if let view = document(of: url) { return .view(view) }
+    return PluginSurfaceOrigin.document(of: url).map(ViewOriginDocument.plugin)
+  }
+
   /// The `surface` document of the task `taskId`'s call `callId`, or nil unless the task id is in
   /// the service's identifier alphabet and the call id is 1–256 characters without control
   /// characters and not a dot segment. The shell's own requests for a view (`view.open`) pass the
@@ -100,6 +109,22 @@ public enum ViewOrigin {
     let scalars = value.unicodeScalars
     return (1...maxCallIdLength).contains(scalars.count) && value != "." && value != ".."
       && !scalars.contains { $0.properties.generalCategory == .control }
+  }
+}
+
+/// A document the view origin serves, which the view scheme handler fetches from the service's
+/// shell-only route ``servicePath``.
+public enum ViewOriginDocument: Hashable, Sendable {
+  /// A generative view's window or widget document.
+  case view(ViewDocument)
+  /// A plugin's embedded surface, assembled from its frozen revision.
+  case plugin(PluginSurfaceDocument)
+
+  public var servicePath: String {
+    switch self {
+    case .view(let view): view.servicePath
+    case .plugin(let plugin): plugin.servicePath
+    }
   }
 }
 

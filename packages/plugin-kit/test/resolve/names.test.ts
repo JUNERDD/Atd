@@ -27,6 +27,8 @@ function installed(id: string, format: PluginFormat, skillName: string): Install
       userConfig: [],
       diagnostics: [],
     },
+    fingerprint: { permissionsHash: 'f'.repeat(64), executables: [], content: {} },
+    history: [],
     installedAt: '2026-09-28T00:00:00.000Z',
     updatedAt: '2026-09-28T00:00:00.000Z',
   };
@@ -50,8 +52,10 @@ describe('installedItemName', () => {
         },
       ],
       installed: [installed('notes', 'skill', 'notes')],
-      state: { version: 1, disabled: [], items: {}, config: {} },
+      state: { version: 2, disabled: [], items: {}, config: {}, reviews: {} },
       secretsSet: {},
+      hostApiVersion: '1.0.0',
+      shortcuts: { reserved: [], keyOf: (shortcut) => shortcut },
     });
     const standalone = catalog.items.find((item) => item.pluginId === 'notes');
     expect(standalone).toMatchObject({ name: 'notes', enabled: false, blockedBy: 'collision' });

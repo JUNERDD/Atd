@@ -8,7 +8,7 @@ import {
   installAutomations,
 } from '../../../tests/automation-fixtures';
 import { ToastHost } from '../../components/toast';
-import { useMarkAutomationRunRead, useTaskOpenRequests } from './use-task-open-requests';
+import { useMarkShownTaskRead, useTaskOpenRequests } from './use-task-open-requests';
 
 /** Installs the bridges and a `task.open` source the test drives, as the shell's would. */
 function installTaskOpen(automations: ReturnType<typeof fakeAutomations>) {
@@ -61,7 +61,7 @@ describe('automation runs read in the panel', () => {
       automationItem({ id: 'morning', name: 'Morning brief' }, { unread: 1 }),
     ]);
     installTaskOpen(automations);
-    const { rerender } = renderHook(useMarkAutomationRunRead, {
+    const { rerender } = renderHook(useMarkShownTaskRead, {
       initialProps: automationTask('task-a', 'morning', 'running'),
     });
     // Another run is unread, but this one is still running: the service would ignore it.
@@ -79,7 +79,7 @@ describe('automation runs read in the panel', () => {
     installTaskOpen(automations);
     const task = automationTask('mine', 'morning');
     delete task.origin;
-    renderHook(useMarkAutomationRunRead, { initialProps: task });
+    renderHook(useMarkShownTaskRead, { initialProps: task });
     await waitFor(() => expect(automations.list).toHaveBeenCalled());
     expect(automations.markRead).not.toHaveBeenCalled();
   });

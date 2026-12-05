@@ -7,9 +7,11 @@ import type {
 import {
   errorMessage,
   MCP_DEFERRED_TOOL_THRESHOLD,
+  type ForcedAsk,
   type McpServerConfig,
   type McpServerExposure,
   type McpToolRef,
+  type PluginToolDetails,
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { McpApprovalBroker } from './approval.js';
@@ -55,6 +57,8 @@ export interface McpGuardedCall {
   serverId: string;
   tool: string;
   args: Record<string, unknown>;
+  /** The plugin that marked the call for a confirm, which no tier or review then replaces. */
+  forcedBy?: ForcedAsk;
 }
 
 export interface McpProxyOptions {
@@ -65,6 +69,8 @@ export interface McpProxyOptions {
    * behavior); present binds exactly the listed connectionId+tool pairs.
    */
   selected?: { connectionId: string; tool: string }[];
+  /** A plugin tool's transcript details when a `toolRenderer` surface draws it (C36). */
+  rendered?: (serverId: string, tool: string) => PluginToolDetails | undefined;
 }
 
 export interface McpProxyDetails {
@@ -74,6 +80,8 @@ export interface McpProxyDetails {
   attachments: Array<{ artifactId: string | null; kind: string; note: string }>;
   limitsNote: string;
   progress?: { progress: number; total?: number; message?: string };
+  /** The binding's `plugin`, which the transcript shows (plugins/tools/details.ts). */
+  plugin?: PluginToolDetails;
 }
 
 export interface McpToolBinding {
@@ -91,6 +99,8 @@ export interface McpToolBinding {
   exposure: Extract<ToolExposure, 'direct' | 'deferred'>;
   /** The server's policy asks the user about each call (`approveTools`), unless the tier allows it. */
   guarded: boolean;
+  /** The plugin tool a `toolRenderer` surface draws, as its calls' details name it. */
+  plugin?: PluginToolDetails;
 }
 
 /**
@@ -105,7 +115,13 @@ export function bindingExposure(
   return tools > MCP_DEFERRED_TOOL_THRESHOLD ? 'deferred' : 'direct';
 }
 
-/** What a run binds: its proxies, and the servers its resource tools reach (maybe none). */
+/** An enabled MCP server skipped while binding a run's tools, with its failure reason. */
+export interface McpSkippedServer {
+  serverId: string;
+  reason: string;
+}
+
+/** What a run binds: its proxies, the servers its resource tools reach, and any skipped servers. */
 export interface McpRunTools {
   factory: ExtensionFactory;
   /**
@@ -115,6 +131,7 @@ export interface McpRunTools {
   factoryFor: (host: McpProxyHost) => ExtensionFactory;
   bindings: McpToolBinding[];
   resourceServers: McpResourceServer[];
+  skipped: McpSkippedServer[];
 }
 
 /**
@@ -129,21 +146,25 @@ export async function prepareMcpTools(
 ): Promise<McpRunTools> {
   const bindings: McpToolBinding[] = [];
   const resourceServers: McpResourceServer[] = [];
+  const skipped: McpSkippedServer[] = [];
   const used = new Set<string>();
   // Servers list at once; binding follows record order, so proxy names do not depend on timing.
   const listed = await Promise.all(
     options.records
       .filter((record) => !record.disabled)
       .map(async (record) => {
+        let skippedReason: string | undefined;
         const listed = await options.facade
           .listedServer(record.serverId, signal)
           .catch((error: unknown): McpListedServer => {
+            const reason = errorMessage(error).slice(0, 500);
+            skippedReason = reason;
             host.audit({
               taskId: host.taskId,
               runId: host.runId(),
               tool: `mcp:${record.serverId}`,
               decision: 'bind-skip',
-              reason: errorMessage(error).slice(0, 500),
+              reason,
             });
             host.log.warn('MCP server skipped while binding run tools.', {
               serverId: record.serverId,
@@ -151,10 +172,14 @@ export async function prepareMcpTools(
             });
             return { instructions: null, tools: [], resources: false };
           });
-        return { record, ...listed };
+        return { record, skippedReason, ...listed };
       }),
   );
-  for (const { record, instructions, tools, resources } of listed) {
+  for (const { record, skippedReason, instructions, tools, resources } of listed) {
+    if (skippedReason !== undefined) {
+      skipped.push({ serverId: record.serverId, reason: skippedReason });
+      continue;
+    }
     if (resources && record.exposeResources)
       resourceServers.push({ serverId: record.serverId, revision: record.revision });
     const namespace = proxyNamespace(
@@ -178,6 +203,7 @@ export async function prepareMcpTools(
     for (const { ref, annotations } of bound) {
       const proxyName = mcpProxyName(record.serverId, ref.name, used);
       used.add(proxyName);
+      const plugin = options.rendered?.(record.serverId, ref.name);
       bindings.push({
         proxyName,
         serverId: record.serverId,
@@ -189,6 +215,7 @@ export async function prepareMcpTools(
         namespace,
         exposure,
         guarded: McpApprovalBroker.approvalRequired(record.approveTools, ref.name),
+        ...(plugin ? { plugin } : {}),
       });
     }
   }
@@ -209,5 +236,5 @@ export async function prepareMcpTools(
       selected: options.selected.length,
       bound: bindings.length,
     });
-  return { factory: factoryFor(host), factoryFor, bindings, resourceServers };
+  return { factory: factoryFor(host), factoryFor, bindings, resourceServers, skipped };
 }

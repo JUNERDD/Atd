@@ -87,6 +87,9 @@ public enum NativeCall: Equatable, Sendable {
   case notificationsState(NotificationsStateParams)
   case notificationsSet(NotificationsSetParams)
   case notificationsOpenSystemSettings(NotificationsOpenSystemSettingsParams)
+  case statusItemsSet(StatusItemsSetParams)
+  case pluginSurfaceOpen(PluginSurfaceOpenParams)
+  case pluginSurfaceClose(PluginSurfaceCloseParams)
   case computerApplicationIcon(ComputerApplicationIconParams)
   case computerListApplications(ComputerListApplicationsParams)
   case computerPrepareBrowser(ComputerPrepareBrowserParams)
@@ -97,6 +100,10 @@ public enum NativeCall: Equatable, Sendable {
   case computerSetTyping(ComputerSetTypingParams)
   case computerSetPointerVisible(ComputerSetPointerVisibleParams)
   case computerPrimeCaptureConsent(ComputerPrimeCaptureConsentParams)
+  case computerChromeDisconnect(ComputerChromeDisconnectParams)
+  case computerChromeRefresh(ComputerChromeRefreshParams)
+  case computerChromeRevealFolder(ComputerChromeRevealFolderParams)
+  case computerChromeOpenExtensions(ComputerChromeOpenExtensionsParams)
   case computerPreviewShow(ComputerPreviewShowParams)
   case approvalRequest(ApprovalRequestParams)
   case toolbarSet(ToolbarSetParams)
@@ -168,6 +175,9 @@ public enum NativeCall: Equatable, Sendable {
     case .notificationsState: "notifications.state"
     case .notificationsSet: "notifications.set"
     case .notificationsOpenSystemSettings: "notifications.openSystemSettings"
+    case .statusItemsSet: "statusItems.set"
+    case .pluginSurfaceOpen: "pluginSurface.open"
+    case .pluginSurfaceClose: "pluginSurface.close"
     case .computerApplicationIcon: "computer.applicationIcon"
     case .computerListApplications: "computer.listApplications"
     case .computerPrepareBrowser: "computer.prepareBrowser"
@@ -178,6 +188,10 @@ public enum NativeCall: Equatable, Sendable {
     case .computerSetTyping: "computer.setTyping"
     case .computerSetPointerVisible: "computer.setPointerVisible"
     case .computerPrimeCaptureConsent: "computer.primeCaptureConsent"
+    case .computerChromeDisconnect: "computer.chrome.disconnect"
+    case .computerChromeRefresh: "computer.chrome.refresh"
+    case .computerChromeRevealFolder: "computer.chrome.revealFolder"
+    case .computerChromeOpenExtensions: "computer.chrome.openExtensions"
     case .computerPreviewShow: "computer.preview.show"
     case .approvalRequest: "approval.request"
     case .toolbarSet: "toolbar.set"
@@ -207,6 +221,7 @@ public enum NativePost: Equatable, Sendable {
   case resultMarkdownSet(ResultMarkdownSetPost)
   case screenshotPreferencesSet(ScreenshotPreferencesSetPost)
   case panelBackgroundSet(PanelBackgroundSetPost)
+  case pluginThemeSet(PluginThemeSetPost)
   case typingSet(TypingSetPost)
   case windowDragRegions(WindowDragRegionsPost)
   case onboardingSurface(OnboardingSurfacePost)
@@ -231,6 +246,7 @@ public enum NativePost: Equatable, Sendable {
     case .resultMarkdownSet: "resultMarkdown.set"
     case .screenshotPreferencesSet: "screenshotPreferences.set"
     case .panelBackgroundSet: "panelBackground.set"
+    case .pluginThemeSet: "pluginTheme.set"
     case .typingSet: "typing.set"
     case .windowDragRegions: "window.dragRegions"
     case .onboardingSurface: "onboarding.surface"

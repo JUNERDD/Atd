@@ -18,9 +18,8 @@ import { atomicWrite } from '../../config.js';
 import type { Logger } from '../../logging.js';
 import type { ReadyInfo } from '../backend-process.js';
 import type { AppDiagnostics } from '../diagnostics.js';
+import type { AppDirectory } from '../directory.js';
 import type { AppPaths } from '../paths.js';
-import type { AppStore } from '../store.js';
-import { currentBuild } from '../versions.js';
 import { widgetSnapshot } from './validate.js';
 
 /** How often due refreshes are looked for. */
@@ -31,9 +30,16 @@ const FAMILIES: readonly WidgetFamily[] = ['systemSmall', 'systemMedium', 'syste
 const SnapshotValidator = Compile(WidgetSnapshotSchema);
 const InstancesValidator = Compile(WidgetInstancesRequestSchema);
 
+/** The apps widgets come from, of either kind, with where their snapshots and images are. */
+export type WidgetApps = Pick<
+  AppDirectory,
+  'list' | 'find' | 'onChanged' | 'widgetsDir' | 'webDir'
+>;
+
 export interface WidgetPublisherDeps {
+  /** Where `widget-instances.json` lives (the legacy apps root, shared by every app). */
   paths: AppPaths;
-  store: AppStore;
+  apps: WidgetApps;
   diagnostics: AppDiagnostics;
   log: Logger;
   /** Renders one widget family through the app's backend (starting it when needed). */
@@ -92,8 +98,8 @@ export class WidgetPublisher {
     } catch {
       this.instances = [];
     }
-    for (const app of this.deps.store.list()) {
-      const dir = this.deps.paths.widgets(app.id);
+    for (const app of this.deps.apps.list()) {
+      const dir = this.deps.apps.widgetsDir(app.id);
       for (const name of await readdir(dir).catch(() => [])) {
         const match = /^([a-z][a-z0-9-]{0,31})\.(systemSmall|systemMedium|systemLarge)\.json$/.exec(
           name,
@@ -109,7 +115,7 @@ export class WidgetPublisher {
     this.timer = setInterval(() => this.sweep(), SWEEP_MS);
     this.timer.unref();
     this.launcherKey = JSON.stringify(this.launcher());
-    this.unsubscribe = this.deps.store.onChanged(() => this.appsChanged());
+    this.unsubscribe = this.deps.apps.onChanged(() => this.appsChanged());
   }
 
   stop(): void {
@@ -168,7 +174,7 @@ export class WidgetPublisher {
    * revision is the app's build revision, which names the build whose `icon.svg` the shell copies.
    */
   private launcher(): WidgetLauncherApp[] {
-    return this.deps.store
+    return this.deps.apps
       .list()
       .slice(0, WIDGET_LAUNCHER_MAX_APPS)
       .map((app) => ({
@@ -199,7 +205,7 @@ export class WidgetPublisher {
    * instead of dropping out of the catalog in between.
    */
   private catalog(): WidgetCatalogApp[] {
-    return this.deps.store
+    return this.deps.apps
       .list()
       .filter((app) => app.widgetsRevision !== null && app.widgets.length > 0)
       .slice(0, 256)
@@ -260,7 +266,7 @@ export class WidgetPublisher {
 
   /** A placed target has no snapshot, or its declared refresh interval passed since the last try. */
   private due(target: Target, now: number): boolean {
-    const decl = this.deps.store
+    const decl = this.deps.apps
       .find(target.appId)
       ?.widgets.find((widget) => widget.id === target.widgetId);
     const generatedAt = this.snapshots.get(this.key(target))?.generatedAt;
@@ -274,7 +280,7 @@ export class WidgetPublisher {
    */
   private unrendered(target: Target): boolean {
     const key = this.key(target);
-    const revision = this.deps.store.find(target.appId)?.revision;
+    const revision = this.deps.apps.find(target.appId)?.revision;
     return !this.snapshots.has(key) && this.renderedRevision.get(key) !== revision;
   }
 
@@ -292,15 +298,14 @@ export class WidgetPublisher {
   }
 
   private async renderNow(target: Target, key: string): Promise<void> {
-    const app = this.deps.store.find(target.appId);
+    const app = this.deps.apps.find(target.appId);
     if (!app) return;
     const { currentVersion: version, revision } = app;
     this.attempted.set(key, Date.now());
     try {
       const value = await this.deps.render(target.appId, target.widgetId, target.family);
-      const web = path.join(await currentBuild(this.deps.paths, app), 'web');
-      const snapshot = await widgetSnapshot(value, web);
-      const dir = this.deps.paths.widgets(target.appId);
+      const snapshot = await widgetSnapshot(value, await this.deps.apps.webDir(target.appId));
+      const dir = this.deps.apps.widgetsDir(target.appId);
       await mkdir(dir, { recursive: true });
       await atomicWrite(path.join(dir, `${target.widgetId}.${target.family}.json`), snapshot);
       this.snapshots.set(key, snapshot);

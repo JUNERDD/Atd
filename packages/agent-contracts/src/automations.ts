@@ -29,6 +29,8 @@ import { ModelSelectionSchema, ServiceToolIdSchema } from './task.js';
  */
 
 export const MAX_AUTOMATIONS = 100;
+/** Automations installed plugins contribute, listed beside the saved ones and not counted in them. */
+export const MAX_PLUGIN_AUTOMATIONS = 100;
 /** Run records kept per automation; older ones are dropped, newest first. */
 export const AUTOMATION_RUN_HISTORY = 100;
 
@@ -109,14 +111,36 @@ const draftFields = {
 export const AutomationDraftSchema = Type.Object(draftFields, { additionalProperties: false });
 export type AutomationDraft = Static<typeof AutomationDraftSchema>;
 
+/**
+ * The plugin item an automation comes from. Its name, trigger and action are the plugin's and
+ * read-only; the person chooses only the switch, the policy (its computer scope excepted) and the
+ * delivery. The service computes this on every read; it is never saved.
+ */
+export const AutomationPluginSourceSchema = Type.Object(
+  {
+    pluginId: Type.String({ minLength: 1, maxLength: 200 }),
+    /** The plugin's display name. */
+    pluginName: Type.String({ minLength: 1, maxLength: 200 }),
+    /** The qualified item name, `<plugin>:<item>`. */
+    item: Type.String({ minLength: 1, maxLength: 300 }),
+  },
+  { additionalProperties: false },
+);
+export type AutomationPluginSource = Static<typeof AutomationPluginSourceSchema>;
+
 export const AutomationSchema = Type.Object(
   {
     id: Identifier,
     /** Bumped on every change; writes name the revision they edited (`expectedRevision`). */
     revision: Type.Integer({ minimum: 1 }),
     ...draftFields,
-    /** `agent`: proposed through the agent's `automation` tool and confirmed by the person. */
-    createdBy: Type.Union([Type.Literal('user'), Type.Literal('agent')]),
+    /**
+     * `agent`: proposed through the agent's `automation` tool and confirmed by the person.
+     * `plugin`: contributed by an installed plugin (`plugin` says which); it cannot be deleted.
+     */
+    createdBy: Type.Union([Type.Literal('user'), Type.Literal('agent'), Type.Literal('plugin')]),
+    /** Present exactly when `createdBy` is `plugin`. */
+    plugin: Type.Optional(AutomationPluginSourceSchema),
     createdAt: Type.String(),
     updatedAt: Type.String(),
     /** Service-written approval of `policy.computer`; outside the draft, so no save sets it. */
@@ -219,6 +243,21 @@ export const AutomationFolderSchema = Type.Object(
 );
 export type AutomationFolder = Static<typeof AutomationFolderSchema>;
 
+/**
+ * Why an automation cannot fire as saved: its trigger, command, folder or model no longer
+ * resolves, a computer condition, or `needsConfiguration`: a plugin automation the person has not
+ * set up yet: saving its settings once sets it up, and until then it cannot be turned on or run.
+ */
+export const AutomationProblemSchema = Type.Union([
+  AutomationTriggerProblemSchema,
+  Type.Literal('commandUnavailable'),
+  Type.Literal('folderUnavailable'),
+  Type.Literal('modelUnavailable'),
+  Type.Literal('needsConfiguration'),
+  ...ComputerStatusProblemSchema.anyOf,
+]);
+export type AutomationProblem = Static<typeof AutomationProblemSchema>;
+
 /** Live state the service computes for each automation when listing. */
 export const AutomationStatusSchema = Type.Object(
   {
@@ -232,16 +271,8 @@ export const AutomationStatusSchema = Type.Object(
     running: Type.Boolean(),
     /** Set when the service turned it off; cleared when it is turned back on. */
     pausedReason: Type.Optional(AutomationPauseReasonSchema),
-    /** Why it cannot fire as saved: its trigger, command, folder or model no longer resolves. */
-    problem: Type.Optional(
-      Type.Union([
-        AutomationTriggerProblemSchema,
-        Type.Literal('commandUnavailable'),
-        Type.Literal('folderUnavailable'),
-        Type.Literal('modelUnavailable'),
-        ...ComputerStatusProblemSchema.anyOf,
-      ]),
-    ),
+    /** Why it cannot fire as saved (`AutomationProblemSchema`). */
+    problem: Type.Optional(AutomationProblemSchema),
     /** Unresolved computer side effects block computer runs until a person resolves them. */
     computerHold: Type.Optional(ComputerHoldSchema),
     computerTrial: Type.Optional(ComputerTrialStateSchema),
@@ -259,7 +290,9 @@ export type AutomationItem = Static<typeof AutomationItemSchema>;
 /** GET `/v1/automations`. */
 export const AutomationListResponseSchema = Type.Object(
   {
-    automations: Type.Array(AutomationItemSchema, { maxItems: MAX_AUTOMATIONS }),
+    automations: Type.Array(AutomationItemSchema, {
+      maxItems: MAX_AUTOMATIONS + MAX_PLUGIN_AUTOMATIONS,
+    }),
     /** The global pause: nothing fires while it is on (`PATCH /v1/automation-settings`). */
     paused: Type.Boolean(),
     /**
@@ -271,75 +304,3 @@ export const AutomationListResponseSchema = Type.Object(
   { additionalProperties: false },
 );
 export type AutomationListResponse = Static<typeof AutomationListResponseSchema>;
-
-/** PUT `/v1/automations/:id`: refused with 409 when the revision moved on. */
-export const UpdateAutomationRequestSchema = Type.Object(
-  { expectedRevision: Type.Integer({ minimum: 1 }), automation: AutomationDraftSchema },
-  { additionalProperties: false },
-);
-export type UpdateAutomationRequest = Static<typeof UpdateAutomationRequestSchema>;
-
-/** PATCH `/v1/automations/:id`: the row switch. Turning an automation on clears its pause. */
-export const SetAutomationEnabledRequestSchema = Type.Object(
-  { enabled: Type.Boolean(), expectedRevision: Type.Optional(Type.Integer({ minimum: 1 })) },
-  { additionalProperties: false },
-);
-export type SetAutomationEnabledRequest = Static<typeof SetAutomationEnabledRequestSchema>;
-
-/** POST `/v1/automations/:id/run`: Run now. A run already in progress answers 409. */
-export const RunAutomationResponseSchema = Type.Object(
-  { run: AutomationRunSchema },
-  { additionalProperties: false },
-);
-export type RunAutomationResponse = Static<typeof RunAutomationResponseSchema>;
-
-/** GET `/v1/automations/:id/runs?limit=`: newest first. */
-export const AutomationRunsResponseSchema = Type.Object(
-  { runs: Type.Array(AutomationRunSchema, { maxItems: AUTOMATION_RUN_HISTORY }) },
-  { additionalProperties: false },
-);
-export type AutomationRunsResponse = Static<typeof AutomationRunsResponseSchema>;
-
-/**
- * POST `/v1/automation-runs/read`: marks results opened, by run (the run list) or by the task the
- * panel opened. Unknown ids are ignored.
- */
-export const MarkAutomationRunsReadRequestSchema = Type.Object(
-  {
-    runIds: Type.Optional(Type.Array(Identifier, { maxItems: 100 })),
-    taskIds: Type.Optional(Type.Array(Identifier, { maxItems: 100 })),
-  },
-  { additionalProperties: false },
-);
-export type MarkAutomationRunsReadRequest = Static<typeof MarkAutomationRunsReadRequestSchema>;
-
-/** POST `/v1/automations/preview`: next run times of a draft trigger, or why it cannot run. */
-export const PreviewAutomationTriggerRequestSchema = Type.Object(
-  {
-    trigger: AutomationTriggerSchema,
-    /** The automation being edited, so a chain back to it is reported as a loop. */
-    automationId: Type.Optional(Identifier),
-    count: Type.Optional(Type.Integer({ minimum: 1, maximum: 5 })),
-  },
-  { additionalProperties: false },
-);
-export type PreviewAutomationTriggerRequest = Static<typeof PreviewAutomationTriggerRequestSchema>;
-
-export const PreviewAutomationTriggerResponseSchema = Type.Object(
-  {
-    /** ISO date-times; empty for triggers that are not schedules. */
-    nextRuns: Type.Array(Type.String(), { maxItems: 5 }),
-    problem: Type.Optional(AutomationTriggerProblemSchema),
-  },
-  { additionalProperties: false },
-);
-export type PreviewAutomationTriggerResponse = Static<
-  typeof PreviewAutomationTriggerResponseSchema
->;
-
-/** PATCH `/v1/automation-settings`: the global pause. */
-export const AutomationSettingsSchema = Type.Object(
-  { paused: Type.Boolean() },
-  { additionalProperties: false },
-);
-export type AutomationSettings = Static<typeof AutomationSettingsSchema>;

@@ -58,6 +58,11 @@ export interface QuickView {
   groups: QuickGroup[];
   /** Why nothing is listed, such as no match or a loading source; null shows no line. */
   empty: string | null;
+  /**
+   * Shown in place of the list, with the footer kept: a plugin view's detail, empty or error state
+   * in the `/` drill-down. It never takes focus, which stays in the editor.
+   */
+  body?: ReactNode;
 }
 
 /**

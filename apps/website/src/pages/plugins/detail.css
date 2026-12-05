@@ -1,0 +1,756 @@
+/* One plugin's page (detail.tsx). The hero sets the plugin's words and Install beside its demo
+   from 1000 px, above it below that; the sections follow full width, each a heading and a lede
+   over its cards. */
+
+.plugin-use,
+.plugin-place,
+.plugin-settings,
+.plugin-privacy__list,
+.plugin-always,
+.plugin-tech {
+  --card-bg: var(--ink-2);
+}
+
+@media (prefers-contrast: more) {
+  .plugin-use,
+  .plugin-place,
+  .plugin-settings,
+  .plugin-privacy__list,
+  .plugin-always,
+  .plugin-tech {
+    --card-bg: var(--ink-3);
+  }
+}
+
+.post__inner.plugin-detail__inner {
+  gap: round(clamp(56px, 7vw, 96px), 24px);
+}
+
+/* ---------- Hero ---------- */
+
+.plugin-hero {
+  display: grid;
+  gap: 40px;
+  inline-size: 100%;
+}
+
+.post__bar + .plugin-hero {
+  margin-block-start: -24px;
+}
+
+.plugin-hero__copy {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+.plugin-hero__title {
+  --rv-dur: var(--dur-spring-smooth);
+  --rv-y: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: var(--tr-display);
+  text-wrap: balance;
+}
+
+.plugin-hero__tagline {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--fg-1);
+  text-wrap: balance;
+}
+
+.plugin-hero__summary {
+  max-inline-size: 36rem;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-hero__install {
+  inline-size: 100%;
+  margin-block-start: 8px;
+}
+
+.plugin-hero__facts {
+  inline-size: 100%;
+  margin-block-start: 12px;
+}
+
+.plugin-hero__stage {
+  min-inline-size: 0;
+}
+
+/* The facts at a glance (detail-hero.tsx), as an app store's info strip: a label over each value,
+   hairlines between them, three to a row, two in a narrow column. Nothing in it acts, so nothing
+   in it looks like a button. */
+.plugin-hero__copy {
+  container-type: inline-size;
+}
+
+.plugin-glance {
+  inline-size: 100%;
+}
+
+.plugin-glance__list {
+  --glance-pad: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--line-1);
+}
+
+.plugin-glance__fact {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 14px var(--glance-pad);
+}
+
+.plugin-glance__fact:nth-child(3n + 1) {
+  padding-inline-start: 0;
+}
+
+.plugin-glance__fact:not(:nth-child(3n + 1)) {
+  border-inline-start: 1px solid var(--line-1);
+}
+
+.plugin-glance__fact:nth-child(n + 4) {
+  border-block-start: 1px solid var(--line-1);
+}
+
+@container (inline-size < 420px) {
+  .plugin-glance__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plugin-glance__fact:nth-child(n) {
+    padding-inline-start: var(--glance-pad);
+    border-inline-start: 0;
+    border-block-start: 0;
+  }
+
+  .plugin-glance__fact:nth-child(2n + 1) {
+    padding-inline-start: 0;
+  }
+
+  .plugin-glance__fact:nth-child(2n) {
+    border-inline-start: 1px solid var(--line-1);
+  }
+
+  .plugin-glance__fact:nth-child(n + 3) {
+    border-block-start: 1px solid var(--line-1);
+  }
+}
+
+.plugin-glance__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-legend);
+  color: var(--fg-3);
+}
+
+.plugin-glance__label > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.plugin-glance__value {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+@media (width >= 1000px) {
+  .plugin-hero {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    column-gap: clamp(40px, 4.5vw, 72px);
+  }
+
+  .plugin-hero__stage {
+    position: sticky;
+    inset-block-start: calc(var(--nav-top) + var(--nav-h) + 24px);
+  }
+}
+
+/* ---------- Sections ---------- */
+
+.plugin-detail__sections {
+  display: grid;
+  gap: round(clamp(72px, 9vw, 128px), 24px);
+  inline-size: 100%;
+}
+
+.plugin-section {
+  display: grid;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+.plugin-section__intro {
+  display: grid;
+  gap: 14px;
+  max-inline-size: 46rem;
+}
+
+.plugin-section__heading {
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 1.35rem + 1.4vw, 2.5rem);
+  font-weight: 700;
+  line-height: var(--lh-title);
+  letter-spacing: var(--tr-title);
+  text-wrap: balance;
+}
+
+.plugin-section__lede {
+  font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+  line-height: 1.6;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-section__note {
+  max-inline-size: 46rem;
+}
+
+/* What you can do. */
+.plugin-uses {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 20px;
+}
+
+.plugin-use {
+  --card-pad: 24px;
+  gap: 10px;
+}
+
+.plugin-use__number {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.plugin-use__title {
+  margin-block-start: 6px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.plugin-use__text {
+  font-size: 0.9375rem;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+/* Where it shows up: a card per place, the cards of a row one height; a place with many parts
+   takes the whole row. */
+.plugin-places-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+
+.plugin-place {
+  --card-pad: 24px;
+  gap: 12px;
+}
+
+.plugin-place[data-wide] {
+  grid-column: 1 / -1;
+}
+
+.plugin-place__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-h3);
+  font-weight: 650;
+  line-height: var(--lh-title);
+}
+
+.plugin-place__where {
+  font-size: var(--fs-small);
+  color: var(--fg-3);
+}
+
+.plugin-parts {
+  display: grid;
+}
+
+.plugin-part {
+  display: grid;
+  gap: 6px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.plugin-part__label {
+  color: var(--fg-1);
+  text-wrap: pretty;
+}
+
+.plugin-part__detail {
+  font-size: var(--fs-small);
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-part__keys {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  color: var(--fg-1);
+}
+
+.plugin-rules {
+  display: grid;
+  gap: 12px;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.plugin-rules__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.plugin-rules__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 24px;
+  block-size: 24px;
+  padding-inline: 6px;
+  border-radius: var(--r-pill);
+  background-color: var(--fill-quaternary);
+  font-size: var(--fs-legend);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-2);
+}
+
+.plugin-rules__list {
+  columns: 2 300px;
+  column-gap: 40px;
+}
+
+.plugin-rules__list > li {
+  position: relative;
+  break-inside: avoid;
+  margin-block-end: 10px;
+  padding-inline-start: 18px;
+  font-size: var(--fs-small);
+  line-height: 1.5;
+  color: var(--fg-2);
+}
+
+.plugin-rules__list > li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 3px;
+  inset-block-start: calc(0.75em - 3px);
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background-color: var(--dot-mid);
+}
+
+.plugin-rules[data-effect='block'] .plugin-rules__list > li::before {
+  background-color: var(--dot-1);
+}
+
+/* Make it yours: each field, and how it starts. */
+.plugin-settings {
+  --card-pad: 4px 24px;
+  display: grid;
+  gap: 0;
+}
+
+.plugin-setting {
+  display: grid;
+  gap: 12px;
+  padding-block: 18px;
+}
+
+.plugin-setting + .plugin-setting {
+  border-block-start: 1px solid var(--line-1);
+}
+
+.plugin-setting__copy {
+  display: grid;
+  gap: 4px;
+}
+
+.plugin-setting__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.plugin-setting__required {
+  font-size: var(--fs-legend);
+  font-weight: 500;
+  color: var(--fg-3);
+}
+
+.plugin-setting__text {
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-setting__value {
+  min-inline-size: 0;
+}
+
+.plugin-setting__state {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: var(--fs-small);
+  color: var(--fg-2);
+}
+
+.plugin-switch {
+  position: relative;
+  flex: none;
+  inline-size: 32px;
+  block-size: 20px;
+  border-radius: var(--r-pill);
+  background-color: var(--switch-track);
+  box-shadow: inset 0 0 0 1px var(--line-1);
+}
+
+.plugin-switch::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background-color: var(--switch-thumb);
+  box-shadow: var(--switch-shadow);
+}
+
+.plugin-switch[data-on] {
+  background-color: var(--fg-1);
+  box-shadow: none;
+}
+
+.plugin-switch[data-on]::after {
+  inset-inline-start: 14px;
+  background-color: var(--ink-0);
+}
+
+/* A field as Atd's Settings tab draws it (its Input and Select trigger): 32 px, a capsule with a
+   quiet fill and no resting edge; a menu ends in its chevron, an empty field shows its placeholder
+   color. */
+.plugin-setting__control {
+  display: grid;
+  gap: 6px;
+}
+
+.plugin-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  max-inline-size: 20rem;
+  min-block-size: 32px;
+  padding-block: 5px;
+  padding-inline: 12px;
+  border-radius: var(--r-pill);
+  background-color: var(--fill-quaternary);
+  font-size: var(--fs-small);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-1);
+}
+
+.plugin-field__text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.plugin-field[data-empty] .plugin-field__text,
+.plugin-field[data-kind='secret'] .plugin-field__text {
+  color: var(--fg-3);
+}
+
+.plugin-field__icon {
+  flex: none;
+  inline-size: 15px;
+  block-size: 15px;
+  color: var(--fg-3);
+}
+
+@media (width >= 760px) {
+  .plugin-setting {
+    grid-template-columns: minmax(0, 1fr) minmax(180px, 17rem);
+    align-items: start;
+    column-gap: 40px;
+  }
+}
+
+/* Privacy & permissions: plain rows beside what always holds, the raw facts below. */
+.plugin-privacy {
+  display: grid;
+  align-items: start;
+  gap: 20px;
+}
+
+.plugin-privacy__list {
+  --card-pad: 4px 24px;
+  display: grid;
+  gap: 0;
+}
+
+.plugin-privacy__row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 14px;
+  padding-block: 20px;
+}
+
+.plugin-privacy__row + .plugin-privacy__row {
+  border-block-start: 1px solid var(--line-1);
+}
+
+.plugin-privacy__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 50%;
+  background-color: var(--fill-quaternary);
+  color: var(--fg-1);
+}
+
+.plugin-privacy__icon > svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+.plugin-privacy__body {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.plugin-privacy__title {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.plugin-privacy__text {
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-requests {
+  display: grid;
+  gap: 16px;
+  margin-block-start: 4px;
+}
+
+.plugin-request {
+  display: grid;
+  gap: 4px;
+}
+
+.plugin-request__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.plugin-request__name {
+  font-weight: 600;
+  color: var(--fg-1);
+}
+
+.plugin-request__hosts {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.plugin-always {
+  --card-pad: 24px;
+  gap: 14px;
+}
+
+.plugin-always__title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.plugin-always__list {
+  display: grid;
+  gap: 12px;
+}
+
+.plugin-always__item {
+  display: flex;
+  gap: 10px;
+  font-size: var(--fs-small);
+  line-height: 1.55;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.plugin-always__icon {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 3px;
+  color: var(--fg-1);
+}
+
+@media (width >= 1000px) {
+  .plugin-privacy {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .plugin-always {
+    position: sticky;
+    inset-block-start: calc(var(--nav-top) + var(--nav-h) + 24px);
+  }
+}
+
+/* Technical details: collapsed, the raw facts as a definition list. */
+.plugin-tech {
+  --card-pad: 0;
+  gap: 0;
+}
+
+.plugin-tech__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 24px;
+  border-radius: var(--card-radius);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.plugin-tech__summary::-webkit-details-marker {
+  display: none;
+}
+
+.plugin-tech__summary:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.plugin-tech__chevron {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--fg-2);
+  transition: rotate var(--dur-fast) var(--curve-out);
+}
+
+.plugin-tech[open] .plugin-tech__chevron {
+  rotate: 180deg;
+}
+
+.plugin-tech__facts {
+  display: grid;
+  padding: 0 24px 12px;
+}
+
+.plugin-tech__fact {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+  border-block-start: 1px solid var(--line-1);
+}
+
+.plugin-tech__term {
+  font-size: var(--fs-small);
+  font-weight: 500;
+  color: var(--fg-3);
+}
+
+.plugin-tech__value {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--fg-1);
+}
+
+.plugin-tech__value code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.plugin-tech__codes {
+  display: grid;
+  gap: 4px;
+}
+
+.plugin-tech__hash {
+  word-break: break-all;
+}
+
+.plugin-tech__link {
+  text-decoration: underline;
+  text-decoration-color: var(--line-2);
+  text-underline-offset: 0.2em;
+  overflow-wrap: anywhere;
+}
+
+.plugin-tech__link:hover {
+  text-decoration-color: var(--fg-1);
+}
+
+@media (width >= 700px) {
+  .plugin-tech__fact {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    column-gap: 24px;
+  }
+}
+
+/* ---------- The end ---------- */
+
+.plugin-detail__end-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: var(--tr-display);
+  text-wrap: balance;
+}
+
+/* PingFang's heaviest weight is semibold. */
+:lang(zh)
+  :is(
+    .plugin-hero__title,
+    .plugin-section__heading,
+    .plugin-use__title,
+    .plugin-place__name,
+    .plugin-detail__end-title
+  ) {
+  font-weight: 600;
+}

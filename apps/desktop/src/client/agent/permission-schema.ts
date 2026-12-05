@@ -4,6 +4,7 @@ import {
   ComputerEffectSchema,
   ConfirmReviewSchema,
   DEFAULT_PERMISSION_TIER,
+  ForcedAskSchema,
   ShellAllowlistEntrySchema,
 } from '@atd/agent-contracts';
 import { Identifier } from './command-schema';
@@ -57,6 +58,32 @@ export const GrantScopeSchema = Type.Union([
       bindingId: Identifier,
       revision: Type.Integer({ minimum: 1 }),
       effect: ComputerEffectSchema,
+    },
+    { additionalProperties: false },
+  ),
+  // C7: a task's call of a `grant` or `sensitive` capability op (`clipboard`, `selection`).
+  Type.Object(
+    {
+      tool: Type.Literal('capability'),
+      module: Type.String({ minLength: 1, maxLength: 64, pattern: '^[a-z][a-z0-9]*$' }),
+    },
+    { additionalProperties: false },
+  ),
+  // C34: any tool of one plugin; a session grant covers that plugin's tools.
+  Type.Object(
+    {
+      tool: Type.Literal('plugin'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
+    },
+    { additionalProperties: false },
+  ),
+  // C40: the `plugin` tool building or restarting one plugin the agent wrote.
+  Type.Object(
+    {
+      tool: Type.Literal('pluginBuild'),
+      pluginId: Type.String({ minLength: 1, maxLength: 128 }),
+      pluginName: Type.String({ minLength: 1, maxLength: 256 }),
     },
     { additionalProperties: false },
   ),
@@ -135,6 +162,16 @@ export const PermissionRequestSchema = Type.Union([
       allowlistEntry: Type.Optional(ShellAllowlistEntrySchema),
       /** Auto tier only: why the model review sent this call to the user (flagged or no verdict). */
       review: Type.Optional(ConfirmReviewSchema),
+      /**
+       * The plugin that demanded this confirm (C30): the card names it and its reason, and offers
+       * the call once only, since the service never keeps a forced ask as a session grant.
+       */
+      forcedBy: Type.Optional(ForcedAskSchema),
+      /**
+       * The call asks every time: the service never turns this answer into a session grant, so
+       * the card offers it once only, as for `forcedBy`.
+       */
+      askAlways: Type.Optional(Type.Literal(true)),
     },
     { additionalProperties: false },
   ),

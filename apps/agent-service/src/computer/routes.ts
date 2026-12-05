@@ -5,17 +5,22 @@ import {
   COMPUTER_MAX_UNRESOLVED_LISTED,
   ComputerResolveFactsRequestSchema,
   Identifier,
+  isChromeBinding,
   parse,
   SaveComputerBindingRequestSchema,
+  SaveComputerChromeSiteRequestSchema,
   type ComputerProgress,
   type ComputerResolveFactsResponse,
   type ComputerUnresolvedFactsResponse,
   type ComputerStatusResponse,
   type DeleteComputerBindingResponse,
   type SaveComputerBindingResponse,
+  type SaveComputerChromeSiteResponse,
   type StopAllComputerResponse,
 } from '@atd/agent-contracts';
+import { invalidateOffRoute } from '../invalidate.js';
 import { RENDERER_ROUTE, SHELL_ROUTE } from '../relay-routes.js';
+import { chromeSiteBinding, chromeSiteContent } from './chrome-channel.js';
 import { resolveByPerson } from './resolve.js';
 import type { ComputerRuntime } from './runtime.js';
 
@@ -35,22 +40,38 @@ export interface ComputerProgressResponse {
 /**
  * The computer routes (D7). The renderer reads status and progress, deletes bindings, resolves
  * facts a person checked and stops all computer work; only the shell writes a binding's content,
- * from a target its host prepared.
+ * from a target its host prepared or a site the person allowed in Atd for Chrome.
  * A binding whose content changes or that is deleted first invalidates the grants naming it (the
  * store's listeners), then stops the runs acting on it and asks the host to release its targets.
  */
 export function registerComputerRoutes(app: FastifyInstance, computer: ComputerRuntime): void {
   const { bindings, coordinator } = computer;
+  const unsubscribe = computer.access.onSavedChanged(() =>
+    invalidateOffRoute(app, { type: 'invalidate', scope: 'chromeSites' }),
+  );
+  app.addHook('onClose', async () => unsubscribe());
 
-  app.get('/v1/computer', RENDERER_ROUTE, async (): Promise<ComputerStatusResponse> => {
-    const busy = new Map<string, { bindingId: string; taskId: string; runId: string }>();
-    for (const entry of coordinator.busy()) busy.set(entry.bindingId, entry);
-    return {
-      host: coordinator.hostStatus(),
-      bindings: bindings.list(),
-      busy: [...busy.values()].slice(0, COMPUTER_MAX_BINDINGS),
-    };
-  });
+  app.get<{ Querystring: { chromeSites?: string } }>(
+    '/v1/computer',
+    RENDERER_ROUTE,
+    async (request): Promise<ComputerStatusResponse> => {
+      const busy = new Map<string, { bindingId: string; taskId: string; runId: string }>();
+      for (const entry of coordinator.busy()) busy.set(entry.bindingId, entry);
+      const saved = bindings.list();
+      return {
+        host: coordinator.hostStatus(),
+        bindings: saved,
+        ...(request.query.chromeSites === 'true'
+          ? {
+              chromeSiteBindingIds: saved
+                .filter((binding) => isChromeBinding(binding) && computer.access.allows(binding))
+                .map((binding) => binding.bindingId),
+            }
+          : {}),
+        busy: [...busy.values()].slice(0, COMPUTER_MAX_BINDINGS),
+      };
+    },
+  );
 
   app.get(
     '/v1/computer/progress',
@@ -70,6 +91,23 @@ export function registerComputerRoutes(app: FastifyInstance, computer: ComputerR
       const binding = await bindings.save(body);
       if (before && before.revision !== binding.revision)
         await coordinator.revokeBinding(binding.bindingId);
+      return { binding };
+    },
+  );
+
+  // The person's site switch in Atd for Chrome is their consent, so the site's binding comes with
+  // saved access. One binding per paired Chrome and origin; switching it off deletes it below.
+  app.post(
+    '/v1/computer/chrome-sites',
+    SHELL_ROUTE,
+    async (request): Promise<SaveComputerChromeSiteResponse> => {
+      const body = parse(SaveComputerChromeSiteRequestSchema, request.body);
+      const origin = new URL(body.origin).origin;
+      const binding = await bindings.findOrSave(
+        (list) => chromeSiteBinding(list, body.installationId, origin),
+        chromeSiteContent(body.installationId, origin),
+      );
+      if (!computer.access.allows(binding)) await computer.access.save(binding);
       return { binding };
     },
   );

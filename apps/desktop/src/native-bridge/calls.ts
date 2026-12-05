@@ -3,8 +3,9 @@
  * schemas their params and results use; the file calls and their records live in `file-calls.ts`,
  * the window and app presence calls in `window-calls.ts`, the command options in
  * `command-options.ts`, the app's identity and updates in `update-calls.ts`, the selection
- * toolbar's in `selection-toolbar-calls.ts`, the capture overlay's in `capture-calls.ts`, and the
- * questions about a screen recording in `recording-calls.ts`.
+ * toolbar's in `selection-toolbar-calls.ts`, the capture overlay's in `capture-calls.ts`, the
+ * questions about a screen recording in `recording-calls.ts`, and the plugin menu bar items in
+ * `status-item-calls.ts`.
  * Like the rest of the contract, the export script loads this file with Node's type stripping, so
  * it imports nothing but TypeBox and its sibling contract files (by their `.ts` names) and uses only
  * erasable TypeScript syntax.
@@ -12,6 +13,7 @@
 import { Type, type TSchema } from 'typebox';
 import { NativeCaptureCalls } from './capture-calls.ts';
 import { CaptureResultSchema, NativeCaptureTextCalls } from './capture-text-calls.ts';
+import { NativeChromeCalls } from './chrome-calls.ts';
 import { NativeCommandOptionsCalls } from './command-options.ts';
 import { NativeComputerCalls } from './computer-calls.ts';
 import { NativeComputerPreviewCalls } from './computer-preview-calls.ts';
@@ -25,9 +27,11 @@ import {
 import { NativeFileCalls } from './file-calls.ts';
 import { NativeNotificationCalls } from './notification-calls.ts';
 import { NativePanelModalCalls } from './panel-modal-calls.ts';
+import { NativePluginSurfaceCalls } from './plugin-surface-calls.ts';
 import { NativeRecordingCalls } from './recording-calls.ts';
 import { NativeSelectionToolbarCalls } from './selection-toolbar-calls.ts';
 import { NativeShortcutRecordingCalls } from './shortcut-recording.ts';
+import { NativeStatusItemCalls } from './status-item-calls.ts';
 import { NativeTextCalls } from './text-calls.ts';
 import { NativeUpdateCalls } from './update-calls.ts';
 import { NativeWindowCalls } from './window-calls.ts';
@@ -94,6 +98,9 @@ export const ShortcutResultSchema = Type.Union([
  */
 const MCP_SERVER_ID_PATTERN =
   '^(?:[a-zA-Z0-9_-]{1,128}|(?:[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?:)?[A-Za-z0-9][A-Za-z0-9_-]{0,127})$';
+
+/** plugin-kit `PLUGIN_NAME_PATTERN`, repeated because this file imports only TypeBox. */
+const PLUGIN_ID_PATTERN = '^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$';
 
 /**
  * Mirrors agent-contracts `McpApprovalRequestResultSchema`; the native host returns it as that
@@ -239,22 +246,38 @@ export const NativeCalls = {
   ...NativeCommandOptionsCalls,
   ...NativeUpdateCalls,
   ...NativeNotificationCalls,
+  ...NativeStatusItemCalls,
+  ...NativePluginSurfaceCalls,
   ...NativeComputerCalls,
+  ...NativeChromeCalls,
   ...NativeComputerPreviewCalls,
   /**
-   * Confirms a launch approval in a native dialog the page cannot forge. Only the server id
-   * crosses: Swift reads what would run from the service (`GET /v1/admin/approvals/mcp/:serverId`),
-   * shows it, and on Allow approves with the fingerprint it showed (`via: 'shell'`).
+   * Confirms an approval in a native dialog the page cannot forge. Only an identifier crosses:
+   * Swift reads what it approves from the service and approves exactly what it showed
+   * (`via: 'shell'`). `mcpServer`: a launch approval (`GET /v1/admin/approvals/mcp/:serverId`,
+   * approved with its fingerprint). `pluginTrust`: running a plugin's code outside the sandbox
+   * (`GET /v1/admin/approvals/plugin-trust/:pluginId`, approved with its `runtimeContentHash`;
+   * a 409 `approval_changed` answers `changed`, a plugin that may not be trusted `unavailable`).
    */
   'approval.request': {
-    params: Type.Object(
-      {
-        kind: Type.Literal('mcpServer'),
-        /** `McpServerIdSchema`: a user server's identifier, or `<plugin>:<server>`. */
-        serverId: Type.String({ minLength: 1, maxLength: 193, pattern: MCP_SERVER_ID_PATTERN }),
-      },
-      { additionalProperties: false },
-    ),
+    params: Type.Union([
+      Type.Object(
+        {
+          kind: Type.Literal('mcpServer'),
+          /** `McpServerIdSchema`: a user server's identifier, or `<plugin>:<server>`. */
+          serverId: Type.String({ minLength: 1, maxLength: 193, pattern: MCP_SERVER_ID_PATTERN }),
+        },
+        { additionalProperties: false },
+      ),
+      Type.Object(
+        {
+          kind: Type.Literal('pluginTrust'),
+          /** An installed plugin's id (plugin-kit `PLUGIN_NAME_PATTERN`). */
+          pluginId: Type.String({ minLength: 1, maxLength: 64, pattern: PLUGIN_ID_PATTERN }),
+        },
+        { additionalProperties: false },
+      ),
+    ]),
     result: ApprovalRequestResultSchema,
   },
   ...NativeSelectionToolbarCalls,

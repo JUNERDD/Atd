@@ -9,6 +9,19 @@ const GROUP_STAGGER = 70;
 const BATCH_STAGGER = 70;
 /** Later arrivals in one batch share the last slot, so a long batch never drags. */
 const BATCH_MAX = 6;
+/**
+ * The session key that says the site's bars have dropped in during this visit; the page template's
+ * inline script reads it before first paint, so a page opened after that shows them in place.
+ */
+const BARS_ENTERED = 'atd-bars-entered';
+
+function recordBarsEntered(): void {
+  try {
+    sessionStorage.setItem(BARS_ENTERED, '1');
+  } catch {
+    // Storage refused (a private window's quota, a blocked origin): the bars drop in on every page.
+  }
+}
 
 function ms(value: string | undefined, fallback: number): number {
   if (value === undefined || value === '') return fallback;
@@ -21,6 +34,18 @@ function groupOf(element: Element): Element | null {
   return element.parentElement?.closest(GROUP) ?? null;
 }
 
+export interface RevealController {
+  /** Watches the content on the page that has not revealed yet, and forgets removed content. */
+  scan(): void;
+  /** Stops everything. */
+  stop(): void;
+}
+
+/** Whether entrances play: the visitor allows motion and the page's inline script marked the root. */
+export function allowsMotion(): boolean {
+  return document.documentElement.hasAttribute('data-motion') && !matchMedia(REDUCED).matches;
+}
+
 /**
  * Reveals content as it scrolls into view, once, for the attribute protocol in styles/motion.css:
  *
@@ -31,16 +56,21 @@ function groupOf(element: Element): Element | null {
  *   then its items follow its own entrance, timed from its slot.
  * - `data-reveal-delay` adds ms to a group or a loose item; on a group's item it replaces the
  *   item's stagger slot.
- * - A loose `drop` item (a fixed bar, hidden off screen) enters with the page instead.
+ * - A loose `drop` item (a fixed bar, hidden off screen) enters with the page instead, on the
+ *   first page of a visit; later pages in the tab show it in place (styles/motion.css).
  *
  * Revealing sets `--rv-delay` and `data-revealed` on each item (CSS plays the effect) and on the
  * group, and starts text effects. Without the root's `data-motion` (reduced motion, or no inline
  * script) items are marked revealed with no effects, so `useRevealed` and `[data-revealed]` styles
- * still see the moment content arrives. Returns the function that stops everything.
+ * still see the moment content arrives.
+ *
+ * The controller lives as long as the app; `scan` hands it the content on the page, first after
+ * hydration and again after each client navigation. Content it has seen keeps its state, so the
+ * bars and the footer, which stay mounted, never enter twice.
  */
-export function initReveal(): () => void {
+export function initReveal(): RevealController {
   const root = document.documentElement;
-  const motion = root.hasAttribute('data-motion') && !matchMedia(REDUCED).matches;
+  const motion = allowsMotion();
   const texts = createTextEffects();
   const pending = new Set<HTMLElement>();
 
@@ -117,31 +147,48 @@ export function initReveal(): () => void {
       }
     }
   });
-  end.observe(sentinel);
 
   const watch = (target: HTMLElement) => {
     if (target.hasAttribute('data-revealed')) return;
     pending.add(target);
     observer.observe(target);
   };
-  for (const group of document.querySelectorAll<HTMLElement>(GROUP)) {
-    // A group that is an item of an outer group reveals with it.
-    if (!(group.matches(ITEM) && groupOf(group))) watch(group);
-  }
-  for (const item of document.querySelectorAll<HTMLElement>(ITEM)) {
-    if (groupOf(item) || item.matches(GROUP)) continue;
-    // A dropping bar is fixed, and its hidden state is off screen: it enters with the page.
-    if (item.dataset.reveal === 'drop') reveal(item, 0);
-    else watch(item);
-  }
+  const scan = () => {
+    for (const target of pending) {
+      if (target.isConnected) continue;
+      pending.delete(target);
+      observer.unobserve(target);
+    }
+    for (const group of document.querySelectorAll<HTMLElement>(GROUP)) {
+      // A group that is an item of an outer group reveals with it.
+      if (!(group.matches(ITEM) && groupOf(group))) watch(group);
+    }
+    let bars = false;
+    for (const item of document.querySelectorAll<HTMLElement>(ITEM)) {
+      if (groupOf(item) || item.matches(GROUP)) continue;
+      // A dropping bar is fixed, and its hidden state is off screen: it enters with the page.
+      if (item.dataset.reveal !== 'drop') watch(item);
+      else if (!item.hasAttribute('data-revealed')) {
+        reveal(item, 0);
+        bars = true;
+      }
+    }
+    if (bars) recordBarsEntered();
+    // A fresh first report for the end of the page, which may already be on screen.
+    end.unobserve(sentinel);
+    end.observe(sentinel);
+  };
   root.setAttribute('data-motion-ready', '');
 
-  return () => {
-    observer.disconnect();
-    end.disconnect();
-    sentinel.remove();
-    texts.stop();
-    pending.clear();
-    root.removeAttribute('data-motion-ready');
+  return {
+    scan,
+    stop() {
+      observer.disconnect();
+      end.disconnect();
+      sentinel.remove();
+      texts.stop();
+      pending.clear();
+      root.removeAttribute('data-motion-ready');
+    },
   };
 }

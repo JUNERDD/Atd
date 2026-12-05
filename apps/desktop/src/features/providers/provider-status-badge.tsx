@@ -1,11 +1,14 @@
 import type { TFunction } from 'i18next';
-import { CircleAlert, CircleCheck, CircleX, Info, Pause, Unplug } from 'lucide-react';
 import { Badge } from '@atd/ui/components/badge';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 import type { Connection } from '../../client/providers/schema';
+import { providerStatus } from './provider-status';
 
 /**
- * The connection's verification state as a compact badge on the row's first line. The detailed
- * explanation stays in its tooltip, so the status no longer needs a second text line that wraps.
+ * The connection's status as a mark on the row's first line. A routine state shows only its 14px
+ * icon, named for assistive technology by the full status line; a state that needs the user to act
+ * keeps its label beside the icon. Both show the full status line (`description`) in a tooltip,
+ * for which the mark takes the pointer inside the open row.
  */
 export function ProviderStatusBadge({
   connection,
@@ -18,58 +21,28 @@ export function ProviderStatusBadge({
   description: string;
   t: TFunction<'providers'>;
 }) {
-  const chatgpt = connection.provider === 'openai' && connection.authType === 'oauth';
-  const status = !connection.connected
-    ? { tone: 'muted' as const, icon: Unplug, label: t('connections.status.badge.disconnected') }
-    : connection.credentialIssue
-      ? {
-          tone: 'danger' as const,
-          icon: CircleX,
-          label: t(
-            connection.authType === 'oauth'
-              ? 'connections.status.badge.oauthCredentialIssue'
-              : 'connections.status.badge.credentialIssue',
-          ),
-        }
-      : chatgpt && connection.chatgptUsagePaused
-        ? { tone: 'warning' as const, icon: Pause, label: t('connections.status.badge.paused') }
-        : chatgpt && !connection.chatgptPlanEnabled
-          ? {
-              tone: 'warning' as const,
-              icon: Info,
-              label: t('connections.status.badge.planDisabled'),
-            }
-          : connection.authType === 'oauth'
-            ? { tone: 'ok' as const, icon: CircleCheck, label: t('connections.status.badge.oauth') }
-            : connection.authType === 'none'
-              ? { tone: 'muted' as const, icon: Info, label: t('connections.status.badge.noKey') }
-              : connection.authType === 'ambient'
-                ? {
-                    tone: 'muted' as const,
-                    icon: Info,
-                    label: t('connections.status.badge.ambient'),
-                  }
-                : verified
-                  ? {
-                      tone: 'ok' as const,
-                      icon: CircleCheck,
-                      label: t('connections.status.badge.verified'),
-                    }
-                  : {
-                      tone: 'warning' as const,
-                      icon: CircleAlert,
-                      label: t('connections.status.badge.unverified'),
-                    };
+  const status = providerStatus(connection, verified, t);
   const Icon = status.icon;
   return (
-    <Badge
-      variant="outline"
-      className="provider-status-badge font-normal"
-      data-tone={status.tone}
-      aria-label={description}
-    >
-      <Icon aria-hidden />
-      {status.label}
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {status.label === undefined ? (
+          <span className="provider-status-mark provider-status-icon" data-tone={status.tone}>
+            <Icon aria-hidden />
+            <span className="sr-only">{description}</span>
+          </span>
+        ) : (
+          <Badge
+            variant="outline"
+            className="provider-status-mark font-normal"
+            data-tone={status.tone}
+          >
+            <Icon aria-hidden />
+            {status.label}
+          </Badge>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{description}</TooltipContent>
+    </Tooltip>
   );
 }

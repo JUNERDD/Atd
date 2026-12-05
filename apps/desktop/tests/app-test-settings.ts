@@ -1,4 +1,8 @@
-import { DEFAULT_PANEL_BACKGROUND, DEFAULT_SHORTCUTS } from '@atd/agent-contracts';
+import {
+  DEFAULT_LAYOUT_SETTING,
+  DEFAULT_PANEL_BACKGROUND,
+  DEFAULT_SHORTCUTS,
+} from '@atd/agent-contracts';
 import { DEFAULT_SELECTION_TOOLBAR, type SettingsSnapshot } from '../src/client/settings-contract';
 
 /** Default `SettingsSnapshot` fixture shared by `installBridge`. */
@@ -32,6 +36,10 @@ export function initialTestSettings(): SettingsSnapshot {
     glowEffects: true,
     resultMarkdown: true,
     panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
+    theme: { source: 'builtin' },
+    pluginThemes: { themes: [], unavailable: [] },
+    layout: structuredClone(DEFAULT_LAYOUT_SETTING),
+    homeEmpty: null,
     computerVisionModel: null,
     shortcuts: { ...DEFAULT_SHORTCUTS },
     pinned: true,

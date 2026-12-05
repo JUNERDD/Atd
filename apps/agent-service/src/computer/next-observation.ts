@@ -37,6 +37,8 @@ interface ObservationReadOptions {
   timeoutMs?: number;
   /** Internal recovery decisions; failure details are not part of the model's preview. */
   onFailure?: (failure: ObservationReadFailureDetails) => void;
+  /** Access must withdraw a target the host can no longer observe. */
+  onInvalidTarget?: (error: ComputerError) => void;
 }
 
 export interface NextObservationOptions {
@@ -222,12 +224,18 @@ export async function readNextObservation(
         errorType: 'requestLost',
         transportReason: outcome.reason,
       });
-    if (!outcome.reply.ok)
+    if (!outcome.reply.ok) {
+      if (
+        outcome.reply.error.code === 'targetChanged' ||
+        outcome.reply.error.code === 'targetUnavailable'
+      )
+        options.onInvalidTarget?.(outcome.reply.error);
       throw new ObservationReadFailure({
         errorType: 'hostError',
         code: outcome.reply.error.code,
         ...(outcome.reply.error.reason ? { reason: outcome.reply.error.reason } : {}),
       });
+    }
     if (outcome.reply.value.kind !== 'observation')
       throw new ObservationReadFailure({ errorType: 'unexpectedReply' });
     const { observation } = outcome.reply.value;

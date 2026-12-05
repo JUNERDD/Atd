@@ -2,7 +2,11 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Compile } from 'typebox/compile';
 import { AppDiagnosticSchema, type AppDiagnostic } from '@atd/agent-contracts';
-import type { AppPaths } from './paths.js';
+
+/** Where each app's ring lives: its legacy directory, or its overlay once it migrated. */
+export interface DiagnosticsFiles {
+  diagnostics(appId: string): string;
+}
 
 /** Lines kept in an app's `diagnostics.jsonl`; older ones fall off. */
 export const DIAGNOSTICS_RING = 200;
@@ -21,7 +25,7 @@ export type DiagnosticInput = Omit<AppDiagnostic, 'at'> & { at?: string };
 export class AppDiagnostics {
   private readonly chains = new Map<string, Promise<void>>();
 
-  constructor(private readonly paths: AppPaths) {}
+  constructor(private readonly paths: DiagnosticsFiles) {}
 
   append(appId: string, entries: DiagnosticInput[]): Promise<void> {
     if (!entries.length) return Promise.resolve();

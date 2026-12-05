@@ -24,14 +24,21 @@ struct ConfirmationPrompt<Choice: Sendable>: Sendable {
 /// Shows security confirmations one at a time, app-modally, through ``NestedRunLoop`` so main
 /// actor tasks keep running while one is open. A request made while another confirmation is
 /// open gets no answer (`nil`) instead of a queued dialog, so the page cannot stack prompts;
-/// an alert aborted by an unattended quit answers `nil` too. Callers treat `nil` as a refusal.
+/// an alert aborted by an unattended quit answers `nil` too, as does one whose asking task was
+/// cancelled (a shell module call that ended), which closes it. Callers treat `nil` as a
+/// refusal.
 final class ConfirmationPrompter {
   private(set) var isShowing = false
+  /// The alert on screen, which a cancelled ask closes.
+  private var alert: NSAlert?
 
   func ask<Choice>(_ prompt: ConfirmationPrompt<Choice>) async -> Choice? {
-    guard !isShowing, !prompt.buttons.isEmpty else { return nil }
+    guard !isShowing, !prompt.buttons.isEmpty, !Task.isCancelled else { return nil }
     isShowing = true
-    defer { isShowing = false }
+    defer {
+      isShowing = false
+      self.alert = nil
+    }
     let alert = NSAlert()
     alert.alertStyle = .warning
     alert.messageText = prompt.title
@@ -51,9 +58,26 @@ final class ConfirmationPrompter {
     defer { if let escape { NSEvent.removeMonitor(escape) } }
     // A menu bar app is often not frontmost when the page asks.
     NSApp.activate()
-    let response = await NestedRunLoop.runModal(alert)
+    self.alert = alert
+    let response = await withTaskCancellationHandler {
+      await NestedRunLoop.runModal(alert)
+    } onCancel: {
+      Task { @MainActor [weak self] in self?.abortAlert() }
+    }
     let index = response.rawValue - NSApplication.ModalResponse.alertFirstButtonReturn.rawValue
     return prompt.buttons.indices.contains(index) ? prompt.buttons[index].choice : nil
+  }
+
+  /// Aborts the alert on screen, unanswered, from the main run loop so it reaches the alert's
+  /// modal session (``NestedRunLoop/runModal(_:)``). A cancel that lands before that session
+  /// began finds nothing to abort: the alert then stays until the user answers it.
+  private func abortAlert() {
+    RunLoop.main.perform(inModes: [.common]) {
+      MainActor.assumeIsolated { [weak self] in
+        guard let window = self?.alert?.window, NSApp.modalWindow === window else { return }
+        NSApp.abortModal()
+      }
+    }
   }
 
   /// Escape in the alert clicks `button`.

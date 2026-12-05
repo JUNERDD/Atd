@@ -1,5 +1,4 @@
 import {
-  createBashToolDefinition,
   createWriteToolDefinition,
   type ExtensionAPI,
   type ToolDefinition,
@@ -12,11 +11,13 @@ import { loaderReadTool, type HintResolver } from '../file-loader/read-tool.js';
 import { createAtdEditToolDefinition } from '../file-tools/edit-tool.js';
 import { observedPath } from '../file-view/call.js';
 import { FileViews } from '../file-view/tools.js';
+import { CHILD_CONFIRMING_TOOLS } from '../harness/forced-ask-tools.js';
 import { childSearchTools } from '../harness/search/tools.js';
 import { childWebTools } from '../harness/web-extension.js';
+import { registerPluginRules } from '../plugins/rules-policy.js';
 import { resourceIdAt } from '../service-fs.js';
 import { authorizeShellCommand } from '../shell-policy.js';
-import { boundedExec } from '../shell-tool.js';
+import { boundedExec, createBoundedBashToolDefinition } from '../shell-tool.js';
 import { servicePaths } from '../storage.js';
 import { editOperations, writeOperations, type ResolvePath } from '../tool-proxies.js';
 import { checkChildPath, isChildToolAllowed } from './intersection.js';
@@ -73,8 +74,11 @@ export interface ChildTool {
   execute: (id: string, args: unknown, signal?: AbortSignal) => Promise<ChildToolResult>;
 }
 
-/** What the child tools use of a child's `pi`; the bridge hands over the real one. */
-export type ChildPi = Pick<ExtensionAPI, 'on' | 'registerTool'>;
+/**
+ * What the child tools use of a child's `pi`; the bridge hands over the real one. Plugin rules
+ * write their effects into the child's session (`appendEntry`).
+ */
+export type ChildPi = Pick<ExtensionAPI, 'on' | 'registerTool' | 'appendEntry'>;
 
 function denied(host: ChildToolHost, tool: string, reason: string): Error {
   host.audit({
@@ -113,6 +117,15 @@ export function registerChildTools(pi: ChildPi, host: ChildToolHost): void {
     executionId: host.executionId,
     agent: host.agent,
   });
+  // After the ceiling: the parent run's plugin rules decide a child's calls as they do its own.
+  registerPluginRules(pi, {
+    taskId: host.taskId,
+    runId: () => host.parentRunId,
+    executionId: () => host.executionId,
+    rules: approvals.rules,
+    confirming: CHILD_CONFIRMING_TOOLS,
+    audit: host.audit,
+  });
   const allow = (tool: string, decision = 'allow') =>
     host.audit({
       taskId: host.taskId,
@@ -136,7 +149,7 @@ export function registerChildTools(pi: ChildPi, host: ChildToolHost): void {
   for (const tool of tools) pi.registerTool(childDefinition(tool));
   registerFileTools(pi, host, parent.resourceHint);
   if (host.allowedTools.includes('bash')) {
-    const bash = createBashToolDefinition(host.cwd, {
+    const bash = createBoundedBashToolDefinition(host.cwd, {
       exposeSessionEnvironment: false,
       operations: { exec: boundedExec },
     });
@@ -146,6 +159,8 @@ export function registerChildTools(pi: ChildPi, host: ChildToolHost): void {
         signal?.throwIfAborted();
         await authorizeShellCommand({
           command: args.command,
+          taskId: host.taskId,
+          executionId: host.executionId,
           toolCallId: id,
           tier: approvals.tier,
           gate: approvals.gate,

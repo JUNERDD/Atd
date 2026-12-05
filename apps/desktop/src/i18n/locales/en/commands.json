@@ -50,6 +50,7 @@
     "viewTitle": "Plugin command",
     "back": "Back to commands",
     "pluginNotice": "Provided by plugin {{plugin}}. Duplicate to customize.",
+    "pluginRunNotice": "Provided by plugin {{plugin}}.",
     "name": "Name",
     "namePlaceholder": "e.g. Weekly planning brief",
     "description": "Description",
@@ -250,7 +251,7 @@
     }
   },
   "shortcut": {
-    "error": "Include Command, Control, or Alt with a supported key.",
+    "error": "Include Command, Control, or Option with a supported key.",
     "record": "Record command shortcut",
     "recordShortcut": "Record shortcut",
     "clear": "Clear shortcut",

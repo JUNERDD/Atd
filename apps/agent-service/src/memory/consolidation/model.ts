@@ -37,7 +37,7 @@ const CONSOLIDATION_MAX_TOKENS = 8192;
 /** The one model call, on top of the request's own signal. */
 export const CONSOLIDATION_TIMEOUT_MS = 180_000;
 
-const CONNECT = 'Connect a model provider in Settings → Providers first.';
+const CONNECT = 'Connect a model provider in Settings → Models first.';
 
 /**
  * Opens models on the saved provider connections, like apps' `ai.generate`

@@ -1,13 +1,20 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router';
 
 /**
  * Which of the sections behind `hrefs` (`#id` links) is under the reading line, a third of the way
  * down the viewport, or `null` above the first of them (over the hero). Only the sections are
- * observed, against a 1 px band at the line, so scrolling costs nothing between boundaries.
+ * observed, against a 1 px band at the line, so scrolling costs nothing between boundaries. The
+ * sections are found again on each page, since the router mounts each page's content afresh.
  */
 export function useActiveSection(hrefs: readonly string[]): string | null {
-  const [active, setActive] = useState<string | null>(null);
+  const { pathname } = useLocation();
   const key = hrefs.join(' ');
+  const scope = `${pathname} ${key}`;
+  const [found, setFound] = useState<{ scope: string; active: string | null }>({
+    scope,
+    active: null,
+  });
 
   useEffect(() => {
     const sections = key
@@ -29,7 +36,7 @@ export function useActiveSection(hrefs: readonly string[]): string | null {
             else under.delete(entry.target.id);
           }
           const current = sections.find((section) => under.has(section.id));
-          setActive(current ? `#${current.id}` : null);
+          setFound({ scope, active: current ? `#${current.id}` : null });
         },
         { rootMargin: `-${line}px 0px -${Math.max(0, innerHeight - line - 1)}px 0px` },
       );
@@ -42,7 +49,7 @@ export function useActiveSection(hrefs: readonly string[]): string | null {
       window.removeEventListener('resize', observe);
       observer?.disconnect();
     };
-  }, [key]);
+  }, [scope, key]);
 
-  return active;
+  return found.scope === scope ? found.active : null;
 }

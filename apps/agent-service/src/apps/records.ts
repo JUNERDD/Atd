@@ -15,6 +15,7 @@ import {
   WidgetDeclSchema,
   type AppCapabilityConsent,
   type AppDetail,
+  type AppGrants,
   type AppManifest,
   type AppRuntimeWindow,
   type AppSummary,
@@ -36,6 +37,10 @@ const recordFields = {
   window: AppRuntimeWindowSchema,
   capabilities: Type.Array(CapabilitySchema, { maxItems: 5, uniqueItems: true }),
   purposes: AppManifestSchema.properties.purposes,
+  /**
+   * The user's answers as the apps kept them before T7.8; the app service moves them into module
+   * consents once (legacy-permissions.ts `handOverGrants`) and leaves this empty.
+   */
   grants: AppGrantsSchema,
   widgets: Type.Array(WidgetDeclSchema, { maxItems: 16 }),
   createdAt: Type.String(),
@@ -127,16 +132,26 @@ export function toSummary(record: AppRecord, consents: AppCapabilityConsent[]): 
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
     consents,
+    migrated: false,
   };
 }
 
-export function toDetail(record: AppRecord, consents: AppCapabilityConsent[]): AppDetail {
+/**
+ * The detail of an app that has not migrated. Its answers are its module consents (`grants`, read
+ * as plugin-views.ts `pluginGrants` reads a migrated app's); the record's own `grants` only hold
+ * those of an app whose answers were not moved there yet (legacy-permissions.ts).
+ */
+export function toDetail(
+  record: AppRecord,
+  consents: AppCapabilityConsent[],
+  grants: AppGrants,
+): AppDetail {
   return {
     ...toSummary(record, consents),
     sourceTaskId: record.sourceTaskId,
     window: record.window,
     capabilities: record.capabilities,
-    grants: record.grants,
+    grants,
     widgets: record.widgetsRevision === record.revision ? record.widgets : [],
   };
 }

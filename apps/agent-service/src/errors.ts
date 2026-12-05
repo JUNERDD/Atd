@@ -1,5 +1,8 @@
 import type { ErrorCode } from '@atd/agent-contracts';
 
+/** Pi stores this rejection as the tool result of a question interrupted by Stop. */
+export const STOPPED_CONFIRM_MESSAGE = 'Task stopped.';
+
 /**
  * 409: the target changed or is busy; refresh and retry with current state. `code` becomes the
  * envelope's `error.code`: `conflict` unless the route's contract names finer reasons.

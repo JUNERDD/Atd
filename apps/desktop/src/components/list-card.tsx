@@ -39,7 +39,8 @@ export type ListCardOpenGesture = Pick<
  * and both app lists list apps (Figma `App / Plugin card · Rhea`, `App / App list card · Rhea`).
  * The header holds the 36px media and the name, with an optional line under it, and the actions
  * centered on the media; then the description, clamped to two lines with room for two, so cards
- * keep one height; and at the foot the meta line, which truncates before the badges after it. With
+ * keep one height; and at the foot the meta line, which truncates before the badges after it (on a
+ * card too narrow for the badges alone, they wrap onto a second line). With
  * `open` the whole card opens a page: its button fills the card beneath the content and paints
  * hover and focus (open-row.css), and takes the list's `gesture` handlers. A card whose actions
  * hold a More menu passes its items as `menu` too, so a right-click on the card opens them.

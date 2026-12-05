@@ -101,7 +101,7 @@ async function openSession(script: string, taskId: string = randomUUID()) {
     unattended: () => false,
     sessions: manager,
     confirms: harness.service.confirms,
-    capabilities: harness.service.capabilities,
+    broker: harness.service.capabilityLayer.broker,
     audit: () => undefined,
     log: harness.service.log,
     setStatus: () => undefined,

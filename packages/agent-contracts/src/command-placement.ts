@@ -1,5 +1,6 @@
 import { Type, type Static } from 'typebox';
 import type { CommandInput } from './commands.js';
+import { CONTRIBUTION_SLOTS, type ContributionSlotId } from './ui-slots.js';
 
 /**
  * Where a command is offered beyond the command list, its shortcut and the launcher. Each place
@@ -71,4 +72,33 @@ export function offeredAt(
   place: CommandPlace,
 ): boolean {
   return command.enabled && command.placement[place] && placeAvailable(command.input, place);
+}
+
+/** Plugin places that set a command's `CommandPlacement`; it then reads the selection as input. */
+export const PLUGIN_NATIVE_PLACES = ['selectionToolbar', 'screenshotText'] as const;
+
+/**
+ * Where a plugin command can ask to be (plugin-kit `placements`), beyond the command list, its
+ * shortcut and the launcher, which list every enabled command anyway:
+ * - `selectionToolbar` and `screenshotText` set its `CommandPlacement` (`PLUGIN_NATIVE_PLACES`);
+ * - a contribution slot (`ui-slots.ts`: `slash`, `composerAttach`, `panelHeader`,
+ *   `itemMenu:<entity>`, `turnActions`, `turnSelection`, `userMessage`, and `mention` for a command
+ *   that opens a view) lists it in `GET /v1/ui/contributions`;
+ * - `statusItems` makes it its plugin's default menu bar item (`/v1/status-items`).
+ * The service reports any other place on the plugin and ignores it.
+ */
+export type PluginCommandPlace =
+  | (typeof PLUGIN_NATIVE_PLACES)[number]
+  | ContributionSlotId
+  | 'statusItems';
+
+const PLUGIN_COMMAND_PLACES: readonly PluginCommandPlace[] = [
+  ...PLUGIN_NATIVE_PLACES,
+  ...CONTRIBUTION_SLOTS,
+  'statusItems',
+];
+
+/** The place a plugin's `placements` entry names, or undefined for one the host does not have. */
+export function pluginCommandPlace(place: string): PluginCommandPlace | undefined {
+  return PLUGIN_COMMAND_PLACES.find((known) => known === place);
 }

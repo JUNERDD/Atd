@@ -1,21 +1,22 @@
 import websocketPlugin from '@fastify/websocket';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import {
-  CapabilityReplyRequestSchema,
+  ATD_HOST_API_VERSION,
   ConfirmReplyRequestSchema,
   errorMessage,
   parse,
+  PLUGIN_DEV_HOST_API_HEADER,
   PROTOCOL_VERSION,
   QueueMessageRequestSchema,
   STREAM_PROTOCOL,
   SubmitTaskRequestSchema,
   type ErrorCode,
 } from '@atd/agent-contracts';
-import { AuthError, authorize, hostAllowed, originAllowed } from './auth.js';
+import { AuthError, authorizeRoute, hostAllowed, originAllowed } from './auth.js';
 import type { AddonRegistry } from './addons/index.js';
 import type { AutomationService } from './automations/routes.js';
-import { CapabilityGone, DesktopUnavailable } from './capabilities.js';
-import type { CapabilityRegistry } from './capabilities.js';
+import type { CapabilityLayer } from './capabilities/index.js';
+import type { ShellHost } from './capabilities/shell-host.js';
 import type { ComputerRuntime } from './computer/runtime.js';
 import type { ServiceConfig } from './config.js';
 import { ConfirmGone, type ConfirmStore } from './confirms.js';
@@ -41,7 +42,10 @@ export interface ServerDeps {
   ledger: Ledger;
   events: EventLog;
   confirms: ConfirmStore;
-  capabilities: CapabilityRegistry;
+  /** The shell modules the shell's control stream declares, and the task calls they serve. */
+  shellHost: ShellHost;
+  /** The unified capability layer: registry, broker and plugin consents (plan T0). */
+  capabilityLayer: CapabilityLayer;
   resources: ResourceStore;
   computer: ComputerRuntime;
   addons: AddonRegistry;
@@ -96,7 +100,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
 
   app.addHook('preHandler', (request, _reply, done) => {
     try {
-      authorize(request, deps.config.token);
+      authorizeRoute(request, { main: deps.config.token, pluginDev: deps.config.pluginDevToken });
       done();
     } catch (error) {
       done(error as Error);
@@ -111,9 +115,12 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     closing = true;
   });
 
-  app.addHook('onSend', (_request, reply, payload, done) => {
+  app.addHook('onSend', (request, reply, payload, done) => {
     reply.header('x-service-id', deps.config.serviceId);
     reply.header('x-protocol-version', PROTOCOL_VERSION);
+    // `atd plugin` compares it with its own when either side has no build id.
+    if (request.routeOptions.config.access === 'developer')
+      reply.header(PLUGIN_DEV_HOST_API_HEADER, ATD_HOST_API_VERSION);
     if (closing) reply.header('connection', 'close');
     done(null, payload);
   });
@@ -127,13 +134,10 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
         error.message,
       );
     if (error instanceof LedgerNotFound) return fail(reply, 404, 'not_found', error.message);
-    if (error instanceof ConfirmGone || error instanceof CapabilityGone)
-      return fail(reply, 410, 'gone', error.message);
+    if (error instanceof ConfirmGone) return fail(reply, 410, 'gone', error.message);
     if (error instanceof ConflictError) return fail(reply, 409, error.code, error.message);
     if (error instanceof DrainingError) return fail(reply, 503, 'draining', error.message);
     if (error instanceof UpstreamError) return fail(reply, 502, 'upstream_failed', error.message);
-    if (error instanceof DesktopUnavailable)
-      return fail(reply, 503, 'desktop_unavailable', error.message);
     if (error instanceof TypeError) return fail(reply, 400, 'bad_request', error.message);
     const code = (error as { code?: string }).code;
     if (code === 'FST_ERR_CTP_BODY_TOO_LARGE')
@@ -167,7 +171,7 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     draining: deps.manager.isDraining(),
     activeRuns: deps.manager.activeRunCount(),
     pendingConfirms: deps.confirms.pending().length,
-    pendingCapabilities: deps.capabilities.pending().length,
+    pendingCapabilities: deps.shellHost.pending().length,
   }));
 
   app.post('/v1/tasks', RENDERER_ROUTE, async (request) => {
@@ -236,12 +240,6 @@ export async function buildServer(deps: ServerDeps): Promise<FastifyInstance> {
     if (!live) throw new ConfirmGone(body.requestId);
     const resolved = await deps.confirms.reply(body.requestId, body.revision, body.answer);
     return { request: live, resolved };
-  });
-
-  app.post('/v1/capabilities/result', SHELL_ROUTE, async (request) => {
-    const body = parse(CapabilityReplyRequestSchema, request.body);
-    await deps.capabilities.result(body.result);
-    return { ok: true };
   });
 
   app.post<{ Params: { taskId: string } }>(

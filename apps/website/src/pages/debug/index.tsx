@@ -1,6 +1,8 @@
+import { Link } from 'react-router';
 import { useCopy, useLang } from '../../i18n/lang';
 import { langPath } from '../../i18n/routes';
 import { LanguageMenu } from '../../sections/nav/language-menu';
+import { SkipLink } from '../../ui/skip-link';
 import { debugCopy } from './copy';
 import { useDebugDownloads } from './use-debug-downloads';
 import './debug.css';
@@ -12,16 +14,15 @@ export function DebugPage() {
   const stable = `${langPath[lang]}#download`;
   return (
     <div className="debug-page plate">
-      <a className="skip-link" href="#main">
-        {t.skip}
-      </a>
+      <SkipLink label={t.skip} />
       <header className="debug-page__header container">
-        <a className="debug-page__brand" href={langPath[lang]} aria-label={t.home}>
+        <Link className="debug-page__brand" to={langPath[lang]} aria-label={t.home}>
           Atd
-        </a>
+        </Link>
         <LanguageMenu page="debug" />
       </header>
-      <main id="main" className="debug-page__main container">
+      {/* Focusable for the skip link and for a link that opens this page (lib/route-announcer). */}
+      <main id="main" className="debug-page__main container" tabIndex={-1}>
         <div className="debug-page__intro">
           <p className="legend">{t.label}</p>
           <h1 className="dot-text">{t.title}</h1>
@@ -90,9 +91,9 @@ export function DebugPage() {
         </section>
         <footer className="debug-page__footer">
           <p>{t.returnNote}</p>
-          <a className="btn-bordered" href={stable}>
+          <Link className="btn-bordered" to={stable}>
             {t.stable}
-          </a>
+          </Link>
         </footer>
       </main>
     </div>

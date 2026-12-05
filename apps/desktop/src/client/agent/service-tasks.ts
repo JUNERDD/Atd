@@ -16,6 +16,7 @@ import {
   type TaskSummaryState,
   type TaskTranscript,
 } from './service-map';
+import { TaskActivityTracker } from './task-activity';
 import { applyTaskEvent } from './task-events';
 import { copyDetail, copyTaskState, TaskLoads, TaskSnapshotIndex } from './task-replay';
 import { TaskRecovery } from './task-recovery';
@@ -68,6 +69,7 @@ export class TaskClient<S> {
   /** Keeps loads in step with the stream events of their tasks. */
   readonly loads = new TaskLoads();
   readonly recovery = new TaskRecovery();
+  readonly activity = new TaskActivityTracker();
 
   constructor(
     private readonly connection: TaskConnection,

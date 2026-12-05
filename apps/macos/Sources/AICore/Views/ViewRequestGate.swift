@@ -1,17 +1,18 @@
 import Foundation
 
-/// The request checks of the `ai-view://view/…` handler, all made before anything reaches the
-/// service. Only the renderer page frames views, so WebKit must name the renderer as the request's
-/// main document, which the page cannot set: a request without one, or made under any other page,
-/// is refused, and so is one whose `Origin` names another origin (a sandboxed view's own requests
-/// carry `null`; a frame's navigation carries none). Documents take GET and HEAD.
+/// The request checks of the `ai-view://` handler, for generative views' and plugins' embedded
+/// documents alike, all made before anything reaches the service. Only the renderer page frames
+/// them, so WebKit must name the renderer as the request's main document, which the page cannot
+/// set: a request without one, or made under any other page, is refused, and so is one whose
+/// `Origin` names another origin (a sandboxed document's own requests carry `null`; a frame's
+/// navigation carries none). Documents take GET and HEAD.
 public enum ViewRequestGate {
   public enum Refusal: Error, Equatable, Sendable {
     /// No main document, a main document other than the renderer page, or a foreign `Origin`.
     case foreignDocument
     /// A method other than GET and HEAD.
     case methodNotAllowed
-    /// Not a view's URL (``ViewOrigin/document(of:)``).
+    /// Not a document's URL (``ViewOrigin/resolve(_:)``).
     case notFound
 
     public var status: Int {
@@ -35,12 +36,12 @@ public enum ViewRequestGate {
 
   public static func check(
     method: String, url: URL?, headers: [String: String], mainDocumentURL: URL?
-  ) -> Result<ViewDocument, Refusal> {
+  ) -> Result<ViewOriginDocument, Refusal> {
     guard let mainDocumentURL, RelayRequestGate.checkDocument(mainDocumentURL) == nil,
       RelayRequestGate.checkOrigin(headers: headers) == nil
     else { return .failure(.foreignDocument) }
     guard RelayRequestGate.isSafe(method) else { return .failure(.methodNotAllowed) }
-    guard let document = ViewOrigin.document(of: url) else { return .failure(.notFound) }
+    guard let document = ViewOrigin.resolve(url) else { return .failure(.notFound) }
     return .success(document)
   }
 }

@@ -13,19 +13,34 @@ async function listDirs(directory: string): Promise<string[]> {
   }
 }
 
+/** A plugin revision something still uses. */
+export interface RevisionRef {
+  id: string;
+  revision: string;
+}
+
 /**
- * Deletes every `revisions/<id>/<revision>` that is neither a plugin's current revision nor
- * frozen by a run, then any `revisions/<id>` left empty. Returns the removed `<id>/<revision>`s.
+ * Deletes every `revisions/<id>/<revision>` that is not a plugin's current revision, not one of an
+ * agent source's published revisions (kept for rollback), not frozen by a run and not in
+ * `retained` (revisions the host still uses, such as resident runtimes), then any `revisions/<id>`
+ * left empty. Returns the removed `<id>/<revision>`s.
  */
 export async function collectGarbage(
   revisionsRoot: string,
   registry: PluginRegistryFile,
   refs: PluginRefsFile,
+  retained: Iterable<RevisionRef> = [],
 ): Promise<string[]> {
-  const keep = new Set(registry.plugins.map((plugin) => `${plugin.id}/${plugin.revision}`));
-  for (const run of Object.values(refs.runs)) {
-    for (const ref of run) keep.add(`${ref.id}/${ref.revision}`);
+  const keep = new Set<string>();
+  const add = (ref: RevisionRef) => keep.add(`${ref.id}/${ref.revision}`);
+  for (const plugin of registry.plugins) {
+    add(plugin);
+    for (const published of plugin.history) add({ id: plugin.id, revision: published.revision });
   }
+  for (const run of Object.values(refs.runs)) {
+    for (const ref of run) add(ref);
+  }
+  for (const ref of retained) add(ref);
   const removed: string[] = [];
   for (const id of await listDirs(revisionsRoot)) {
     const pluginDir = path.join(revisionsRoot, id);

@@ -1,4 +1,5 @@
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
+import { Link } from 'react-router';
 import posts from 'virtual:atd-blog';
 import { featurePage } from '../../content/features';
 import { site } from '../../content/site';
@@ -27,10 +28,10 @@ export function CapabilityPage({ slug }: { slug: string }) {
   const page = featurePage(slug);
   const back = (
     <div className="post__bar">
-      <a className="btn-plain post__back" href={hub} aria-label={t.back}>
+      <Link className="btn-plain post__back" to={hub} aria-label={t.back}>
         <ChevronLeft aria-hidden="true" />
         {t.hub}
-      </a>
+      </Link>
     </div>
   );
   if (!page)
@@ -80,9 +81,9 @@ export function CapabilityPage({ slug }: { slug: string }) {
             {copy.lede}
           </p>
           <div className="capability__actions" data-reveal="fade" data-reveal-delay="240">
-            <a className="btn-filled btn-large" href={download}>
+            <Link className="btn-filled btn-large" to={download}>
               {t.download}
-            </a>
+            </Link>
             <a className="btn-plain" href={site.repoUrl}>
               {t.source}
               <ArrowUpRight aria-hidden="true" />
@@ -147,12 +148,12 @@ export function CapabilityPage({ slug }: { slug: string }) {
         <footer className="post__end">
           <p className="post__end-release readout">{t.release(site.version)}</p>
           <div className="post__actions">
-            <a className="btn-filled btn-large" href={download}>
+            <Link className="btn-filled btn-large" to={download}>
               {t.download}
-            </a>
-            <a className="btn-plain" href={hub}>
+            </Link>
+            <Link className="btn-plain" to={hub}>
               {t.allFeatures}
-            </a>
+            </Link>
           </div>
         </footer>
       </div>

@@ -1,9 +1,11 @@
 import { Type, type Static } from 'typebox';
+import type { CapabilityModuleId } from './capabilities.js';
 
 /**
  * Identity and capability vocabulary of user apps (the "Create App" feature), shared by the app
- * records (`apps.ts`), the backend IPC (`apps-ipc.ts`), widgets (`widgets.ts`) and task origins.
- * Kept free of other contract imports so each of those can depend on it without a cycle.
+ * records (`apps.ts`), app capability ops (`app-capability-ops.ts`), widgets (`widgets.ts`) and
+ * task origins.
+ * Kept free of other contract value imports so each of those can depend on it without a cycle.
  */
 
 /** `app-` and ten lowercase alphanumerics: also a valid host of the app's `ai-userapp://` URL. */
@@ -11,6 +13,32 @@ export const APP_ID_PATTERN = '^app-[a-z0-9]{10}$';
 /** A user app id; the service generates it when the first build publishes the app. */
 export const AppIdSchema = Type.String({ pattern: APP_ID_PATTERN });
 export type AppId = Static<typeof AppIdSchema>;
+
+/**
+ * The identity of one runtime child process (plugin runtime or app backend, plan T3.1): an
+ * installed plugin's id, which is its manifest name (plugin-kit `PLUGIN_NAME_PATTERN`, never with
+ * `--` or `..`), or a legacy app id, which the same pattern accepts. The child reads it from
+ * `ATD_RUNTIME_ID` (`plugin-runtime.ts`); the shell checks the same pattern.
+ */
+export const RUNTIME_ID_PATTERN = '^(?!.*(?:--|\\.\\.))[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$';
+export const RuntimeIdSchema = Type.String({
+  minLength: 1,
+  maxLength: 64,
+  pattern: RUNTIME_ID_PATTERN,
+});
+export type RuntimeId = Static<typeof RuntimeIdSchema>;
+
+const RUNTIME_ID = new RegExp(RUNTIME_ID_PATTERN);
+const APP_ID = new RegExp(APP_ID_PATTERN);
+
+export function isRuntimeId(value: string): boolean {
+  return RUNTIME_ID.test(value);
+}
+
+/** Whether a runtime id is a legacy app id, whose child also gets `ATD_APP_ID`. */
+export function isLegacyAppId(value: string): boolean {
+  return APP_ID.test(value);
+}
 
 export const APP_NAME_MAX_LENGTH = 64;
 export const APP_DESCRIPTION_MAX_LENGTH = 500;
@@ -48,6 +76,21 @@ export const CapabilitySchema = Type.Union([
 ]);
 /** Kept literal so the static type stays a union; update it together with `APP_CAPABILITIES`. */
 export type Capability = Static<typeof CapabilitySchema>;
+
+/**
+ * The capability registry module (`capabilities-modules.ts`) each grant category stands for. An
+ * app's grant covers the category's ops in `APP_CAPABILITY_OPS` (`<capability>.<op>`), which are
+ * that module's ops too; when apps become plugins (plan T7), each `granted` or `denied` answer
+ * becomes the consent of this module, scoped to those ops. Until then app grants stay in
+ * `app.json` and nothing reads this map at run time.
+ */
+export const APP_CAPABILITY_MODULES = {
+  ai: 'ai',
+  agent: 'agent',
+  memory: 'memory',
+  mcp: 'mcp',
+  web: 'web',
+} as const satisfies Record<Capability, CapabilityModuleId>;
 
 /** The user's answer to a capability consent; an absent grant means not asked yet. */
 export const GrantStateSchema = Type.Union([Type.Literal('granted'), Type.Literal('denied')]);

@@ -7,6 +7,7 @@ import {
 import type { InvalidateFrame } from '@atd/agent-contracts';
 import type { AgentEvent, AgentRequest, AgentSnapshot, PreparedCommand } from './bridge';
 import type { CommandDefinition } from './command-schema';
+import { routeInvalidation } from './invalidation';
 import { isMemoryRequest, runMemoryRequest } from './memory-manage';
 import type { Screenshot } from './screenshot-input';
 import {
@@ -123,6 +124,7 @@ export class AgentRequests<S> {
       connectionId: this.host.defaultConnectionId() ?? '',
       commands: this.commands.list(),
       tasks: this.tasks.tasks(),
+      activity: this.tasks.activity.snapshot(this.tasks.entries),
       shortcutErrors: { ...this.commands.errors },
       error: this.connection.unavailable(),
     };
@@ -149,32 +151,13 @@ export class AgentRequests<S> {
     if (this.scheduled !== null) this.broadcast();
   }
 
-  /** Reloads what another client changed; task-scoped frames go to the task cache. */
-  async onInvalidate(frame: InvalidateFrame): Promise<void> {
-    switch (frame.scope) {
-      case 'commands':
-        await this.commands.refreshFromService(true).catch(() => undefined);
-        return;
-      case 'memory':
-        await this.handle({ action: 'memory' }).catch(() => undefined);
-        return;
-      case 'task':
-      case 'task.deleted':
-        await this.tasks.onInvalidate(frame);
-        return;
-      // The native host reloads these itself (extensions, settings, providers, apps and
-      // automations); no page shows widgets, only the shell reads task notices, and the add-on
-      // lists follow this frame through their own subscription (native-host/native-addons.ts).
-      case 'addons':
-      case 'apps':
-      case 'automations':
-      case 'widgets':
-      case 'taskNotices':
-      case 'extensions':
-      case 'providers':
-      case 'settings':
-        return;
-    }
+  /** Reloads what another client changed (`routeInvalidation`). */
+  onInvalidate(frame: InvalidateFrame): Promise<void> {
+    return routeInvalidation(frame, {
+      commands: () => this.commands.refreshFromService(true),
+      memory: () => this.handle({ action: 'memory' }),
+      task: (taskFrame) => this.tasks.onInvalidate(taskFrame),
+    });
   }
 
   private options() {

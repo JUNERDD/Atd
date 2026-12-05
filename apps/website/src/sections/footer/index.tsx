@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
 import {
@@ -37,16 +38,16 @@ export function SiteFooter({ page }: { page: Page }) {
           <ul className="footer__links">
             {LANGS.map((code) => (
               <li key={code}>
-                <a
+                <Link
                   className="footer__link"
-                  href={pagePath(code, page)}
+                  to={pagePath(code, page)}
                   hrefLang={htmlLang[code]}
                   lang={htmlLang[code]}
                   aria-current={code === lang ? 'page' : undefined}
                   onClick={() => rememberLang(code)}
                 >
                   {languageNames[code]}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

@@ -1,5 +1,6 @@
 import type { PluginDiagnostic } from '../model/diagnostics.js';
-import type { ComponentKind, PluginComponent } from '../model/manifest.js';
+import type { ComponentKind, PluginComponent } from '../model/kinds.js';
+import { MAX_COMPONENTS } from '../model/manifest.js';
 import { toItemName, toPluginName } from '../model/names.js';
 import { PathEscapeError, type FsEntry, type ReadonlyFs } from '../ports.js';
 import { invalidManifest } from './errors.js';
@@ -140,8 +141,20 @@ export function isTaken(ctx: AdapterContext, kind: ComponentKind, name: string):
   return ctx.taken.get(kind)?.has(name) ?? false;
 }
 
-/** Adds a component unless its name is taken for its kind (then reports `duplicate`). */
+/**
+ * Adds a component unless its name is taken for its kind (then reports `duplicate`) or the plugin
+ * already has `MAX_COMPONENTS` (then reports `invalid-component` once).
+ */
 export function addComponent(ctx: AdapterContext, component: PluginComponent, path: string): void {
+  if (ctx.components.length >= MAX_COMPONENTS) {
+    report(
+      ctx,
+      'warning',
+      'invalid-component',
+      `The plugin has more than ${MAX_COMPONENTS} components; the rest are skipped.`,
+    );
+    return;
+  }
   const names = ctx.taken.get(component.kind) ?? new Set<string>();
   ctx.taken.set(component.kind, names);
   if (names.has(component.name)) {

@@ -18,7 +18,6 @@
     "commands": "命令",
     "automations": "自动化",
     "memory": "记忆",
-    "apps": "应用",
     "general": "通用",
     "agent": "智能体",
     "diagnostics": "诊断",
@@ -47,12 +46,11 @@
     },
     "keywords": {
       "sectionPermissions": "审批 批准 授权 安全 确认 访问 允许",
-      "sectionExtensions": "扩展 拓展 插件 技能 子代理 智能体 服务器 工具 MCP",
+      "sectionExtensions": "扩展 拓展 插件 技能 子代理 智能体 服务器 工具 MCP 应用 小程序 构建 小组件",
       "sectionProviders": "模型 提供商 服务商 接口 密钥 连接 账号 登录 服务",
       "sectionCommands": "命令 指令 提示词 模板 快捷指令",
       "sectionAutomations": "自动化 计划 定时 定期 重复 周期 cron 每天 每周 每月 触发 监视 文件夹 后台 自动运行 工作流 例行",
       "sectionMemory": "记忆 偏好 学习 上下文 画像",
-      "sectionApps": "应用 小程序 工具 构建 小组件 版本 权限",
       "sectionGeneral": "通用 常规 键盘 快捷键 热键 按键 录制 窗口偏好 程序坞 登录 启动",
       "sectionAgent": "智能体 对话 聊天 行为 偏好 总结 标题 交互 视图 建议下一步",
       "tierManual": "手动 询问 每次确认 逐个确认 每个操作",
@@ -88,7 +86,7 @@
       "memoryCreate": "添加 新增 保存 记住 记忆",
       "memoryProfile": "画像 关于我 用户 偏好",
       "memoryCorrections": "修正 纠正 学习记录 错误 反馈",
-      "installPlugin": "插件 安装 添加 文件夹 仓库 npm 包",
+      "installPlugin": "插件 安装 添加 插件市场 市场 目录 atd.best 文件夹 仓库 npm 包",
       "skills": "技能 创建 指令 AI",
       "subagents": "子代理 智能体 角色 委派 专家",
       "mcp": "MCP 服务器 工具 协议 连接 认证",
@@ -116,17 +114,20 @@
       "computerBrowser": "浏览器 Chrome 配置文件 网站 登录",
       "computerStop": "停止 取消 中止 紧急 电脑操作",
       "computerEngines": "引擎 组件 附加组件 下载 安装 移除 浏览器 engine addon",
+      "computerChrome": "Chrome Chromium Arc Aside Brave Edge Dia Vivaldi 扩展 浏览器 配置文件 配对 连接 断开 标签页 extension",
       "computerApplication": "应用 程序 窗口 原生 application app",
       "computerTyping": "电脑操作 打字机 逐步输入 高亮 动画 command",
       "computerVision": "视觉 模型 画面 监看 共享",
       "computerCapture": "屏幕访问 屏幕采集 屏幕录制 同意 准备 权限 弹窗 screen capture",
+      "colorTheme": "颜色主题 配色 主题 色板 皮肤 外观 插件主题 颜色",
       "panelBackground": "面板背景 背景 底色 透明度 透明 不透明 半透明 深浅 色调 颜色 玻璃 液态玻璃 模糊 折射 太重 太暗 看不清",
       "panelTransparency": "透明度 透明 不透明 半透明 实色 通透 背景",
       "panelTone": "深浅 明暗 亮度 灰度 深色 浅色 底色 背景",
       "panelTint": "色调 色相 颜色 强调色 蓝 紫 绿 沙 玫瑰 石墨 中性",
       "liquidGlass": "液态玻璃 玻璃 变体 常规 透明 材质",
       "panelBlur": "模糊 毛玻璃 磨砂 清晰 背后",
-      "panelRefraction": "折射 透镜 扭曲 弯折 边缘"
+      "panelRefraction": "折射 透镜 扭曲 弯折 边缘",
+      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单"
     }
   },
   "providers": {
@@ -191,7 +192,7 @@
     "tiers": {
       "manual": {
         "label": "手动批准",
-        "description": "每次文件或终端操作前都先询问。"
+        "description": "除读取任务文件夹外，每个操作前都先询问：修改文件、终端命令、网络访问、工具、应用和电脑操作。"
       },
       "auto": {
         "label": "自动批准",
@@ -199,12 +200,12 @@
       },
       "always": {
         "label": "始终允许",
-        "description": "不再询问。终端命令和任务文件夹外的文件将在无人值守下运行。"
+        "description": "操作不经询问直接执行，包括终端命令和任务文件夹外的文件。少数操作仍会询问，例如保存自动化或 MCP 服务器。"
       }
     },
     "alwaysConfirm": {
       "title": "开启“始终允许”？",
-      "description": "所有操作都将不经询问直接执行，包括终端命令和任务文件夹外的文件。请仅在你信任的工作中使用。",
+      "description": "操作将不经询问直接执行，包括终端命令和任务文件夹外的文件；只有少数操作仍会询问，例如保存自动化或 MCP 服务器。请仅在你信任的工作中使用。",
       "cancel": "取消",
       "confirm": "始终允许"
     },
@@ -242,6 +243,29 @@
   "general": {
     "title": "通用",
     "description": "外观、窗口、通知、工具栏、截图与快捷键。点击快捷键后按下新的组合键，按 Esc 取消。"
+  },
+  "colorTheme": {
+    "title": "颜色主题",
+    "description": "任务面板、设置和浮动界面的配色。插件可以添加主题；每个主题都必须在浅色和深色下保持文字清晰可读。",
+    "back": "返回通用",
+    "group": "主题",
+    "note": "浅色或深色跟随“通用 › 主题”。主题只改变颜色。",
+    "loading": "正在载入已安装的主题…",
+    "fallback": "所选主题目前无法使用，因此显示默认颜色。可以使用时会自动恢复。",
+    "saveFailed": "无法保存颜色主题。仍在使用之前的主题。",
+    "default": {
+      "title": "默认",
+      "description": "Atd 自带的配色。"
+    },
+    "summary": {
+      "applied": "{{title}} · 来自 {{plugin}}",
+      "unavailable": "{{title}} · 无法使用，正在显示默认颜色",
+      "loading": "正在载入…"
+    },
+    "reason": {
+      "contrastDark": "无法使用：深色下文字对比度为 {{ratio}}:1，至少需要 {{minimum}}:1。",
+      "contrastLight": "无法使用：浅色下文字对比度为 {{ratio}}:1，至少需要 {{minimum}}:1。"
+    }
   },
   "panelBackground": {
     "title": "面板背景",
@@ -373,7 +397,7 @@
     },
     "accessibility": {
       "title": "需要控制应用的权限",
-      "description": "在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，即可使用划词工具栏。",
+      "description": "在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，即可使用选择文字工具栏。",
       "open": "打开系统设置"
     },
     "excluded": {
@@ -415,8 +439,8 @@
       }
     },
     "confirmInComposer": {
-      "title": "对输入框内的「+ › 截图」生效",
-      "description": "开启后，从主面板输入框点击「+ › 截图」确认时也遵循上方的确认行为；关闭时点击 ✓ 始终仅添加到当前输入框。",
+      "title": "对输入框内的「+ › 截图或录屏」生效",
+      "description": "开启后，从主面板输入框点击「+ › 截图或录屏」确认时也遵循上方的确认行为；关闭时点击 ✓ 始终仅添加到当前输入框。",
       "saveFailed": "无法保存输入框截图确认设置。"
     },
     "longScreenshotConfirmAction": {
@@ -622,7 +646,7 @@
     "errors": {
       "register": "无法注册此快捷键，它可能已被 macOS 或其他应用占用。请换一个组合。",
       "unsupportedCombination": "不支持此按键组合。请尝试其他快捷键。",
-      "modifierRequired": "请包含 Command、Control 或 Alt 等修饰键。",
+      "modifierRequired": "请包含 Command、Control 或 Option 等修饰键。",
       "shortcutSave": "无法保存快捷键。",
       "defaultsRestore": "无法恢复默认快捷键。",
       "windowPreferenceSave": "无法保存窗口偏好。",
@@ -671,7 +695,7 @@
     "agentToolsWithinTask": "{{tools}}（不超出任务的工具）",
     "agentPermissionsAction": "权限…",
     "customPermissions": "已自定义权限",
-    "detailApproval": "审批",
+    "detailApproval": "权限级别",
     "agentPermissions": {
       "title": "{{name}} 的权限",
       "description": "从下一轮开始生效，且不会超出任务本身的权限。",
@@ -712,7 +736,7 @@
         },
         "bash": {
           "label": "终端",
-          "description": "运行 shell 命令，审批方式与任务相同。"
+          "description": "运行 shell 命令，按任务的权限级别批准。"
         },
         "command": {
           "label": "已保存的命令",
@@ -727,7 +751,7 @@
           "description": "获取并阅读网页内容。"
         }
       },
-      "approval": "审批",
+      "approval": "权限级别",
       "approvalDescription": "只能比任务更严格。任务要求逐项询问时，子代理也会逐项询问。",
       "approvalTask": "与任务相同",
       "restore": "恢复默认",
@@ -766,6 +790,7 @@
     "sourceLocal": "本地",
     "sourceNpm": "npm",
     "sourceGit": "Git",
+    "sourceCatalog": "插件市场",
     "sourceAgents": "~/.agents/skills",
     "sourceAtd": "Atd",
     "sourceSystem": "系统",
@@ -937,19 +962,21 @@
       "searchPlaceholder": "搜索插件、命令、技能、子代理或 MCP…",
       "add": "添加",
       "installPlugin": "安装插件",
+      "createPlugin": "创建插件",
       "install": {
         "title": "安装插件",
         "updateTitle": "更新 {{name}}",
-        "description": "从文件夹、Git 或 npm 获取插件，安装前可先查看内容。",
+        "description": "从插件市场（atd.best/plugins/…）、文件夹、Git 或 npm 获取插件，安装前可先查看内容。",
         "source": "来源",
-        "sourcePlaceholder": "/path/to/plugin、https://github.com/owner/repo.git 或 @scope/package",
+        "sourcePlaceholder": "https://atd.best/plugins/slug、/path/to/plugin、https://github.com/owner/repo.git 或 @scope/package",
         "sourceHint": "Git 可追加 #ref:文件夹 指定分支和目录，如 #main:plugins/tools。",
         "sourceRequired": "请输入要获取的来源。",
-        "sourceInvalid": "请输入文件夹路径、Git URL 或 npm 软件包名称。",
+        "sourceInvalid": "请输入插件市场链接（atd.best/plugins/…）、文件夹路径、Git URL 或 npm 软件包名称。",
         "detected": {
           "local": "本地文件夹",
           "npm": "npm 软件包",
-          "git": "Git 仓库"
+          "git": "Git 仓库",
+          "catalog": "插件市场"
         },
         "fetch": "获取",
         "fetching": "正在获取…",
@@ -968,7 +995,8 @@
           "urls": "会连接的服务器",
           "scripts": "技能中的脚本",
           "updatesExisting": "{{name}} 已安装（修订版本 {{revision}}）。安装将更新它，并保留其设置和开关状态。",
-          "trust": "插件没有签名。锁定的 Git 提交或 npm 软件包完整性是确认这些内容与来源发布内容一致的唯一依据，因此请只安装来自可信来源的插件。"
+          "trust": "插件没有签名。锁定的 Git 提交或 npm 软件包完整性是确认这些内容与来源发布内容一致的唯一依据，因此请只安装来自可信来源的插件。",
+          "needsReview": "此更新请求的权限超出了你已批准的范围。在你查看这些变更之前，{{name}} 只能使用你已批准的内容。"
         },
         "emptyTitle": "尚未获取",
         "emptyDescription": "获取后在此查看插件内容。",
@@ -976,22 +1004,52 @@
       },
       "createGroup": "创建",
       "create": {
+        "plugin": "插件",
         "skill": "技能",
         "agent": "子代理",
         "mcp": "MCP",
         "command": "命令",
-        "memory": "记忆"
+        "memory": "记忆",
+        "app": "应用"
       },
       "sections": {
         "builtin": "内置",
         "personal": "个人与共享"
       },
+      "filter": {
+        "label": "筛选插件",
+        "all": "全部",
+        "skill": "技能",
+        "command": "命令",
+        "agent": "子代理",
+        "mcp": "MCP",
+        "apps": "应用"
+      },
+      "kindEmpty": {
+        "skill": {
+          "title": "还没有技能",
+          "action": "新建技能"
+        },
+        "command": {
+          "title": "还没有命令",
+          "action": "新建命令"
+        },
+        "agent": {
+          "title": "还没有子代理",
+          "action": "新建子代理"
+        },
+        "mcp": {
+          "title": "还没有 MCP 服务器",
+          "action": "添加 MCP 服务器"
+        }
+      },
+      "kindEmptyDescription": "可以在「个人」里新建，或安装带有它们的插件。",
       "resultsPlugins": "插件",
       "loadFailed": "无法加载插件。{{message}}",
       "emptyTitle": "还没有插件",
-      "emptyDescription": "从文件夹、Git 或 npm 安装插件，即可添加命令、技能、子代理和 MCP。",
+      "emptyDescription": "从文件夹、Git 或 npm 安装插件，或让智能体创建一个，即可添加命令、技能、子代理和 MCP。",
       "disconnectedTitle": "服务未连接",
-      "disconnectedDescription": "Agent 服务重新运行后，插件会显示在这里。",
+      "disconnectedDescription": "智能体服务重新运行后，插件会显示在这里。",
       "host": {
         "core": {
           "name": "系统",
@@ -1012,7 +1070,9 @@
         "shared": "共享",
         "local": "本地",
         "npm": "npm",
-        "git": "Git"
+        "git": "Git",
+        "catalog": "插件市场",
+        "agent": "智能体"
       },
       "format": {
         "agent-plugins": "Agent Plugins",
@@ -1028,11 +1088,35 @@
         "agent_one": "{{count}} 个子代理",
         "agent_other": "{{count}} 个子代理",
         "mcp_one": "{{count}} 个 MCP",
-        "mcp_other": "{{count}} 个 MCP"
+        "mcp_other": "{{count}} 个 MCP",
+        "instruction_one": "{{count}} 条指令",
+        "instruction_other": "{{count}} 条指令",
+        "rule_one": "{{count}} 条规则",
+        "rule_other": "{{count}} 条规则",
+        "tool_one": "{{count}} 个工具",
+        "tool_other": "{{count}} 个工具",
+        "hook_one": "{{count}} 个钩子",
+        "hook_other": "{{count}} 个钩子",
+        "preset_one": "{{count}} 个预设",
+        "preset_other": "{{count}} 个预设",
+        "view_one": "{{count}} 个视图",
+        "view_other": "{{count}} 个视图",
+        "surface_one": "{{count}} 个自定义界面",
+        "surface_other": "{{count}} 个自定义界面",
+        "statusItem_one": "{{count}} 个菜单栏项目",
+        "statusItem_other": "{{count}} 个菜单栏项目",
+        "theme_one": "{{count}} 个主题",
+        "theme_other": "{{count}} 个主题",
+        "automation_one": "{{count}} 个自动化",
+        "automation_other": "{{count}} 个自动化",
+        "trigger_one": "{{count}} 个触发器",
+        "trigger_other": "{{count}} 个触发器"
       },
       "noContents": "暂无可用内容",
       "needsConfig": "需要配置",
       "disabled": "已停用",
+      "needsReview": "需要审阅",
+      "incompatible": "不兼容",
       "update": "更新",
       "configure": "配置",
       "uninstall": "卸载",
@@ -1049,7 +1133,81 @@
         "skill": "技能",
         "agent": "子代理",
         "mcp": "MCP",
-        "memory": "记忆"
+        "memory": "记忆",
+        "tool": "工具",
+        "hook": "钩子",
+        "instruction": "指令",
+        "rule": "规则",
+        "view": "视图",
+        "surface": "自定义界面",
+        "theme": "主题",
+        "statusItem": "菜单栏项目",
+        "automation": "自动化",
+        "trigger": "触发器"
+      },
+      "runtime": {
+        "title": "运行时",
+        "loadFailed": "无法读取此插件的运行时。",
+        "tier": {
+          "sandboxed": "沙盒",
+          "trusted": "已信任"
+        },
+        "state": {
+          "running": "运行中",
+          "stopped": "未运行",
+          "starting": "正在启动…",
+          "stopping": "正在停止…",
+          "failed": "多次出错后已停止",
+          "changed": "已停止：代码已更改"
+        },
+        "detail": {
+          "started": "{{time}}启动。",
+          "justNow": "刚刚",
+          "idleStop": "闲置 5 分钟后停止。",
+          "stopped": "需要时启动。",
+          "stoppedOff": "{{name}} 开启后，需要时启动。",
+          "starting": "正在加载它的代码。",
+          "stopping": "正在结束它的进程。",
+          "failed": "1 分钟内失败了 3 次，它的工具和钩子已暂停。",
+          "changed": "在你重新信任或关闭信任前，它会保持停止。"
+        },
+        "memory": "内存",
+        "memoryValue": "{{used}} / {{limit}}",
+        "cpu": "CPU",
+        "cpuValue": "{{percent}}%",
+        "warning": {
+          "memory": "内存超出限制。如果持续超出，Atd 会停止它。",
+          "cpu": "CPU 超出限制。如果持续超出，Atd 会停止它。"
+        },
+        "lastError": "上次错误：",
+        "restart": "重新启动",
+        "stop": "停止",
+        "startAgain": "再次启动",
+        "trustAgain": "再次信任…",
+        "resident": {
+          "title": "在后台保持运行",
+          "description": "响应更快，但空闲时也会占用内存。"
+        },
+        "trust": {
+          "title": "信任此插件",
+          "description": "在沙盒外以你的权限运行。代码更改后信任失效。",
+          "changedDescription": "关闭后改为在沙盒中运行。",
+          "changed": "{{name}} 在检查期间发生了更改，请重新检查。",
+          "unavailable": "系统对话框不可用，因此无法在此信任 {{name}}。",
+          "busy": "请先关闭另一个系统对话框，然后重试。"
+        }
+      },
+      "development": {
+        "title": "开发",
+        "follow": "跟随源文件夹",
+        "followDescription": "{{path}} 中的文件更改时重新安装，然后重新载入它的运行时和视图。",
+        "source": "源文件夹",
+        "sourceRevision": "{{path}} · 修订版本 {{revision}}",
+        "reinstall": "立即重新安装",
+        "reinstalling": "正在重新安装…",
+        "failedTitle": "无法从源文件夹重新安装",
+        "failedFollowing": "{{name}} 继续运行修订版本 {{revision}}。修复错误并保存文件，或选择“立即重新安装”。",
+        "failed": "{{name}} 继续运行修订版本 {{revision}}。修复错误后，选择“立即重新安装”。"
       },
       "page": {
         "label": "插件详情",
@@ -1071,7 +1229,12 @@
         "openInCommandsFor": "在命令中打开 {{name}}",
         "readOnlyNote": "此插件中的项目为只读。复制到个人后即可修改。",
         "versionLabel": "v{{version}}",
-        "kindsLabel": "内容分类"
+        "appDetails": "查看应用详情",
+        "kindsLabel": "内容分类",
+        "needsReviewTitle": "{{name}} 请求了更多权限",
+        "needsReview": "在你查看这些变更之前，它只能使用你已批准的内容。",
+        "incompatibleTitle": "无法开启 {{name}}",
+        "incompatible": "它需要插件 API {{required}}，当前版本的应用不支持。"
       },
       "item": {
         "duplicate": "复制到个人",
@@ -1137,7 +1300,7 @@
   },
   "computer": {
     "title": "电脑操作",
-    "description": "Atd 会主动请求任务所需应用和网站的访问权限。自动和全批准模式会将授权保存到这里，供后续任务使用；手动批准仅在本次运行有效。移除目标即可撤销保存的授权。自动化仍只使用单独授权的范围。",
+    "description": "Atd 会主动请求任务所需应用和网站的访问权限。在“自动批准”和“始终允许”下，获批的访问权限会保存到这里，供后续任务使用；在“手动批准”下仅在本次运行有效。移除目标即可撤销保存的授权。自动化仍只使用单独授权的范围。",
     "statusLabel": "电脑操作状态",
     "host": {
       "ready": {
@@ -1266,6 +1429,49 @@
     "engines": {
       "searchDescription": "下载或移除网站目标所用的浏览器引擎。"
     },
+    "chrome": {
+      "title": "Atd for Chrome",
+      "searchDescription": "连接你自己的 Chromium 浏览器，让 Atd 以你的登录身份在你交给它的标签页中工作。",
+      "browsers": "已就绪浏览器：{{browsers}}",
+      "refresh": "刷新",
+      "showFolder": "在访达中显示",
+      "manifest": {
+        "installed": {
+          "title": "可以连接",
+          "description": "浏览器可以连接到 Atd。"
+        },
+        "chromeMissing": {
+          "title": "未找到兼容的浏览器",
+          "description": "请打开 Chrome、Arc 等 Chromium 浏览器，然后点击“刷新”。"
+        },
+        "blockedLocation": {
+          "title": "请把 Atd 移到“应用程序”",
+          "description": "浏览器无法从当前位置启动 Atd。移动后请重新打开。"
+        },
+        "failed": {
+          "title": "无法设置浏览器连接",
+          "description": "请点击“刷新”或重新打开 Atd 再试。"
+        }
+      },
+      "addProfile": "要再连接一个配置文件，请在其中加载 {{name}} 并选择“连接…”。",
+      "install": {
+        "title": "连接浏览器配置文件",
+        "extensions": "打开 <page>chrome://extensions</page>，开启“开发者模式”。",
+        "load": "点击“加载已解压的扩展程序”，选择 {{name}} 构建产物中的 {{folder}} 文件夹。",
+        "loadFolder": "点击“加载已解压的扩展程序”，选择这个文件夹：",
+        "loadPreparing": "点击“加载已解压的扩展程序”，选择 Atd 正在准备的文件夹，准备好后会显示在这里。",
+        "loadFailed": "Atd 无法准备扩展文件夹。请点击“刷新”重试。",
+        "connect": "点按工具栏中的 {{name}}，选择“连接…”，再在 Atd 中确认。"
+      },
+      "connected": "已连接",
+      "sites_other": "已允许 {{count}} 个网站",
+      "noSites": "未允许任何网站",
+      "lastSeen": "上次连接于 {{time}}",
+      "outdated": "它从其他文件夹加载，无法自动更新。请在 <page>chrome://extensions</page> 中移除它，再加载 Atd 保管的文件夹。",
+      "disconnect": "断开",
+      "disconnectTitle": "要断开“{{name}}”吗？",
+      "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。"
+    },
     "application": {
       "title": "添加应用",
       "description": "Atd 会在后台操作此应用的窗口。在你运行的任务中，遇到后台无法完成的步骤，Atd 会短暂把应用调到前面，把这一步的点击和按键直接发给它，不会移动你的指针，然后切回你原来的应用。它会在不打开、不激活应用的情况下检查能读取哪些内容。",
@@ -1315,6 +1521,49 @@
       "choose": "选择视觉模型：{{model}}",
       "search": "搜索支持图像的模型",
       "unavailable": "模型不可用，请重新连接或更换。"
+    }
+  },
+  "interfaceLayout": {
+    "title": "界面布局",
+    "description": "选择每个位置显示哪些条目以及它们的顺序。插件可以添加条目，你的选择优先于插件的默认设置。",
+    "back": "返回通用",
+    "loading": "正在加载条目…",
+    "groups": {
+      "slash": "快捷指令",
+      "turnActions": "轮次操作",
+      "panelHeader": "任务面板标题栏",
+      "sessionMenu": "会话菜单"
+    },
+    "where": {
+      "slash": "消息以 / 开头时弹出的列表。",
+      "turnActions": "每条回答下方操作栏里的“更多”菜单。",
+      "panelHeader": "任务面板顶部的按钮。",
+      "sessionMenu": "任务列表中任务的菜单，点按它的“更多”按钮或右键点按它即可打开。"
+    },
+    "hiddenCount": "已隐藏 {{count}} 项",
+    "alwaysShown": "始终显示",
+    "move": "移动“{{name}}”",
+    "reorderHint": "拖动手柄以调整顺序，或聚焦手柄后按上箭头或下箭头键。",
+    "moved": "“{{name}}”已移到第 {{position}} 位，共 {{count}} 项。",
+    "home": {
+      "group": "主屏幕",
+      "builtin": "内置欢迎语",
+      "default": "默认",
+      "kind": {
+        "view": "视图",
+        "surface": "页面"
+      },
+      "note": "新任务在你发送消息之前显示的内容：内置欢迎语，或插件提供的视图或页面。",
+      "unavailable": "所选的视图或页面目前不可用，因此主屏幕显示内置欢迎语。",
+      "saveFailed": "主屏幕选择未能保存，仍在使用之前的选择。"
+    },
+    "restore": "恢复插件默认设置",
+    "saveFailed": "界面布局未能保存，仍在使用之前的布局。",
+    "summary": {
+      "hidden": "已隐藏 {{count}} 项",
+      "plugins": "{{count}} 项来自插件",
+      "default": "全部显示，使用默认顺序",
+      "loading": "正在加载…"
     }
   }
 }

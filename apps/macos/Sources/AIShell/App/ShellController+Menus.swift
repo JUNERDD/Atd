@@ -28,7 +28,12 @@ extension ShellController {
       setSelectionListening: { [weak self] on in self?.toolbar.setListening(on) },
       miniPanelShown: { [weak self] in self?.miniPanel.isShown ?? false },
       setMiniPanelShown: { [weak self] shown in self?.miniPanel.setShown(shown) },
-      showLastRecording: installedScreenRecording?.lastRecordingAction)
+      showLastRecording: installedScreenRecording?.lastRecordingAction,
+      backgroundRuntimes: { [weak self] in
+        self?.backgroundRuntimes.menuItems(
+          openPlugin: { self?.openPluginSettings($0) },
+          openExtensions: { self?.openSettings(commandId: nil, section: "extensions") }) ?? []
+      })
   }
 
   /// The status item follows the control stream: reachability, then the `status` counts.

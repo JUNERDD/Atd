@@ -3,10 +3,11 @@ import AppKit
 import SwiftUI
 
 /// A request open on the card's page, in place of the list: everything the conversation's
-/// approval shows for it (what it would allow, who asked, the notes and the review, the full
-/// detail to read and copy) or the whole question, and every decision, with Allow once as the
-/// Return default. The page takes the keyboard as it opens; Escape goes back to the list. Once
-/// the request is settled the task's next one takes its place (``TaskActivityController``).
+/// approval shows for it (what it would allow, who asked, the plugin that made it ask, the notes
+/// and the review, the full detail to read and copy) or the whole question, and every decision,
+/// with Allow once as the Return default. The page takes the keyboard as it opens; Escape goes
+/// back to the list. Once the request is settled the task's next one takes its place
+/// (``TaskActivityController``).
 struct TaskActivityRequestPage: View {
   let item: TaskActivityItem
   let index: Int
@@ -51,6 +52,13 @@ struct TaskActivityRequestPage: View {
       if let subagent = request.subagent {
         TaskActivitySubagent(name: subagent, labels: labels)
       }
+      if let plugin = approval.forcedBy {
+        TaskActivityPluginNote(
+          name: plugin.pluginName, labels: labels, complete: true, reason: approval.forcedReason
+        )
+        .fixedSize(horizontal: false, vertical: true)
+        .textSelection(.enabled)
+      }
       ForEach(Array(notes(approval).enumerated()), id: \.offset) { _, note in
         Text(verbatim: note.text).font(TaskActivityRequestStyle.note)
           .foregroundStyle(note.warning ? TaskActivityRequestStyle.warning : Color.secondary)
@@ -76,17 +84,23 @@ struct TaskActivityRequestPage: View {
   }
 
   /// The approval's notes, in the conversation's order: why a terminal command asks, what
-  /// computer access allows and how Atd operates the target, then the review's warning.
+  /// computer access allows and how Atd operates the target, then the review's warning. A call
+  /// a plugin forced asks because of the plugin, whose note comes before these, whether or not
+  /// the command is on the allowlist.
   private func notes(_ approval: TaskActivityApproval) -> [(text: String, warning: Bool)] {
     var notes: [(text: String, warning: Bool)] = []
-    if approval.isBash { notes.append((labels.text(.activityBashNotAllowlisted), false)) }
+    if approval.isBash && approval.forcedBy == nil {
+      notes.append((labels.text(.activityBashNotAllowlisted), false))
+    }
     if let access = approval.access {
       let key: TaskActivityStringKey =
         access.persistence == .saved ? .activityAccessSaved : .activityAccessRun
       notes.append((labels.format(key, access.targetLabel), false))
       let browser = access.targetKind == .browser
-      notes.append(
-        (labels.text(browser ? .activityAccessBackground : .activityAccessApplication), false))
+      let how: TaskActivityStringKey =
+        access.channel == .chrome
+        ? .activityAccessChrome : browser ? .activityAccessBackground : .activityAccessApplication
+      notes.append((labels.text(how), false))
       if browser && !access.origins.isEmpty {
         notes.append((access.origins.joined(separator: ", "), false))
       }

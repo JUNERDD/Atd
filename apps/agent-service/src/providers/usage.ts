@@ -1,4 +1,8 @@
-import type { ProviderUsageResponse, ServiceConnection } from '@atd/agent-contracts';
+import {
+  connectionUsageRevision,
+  type ProviderUsageResponse,
+  type ServiceConnection,
+} from '@atd/agent-contracts';
 import { KeyringUnavailable } from '../credentials/keyring.js';
 import {
   clearCredentialIssue,
@@ -7,16 +11,8 @@ import {
   recordCredentialIssue,
 } from './credential-issues.js';
 import { connectionCredentials, connectionRuntime, type ProviderStores } from './runtime.js';
-import {
-  clampRatio,
-  deepseekBalance,
-  isSecureUsageUrl,
-  kimiUsage,
-  moonshotBalance,
-  openRouterCredits,
-  type UsageAdapter,
-} from './usage-adapters.js';
-import { minimaxUsage, openCodeGoUsage, zhipuUsage } from './usage-plan-adapters.js';
+import { clampRatio, type UsageAdapter } from './usage-adapters.js';
+import { usagePlan } from './usage-reports.js';
 
 const CACHE_MS = 30_000;
 const FAILURE_CACHE_MS = 5_000;
@@ -28,19 +24,6 @@ export interface UsageAuthRuntime {
   getAuth(provider: string): Promise<{ auth: { apiKey?: string } } | undefined>;
 }
 
-const adapters = new Map<string, UsageAdapter>([
-  ['kimi-coding', kimiUsage],
-  ['moonshotai', (request) => moonshotBalance(request, 'https://api.moonshot.ai/v1', 'USD')],
-  ['moonshotai-cn', (request) => moonshotBalance(request, 'https://api.moonshot.cn/v1', 'CNY')],
-  ['deepseek', deepseekBalance],
-  ['openrouter', openRouterCredits],
-  ['zai', (request) => zhipuUsage(request, 'https://api.z.ai')],
-  ['zai-coding-cn', (request) => zhipuUsage(request, 'https://open.bigmodel.cn')],
-  ['minimax', (request) => minimaxUsage(request, false)],
-  ['minimax-cn', (request) => minimaxUsage(request, true)],
-  ['opencode-go', openCodeGoUsage],
-]);
-
 const cache = new Map<string, { at: number; value: ProviderUsageResponse }>();
 const inFlight = new Map<string, Promise<ProviderUsageResponse>>();
 const generations = new Map<string, number>();
@@ -50,20 +33,28 @@ const RESET_LIMIT = 64;
 const CURRENCY_LIMIT = 16;
 
 /**
- * The provider-reported allowance for one connection. Unsupported providers answer without a
- * request; successful reads are cached briefly so the settings row and its dialog share one call.
+ * Advances the revision of a write that changes only model preferences (default model, thinking
+ * level, context windows) while keeping the connection's usage identity, so the allowance cached
+ * for it, here and in the renderer, stays valid (`connectionUsageRevision`).
+ */
+export function advancePreferenceRevision(connection: ServiceConnection): void {
+  const usageRevision = connectionUsageRevision(connection);
+  connection.revision += 1;
+  connection.preferenceWrite = { revision: connection.revision, usageRevision };
+}
+
+/**
+ * The provider-reported allowance for one connection. A connection without a usage report
+ * (`providerUsageReport`) answers `unsupported` before any credential read or request; successful
+ * reads are cached briefly so the settings row and its dialog share one call.
  */
 export async function providerUsage(
   stores: ProviderStores,
   connection: ServiceConnection,
   options: { refresh?: boolean; runtime?: UsageAuthRuntime } = {},
 ): Promise<ProviderUsageResponse> {
-  // ChatGPT's SIWC token is scoped to api.openai.com, not the Codex chatgpt.com usage endpoint;
-  // until a SIWC-supported usage API is verified, every OpenAI connection stays unsupported.
-  const adapter = adapters.get(connection.provider);
-  if (!adapter) return { kind: 'unsupported' };
-  if (connection.baseUrl && !connection.allowInsecureUsage && !isSecureUsageUrl(connection.baseUrl))
-    return { kind: 'unsupported' };
+  const plan = usagePlan(connection);
+  if (!plan) return { kind: 'unsupported' };
   // Automatic reads stop at a recorded issue; an explicit refresh retries so re-entering the
   // credential or signing in again can clear it instead of leaving the row permanently stuck.
   if (!options.refresh && currentCredentialIssue(stores.dataDir, connection.connectionId))
@@ -74,9 +65,9 @@ export async function providerUsage(
           ? 'The saved credential needs attention. Sign in again in connection settings.'
           : 'The saved credential needs attention. Re-enter it in connection settings.',
     };
-  // Saving a connection increments its revision, so a replaced credential or changed
-  // configuration misses the cache instead of serving the previous account's allowance.
-  const key = `${connection.connectionId}:${connection.revision}`;
+  // A replaced credential or changed configuration changes the usage identity, so it misses the
+  // cache instead of serving the previous account's allowance; a model preference switch does not.
+  const key = `${connection.connectionId}:${connectionUsageRevision(connection)}`;
   const cached = cache.get(key);
   if (
     !options.refresh &&
@@ -92,7 +83,7 @@ export async function providerUsage(
   generations.set(key, generation);
   let operation: Promise<ProviderUsageResponse>;
   operation = (async () => {
-    const value = bound(await query(stores, connection, adapter, options.runtime));
+    const value = bound(await query(stores, connection, plan.read, options.runtime));
     // A slower request must not replace a newer manual refresh's result.
     if (generations.get(key) === generation) remember(key, value);
     return value;
@@ -176,7 +167,6 @@ async function query(
     return await adapter({
       baseUrl: connection.baseUrl,
       apiKey: token,
-      allowInsecure: connection.allowInsecureUsage === true,
       fetch,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });

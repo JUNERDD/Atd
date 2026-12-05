@@ -1,6 +1,6 @@
 /**
  * The shapes app-kit shares with the service and the shell, taken from their owners:
- * `@atd/agent-contracts` (backend IPC, capability operations, NDJSON lines, events, widgets) and
+ * `@atd/agent-contracts` (runtime IPC, capability operations, NDJSON lines, events, widgets) and
  * `apps/desktop/src/native-bridge/user-app-contract.ts` (the `atdApp` bridge, which a package
  * cannot import, so its call shapes are mirrored below). Imports here are type-only: the browser
  * and backend SDKs are bundled into every app, and must not pull in TypeBox schemas. The service
@@ -14,17 +14,15 @@ export type {
   AiGenerateOutput,
   AiMessage,
   AiStreamChunk,
-  AppCapRequest,
   AppCapabilityOpInput,
   AppCapabilityOpName,
   AppCapabilityOpOutput,
-  AppChildMessage,
   AppError,
   AppEvent,
   AppMcpTool,
-  AppParentMessage,
   AppStreamLine,
   Capability,
+  CapabilityError,
   McpCallToolInput,
   McpCallToolOutput,
   McpListToolsInput,
@@ -32,6 +30,14 @@ export type {
   MemoryReadInput,
   MemorySearchInput,
   MemoryWriteInput,
+  NetFetchInput,
+  NetFetchOutput,
+  RuntimeCallTarget,
+  RuntimeChildMessage,
+  RuntimeEvent,
+  RuntimeParentMessage,
+  RuntimeRegistry,
+  RuntimeShutdownReason,
   WebFetchInput,
   WebFetchOutput,
   WebSearchInput,

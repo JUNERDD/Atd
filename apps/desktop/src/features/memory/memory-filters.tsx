@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { TabStrip } from '../../components/tab-strip';
 import { MEMORY_GROUPS, MEMORY_GROUP_LABEL_KEYS, type MemoryGroup } from './memory-groups';
 
 /**
@@ -28,12 +29,7 @@ export function MemoryFilters({
       }}
       className="min-h-0 min-w-0 flex-1 gap-4"
     >
-      {/* Scrolls sideways when the tabs outgrow a narrow panel; `overflow-y-hidden` keeps each
-          trigger's hidden underline from giving the list a vertical scrollbar. */}
-      <TabsList
-        aria-label={t('memory.groups.label')}
-        className="scrollbar-none max-w-full shrink-0 justify-start overflow-x-auto overflow-y-hidden"
-      >
+      <TabStrip label={t('memory.groups.label')} className="shrink-0">
         {MEMORY_GROUPS.map((group) => (
           <TabsTrigger
             key={group}
@@ -49,7 +45,7 @@ export function MemoryFilters({
             {counts && <span className="text-muted-foreground tabular-nums">{counts[group]}</span>}
           </TabsTrigger>
         ))}
-      </TabsList>
+      </TabStrip>
       <TabsContent value={value} className="flex min-h-0 min-w-0 flex-col">
         {children}
       </TabsContent>

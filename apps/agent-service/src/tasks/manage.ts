@@ -30,9 +30,9 @@ export interface TaskManageContext {
 }
 
 /**
- * Live task management routes (T6b). PATCH renames, retiers and/or pins (tier
- * changes refuse while a run is live: D8 no-hot-swap; the tier is part of
- * the run binding, so the next run reopens the session with it). DELETE
+ * Live task management routes (T6b). PATCH renames, retiers, pins and/or marks
+ * read (tier changes refuse while a run is live: D8 no-hot-swap; the tier is
+ * part of the run binding, so the next run reopens the session with it). DELETE
  * refuses while any run is active and otherwise removes the task, its
  * idempotency entries, its orphaned pending requests and its folder grants, and
  * hands the resources no other conversation sends to the sweep, which removes them
@@ -56,7 +56,8 @@ export function registerTaskManageRoutes(app: FastifyInstance, ctx: TaskManageCo
       if (
         body.title === undefined &&
         body.permissionTier === undefined &&
-        body.pinned === undefined
+        body.pinned === undefined &&
+        body.read === undefined
       )
         throw new TypeError('Invalid data: nothing to update.');
       const task = ctx.ledger.task(taskId);
@@ -74,6 +75,8 @@ export function registerTaskManageRoutes(app: FastifyInstance, ctx: TaskManageCo
         if (!item) return;
         if (body.pinned === true) item.pinned = true;
         if (body.pinned === false) delete item.pinned;
+        // Every run: one that settled while held messages started the next stays read too.
+        if (body.read) for (const run of item.runs) delete run.unread;
         if (title === undefined && body.permissionTier === undefined) return;
         if (title !== undefined) {
           item.title = title.slice(0, 120);

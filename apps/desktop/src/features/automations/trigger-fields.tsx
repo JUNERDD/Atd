@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AutomationItem, AutomationTrigger, FolderRef } from '@atd/agent-contracts';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
+import { TabStrip } from '../../components/tab-strip';
 import { FieldError } from '../commands/field-error';
 import { SettingsGroup } from '../settings/settings-group';
 import { defaultTrigger, type DraftPatch, type TriggerKind } from './automation-draft';
@@ -122,17 +123,14 @@ export function TriggerFields({
       description={t('trigger.description')}
     >
       <Tabs value={trigger.kind} onValueChange={switchKind}>
-        <TabsList
-          aria-label={t('trigger.kindLabel')}
-          className="scrollbar-none max-w-full justify-start overflow-x-auto overflow-y-hidden"
-        >
+        <TabStrip label={t('trigger.kindLabel')}>
           {TRIGGER_KINDS.map((kind) => (
             <TabsTrigger key={kind} value={kind} className="flex-none px-2.5">
               <TriggerIcon kind={kind} />
               {t(`trigger.kinds.${kind}`)}
             </TabsTrigger>
           ))}
-        </TabsList>
+        </TabStrip>
         <TabsContent value={trigger.kind} className="automation-tab-panel">
           {trigger.kind === 'schedule' ? (
             <ScheduleFields trigger={trigger} onChange={onChange} problems={problems} />

@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "token": {
+      "type": "string",
+      "title": "%settings.token.title%",
+      "description": "%settings.token.desc%",
+      "writeOnly": true
+    },
+    "refreshMinutes": {
+      "type": "integer",
+      "title": "%settings.refresh.title%",
+      "description": "%settings.refresh.desc%",
+      "oneOf": [
+        { "const": 15, "title": "%settings.refresh.15%" },
+        { "const": 30, "title": "%settings.refresh.30%" },
+        { "const": 60, "title": "%settings.refresh.60%" },
+        { "const": 120, "title": "%settings.refresh.120%" }
+      ],
+      "default": 15
+    },
+    "notifyReviews": {
+      "type": "boolean",
+      "title": "%settings.notify.title%",
+      "description": "%settings.notify.desc%",
+      "default": true
+    }
+  },
+  "required": ["token"]
+}

@@ -3,7 +3,7 @@ import { findPackageJSON } from 'node:module';
 import { readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-export const nativeDirectories = ['Sources', 'App', 'Widgets', 'FinderSync'];
+export const nativeDirectories = ['Sources', 'App', 'Widgets', 'FinderSync', 'Launcher'];
 export const nativeRootFiles = [
   'Package.swift',
   'Package.resolved',
@@ -56,6 +56,7 @@ export const codegenSchemas = [
 ];
 export const codegenGeneratedDirectories = [
   'Sources/AICore/TaskActivity/Generated',
+  'Sources/AICore/Stream/Generated',
   'Sources/AICore/Bridge/Generated',
   'Sources/AICore/UserApps/Generated',
   'Sources/AIWidgetModel/Generated',

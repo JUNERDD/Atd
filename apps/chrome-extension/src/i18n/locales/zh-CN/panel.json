@@ -1,0 +1,136 @@
+{
+  "loading": "正在载入…",
+  "errorFallback": "出了点问题。",
+  "header": {
+    "connected": "已连接",
+    "notConnected": "未连接",
+    "connecting": "正在连接…"
+  },
+  "blocked": {
+    "notPaired": "请先连接到 Atd",
+    "connecting": "连接到 Atd 后可用",
+    "notConnected": "请先重新连接 Atd",
+    "otherHost": "另一个 Atd 版本已连接",
+    "serviceUnavailable": "Atd 没有响应",
+    "page": "此窗口中不可用",
+    "busy": "当前任务结束后可用"
+  },
+  "page": {
+    "heading": "此页面",
+    "siteLabel": "允许 Atd 在 {{host}} 上操作",
+    "siteOn": "Atd 只在你发起的任务中在此操作，提交前总会先问你。",
+    "siteOff": "在此网站做任何操作前，Atd 都会先问你。"
+  },
+  "compose": {
+    "label": "问 Atd",
+    "placeholder": "问问这个页面，或让 Atd 做点什么",
+    "placeholderNoPage": "告诉 Atd 要在此浏览器中做什么",
+    "placeholderReply": "回复以继续这段对话",
+    "send": "发送",
+    "removePage": "不附上此页面",
+    "addPage": "附上此页面",
+    "replyingTo": "正在回复“{{title}}”",
+    "removeReply": "改为新建任务",
+    "otherPage": "Atd 无法在这类浏览器自带页面上操作。请求将不附上此页面，Atd 会自行打开所需的网站。",
+    "failure": {
+      "notConnected": "与 Atd 的连接已断开，你的请求已保留。Atd 重新连接后请再次发送。",
+      "notPaired": "请先将此浏览器连接到 Atd。",
+      "tooLong": "此请求过长，Atd 无法接收。请缩短后再发送。",
+      "otherHost": "另一个 Atd 版本已连接到此浏览器。请先退出那个版本，再重新发送。",
+      "serviceUnavailable": "Atd 没有响应，请稍后再发送。",
+      "failed": "Atd 未能接收此请求，请重新发送。"
+    }
+  },
+  "empty": {
+    "title": "要让 Atd 做什么？",
+    "body": "问问这个页面，或描述一个任务。Atd 在此浏览器的标签页中工作，提交任何内容前都会先问你。",
+    "shortcut": "在网页上按 {{shortcut}} 可直接在页面中提问。"
+  },
+  "runs": {
+    "running": "正在此浏览器中运行",
+    "recent": "最近在此浏览器中",
+    "untitled": "未命名任务",
+    "working": "处理中…",
+    "waitingOk": "等你确认",
+    "waitingYou": "正在等你",
+    "held": "由你操作",
+    "stopping": "正在停止…",
+    "lost": "连接已断开",
+    "done": "已完成",
+    "failed": "未能完成",
+    "stopped": "已停止",
+    "stop": "停止",
+    "stopLabel": "停止“{{title}}”",
+    "reconnect": "重新连接",
+    "showTab": "前往标签页：{{title}}",
+    "openInAtd": "在 Atd 中打开：{{title}}",
+    "copy": "复制",
+    "copied": "已复制",
+    "reply": "回复",
+    "replyLabel": "回复“{{title}}”",
+    "you": "你：",
+    "clipped": "此处已截断，在 Atd 中打开可查看完整回复。"
+  },
+  "actions": {
+    "more": "更多",
+    "openApp": "打开 Atd",
+    "settings": "电脑操作设置…",
+    "extensionSettings": "扩展设置…"
+  },
+  "connect": {
+    "title": "连接到 Atd",
+    "body": "Atd 只在你交给任务的标签页里操作，提交任何内容前都会先问你。",
+    "browser": "浏览器",
+    "button": "连接…",
+    "waiting": "正在等待 Atd…",
+    "code": "配对码",
+    "confirmNote": "请在 Atd 应用中确认，并核对那里显示的配对码是否与此一致。",
+    "cancel": "取消",
+    "failure": {
+      "busy": "Atd 正在显示另一个连接请求。",
+      "cooldown": "请稍等片刻再试。",
+      "generic": "无法连接到 Atd，请重试。",
+      "otherHost": "另一个 Atd 版本已连接到此浏览器。请先退出那个版本，再重试。",
+      "serviceUnavailable": "Atd 没有响应，请稍后再试。",
+      "denied": "你没有在 Atd 中允许此次连接。",
+      "notConnected": "在你确认之前，与 Atd 的连接已断开。"
+    }
+  },
+  "notice": {
+    "reconnect": "重新连接",
+    "tryAgain": "重试",
+    "connectingButton": "正在连接…",
+    "connecting": {
+      "title": "正在连接到 Atd",
+      "body": "Atd 浏览器扩展正在连接这台 Mac 上的 Atd 应用。"
+    },
+    "disconnected": {
+      "title": "与 Atd 的连接已断开",
+      "body": "只要 Atd 在运行，Atd 浏览器扩展会自动重新连接。"
+    },
+    "otherHost": {
+      "title": "另一个 Atd 版本已连接",
+      "body": "另一个 Atd 版本正在使用此浏览器的连接。请先退出那个版本，再重新连接。"
+    },
+    "serviceUnavailable": {
+      "title": "Atd 没有响应",
+      "body": "Atd 应用已打开，但其服务暂未响应。请重新连接，或退出后重新打开 Atd。"
+    },
+    "hostMissing": {
+      "title": "打开 Atd 以完成设置",
+      "body": "此浏览器暂时无法连接 Atd。请在这台 Mac 上打开 Atd，或在“设置 › 电脑操作”中点击“刷新”，然后重试。"
+    },
+    "browserNotVerified": {
+      "title": "无法验证此浏览器",
+      "body": "Atd 仅连接到使用 Apple Developer ID 签名的浏览器。请改用已签名的浏览器版本后重试。"
+    },
+    "browserMismatch": {
+      "title": "浏览器签名已变化",
+      "body": "此连接已与另一个已签名浏览器配对。请在 Atd 的“设置 › 电脑操作”中断开并重新配对，或换回原浏览器。"
+    }
+  },
+  "outdated": {
+    "update": "更新",
+    "tooltip": "有新版 Atd 浏览器扩展可用。请在 chrome://extensions 中移除这个扩展，再加载 Atd 保管的文件夹。"
+  }
+}

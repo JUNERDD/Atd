@@ -1,13 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from '@fastify/websocket';
 import {
-  CapabilityResultSchema,
-  DesktopCapabilitySchema,
   errorMessage,
   parse,
   SubscribeSchema,
-  type CapabilityRequest,
-  type DesktopCapability,
   type InvalidateFrame,
   type StatusFrame,
   type SummariesFrame,
@@ -15,8 +11,7 @@ import {
   type TaskActivitySnapshot,
   type TaskSnapshot,
 } from '@atd/agent-contracts';
-import { Value } from 'typebox/value';
-import type { CapabilityRegistry } from './capabilities.js';
+import type { ShellHost } from './capabilities/shell-host.js';
 import type { ComputerCoordinator, HostLink } from './computer/coordinator.js';
 import type { EventLog } from './event-log.js';
 import type { Logger } from './logging.js';
@@ -27,7 +22,8 @@ import type { TaskActivityProjection } from './task-activity/projection.js';
 export interface StreamDeps {
   systemProxy: SystemProxy;
   events: EventLog;
-  capabilities: CapabilityRegistry;
+  /** The shell modules the shell's own connection declares (capabilities/shell-host.ts). */
+  shellHost: ShellHost;
   /** Computer host frames in and out (computer/coordinator.ts) and its live progress. */
   computer: ComputerCoordinator;
   activity: TaskActivityProjection;
@@ -39,6 +35,31 @@ export interface StreamDeps {
   /** Registers a listener for every change that may move those counts. */
   onStatusInputs: (listener: () => void) => () => void;
   log: Logger;
+}
+
+/** Pre-12 shells reject extra scope fields and label every Chrome confirmation "Allow once".
+ * Their native card can still approve the original request and describe its actual lifetime. */
+export function activityFrame(
+  snapshot: TaskActivitySnapshot,
+  chromeAccessScopes: boolean,
+): TaskActivityFrame {
+  if (chromeAccessScopes) return { type: 'task.activity', snapshot };
+  const runs = snapshot.runs.map((run) => ({
+    ...run,
+    requests: run.requests.map((request) => {
+      if (
+        request.kind !== 'confirmation' ||
+        request.scope.kind !== 'computerAccess' ||
+        request.scope.channel !== 'chrome'
+      )
+        return request;
+      const { channel, profileId, ...scope } = request.scope;
+      void channel;
+      void profileId;
+      return { ...request, scope };
+    }),
+  }));
+  return { type: 'task.activity', snapshot: { ...snapshot, runs } };
 }
 
 /**
@@ -53,30 +74,31 @@ const BACKLOG_GRACE_MS = 10_000;
 interface Connection {
   socket: WebSocket;
   tasks: Set<string> | null;
-  clientId: string | null;
-  /** This connection as the computer coordinator addresses it, should it announce a host. */
+  /** Whether the connection declared shell modules: only the shell's own connection can. */
+  shell: boolean;
+  /** This connection as the computer coordinator and the shell host address it. */
   link: HostLink;
   /** When the connection's unsent bytes last rose above `BACKLOG_LIMIT_BYTES`; null below it. */
   backloggedSince: number | null;
   /** The counts last sent in a `status` frame; null while its subscription did not ask for them. */
   status: TaskStatusCounts | null;
   taskActivity: boolean;
+  chromeAccessScopes: boolean;
 }
 
 /**
- * WS hub for task events, pending confirms and the desktop capability
- * channel. Subscribe replays bounded events or answers with summaries (or, for
- * named tasks, snapshots), plus root-task `status` counts when asked; capability
- * frames register clients and route request/result pairs.
+ * WS hub for task events, pending confirms and the shell's control frames. Subscribe replays
+ * bounded events or answers with summaries (or, for named tasks, snapshots), plus root-task
+ * `status` counts when asked. The shell's connection declares the shell modules and answers their
+ * calls (`capability.*`, capabilities/shell-host.ts) and interface requests (`shell.present`,
+ * capabilities/shell-present.ts), and hosts computer use (`computer.*`); the shell's relay never
+ * forwards those frames from a page's connection.
  */
 export class StreamHub {
   private readonly connections = new Set<Connection>();
   private readonly unsubscribe: (() => void)[];
 
   constructor(private readonly deps: StreamDeps) {
-    const previous = deps.capabilities.deliver;
-    const deliver = (request: CapabilityRequest) => this.deliver(request);
-    deps.capabilities.deliver = deliver;
     this.unsubscribe = [
       deps.events.onPublish((event) =>
         this.broadcast(event.taskId, () => JSON.stringify({ type: 'event', event })),
@@ -89,9 +111,6 @@ export class StreamHub {
       ),
       deps.onStatusInputs(() => this.statusChanged()),
       deps.activity.onChanged((snapshot) => this.activityChanged(snapshot)),
-      () => {
-        if (deps.capabilities.deliver === deliver) deps.capabilities.deliver = previous;
-      },
     ];
   }
 
@@ -106,8 +125,8 @@ export class StreamHub {
     const connection: Connection = {
       socket,
       tasks: null,
-      clientId: null,
-      // Computer requests go to this connection only, and only while its socket is open.
+      shell: false,
+      // Computer requests and shell module calls go to this connection only, while it is open.
       link: {
         id: randomUUID(),
         send: (frame) => socket.readyState === socket.OPEN && this.trySend(socket, frame),
@@ -115,6 +134,7 @@ export class StreamHub {
       backloggedSince: null,
       status: null,
       taskActivity: false,
+      chromeAccessScopes: false,
     };
     this.connections.add(connection);
     socket.on('message', (raw: unknown) => {
@@ -124,7 +144,7 @@ export class StreamHub {
     });
     socket.on('close', () => {
       this.connections.delete(connection);
-      if (connection.clientId) this.deps.capabilities.unregister(connection.clientId);
+      this.deps.shellHost.disconnected(connection.link.id);
       this.deps.computer.disconnected(connection.link.id);
     });
   }
@@ -180,14 +200,17 @@ export class StreamHub {
       buffered: socket.bufferedAmount,
     });
     // Terminate rather than close: a close frame would queue behind the backlog it ends.
-    // The close handler then drops the connection and its capability registration.
+    // The close handler then drops the connection and the shell modules it declared.
     socket.terminate();
     return false;
   }
 
   /** Workspace changes reach every connection, whatever tasks it subscribed to. */
   invalidate(frame: InvalidateFrame): void {
-    for (const connection of this.connections) this.send(connection.socket, frame);
+    for (const connection of this.connections) {
+      if (frame.scope === 'chromeSites' && !connection.chromeAccessScopes) continue;
+      this.send(connection.socket, frame);
+    }
   }
 
   /**
@@ -211,17 +234,13 @@ export class StreamHub {
   }
 
   private activityChanged(snapshot: TaskActivitySnapshot): void {
-    const frame: TaskActivityFrame = { type: 'task.activity', snapshot };
-    const text = JSON.stringify(frame);
-    for (const connection of this.connections)
-      if (connection.taskActivity && this.writable(connection))
-        this.sendText(connection.socket, text);
-  }
-
-  private deliver(request: CapabilityRequest): void {
+    const texts = new Map<boolean, string>();
     for (const connection of this.connections) {
-      if (!connection.clientId) continue;
-      this.send(connection.socket, { type: 'capability.request', request });
+      if (!connection.taskActivity || !this.writable(connection)) continue;
+      const scoped = connection.chromeAccessScopes;
+      const text = texts.get(scoped) ?? JSON.stringify(activityFrame(snapshot, scoped));
+      texts.set(scoped, text);
+      this.sendText(connection.socket, text);
     }
   }
 
@@ -233,14 +252,20 @@ export class StreamHub {
       case 'subscribe':
         await this.subscribe(connection, message as { [key: string]: unknown });
         break;
-      case 'capability.register':
-        this.register(connection, (message as { capabilities?: unknown }).capabilities);
+      case 'capability.declare':
+        // Validated in full by the shell host; the WebView's pipe never forwards these types.
+        this.deps.shellHost.declare(connection.link, message);
+        connection.shell = true;
         break;
-      case 'capability.result':
-        await this.capabilityResult(connection, (message as { result?: unknown }).result);
+      case 'capability.reply':
+        this.deps.shellHost.reply(connection.link, message);
+        break;
+      case 'shell.presented':
+        // Settles only a request that went to this connection, which declared shell modules.
+        this.deps.shellHost.presenter.presented(connection.link, message);
         break;
       case 'system.proxy': {
-        if (!connection.clientId) throw new Error('System proxy updates need a registered shell.');
+        if (!connection.shell) throw new Error('System proxy updates need the shell connection.');
         const applied = await this.deps.systemProxy.update(
           'settings' in message ? message.settings : undefined,
         );
@@ -249,12 +274,24 @@ export class StreamHub {
       }
       case 'computer.hello':
       case 'computer.reply':
-      case 'computer.progress':
+      case 'computer.progress': {
         // Validated in full by the coordinator; the WebView's pipe never forwards these types.
-        this.deps.computer.inbound(connection.link, message);
+        const protocol = this.deps.computer.inbound(connection.link, message);
+        if (protocol === undefined) break;
+        const scoped = protocol >= 12;
+        if (scoped === connection.chromeAccessScopes) break;
+        connection.chromeAccessScopes = scoped;
+        // Catch up with durable changes committed before this connection announced its protocol.
+        if (scoped)
+          this.send(connection.socket, {
+            type: 'invalidate',
+            scope: 'chromeSites',
+          } satisfies InvalidateFrame);
+        if (connection.taskActivity)
+          this.send(connection.socket, activityFrame(this.deps.activity.current(), scoped));
         break;
+      }
       case 'ping':
-        if (connection.clientId) this.deps.capabilities.heartbeat(connection.clientId);
         this.send(connection.socket, { type: 'pong' });
         break;
       default:
@@ -275,10 +312,10 @@ export class StreamHub {
     if (subscription.status) this.sendStatus(connection, this.deps.status());
     connection.taskActivity = subscription.taskActivity === true;
     if (connection.taskActivity)
-      this.send(connection.socket, {
-        type: 'task.activity',
-        snapshot: this.deps.activity.current(),
-      } satisfies TaskActivityFrame);
+      this.send(
+        connection.socket,
+        activityFrame(this.deps.activity.current(), connection.chromeAccessScopes),
+      );
     const replay = this.deps.events.replay(subscription);
     if (replay.kind === 'events') {
       for (const event of replay.events) {
@@ -304,36 +341,6 @@ export class StreamHub {
           error: errorMessage(error),
         });
       }
-    }
-  }
-
-  private register(connection: Connection, raw: unknown): void {
-    if (!Array.isArray(raw) || !raw.every((item) => Value.Check(DesktopCapabilitySchema, item)))
-      throw new Error('Capability registration needs a DesktopCapability array.');
-    const capabilities = raw as DesktopCapability[];
-    const clientId = connection.clientId ?? randomUUID();
-    connection.clientId = clientId;
-    this.deps.capabilities.register(clientId, capabilities);
-    this.send(connection.socket, { type: 'capability.registered', clientId });
-  }
-
-  private async capabilityResult(connection: Connection, raw: unknown): Promise<void> {
-    const result = parse(CapabilityResultSchema, raw);
-    if (connection.clientId) this.deps.capabilities.heartbeat(connection.clientId);
-    try {
-      await this.deps.capabilities.result(result);
-      this.send(connection.socket, {
-        type: 'capability.ack',
-        requestId: result.requestId,
-        ok: true,
-      });
-    } catch (error) {
-      this.send(connection.socket, {
-        type: 'capability.ack',
-        requestId: result.requestId,
-        ok: false,
-        error: errorMessage(error),
-      });
     }
   }
 }

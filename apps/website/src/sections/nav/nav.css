@@ -1,8 +1,12 @@
+/* While a modal (the docs search) locks the page, its scroll lock hides a classic scrollbar and
+   pads the body by the bar's width, which holds the page's content in place but not this fixed
+   bar: the lock's `--removed-body-scroll-bar-size`, set on the body only while it holds, keeps
+   the bar's end edge where the scrollbar was. */
 .nav {
   position: fixed;
   z-index: 50;
   inset-block-start: 0;
-  inset-inline: 0;
+  inset-inline: 0 var(--removed-body-scroll-bar-size, 0px);
   pointer-events: none;
 }
 
@@ -327,9 +331,17 @@
   }
 }
 
-/* Keep extra horizontal clearance beside the centered 3-item nav on compact tablet viewports so
+/* Keep extra horizontal clearance beside the centered nav on compact tablet viewports so
    growing two- and three-digit star counts stay away from adjacent links without dropping counts. */
 @media (840px <= width < 1040px) {
+  .nav__links {
+    gap: 2px;
+  }
+
+  .nav__link {
+    padding-inline: var(--space-2);
+  }
+
   .nav__github {
     padding-inline: 10px;
     gap: 5px;

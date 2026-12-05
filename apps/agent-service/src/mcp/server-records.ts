@@ -3,12 +3,14 @@ import type {
   McpServerConfig,
   McpServerStatus,
   McpServerStatusRow,
+  PluginToolDetails,
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { McpError, type ServerResolver } from './errors.js';
 import {
   assertUserServers,
   loadPluginServerLayer,
+  renderedToolKey,
   runPluginServers,
   withPluginOwners,
   type PluginServerLayer,
@@ -77,6 +79,11 @@ export class McpServerRecords implements ServerResolver {
   /** The installed plugin a plugin server comes from; null for a user server. */
   pluginSource(serverId: string): PluginServerSource | null {
     return this.plugins.sources.get(serverId) ?? null;
+  }
+
+  /** A plugin server tool's transcript details when a `toolRenderer` surface draws it. */
+  renderedTool(serverId: string, tool: string): PluginToolDetails | undefined {
+    return this.plugins.rendered.get(renderedToolKey(serverId, tool));
   }
 
   /** Whether plugin state still holds approvals from before the service owned them. */

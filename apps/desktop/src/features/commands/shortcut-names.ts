@@ -118,10 +118,11 @@ export function useShortcutNames() {
       generatedName(command, shortcut, t, tProviders, aliases),
     /**
      * A command shortcut that holds some keys, for conflict messages: the command's name, with
-     * the shortcut's own when it has one or the command has more than one to tell apart.
+     * the shortcut's own when it has one or the command has more than one to tell apart. A plugin
+     * command's accepted shortcut is its only one, so it is named by the command.
      */
     holder: (
-      holder: Extract<ShortcutHolder, { kind: 'command' }>,
+      holder: Extract<ShortcutHolder, { kind: 'command' | 'plugin' }>,
       commands: readonly CommandDefinition[],
     ): string => {
       const command = commands.find((item) => item.id === holder.id);

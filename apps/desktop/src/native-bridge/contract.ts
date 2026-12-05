@@ -26,9 +26,11 @@ import { NativeDiagnosticsEvents } from './diagnostics-calls.ts';
 import { ImportFailureSchema, NativeFileRefSchema, NativeFolderRefSchema } from './file-calls.ts';
 import { NativeNotificationPosts } from './notification-calls.ts';
 import { NativePanelModalEvents } from './panel-modal-calls.ts';
+import { NativePluginSurfaceEvents } from './plugin-surface-calls.ts';
 import { Empty, Text } from './primitives.ts';
 import { NativePreferencePosts } from './preference-posts.ts';
 import { NativeRecordingEvents } from './recording-calls.ts';
+import { NativeSettingsEvents } from './settings-events.ts';
 import { NativeShortcutRecordingEvents } from './shortcut-recording.ts';
 import { NativeTaskEvents } from './task-events.ts';
 import { NativeTextEvents, NativeTextPosts, NativeWriteTargetSchema } from './text-calls.ts';
@@ -292,6 +294,8 @@ export const NativeEvents = {
     { additionalProperties: false },
   ),
   ...NativeTaskEvents,
+  ...NativeSettingsEvents,
+  ...NativePluginSurfaceEvents,
   ...NativeTextEvents,
   ...NativeCommandOptionsEvents,
   ...NativeRecordingEvents,

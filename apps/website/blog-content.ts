@@ -58,7 +58,11 @@ function anchorOf(title: string): string {
  * their anchors from the English titles); each image, a highlight's or a fix's, must be a file under
  * `public`, whose intrinsic size the page needs to reserve its box. `watch` receives every file read.
  */
-function loadPosts(root: string, publicDir: string, watch: (file: string) => void): BlogPost[] {
+export function loadPosts(
+  root: string,
+  publicDir: string,
+  watch: (file: string) => void,
+): BlogPost[] {
   const dir = join(root, blogDir);
   const files = new Map<string, Map<Lang, BlogPostEntry>>();
   for (const lang of LANGS) {

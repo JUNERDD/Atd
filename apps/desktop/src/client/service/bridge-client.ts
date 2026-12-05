@@ -1,4 +1,9 @@
 import type { ServiceBridge, ServiceEvent, ServiceRequest } from './ipc';
+import { pluginConsentBridge } from './plugin-consent-requests';
+import { pluginContributionBridge } from './plugin-contribution-requests';
+import { pluginFileHandlerBridge } from './plugin-file-handlers';
+import { pluginRuntimeBridge } from './plugin-runtime-requests';
+import { pluginSurfaceBridge } from './plugin-surface-requests';
 
 /**
  * The service bridge over a transport, which the host (`native-host`) routes to the service. The
@@ -47,11 +52,21 @@ export function createServiceBridge(
     setPluginEnabled: (id, enabled) => invoke({ action: 'pluginsSetEnabled', id, enabled }),
     setPluginItemEnabled: (input) => invoke({ action: 'pluginsSetItemEnabled', ...input }),
     configurePlugin: (id, values) => invoke({ action: 'pluginsConfigure', id, values }),
+    setPluginSettings: (id, values) => invoke({ action: 'pluginsSettings', id, values }),
     duplicatePluginItem: (input) => invoke({ action: 'pluginsDuplicate', ...input }),
     previewPlugin: (source) => invoke({ action: 'pluginsPreview', source }),
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
+    readPluginPreview: (previewId) => invoke({ action: 'pluginsReadPreview', previewId }),
     installPlugin: (previewId) => invoke({ action: 'pluginsInstall', previewId }),
     uninstallPlugin: (id) => invoke({ action: 'pluginsUninstall', id }),
+    pluginShortcuts: () => invoke({ action: 'pluginShortcuts' }),
+    decidePluginShortcut: (commandId, decision) =>
+      invoke({ action: 'pluginShortcutsDecide', commandId, decision }),
+    ...pluginConsentBridge(transport),
+    ...pluginRuntimeBridge(transport),
+    ...pluginFileHandlerBridge(transport),
+    ...pluginContributionBridge(transport),
+    ...pluginSurfaceBridge(transport),
     onChange: (listener) => listen(listener),
   };
 }

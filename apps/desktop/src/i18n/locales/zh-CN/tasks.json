@@ -18,7 +18,32 @@
     "running": "运行中",
     "failed": "失败",
     "interrupted": "已中断",
-    "completed": "已完成"
+    "completed": "已完成",
+    "starting": "启动中",
+    "stopping": "正在停止",
+    "stopped": "已停止"
+  },
+  "activeTasks": {
+    "label": "进行中的任务",
+    "needYou_other": "{{count}} 个需要你处理",
+    "review": "去处理",
+    "openLabel": "{{title}}，{{status}}",
+    "openLabelActivity": "{{title}}，{{status}}，{{activity}}",
+    "announce": {
+      "attention": "“{{title}}”需要你处理",
+      "failed": "“{{title}}”失败了"
+    },
+    "age": {
+      "now": "刚刚",
+      "minutes": "{{minutes}} 分钟",
+      "hours": "{{hours}} 小时 {{minutes}} 分",
+      "days": "{{days}} 天"
+    },
+    "at": {
+      "started": "{{time}} 开始",
+      "finished": "{{time}} 完成",
+      "ended": "{{time}} 结束"
+    }
   },
   "conversation": {
     "legacyTitle": "导入的草稿 · 未执行",
@@ -72,12 +97,12 @@
       "saveMemory": "保存记忆",
       "updateMemory": "更新记忆",
       "removeMemory": "删除记忆",
-      "subagentRun": "派发子智能体",
-      "subagentList": "查看可用子智能体",
-      "subagentGuide": "查阅子智能体指南",
-      "subagentStatus": "查看子智能体运行",
-      "subagentDefine": "定义子智能体",
-      "subagentManage": "管理子智能体",
+      "subagentRun": "派发子代理",
+      "subagentList": "查看可用子代理",
+      "subagentGuide": "查阅子代理指南",
+      "subagentStatus": "查看子代理运行",
+      "subagentDefine": "定义子代理",
+      "subagentManage": "管理子代理",
       "subagentWorkflow": "运行工作流",
       "grep": "搜索文件内容",
       "find": "查找文件",
@@ -133,7 +158,14 @@
       "app": "构建或运行此任务的应用",
       "automation": "保存、删除或运行自动化",
       "computer": "操作已登记的网站或应用",
-      "computerAccess": "授权电脑操作"
+      "computerAccess": "授权电脑操作",
+      "capability": {
+        "clipboard": "使用剪贴板",
+        "selection": "读取选中的文本",
+        "other": "使用桌面能力"
+      },
+      "plugin": "使用 {{plugin}} 的工具",
+      "pluginBuild": "构建或重启 {{plugin}}"
     },
     "outcome": {
       "once": "已允许一次",
@@ -170,11 +202,27 @@
       "flaggedNoReason": "自动审查认为此操作有风险。",
       "unavailable": "自动审查暂不可用，请你来决定。"
     },
+    "forced": {
+      "reason": "要求你确认：{{reason}}",
+      "noReason": "要求你确认此调用。"
+    },
     "allowAccess": "允许访问",
     "accessSaved": "允许访问 {{target}}，并保存到“电脑操作”设置供后续任务使用。你可以随时在设置中移除授权。",
+    "accessSavedChrome": "允许在你的 Chrome 中访问 {{target}}，并为后续任务记住此授权。你可以随时在 Atd for Chrome 中关闭该网站的授权。",
     "accessRun": "仅在本次运行中允许访问 {{target}}。运行结束或停止后，临时授权失效。",
     "accessBackground": "Atd 将在后台操作此目标，不会把它切到前台，也不会占用你的指针和键盘。",
-    "accessApplication": "Atd 将在后台操作此应用。后台无法完成某一步时，Atd 会短暂把应用调到前面，把这一步的点击和按键直接发给它，不会移动你的指针，然后切回你原来的应用和窗口。"
+    "accessApplication": "Atd 将在后台操作此应用。后台无法完成某一步时，Atd 会短暂把应用调到前面，把这一步的点击和按键直接发给它，不会移动你的指针，然后切回你原来的应用和窗口。",
+    "accessChrome": "Atd 将以你的登录身份在你自己的 Chrome 中工作，只操作它放入“Atd”标签页组的标签页。你的其他标签页、书签、历史记录和 Cookie 不会被触及；提交任何内容前，Atd 都会先询问你。",
+    "act": {
+      "read": "读取“{{target}}”",
+      "navigate": "在“{{target}}”上打开页面",
+      "input": "在“{{target}}”中输入文字",
+      "click": "在“{{target}}”中点击",
+      "invoke": "在“{{target}}”中执行操作",
+      "submit": "在“{{target}}”中提交"
+    },
+    "actChrome": "Atd 会以你的登录身份，在你自己的 Chrome 中“Atd”标签页组的标签页里完成这一步。",
+    "actChromeSubmit": "Atd 会以你的登录身份在你自己的 Chrome 中完成这一步；在那里提交前，每次都会先询问你。"
   },
   "question": {
     "skip": "跳过",
@@ -203,6 +251,23 @@
   },
   "retry": {
     "running": "请求失败 · 正在重试（{{attempt}}/{{max}}）…"
+  },
+  "pluginEffect": {
+    "blocked": "拦截了此调用。",
+    "blockedReason": "拦截了此调用：{{reason}}",
+    "asked": "要求你确认此调用。",
+    "askedReason": "要求你确认此调用：{{reason}}",
+    "changedInput": "改写了输入。",
+    "changedInputReason": "改写了输入：{{reason}}",
+    "changedResult": "改写了结果。",
+    "changedResultReason": "改写了结果：{{reason}}",
+    "addedContext": "注入了上下文。",
+    "addedContextReason": "注入了上下文：{{reason}}",
+    "changedMessage": "改写了你的消息。",
+    "changedMessageReason": "回复了你的消息：{{reason}}",
+    "paused": "响应过慢，已暂停其钩子。",
+    "pausedReason": "响应过慢，已暂停其钩子：{{reason}}",
+    "openPlugin": "在设置中打开 {{name}}"
   },
   "requestTooLarge": {
     "message": "模型服务商以请求过大为由拒绝了这次请求，原因多半是对话中的图片太多。之后发给模型的内容将不再包含较早的图片。请重新发送消息；如果仍然失败，请整理上下文或新建任务。",
@@ -247,6 +312,7 @@
     "moreActionsFor": "{{title}} 的更多操作",
     "rename": "重命名",
     "copyId": "复制会话 ID",
+    "stop": "停止",
     "empty": "还没有任务",
     "noMatches": "没有与“{{query}}”匹配的结果",
     "deleteTitle": "删除“{{title}}”？",
@@ -254,7 +320,7 @@
     "cancel": "取消",
     "deleteAction": "删除任务",
     "taskGone": "该任务已被删除。",
-    "emptyDescription": "你发起的对话会显示在这里。命令执行和截图/录屏任务可在各自的分类中查看。",
+    "emptyDescription": "你发起的对话会显示在这里。命令执行、截图/录屏和浏览器扩展任务可在各自的分类中查看。",
     "noMatchesDescription": "请检查拼写，或换个关键词搜索。",
     "noModel": "未使用模型",
     "view": {
@@ -263,6 +329,7 @@
       "sortBy": "排序方式",
       "showCommandTasksInAll": "在“全部”中显示命令执行",
       "showCaptureTasksInAll": "在“全部”中显示截图/录屏任务",
+      "showChromeTasksInAll": "在“全部”中显示浏览器扩展任务",
       "groups": {
         "date": "日期",
         "status": "状态",
@@ -287,11 +354,14 @@
     "originSection": {
       "automation": "自动化",
       "app": "应用",
+      "plugin": "插件",
       "personal": "由你发起"
     },
     "origin": {
       "automation": "由 {{name}} 发起",
-      "automationUnknown": "自动化"
+      "automationUnknown": "自动化",
+      "plugin": "由 {{name}} 发起",
+      "pluginUnknown": "插件"
     },
     "section": {
       "today": "今天",
@@ -310,12 +380,13 @@
       "failed": "失败",
       "commands": "命令执行",
       "captures": "截图/录屏",
+      "chrome": "浏览器扩展",
       "automated": "自动运行"
     },
     "filterEmpty": {
       "all": {
         "title": "还没有普通对话",
-        "description": "命令执行和截图/录屏任务可在各自的分类中查看，也可在视图选项中设置为在“全部”中显示。"
+        "description": "命令执行、截图/录屏和浏览器扩展任务可在各自的分类中查看，也可在视图选项中设置为在“全部”中显示。"
       },
       "pinned": {
         "title": "没有置顶的任务",
@@ -336,6 +407,10 @@
       "captures": {
         "title": "还没有截图/录屏任务",
         "description": "从截图或录屏发起的提问和命令执行会显示在这里。"
+      },
+      "chrome": {
+        "title": "还没有浏览器扩展任务",
+        "description": "从浏览器扩展发起的任务会显示在这里，包括之后继续发送的消息。"
       },
       "automated": {
         "title": "没有自动运行的任务",
@@ -376,10 +451,10 @@
       "runOneDone": "运行了 1 条命令",
       "runManyLive": "正在运行 {{count}} 条命令",
       "runManyDone": "运行了 {{count}} 条命令",
-      "agentOneLive": "正在运行子智能体",
-      "agentOneDone": "派发了 1 个子智能体",
-      "agentManyLive": "正在运行 {{count}} 个子智能体",
-      "agentManyDone": "派发了 {{count}} 个子智能体",
+      "agentOneLive": "正在运行子代理",
+      "agentOneDone": "派发了 1 个子代理",
+      "agentManyLive": "正在运行 {{count}} 个子代理",
+      "agentManyDone": "派发了 {{count}} 个子代理",
       "thinkLive": "思考中",
       "thinkDone": "已思考",
       "thinkCountOne": "思考 1 次",
@@ -459,20 +534,20 @@
     "truncated": "仅显示开头部分。"
   },
   "subagent": {
-    "listLabel": "子智能体",
+    "listLabel": "子代理",
     "openChild": "打开 {{name}}",
-    "truncated": "部分子智能体未显示。",
+    "truncated": "部分子代理未显示。",
     "back": "返回任务",
-    "breadcrumb": "子智能体位置",
-    "fallbackName": "子智能体",
+    "breadcrumb": "子代理位置",
+    "fallbackName": "子代理",
     "loading": "正在加载对话…",
     "empty": "暂无消息。",
     "temporary": "临时",
     "temporaryHint": "由此任务定义，仅供本任务使用。",
-    "openTemporaryChild": "打开临时子智能体 {{name}}",
+    "openTemporaryChild": "打开临时子代理 {{name}}",
     "more": "更多操作",
-    "definedCount_one": "{{count}} 个子智能体",
-    "definedCount_other": "{{count}} 个子智能体",
+    "definedCount_one": "{{count}} 个子代理",
+    "definedCount_other": "{{count}} 个子代理",
     "role": {
       "tools": "工具",
       "noTools": "无",
@@ -481,21 +556,21 @@
       "instructions": "角色说明"
     },
     "save": {
-      "action": "保存为我的子智能体…",
-      "title": "保存为我的子智能体",
+      "action": "保存为我的子代理…",
+      "title": "保存为我的子代理",
       "description": "它会保存为个人子代理，之后的任务可以像使用你在设置中添加的子代理一样使用它。",
       "name": "名称",
       "descriptionLabel": "描述",
       "tools": "工具",
       "toolsKept": "{{tools}} 将作为自定义权限保留，因为代理文件只能列出 read、write、edit、bash 和 command。",
       "systemPrompt": "系统提示",
-      "effort": "推理强度（{{level}}）不会保存：保存后的子智能体没有推理强度设置。",
+      "effort": "推理强度（{{level}}）不会保存：保存后的子代理没有推理强度设置。",
       "cannotTitle": "无法保留相同的工具",
-      "noTools": "此子智能体不使用任何工具，但保存后的子智能体做不到：未列出工具的子智能体会获得任务允许的全部工具。",
-      "noFileTool": "保存后的子智能体至少需要 read、write、edit、bash 或 command 中的一个工具才能保持工具限制，而此子智能体只使用 {{tools}}。",
+      "noTools": "此子代理不使用任何工具，但保存后的子代理做不到：未列出工具的子代理会获得任务允许的全部工具。",
+      "noFileTool": "保存后的子代理至少需要 read、write、edit、bash 或 command 中的一个工具才能保持工具限制，而此子代理只使用 {{tools}}。",
       "cancel": "取消",
       "save": "保存",
-      "saved": "已将“{{name}}”保存到你的子智能体。",
+      "saved": "已将“{{name}}”保存到你的子代理。",
       "notSaved": "未能保留其工具，因此没有保存“{{name}}”。",
       "narrowed": "已保存“{{name}}”，但工具更少；请在设置中调整其权限。"
     }
@@ -698,15 +773,21 @@
     },
     "outcome": {
       "verified": "已完成并核实",
+      "conditionMet": "条件已满足",
+      "readOnly": "只读",
       "partial": "结果待核对",
       "unknown": "结果不明",
+      "effectUnconfirmedAfterWait": "操作效果待核对",
       "notDispatched": "未执行",
       "none": "没有变化"
     },
     "outcomeDetail": {
-      "verified": "Atd 已核实此操作生效。",
+      "verified": "Atd 已在目标中核对预期结果。",
+      "conditionMet": "Atd 已在目标中观察到预期状态。",
+      "readOnly": "没有向目标发送任何操作。",
       "partial": "已执行 {{completed}}/{{total}} 个步骤，结果尚未完全确认。再次尝试前，请先检查目标。",
       "unknown": "Atd 无法确认此操作是否生效。再次尝试前，请自行检查目标。",
+      "effectUnconfirmedAfterWait": "Atd 已观察到等待的状态，仍需核对本次操作是否生效。",
       "notDispatched": "没有向目标发送任何操作。",
       "none": "操作已结束，没有改变任何内容。",
       "partialUnverified": "全部 {{total}} 个步骤已执行，但 Atd 未能验证预期结果。再次尝试前，请先检查目标。"
@@ -721,6 +802,7 @@
     },
     "stepState": {
       "done": "已完成",
+      "conditionMet": "条件已满足",
       "stopped": "在此停止",
       "notReached": "未执行到"
     },
@@ -766,7 +848,8 @@
       "openBrowser": "Atd 无法在后台启动浏览器。",
       "screenLocked": "你的 Mac 当时已锁定，锁定期间 macOS 会隐藏应用窗口。",
       "covered": "Atd 已把应用调到前面，但要操作的位置仍被其他窗口（可能是 Atd 自己的面板）遮住，所以没有发送任何操作，并已还原现场。",
-      "notActivated": "macOS 没有允许 Atd 把应用调到前面，所以没有发送任何操作，Atd 改动过的地方也已还原。"
+      "notActivated": "macOS 没有允许 Atd 把应用调到前面，所以没有发送任何操作，Atd 改动过的地方也已还原。",
+      "chromeDisconnected": "你的 Chrome 目前没有连接到 Atd。"
     },
     "retry": {
       "never": "Atd 不会自动重复此操作。",
@@ -842,7 +925,8 @@
         "openBrowser": "请打开“{{target}}”的浏览器，然后告诉 Atd 继续。",
         "screenLocked": "Mac 解锁后，告诉 Atd 继续即可。",
         "covered": "请移开遮住“{{target}}”的窗口，或自行完成这一步，然后告诉 Atd 继续。",
-        "notActivated": "请在“{{target}}”中自行完成这一步，然后告诉 Atd 继续。"
+        "notActivated": "请在“{{target}}”中自行完成这一步，然后告诉 Atd 继续。",
+        "chromeDisconnected": "请打开 Chrome 并确认 Atd for Chrome 已连接，然后告诉 Atd 继续。"
       },
       "inUse": "你在“{{target}}”中操作完后，告诉 Atd 继续即可。",
       "consent": "请先在设置中准备屏幕访问，然后告诉 Atd 继续。",

@@ -1,9 +1,16 @@
-import { useLayoutEffect, useState, type RefCallback, type RefObject } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useState,
+  type RefCallback,
+  type RefObject,
+} from 'react';
 import { flushSync } from 'react-dom';
 import type { EditorState } from '@codemirror/state';
 import { EditorView, type ViewUpdate } from '@codemirror/view';
 import type { ShortcutBindings } from '../../client/settings-contract';
-import type { CommandIds, TriggerState } from '../quick-panel/trigger';
+import type { TriggerState } from '../quick-panel/trigger';
 import type { QuickPanelHandle } from '../quick-panel/use-quick-panel';
 import { editorDraft } from './chip-state';
 import { normalizeDraft, sameContent, type ComposerDraft } from './draft';
@@ -16,6 +23,15 @@ import {
 } from './editor-state';
 import { refreshTrigger, sameTrigger, triggerField } from './trigger-field';
 
+/** Where unmodified ↑/↓ take focus from an empty prompt (`KeyRouting.leave`). */
+export type ComposerLeave = (direction: -1 | 1) => boolean;
+
+/**
+ * The view around the composer that its ↑/↓ may reach; null (the default) keeps them in the
+ * editor. Read when the key arrives, so the provider can change between presses.
+ */
+export const ComposerLeaveContext = createContext<ComposerLeave | null>(null);
+
 export interface ComposerEditorOptions extends EditorSettings {
   draft: ComposerDraft;
   onChange: (draft: ComposerDraft) => void;
@@ -26,15 +42,15 @@ export interface ComposerEditorOptions extends EditorSettings {
   panel: RefObject<QuickPanelHandle | null>;
   shortcuts: ShortcutBindings;
   platform: string;
-  /** Fixed for the editor's lifetime. */
-  quickCommands: CommandIds;
   onOverflow: (overflowing: boolean) => void;
   /** The wrap mode the view has applied, which can trail `wrap` while an IME composes. */
   onWrapApplied: (wrap: boolean) => void;
+  leave: ComposerLeave | null;
 }
 
-function settingsOf({ wrap, locked, limit, label, placeholder, aria }: EditorSettings) {
-  return { wrap, locked, limit, label, placeholder, aria };
+function settingsOf(settings: EditorSettings): EditorSettings {
+  const { wrap, locked, limit, label, placeholder, aria, quickCommands } = settings;
+  return { wrap, locked, limit, label, placeholder, aria, quickCommands };
 }
 
 function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
@@ -44,7 +60,8 @@ function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
     a.limit === b.limit &&
     a.label === b.label &&
     a.placeholder === b.placeholder &&
-    a.aria === b.aria
+    a.aria === b.aria &&
+    a.quickCommands === b.quickCommands
   );
 }
 
@@ -58,7 +75,6 @@ function sameSettings(a: EditorSettings, b: EditorSettings): boolean {
  */
 class ComposerEditor implements EditorHost {
   readonly commands: ComposerEditorCommands;
-  readonly quickCommands: CommandIds;
   readonly platform: string;
   private options: ComposerEditorOptions;
   private view: EditorView | null = null;
@@ -71,7 +87,6 @@ class ComposerEditor implements EditorHost {
 
   constructor(options: ComposerEditorOptions) {
     this.options = options;
-    this.quickCommands = options.quickCommands;
     this.platform = options.platform;
     this.content = normalizeDraft(options.draft);
     this.applied = settingsOf(options);
@@ -113,6 +128,10 @@ class ComposerEditor implements EditorHost {
 
   shortcuts() {
     return this.options.shortcuts;
+  }
+
+  leave(direction: -1 | 1) {
+    return this.options.leave?.(direction) ?? false;
   }
 
   send() {
@@ -195,13 +214,15 @@ class ComposerEditor implements EditorHost {
  * back and forth while the marked text sits at the row's edge.
  */
 export function useComposerEditor(
-  options: Omit<ComposerEditorOptions, 'wrap' | 'onOverflow' | 'onWrapApplied'>,
+  options: Omit<ComposerEditorOptions, 'wrap' | 'onOverflow' | 'onWrapApplied' | 'leave'>,
 ) {
+  const leave = useContext(ComposerLeaveContext);
   const [overflowing, setOverflowing] = useState(false);
   const wrap = options.draft.text.includes('\n') || overflowing;
   const [expanded, setExpanded] = useState(wrap);
   const settings: ComposerEditorOptions = {
     ...options,
+    leave,
     wrap,
     onOverflow: setOverflowing,
     onWrapApplied: setExpanded,

@@ -34,6 +34,14 @@ public struct SavedFile: Equatable, Sendable {
     }
   }
 
+  /// A `files.save` of bytes (a user app's, a task's or a plugin's): the name reduced as the
+  /// page's is, and the content base64 of at most `maxBytes`; nil when it is not.
+  public static func bytes(suggestedName: String, base64: String, maxBytes: Int) -> SavedFile? {
+    guard let bytes = Data(base64Encoded: base64), bytes.count <= maxBytes else { return nil }
+    return SavedFile(
+      suggestedName: name(suggestedName, fallback: "download"), bytes: bytes, isPNG: false)
+  }
+
   /// The basename without leading dots, which would hide the file, or `fallback` when nothing
   /// is left.
   public static func name(_ requested: String, fallback: String) -> String {

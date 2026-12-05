@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterEach, beforeEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import '../src/i18n';
 import { queryClient } from '../src/lib/query-client';
 
@@ -64,4 +64,11 @@ window.matchMedia = (media) => ({
   addEventListener: () => {},
   removeEventListener: () => {},
   dispatchEvent: () => true,
+});
+
+// NumberFlow draws its digits in a shadow root that jsdom neither lays out nor animates; tests
+// read the text it shows, which `usageText` writes from the same parts.
+vi.mock('@number-flow/react', async () => {
+  const { usageText } = await import('../src/features/providers/provider-usage-format');
+  return { default: usageText };
 });

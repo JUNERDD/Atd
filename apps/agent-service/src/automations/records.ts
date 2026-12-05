@@ -225,6 +225,15 @@ export type Settlement = Classified & {
   hold?: HoldFinding;
 };
 
+/**
+ * How a waiting run ends when its automation left before it started: a plugin automation whose
+ * plugin or item was turned off or removed. (A deleted automation's records went with it.)
+ */
+export const AUTOMATION_GONE: Settlement = {
+  outcome: 'stopped',
+  detail: 'The automation was no longer available when the run was to start.',
+};
+
 /** Turns the automation off with a reason, as a definitions change. */
 function pause(automation: Automation, now: number): void {
   automation.enabled = false;
@@ -235,8 +244,9 @@ function pause(automation: Automation, now: number): void {
 /**
  * Settles a run record with its result: failures count toward the auto-pause (three in a row
  * turn the automation off and post one `paused` notice), a one-time schedule's run turns it off
- * as finished, and the result posts its notice. Answers the settled record; null when the record
- * or its automation is gone.
+ * as finished, and the result posts its notice. A plugin automation that left the plugin layer
+ * keeps its records, so its run settles too, with nothing to notify about or turn off. Answers
+ * the settled record; null when the record is gone.
  */
 export function settleRun(
   draft: AutomationData,
@@ -248,7 +258,7 @@ export function settleRun(
   const automation = draft.definitions.automations.find((item) => item.id === automationId);
   const state = draft.state.automations[automationId];
   const record = state?.runs.find((run) => run.id === recordId);
-  if (!automation || !state || !record || record.outcome !== 'running') return null;
+  if (!state || !record || record.outcome !== 'running') return null;
   const { outcome } = result;
   const settled: AutomationRun = {
     ...record,
@@ -266,6 +276,7 @@ export function settleRun(
   };
   replaceRun(state, settled);
   if (result.hold) hold(state, settled.id, result.hold, now);
+  if (!automation) return settled;
   const notices = [];
   const kind = noticeKind(outcome, automation.delivery.notify);
   if (kind) notices.push(makeNotice(automation, kind, settled, now));

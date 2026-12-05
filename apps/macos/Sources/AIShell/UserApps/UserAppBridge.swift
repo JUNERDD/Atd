@@ -1,16 +1,16 @@
 import AICore
 import AppKit
 import OSLog
-import UniformTypeIdentifiers
 import WebKit
 
 /// The page's end of the user app bridge:
 /// `await window.webkit.messageHandlers.atdApp.postMessage({ type, method, params })`.
-/// A message is heard only from the main frame of `ai-userapp://<appId>` (port 0) where `appId`
-/// is the app of the window whose current web view sent it; everything else is refused before
-/// any parsing. It is decoded against the generated contract (``UserAppMessage``) and handed to
-/// ``UserAppBridge``, never to the renderer's ``ShellBridge``. WebKit pairs the reply with the
-/// message: a call resolves with its result, a post with null, and either rejects with a message.
+/// A message is heard only from the main frame of `ai-userapp://<runtimeId>` (port 0) where
+/// `runtimeId` is the app or plugin of the window whose current web view sent it; everything else
+/// is refused before any parsing. It is decoded against the generated contract
+/// (``UserAppMessage``) and handed to ``UserAppBridge``, never to the renderer's ``ShellBridge``.
+/// WebKit pairs the reply with the message: a call resolves with its result, a post with null,
+/// and either rejects with a message.
 final class UserAppMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
   private let bridge: UserAppBridge
   private static let log = Logger(subsystem: "com.junerdd.ai", category: "user-apps")
@@ -27,7 +27,7 @@ final class UserAppMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
     guard let host = bridge.windows?.host(for: message.webView),
       UserAppOrigin.isTrustedSender(
         scheme: origin.protocol, host: origin.host, port: origin.port,
-        isMainFrame: message.frameInfo.isMainFrame, appId: host.appId)
+        isMainFrame: message.frameInfo.isMainFrame, appId: host.runtimeId)
     else {
       Self.log.error("Refused an app bridge message from an untrusted sender.")
       return replyHandler(nil, "The app bridge refused this sender.")
@@ -55,37 +55,33 @@ final class UserAppMessageHandler: NSObject, WKScriptMessageHandlerWithReply {
 }
 
 /// The one dispatcher of the user app contract (`user-app-contract.ts`). It acts only for the
-/// app it was told the message came from, and every capability it grants is one the user sees:
-/// links open after a confirmation, files only through the open and save panels.
+/// window it was told the message came from, and every capability it grants is one the user sees:
+/// links open after a confirmation, files only through the open and save panels. Those are the
+/// shell modules' (``ShellModules``), which serve them as they serve the renderer, tasks and
+/// plugins. A legacy app calls them directly, named by its app; a plugin surface's page calls
+/// them through the service (R3, decision C36) with the identity of its window, so the broker
+/// applies the plugin's declarations, consent, limits and audit before the modules serve it.
 final class UserAppBridge {
   static let messageHandler = UserAppBridgeContract.messageHandler
 
   weak var windows: UserAppWindows?
   private let services: ShellServices
-  private let confirmations: ConfirmationPrompter
-  private let arbiter: DeviceArbiter
-  /// The shared open and save panels (``SystemPanels``); set by the shell.
-  var systemPanels: SystemPanels?
-  /// True while a screenshot capture runs: panels would open beneath its overlays.
-  var isBusy: () -> Bool = { false }
+  private let modules: ShellModules
   private var diagnostics: [String: UserAppDiagnosticBuffer] = [:]
   private var flushing: Set<String> = []
   private static let log = Logger(subsystem: "com.junerdd.ai", category: "user-apps")
 
-  init(
-    services: ShellServices, windows: UserAppWindows, confirmations: ConfirmationPrompter,
-    arbiter: DeviceArbiter
-  ) {
+  init(services: ShellServices, windows: UserAppWindows, modules: ShellModules) {
     self.services = services
     self.windows = windows
-    self.confirmations = confirmations
-    self.arbiter = arbiter
+    self.modules = modules
   }
 
   /// The reply value: the call's result as a JSON object, or `NSNull` for a post.
   func receive(_ message: UserAppMessage, from host: UserAppHost) async throws(BridgeError)
     -> Any
   {
+    let modules = modules
     switch message {
     case .post(.appReady):
       host.pageDidBecomeReady()
@@ -96,36 +92,110 @@ final class UserAppBridge {
     case .post(.windowDragRegions(let params)):
       host.setDragRegions(params.rects)
       return NSNull()
+    case .post(.surfaceClose):
+      // An app's window closes only from its own chrome or the renderer's `userApp.close`.
+      guard host.runtime.isPluginSurface else {
+        throw BridgeError("Only a plugin surface's page can close its window.")
+      }
+      windows?.close(host.key)
+      return NSNull()
     case .call(.clipboardWrite(let params)):
-      guard await arbiter.copyToClipboard(params.text) else {
-        throw BridgeError("The clipboard is in use; try again.")
+      if let caller = host.pluginCaller {
+        return try await invoke(
+          "clipboard.write", params, as: UserAppClipboardWriteResult.self, for: caller)
+      }
+      try await BridgeError.from { () async throws(ShellFailure) in
+        try await modules.writeClipboard(params.text)
       }
       return try Self.encode(UserAppClipboardWriteResult())
     case .call(.linkOpen(let params)):
-      guard let url = ExternalLink.openable(params.url) else {
-        throw BridgeError("Only web links can be opened.")
-      }
-      await windows?.openExternalLink(url, from: host)
+      try await openLink(params.url, from: host)
       return try Self.encode(UserAppLinkOpenResult())
     case .call(.filesPick(let params)):
-      return try Self.encode(UserAppFilesPickResult(files: try await pick(params, for: host)))
+      if let caller = host.pluginCaller {
+        return try await invoke("files.pick", params, as: UserAppFilesPickResult.self, for: caller)
+      }
+      // Each file up to the bridge's limit; a larger one fails the call.
+      let input = ShellFilesPickInput(types: params.types, multiple: params.multiple)
+      let files = try await BridgeError.from { () async throws(ShellFailure) in
+        try await modules.pickFiles(input, for: .userApp(host))
+      }
+      let picked = files.map { UserAppFile(name: $0.name, bytesBase64: $0.bytesBase64) }
+      return try Self.encode(UserAppFilesPickResult(files: picked))
     case .call(.filesSave(let params)):
-      return try Self.encode(UserAppFilesSaveResult(saved: try await save(params)))
+      if let caller = host.pluginCaller {
+        return try await invoke("files.save", params, as: UserAppFilesSaveResult.self, for: caller)
+      }
+      guard
+        let file = SavedFile.bytes(
+          suggestedName: params.suggestedName, base64: params.bytesBase64,
+          maxBytes: UserAppBridgeContract.maxFileBytes)
+      else { throw BridgeError("The file content is not valid base64 of at most 8 MiB.") }
+      let saved = try await BridgeError.from { () async throws(ShellFailure) in
+        try await modules.saveFile(file)
+      }
+      return try Self.encode(UserAppFilesSaveResult(saved: saved))
     }
+  }
+
+  /// Opens a web link the page navigated to (a click) as its `link.open` does: once the user
+  /// confirms it, seeing exactly where it goes.
+  func openClickedLink(_ url: URL, from host: UserAppHost) async {
+    do throws(BridgeError) {
+      try await openLink(url.absoluteString, from: host)
+    } catch {
+      Self.log.info("A page's link was not opened: \(error.message, privacy: .public)")
+    }
+  }
+
+  private func openLink(_ url: String, from host: UserAppHost) async throws(BridgeError) {
+    if let caller = host.pluginCaller {
+      _ = try await invoke(
+        "links.open", UserAppLinkOpenParams(url: url), as: UserAppLinkOpenResult.self, for: caller)
+      return
+    }
+    let modules = modules
+    try await BridgeError.from { () async throws(ShellFailure) in
+      try await modules.openLink(url, for: .userApp(host))
+    }
+  }
+
+  /// A plugin surface's capability op through R3. The page's params and the op's input and
+  /// output share their shapes (`capabilities-shell-ops.ts`), so they pass as they are, and the
+  /// answer is checked against the page contract's result before it reaches the page.
+  private func invoke<Output: Codable & Sendable>(
+    _ op: String, _ input: some Encodable & Sendable, as output: Output.Type,
+    for caller: PluginSurfaceCaller
+  ) async throws(BridgeError) -> Any {
+    let value: Output
+    do {
+      value = try await services.client().invokePluginSurfaceCapability(
+        op, input: input, caller: caller, as: output)
+    } catch {
+      throw BridgeError(error.localizedDescription)
+    }
+    return try Self.encode(value)
   }
 
   // MARK: Diagnostics
 
-  /// Buffers a report and sends the app's batch a second later, so a burst becomes one request.
+  /// Buffers an app's report and sends the app's batch a second later, so a burst becomes one
+  /// request. The service keeps diagnostics for apps only (`/v1/apps/:appId/diagnostics`); a
+  /// plugin surface's report goes to the shell's log.
   private func record(_ report: UserAppAppErrorPost, from host: UserAppHost) {
+    guard case .app(let runtime) = host.runtime else {
+      let key = host.key.storageKey
+      return Self.log.info(
+        "\(key, privacy: .public) page error: \(report.message, privacy: .private)")
+    }
     let kind = UserAppDiagnostic.Kind(rawValue: report.kind.rawValue) ?? .error
     let entry = UserAppDiagnostic(
-      kind: kind, message: report.message, stack: report.stack, version: host.runtime.version,
+      kind: kind, message: report.message, stack: report.stack, version: runtime.version,
       at: .now)
-    diagnostics[host.appId, default: UserAppDiagnosticBuffer()].append(entry, at: .now)
-    guard flushing.insert(host.appId).inserted else { return }
-    let appId = host.appId
-    let version = host.runtime.version
+    let appId = runtime.appId
+    diagnostics[appId, default: UserAppDiagnosticBuffer()].append(entry, at: .now)
+    guard flushing.insert(appId).inserted else { return }
+    let version = runtime.version
     Task {
       try? await Task.sleep(for: .seconds(1))
       flushing.remove(appId)
@@ -137,75 +207,6 @@ final class UserAppBridge {
         let reason = String(describing: error)
         Self.log.error("App diagnostics were not sent: \(reason, privacy: .public)")
       }
-    }
-  }
-
-  // MARK: Files
-
-  /// The chosen files' names and bytes; empty when the user cancelled. Paths never reach the
-  /// page. A file over ``UserAppBridgeContract/maxFileBytes`` fails the call.
-  private func pick(_ params: UserAppFilesPickParams, for host: UserAppHost)
-    async throws(BridgeError) -> [UserAppFile]
-  {
-    guard !isBusy() else { throw BridgeError("Finish the screenshot first.") }
-    let types = try Self.contentTypes(params.types ?? [])
-    let message = ShellStrings.shared.text(.userAppFilesPickTitle, host.runtime.name)
-    guard
-      let urls = await systemPanels?.chooseFiles(
-        types: types, multiple: params.multiple ?? false, message: message)
-    else { return [] }
-    do {
-      return try await Self.read(Array(urls.prefix(10)))
-    } catch {
-      throw BridgeError(ShellStrings.shared.text(.userAppFilesTooLarge))
-    }
-  }
-
-  @concurrent
-  private static func read(_ urls: [URL]) async throws -> [UserAppFile] {
-    try urls.map { url in
-      let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-      guard size <= UserAppBridgeContract.maxFileBytes else { throw CocoaError(.fileReadTooLarge) }
-      let bytes = try Data(contentsOf: url, options: .mappedIfSafe)
-      guard bytes.count <= UserAppBridgeContract.maxFileBytes else {
-        throw CocoaError(.fileReadTooLarge)
-      }
-      return UserAppFile(name: url.lastPathComponent, bytesBase64: bytes.base64EncodedString())
-    }
-  }
-
-  /// `files.pick` types: filename extensions without the dot, or Uniform Type Identifiers. The
-  /// contract's per-item pattern is checked here, since generated decoding checks only the list.
-  private static func contentTypes(_ values: [String]) throws(BridgeError) -> [UTType] {
-    try values.map { value throws(BridgeError) in
-      let allowed = value.utf8.allSatisfy { byte in
-        (UInt8(ascii: "a")...UInt8(ascii: "z")).contains(byte)
-          || (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte)
-          || (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) || ".+-".utf8.contains(byte)
-      }
-      guard allowed, (1...128).contains(value.utf8.count),
-        let type = value.contains(".")
-          ? UTType(value) : UTType(filenameExtension: value)
-      else { throw BridgeError("Unknown file type \(value).") }
-      return type
-    }
-  }
-
-  /// Offers the bytes in the save panel, quarantined like any download. False when cancelled.
-  private func save(_ params: UserAppFilesSaveParams) async throws(BridgeError) -> Bool {
-    guard !isBusy() else { throw BridgeError("Finish the screenshot first.") }
-    guard let bytes = Data(base64Encoded: params.bytesBase64),
-      bytes.count <= UserAppBridgeContract.maxFileBytes
-    else { throw BridgeError("The file content is not valid base64 of at most 8 MiB.") }
-    let name = SavedFile.name(params.suggestedName, fallback: "download")
-    guard let url = await systemPanels?.chooseSaveLocation(suggestedName: name) else {
-      return false
-    }
-    do {
-      try DownloadQuarantine.app.write(bytes, to: url)
-      return true
-    } catch {
-      throw BridgeError(ShellStrings.shared.text(.fileSaveFailed))
     }
   }
 

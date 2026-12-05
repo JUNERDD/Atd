@@ -3,9 +3,9 @@ import type { FeaturePage } from './types.ts';
 export const screenCapture = {
   slug: 'screen-capture',
   illustration: { case: 'screenshot' },
-  updated: '2026-11-23',
+  updated: '2026-12-05',
   related: ['selection-toolbar', 'computer-use', 'privacy'],
-  posts: ['atd-0-12-1', 'atd-0-12-0', 'atd-0-11-0', 'atd-0-10-7'],
+  posts: ['atd-0-13-0', 'atd-0-12-1', 'atd-0-12-0', 'atd-0-11-0', 'atd-0-10-7'],
   copy: {
     en: {
       name: 'Screen capture',
@@ -65,7 +65,7 @@ export const screenCapture = {
           id: 'permissions-and-privacy',
           title: 'Permissions and what Atd reads',
           paragraphs: [
-            'macOS asks for Screen Recording access when you first capture or record. Atd recognizes the text in a capture on your Mac. A capture reaches a model only when you ask about it, run a command on it or send it in a message, and then it goes to the model provider you configured.',
+            'macOS asks for Screen & System Audio Recording access when you first capture or record. Atd recognizes the text in a capture on your Mac. A capture reaches a model only when you ask about it, run a command on it or send it in a message, and then it goes to the model provider you configured.',
             'Text covered with the mosaic tool or Cover Sensitive Info can’t be picked and is left out of the recognized text sent with a capture.',
           ],
         },
@@ -159,7 +159,7 @@ export const screenCapture = {
           id: 'permissions-and-privacy',
           title: '权限，以及 Atd 会读到什么',
           paragraphs: [
-            '第一次截图或录屏时，macOS 会请你授予「屏幕录制」权限。截图里的文字在本机识别。只有在你就截图提问、对它运行命令或把它随消息发送时，它才会发给模型，而且只发给你配置的模型提供商。',
+            '第一次截图或录屏时，macOS 会请你授予「录屏与系统录音」权限。截图里的文字在本机识别。只有在你就截图提问、对它运行命令或把它随消息发送时，它才会发给模型，而且只发给你配置的模型提供商。',
             '用马赛克工具或「遮盖敏感信息」盖住的文字无法被选取，也不会随截图的识别文字一起发送。',
           ],
         },

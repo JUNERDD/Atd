@@ -5,12 +5,20 @@ import type { QuoteSource } from '@atd/agent-contracts';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 import { Popover, PopoverAnchor, PopoverContent } from '@atd/ui/components/popover';
 import { Toolbar, ToolbarButton } from '@atd/ui/components/toolbar';
 import { IconButton } from '../../../../components/icon-button';
 import { showErrorToast } from '../../../../components/toast-store';
+import { PluginMenuItems } from '../../../plugins/plugin-source';
+import {
+  pluginItems,
+  runEntryOnText,
+  runnableOnText,
+  useSlotItems,
+} from '../../../plugins/slot-entries';
 import { CommandMenuItems } from '../command-menu-items';
 import { useCopyFeedback } from '../use-copy-feedback';
 import { useOfferedCommands, type CommandOpener } from '../use-offered-commands';
@@ -31,12 +39,13 @@ function keep(event: Event | SyntheticEvent) {
 
 /**
  * Actions on text or elements selected in settled assistant messages under `root`: Quote in
- * reply, Copy, Read aloud and Remember, then More with the commands placed on this toolbar, beside
- * where the selection ends. The toolbar never takes focus, so the selection stays visible and
- * editable while it shows (its command menu does, and keeps the selection); once a keyboard
- * reaches it, it is one tab stop whose arrow keys move between the actions. Quote, Copy, Remember
- * and the commands carry the selection as Markdown (a code block it touches whole); reading aloud
- * takes the text as selected.
+ * reply, Copy, Read aloud and Remember, then More with the plugin entries of the `turnSelection`
+ * slot and the commands placed on this toolbar, beside where the selection ends. Plugin entries
+ * sit in More, so the toolbar's own actions keep their places whatever plugins add. The toolbar
+ * never takes focus, so the selection stays visible and editable while it shows (its command menu
+ * does, and keeps the selection); once a keyboard reaches it, it is one tab stop whose arrow keys
+ * move between the actions. Quote, Copy, Remember and the commands carry the selection as
+ * Markdown (a code block it touches whole); reading aloud takes the text as selected.
  */
 export function SelectionToolbar({
   root,
@@ -76,6 +85,7 @@ export function SelectionToolbar({
   const speech = useTurnSpeech(SELECTION_SPEECH, shown?.text ?? '');
   const offered = useOfferedCommands('turnSelection');
   const commands = onCommand ? offered : [];
+  const plugins = runnableOnText(pluginItems(useSlotItems('turnSelection')), onCommand);
   /** The command menu is open, so focus moving into it must not cost the toolbar its selection. */
   const menuOpen = useRef(false);
   /** A keyboard opened the command menu from the toolbar it had reached, so focus goes back there. */
@@ -192,7 +202,7 @@ export function SelectionToolbar({
           )}
           {/* Not modal: a modal menu blocks presses outside it, so pressing More again or another
               action would land on the page and drop the selection that keeps the toolbar open. */}
-          {commands.length > 0 && (
+          {commands.length + plugins.length > 0 && (
             <DropdownMenu
               modal={false}
               onOpenChange={(open) => {
@@ -224,6 +234,13 @@ export function SelectionToolbar({
                   if (!menuFromKeyboard.current) keep(event);
                 }}
               >
+                <PluginMenuItems
+                  items={plugins}
+                  onRun={(command) =>
+                    void handOff((text) => void runEntryOnText(command, text, onCommand, null))
+                  }
+                />
+                {plugins.length > 0 && commands.length > 0 && <DropdownMenuSeparator />}
                 <CommandMenuItems
                   commands={commands}
                   onRun={(command) => void handOff((text) => onCommand?.(command, text, null))}

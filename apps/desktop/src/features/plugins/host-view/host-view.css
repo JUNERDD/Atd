@@ -1,0 +1,64 @@
+/* The plugin views open in the task panel (`PluginViewLayer`): a layer over the whole panel body,
+   under the file drop target (z-index 40), with no fill of its own. The panel's surface shows
+   through, and what it covers (the conversation, the home, the composer) hides and leaves the
+   focus order, as a covered conversation does under a side chat. */
+.plugin-view-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.panel-body:has(> .plugin-view-layer) > :not(.plugin-view-layer, .file-drop-overlay) {
+  visibility: hidden;
+  opacity: 0;
+}
+/* Each open view fills the layer; one a pushed view covers keeps its layout and scroll offset. */
+.plugin-view-pane {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.plugin-view-pane[data-covered] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* A grid's items in the plugin's column count, fewer where the panel is narrow. */
+.host-view-grid [cmdk-group-items] {
+  display: grid;
+  grid-template-columns: repeat(var(--host-view-columns, 3), minmax(0, 1fr));
+  gap: 4px;
+}
+.host-view-grid[data-columns='2'] {
+  --host-view-columns: 2;
+}
+.host-view-grid[data-columns='4'] {
+  --host-view-columns: 4;
+}
+.host-view-grid[data-columns='5'] {
+  --host-view-columns: 5;
+}
+.host-view-grid[data-columns='6'] {
+  --host-view-columns: 6;
+}
+@container (max-width: 400px) {
+  .host-view-grid [cmdk-group-items] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A detail's metadata: labels in a column as wide as the longest, values wrapping beside them. */
+.host-view-metadata {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0;
+}
+.host-view-metadata dd {
+  margin: 0;
+}

@@ -22,6 +22,18 @@ const PanelFillSchema = Type.Object(
   { additionalProperties: false },
 );
 
+/**
+ * The plugin theme tokens (agent-contracts `PLUGIN_THEME_TOKENS`, which this file cannot import),
+ * each as a `#rrggbb` or `#rrggbbaa` color.
+ */
+const PLUGIN_THEME_TOKEN_PATTERN =
+  '^(?:background|foreground|card|popover|primary|primary-foreground|secondary|muted|muted-foreground|accent|destructive|border|input|ring|chart-[1-5])$';
+const PluginThemeTokensSchema = Type.Record(
+  Type.String({ pattern: PLUGIN_THEME_TOKEN_PATTERN }),
+  Type.String({ pattern: '^#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?$' }),
+  { additionalProperties: false },
+);
+
 export const NativePreferencePosts = {
   /** The app language (Swift uses the OS language until then). */
   'language.set': Type.Object(
@@ -95,6 +107,24 @@ export const NativePreferencePosts = {
       blur: Type.Number({ minimum: 0.5, maximum: 2 }),
       refractionWidth: Type.Number({ minimum: 0, maximum: 2 }),
       refractionStrength: Type.Number({ minimum: 0, maximum: 2 }),
+    },
+    { additionalProperties: false },
+  ),
+  /**
+   * The active plugin theme's colors per appearance, as the renderer applies them; `null` for a
+   * built-in theme. The shell sets them as CSS variables on the root element of every user-app and
+   * plugin surface page at document start and whenever they change, beside `lang`, `data-theme`
+   * and `color-scheme`. A token a theme leaves out keeps the page's own value.
+   */
+  'pluginTheme.set': Type.Object(
+    {
+      theme: Type.Union([
+        Type.Object(
+          { light: PluginThemeTokensSchema, dark: PluginThemeTokensSchema },
+          { additionalProperties: false },
+        ),
+        Type.Null(),
+      ]),
     },
     { additionalProperties: false },
   ),

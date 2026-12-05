@@ -13,7 +13,7 @@
     "stepNames": {
       "welcome": "欢迎",
       "hotkey": "快捷键",
-      "selection": "划词工具栏",
+      "selection": "选择文字工具栏",
       "screenshot": "屏幕捕获",
       "provider": "模型",
       "features": "更多功能",
@@ -36,7 +36,7 @@
     "plan": {
       "hotkey": "用快捷键呼出 Atd",
       "selection": "对选中的文字提问或运行命令",
-      "screenshot": "截取屏幕与录制画面",
+      "screenshot": "截图与录屏",
       "provider": "连接模型与配置模型别名"
     },
     "language": "语言"
@@ -81,7 +81,7 @@
     "description": "按下 {{shortcut}} 框选区域：可添加标注、选取图中文字运行命令、拼接滚动长截图，或切换为录屏。",
     "waiting": "等待屏幕录制权限…",
     "success": "已获得权限。",
-    "captureRow": "截取屏幕",
+    "captureRow": "截图",
     "recordRow": "录制屏幕",
     "confirmTitle": "确认截图时",
     "confirmLabel": "截图确认方式",

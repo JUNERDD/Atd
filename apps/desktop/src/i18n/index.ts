@@ -10,6 +10,7 @@ import enDiagnostics from './locales/en/diagnostics.json';
 import enMemory from './locales/en/memory.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enPanel from './locales/en/panel.json';
+import enPlugins from './locales/en/plugins.json';
 import enProviders from './locales/en/providers.json';
 import enSettings from './locales/en/settings.json';
 import enTasks from './locales/en/tasks.json';
@@ -31,6 +32,7 @@ export const resources = {
     apps: enApps,
     automations: enAutomations,
     diagnostics: enDiagnostics,
+    plugins: enPlugins,
   },
 } as const;
 

@@ -83,7 +83,7 @@ const withOperation = {
   downloadDir: z.string().min(2).max(4096).regex(/^\//).optional(),
 };
 
-export const listPagesInput = {};
+export const listPagesInput = { operationId: OperationId.optional() };
 export const listPagesOutput = {
   ...common,
   /** `openerId`: the page target that opened this one, when Chrome reports it. */
@@ -162,6 +162,7 @@ export const pressInput = {
   ref: ElementRef,
   observationVersion: ObservationVersion,
   requireEnabled: z.literal(true),
+  expectedNewText: z.string().min(1).max(500).optional(),
   ...withOperation,
 };
 /** `baselineId`: the page text just before the click, for a following `newText` wait. */
@@ -174,6 +175,7 @@ export const scrollInput = {
   observationVersion: ObservationVersion.optional(),
   direction: z.enum(['up', 'down', 'left', 'right']),
   amount: z.number().int().min(1).max(20),
+  measure: z.boolean().optional(),
   ...withOperation,
 };
 export const scrollOutput = { ...common };
@@ -186,6 +188,12 @@ const Condition = z.discriminatedUnion('kind', [
     text: z.string().max(COMPUTER_TEXT_MAX_LENGTH),
   }),
   z.strictObject({ kind: z.literal('textAppears'), text: z.string().min(1).max(500) }),
+  z.strictObject({
+    kind: z.literal('exactTextLine'),
+    text: z.string().min(1).max(500),
+    absent: z.literal(true).optional(),
+    baselineId: z.string().min(1).max(64).optional(),
+  }),
   z.strictObject({ kind: z.literal('urlMatches'), pattern: HttpUrl }),
   z.strictObject({
     kind: z.literal('newText'),

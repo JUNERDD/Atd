@@ -3,6 +3,7 @@ import { COMPUTER_TOOL } from '@atd/agent-contracts';
 import { appExtension } from '../apps/tool.js';
 import { automationExtension } from '../automations/tool.js';
 import { computerExtension } from '../computer/extension.js';
+import { pluginExtension } from '../plugins/authoring/tool.js';
 import { viewsExtension } from '../views/tools.js';
 import { askUserExtension } from './ask-user.js';
 import { imageBudgetExtension } from './image-budget.js';
@@ -37,6 +38,7 @@ export async function prepareHarness(deps: HarnessDeps): Promise<ExtensionFactor
     todoExtension(deps),
     webExtension(deps),
     appExtension(deps),
+    pluginExtension(deps),
     automationExtension(deps),
     // Before the computer extension: it bounds the history images, and a live screen frame that
     // extension adds after it stays within that extension's own budget.

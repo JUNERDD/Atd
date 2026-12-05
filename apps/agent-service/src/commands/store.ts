@@ -236,16 +236,21 @@ export class CommandStore {
 
   /**
    * Throws a ConflictError when saving `command` would give it a shortcut id or keys something
-   * already holds (`assertShortcutsFree`); lets a caller refuse before asking the user to approve
-   * a save. Writes check it again.
+   * already holds (`assertShortcutsFree`), a plugin command's accepted shortcut included; lets a
+   * caller refuse before asking the user to approve a save. Writes check it again.
    */
   async assertShortcutsFree(
     command: ServiceCommandFull,
     commands: ServiceCommand[] = this.data.commands,
   ): Promise<void> {
     const stored = commands.map((item) => parse(ServiceCommandFullSchema, item));
-    const { shortcuts, selectionToolbar } = await SettingsStore.readShortcutHolders(this.dataDir);
-    assertShortcutsFree(command, stored, shortcuts, selectionToolbar);
+    // Loaded on use: the plugin host reads this store, so a static import would be a cycle.
+    const { pluginShortcutHolders } = await import('../plugins/shortcut-suggestions.js');
+    const [{ shortcuts, selectionToolbar }, plugins] = await Promise.all([
+      SettingsStore.readShortcutHolders(this.dataDir),
+      pluginShortcutHolders(this.dataDir),
+    ]);
+    assertShortcutsFree(command, [...stored, ...plugins], shortcuts, selectionToolbar);
   }
 
   async create(draft: CommandCreate): Promise<ServiceCommandFull> {

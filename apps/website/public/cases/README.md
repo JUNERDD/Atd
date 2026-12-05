@@ -143,14 +143,24 @@ app while the polished answer waits for review, adjustment, insertion or replace
 match the native English UI. The archived PNG and animation layers retain their earlier Writing
 state; they are not the current README preview.
 
-For these two README exports, export the complete scene at 2× before cropping, preserving the
-desktop wallpaper and glass backdrop. Crop coordinates below are in the 1440 × 900 scene; double
-them for the exported pixels. The matching Figma slices record the same bounds.
+On 2026-12-05, for 0.13, the main panel scene and the showcase's Main panel case took the new
+task's home screen from the 0.13 release-blog artwork (`5032:446507`): three active tasks, one
+waiting for an answer with Review, command pills above the composer, and My apps as an icon
+button in the panel header. The Apps scene and the showcase's Apps case moved Create app into the
+top bar of My apps beside the app count, dropped the search field and the footer, and gained the
+native traffic lights, with My apps as the selected header button. Only the README crops and the
+showcase exports were refreshed; `ui/main-panel.png` and `ui/apps.png` here predate it.
+
+For these README exports, export the complete scene at 2× before cropping, preserving the desktop
+wallpaper and glass backdrop, then encode JPEG at quality 90 with 4:4:4 chroma, progressive. Crop
+coordinates below are in the 1440 × 900 scene; double them for the exported pixels. The matching
+Figma slices record the same bounds.
 
 | README image     | Scene         | Slice         | Crop x, y, width, height | Output pixels |
 | ---------------- | ------------- | ------------- | ------------------------ | ------------- |
 | `main-panel.jpg` | `2462:143430` | `3796:215560` | 298, 108, 1142, 714      | 2284 × 1428   |
 | `write-back.jpg` | `2823:164824` | `3796:215561` | 372, 300, 696, 522       | 1392 × 1044   |
+| `apps.jpg`       | `2462:144114` | `5049:393545` | 88, 32, 1264, 790        | 2528 × 1580   |
 
 The 0.10.0 refresh uses the current connected task-activity and provider editor components. The
 Mini Panel shows two running tasks and a synthetic approval request to write `release-notes.md`;
@@ -170,8 +180,8 @@ Auto approval, the default for new installations.
 The common desktop comes from `2294:133952`, with its wallpaper, menu bar and Dock. The exported
 scenes reuse connected application components. The screenshot scene preserves the capture selection,
 annotations, controls and dimming while its duplicate desktop layers are hidden to reveal the shared
-background. My apps search examples use one icon inside the input; their source frames and
-website scene stay aligned.
+background. Earlier My apps exports show a search field with one icon inside the input; the 0.13
+My apps view has none.
 User-message bubbles and Notes rows use the existing `glass/control-wash`
 variable so their fills retain the window's backdrop. The Notes settings icon binds to the local
 dark-theme `foreground` variable rather than the imported library's appearance.

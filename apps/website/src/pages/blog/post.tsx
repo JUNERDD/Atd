@@ -1,46 +1,15 @@
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import posts from 'virtual:atd-blog';
-import type { BlogBlock, BlogInline } from '../../content/blog-schema';
+import type { BlogBlock } from '../../content/blog-schema';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
 import { pagePath } from '../../i18n/routes';
 import { PostContents, type PostSection } from './contents';
 import { BLOG_NOTE_KINDS, blogCopy } from './copy';
+import { renderInlines } from './inlines';
 import './blog.css';
-
-function renderInlines(nodes: BlogInline[]): ReactNode {
-  return nodes.map((node, index) => renderInline(node, index));
-}
-
-function renderInline(node: BlogInline, key: number): ReactNode {
-  if (typeof node === 'string') return node;
-  switch (node.kind) {
-    case 'strong':
-      return <strong key={key}>{renderInlines(node.children)}</strong>;
-    case 'em':
-      return <em key={key}>{renderInlines(node.children)}</em>;
-    case 'code':
-      return (
-        <code key={key} className="post__code">
-          {node.text}
-        </code>
-      );
-    case 'link': {
-      const external = /^https?:\/\//i.test(node.href);
-      return (
-        <a
-          key={key}
-          className="post__link"
-          href={node.href}
-          rel={external ? 'noopener noreferrer' : undefined}
-        >
-          {renderInlines(node.children)}
-        </a>
-      );
-    }
-  }
-}
 
 function renderBlock(block: BlogBlock, key: number): ReactNode {
   switch (block.kind) {
@@ -80,10 +49,10 @@ export function BlogPostPage({ slug }: { slug: string }) {
   const post = posts.find((candidate) => candidate.slug === slug);
   const back = (
     <div className="post__bar">
-      <a className="btn-plain post__back" href={blog} aria-label={t.back}>
+      <Link className="btn-plain post__back" to={blog} aria-label={t.back}>
         <ChevronLeft aria-hidden="true" />
         {t.title}
-      </a>
+      </Link>
     </div>
   );
   if (!post)
@@ -98,14 +67,11 @@ export function BlogPostPage({ slug }: { slug: string }) {
   const copy = post.copy[lang];
   const noteSections = BLOG_NOTE_KINDS.filter((kind) => copy[kind].length > 0);
   const sections: PostSection[] = [
-    ...copy.highlights.map((highlight) => ({
+    ...copy.highlights.map((highlight): PostSection => ({
       href: `#${highlight.anchor}`,
       label: highlight.title,
     })),
-    ...noteSections.map((kind) => ({
-      href: `#${kind}`,
-      label: t[kind],
-    })),
+    ...noteSections.map((kind): PostSection => ({ href: `#${kind}`, label: t[kind] })),
   ];
   return (
     <article className="post plate" aria-labelledby="post-title">
@@ -197,9 +163,9 @@ export function BlogPostPage({ slug }: { slug: string }) {
               {t.onGitHub(post.version)}
               <ArrowUpRight aria-hidden="true" />
             </a>
-            <a className="btn-plain" href={blog}>
+            <Link className="btn-plain" to={blog}>
               {t.back}
-            </a>
+            </Link>
           </div>
         </footer>
       </div>

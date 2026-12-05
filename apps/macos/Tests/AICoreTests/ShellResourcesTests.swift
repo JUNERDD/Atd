@@ -120,38 +120,31 @@ struct ShellResourcesTests {
         == "Screenshot 2026-10-01 at 10.16.11 context.md")
   }
 
-  static func save(_ name: String, _ content: String) -> JSONValue {
-    .object(["name": .string(name), "contentBase64": .string(content)])
-  }
-
-  @Test("file.save validates the name and base64")
-  func fileSave() {
+  @Test("files.save of bytes takes a visible basename and base64 within the limit")
+  func savedBytes() {
     #expect(
-      CapabilityInputs.fileSave(Self.save("../x/report.txt", "aGk="))
-        == .success(.init(suggestedName: "report.txt", bytes: Data("hi".utf8))))
+      SavedFile.bytes(suggestedName: "../x/report.txt", base64: "aGk=", maxBytes: 2)
+        == SavedFile(suggestedName: "report.txt", bytes: Data("hi".utf8), isPNG: false))
     #expect(
-      CapabilityInputs.fileSave(Self.save(" ", "aGk=")).failureMessage == "Enter a file name.")
-    #expect(
-      CapabilityInputs.fileSave(Self.save("a", "")).failureMessage
-        == "The file content is missing or too large to save over the desktop.")
+      SavedFile.bytes(suggestedName: " ", base64: "aGk=", maxBytes: 2)?.suggestedName
+        == "download")
+    #expect(SavedFile.bytes(suggestedName: "a", base64: "aGk=", maxBytes: 1) == nil)
     for bad in ["aGk", "a===", "=aGk", "aG-k"] {
-      #expect(
-        CapabilityInputs.fileSave(Self.save("a", bad)).failureMessage
-          == "file.save content is not valid base64.")
+      #expect(SavedFile.bytes(suggestedName: "a", base64: bad, maxBytes: 8) == nil)
     }
-    let long = String(repeating: "A", count: 700_004)
-    #expect(CapabilityInputs.fileSave(Self.save("a", long)).failureMessage != nil)
   }
 
-  @Test("clipboard.write needs text within the limit")
-  func clipboardWrite() {
-    #expect(CapabilityInputs.clipboardWrite(.object(["text": .string("x")])) == .success("x"))
+  @Test("files.import answers resources by id and refusals by basename, never a path")
+  func importOutput() {
+    let resource = ResourceRef(
+      id: "res_1", name: "a.txt", size: 2, mime: "text/plain", taskId: nil, createdAt: "now")
+    let output = ShellFilesImportOutput(
+      ResourceImportResponse(
+        imported: [.init(path: "/Users/me/a.txt", resource: resource)],
+        failures: [.init(path: "/Users/me/b.bin", reason: .unsupported, message: "No.")]))
     #expect(
-      CapabilityInputs.clipboardWrite(.null).failureMessage == "Nothing to write to the clipboard.")
-    let long = String(repeating: "😀", count: 500_001)
-    #expect(
-      CapabilityInputs.clipboardWrite(.object(["text": .string(long)])).failureMessage
-        == "Clipboard content exceeds the limit.")
+      output.files == [.init(resourceId: "res_1", name: "a.txt", size: 2, mime: "text/plain")])
+    #expect(output.failures == [.init(name: "b.bin", message: "No.")])
   }
 
   @Test("The menu bar state ranks unavailable, attention, running, idle")
@@ -164,12 +157,5 @@ struct ShellResourcesTests {
     #expect(down.state == .unavailable && down.developmentHint)
     #expect(
       MenuBarState.allCases.map(\.rawValue) == ["unavailable", "attention", "running", "idle"])
-  }
-}
-
-extension Result where Failure == CapabilityInputs.InputError {
-  var failureMessage: String? {
-    if case .failure(let error) = self { return error.message }
-    return nil
   }
 }

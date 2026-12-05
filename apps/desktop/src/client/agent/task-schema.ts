@@ -1,6 +1,8 @@
 import { Type, type Static } from 'typebox';
 import {
+  ANSWER_PREVIEW_CHARS,
   CaptureAnswerActionSchema,
+  ComputerRunBrowserSchema,
   InputChipRangeSchema,
   MessageUsageSchema,
   MAX_FOLDERS,
@@ -109,10 +111,14 @@ export const RunSnapshotSchema = Type.Object(
     captureOutput: Type.Optional(CaptureAnswerActionSchema),
     /**
      * The registered computer targets the run may act on, in the background (the host may finish
-     * a step on an app in the foreground, `ComputerDelivery`); absent without computer use.
+     * a step on an app in the foreground, `ComputerDelivery`), and its default browser: `chrome`
+     * for a task started from Atd for Chrome (`isChromeSnapshot`); absent without computer use.
      */
     computer: Type.Optional(
-      Type.Object({ bindingIds: Type.Array(Identifier) }, { additionalProperties: false }),
+      Type.Object(
+        { bindingIds: Type.Array(Identifier), browser: Type.Optional(ComputerRunBrowserSchema) },
+        { additionalProperties: false },
+      ),
     ),
   },
   { additionalProperties: false },
@@ -128,6 +134,10 @@ export const RunSchema = Type.Object(
     snapshot: RunSnapshotSchema,
     /** What the request for the run's suggested next steps used, once it answered. */
     nextStepsUsage: Type.Optional(MessageUsageSchema),
+    /** The opening of the run's final answer, one paragraph; only on a `completed` run. */
+    answerPreview: Type.Optional(Type.String({ minLength: 1, maxLength: ANSWER_PREVIEW_CHARS })),
+    /** A settled result nobody has opened yet; absent once read (`AgentBridge.markTaskRead`). */
+    unread: Type.Optional(Type.Literal(true)),
   },
   { additionalProperties: false },
 );

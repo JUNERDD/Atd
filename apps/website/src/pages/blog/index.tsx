@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router';
 import posts from 'virtual:atd-blog';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
@@ -42,7 +43,7 @@ export function BlogIndex() {
                 data-featured={first ? '' : undefined}
                 data-reveal="rise"
               >
-                <a className="card pressable blog-card" href={pagePath(lang, `blog/${post.slug}`)}>
+                <Link className="card pressable blog-card" to={pagePath(lang, `blog/${post.slug}`)}>
                   {cover ? (
                     <img
                       className="card__media blog-card__media"
@@ -64,7 +65,7 @@ export function BlogIndex() {
                     <h2 className="card__title blog-card__title">{copy.title}</h2>
                     <p className="card__subtitle blog-card__summary">{copy.summary}</p>
                   </div>
-                </a>
+                </Link>
               </li>
             );
           })}

@@ -4,12 +4,9 @@ import type { TaskContextState } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@atd/ui/components/popover';
 import { formatContextWindow, formatTokenCount } from '../../providers/context-window';
+import { usageLevel } from '../../providers/provider-usage-format';
 import { ContextUsageDetail } from './context-usage-detail';
 import { useContextBreakdown } from './use-context-breakdown';
-
-/** Usage from which the ring warns, then shows the error color; the service compacts near 85%. */
-const WARNING_PERCENT = 75;
-const ERROR_PERCENT = 90;
 
 /**
  * How full the open task's context is, as a small ring next to the composer's model trigger:
@@ -36,8 +33,8 @@ export function ContextUsageRing({
     return null;
   }
   const percent = Math.round(context.percent);
-  const level =
-    percent >= ERROR_PERCENT ? 'error' : percent >= WARNING_PERCENT ? 'warning' : 'normal';
+  // The provider allowance meters share these levels; the service compacts near 85%.
+  const level = usageLevel(percent);
   const usage =
     context.tokens !== null && context.contextWindow !== null
       ? t('composer.context.usage', {

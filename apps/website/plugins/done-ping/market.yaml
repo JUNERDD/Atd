@@ -1,0 +1,77 @@
+category: productivity
+order: 3
+updated: '2026-12-04'
+en:
+  title: Done Ping
+  tagline: Walk away from long tasks. Your phone buzzes when they’re done.
+  summary: Pings your phone through the free ntfy app when an agent run takes longer than you choose or fails, with how it ended, how long it took and the tokens it used.
+  overview: |
+    By default, Atd already shows a banner on your Mac when a task finishes while you’re not looking. Done Ping is for when you’ve left the Mac: once a run passes the time you choose, or fails, it pushes a short note to your phone through ntfy, a free push app. Quick back-and-forth stays quiet.
+
+    A ping says how the run ended, how long it took and, if you like, how many tokens it used. It never includes what you asked or what the agent wrote, and it goes only to ntfy.sh, under a topic you choose and keep secret. A run waiting for your approval hasn’t ended, so it doesn’t ping; Atd’s own banner covers that. Runs your automations start are left to their own notices, and a banner on the Mac is off by default, so you never get two.
+  uses:
+    - title: Step away from long jobs
+      text: Start a big refactor or a research task, go make coffee, and your phone tells you when it’s done and how long it took.
+    - title: Hear about failures right away
+      text: A run that fails pings you even if it lasted seconds, so you don’t come back an hour later to find nothing done.
+    - title: Only the runs worth hearing about
+      text: Choose how long a run must take before it pings, from every run to only the hour-long ones. Quick back-and-forth stays quiet.
+    - title: Check it before you leave
+      text: Send a test ping from the / menu to make sure your phone is listening.
+  demo:
+    surface: desktop
+    caption: Send one test ping, then walk away. Your phone hears when a long run finishes, and right away when one fails.
+    steps:
+      - notification:
+          device: mac
+          title: Test ping sent
+          body: Check your phone. If nothing arrives, make sure the ntfy app is subscribed to the same topic.
+      - notification:
+          device: phone
+          title: Test ping from Atd
+          body: You’re all set. Long runs will ping you here.
+      - notification:
+          device: phone
+          title: Atd task finished in 23 min
+          body: Used 1.4M tokens. The result is waiting in Atd.
+      - notification:
+          device: phone
+          title: Atd task failed after 41 s
+          body: Used 38k tokens. Open Atd to see what went wrong.
+zh:
+  title: 完成提醒
+  tagline: 放心走开，长任务一结束，手机就会收到提醒。
+  summary: 智能体运行超过你设定的时长或失败时，通过免费的 ntfy 应用推送到你的手机，告诉你运行如何结束、用了多久和消耗多少 token。
+  overview: |
+    默认情况下，你没在看时，Atd 已会在 Mac 上用横幅提醒任务完成。完成提醒负责你离开 Mac 的时候：运行超过你设定的时长或失败时，它会通过免费的推送应用 ntfy 给手机发一条简短提醒。很快结束的来回对话不会打扰你。
+
+    提醒只说明运行如何结束、用了多久，以及（可选）消耗了多少 token；绝不包含你的提问或智能体的回答，并且只发往 ntfy.sh 上由你设定并保密的主题。等待你批准的运行还没有结束，所以不会提醒，这由 Atd 自己的横幅负责。自动化发起的运行交给它们自己的通知；Mac 上的横幅默认关闭，你不会收到两条。
+  uses:
+    - title: 放心离开长任务
+      text: 开始一次大规模重构或调研任务，去冲杯咖啡，任务结束时手机会告诉你结果和用时。
+    - title: 失败立刻知道
+      text: 哪怕运行几秒就失败也会提醒你，不必一小时后回来才发现什么都没做。
+    - title: 只提醒值得知道的
+      text: 自己决定运行多久才提醒，从每次都提醒到只提醒一小时以上的任务。很快结束的来回对话不会打扰你。
+    - title: 离开前先测试
+      text: 在 / 菜单中发送一条测试提醒，确认手机能收到。
+  demo:
+    surface: desktop
+    caption: 先发一条测试提醒，然后放心离开：长任务结束时手机会收到提醒，运行失败时立刻提醒。
+    steps:
+      - notification:
+          device: mac
+          title: 测试提醒已发送
+          body: 看看手机。如果没收到，请确认 ntfy 应用订阅的是同一个主题。
+      - notification:
+          device: phone
+          title: 来自 Atd 的测试提醒
+          body: 设置完成。长任务结束时会在这里提醒你。
+      - notification:
+          device: phone
+          title: Atd 任务已完成，用时 23 分钟
+          body: 消耗 140 万 token。结果已在 Atd 中等你查看。
+      - notification:
+          device: phone
+          title: Atd 任务失败，运行了 41 秒
+          body: 消耗 3.8 万 token。打开 Atd 查看出错原因。

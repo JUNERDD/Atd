@@ -1,0 +1,41 @@
+/* The home screen's launch row (launch-row.tsx): one fixed 28px row above the composer that holds
+   the command pills' sideways strip (strip-scroll.css). */
+.launch-row {
+  /* The fade over a clipped end, measured from the scroller's edge, 4px outside the strip's: fully
+     clear for 20px past the strip's edge, under the ‹ or ›, then fading in until 48px past it,
+     where a pill the keyboard focuses stops (`STRIP_CLEAR_PX`, launch-row.tsx). */
+  --strip-fade-clear: calc(var(--spacing) * 6);
+  --strip-fade: calc(var(--spacing) * 13);
+  --strip-nav-inset: calc(var(--spacing) * -0.5);
+  flex: none;
+  min-width: 0;
+  height: calc(var(--spacing) * 7);
+}
+
+/* Only as wide as its pills, so a row that fits stays packed to the start, and scrolls once its
+   pills no longer fit. */
+.launch-strip {
+  flex: 0 1 auto;
+}
+
+/* The scroller. It reaches 4px past the strip on every side, with the same padding inside, so a
+   pill's 3px focus ring is not clipped while the pills still line up with the row's edges. */
+.launch-strip-track {
+  display: flex;
+  min-width: 0;
+  margin: calc(var(--spacing) * -1);
+  padding: var(--spacing);
+  overscroll-behavior-x: contain;
+}
+
+/* The pills' row, measured with the scroller so pills added or renamed re-mark the clipped ends. */
+.launch-strip-content {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--spacing) * 1.5);
+}
+
+.launch-pill-label {
+  max-width: 15rem;
+}

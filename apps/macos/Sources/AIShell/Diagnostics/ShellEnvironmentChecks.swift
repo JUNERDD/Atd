@@ -40,6 +40,12 @@ nonisolated enum ShellEnvironmentChecks {
     let hostLockHeldByOther: Bool
     let unsettledSessionPending: Bool
     let heldArbiterClaims: [String]
+    var devServerOrigin: DevServerOrigin? = nil
+    var chromeHostManifest: ComputerChromeState.HostManifest = .chromeMissing
+    var chromeListenerActive = false
+    var chromePairedCount = 0
+    var chromeConnectedCount = 0
+    var chromeInstalledBrowserCount = 0
   }
 
   struct Evaluation: Sendable {
@@ -55,11 +61,10 @@ nonisolated enum ShellEnvironmentChecks {
     decisionRings: ShellDecisionRings,
     now: Date = Date()
   ) async -> Evaluation {
-    let capturedAt = now.formatted(
-      .iso8601.year().month().day().time(includingFractionalSeconds: true))
+    let capturedAt = DiagnosticsTimestamp.iso8601UTC(now)
 
     var checks: [ShellDoctorCheck] = []
-    checks.reserveCapacity(12)
+    checks.reserveCapacity(13)
 
     // Layer 1: install_and_bundle
     let tPlacement = ContinuousClock.now
@@ -127,8 +132,15 @@ nonisolated enum ShellEnvironmentChecks {
 
     let tLoopback = ContinuousClock.now
     let loopbackCheck = await evaluateLoopbackCheck(
-      endpoint: snapshot.runningServiceEndpoint, since: tLoopback)
+      endpoint: snapshot.runningServiceEndpoint,
+      devServerOrigin: snapshot.devServerOrigin,
+      isDevelopment: snapshot.isDevelopment,
+      since: tLoopback)
     checks.append(loopbackCheck)
+
+    // Layer 6: native_addons_and_index (Swift Chrome extension channel)
+    let tChrome = ContinuousClock.now
+    checks.append(makeChromeExtensionChannelCheck(snapshot: snapshot, since: tChrome))
 
     let envRecord = DiagnosticsEnvironmentRecord(
       capturedAt: capturedAt,

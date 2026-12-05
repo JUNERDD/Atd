@@ -12,6 +12,7 @@ import {
   type McpToolBinding,
 } from './mcp/index.js';
 import { mcpServersSection } from './mcp/servers-section.js';
+import type { McpSkippedServer } from './mcp/tool-proxies.js';
 import { ResourceStore } from './resources.js';
 import { readServiceId } from './storage.js';
 import type { RunnerContext } from './task-runner.js';
@@ -49,6 +50,8 @@ export interface SessionMcpPrep {
   bindings: McpToolBinding[];
   /** The servers whose resources `factory`'s resource tools reach (mcp/resource-tools.ts). */
   resourceServers: McpResourceServer[];
+  /** Enabled MCP servers skipped while binding (e.g. approval required or unreachable). */
+  skipped: McpSkippedServer[];
   /**
    * What these add to a session's allowlist: the proxies, `tool_search` when a server is deferred,
    * and the resource tools when a server's resources are reachable. A subagent child that keeps
@@ -79,15 +82,17 @@ export async function prepareSessionMcp(deps: SessionMcpDeps): Promise<SessionMc
     log: deps.ctx.log,
   });
   const tier = effectiveTaskTier(deps.ctx.ledger, deps.taskId, deps.ctx.tier);
-  const { factory, factoryFor, bindings, resourceServers } = await authority.prepareRunnerTools(
-    proxyHost(deps, { runId: deps.currentRunId, executionId: deps.executionId, tier }),
-  );
+  const { factory, factoryFor, bindings, resourceServers, skipped } =
+    await authority.prepareRunnerTools(
+      proxyHost(deps, { runId: deps.currentRunId, executionId: deps.executionId, tier }),
+    );
   deps.audit({ taskId: deps.taskId, runId: deps.currentRunId(), mcpTools: bindings.length });
   const deferred = bindings.some((binding) => binding.exposure === 'deferred');
   return {
     factory,
     bindings,
     resourceServers,
+    skipped,
     tools: [
       ...bindings.map((binding) => binding.proxyName),
       ...(deferred ? [TOOL_SEARCH_TOOL] : []),
@@ -160,10 +165,12 @@ export type McpPreapprovalDeps = Pick<SessionMcpDeps, 'taskId' | 'review' | 'aud
  * The tier's say on an MCP call its server policy guards, frozen with the session as the gate's
  * tier is: `always` runs it, `auto` runs it when the review allows, and anything else leaves it to
  * the per-operation confirm. A child's tier is the stricter of the task's and its agent's
- * (subagents/approvals.ts). An unattended run (unattended.ts) raises no confirm: its refusal says
- * so, and the approval refuses the call at once (mcp/approval.ts). The refusal's `unattended`
- * line lands here, in the run's audit; the authority's own audit is shared by every task. A
- * child's run is its parent run.
+ * (subagents/approvals.ts). A call a plugin marked for a confirm (`McpGuardedCall.forcedBy`, C19)
+ * gets no say from the tier or the review: it is asked once, like any MCP confirm never kept as a
+ * grant. An unattended run (unattended.ts) raises no confirm: its refusal says so, and the
+ * approval refuses the call at once (mcp/approval.ts). The refusal's `unattended` line lands
+ * here, in the run's audit; the authority's own audit is shared by every task. A child's run is
+ * its parent run.
  */
 export function mcpPreapproval(
   deps: McpPreapprovalDeps,
@@ -176,14 +183,16 @@ export function mcpPreapproval(
       executionId: execution.executionId(),
       tool: `mcp:${call.serverId}/${call.tool}`,
       toolCallId: call.toolCallId,
+      ...(call.forcedBy === undefined ? {} : { forcedBy: call.forcedBy.pluginId }),
     };
-    if (execution.tier === 'always') {
+    const forced = call.forcedBy !== undefined;
+    if (!forced && execution.tier === 'always') {
       deps.audit({ ...base, decision: 'tier' });
       return { allowed: true };
     }
     const unattended = isUnattendedRun(deps.ctx.ledger, deps.taskId, base.runId);
     let review: ConfirmReview | undefined;
-    if (execution.tier === 'auto') {
+    if (!forced && execution.tier === 'auto') {
       const detail = JSON.stringify({ server: call.serverId, tool: call.tool, args: call.args });
       const verdict = await deps.review({ scope: { tool: 'mcp' }, detail, unattended }, signal);
       deps.audit({ ...base, decision: `review-${verdict.decision}`, reason: verdict.reason });

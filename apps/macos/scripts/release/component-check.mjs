@@ -79,7 +79,7 @@ function checkTree(root) {
 
 function checkNative() {
   const app = child('Atd.app', 'Contents');
-  for (const payload of ['renderer', 'agent-service', 'node']) {
+  for (const payload of ['renderer', 'chrome-extension', 'agent-service', 'node']) {
     const dir = path.join(app, 'Resources', payload);
     assert.ok(!lstatSync(dir, { throwIfNoEntry: false }), `native shell already contains ${dir}`);
   }

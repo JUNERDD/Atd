@@ -29,7 +29,8 @@ enum TaskActivityPresentation {
           .init(
             scope: confirmation.scope, detail: confirmation.detail,
             clipped: confirmation.detailClipped, allowlistEntry: confirmation.allowlistEntry,
-            review: confirmation.review)))
+            review: confirmation.review, forcedBy: confirmation.forcedBy,
+            asksAlways: confirmation.askAlways)))
     case .input(let input):
       let kind: TaskActivityPendingRequest.Kind =
         input.viewCallId.map { .view(callID: $0, title: input.title) }
@@ -71,6 +72,8 @@ enum TaskActivityPresentation {
       case .command: (.activitySourceCommand, .command)
       case .automation: (.activitySourceAutomation, .automation)
       case .app: (.activitySourceApp, .userApp)
+      // A plugin runtime is an app of its own to the person; it shares the user app glyph.
+      case .plugin: (.activitySourcePlugin, .userApp)
       }
     return .init(
       name: ShellStrings.shared.text(key), bundleID: nil, appPath: nil, kind: kind,
@@ -93,7 +96,7 @@ enum TaskActivityPresentation {
       case .running, .waiting: nil
       }
     if let stateKey { return ShellStrings.shared.text(stateKey) }
-    if let problem = run.computer?.problem, !problem.message.isEmpty { return problem.message }
+    if let problem = run.computer?.problem { return self.problem(problem) }
     if phase == .waiting {
       // How many requests wait, or what the one waiting asks for.
       if requests.count > 1 {
@@ -109,12 +112,37 @@ enum TaskActivityPresentation {
         }
       return ShellStrings.shared.text(key)
     }
+    return progress(run)
+  }
+
+  /// What a working run is doing now: its computer operation, else its step. Atd for Chrome's
+  /// HUD shows the same line.
+  static func progress(_ run: TaskActivityRunWire) -> String {
     if let operation = run.computer?.operation {
       let summary = operation.summary.flatMap { $0.isEmpty ? nil : $0 }
       if operation.inFlight { return summary ?? ShellStrings.shared.text(operationKey(operation)) }
       if run.step == nil, let summary { return summary }
     }
     return ShellStrings.shared.text(stepKey(run))
+  }
+
+  /// A computer problem as the person reads it, in their language: the copy of its code, never
+  /// the service's message, which is written for the model. Atd for Chrome's HUD shows the same.
+  static func problem(_ problem: ComputerActivityProblemWire) -> String {
+    let key: TaskActivityStringKey =
+      switch ComputerErrorCode(rawValue: problem.code) ?? ComputerErrorCode.retired[problem.code] {
+      case .targetUnavailable?, .hostUnavailable?, .notFound?, .targetChanged?,
+        .staleObservation?:
+        .activityProblemTargetUnavailable
+      case .targetInUse?, .inputInUse?, .busy?, .locked?: .activityProblemInUse
+      case .needsPermission?, .needsConsent?, .notQualified?: .activityProblemPermission
+      case .timeout?: .activityProblemTimeout
+      case .cancelled?: .activityProblemCancelled
+      default:
+        problem.code == "unconfirmedOutcome"
+          ? .activityProblemUnconfirmed : .activityProblemFailed
+      }
+    return ShellStrings.shared.text(key)
   }
 
   private static func operationKey(_ operation: ComputerActivityOperationWire)

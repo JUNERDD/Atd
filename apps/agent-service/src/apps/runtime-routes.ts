@@ -40,8 +40,10 @@ function clientGone(reply: FastifyReply): AbortSignal {
 /**
  * The shell's app routes: the runtime an app window loads, its `/api` calls (JSON, or an NDJSON
  * stream when the request accepts `application/x-ndjson`), its backend's event stream (SSE), the
- * page's errors, and the widget instances and snapshots. A client that goes away cancels its
- * call in the backend. Answers the set of stream closers the server runs on close.
+ * page's errors, and the widget instances and snapshots. Backend calls go through the service's
+ * one backend port, which picks the app's kind and refuses a migrated app whose plugin is off.
+ * A client that goes away cancels its call in the backend. Answers the set of stream closers the
+ * server runs on close.
  */
 export function registerAppRuntimeRoutes(
   app: FastifyInstance,
@@ -103,7 +105,7 @@ export function registerAppRuntimeRoutes(
     appRoute(async (request: AppRequest, reply: FastifyReply) => {
       const apps = await service();
       const appId = appIdOf(request);
-      apps.store.get(appId);
+      apps.directory.get(appId);
       reply.hijack();
       reply.raw.writeHead(200, {
         'content-type': 'text/event-stream; charset=utf-8',
@@ -133,7 +135,7 @@ export function registerAppRuntimeRoutes(
     appRoute(async (request: AppRequest, reply: FastifyReply) => {
       const apps = await service();
       const appId = appIdOf(request);
-      apps.store.get(appId);
+      apps.directory.get(appId);
       const body = parse(PostAppDiagnosticsRequestSchema, request.body);
       await apps.diagnostics.append(
         appId,

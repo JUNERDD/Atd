@@ -3,6 +3,8 @@ import path from 'node:path';
 import {
   DEFAULT_COMMAND_TYPING,
   DEFAULT_GLOW_EFFECTS,
+  DEFAULT_HOME_EMPTY_SETTING,
+  DEFAULT_LAYOUT_SETTING,
   DEFAULT_LONG_SCREENSHOT_CONFIRM_ACTION,
   DEFAULT_NEXT_STEP_CLICK,
   DEFAULT_NEXT_STEPS,
@@ -12,6 +14,7 @@ import {
   DEFAULT_SCREENSHOT_CONFIRM_IN_COMPOSER,
   DEFAULT_SHORTCUTS,
   DEFAULT_SUMMARY_TITLES,
+  DEFAULT_THEME_SETTING,
   DEFAULT_VIEW_INITIATIVE,
   parse,
   parseShortcutBindings,
@@ -118,6 +121,9 @@ export class SettingsStore {
         glowEffects: DEFAULT_GLOW_EFFECTS,
         resultMarkdown: DEFAULT_RESULT_MARKDOWN,
         panelBackground: structuredClone(DEFAULT_PANEL_BACKGROUND),
+        theme: structuredClone(DEFAULT_THEME_SETTING),
+        layout: structuredClone(DEFAULT_LAYOUT_SETTING),
+        homeEmpty: DEFAULT_HOME_EMPTY_SETTING,
         summaryTitles: DEFAULT_SUMMARY_TITLES,
         computerVisionModel: null,
         permissionTier: defaultTier,
@@ -203,8 +209,9 @@ export class SettingsStore {
 
   /**
    * Leaves each application action an upgrade added without keys where they are already in use
-   * (`withTakenAddedShortcutsReleased` against `commands`, the stored ones), so the action never
-   * takes them from an older binding or command shortcut. The service's start runs it once the
+   * (`withTakenAddedShortcutsReleased` against `commands`: the stored ones and the plugin commands
+   * holding accepted keys), so the action never takes them from an older binding or command
+   * shortcut. The service's start runs it once the
    * commands are known; it writes only on a change and leaves `initialized` as it was.
    */
   releaseTakenAddedShortcuts(commands: ReadonlyArray<ShortcutCommand>): Promise<SettingsResponse> {

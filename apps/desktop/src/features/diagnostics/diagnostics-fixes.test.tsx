@@ -132,7 +132,7 @@ describe('Desktop diagnostics UI Bugbot fixes (B22, B23, B24)', () => {
       </TooltipProvider>,
     );
 
-    expect(await screen.findByText('Accessibility permission')).toBeVisible();
+    expect(await screen.findByText('Device Control and Data Access permission')).toBeVisible();
     expect(screen.getByText('Skipped unless network & clock check is enabled.')).toBeVisible();
     expect(runDoctor).toHaveBeenCalledTimes(1);
 
@@ -156,7 +156,7 @@ describe('Desktop diagnostics UI Bugbot fixes (B22, B23, B24)', () => {
     await user.click(screen.getByRole('switch', { name: 'Include network & clock check' }));
     await waitFor(() => expect(runDoctor).toHaveBeenLastCalledWith(true));
     expect(await screen.findByText('shell_report_failed')).toBeVisible();
-    expect(screen.queryByText('Accessibility permission')).not.toBeInTheDocument();
+    expect(screen.queryByText('Device Control and Data Access permission')).not.toBeInTheDocument();
     expect(screen.queryByText('Native decision rings')).not.toBeInTheDocument();
   });
 

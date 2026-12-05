@@ -62,6 +62,24 @@ export interface AppLog {
   error(...args: unknown[]): void;
 }
 
+/**
+ * The parts of `fetch`'s `RequestInit` that `ctx.net.fetch` carries. Requests carry no cookies
+ * or stored credentials, only the headers set here; the service owns transport headers such as
+ * `host` and `content-length` and refuses a request that sets one.
+ */
+export interface NetFetchInit {
+  /** `GET` when absent. */
+  method?: 'GET' | 'HEAD' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  headers?: Headers | Record<string, string> | [string, string][];
+  /**
+   * Text (a string, or form fields as URL-encoded text) or bytes, at most 2 MiB; GET and HEAD
+   * carry none. As with `fetch`, a string defaults the content type to plain text.
+   */
+  body?: string | URLSearchParams | ArrayBuffer | ArrayBufferView;
+  /** Aborts the request; `AbortSignal.timeout(ms)` works as it does with `fetch`. */
+  signal?: AbortSignal;
+}
+
 export interface BackendContext {
   readonly appId: string;
   /** The app's only writable directory, shared by every version. */
@@ -87,6 +105,19 @@ export interface BackendContext {
   readonly web: {
     search: Op<'web.search'>;
     fetch: Op<'web.fetch'>;
+  };
+  readonly net: {
+    /**
+     * Fetches `url` through Atd, which is how a backend reaches the internet: the global `fetch`
+     * has no network and fails. Only the hosts the app names in `atd-app.json` under
+     * `network.hosts` (`api.example.com`, or `*.example.com` for its subdomains) are reached,
+     * redirects included, and only public addresses; the first request asks the user to allow
+     * the app's network access. Use it like `fetch`: it resolves with a `Response` (its `url` is
+     * the final URL), whose body is at most 2 MiB. It rejects with `app_capability_denied` for a host the app does not
+     * name or the user did not allow, `upstream_failed` when the request itself failed, and
+     * `payload_too_large` past 2 MiB.
+     */
+    fetch(url: string | URL, init?: NetFetchInit): Promise<Response>;
   };
   /** `<dataDir>/app.db`, opened on first use. Migrate idempotently in `onStart`. */
   readonly db: DatabaseSync;

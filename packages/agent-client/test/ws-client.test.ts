@@ -46,8 +46,6 @@ function recordingHandlers() {
   return { handlers, disconnects, closeCodes };
 }
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
 beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
 afterEach(() => mock.timers.reset());
 
@@ -178,57 +176,6 @@ test('connect() during a pending reconnect replaces it instead of opening twice'
   client.connect();
   mock.timers.tick(5000);
   assert.equal(connections.length, 2);
-  client.close();
-});
-
-test('answers capability requests over the open transport', async () => {
-  const { factory, connections } = fakeTransport();
-  const { handlers } = recordingHandlers();
-  const client = new AgentStreamClient(
-    { baseUrl: 'http://127.0.0.1:4000', token: 'unused', transport: factory },
-    handlers,
-    [],
-    [
-      {
-        capability: 'clipboard.read',
-        handle: async (request) => ({
-          requestId: request.id,
-          revision: request.revision,
-          ok: true,
-          value: 'copied',
-        }),
-      },
-    ],
-  );
-
-  client.connect();
-  connections[0]?.events.onOpen();
-  connections[0]?.events.onMessage(
-    JSON.stringify({
-      type: 'capability.request',
-      request: {
-        id: 'req-1',
-        revision: 2,
-        capability: 'clipboard.read',
-        input: null,
-        taskId: 'task-1',
-        runId: 'run-1',
-        executionId: 'exec-1',
-        operationId: 'op-1',
-        expiresAt: '2026-09-29T00:00:00.000Z',
-        createdAt: '2026-09-29T00:00:00.000Z',
-      },
-    }),
-  );
-  await flush();
-  assert.deepEqual(connections[0]?.sent, [
-    { type: 'subscribe', epoch: 0, seq: 0 },
-    { type: 'capability.register', capabilities: ['clipboard.read'] },
-    {
-      type: 'capability.result',
-      result: { requestId: 'req-1', revision: 2, ok: true, value: 'copied' },
-    },
-  ]);
   client.close();
 });
 

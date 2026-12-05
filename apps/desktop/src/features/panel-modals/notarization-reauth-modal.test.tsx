@@ -68,7 +68,7 @@ async function snapshotFixture(
 }
 
 describe('NotarizationReauthModal', () => {
-  it('renders the third Model credentials row and opens Settings › Providers when clicked', async () => {
+  it('renders the third Model credentials row and opens Settings › Models when clicked', async () => {
     installBridge();
     const snapshot = await snapshotFixture({ providerStatusesChecked: false });
 
@@ -210,7 +210,7 @@ describe('NotarizationReauthModal', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      "Couldn't open Model Settings. Please open Settings › Providers manually.",
+      "Couldn't open Model Settings. Please open Settings › Models manually.",
     );
   });
 
@@ -254,6 +254,7 @@ describe('NotarizationReauthModal', () => {
       hasDesktopBridge: true,
       windowVisible: true,
       now: 1_000_000,
+      computer: null,
     };
     const completedState: PanelModalState = {
       ...EMPTY_PANEL_MODAL_STATE,

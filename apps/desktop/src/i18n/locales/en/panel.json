@@ -1,7 +1,7 @@
 {
   "header": {
     "panelLabel": "Atd task panel",
-    "newChat": "New chat",
+    "newChat": "New conversation",
     "controlsLabel": "Panel controls",
     "find": "Find in conversation",
     "tasks": "Tasks",
@@ -14,7 +14,8 @@
     "releaseNotes": "Release notes",
     "releaseNotesTooltip": "View release notes for {{version}}",
     "dismissReleaseNotes": "Hide this update notification",
-    "loadingConversation": "Loading conversation…"
+    "loadingConversation": "Loading conversation…",
+    "pluginEntries": "Plugin commands"
   },
   "find": {
     "label": "Find in conversation",
@@ -29,7 +30,7 @@
   "welcome": {
     "title": "What can I help with?",
     "subtitle": "Ask anything, or start with a command.",
-    "desktopOnly": "Open the desktop app to run the Agent and manage saved commands."
+    "desktopOnly": "Open the desktop app to run the agent and manage saved commands."
   },
   "titles": {
     "generating": "Generating title…",
@@ -112,6 +113,18 @@
       "memory": "Memory: {{name}}",
       "quote": "Quote: {{name}}"
     },
+    "fileHandoff": {
+      "sendTo": "Send to {{plugin}}",
+      "sendToTrigger": "Send to {{plugin}} ({{trigger}})",
+      "sent": "Sent to {{plugin}}",
+      "blocked": "{{plugin}} is off or can't run right now",
+      "trust": "{{plugin}} changed since you trusted it",
+      "failed": "{{plugin}} stopped after repeated failures",
+      "unavailable": "{{plugin}} couldn't start",
+      "timeout": "{{plugin}} didn't respond in time",
+      "pluginError": "{{plugin}} couldn't handle this file",
+      "other": "Couldn't send this file to {{plugin}}"
+    },
     "progress": {
       "label": "Task progress",
       "step": "Step {{current}} / {{total}}",
@@ -167,9 +180,8 @@
     "label": "Voice input",
     "unavailable": "Voice input unavailable"
   },
-  "commands": {
-    "all": "All commands",
-    "less": "Show less"
+  "launch": {
+    "label": "Commands"
   },
   "input": {
     "label": "Command input",
@@ -257,7 +269,7 @@
     "tierDescription": {
       "manual": "Ask every time.",
       "auto": "Review each action; ask when risky.",
-      "always": "Never ask."
+      "always": "Ask only in rare cases."
     },
     "tierLabel": "Permission level",
     "defaultFromSettings": "Uses the default from Settings until a task exists."
@@ -321,7 +333,7 @@
     },
     "commands": {
       "new": {
-        "title": "New chat",
+        "title": "New conversation",
         "description": "Start a new conversation"
       },
       "model": {
@@ -461,8 +473,20 @@
         "restoredBadge": "Restored",
         "openAction": "Settings",
         "openPrimary": "Open Model Settings",
-        "error": "Couldn't open Model Settings. Please open Settings › Providers manually."
+        "error": "Couldn't open Model Settings. Please open Settings › Models manually."
       }
+    },
+    "chromeExtensionSetup": {
+      "title": "Let Atd work in your own Chrome",
+      "description": "Set it up once. Atd keeps {{name}} up to date.",
+      "extensions": "Open <page>chrome://extensions</page> and turn on Developer mode",
+      "load": "Click Load unpacked and choose this folder",
+      "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd",
+      "later": "Not now",
+      "showFolder": "Show folder in Finder"
     }
+  },
+  "slots": {
+    "from": "From {{name}}"
   }
 }

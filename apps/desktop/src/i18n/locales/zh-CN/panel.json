@@ -14,7 +14,8 @@
     "releaseNotes": "更新日志",
     "releaseNotesTooltip": "查看 {{version}} 更新日志",
     "dismissReleaseNotes": "隐藏本次更新提示",
-    "loadingConversation": "正在加载对话…"
+    "loadingConversation": "正在加载对话…",
+    "pluginEntries": "插件命令"
   },
   "find": {
     "label": "在对话中查找",
@@ -29,7 +30,7 @@
   "welcome": {
     "title": "有什么可以帮你？",
     "subtitle": "直接提问，或用命令开始。",
-    "desktopOnly": "打开桌面应用以运行 Agent 并管理已保存的命令。"
+    "desktopOnly": "打开桌面应用以运行智能体并管理已保存的命令。"
   },
   "titles": {
     "generating": "正在生成标题…",
@@ -112,11 +113,23 @@
       "memory": "记忆：{{name}}",
       "quote": "引用：{{name}}"
     },
+    "fileHandoff": {
+      "sendTo": "发送到 {{plugin}}",
+      "sendToTrigger": "发送到 {{plugin}}（{{trigger}}）",
+      "sent": "已发送到 {{plugin}}",
+      "blocked": "{{plugin}} 已关闭或暂时无法运行",
+      "trust": "{{plugin}} 在你信任后有了改动",
+      "failed": "{{plugin}} 多次出错，已停止运行",
+      "unavailable": "{{plugin}} 无法启动",
+      "timeout": "{{plugin}} 没有及时响应",
+      "pluginError": "{{plugin}} 无法处理这个文件",
+      "other": "无法将这个文件发送到 {{plugin}}"
+    },
     "progress": {
       "label": "任务进度",
       "step": "第 {{current}} / {{total}} 步",
-      "subagentOne": "1 个子智能体",
-      "subagentMany": "{{count}} 个子智能体",
+      "subagentOne": "1 个子代理",
+      "subagentMany": "{{count}} 个子代理",
       "subagentRunning": "{{count}} 个运行中",
       "sideChats": {
         "list": "侧边对话",
@@ -167,9 +180,8 @@
     "label": "语音输入",
     "unavailable": "语音输入不可用"
   },
-  "commands": {
-    "all": "全部命令",
-    "less": "收起"
+  "launch": {
+    "label": "命令"
   },
   "input": {
     "label": "命令输入",
@@ -179,7 +191,7 @@
     "selectedText": "选中的文本",
     "clipboardText": "剪贴板文本",
     "screenshot": "截图",
-    "takeScreenshot": "截取屏幕",
+    "takeScreenshot": "截图",
     "retakeScreenshot": "重新截图",
     "editScreenshot": "编辑截图",
     "screenshotMissing": "截图后才能运行此命令。",
@@ -257,7 +269,7 @@
     "tierDescription": {
       "manual": "每次都确认。",
       "auto": "逐项审查，有风险时询问。",
-      "always": "不再确认。"
+      "always": "仅在少数情况下确认。"
     },
     "tierLabel": "权限级别",
     "defaultFromSettings": "在任务创建前显示设置中的默认级别。"
@@ -462,6 +474,18 @@
         "openPrimary": "前往模型设置",
         "error": "无法打开模型设置窗口，请手动在设置 › 模型中查看。"
       }
+    },
+    "chromeExtensionSetup": {
+      "title": "让 Atd 在你自己的 Chrome 中工作",
+      "description": "只需设置一次，Atd 会让 {{name}} 保持最新。",
+      "extensions": "打开 <page>chrome://extensions</page>，开启“开发者模式”",
+      "load": "点击“加载已解压的扩展程序”，选择这个文件夹",
+      "connect": "点按工具栏中的 {{name}}，选择“连接…”，再在 Atd 中确认",
+      "later": "暂不",
+      "showFolder": "在访达中显示文件夹"
     }
+  },
+  "slots": {
+    "from": "来自 {{name}}"
   }
 }

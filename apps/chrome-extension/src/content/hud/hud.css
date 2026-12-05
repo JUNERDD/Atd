@@ -1,0 +1,507 @@
+/*
+ * The in-tab HUD: the command island's 44 px glass capsule. Values are the prototype's
+ * (`tmp/browser-extension-prototype/prototype.css`, "In-tab HUD (island capsule)"), kept here as
+ * plain CSS scoped to the HUD's shadow root. The HUD rests at one of six anchors; flex alignment
+ * makes cards and the composer grow away from that corner, and the glass opens out of its edge.
+ * `--ax` and `--ay` are the anchor as shares of a box (`morph.ts`, `AnchorPoint`).
+ */
+.wrap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 22px 16px;
+  pointer-events: none;
+  --hud-ox: 50%;
+  --hud-oy: 100%;
+  --ax: 0.5;
+  --ay: 1;
+}
+
+.wrap[data-v='top'] {
+  align-items: flex-start;
+  --hud-oy: 0%;
+  --ay: 0;
+}
+
+.wrap[data-h='left'] {
+  justify-content: flex-start;
+  --hud-ox: 0%;
+  --ax: 0;
+}
+
+.wrap[data-h='right'] {
+  justify-content: flex-end;
+  --hud-ox: 100%;
+  --ax: 1;
+}
+
+/*
+ * The capsule's box is its content's own layout, the shape at rest; its corner is the shape's.
+ * The glass and the faces move over it (`stage.ts`): the glass is its own layer behind the
+ * content, so fading or blurring content never cuts the glass off from the page behind it.
+ *
+ * Every shape (the row, a card, the composer) has the same 22 px corner, and its content sits on
+ * that corner's centre, 22 px in from each edge: a 32 px control 6 px from the edge is concentric
+ * with the corner (6 + 16), and a glyph and the first line of text beside it are centred on it.
+ * Text ends 14 px from the edge, as far as the glyph starts from the other.
+ */
+.hud {
+  pointer-events: auto;
+  position: relative;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: 22px;
+  transform-origin: var(--hud-ox) var(--hud-oy);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* The glass: at rest it fills the capsule; in motion `morph.ts` sizes it about the anchor. */
+.hud-shape {
+  position: absolute;
+  left: calc(var(--ax) * 100%);
+  top: calc(var(--ay) * 100%);
+  width: 100%;
+  height: 100%;
+  translate: calc(var(--ax) * -100%) calc(var(--ay) * -100%);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* One content. At rest it is clipped to the capsule's corners, as the glass is. */
+.hud-face {
+  position: relative;
+  border-radius: inherit;
+  overflow: clip;
+}
+
+/* A content on its way out keeps its size, standing on the same anchor as the glass. */
+.hud-face.leaving {
+  position: absolute;
+  left: calc(var(--ax) * 100%);
+  top: calc(var(--ay) * 100%);
+  translate: calc(var(--ax) * -100%) calc(var(--ay) * -100%);
+}
+
+/* Clipped to the glass in motion instead, so what fades out past its new edge still shows. */
+.hud-face[data-follow='clip'] {
+  overflow: visible;
+}
+
+/* A part of a content changing in place, fading out where it was drawn (`parts.ts`). */
+.hud-ghost {
+  position: absolute;
+  margin: 0;
+  max-width: none;
+  pointer-events: none;
+}
+
+/*
+ * The box the click guard observes (`guard.ts`), kept over the capsule: above it, transparent and
+ * with no effects, so the browser's visibility check sees what covers the card, not its glass.
+ */
+.hud-guard {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* A drag owns the cursor until release (the capsule holds the pointer capture). */
+.hud.dragging,
+.hud.dragging * {
+  cursor: grabbing !important;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 6px;
+}
+
+.hud-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 7px;
+  min-width: 0;
+}
+
+.hud-glyph {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.hud-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.hud-title {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+
+.hud-sub {
+  font-size: 12px;
+  color: var(--fg-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 300px;
+}
+
+/* A crowded row's secondary action shows only its icon, as a square icon button (`compact.ts`). */
+.gbtn.compact {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+}
+
+.gbtn.compact .gbtn-label {
+  display: none;
+}
+
+/* An icon a button draws only compacted (Open in Atd's arrow): at full width its label says it. */
+.gbtn:not(.compact) > .i.compact-only {
+  display: none;
+}
+
+.hud-div {
+  width: 1px;
+  height: 18px;
+  background: var(--border);
+  margin: 0 4px;
+  flex: none;
+}
+
+/*
+ * The actions stand in the corners, 6 px from the edges; the head keeps to the row's insets. The
+ * grabber's 16 px strip takes the top padding, as on the island's result cards
+ * (`IslandMetrics.grabberStrip`), so the head starts under it.
+ */
+.hud-card {
+  position: relative;
+  width: 372px;
+  max-width: 100%;
+  padding: 16px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/*
+ * The grabber (`card.ts`): the island's 36 × 5 capsule in the tertiary label colour, centred in the
+ * strip. The strip's middle 96 px takes the pointer, so it need not be hit exactly, and turns it the
+ * secondary colour, as it is while the HUD is dragged.
+ */
+.hud-grabber {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 96px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+}
+
+.hud-grabber::before {
+  content: '';
+  width: 36px;
+  height: 5px;
+  border-radius: 2.5px;
+  background: color-mix(in srgb, var(--fg) 26%, transparent);
+  transition: background-color 120ms ease-out;
+}
+
+.hud-grabber:hover::before,
+.hud.dragging .hud-grabber::before {
+  background: var(--fg-2);
+}
+
+.hud-card.wide {
+  width: min(440px, calc(100vw - 40px));
+}
+
+.hud-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 8px 0 7px;
+}
+
+.hud-card-text {
+  min-width: 0;
+  flex: 1;
+}
+
+/*
+ * A card's close button, in its top trailing corner: 6 px from the trailing edge, as the row's
+ * controls are, just under the grabber's strip and centred on the title's line. It takes no more of
+ * the head than that line, so the head keeps its height.
+ */
+.gbtn.icon.hud-card-close {
+  flex: none;
+  margin: -7px -8px -7px 0;
+}
+
+/*
+ * A reply card's pager (`pager.ts`), the island's version pager: round 24 px arrows
+ * (`IslandMetrics.reviewPagerSide`) flush against the count, between the title and the close
+ * button and centred on the title's line, so the head keeps its height.
+ */
+.hud-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin: -3px -4px -3px 0;
+}
+
+.gbtn.icon.hud-pager-arrow {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+}
+
+/* The count's width holds from "1 / 2" to "8 / 8", so the arrows stay put while it pages. */
+.hud-pager-count {
+  min-width: 36px;
+  font-size: 12px;
+  line-height: 24px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/*
+ * An action that ran out under the person's focus (`gbtn`'s `unavailable`): its content drawn as a
+ * disabled one's, with the arrow cursor and no hover or press (above `.gbtn:hover`), but still
+ * focusable, its focus ring at full strength.
+ */
+.hud .gbtn[aria-disabled='true']:is(*, :hover, :active) {
+  cursor: default;
+  background: none;
+}
+
+.gbtn[aria-disabled='true'] > * {
+  opacity: 0.5;
+}
+
+/*
+ * A reply card takes focus only when a focused control went away under it (`refocus`), to keep its
+ * keys: it draws no ring of its own, which its glass's corners would cut.
+ */
+.hud-card:focus-visible {
+  outline: none;
+}
+
+/* As tall a line as the glyph, so the two centre on the same point. */
+.hud-card-title {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+/* A run's title (`card.ts`): one line, ending in an ellipsis when it does not fit. */
+.hud-card-title.clamped {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hud-card-body {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-2);
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.hud-card-note {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--fg-2);
+  margin-top: 6px;
+}
+
+.hud-card-note.attn {
+  color: var(--attn);
+}
+
+/*
+ * A question's card never outgrows the viewport (the wrap keeps 22 px above and below it): its
+ * choices give up height and scroll, while the question and the footer stay.
+ */
+.hud-card.question {
+  max-height: calc(100vh - 44px);
+}
+
+.hud-card-head,
+.hud-card-actions {
+  flex: none;
+}
+
+/*
+ * A body that is its own section (`card.ts`, a run's reply): on the head's insets, so its text
+ * starts on the glyph's column and ends with the title, 14 px from the edge.
+ */
+.hud-card-section {
+  min-width: 0;
+  padding: 0 8px 0 7px;
+}
+
+/*
+ * An input's options (`card.ts`): full-width answers, 4 px apart, each 6 px from the card's edges
+ * and concentric with its corner (22 − 6 = 16 px). A number stands on the glyph's column and the
+ * text on the title's, ending 14 px from the edge as the title does; long text wraps in place. One
+ * line keeps the 32 px control: an 18 px line 7 px from each edge.
+ */
+.hud-card-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The choices' scroll area gives up height first; its thumb rides in the card's 6 px edge. */
+.hud-card-choices-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.hud-card-choices-viewport {
+  min-height: 0;
+}
+
+.hud-card-choices-area > .scroll-track {
+  right: -6px;
+}
+
+.gbtn.hud-choice {
+  flex: none;
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 7px 8px 7px 7px;
+  gap: 10px;
+  align-items: flex-start;
+  border-radius: 16px;
+  font-weight: 400;
+  line-height: 18px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.hud-choice .gbtn-label {
+  min-width: 0;
+}
+
+/* A shade nearer `--fg` than `--fg-2`, so the number keeps 4.5:1 on the row's fill too. */
+.hud-choice-index {
+  flex: none;
+  width: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--fg) 30%, var(--fg-2));
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The only option is the card's one prominent action: its label centred, with no number. */
+.gbtn.hud-choice.solid {
+  justify-content: center;
+  padding-inline: 12px;
+  font-weight: 500;
+  text-align: center;
+}
+
+/*
+ * The footer (`card.ts`), at the trailing edge as the island's result cards' actions: Stop, then the
+ * card's own actions, on one line. Nothing in it shrinks or wraps: when it would run past the card,
+ * its secondary actions show only their icons instead (`compact.ts`).
+ */
+.hud-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-card-actions > * {
+  flex: none;
+}
+
+/*
+ * Trailing by an auto margin, not `justify-content: flex-end`, which would push what does not fit
+ * past the leading edge, where the footer's `scrollWidth` cannot see it to compact it.
+ */
+.hud-card-actions > :first-child {
+  margin-inline-start: auto;
+}
+
+/*
+ * Too narrow even with its actions compacted (`compact.ts`): the labels left share the room,
+ * each shortened with an ellipsis rather than the footer wrapping or running past the card.
+ */
+.hud-card-actions.tight > .gbtn:not(.compact) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.hud-card-actions.tight .gbtn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/*
+ * A card's answers count only once it has stayed put (`guard.ts`): until then they look inactive,
+ * with the arrow cursor and their resting fill (no hover or press), and a click on them does
+ * nothing.
+ */
+.gbtn.guarded {
+  transition: opacity 120ms ease-out;
+}
+
+.hud[data-settling] .gbtn.guarded {
+  opacity: 0.5;
+  cursor: default;
+  background: none;
+}
+
+.hud[data-settling] .gbtn.guarded.fill {
+  background: var(--wash);
+}
+
+.hud[data-settling] .gbtn.guarded.solid {
+  background: var(--primary);
+}
+
+@media (max-width: 760px) {
+  .hud-title,
+  .hud-sub {
+    max-width: 150px;
+  }
+
+  .hud-card,
+  .hud-card.wide {
+    width: calc(100vw - 40px);
+  }
+}

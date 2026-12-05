@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { test } from 'node:test';
-import { CapabilityRequestSchema, parse } from '@atd/agent-contracts';
+import { parse, ShellCallFrameSchema } from '@atd/agent-contracts';
 import { EventLog } from '../dist/event-log.js';
 import { Ledger } from '../dist/ledger.js';
 import { ProgressBoard } from '../dist/computer/progress.js';
@@ -86,205 +86,190 @@ test('stopping a server releases its event, ledger and progress subscriptions', 
   assert.deepEqual(observed, { events: 0, ledger: 0, progress: 0 });
 });
 
-test('capability round trips and reconnects release abort listeners and expiry timers', async (t) => {
+type Harness = Awaited<ReturnType<typeof startTestService>>;
+
+/** `files.import`'s time limit, which no other timer of the service uses. */
+const IMPORT_LIMIT_MS = 600_000;
+
+const DECLARE = {
+  type: 'capability.declare',
+  modules: [
+    { module: 'clipboard', ops: ['clipboard.read'] },
+    { module: 'files', ops: ['files.import'] },
+  ],
+};
+
+/** A task's call as the desktop tool builds it; its gate allows once. */
+function task(runId: string) {
+  return {
+    kind: 'task' as const,
+    taskId: 'test-task',
+    runId,
+    toolCallId: `call-${runId}`,
+    gate: async () => 'once' as const,
+    unattended: () => false,
+    audit: () => undefined,
+  };
+}
+
+/** A stream connection that declared the shell modules, as the shell's control stream does. */
+async function shellStream(harness: Harness) {
+  const stream = await openStream(harness.baseUrl, harness.config.token);
+  stream.send(DECLARE);
+  const declared = await stream.next('capability.declared');
+  return { stream, connectionId: String(declared.connectionId), ops: declared.ops };
+}
+
+test('shell calls round trip on the declaring connection, and reconnects release their resources', async (t) => {
   const harness = await startTestService();
   t.after(() => harness.stop());
-  const registry = harness.service.capabilities;
-  const unregister = t.mock.method(registry, 'unregister');
+  const { broker, modules } = harness.service.capabilityLayer;
+  const shell = harness.service.shellHost;
   const scheduled = t.mock.method(globalThis, 'setTimeout');
   const cleared = t.mock.method(globalThis, 'clearTimeout');
   const controllers: AbortController[] = [];
   t.after(() => controllers.forEach((controller) => controller.abort()));
-  const clients = new Set<string>();
+  const connections = new Set<string>();
   for (let cycle = 0; cycle < 8; cycle += 1) {
-    const stream = await openStream(harness.baseUrl, harness.config.token);
-    stream.send({ type: 'capability.register', capabilities: ['clipboard.read'] });
-    const registered = await stream.next('capability.registered');
-    assert.equal(typeof registered.clientId, 'string');
-    clients.add(String(registered.clientId));
+    const { stream, connectionId, ops } = await shellStream(harness);
+    assert.deepEqual(ops, ['clipboard.read', 'files.import']);
+    connections.add(connectionId);
     const controller = new AbortController();
     controllers.push(controller);
-    const result = registry.request(
-      {
-        capability: 'clipboard.read',
-        input: {},
-        taskId: 'test-task',
-        runId: `run-${cycle}`,
-        executionId: `execution-${cycle}`,
-      },
-      controller.signal,
+    const runId = `run-${cycle}`;
+    const result = broker.invoke(task(runId), 'files.import', {}, { signal: controller.signal });
+    const { call } = parse(ShellCallFrameSchema, await stream.next('capability.call'));
+    assert.deepEqual(call.consumer, { kind: 'task', taskId: 'test-task', runId });
+    assert.deepEqual(
+      shell.forTask('test-task').map(({ capability }) => capability),
+      ['files.import'],
     );
-    const request = parse(
-      CapabilityRequestSchema,
-      (await stream.next('capability.request')).request,
-    );
-    stream.send({
-      type: 'capability.result',
-      result: { requestId: request.id, revision: request.revision, ok: true, value: 'fixture' },
-    });
-    assert.equal(await result, 'fixture');
-    assert.equal((await stream.next('capability.ack')).ok, true);
-    assert.deepEqual(registry.pending(), []);
+    const value = { files: [], failures: [] };
+    stream.send({ type: 'capability.reply', id: call.id, ok: true, value });
+    assert.deepEqual(await result, value);
+    assert.deepEqual(shell.pending(), []);
     stream.close();
-    await until(() => unregister.mock.calls.length === cycle + 1);
-    await assert.rejects(
-      registry.request({
-        capability: 'clipboard.read',
-        input: {},
-        taskId: 'test-task',
-        runId: 'disconnected-run',
-        executionId: 'disconnected-execution',
-      }),
-      { name: 'DesktopUnavailable' },
-    );
+    await until(() => modules.serving('files') === undefined);
+    await assert.rejects(broker.invoke(task('disconnected-run'), 'files.import', {}), {
+      code: 'capability_unavailable',
+    });
   }
-  assert.equal(clients.size, 8, 'every reconnect acquired a fresh registration');
-  const expiry = scheduled.mock.calls.filter((call) => call.arguments[1] === 600000);
-  assert.equal(expiry.length, 8);
-  const releasedTimers = new Set(cleared.mock.calls.map((call) => call.arguments[0]));
+  assert.equal(connections.size, 8, 'every reconnect declared afresh');
+  const limits = scheduled.mock.calls.filter((call) => call.arguments[1] === IMPORT_LIMIT_MS);
+  assert.equal(limits.length, 8);
+  const released = new Set(cleared.mock.calls.map((call) => call.arguments[0]));
   const retained = {
     abortListeners: controllers.reduce(
       (count, controller) => count + getEventListeners(controller.signal, 'abort').length,
       0,
     ),
-    expiryTimers: expiry.filter((call) => !releasedTimers.has(call.result)).length,
+    limitTimers: limits.filter((call) => !released.has(call.result)).length,
   };
-  assert.deepEqual(retained, { abortListeners: 0, expiryTimers: 0 });
+  assert.deepEqual(retained, { abortListeners: 0, limitTimers: 0 });
 });
 
-test('cancelled capability requests release the same listener and timeout resources', async (t) => {
+test('a cancelled call tells the shell and releases its listener and time limit', async (t) => {
   const harness = await startTestService();
   t.after(() => harness.stop());
   const scheduled = t.mock.method(globalThis, 'setTimeout');
   const cleared = t.mock.method(globalThis, 'clearTimeout');
-  const controller = new AbortController();
-  t.after(() => controller.abort());
-  const stream = await openStream(harness.baseUrl, harness.config.token);
+  const { stream } = await shellStream(harness);
   t.after(() => stream.close());
-  stream.send({ type: 'capability.register', capabilities: ['clipboard.read'] });
-  await stream.next('capability.registered');
-  const registry = harness.service.capabilities;
-  const result = registry.request(
-    {
-      capability: 'clipboard.read',
-      input: {},
-      taskId: 'cancel-task',
-      runId: 'cancel-run',
-      executionId: 'cancel-execution',
-    },
-    controller.signal,
+  const controller = new AbortController();
+  const result = harness.service.capabilityLayer.broker.invoke(
+    task('cancel-run'),
+    'files.import',
+    {},
+    { signal: controller.signal },
   );
-  const rejected = assert.rejects(result, /Cancelled fixture/);
-  await stream.next('capability.request');
-  await registry.cancelRun('cancel-task', 'cancel-run', 'Cancelled fixture');
-  await rejected;
-  assert.deepEqual(registry.pending(), []);
-  const expiry = scheduled.mock.calls.find((call) => call.arguments[1] === 600000);
-  assert.ok(expiry);
+  const { call } = parse(ShellCallFrameSchema, await stream.next('capability.call'));
+  controller.abort();
+  await assert.rejects(result, { code: 'cancelled' });
+  assert.equal((await stream.next('capability.cancel')).id, call.id);
+  assert.deepEqual(harness.service.shellHost.pending(), []);
+  const limit = scheduled.mock.calls.find((entry) => entry.arguments[1] === IMPORT_LIMIT_MS);
+  assert.ok(limit);
   assert.deepEqual(
     {
       abortListeners: getEventListeners(controller.signal, 'abort').length,
-      timerCleared: cleared.mock.calls.some((call) => call.arguments[0] === expiry.result),
+      limitCleared: cleared.mock.calls.some((entry) => entry.arguments[0] === limit.result),
     },
-    { abortListeners: 0, timerCleared: true },
+    { abortListeners: 0, limitCleared: true },
   );
 });
 
-test('abort releases its listener and timer while run cancellation withdraws the persisted request', async (t) => {
+test('only the declaring connection answers its calls, and its close ends them', async (t) => {
   const harness = await startTestService();
   t.after(() => harness.stop());
-  const scheduled = t.mock.method(globalThis, 'setTimeout');
-  const cleared = t.mock.method(globalThis, 'clearTimeout');
-  const controller = new AbortController();
-  const stream = await openStream(harness.baseUrl, harness.config.token);
-  t.after(() => stream.close());
-  stream.send({ type: 'capability.register', capabilities: ['clipboard.read'] });
-  await stream.next('capability.registered');
-  const registry = harness.service.capabilities;
-  const result = registry.request(
-    {
-      capability: 'clipboard.read',
-      input: {},
-      taskId: 'abort-task',
-      runId: 'abort-run',
-      executionId: 'abort-execution',
-    },
-    controller.signal,
-  );
-  const rejected = assert.rejects(result, /Task stopped/);
-  await stream.next('capability.request');
-  controller.abort();
-  await rejected;
-  const expiry = scheduled.mock.calls.find((call) => call.arguments[1] === 600000);
-  assert.ok(expiry);
-  assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
-  assert.ok(cleared.mock.calls.some((call) => call.arguments[0] === expiry.result));
-  await registry.cancelRun('abort-task', 'abort-run', 'Task stopped.');
-  assert.deepEqual(registry.pending(), []);
+  const { broker } = harness.service.capabilityLayer;
+  const { stream } = await shellStream(harness);
+  const other = await openStream(harness.baseUrl, harness.config.token);
+  t.after(() => other.close());
+  const busy = broker.invoke({ kind: 'renderer' }, 'clipboard.read', {});
+  const first = parse(ShellCallFrameSchema, await stream.next('capability.call')).call;
+  const error = { code: 'busy', message: 'Another dialog is open.' };
+  stream.send({ type: 'capability.reply', id: first.id, ok: false, error });
+  await assert.rejects(busy, error);
+  const result = broker.invoke({ kind: 'renderer' }, 'clipboard.read', {});
+  const { call } = parse(ShellCallFrameSchema, await stream.next('capability.call'));
+  other.send({ type: 'capability.reply', id: call.id, ok: true, value: { text: 'forged' } });
+  other.send({ type: 'ping' });
+  await other.next('pong');
+  stream.close();
+  await assert.rejects(result, { code: 'capability_unavailable', remedy: 'open-atd' });
 });
 
-test('expiry releases the abort listener after the timed out request settles', async (t) => {
+test("a call's time limit ends it and tells the shell", async (t) => {
   const harness = await startTestService();
   t.after(() => {
     t.mock.timers.reset();
     return harness.stop();
   });
-  const stream = await openStream(harness.baseUrl, harness.config.token);
+  const { stream } = await shellStream(harness);
   t.after(() => stream.close());
-  stream.send({ type: 'capability.register', capabilities: ['clipboard.read'] });
-  await stream.next('capability.registered');
   const controller = new AbortController();
   t.after(() => controller.abort());
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const registry = harness.service.capabilities;
-  const result = registry.request(
-    {
-      capability: 'clipboard.read',
-      input: {},
-      taskId: 'expired-task',
-      runId: 'expired-run',
-      executionId: 'expired-execution',
-    },
-    controller.signal,
+  const result = harness.service.capabilityLayer.broker.invoke(
+    { kind: 'renderer' },
+    'files.import',
+    {},
+    { signal: controller.signal },
   );
-  const rejected = assert.rejects(result, /request expired/);
-  await stream.next('capability.request');
-  t.mock.timers.tick(600000);
-  await rejected;
+  const { call } = parse(ShellCallFrameSchema, await stream.next('capability.call'));
+  t.mock.timers.tick(IMPORT_LIMIT_MS);
+  await assert.rejects(result, { code: 'timeout' });
   t.mock.timers.reset();
-  assert.deepEqual(registry.pending(), []);
+  assert.equal((await stream.next('capability.cancel')).id, call.id);
   assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
 });
 
-test('service stop settles pending capabilities and releases their timers and signal listeners', async (t) => {
+test('service stop ends shell calls and keeps none for a restart', async (t) => {
   const harness = await startTestService();
   t.after(() => harness.stop());
   const scheduled = t.mock.method(globalThis, 'setTimeout');
   const cleared = t.mock.method(globalThis, 'clearTimeout');
   const controller = new AbortController();
   t.after(() => controller.abort());
-  const stream = await openStream(harness.baseUrl, harness.config.token);
+  const { stream } = await shellStream(harness);
   t.after(() => stream.close());
-  stream.send({ type: 'capability.register', capabilities: ['clipboard.read'] });
-  await stream.next('capability.registered');
-  const registry = harness.service.capabilities;
-  const draft = {
-    capability: 'clipboard.read' as const,
-    input: {},
-    taskId: 'stopped-task',
-    runId: 'stopped-run',
-    executionId: 'stopped-execution',
-  };
-  const result = registry.request(draft, controller.signal);
-  const rejected = assert.rejects(result, /service stopped/);
-  await stream.next('capability.request');
+  const shell = harness.service.shellHost;
+  const result = harness.service.capabilityLayer.broker.invoke(
+    task('stopped-run'),
+    'files.import',
+    {},
+    { signal: controller.signal },
+  );
+  await stream.next('capability.call');
+  assert.equal(shell.forTask('test-task').length, 1);
+  const rejected = assert.rejects(result, { code: 'capability_unavailable' });
   await harness.service.stop();
   await rejected;
-  const expiry = scheduled.mock.calls.find((call) => call.arguments[1] === 600000);
-  assert.ok(expiry);
+  const limit = scheduled.mock.calls.find((entry) => entry.arguments[1] === IMPORT_LIMIT_MS);
+  assert.ok(limit);
   assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
-  assert.ok(cleared.mock.calls.some((call) => call.arguments[0] === expiry.result));
-  await assert.rejects(registry.request(draft), { name: 'DesktopUnavailable' });
-  // Requests remain persisted for recovery, preserving the service's restart contract.
-  assert.equal(registry.pending().length, 1);
+  assert.ok(cleared.mock.calls.some((entry) => entry.arguments[0] === limit.result));
+  // Nothing of a shell call is persisted: a restart has none to drop.
+  assert.deepEqual(shell.pending(), []);
+  assert.deepEqual(harness.service.ledger.data.pendingCapabilities, []);
 });

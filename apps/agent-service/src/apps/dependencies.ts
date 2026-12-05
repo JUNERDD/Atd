@@ -14,8 +14,6 @@ import {
   type AppManifest,
 } from '@atd/agent-contracts';
 import type { AppPaths } from './paths.js';
-import type { AppRecord } from './records.js';
-import { currentBuild } from './versions.js';
 
 /**
  * The npm packages an app declares (`atd-app.json` `dependencies`), around app-kit's
@@ -35,10 +33,13 @@ const PROMPT_MANIFEST_BYTES = 64 * 1024;
 const isMissing = (error: unknown) =>
   error instanceof Error && 'code' in error && error.code === 'ENOENT';
 
-/** The `deps/` files of the app's current build; null for a new app or one without packages. */
-async function recordedDeps(paths: AppPaths, app: AppRecord | undefined) {
-  if (!app) return null;
-  const dir = path.join(await currentBuild(paths, app), DEPS_DIR);
+/**
+ * The `deps/` files of a build directory (a legacy build or a plugin revision, laid out alike);
+ * null for a new app (no build) or a build without packages.
+ */
+async function recordedDeps(build: string | null) {
+  if (!build) return null;
+  const dir = path.join(build, DEPS_DIR);
   try {
     const packageJson = await readFile(path.join(dir, PACKAGE_JSON), 'utf8');
     return { packageJson, lock: await readFile(path.join(dir, LOCKFILE), 'utf8') };
@@ -49,19 +50,19 @@ async function recordedDeps(paths: AppPaths, app: AppRecord | undefined) {
 }
 
 /**
- * The tree of the packages `manifest` declares, in the profile's dependency cache. The app's
- * current version is the previous build: its lockfile is reused when it recorded the same
- * package.json, and seeds the resolution otherwise.
+ * The tree of the packages `manifest` declares, in the profile's dependency cache. `previous` is
+ * the directory of the app's current build (null for a new app): its lockfile is reused when it
+ * recorded the same package.json, and seeds the resolution otherwise.
  */
 export async function prepareAppDependencies(
   paths: AppPaths,
-  existing: AppRecord | undefined,
+  previous: string | null,
   manifest: AppManifest,
   workDir: string,
 ): Promise<PrepareDependenciesResult> {
   return prepareDependencies({
     declared: manifest.dependencies,
-    previous: await recordedDeps(paths, existing),
+    previous: await recordedDeps(previous),
     cacheDir: paths.depsCacheDir,
     workDir,
   });
@@ -115,38 +116,43 @@ function declaredOf(value: unknown): AppDependencies | null {
   return Value.Check(AppDependenciesSchema, declared) ? declared : null;
 }
 
-/** The packages an agent-written manifest declares; null when it cannot be read as a manifest. */
-async function manifestDeclared(file: string): Promise<AppDependencies | null> {
+/**
+ * An agent-written `atd-app.json` as JSON, for the build's permission prompt (build-review.ts and
+ * the package change below), before staging validated anything; null when it is missing, a link,
+ * larger than 64 KiB or not JSON, which the build itself then reports.
+ */
+export async function readPromptManifest(file: string): Promise<unknown> {
   try {
     // Not followed: staging refuses links, and the prompt must not show what one points to.
     const handle = await open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
       const stat = await handle.stat();
       if (!stat.isFile() || stat.size > PROMPT_MANIFEST_BYTES) return null;
-      return declaredOf(JSON.parse(await handle.readFile('utf8')));
+      const value: unknown = JSON.parse(await handle.readFile('utf8'));
+      return value;
     } finally {
       await handle.close();
     }
   } catch {
-    // Missing, a link or not JSON: the build itself reports what is wrong.
     return null;
   }
 }
 
 /**
- * How a build of the source whose manifest is `manifestFile` would change the app's packages, for
- * the build's permission prompt, so a user who confirms builds sees new third-party code before
- * it is installed: `adds date-fns ^4.1.0, changes x ^1.0.0 → ^2.0.0, removes y`. Empty when
- * nothing changes or the manifest cannot be read.
+ * How a build of the source whose manifest is `manifestFile` would change the packages of the
+ * app's current build `previous` (null for a new app), for the build's permission prompt, so a
+ * user who confirms builds sees new third-party code before it is installed: `adds date-fns
+ * ^4.1.0, changes x ^1.0.0 → ^2.0.0, removes y`. Empty when nothing changes or the manifest cannot
+ * be read.
  */
 export async function dependencyChange(
-  paths: AppPaths,
-  existing: AppRecord | undefined,
+  previous: string | null,
   manifestFile: string,
 ): Promise<string> {
-  const next = await manifestDeclared(manifestFile);
+  const value = await readPromptManifest(manifestFile);
+  const next = value === null ? null : declaredOf(value);
   if (!next) return '';
-  const recorded = await recordedDeps(paths, existing);
+  const recorded = await recordedDeps(previous);
   const before = (recorded && declaredOf(JSON.parse(recorded.packageJson))) ?? {};
   const changes: string[] = [];
   for (const name of Object.keys(next).sort()) {

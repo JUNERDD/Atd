@@ -1,5 +1,4 @@
 import { downloadResource } from '@atd/agent-client';
-import type { McpApprovalRequestResult } from '@atd/agent-contracts';
 import { AgentRequests } from '../client/agent/agent-requests';
 import {
   createAgentBridge,
@@ -7,10 +6,8 @@ import {
   type AgentChannelValues,
 } from '../client/agent/bridge-client';
 import type { DesktopBridge } from '../client/contract';
-import { createServiceBridge } from '../client/service/bridge-client';
-import { handleExtensionRequest } from '../client/service/extension-requests';
-import type { ServiceEvent } from '../client/service/ipc';
 import type { NativeBridge } from '../native-bridge/client';
+import { nativePluginSurfaces } from './native-plugin-surfaces';
 import { preferencePusher } from './preference-push';
 import { nativeAddons } from './native-addons';
 import { nativeApps } from './native-apps';
@@ -28,6 +25,7 @@ import { nativeFolders } from './native-folders';
 import { nativeMiniPanel } from './native-mini-panel';
 import { nativeNotifications } from './native-notifications';
 import { nativeSaveLocation } from './native-save-location';
+import { nativeService } from './native-service';
 import { nativeOnboarding, nativeOnboardingTrigger } from './native-onboarding';
 import { nativePanelModals } from './native-panel-modals';
 import { nativePlatform } from './native-platform';
@@ -43,6 +41,7 @@ import { followShortcutState, nativeShortcuts, type GlobalShortcutState } from '
 import { nativeSocketTransport } from './socket-transport';
 import { windowMessages } from './window-messages';
 import { nativeSpeech } from './native-speech';
+import { nativeStatusItems } from './native-status-items';
 import { nativeToolbar } from './native-toolbar';
 import { nativeAbout, nativeUpdate } from './native-update';
 import { nativeViews } from './native-views';
@@ -204,16 +203,11 @@ export async function installNativeHost(
   });
   if (surface === 'panel') {
     listenNativeSessionHandoffs({ messages, native, commands, requests, emit });
+    // The plugin menu bar items have one writer, the panel, as the mini panel's list has.
+    nativeStatusItems(native, connection);
   }
 
-  const serviceListeners = new Set<(event: ServiceEvent) => void>();
-  const serviceEmit = (event: ServiceEvent) => {
-    for (const listener of serviceListeners) listener(event);
-  };
-  connection.onStatus((status) => serviceEmit({ type: 'status', status }));
-  connection.onInvalidate((frame) => {
-    if (frame.scope === 'extensions') serviceEmit({ type: 'extensions' });
-  });
+  const service = nativeService(connection, native, surface);
 
   attachNativeSurfaceDom(native, surface);
   connection.connect();
@@ -225,7 +219,6 @@ export async function installNativeHost(
   void settings.ready.catch((error: unknown) => {
     console.error('The native shell did not report its window state:', error);
   });
-  const openLink = async (url: string) => void (await native.call('link.open', { url }));
   const bridge: DesktopBridge = {
     platform: 'darwin',
     beginShortcutRecording: nativeShortcutRecording(native),
@@ -243,6 +236,7 @@ export async function installNativeHost(
     notifications: nativeNotifications(native, surface),
     saveLocation: nativeSaveLocation(native),
     views: nativeViews(native),
+    ...nativePluginSurfaces(native, connection, settings, surface),
     agent: {
       ...createAgentBridge(async (request) => {
         // Only the panel receives `launch` events, so the other windows hand their launches over.
@@ -257,28 +251,7 @@ export async function installNativeHost(
       ...(surface === 'panel' ? { light: nativeLightCommand(native, requests) } : {}),
       ...(focusWrite ? { focusWrite } : {}),
     },
-    service: createServiceBridge(
-      async (request) => {
-        if (request.action === 'status') return connection.status();
-        if (
-          request.action === 'connect' ||
-          request.action === 'disconnect' ||
-          request.action === 'startLocal'
-        )
-          throw new Error('The app starts and connects the service on its own.');
-        // Every other action is an extension request.
-        return handleExtensionRequest(connection.options(), request, {
-          openExternal: openLink,
-          // Swift shows what would run and approves it itself; the page names the server only.
-          requestMcpApproval: (serverId): Promise<McpApprovalRequestResult> =>
-            native.call('approval.request', { kind: 'mcpServer', serverId }),
-        });
-      },
-      (listener) => {
-        serviceListeners.add(listener);
-        return () => serviceListeners.delete(listener);
-      },
-    ),
+    service,
     show: async () => void (await native.call('window.show', {})),
     hide: async () => void (await native.call('window.hide', {})),
     getState: async () => ({

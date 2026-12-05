@@ -36,6 +36,7 @@ export function ExtensionGroup({
   emptyDescription?: string;
   loading: boolean;
   hasRows: boolean;
+  /** Actions under the empty text; several sit side by side, wrapping when the group is narrow. */
   emptyAction?: ReactNode;
   emptyIcon?: ReactNode;
   /** Transient status above the rows, such as where the last restore backed up a copy. */
@@ -67,7 +68,11 @@ export function ExtensionGroup({
               <EmptyTitle>{empty}</EmptyTitle>
               {emptyDescription ? <EmptyDescription>{emptyDescription}</EmptyDescription> : null}
             </EmptyHeader>
-            {emptyAction ? <EmptyContent>{emptyAction}</EmptyContent> : null}
+            {emptyAction ? (
+              <EmptyContent className="flex-row flex-wrap justify-center">
+                {emptyAction}
+              </EmptyContent>
+            ) : null}
           </Empty>
         </div>
       )}

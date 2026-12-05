@@ -72,7 +72,7 @@ async function runWith(unattended: boolean, calls: Array<[string, ToolArgs]>) {
     unattended: () => unattended,
     sessions: manager,
     confirms: harness.service.confirms,
-    capabilities: harness.service.capabilities,
+    broker: harness.service.capabilityLayer.broker,
     audit: (entry: Record<string, unknown>) => audits.push(entry),
     log: harness.service.log,
     setStatus: () => undefined,

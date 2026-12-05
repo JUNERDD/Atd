@@ -30,13 +30,15 @@ export type AutomationSessionTarget = Static<typeof AutomationSessionTargetSchem
 
 /**
  * Hands create- or edit-with-AI off to a new panel session seeded with an app skill: Extensions
- * creates or edits a skill, subagent, or MCP server; Memory saves or updates a memory.
+ * creates or edits a skill, subagent, or MCP server, and creates a plugin; Memory saves or updates
+ * a memory.
  */
 export const ExtensionSessionKindSchema = Type.Union([
   Type.Literal('skill'),
   Type.Literal('subagent'),
   Type.Literal('mcp'),
   Type.Literal('memory'),
+  Type.Literal('plugin'),
 ]);
 export type ExtensionSessionKind = Static<typeof ExtensionSessionKindSchema>;
 /**
@@ -53,16 +55,16 @@ export interface ExtensionSession {
 }
 
 /**
- * Validates an extension session request at a process or tab boundary. Memory has no edit target
- * (its skill saves or updates memories from the conversation), so a memory target is rejected
- * rather than silently dropped.
+ * Validates an extension session request at a process or tab boundary. Memory and plugin sessions
+ * have no edit target (memory's skill saves or updates memories from the conversation, and a plugin
+ * session only creates), so their target is rejected rather than silently dropped.
  */
 export function parseExtensionSession(kind: unknown, target: unknown): ExtensionSession {
   const session = {
     kind: parse(ExtensionSessionKindSchema, kind),
     target: parse(ExtensionSessionTargetSchema, target),
   };
-  if (session.kind === 'memory' && session.target !== null)
-    throw new TypeError('Memory sessions do not take an edit target');
+  if ((session.kind === 'memory' || session.kind === 'plugin') && session.target !== null)
+    throw new TypeError(`${session.kind} sessions do not take an edit target`);
   return session;
 }

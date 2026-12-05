@@ -25,6 +25,7 @@ import {
   withLastArgumentsOf,
 } from './last-arguments.js';
 import { CommandLaunchError, launchCommand, type LaunchCommandDeps } from './launch.js';
+import { answerDispatchCommand } from './plugin-dispatch.js';
 import { CommandStore } from './store.js';
 import type { Logger } from '../logging.js';
 import { RENDERER_ROUTE } from '../relay-routes.js';
@@ -109,30 +110,38 @@ export function registerCommandRoutes(app: FastifyInstance, ctx: CommandRouteCon
     return { command: await withLast(command) };
   });
 
-  app.post<{ Params: { id: string } }>('/v1/commands/:id/run', RENDERER_ROUTE, async (request) => {
-    const commandId = parse(Identifier, request.params.id);
-    const body = parse(CommandRunRequestSchema, request.body);
-    let response: SubmitTaskResponse;
-    try {
-      response = await launchCommand(ctx.launch, { ...body, commandId });
-    } catch (error) {
-      throw error instanceof CommandLaunchError ? launchFailure(error, commandId) : error;
-    }
-    // Recorded here rather than in launchCommand, which automations share: only a run from the
-    // app sets what the next one starts from. It runs after the answer is on its way, so it never
-    // delays a run; it is a convenience, so a failed write keeps the earlier values and never
-    // turns an accepted run into an error.
-    if (!response.duplicate)
-      void rememberArguments(ctx.dataDir, commandId, body.input.arguments, body.shortcutId).catch(
-        (error: unknown) => {
-          ctx.log.warn('Remembering command arguments failed.', {
-            commandId,
-            error: errorMessage(error),
-          });
-        },
-      );
-    return response;
-  });
+  app.post<{ Params: { id: string } }>(
+    '/v1/commands/:id/run',
+    RENDERER_ROUTE,
+    async (request, reply) => {
+      const commandId = parse(Identifier, request.params.id);
+      const body = parse(CommandRunRequestSchema, request.body);
+      // A plugin command that does not prompt runs no task (C28, C32); it remembers no arguments.
+      const plugin = await pluginCommand(ctx.dataDir, commandId);
+      if (plugin?.value.dispatch !== undefined)
+        return answerDispatchCommand(reply, ctx.dataDir, plugin, body);
+      let response: SubmitTaskResponse;
+      try {
+        response = await launchCommand(ctx.launch, { ...body, commandId });
+      } catch (error) {
+        throw error instanceof CommandLaunchError ? launchFailure(error, commandId) : error;
+      }
+      // Recorded here rather than in launchCommand, which automations share: only a run from the
+      // app sets what the next one starts from. It runs after the answer is on its way, so it never
+      // delays a run; it is a convenience, so a failed write keeps the earlier values and never
+      // turns an accepted run into an error.
+      if (!response.duplicate)
+        void rememberArguments(ctx.dataDir, commandId, body.input.arguments, body.shortcutId).catch(
+          (error: unknown) => {
+            ctx.log.warn('Remembering command arguments failed.', {
+              commandId,
+              error: errorMessage(error),
+            });
+          },
+        );
+      return response;
+    },
+  );
 
   app.put<{ Params: { id: string } }>(
     '/v1/commands/:id/arguments',

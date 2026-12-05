@@ -41,6 +41,7 @@ import {
   recordCredentialIssue,
 } from './credential-issues.js';
 import { isSecureUsageUrl } from './usage-adapters.js';
+import { providerUsageReports } from './usage-reports.js';
 
 export interface ProviderRouteContext {
   serviceId: string;
@@ -88,6 +89,7 @@ export function registerProviderRoutes(app: FastifyInstance, ctx: ProviderRouteC
       defaultAliasId: connections.data.defaultAliasId ?? null,
       aliases: connections.data.aliases ?? [],
       ...(credentialIssues ? { credentialIssues } : {}),
+      usageReports: providerUsageReports(connections.data.connections),
     };
   });
 

@@ -42,7 +42,7 @@
     "install_code_signature": "Code signature",
     "install_arch_and_rosetta": "Architecture & Rosetta",
     "install_updater_and_extensions": "Updater & system extensions",
-    "perm_accessibility": "Accessibility permission",
+    "perm_accessibility": "Device Control and Data Access permission",
     "perm_screen_recording": "Screen Recording permission",
     "perm_input_and_post_event": "Input monitoring & event posting",
     "perm_secure_event_input": "Secure Keyboard Entry",
@@ -62,6 +62,7 @@
     "native_memory_index_health": "Memory index health",
     "native_optional_addons": "Optional browser add-ons",
     "native_mcp_and_wps_bridges": "MCP & WPS bridges",
+    "native_chrome_extension_channel": "Chrome extension channel",
     "conn_mirror_tls_and_clock_skew": "Update mirror TLS & system clock",
     "conn_provider_endpoints": "Model provider endpoints"
   },
@@ -126,6 +127,7 @@
     "extra_ca_certs_missing_or_unreadable": "NODE_EXTRA_CA_CERTS points to a missing or unreadable file.",
     "loopback_rtt_high_gt_200ms": "Localhost IPC round-trip latency exceeded 200 ms.",
     "loopback_unreachable": "Localhost IPC endpoint could not be reached.",
+    "dev_renderer_unreachable": "The Vite renderer dev server (127.0.0.1) could not be reached.",
     "napi_addon_load_failed": "Native @atd/file-index module failed to load.",
     "external_home_unsupported": "Home directory on an external volume is not supported for file indexing.",
     "fsevents_watch_failed": "File system event watcher failed to initialize.",
@@ -138,6 +140,8 @@
     "addon_broken_install_dropped": "A broken add-on installation was removed.",
     "mcp_connections_degraded": "One or more enabled MCP servers reported connection errors.",
     "wps_bridge_error": "WPS selection bridge reported an error.",
+    "chrome_host_manifest_failed": "Chrome Native Messaging manifest could not be installed.",
+    "chrome_host_socket_inactive": "Chrome extension host listener is not active for paired profiles.",
     "clock_skew_gt_300s": "System clock differs from server time by more than 5 minutes.",
     "clock_skew_gt_120s": "System clock differs from server time by more than 2 minutes.",
     "tls_untrusted_ca_mitm": "TLS verification failed; check proxy or custom root certificates.",
@@ -152,7 +156,7 @@
     "relaunch_or_reinstall_signed_app": "Relaunch Atd or reinstall a signed release build.",
     "install_native_arm64_build": "Install the native Apple silicon build for optimal performance.",
     "enable_login_items_extensions": "Open System Settings › General › Login Items & Extensions to verify Atd extensions.",
-    "grant_or_reset_accessibility": "Allow Atd in Accessibility settings, and remove duplicate copies of Atd.app if listed.",
+    "grant_or_reset_accessibility": "Allow Atd in Device Control and Data Access (Accessibility on earlier macOS versions), and remove duplicate copies of Atd.app if listed.",
     "grant_screen_recording": "Allow Atd in Screen & System Audio Recording settings, then relaunch.",
     "grant_input_monitoring": "Allow Atd in Input Monitoring settings.",
     "close_secure_input_holder": "Exit password fields or disable Terminal Secure Keyboard Entry, then verify with the Selection live probe.",
@@ -168,15 +172,17 @@
     "configure_supported_http_proxy": "Use a standard HTTP/HTTPS proxy configuration if needed.",
     "configure_proxy_and_ca_trust": "Check proxy environment variables and custom CA certificate configuration.",
     "check_loopback_firewall_vpn": "Check firewall, VPN, or endpoint security rules affecting 127.0.0.1 loopback traffic.",
+    "start_pnpm_dev_renderer": "Ensure pnpm dev is running in your terminal so the Vite dev server is listening.",
     "reinstall_or_check_home_volume": "Verify Atd installation and ensure your home folder is on a local volume.",
     "inspect_memory_index_fallback": "Check disk permissions or export a support bundle to inspect memory index logs.",
     "manage_browser_addon": "Manage or reinstall the browser add-on in Computer use settings.",
     "open_mcp_extensions_settings": "Review MCP server status and re-connect degraded servers in Extensions.",
+    "repair_chrome_extension_channel": "Open Computer use settings to refresh the Chrome host manifest or verify paired browsers.",
     "sync_clock_or_trust_ca": "Enable automatic date & time sync and verify trusted root certificates.",
     "check_provider_or_local_network": "Verify provider credentials in Models and macOS Local Network permission if using a local model."
   },
   "remediationActions": {
-    "open_system_settings_accessibility": "Open Accessibility…",
+    "open_system_settings_accessibility": "Open Device Control and Data Access…",
     "open_system_settings_screen_recording": "Open Screen Recording…",
     "open_system_settings_input_monitoring": "Open Input Monitoring…",
     "open_system_settings_login_items": "Open Login Items…",
@@ -211,7 +217,7 @@
     "kinds": {
       "selection": {
         "title": "Selection toolbar",
-        "description": "Select text in another app to trace gesture, activation, and Accessibility gating."
+        "description": "Select text in another app to trace gesture, activation, and app control access."
       },
       "hotkey": {
         "title": "Shortcuts & modifier handoff",

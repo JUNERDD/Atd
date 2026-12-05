@@ -86,10 +86,15 @@ export async function forkTask(
   }
 }
 
-/** Copies of the source runs a forked path refers to, in the source's order. */
+/**
+ * Copies of the source runs a forked path refers to, in the source's order. The person forks
+ * from what they have open, so no copy is unread.
+ */
 function forkedRuns(runs: readonly TaskRun[], referenced: readonly string[]): TaskRun[] {
   const ids = new Set(referenced);
-  return runs.filter((run) => ids.has(run.id)).map((run) => structuredClone(run));
+  return runs
+    .filter((run) => ids.has(run.id))
+    .map(({ unread: _unread, ...run }) => structuredClone(run));
 }
 
 /** Copies a source folder, when it exists, to a new one. */

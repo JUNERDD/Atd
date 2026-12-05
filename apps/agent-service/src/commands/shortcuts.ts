@@ -44,7 +44,7 @@ const SELECTION_TOOLBAR_OWNER =
   'the selection toolbar, which turns on and off with this double-tap in its "Press keys twice" mode';
 
 /** `accelerator` validated for this platform and in canonical form; TypeError when it is not. */
-function canonicalAccelerator(accelerator: string): string {
+export function canonicalAccelerator(accelerator: string): string {
   try {
     // The desktop registers command shortcuts globally, so they may be a modifier's double-tap.
     return parseAccelerator(accelerator, true, process.platform, { allowDoubleTap: true });
@@ -150,6 +150,11 @@ function commandOwner(command: { name: string }, shortcut: { name: string }): st
     : `the command "${command.name}"`;
 }
 
+/** A plugin command holding keys the person accepted from its plugin's suggestion. */
+function pluginCommandOwner(command: { name: string; pluginId: string }): string {
+  return `the command "${command.name}", whose shortcut came from the plugin "${command.pluginId}"`;
+}
+
 /** How conflict messages name what holds keys a shortcut of command `ownId` wants. */
 function holderName(holder: ShortcutHolder, ownId: string): string {
   switch (holder.kind) {
@@ -161,6 +166,8 @@ function holderName(holder: ShortcutHolder, ownId: string): string {
       return holder.id === ownId
         ? 'another shortcut of this command'
         : commandOwner(holder, { name: holder.shortcutName });
+    case 'plugin':
+      return pluginCommandOwner(holder);
   }
 }
 
@@ -216,17 +223,21 @@ export function assertShortcutsFree(
   }
 }
 
-/** The enabled command's shortcut holding `accelerator`, named for a conflict message. */
+/** The command shortcut holding `accelerator`, named for a conflict message. */
 function heldBy(accelerator: string, commands: ReadonlyArray<ShortcutCommand>): string | null {
   const held = commandHoldingShortcut(accelerator, commands, process.platform);
-  return held ? commandOwner(held.command, held.shortcut) : null;
+  if (!held) return null;
+  const { command, shortcut } = held;
+  return command.pluginId === undefined
+    ? commandOwner(command, shortcut)
+    : pluginCommandOwner({ name: command.name, pluginId: command.pluginId });
 }
 
 /**
  * Refuses settings that make a shortcut collide (ConflictError): an application action changed to
- * keys a shortcut of an enabled command or the selection toolbar's double-tap holds, or the
- * toolbar's double-tap changed to one an application action or an enabled command's shortcut
- * holds. Both sides are read as the patch leaves them, so a patch changing both is checked
+ * keys a command's shortcut (an enabled command's, or a plugin command's accepted one) or the
+ * selection toolbar's double-tap holds, or the toolbar's double-tap changed to one an application
+ * action or such a command shortcut holds. Both sides are read as the patch leaves them, so a patch changing both is checked
  * against itself; the bindings are already valid (`parseShortcutBindings`). Unchanged parts are
  * not checked, so a save never fails over a conflict it did not make.
  */

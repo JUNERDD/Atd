@@ -9,6 +9,7 @@ import {
 } from '@atd/agent-contracts';
 import type { Ledger } from '../ledger.js';
 import type { Logger } from '../logging.js';
+import { isShared } from './stored.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /**
@@ -69,7 +70,7 @@ export function releaseTaskResources(draft: LedgerData, removed: AgentTask, at: 
       }
     }
     if (owned) row.taskId = null;
-    if (!attached.has(row.id) && row.taskId === null) row.touchedAt = at;
+    if (!attached.has(row.id) && isShared(row)) row.touchedAt = at;
   }
 }
 
@@ -77,15 +78,16 @@ export function releaseTaskResources(draft: LedgerData, removed: AgentTask, at: 
  * Removes what no conversation references any longer, as of `now`: shared resources that no run
  * sends and that nothing handed out within the grace period, and files in `dir` that no ledger
  * row names (left by an interrupted write or removal) and that are older than it. A task-scoped
- * resource whose task is gone stays: a fork made before this collection existed may name it.
- * Returns how many files went.
+ * resource whose task is gone stays: a fork made before this collection existed may name it. A
+ * plugin's stays until the plugin is removed (`releasePluginResources`). Returns how many files
+ * went.
  */
 export async function sweepResources(ledger: Ledger, dir: string, now: number): Promise<number> {
   const cutoff = now - RESOURCE_GRACE_MS;
   const expired = (data: LedgerData) => {
     const attached = attachedIds(data.tasks);
     return data.resources.filter(
-      (row) => row.taskId === null && !attached.has(row.id) && handedOutAt(row) < cutoff,
+      (row) => isShared(row) && !attached.has(row.id) && handedOutAt(row) < cutoff,
     );
   };
   // Decided again inside the change: a run accepted meanwhile may send one of them.
@@ -101,6 +103,38 @@ export async function sweepResources(ledger: Ledger, dir: string, now: number): 
   const files = [...new Set([...removed, ...strays])];
   await removeResourceFiles(dir, files);
   return files.length;
+}
+
+/**
+ * Releases what plugin `pluginId` stored, once the plugin was removed (`ResourceStore.releasePlugin`).
+ * A resource a run sends (the plugin handed it to a task) becomes a shared attachment handed out
+ * now, which the sweep collects once no run sends it; every other one leaves the ledger and its
+ * file goes. Returns how many files went.
+ */
+export async function releasePluginResources(
+  ledger: Ledger,
+  dir: string,
+  pluginId: string,
+): Promise<number> {
+  if (!ledger.data.resources.some((row) => row.pluginId === pluginId)) return 0;
+  const at = new Date().toISOString();
+  const removed = await ledger.change((draft) => {
+    const attached = attachedIds(draft.tasks);
+    const ids: string[] = [];
+    draft.resources = draft.resources.filter((row) => {
+      if (row.pluginId !== pluginId) return true;
+      if (!attached.has(row.id)) {
+        ids.push(row.id);
+        return false;
+      }
+      delete row.pluginId;
+      row.touchedAt = at;
+      return true;
+    });
+    return ids;
+  });
+  await removeResourceFiles(dir, removed);
+  return removed.length;
 }
 
 /** Removes the files of resources the ledger no longer names. */

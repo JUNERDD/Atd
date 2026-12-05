@@ -24,22 +24,24 @@ export function errorId(field: AutomationField): string {
 }
 
 /**
- * The automation editor's field problems, worded in the app's language. Save checks every field;
- * afterwards a change checks again only the fields that already show a problem, so a fixed field
- * clears at once while a new problem never appears before the next save.
+ * The automation editor's field problems, worded in the app's language. Save checks every field
+ * of `fields` (a plugin's automation shows only the ones its person edits); afterwards a change
+ * checks again only the fields that already show a problem, so a fixed field clears at once while
+ * a new problem never appears before the next save.
  */
 export function useAutomationProblems(
   draft: AutomationDraft,
   commands: readonly CommandDefinition[],
   folderName: (folderId: string) => string | undefined,
+  fields: readonly AutomationField[] = AUTOMATION_FIELDS,
 ) {
   const { t } = useTranslation('automations');
   const [problems, setProblems] = useState<AutomationProblems>({});
   /** Checks every field; returns whether the draft can be saved. */
   function check(): boolean {
-    const found = draftProblems(draft, commands, folderName);
+    const found = only(draftProblems(draft, commands, folderName), fields);
     setProblems(found);
-    const first = AUTOMATION_FIELDS.find((field) => found[field]);
+    const first = fields.find((field) => found[field]);
     if (first)
       requestAnimationFrame(() =>
         document.getElementById(errorId(first))?.scrollIntoView({ block: 'nearest' }),
@@ -48,10 +50,10 @@ export function useAutomationProblems(
   }
   /** Checks `next` again for the fields that show a problem; call it after each change. */
   function recheck(next: AutomationDraft) {
-    if (!AUTOMATION_FIELDS.some((field) => problems[field])) return;
+    if (!fields.some((field) => problems[field])) return;
     const found = draftProblems(next, commands, folderName);
     const kept: AutomationProblems = {};
-    for (const field of AUTOMATION_FIELDS) {
+    for (const field of fields) {
       const problem = found[field];
       if (problems[field] && problem) kept[field] = problem;
     }
@@ -63,6 +65,12 @@ export function useAutomationProblems(
     return problem ? problemText(problem, t) : '';
   }
   return { check, recheck, text };
+}
+
+function only(found: AutomationProblems, fields: readonly AutomationField[]): AutomationProblems {
+  const kept: AutomationProblems = {};
+  for (const field of fields) if (found[field]) kept[field] = found[field];
+  return kept;
 }
 
 /** The editor's field problems, as the field sections read them. */

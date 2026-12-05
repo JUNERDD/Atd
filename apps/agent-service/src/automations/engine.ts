@@ -8,6 +8,7 @@ import {
 import { ConflictError } from '../errors.js';
 import { LedgerNotFound } from '../ledger.js';
 import { attendedActiveRuns } from '../unattended.js';
+import { problemError } from './checks.js';
 import { Dispatcher, MAX_CHAIN_DEPTH, type FireExtras } from './dispatcher.js';
 import { JUMP_MS, needsCursor, rewindCursor, scheduleDue, startCursor, TICK_MS } from './due.js';
 import type { EngineDeps } from './engine-deps.js';
@@ -144,7 +145,10 @@ export class AutomationEngine {
     this.dispatcher.consolidations.stop(automationId);
   }
 
-  /** Run now: fires at once, whatever the pause and the rate limit; 409 while a run is active. */
+  /**
+   * Run now: fires at once, whatever the pause and the rate limit; 409 while a run is active, and
+   * refused for a plugin automation not set up yet.
+   */
   async runNow(automationId: string): Promise<AutomationRun> {
     if (this.deps.store.problem)
       throw new ConflictError('Automations cannot run until their saved data can be read.');
@@ -152,6 +156,7 @@ export class AutomationEngine {
       (item) => item.id === automationId,
     );
     if (!automation) throw new LedgerNotFound('Automation', automationId);
+    if (this.deps.store.unconfigured(automationId)) throw problemError('needsConfiguration');
     const extras: FireExtras = { depth: 0 };
     let files: string[] = [];
     const folderId = automation.trigger.kind === 'folder' ? automation.trigger.folderId : null;

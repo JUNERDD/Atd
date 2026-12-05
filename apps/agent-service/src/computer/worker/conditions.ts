@@ -37,6 +37,22 @@ type Check =
   | { satisfied: false }
   | { satisfied: true; evidence: { kind: 'text' | 'url' | 'value'; summary: string } };
 
+/** Match the complete visible line, keeping the page's wording as the evidence. */
+function exactLine(pageText: string, expected: string): string | undefined {
+  return pageText
+    .split('\n')
+    .find((line) => line.trim() === expected)
+    ?.trim();
+}
+
+export function requireNewTextLine(pageText: string, expected: string): void {
+  if (exactLine(pageText, expected.trim()) !== undefined)
+    throw new WorkerError(
+      'unsupported',
+      'The postcondition text was already visible before the input. Choose a new result line.',
+    );
+}
+
 /** Evaluates `condition` once against the page's current state. */
 async function check(
   pages: Pages,
@@ -67,6 +83,18 @@ async function check(
       return (await pages.text(op, page)).includes(condition.text)
         ? { satisfied: true, evidence: { kind: 'text', summary: truncate(condition.text, 500) } }
         : { satisfied: false };
+    }
+    case 'exactTextLine': {
+      await pages.readDocument(op, pageId, page);
+      const text = await pages.text(op, page, true);
+      if (condition.absent === true) {
+        requireNewTextLine(text, condition.text);
+        return { satisfied: true, evidence: { kind: 'text', summary: 'Expected line absent' } };
+      }
+      const line = exactLine(text, condition.text.trim());
+      return line === undefined
+        ? { satisfied: false }
+        : { satisfied: true, evidence: { kind: 'text', summary: line } };
     }
     case 'urlMatches': {
       const { url } = await pages.readDocument(op, pageId, page);
@@ -106,6 +134,13 @@ export async function wait(
     const pattern = condition.pattern === undefined ? undefined : compilePattern(condition.pattern);
     const baseline = pages.baseline(input.pageId, condition.baselineId);
     newText = { baseline: new Set(pieces(baseline, pattern)), pattern };
+  }
+  if (condition.kind === 'exactTextLine') {
+    const text = condition.text.trim();
+    if (!text || text.includes('\n'))
+      throw new WorkerError('unsupported', 'Choose one complete line of visible result text.');
+    if (condition.baselineId !== undefined)
+      requireNewTextLine(pages.baseline(input.pageId, condition.baselineId, true), text);
   }
   const origins = input.allowedOrigins;
   return pages.withPage(op, input.pageId, async (page) => {

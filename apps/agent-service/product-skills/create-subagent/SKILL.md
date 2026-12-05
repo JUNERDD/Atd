@@ -13,8 +13,8 @@ Rely on this behavior of the app instead of building around it:
 
 - Each delegation starts the specialist fresh: it sees its own instructions and the task the parent hands it, without this conversation, the project or global context, or skills. So its instructions must work on their own.
 - It runs on the parent run's model with reasoning off. A subagent file has no model or reasoning setting that takes effect, so never write one; when the user asks for a particular model or for more reasoning, tell them subagents run on the model of the task that delegates to them.
-- Whatever tools it has, it writes only inside the task's folder, and its shell commands and other actions are approved the way the task's own are, or more strictly when Settings › Subagents sets a stricter approval for it.
-- The user can change its tools and its approval in Settings › Subagents; that setting replaces the file's `tools` from the next run.
+- Whatever tools it has, it writes only inside the task's folder, and its shell commands and other actions are approved the way the task's own are, or more strictly when its page in Settings › Extensions sets a stricter approval for it.
+- The user can change its tools and its approval on its page in Settings › Extensions; that setting replaces the file's `tools` from the next run.
 
 ## Settle the open choices
 
@@ -51,6 +51,8 @@ To update an existing subagent (the user's message names it):
 - Read `<agentsDir>/<name>.md` before changing anything.
 - Change only what the user asks; keep the file name and the frontmatter `name`. A `model` line an older file carries never takes effect: remove it when you rewrite the frontmatter, and say so.
 - Save with the edit or write tool at the same path.
+
+Only Personal subagents, the files in `agentsDir`, can be changed this way. A subagent from an installed plugin (most are listed as `<plugin>:<name>`) is read-only: never write into the plugin's files. When the user only wants it to have other tools or a stricter approval, they set those on its page in Settings › Extensions, as for any subagent. To change its description or instructions, they duplicate it to Personal from that page, which writes `<agentsDir>/<name>.md` (with `-copy` added when the name is taken) holding its description and instructions; of its tools, only those a subagent file can name carry over, and Atd refuses the copy when none of them can, since a file without a `tools` line would get every tool. Check its `tools` when you update the copy as above. The plugin's subagent stays available until the user turns it off there, so offer that when both would take the same work.
 
 After the save, report in one or two lines what was saved and any recommended option you used for a skipped question. The subagent is available from the user's next message in every task, without an `@` reference; the reply that saves it cannot delegate to it yet.
 

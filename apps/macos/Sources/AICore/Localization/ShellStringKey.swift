@@ -79,6 +79,7 @@ public enum ShellStringKey: String, CaseIterable, Sendable {
   /// `%@` the app's name.
   case userAppFilesPickTitle = "userApp.files.pick.title"
   case userAppFilesTooLarge = "userApp.files.tooLarge"
+  case shellModulesTaskRequester = "shellModules.requester.task"
 
   /// `%@` the app's name.
   case pinMenuOpen = "pin.menu.open"
