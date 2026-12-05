@@ -39,7 +39,7 @@ You can also start from Settings:
 2. Under Create, choose Skill.
 3. Atd opens a new session in the task panel with its skill-writing skill loaded. Describe the work there.
 
-To use a skill someone published, choose Install plugin in the same Add menu: it fetches a folder, a Git repository or an npm package, including a single skill in the Agent Skills format. See [Plugins overview](/docs/plugins).
+To use a skill someone published, choose Install plugin in the same Add menu: it fetches a folder, a Git repository or an npm package, including a single skill in the Agent Skills format. See [Install, share and publish plugins](/docs/plugin-publishing).
 
 Memory can suggest a skill too. When learning notices a procedure, it may offer a New skill in Settings › Memory › Suggestions, which you accept or dismiss. See [Memory](/docs/memory#review-suggestions).
 
