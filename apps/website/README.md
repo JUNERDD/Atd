@@ -692,6 +692,10 @@ everything is simply shown.
   while the pointer is over the region, and an edge where the content continues fades. The owner
   sizes the area from its own container and pads the content inside it, not the viewport, so the
   fades and the bar stay at the edges.
+- A card that opens a page (the kit's `card pressable` link, or a card whose title is its
+  `card__link`, as on the plugins hub) is clickable all over, with the hover fill under a mouse and
+  the focus ring around the whole card. It answers a click without the kit's button press: it
+  neither shrinks nor darkens (`src/styles/base.css`), while the controls inside a card keep theirs.
 - Motion animates only `transform` and `opacity`, pauses off-screen, and falls back to fades or stillness
   under reduced motion. Every interaction has a keyboard path.
 - The repository's Oxlint rules apply: no `style` props or `<style>` elements in JSX, static class names
