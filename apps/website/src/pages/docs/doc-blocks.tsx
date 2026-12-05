@@ -84,7 +84,9 @@ export function DocBlockView({ block }: { block: DocBlock }): ReactNode {
         </h3>
       );
     case 'code':
-      return <CodeBlock lang={block.lang} title={block.title} text={block.text} />;
+      return (
+        <CodeBlock lang={block.lang} title={block.title} text={block.text} lines={block.lines} />
+      );
     case 'table':
       return <Table block={block} />;
     case 'callout':

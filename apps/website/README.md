@@ -111,6 +111,7 @@ docs-content.ts        Validates the docs at build time and serves them as virtu
                        doc's body and each language's search records as chunks of their own
 docs-markdown.ts       The docs' Markdown subset, parsed into blocks (editorial-markdown.ts holds
                        the inline subset the blog shares)
+docs-highlight.ts      Tokenizes fenced doc code blocks at build time with @pierre/highlights
 ```
 
 ## Section layout
@@ -507,7 +508,10 @@ The body is a Markdown subset (`docs-markdown.ts`):
   and an anchor that exist.
 - Flat bulleted or numbered lists; GFM tables of up to four columns.
 - Fenced code with a language (`sh`, `json`, `ts`, `js`, `html`, `css`, `text`) and an optional
-  `title="plugin/plugin.json"` for its bar.
+  `title="plugin/plugin.json"` for its bar. Non-`text` blocks are tokenized at build time in Node
+  with `@pierre/highlights` (`docs-highlight.ts`) into 19 semantic `data-tok` roles styled by
+  `--code-*` tokens (`src/styles/tokens.css`, `src/pages/docs/docs.css`); the browser receives only
+  plain token runs, never `@pierre/highlights` or a WASM runtime.
 - Callouts: a blockquote opening with `[!NOTE]`, `[!TIP]` or `[!WARNING]`, holding paragraphs and
   lists.
 - An image alone in its paragraph, with a description and an optional caption:

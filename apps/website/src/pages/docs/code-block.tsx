@@ -1,5 +1,6 @@
 import { Check, Copy } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
+import type { DocCodeRun } from '../../content/docs-schema';
 import { useCopy } from '../../i18n/lang';
 import { ScrollArea } from '../../ui/scroll-area';
 import { docsCopy } from './copy';
@@ -24,10 +25,12 @@ export function CodeBlock({
   lang,
   title,
   text,
+  lines,
 }: {
   lang: string;
   title: string | null;
   text: string;
+  lines: readonly (readonly DocCodeRun[])[];
 }) {
   const t = useCopy(docsCopy);
   const [copied, setCopied] = useState(false);
@@ -64,7 +67,27 @@ export function CodeBlock({
       </figcaption>
       <ScrollArea orientation="horizontal">
         <pre className="doc-code__pre">
-          <code>{text}</code>
+          <code>
+            {lines.map((line, lineIndex) => (
+              <Fragment key={lineIndex}>
+                {lineIndex > 0 ? '\n' : null}
+                {line.map((run, runIndex) =>
+                  typeof run === 'string' ? (
+                    run
+                  ) : (
+                    <span
+                      key={runIndex}
+                      data-tok={run.tok}
+                      data-italic={run.style && (run.style & 1) !== 0 ? '' : undefined}
+                      data-bold={run.style && (run.style & 2) !== 0 ? '' : undefined}
+                    >
+                      {run.text}
+                    </span>
+                  ),
+                )}
+              </Fragment>
+            ))}
+          </code>
         </pre>
       </ScrollArea>
     </figure>

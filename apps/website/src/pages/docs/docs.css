@@ -443,6 +443,90 @@
   font: inherit;
 }
 
+.doc-code__pre [data-tok='keyword'] {
+  color: var(--code-keyword);
+}
+
+.doc-code__pre [data-tok='string'] {
+  color: var(--code-string);
+}
+
+.doc-code__pre [data-tok='string-escape'] {
+  color: var(--code-string-escape);
+}
+
+.doc-code__pre [data-tok='string-regex'] {
+  color: var(--code-string-regex);
+}
+
+.doc-code__pre [data-tok='number'] {
+  color: var(--code-number);
+}
+
+.doc-code__pre [data-tok='constant'] {
+  color: var(--code-constant);
+}
+
+.doc-code__pre [data-tok='function'] {
+  color: var(--code-function);
+}
+
+.doc-code__pre [data-tok='type'] {
+  color: var(--code-type);
+}
+
+.doc-code__pre [data-tok='variable'] {
+  color: var(--code-variable);
+}
+
+.doc-code__pre [data-tok='variable-special'] {
+  color: var(--code-variable-special);
+}
+
+.doc-code__pre [data-tok='parameter'] {
+  color: var(--code-parameter);
+}
+
+.doc-code__pre [data-tok='attribute'] {
+  color: var(--code-attribute);
+}
+
+.doc-code__pre [data-tok='tag'] {
+  color: var(--code-tag);
+}
+
+.doc-code__pre [data-tok='operator'] {
+  color: var(--code-operator);
+}
+
+.doc-code__pre [data-tok='primary'] {
+  color: var(--code-primary);
+}
+
+.doc-code__pre [data-tok='comment'] {
+  color: var(--code-comment);
+}
+
+.doc-code__pre [data-tok='punctuation'] {
+  color: var(--code-punctuation);
+}
+
+.doc-code__pre [data-tok='diff-plus'] {
+  color: var(--code-diff-plus);
+}
+
+.doc-code__pre [data-tok='diff-minus'] {
+  color: var(--code-diff-minus);
+}
+
+.doc-code__pre [data-italic] {
+  font-style: italic;
+}
+
+.doc-code__pre [data-bold] {
+  font-weight: 600;
+}
+
 /* Tables: rows between hairlines on an opaque part; the first column names what the row is. */
 .doc-table {
   min-inline-size: 0;
