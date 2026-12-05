@@ -71,6 +71,11 @@ export type ComputerLiveKey =
 
 /** How an action turned out, in the words the row and its detail use. */
 export type ComputerOutcome = 'verified' | 'partial' | 'unknown' | 'notDispatched' | 'none';
+export type ComputerReceiptOutcome =
+  | ComputerOutcome
+  | 'conditionMet'
+  | 'readOnly'
+  | 'effectUnconfirmedAfterWait';
 
 const OPS: readonly ComputerOp[] = [
   'requestAccess',
@@ -322,18 +327,22 @@ export function computerOutcome(result: ActionResult): ComputerOutcome {
   }
 }
 
-/**
- * The tone an outcome reads in: an effect that may have happened unchecked reads as a warning, and
- * the rest in the detail's plain text, since a success says nothing in a status color.
- */
-export function outcomeTone(outcome: ComputerOutcome): 'warning' | null {
-  switch (outcome) {
-    case 'partial':
-    case 'unknown':
-      return 'warning';
-    case 'verified':
-    case 'notDispatched':
-    case 'none':
-      return null;
-  }
+/** A completed wait establishes its own condition. Review still uses the host's action outcome. */
+export function computerReceiptOutcome(
+  result: ActionResult,
+  steps: ComputerDetails['steps'],
+): ComputerReceiptOutcome {
+  const outcome = computerOutcome(result);
+  if (result.error || result.stoppedAt !== undefined || result.completedSteps !== steps.length)
+    return outcome;
+  if (outcome === 'verified' && result.dispatch === 'not_dispatched') return 'conditionMet';
+  if (steps.at(-1)?.kind !== 'wait') return outcome;
+  if (outcome === 'notDispatched' && steps.every(({ effect }) => effect === 'read'))
+    return 'readOnly';
+  if (outcome === 'unknown' && result.dispatch === 'settled') return 'effectUnconfirmedAfterWait';
+  return outcome;
+}
+
+export function outcomeTone(outcome: ComputerOutcome): 'warning' | undefined {
+  return outcome === 'partial' || outcome === 'unknown' ? 'warning' : undefined;
 }

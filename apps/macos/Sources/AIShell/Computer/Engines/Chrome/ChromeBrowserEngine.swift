@@ -118,6 +118,14 @@ final class ChromeBrowserEngine: ComputerEngine, BrowserPageOwner {
     driver.invalidateObservation(refId: ref.id)
   }
 
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire
+  )
+    async throws(ComputerFailure)
+  {
+    try await driver.validateConditions(action, on: ref, baseline: baseline)
+  }
+
   func perform(
     _ step: ComputerStepWire, on ref: TargetRefWire, observation: ObservationRefWire,
     context: EngineStepContext
@@ -134,9 +142,9 @@ final class ChromeBrowserEngine: ComputerEngine, BrowserPageOwner {
 
   func check(
     _ condition: ComputerConditionWire, on ref: TargetRefWire, baseline: ObservationWire?,
-    context _: EngineCheckContext
+    context: EngineCheckContext
   ) async throws(ComputerFailure) -> Bool {
-    try await driver.check(condition, on: ref, baseline: baseline)
+    try await driver.check(condition, on: ref, baseline: baseline, action: context.action)
   }
 
   // MARK: Connections

@@ -62,7 +62,7 @@ final class BrowserPageDriver {
   private var observationCount = 0
   /// The page text a `press` captured just before clicking, per ref and page; a later `newText`
   /// compares against it. Cleared by each new observation of that page.
-  var pressBaselines: [String: String] = [:]
+  var pressBaselines: [String: (id: String, actionId: String)] = [:]
 
   init(
     workers: BrowserWorkerPool, uploadRoot: URL, downloadsRoot: URL?,
@@ -188,23 +188,58 @@ final class BrowserPageDriver {
     pressBaselines = pressBaselines.filter { !$0.key.hasPrefix(refId + " ") }
   }
 
+  /// Reject a receipt already visible before the action on the observed page or popup.
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire
+  )
+    async throws(ComputerFailure)
+  {
+    guard Self.requiresFreshText(action), case .textAppears(let text) = action.postcondition else {
+      return
+    }
+    let target = try await target(ref)
+    let record = try currentObservation(baseline.ref.id, ref: target.page, refId: ref.id)
+    let pageId = try await surfacePage(ref, action.surfaceRefId, target)
+    guard record.pageId == pageId, let baselineId = record.baselineId else {
+      throw ComputerFailure(
+        .staleObservation, "Observe the action's page before checking a new result line.")
+    }
+    let (reply, _) = try await call(
+      target.endpoint, "wait",
+      [
+        "pageId": .string(pageId),
+        "condition": Self.exactTextLine(text, baselineId: baselineId, absent: true),
+        "timeoutMs": .int(1), "allowedOrigins": Self.origins(target.binding),
+      ], timeout: .seconds(8), writes: false, pinned: record.workerGeneration)
+    guard try reply.checked("wait").satisfied == true else {
+      throw ComputerFailure(.engineFailed, "The browser did not establish the receipt baseline.")
+    }
+  }
+
   /// Checks a condition on the page `baseline` read (the bound page without one), within the
   /// worker's own wait of ``checkTimeoutMs``.
   func check(
-    _ condition: ComputerConditionWire, on ref: TargetRefWire, baseline: ObservationWire?
+    _ condition: ComputerConditionWire, on ref: TargetRefWire, baseline: ObservationWire?,
+    action: ComputerActionWire
   ) async throws(ComputerFailure) -> Bool {
     let target = try await target(ref)
-    let record = baseline.flatMap { observations[$0.ref.id] } ?? latestObservation(of: ref.id)
-    let pageId = record?.pageId ?? target.page.pageId
-    let workerCondition = try self.condition(
-      condition, refId: ref.id, pageId: pageId, record: record, unattended: false)
+    let record = baseline.flatMap { observations[$0.ref.id] }
+    let exactText = if case .textAppears = condition { Self.usesExactText(action) } else { false }
+    if exactText, record == nil {
+      throw ComputerFailure(.staleObservation, "The action's result baseline is unavailable.")
+    }
+    let recordForCheck = record ?? latestObservation(of: ref.id)
+    let pageId = recordForCheck?.pageId ?? target.page.pageId
+    let workerCondition = try postcondition(
+      condition, action: action, refId: ref.id, pageId: pageId, record: recordForCheck,
+      unattended: false)
     let (reply, _) = try await call(
       target.endpoint, "wait",
       [
         "pageId": .string(pageId), "condition": workerCondition,
         "timeoutMs": .int(Self.checkTimeoutMs), "allowedOrigins": Self.origins(target.binding),
       ], timeout: .seconds(8), writes: false,
-      pinned: Self.usesRecord(condition) ? record?.workerGeneration : nil)
+      pinned: exactText || Self.usesRecord(condition) ? recordForCheck?.workerGeneration : nil)
     if !reply.ok, reply.error?.code == "timeout" { return false }
     return try reply.checked("wait").satisfied == true
   }

@@ -773,15 +773,21 @@
     },
     "outcome": {
       "verified": "已完成并核实",
+      "conditionMet": "条件已满足",
+      "readOnly": "只读",
       "partial": "结果待核对",
       "unknown": "结果不明",
+      "effectUnconfirmedAfterWait": "操作效果待核对",
       "notDispatched": "未执行",
       "none": "没有变化"
     },
     "outcomeDetail": {
-      "verified": "Atd 已核实此操作生效。",
+      "verified": "Atd 已在目标中核对预期结果。",
+      "conditionMet": "Atd 已在目标中观察到预期状态。",
+      "readOnly": "没有向目标发送任何操作。",
       "partial": "已执行 {{completed}}/{{total}} 个步骤，结果尚未完全确认。再次尝试前，请先检查目标。",
       "unknown": "Atd 无法确认此操作是否生效。再次尝试前，请自行检查目标。",
+      "effectUnconfirmedAfterWait": "Atd 已观察到等待的状态，仍需核对本次操作是否生效。",
       "notDispatched": "没有向目标发送任何操作。",
       "none": "操作已结束，没有改变任何内容。",
       "partialUnverified": "全部 {{total}} 个步骤已执行，但 Atd 未能验证预期结果。再次尝试前，请先检查目标。"
@@ -796,6 +802,7 @@
     },
     "stepState": {
       "done": "已完成",
+      "conditionMet": "条件已满足",
       "stopped": "在此停止",
       "notReached": "未执行到"
     },

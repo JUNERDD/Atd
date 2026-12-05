@@ -52,6 +52,7 @@ export function ComputerSteps({
       {steps.map((step, index) => {
         const state = stepState(result, index);
         const Icon = STEP_ICONS[state ?? 'planned'];
+        const stateLabel = state === 'done' && step.kind === 'wait' ? 'conditionMet' : state;
         return (
           <li key={index} className="computer-step" data-state={state ?? 'planned'}>
             <span className="computer-step-node" aria-hidden="true">
@@ -60,7 +61,7 @@ export function ComputerSteps({
             <span className="computer-step-summary">{step.summary}</span>
             <span className="computer-step-meta">
               {t(`computer.effect.${step.effect}`)}
-              {state && ` · ${t(`computer.stepState.${state}`)}`}
+              {stateLabel && ` · ${t(`computer.stepState.${stateLabel}`)}`}
             </span>
           </li>
         );

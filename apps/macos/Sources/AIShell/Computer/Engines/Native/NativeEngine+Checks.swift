@@ -5,7 +5,9 @@ import Foundation
 /// Conditions on a native target, each read afresh from the surface the latest observation
 /// showed; never while the Mac is locked, when accessibility shows only a stub of the app.
 extension NativeEngine {
-  func validateConditions(_ action: ComputerActionWire, baseline: ObservationWire)
+  func validateConditions(
+    _ action: ComputerActionWire, on _: TargetRefWire, baseline: ObservationWire
+  )
     async throws(ComputerFailure)
   {
     targets[action.targetRefId]?.regionalBaselines = []

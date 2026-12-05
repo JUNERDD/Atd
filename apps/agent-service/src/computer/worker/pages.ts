@@ -264,10 +264,12 @@ export class Pages {
   }
 
   /** The page's visible text (`innerText`), bounded. */
-  async text(op: Operation, page: Page): Promise<string> {
+  async text(op: Operation, page: Page, complete = false): Promise<string> {
     const value: unknown = await untilCancelled(op, page.evaluate(TEXT_EXPRESSION));
     if (typeof value !== 'string')
       throw new WorkerError('engineFailed', 'The page did not report its text.');
+    if (complete && value.length > BASELINE_TEXT_LIMIT)
+      throw new WorkerError('unsupported', 'The page text is too long to verify a complete line.');
     return value.slice(0, BASELINE_TEXT_LIMIT);
   }
 
@@ -287,13 +289,15 @@ export class Pages {
   }
 
   /** A baseline's text, or `staleObservation` when this worker no longer has it. */
-  baseline(pageId: string, baselineId: string): string {
+  baseline(pageId: string, baselineId: string, complete = false): string {
     const text = this.states.get(pageId)?.baselines.get(baselineId);
     if (text === undefined)
       throw new WorkerError(
         'staleObservation',
         'The baseline is unknown or expired; observe again.',
       );
+    if (complete && text.length === BASELINE_TEXT_LIMIT)
+      throw new WorkerError('unsupported', 'The baseline is too long to verify a new text line.');
     return text;
   }
 

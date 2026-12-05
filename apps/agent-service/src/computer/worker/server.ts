@@ -146,7 +146,7 @@ async function main(): Promise<void> {
   );
   register(
     'wait',
-    'Polls one fixed condition (enabled, valueEquals, textAppears, urlMatches, newText) until it holds, timeoutMs passes, or the operation is cancelled. Never changes the page.',
+    'Polls one fixed condition (enabled, valueEquals, textAppears, exactTextLine, urlMatches, newText) until it holds, timeoutMs passes, or the operation is cancelled. Never changes the page.',
     z.strictObject(schemas.waitInput),
     schemas.waitOutput,
     (op, args) => wait(pages, op, args),

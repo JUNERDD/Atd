@@ -774,15 +774,21 @@
     },
     "outcome": {
       "verified": "Done and checked",
+      "conditionMet": "Condition met",
+      "readOnly": "Read only",
       "partial": "Result unconfirmed",
       "unknown": "Result unknown",
+      "effectUnconfirmedAfterWait": "Effect unconfirmed",
       "notDispatched": "Not carried out",
       "none": "Nothing changed"
     },
     "outcomeDetail": {
-      "verified": "Atd checked that this took effect.",
+      "verified": "Atd checked the expected result on the target.",
+      "conditionMet": "Atd observed the expected state on the target.",
+      "readOnly": "Nothing was sent to the target.",
       "partial": "{{completed}} of {{total}} steps ran. The result is not fully confirmed. Check the target before anything is tried again.",
       "unknown": "Atd couldn’t confirm whether this took effect. Check the target yourself before anything is tried again.",
+      "effectUnconfirmedAfterWait": "Atd observed the state it waited for. The effect of the input remains unconfirmed.",
       "notDispatched": "Nothing was sent to the target.",
       "none": "The action finished without changing anything.",
       "partialUnverified": "Every step ran, but Atd could not verify the requested result. Check the target before anything is tried again."
@@ -797,6 +803,7 @@
     },
     "stepState": {
       "done": "Done",
+      "conditionMet": "Condition met",
       "stopped": "Stopped here",
       "notReached": "Not reached"
     },

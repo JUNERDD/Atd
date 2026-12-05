@@ -92,6 +92,7 @@ struct EngineObserveContext {
 /// ends a polling check as unmet, and whether the coordinator stopped the action meanwhile
 /// (cancel, deadline, quit), which ends it `cancelled` at its next read.
 struct EngineCheckContext {
+  let action: ComputerActionWire
   let deadline: ContinuousClock.Instant
   let isStopping: () -> Bool
   /// The action's phases, where the engine records its reads.
@@ -111,7 +112,8 @@ struct EngineStepContext {
   let taskId: String
   let runId: String
   let operationId: String
-  let actionId: String
+  let action: ComputerActionWire
+  var actionId: String { action.actionId }
   let stepIndex: Int
   /// The surface the action acts on; nil is the target's root surface.
   let surfaceRefId: String?
@@ -233,7 +235,8 @@ protocol ComputerEngine: AnyObject {
   /// Discards host tokens after a read the caller can no longer receive.
   func invalidateObservation(_ ref: TargetRefWire)
   /// Refuses unusable verification conditions before any step can send input.
-  func validateConditions(_ action: ComputerActionWire, baseline: ObservationWire)
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire)
     async throws(ComputerFailure)
   /// Performs one step whose element refs come from `observation`.
   func perform(
@@ -295,7 +298,9 @@ protocol ComputerEngine: AnyObject {
 }
 
 extension ComputerEngine {
-  func validateConditions(_ action: ComputerActionWire, baseline: ObservationWire)
+  func validateConditions(
+    _ action: ComputerActionWire, on ref: TargetRefWire, baseline: ObservationWire
+  )
     async throws(ComputerFailure)
   {}
 

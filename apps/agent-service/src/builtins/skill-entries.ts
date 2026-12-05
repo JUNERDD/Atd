@@ -302,7 +302,8 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Settings → Computer use → Atd for Chrome shows the folder Atd keeps and the steps to load it
   // unpacked, also after they removed it; the extension updates itself with Atd. It also names
   // the approval levels as the app does: Manual approval, Auto approval and Always allow.
-  skill('computer-use', 40, [
+  // Version 41 describes navigation on a reused Chrome website and checking a write's outcome.
+  skill('computer-use', 41, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
   ]),
   // Teaches `show_ui` and `update_ui`: show an inline view only when seeing and handling something

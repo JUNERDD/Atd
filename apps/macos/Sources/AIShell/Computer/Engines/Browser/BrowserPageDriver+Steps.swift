@@ -32,8 +32,16 @@ extension BrowserPageDriver {
       "allowedOrigins": Self.origins(binding),
     ]
     if case .wait(let condition, let timeoutMs) = step {
-      arguments["condition"] = try self.condition(
-        condition, refId: ref.id, pageId: pageId, record: record, unattended: context.unattended)
+      if context.stepIndex == context.action.steps.count - 1,
+        context.action.postcondition == condition
+      {
+        arguments["condition"] = try postcondition(
+          condition, action: context.action, refId: ref.id, pageId: pageId, record: record,
+          unattended: context.unattended)
+      } else {
+        arguments["condition"] = try self.condition(
+          condition, refId: ref.id, pageId: pageId, record: record, unattended: context.unattended)
+      }
       arguments["timeoutMs"] = .int(timeoutMs)
       context.report(.waiting)
       let (raw, _) = try await call(
@@ -73,9 +81,12 @@ extension BrowserPageDriver {
       arguments["ref"] = .string(try element(locator, in: record, context: context))
       arguments["observationVersion"] = .int(record.version)
       arguments["requireEnabled"] = .bool(true)
+      if case .textAppears(let text) = context.action.postcondition {
+        arguments["expectedNewText"] = .string(text)
+      }
       let reply = try await run(write, "press", arguments, context: context)
       if let baseline = reply.baselineId {
-        pressBaselines[Self.baselineKey(ref.id, pageId)] = baseline
+        pressBaselines[Self.baselineKey(ref.id, pageId)] = (baseline, context.actionId)
       }
       // Trusted input reached the element; whether the page did what it means is for a
       // following wait or the postcondition to show.
@@ -127,6 +138,42 @@ extension BrowserPageDriver {
     }
   }
 
+  static func requiresFreshText(_ action: ComputerActionWire) -> Bool {
+    action.steps.contains { $0.kind == .press || $0.effect.isBusiness }
+  }
+
+  static func usesExactText(_ action: ComputerActionWire) -> Bool {
+    requiresFreshText(action) || action.steps.allSatisfy { $0.effect == .read }
+  }
+
+  static func exactTextLine(_ text: String, baselineId: String? = nil, absent: Bool = false)
+    -> Value
+  {
+    var condition: [String: Value] = ["kind": .string("exactTextLine"), "text": .string(text)]
+    if let baselineId { condition["baselineId"] = .string(baselineId) }
+    if absent { condition["absent"] = .bool(true) }
+    return .object(condition)
+  }
+
+  /// Press/invoke checks require a new, complete line. Read-only postconditions also match a
+  /// complete line, since they may settle an earlier submit. Ordinary waits keep substring matching.
+  func postcondition(
+    _ condition: ComputerConditionWire, action: ComputerActionWire, refId: String,
+    pageId: String, record: ObservationRecord?, unattended: Bool
+  ) throws(ComputerFailure) -> Value {
+    if case .textAppears(let text) = condition, Self.usesExactText(action) {
+      guard Self.requiresFreshText(action) else { return Self.exactTextLine(text) }
+      let recentPress = pressBaselines[Self.baselineKey(refId, pageId)]
+      let inputBaseline = recentPress?.actionId == action.actionId ? recentPress?.id : nil
+      guard let baseline = inputBaseline ?? record?.baselineId else {
+        throw ComputerFailure(.staleObservation, "The action's result baseline is unavailable.")
+      }
+      return Self.exactTextLine(text, baselineId: baseline)
+    }
+    return try self.condition(
+      condition, refId: refId, pageId: pageId, record: record, unattended: unattended)
+  }
+
   /// A worker condition for `condition` on `pageId`; element locators resolve against `record`,
   /// whose worker generation the call must then be pinned to. `newText` compares against the
   /// page text a `press` on that page captured just before its click, or else the observation's.
@@ -158,7 +205,7 @@ extension BrowserPageDriver {
       guard region == nil else {
         throw ComputerFailure(.unsupported, "Regional verification is not browser page state.")
       }
-      guard let baseline = pressBaselines[Self.baselineKey(refId, pageId)] ?? record?.baselineId
+      guard let baseline = pressBaselines[Self.baselineKey(refId, pageId)]?.id ?? record?.baselineId
       else {
         throw ComputerFailure(
           .staleObservation, "There is no page text to compare with; observe the target first.")

@@ -40,7 +40,7 @@ extension ComputerCoordinator {
         geometry: step.kind == .wait ? nil : .unavailable)
       let context = EngineStepContext(
         taskId: subject.taskId, runId: subject.runId, operationId: subject.operationId,
-        actionId: action.actionId, stepIndex: index, surfaceRefId: action.surfaceRefId,
+        action: action, stepIndex: index, surfaceRefId: action.surfaceRefId,
         unattended: request.envelope.unattended, typing: typing.options, deadline: deadline,
         isStopping: { [weak execution] in execution?.stop != nil },
         lastPersonInput: { [weak self] in self?.disturbance.lastPersonInput() },
@@ -128,7 +128,8 @@ extension ComputerCoordinator {
       case .stopped(let failure): fold.stop(failure.wire)
       case .check:
         let context = EngineCheckContext(
-          deadline: deadline, isStopping: { [weak execution] in execution?.stop != nil },
+          action: action, deadline: deadline,
+          isStopping: { [weak execution] in execution?.stop != nil },
           phases: execution.phases)
         do throws(ComputerFailure) {
           let held = try await engine.check(

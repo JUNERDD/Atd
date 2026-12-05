@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { ActionResult, ComputerDisturbance, ComputerError } from '@atd/agent-contracts';
 import { Badge } from '@atd/ui/components/badge';
-import { outcomeTone, type ComputerOutcome } from './computer-call';
+import { computerOutcome, outcomeTone, type ComputerReceiptOutcome } from './computer-call';
 
 /**
  * The tag on the row of an action the host completed in the foreground (`ComputerDetails.delivery`,
@@ -53,7 +53,7 @@ export function ComputerSummary({
   result,
   total,
 }: {
-  outcome: ComputerOutcome;
+  outcome: ComputerReceiptOutcome;
   result: ActionResult;
   total: number;
 }) {
@@ -67,7 +67,7 @@ export function ComputerSummary({
     result.stoppedAt === undefined;
   return (
     <div className="computer-summary">
-      <p className="computer-outcome" data-tone={outcomeTone(outcome) ?? undefined}>
+      <p className="computer-outcome" data-tone={outcomeTone(computerOutcome(result))}>
         {t(`computer.outcomeDetail.${unverifiedResult ? 'partialUnverified' : outcome}`, {
           completed: result.completedSteps,
           total,
