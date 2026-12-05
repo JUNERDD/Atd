@@ -97,12 +97,12 @@ export const cases = [
       zh: '用 ⌘⇧Space 唤起浮动面板，拖入文件、提及以前的对话，直接提问。',
     },
     caption: {
-      en: ['A question or a command, ', 'one place to begin.'],
-      zh: ['提问或运行命令，', '都从这里开始。'],
+      en: ['Tasks in progress and commands, ', 'one place to begin.'],
+      zh: ['进行中的任务和命令，', '都从这里开始。'],
     },
     alt: {
-      en: 'The current floating task panel with quick commands, All commands, Create app, My apps and the composer.',
-      zh: '浮动任务面板展示快捷命令、全部命令、创建应用、我的应用，以及底部输入区。',
+      en: 'The floating task panel’s home screen: three active tasks, one waiting for an answer with Review, one completed and one running, with command pills above the composer and My apps in the header.',
+      zh: '浮动任务面板的主屏幕：三个进行中的任务，一个等待回答并带“去处理”按钮，一个已完成，一个正在运行；输入框上方是一排命令，标题栏中有“我的应用”。',
     },
   },
   {
@@ -173,8 +173,8 @@ export const cases = [
       zh: ['把一个想法，', '变成自己的应用。'],
     },
     alt: {
-      en: 'My apps lists personal tools beside an open Notes app with an input and three saved notes.',
-      zh: '“我的应用”列出个人工具，旁边打开的笔记应用包含输入框和三条已保存笔记。',
+      en: 'My apps, with Create app at the top, lists personal tools beside an open Notes app with an input and three saved notes.',
+      zh: '“我的应用”顶部是“创建应用”，下方列出个人工具；旁边打开的笔记应用包含输入框和三条已保存笔记。',
     },
   },
   {
