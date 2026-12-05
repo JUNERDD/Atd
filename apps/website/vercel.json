@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
   "installCommand": "pnpm install --frozen-lockfile --filter @atd/website...",
-  "buildCommand": "pnpm run build && pnpm run assets:publish && pnpm run assets:check",
+  "buildCommand": "pnpm --filter @atd/plugin-kit build && pnpm run build && pnpm run assets:publish && pnpm run assets:check",
   "outputDirectory": "dist/client",
   "cleanUrls": true,
   "trailingSlash": false,
@@ -28,6 +28,10 @@
     },
     {
       "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/plugins/packages/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
     },
     {

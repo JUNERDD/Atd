@@ -23,6 +23,17 @@
 - [Personal apps](https://atd.best/features/apps): Describe a small tool and Atd builds it as an app with its own window, backend and desktop widgets. ([中文](https://atd.best/zh/features/apps))
 - [Privacy and control](https://atd.best/features/privacy): Local storage, keychain credentials, no Atd account, and approval controls you set for every task. ([中文](https://atd.best/zh/features/privacy))
 
+## Plugins
+
+- [Plugins](https://atd.best/plugins): Official plugins for Atd on macOS: safety guardrails, pings when long tasks finish, GitHub in the menu bar, a morning brief and color themes. See what each one does, then install it in one click. ([中文](https://atd.best/zh/plugins))
+- [Plugin Catalog JSON](https://atd.best/plugins/catalog.json): version 1 machine-readable catalog with SHA-512 SRI integrity hashes and tarball paths
+- [Secret Shield](https://atd.best/plugins/secret-shield): Hides API keys, tokens, passwords and private keys from the agent wherever they appear, and asks you before it changes, deletes, commits or uploads .env and other credential files. ([中文](https://atd.best/zh/plugins/secret-shield))
+- [GitHub Radar](https://atd.best/plugins/github-radar): Counts the reviews waiting on you in the menu bar, lists them with your pull requests that need changes and your assigned issues, and lets Atd's agent take a first pass at a review. ([中文](https://atd.best/zh/plugins/github-radar))
+- [Done Ping](https://atd.best/plugins/done-ping): Pings your phone through the free ntfy app when an agent run takes longer than you choose or fails, with how it ended, how long it took and the tokens it used. ([中文](https://atd.best/zh/plugins/done-ping))
+- [Safe Commands](https://atd.best/plugins/safe-commands): Atd asks you before its agent force-pushes, hard-resets, deletes folders, drops databases or publishes packages, and refuses the few commands that would wreck your Mac. ([中文](https://atd.best/zh/plugins/safe-commands))
+- [Morning Brief](https://atd.best/plugins/morning-brief): Each morning, Atd's home screen shows the day's forecast for your city and three to five one-line headlines on topics you choose, each linked to its source. ([中文](https://atd.best/zh/plugins/morning-brief))
+- [Studio Themes](https://atd.best/plugins/studio-themes): Three color themes for Atd: Moss's calm neutrals and soft green, Indigo's near-black with one violet-blue, and Slate's crisp white and graphite with a clear blue. Each in light and dark. ([中文](https://atd.best/zh/plugins/studio-themes))
+
 ## Docs
 
 - [Docs](https://atd.best/docs): Guides and references for Atd, the open-source macOS AI agent: install it, connect a model, use commands, automations, skills and MCP servers, and build plugins. ([中文](https://atd.best/zh/docs))

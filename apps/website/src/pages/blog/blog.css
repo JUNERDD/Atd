@@ -63,21 +63,12 @@
 }
 
 /* A post's card is one link. Its image is inset by the card's padding with the concentric corner
-   the kit derives; the text below it lines up with the image's edges plus a little air. A click
-   opens the post without a press: the card neither shrinks nor darkens under the pointer or a
-   finger, and under a fine pointer the hover fill simply stays through the click. */
+   the kit derives; the text below it lines up with the image's edges plus a little air. Like every
+   card that opens a page, it answers a click without a press (src/styles/base.css). */
 .blog-card {
   --card-pad: 12px;
-  --press-scale: 1;
-  --press-fill: transparent;
   block-size: 100%;
   gap: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .blog-card {
-    --press-fill: var(--hover-fill);
-  }
 }
 
 .blog-card__media {

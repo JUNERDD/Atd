@@ -49,6 +49,16 @@ extension ShellController {
       steering: .settingsOpenPluginReview(.init(previewId: previewId)))
   }
 
+  /// The install review of a catalog plugin from an `atd://plugins/<slug>` link, opened like
+  /// ``openPluginReview(_:)``: at ``SettingsWindowController/fragment(installSlug:)``, or with
+  /// `settings.openPluginInstall`. Nothing installs until the person confirms on that page.
+  @discardableResult
+  func openPluginInstall(_ slug: String) -> Bool {
+    openSettings(
+      fragment: SettingsWindowController.fragment(installSlug: slug),
+      steering: .settingsOpenPluginInstall(.init(slug: slug)))
+  }
+
   /// A new window opens at `fragment`; an open one comes forward and `event` steers its page.
   private func openSettings(fragment: String, steering event: NativeEvent) -> Bool {
     let wasOpen = settings.isOpen

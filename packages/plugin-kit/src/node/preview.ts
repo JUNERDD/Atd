@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, rm } from 'node:fs/promises';
+import { invalidManifest } from '../formats/errors.js';
 import { normalizePlugin } from '../formats/index.js';
 import type { FetchableSourceSpec, PluginSourceSpec } from '../model/manifest.js';
 import { isAgentReservedName, isPluginName } from '../model/names.js';
@@ -64,6 +65,11 @@ async function completePreview(
   if (fetched.source.kind !== 'agent' && isAgentReservedName(plugin.manifest.name)) {
     throw new Error(
       `"${plugin.manifest.name}" has the form of an app's id, which only apps built in Atd may use; rename the plugin to install it.`,
+    );
+  }
+  if (fetched.source.kind === 'catalog' && plugin.manifest.name !== fetched.source.id) {
+    throw invalidManifest(
+      `Catalog plugin "${fetched.source.id}" declared manifest name "${plugin.manifest.name}"; the manifest name must match the catalog id.`,
     );
   }
   const revision = await hashTree(staging.tree);

@@ -1,5 +1,5 @@
 /* Page defaults and the shared materials every section builds with: the plate, the display, the
-   legend and the readout, and dot-lit lettering. */
+   legend and the readout, the click of a card that opens a page, and dot-lit lettering. */
 /* The page's scrollbar, where the system draws a classic one, is a thin half-lit thumb in a track
    of the faceplate itself, not a gray bar beside it; inner scrollers inherit it. Overlay
    scrollbars (macOS's default) keep their native look: `::-webkit-scrollbar` is left alone, since
@@ -123,6 +123,22 @@ body {
   border-radius: 50%;
   background-color: var(--dot-1);
   box-shadow: var(--led-glow);
+}
+
+/* A card that opens a page (a `card pressable` link, or a card whose title is its `card__link`)
+   answers a click without the kit's button press: it neither shrinks nor darkens under the pointer
+   or a finger, and under a mouse the hover fill simply stays through the click. The press state is
+   overridden on the card itself rather than through the kit's press tokens, which the controls
+   inside a card, such as the featured plugin's install bar, still press with. */
+.card:is(.pressable:active, .pressable[data-pressed], :has(.card__link:active)) {
+  scale: none;
+  background-image: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card:is(.pressable:active, .pressable[data-pressed], :has(.card__link:active)) {
+    background-image: linear-gradient(var(--hover-fill), var(--hover-fill));
+  }
 }
 
 /* Lettering lit in dots, like the hero's word: the glyphs are filled with a dot screen, so any

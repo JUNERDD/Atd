@@ -1,0 +1,373 @@
+/* A conversation as the renderer's transcript draws it (transcript.tsx): turns of the user's bubble
+   and its header, the agent's text, tool rows with their effect lines and result cards, and the
+   approval popover. Sizes are the app's (apps/desktop: agent.css, transcript/*.css). */
+
+/* Short conversations rest on the composer, as the panel's do; a long one is scrolled to its end. */
+.atd-transcript {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 16px 16px;
+}
+
+/* A new turn starts 20pt below the last. */
+.atd-transcript > [data-step='user']:not(:first-child),
+.atd-transcript > [data-step='command']:not(:first-child) {
+  margin-block-start: 8px;
+}
+
+.atd-transcript > :is([data-step='user'], [data-step='command']) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.atd-user {
+  align-self: flex-end;
+  max-inline-size: min(304px, 90%);
+  padding: 10px 14px;
+  border-radius: 20px;
+  background-color: var(--atd-raised);
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.atd-user__command {
+  font-weight: 500;
+}
+
+.atd-turn-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 8px 0 4px;
+  border-block-end: 1px solid var(--atd-border);
+  overflow: hidden;
+  color: var(--atd-muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd .atd-turn-header svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.atd-agent {
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Tool calls ---------- */
+
+.atd-tool {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.atd-tool__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 32px;
+  min-inline-size: 0;
+  padding: 4px 0;
+  color: var(--atd-muted-foreground);
+}
+
+.atd .atd-tool__icon {
+  inline-size: 14px;
+  block-size: 14px;
+  stroke-width: 1.75;
+}
+
+.atd-tool__title {
+  flex: none;
+  color: var(--atd-foreground);
+}
+
+.atd-tool__target {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-tool__target[data-mono] {
+  font-family: var(--atd-mono);
+  font-size: 13px;
+}
+
+.atd-tool__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0 8px 8px;
+}
+
+/* A plugin's effect on the call, under its row. */
+.atd-effect {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 0;
+  color: var(--atd-muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.atd-effect__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.atd .atd-effect__icon svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+/* The plugin's name keeps one line and at most half the row; its sentence wraps beside it. */
+.atd-effect__plugin {
+  flex: none;
+  max-inline-size: 50%;
+  overflow: hidden;
+  color: var(--atd-foreground);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-effect__text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Result cards ---------- */
+
+.atd-card {
+  min-inline-size: 0;
+  border: 1px solid var(--atd-border);
+  border-radius: 14px;
+  background-color: var(--atd-detail);
+  overflow: hidden;
+}
+
+.atd-card__header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  padding: 2px 2px 2px 10px;
+  border-block-end: 1px solid var(--atd-border);
+  color: var(--atd-muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.atd .atd-card__icon {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+.atd-card__label {
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--atd-foreground);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-card__meta {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.atd-card__copy {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-inline-start: auto;
+  border-radius: 999px;
+}
+
+.atd .atd-card__copy svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+/* Code never wraps: the card scrolls it, and its edge fades where a line runs on. */
+.atd-card__body {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 10px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 18px;
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 20px);
+  mask-image: linear-gradient(to left, transparent, #000 20px);
+}
+
+.atd-code {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--atd-mono);
+}
+
+.atd-code__line {
+  display: flex;
+  gap: 12px;
+  white-space: pre;
+}
+
+.atd-code__number {
+  flex: none;
+  min-inline-size: 1ch;
+  color: var(--atd-line-number);
+  text-align: end;
+  user-select: none;
+}
+
+.atd-code__line[data-added] {
+  margin-inline: -10px;
+  padding-inline: 10px;
+  background-color: color-mix(in oklab, #22c55e 14%, transparent);
+  color: var(--atd-diff-added);
+}
+
+.atd-code__line[data-added] > .atd-code__number {
+  color: inherit;
+}
+
+.atd-diff__count {
+  color: var(--atd-diff-added);
+}
+
+.atd-shell__command {
+  font-family: var(--atd-mono);
+  white-space: pre;
+}
+
+.atd-shell__prompt {
+  color: var(--atd-muted-foreground);
+}
+
+.atd-shell__output {
+  display: flex;
+  flex-direction: column;
+  margin-block-start: 6px;
+  color: var(--atd-muted-foreground);
+  font-family: var(--atd-mono);
+  white-space: pre;
+}
+
+/* ---------- The approval ---------- */
+
+/* The composer's popover over the waiting call: system glass, the step's own box, so the reveal's
+   fade never sits between the glass and what it blurs. */
+.atd-approval {
+  border-radius: 22px;
+  background-color: var(--atd-glass-fill);
+  -webkit-backdrop-filter: blur(22px);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1),
+    0 0 0 1px var(--atd-glass-edge);
+}
+
+.atd-approval__header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px 4px 10px;
+}
+
+.atd-approval__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 999px;
+  color: var(--atd-muted-foreground);
+}
+
+.atd .atd-approval__close svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.atd-approval__title {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atd-approval__note {
+  padding: 8px 16px;
+  color: var(--atd-muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+/* The plugin that asks, named as the effect lines name it, on one line at most half wide. */
+.atd-approval__plugin {
+  display: inline-block;
+  max-inline-size: 50%;
+  overflow: hidden;
+  color: var(--atd-foreground);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.atd-approval__decisions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 16px 16px;
+}
+
+/* In a full scene the conversation scrolls in the panel, resting on the composer while it is short.
+   Atd hides its overlay scroll bars at rest, and so does the scene. */
+.scene[data-variant='full'] .atd-transcript {
+  position: relative;
+  justify-content: flex-start;
+  min-block-size: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.scene[data-variant='full'] .atd-transcript::-webkit-scrollbar {
+  display: none;
+}
+
+.scene[data-variant='full'] .atd-transcript > :first-child {
+  margin-block-start: auto;
+}
+
+/* ---------- A compact preview ---------- */
+
+.scene[data-variant='compact'] .atd-transcript {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 36px);
+  mask-image: linear-gradient(to bottom, transparent, #000 36px);
+}

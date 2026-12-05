@@ -147,12 +147,14 @@ export class PluginHost {
   private static async create(dataDir: string, log: Logger): Promise<PluginHost> {
     const paths = servicePaths(dataDir);
     const secrets = keyringSecretStore(await readServiceId(paths), log);
+    const catalogUrl = process.env.ATD_PLUGIN_CATALOG_URL?.trim() || undefined;
     const installer = createPluginInstaller({
       root: path.join(dataDir, 'plugins'),
       secrets,
       logger: { info: log.info, warn: log.warn },
       hostApiVersion: ATD_HOST_API_VERSION,
       retainedRevisions: () => retainedRevisions(dataDir),
+      ...(catalogUrl ? { catalogUrl } : {}),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
     await installer.renormalize().then(

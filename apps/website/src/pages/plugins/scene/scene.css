@@ -1,0 +1,124 @@
+/* Demo scenes (demo-scene.tsx): Atd as it runs on a Mac, with an iPhone beside it where a plugin
+   pings one. A full scene is a display set into the plate, its devices standing on it; a compact one
+   previews the same devices on a card. The site's frame stays in the site's language; inside it,
+   Atd and macOS are drawn at their own sizes in points (atd.css, transcript.css, plugin-view.css,
+   mac.css) and each device scales as a whole: `--scene-zoom` steps with the space the scene has. */
+
+.scene {
+  display: grid;
+  gap: 14px;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.scene__stage {
+  display: grid;
+  padding: clamp(14px, 3.4vw, 32px);
+  container-type: inline-size;
+}
+
+.scene__caption {
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--fg-2);
+  text-wrap: pretty;
+}
+
+.scene__step {
+  --rv-y: 10px;
+  min-inline-size: 0;
+}
+
+/* The devices: the Mac's screen takes the room the phone leaves, and grows to the phone's height. */
+.scene__devices {
+  --scene-zoom: 0.78;
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+  min-inline-size: 0;
+}
+
+/* A full scene shows the panel at Atd's default 500 × 680pt. A longer conversation scrolls inside
+   it, following its latest step (use-follow-latest.ts); a list the status item opens keeps the
+   height its list needs. */
+.scene[data-variant='full'] .atd-panel:not(.atd-panel--layer) {
+  min-block-size: 680px;
+}
+
+.scene[data-variant='full'] .atd-panel[data-view='task'] {
+  block-size: 680px;
+}
+
+/* What scales: the Mac's canvas below its screen's edge, and the phone. */
+.scene-zoom {
+  zoom: var(--scene-zoom);
+}
+
+@container (inline-size < 600px) {
+  .scene__devices {
+    --scene-zoom: 0.7;
+  }
+}
+
+@container (inline-size < 540px) {
+  .scene__devices {
+    --scene-zoom: 0.66;
+  }
+}
+
+@container (inline-size < 460px) {
+  .scene__devices {
+    --scene-zoom: 0.6;
+    gap: 12px;
+  }
+}
+
+@container (inline-size < 390px) {
+  .scene__devices {
+    --scene-zoom: 0.54;
+  }
+}
+
+@container (inline-size < 330px) {
+  .scene__devices {
+    --scene-zoom: 0.48;
+  }
+}
+
+@container (inline-size < 290px) {
+  .scene__devices {
+    --scene-zoom: 0.44;
+    gap: 8px;
+  }
+}
+
+/* ---------- The compact scene on a card ---------- */
+
+/* The card's preview frames the devices; the panel keeps its height and shows the latest steps,
+   with the earlier ones scrolled away under its top edge. */
+.scene[data-variant='compact'] {
+  display: block;
+  block-size: 100%;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+}
+
+.scene[data-variant='compact'] .scene__devices {
+  --scene-zoom: 0.5;
+  block-size: 100%;
+  gap: 10px;
+}
+
+@container (inline-size < 300px) {
+  .scene[data-variant='compact'] .scene__devices {
+    --scene-zoom: 0.45;
+  }
+}
+
+@container (inline-size < 260px) {
+  .scene[data-variant='compact'] .scene__devices {
+    --scene-zoom: 0.4;
+  }
+}

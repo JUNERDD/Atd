@@ -1,0 +1,62 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "done-ping",
+  "version": "1.0.0",
+  "description": "Pings your phone through ntfy when an agent run takes longer than you choose, fails or stops, so you can walk away from long tasks. A banner on this Mac is optional.",
+  "homepage": "https://atd.best/plugins/done-ping",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["notifications", "push", "ntfy", "phone", "long-running", "productivity"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "run.end",
+            "mode": "observe"
+          }
+        ],
+        "capabilities": [
+          {
+            "op": "net.fetch",
+            "hosts": ["ntfy.sh"],
+            "purpose": "%cap.net%"
+          },
+          {
+            "op": "notifications.show",
+            "purpose": "%cap.notifications%"
+          }
+        ]
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "test-ping",
+            "title": "%cmd.test.title%",
+            "description": "%cmd.test.desc%",
+            "symbol": "bell.badge",
+            "handler": {
+              "kind": "runtime",
+              "fn": "sendTestPing"
+            },
+            "placements": ["slash"]
+          }
+        ],
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

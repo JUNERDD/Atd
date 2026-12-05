@@ -327,4 +327,9 @@ export interface SettingsBridge {
    * URL hash instead.
    */
   onOpenPluginReview: (listener: (previewId: string) => void) => () => void;
+  /**
+   * A catalog plugin install review from an `atd://plugins/<slug>` link
+   * (`settings.openPluginInstall`); a new window reads it from its URL hash instead.
+   */
+  onOpenPluginInstall: (listener: (slug: string) => void) => () => void;
 }

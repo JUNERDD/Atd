@@ -26,7 +26,7 @@ It does not apply when:
 - **You are Atd's own agent.** Inside Atd, plugins are built with the `plugin` tool and the `create-plugin` skill, never with `atd plugin`.
 - **Atd's agent should build it.** The user wants the plugin made inside Atd rather than in this project. Atd's agent has its own tool for that; the user starts it in Settings › Extensions, from Plugin under Create in the Add menu, or from Create plugin while the plugin list is empty.
 - **The result is not a plugin.** A saved prompt, an automation, a single skill, subagent or MCP server, a memory, or an app with its own window and data is made in Atd, whose agent has a skill for each.
-- **The plugin came from elsewhere.** Atd's agent built it, or it was installed from Git or npm. It cannot be changed from here: build a separate plugin under a new name, or leave the change to where the plugin came from.
+- **The plugin came from elsewhere.** Atd's agent built it, or it was installed from Git, npm or the catalog. It cannot be changed from here: build a separate plugin under a new name, or leave the change to where the plugin came from.
 - **There is no Atd.** Plugins run only in Atd, on macOS.
 
 ## Find and call `atd`

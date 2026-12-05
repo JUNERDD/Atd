@@ -43,7 +43,7 @@ export interface PluginServerSource {
   name: string;
   version: string | null;
   revision: string;
-  /** `npm <name>@<version>`, `git <url>@<commit>`, `local <path>` or `agent task <taskId>`. */
+  /** `npm <name>@<version>`, `catalog <id>@<version>`, `git <url>@<commit>`, `local <path>` or `agent task <taskId>`. */
   source: string;
   /** The server's name inside its plugin. */
   localName: string;
@@ -183,6 +183,8 @@ function pinnedSource({ source, resolved }: InstalledPlugin): string {
       return `npm ${packageName(source.spec)}@${resolved.version ?? 'unknown'}`;
     case 'git':
       return `git ${source.url}${source.subdir ? `#${source.subdir}` : ''}@${resolved.commit ?? source.ref ?? 'unknown'}`;
+    case 'catalog':
+      return `catalog ${source.id}@${resolved.version ?? 'unknown'}`;
     case 'local':
       return `local ${source.path}`;
     case 'agent':

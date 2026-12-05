@@ -331,9 +331,17 @@
   }
 }
 
-/* Keep extra horizontal clearance beside the centered 3-item nav on compact tablet viewports so
+/* Keep extra horizontal clearance beside the centered nav on compact tablet viewports so
    growing two- and three-digit star counts stay away from adjacent links without dropping counts. */
 @media (840px <= width < 1040px) {
+  .nav__links {
+    gap: 2px;
+  }
+
+  .nav__link {
+    padding-inline: var(--space-2);
+  }
+
   .nav__github {
     padding-inline: 10px;
     gap: 5px;

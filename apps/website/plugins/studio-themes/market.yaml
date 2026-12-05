@@ -1,0 +1,37 @@
+category: appearance
+order: 6
+updated: '2026-12-05'
+en:
+  title: Studio Themes
+  tagline: Give Atd a new look with three color themes, each in light and dark.
+  summary: "Three color themes for Atd: Moss's calm neutrals and soft green, Indigo's near-black with one violet-blue, and Slate's crisp white and graphite with a clear blue. Each in light and dark."
+  overview: |
+    Studio Themes recolors the task panel, Settings and Atd's floating surfaces with one of three palettes, each designed as a light and a dark version. Moss keeps to calm neutrals with warm text and a muted green, Indigo is near-black and near-white with a single violet-blue accent, and Slate is a crisp white or graphite page with a clear blue for what you can act on. Each theme also tints the panel background to match, unless you have already chosen your own tint or tone in Panel background.
+
+    After you turn the plugin on, choose a theme in Settings › General › Color theme. Light or dark still follows General › Theme, and a theme changes colors only: the glass, type and layout stay as they are. All three keep text easy to read over the translucent panel in both appearances.
+  uses:
+    - title: Stay calm for hours in Moss
+      text: Softly warm text on a pure neutral page, white by day and near-black at night. A muted green marks buttons and focus and a dusty red marks errors, so nothing on the screen shouts.
+    - title: Keep a sharp focus in Indigo
+      text: Crisp text on a near-black or near-white page, with one violet-blue for buttons, switches and focus and a faint indigo wash on the row you select.
+    - title: Work in clear daylight in Slate
+      text: Clean white with near-black text by day and a soft graphite at night, with a clear blue for what you can act on. A pale blue marks the selected row, like the current line in a code editor.
+    - title: Blend with the glass around it
+      text: Each theme tints the panel and Atd's floating surfaces to match and keeps text readable over them. Your own Panel background choices always win.
+zh:
+  title: 画室配色
+  tagline: 为 Atd 换一身新装：三套配色，每套都有浅色和深色。
+  summary: 三套 Atd 配色：青苔的安静中性色配一抹柔和的绿，靛青的近黑与近白配一种蓝紫色，石板的清爽白底与石墨灰配一种明亮的蓝。每套都有浅色和深色，文字始终清晰易读。
+  overview: |
+    画室配色提供三套配色，可为任务面板、设置和 Atd 的浮动界面重新上色，每套都分别设计了浅色和深色版本。青苔是平静的中性色，文字带一点暖意，配一抹低调的绿；靛青是近黑与近白，只用一种蓝紫色做强调；石板是清爽的白底或石墨灰，可以操作的地方用明亮的蓝色标出。主题还会为面板背景染上相应的色调；如果你已经在“面板背景”里设好了自己的色调或深浅，以你的设置为准。
+
+    打开插件后，在“设置 › 通用 › 颜色主题”中选择主题。浅色或深色仍跟随“通用 › 主题”；主题只改变颜色，玻璃质感、字体和布局都保持不变。三套主题在两种外观下，都能让半透明面板上的文字清晰易读。
+  uses:
+    - title: 青苔：长时间看也平静
+      text: 纯净的中性底色配略带暖意的文字，白天是白，夜里是近黑。按钮和焦点用低调的绿色，出错时用暗红提示，屏幕上没有刺眼的颜色。
+    - title: 靛青：专注而利落
+      text: 近黑或近白的底色配清晰的文字，按钮、开关和焦点只用一种蓝紫色，选中的那一行带一层淡淡的靛色。
+    - title: 石板：清爽如白昼
+      text: 白天是干净的白底配近黑文字，夜里是柔和的石墨灰，可以操作的地方用明亮的蓝色标出。选中的那一行是浅浅的蓝，像代码编辑器里的当前行。
+    - title: 与周围的玻璃融为一体
+      text: 每套主题都会为面板和 Atd 的浮动界面染上相应色调，并让其上的文字保持清晰。你在“面板背景”里的选择始终优先。

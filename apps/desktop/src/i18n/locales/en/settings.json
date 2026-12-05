@@ -86,7 +86,7 @@
       "memoryCreate": "add new save remember memory",
       "memoryProfile": "profile about me user preferences",
       "memoryCorrections": "corrections learnings mistakes feedback",
-      "installPlugin": "plugin install add folder git repository npm package",
+      "installPlugin": "plugin install add marketplace catalog atd.best folder git repository npm package",
       "skills": "skill skills create with ai instructions",
       "subagents": "subagent subagents agent roles delegate specialist",
       "mcp": "mcp server servers tools model context protocol stdio http oauth",
@@ -790,6 +790,7 @@
     "sourceLocal": "local",
     "sourceNpm": "npm",
     "sourceGit": "Git",
+    "sourceCatalog": "Catalog",
     "sourceAgents": "~/.agents/skills",
     "sourceAtd": "Atd",
     "sourceSystem": "System",
@@ -967,16 +968,17 @@
       "install": {
         "title": "Install plugin",
         "updateTitle": "Update {{name}}",
-        "description": "Fetch a plugin from a folder, Git, or npm, and review it before installing.",
+        "description": "Fetch a plugin from the plugin marketplace (atd.best/plugins/…), a folder, Git, or npm, and review it before installing.",
         "source": "Source",
-        "sourcePlaceholder": "/path/to/plugin, https://github.com/owner/repo.git, or @scope/package",
+        "sourcePlaceholder": "https://atd.best/plugins/slug, /path/to/plugin, https://github.com/owner/repo.git, or @scope/package",
         "sourceHint": "For Git, add #ref:folder to pick a branch and folder, e.g. #main:plugins/tools.",
         "sourceRequired": "Enter a source to fetch.",
-        "sourceInvalid": "Enter a folder path, a Git URL, or an npm package name.",
+        "sourceInvalid": "Enter a plugin marketplace link (atd.best/plugins/…), a folder path, a Git URL, or an npm package name.",
         "detected": {
           "local": "Local folder",
           "npm": "npm package",
-          "git": "Git repository"
+          "git": "Git repository",
+          "catalog": "Plugin marketplace"
         },
         "fetch": "Fetch",
         "fetching": "Fetching…",
@@ -1071,6 +1073,7 @@
         "local": "Local",
         "npm": "npm",
         "git": "Git",
+        "catalog": "Catalog",
         "agent": "Agent"
       },
       "format": {

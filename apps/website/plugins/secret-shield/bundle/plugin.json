@@ -1,0 +1,71 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "secret-shield",
+  "version": "1.0.0",
+  "description": "Hides API keys, tokens, passwords and private keys from the agent, and asks before it changes, deletes, moves, stages or uploads credential files such as .env.",
+  "homepage": "https://atd.best/plugins/secret-shield",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["security", "secrets", "credentials", "redaction", "env", "guardrails"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "runtime": {
+        "entry": "runtime/index.mjs"
+      },
+      "locales": "locales",
+      "permissions": {
+        "hooks": [
+          {
+            "event": "tool.before",
+            "mode": "policy",
+            "priority": 50
+          },
+          {
+            "event": "tool.after",
+            "mode": "policy",
+            "priority": 90
+          }
+        ]
+      },
+      "contributes": {
+        "instructions": [
+          {
+            "name": "never-reveal-secrets",
+            "file": "instructions/never-reveal-secrets.md",
+            "description": "%inst.desc%"
+          }
+        ],
+        "settings": {
+          "schema": "settings.schema.json"
+        },
+        "views": [
+          {
+            "name": "activity",
+            "title": "%view.title%",
+            "description": "%view.desc%"
+          }
+        ],
+        "commands": [
+          {
+            "name": "hidden-today",
+            "title": "%cmd.title%",
+            "description": "%cmd.desc%",
+            "symbol": "eye.slash",
+            "handler": {
+              "kind": "view",
+              "view": "activity"
+            },
+            "placements": ["panelHeader", "slash"]
+          }
+        ]
+      }
+    }
+  }
+}

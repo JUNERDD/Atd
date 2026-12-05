@@ -1,0 +1,41 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "studio-themes",
+  "version": "1.0.0",
+  "description": "Three color themes for Atd, each with a light and a dark appearance: Moss, calm neutrals with a soft green; Indigo, near-black precision with one violet-blue accent; Slate, crisp white and graphite with a clear blue.",
+  "homepage": "https://atd.best/plugins/studio-themes",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["theme", "color", "light", "dark", "green", "indigo", "blue"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "themes": [
+          {
+            "name": "moss",
+            "title": "%theme.moss.title%",
+            "file": "best.atd/themes/moss.json"
+          },
+          {
+            "name": "indigo",
+            "title": "%theme.indigo.title%",
+            "file": "best.atd/themes/indigo.json"
+          },
+          {
+            "name": "slate",
+            "title": "%theme.slate.title%",
+            "file": "best.atd/themes/slate.json"
+          }
+        ]
+      }
+    }
+  }
+}

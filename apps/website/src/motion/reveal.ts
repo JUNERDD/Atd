@@ -41,6 +41,11 @@ export interface RevealController {
   stop(): void;
 }
 
+/** Whether entrances play: the visitor allows motion and the page's inline script marked the root. */
+export function allowsMotion(): boolean {
+  return document.documentElement.hasAttribute('data-motion') && !matchMedia(REDUCED).matches;
+}
+
 /**
  * Reveals content as it scrolls into view, once, for the attribute protocol in styles/motion.css:
  *
@@ -65,7 +70,7 @@ export interface RevealController {
  */
 export function initReveal(): RevealController {
   const root = document.documentElement;
-  const motion = root.hasAttribute('data-motion') && !matchMedia(REDUCED).matches;
+  const motion = allowsMotion();
   const texts = createTextEffects();
   const pending = new Set<HTMLElement>();
 

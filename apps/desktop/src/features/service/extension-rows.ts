@@ -37,7 +37,7 @@ export interface ExtensionPluginRef {
 export interface ExtensionSkillRow extends ExtensionPluginRef {
   name: string;
   description: string;
-  sourceKind: 'local' | 'npm' | 'git' | 'agents' | 'atd' | 'plugin' | '';
+  sourceKind: 'local' | 'npm' | 'git' | 'catalog' | 'agents' | 'atd' | 'plugin' | '';
   /** Seeded by the service; the row reads as a system skill instead of its folder. */
   system: boolean;
   /** Null for skills that do not ship with the app. */
@@ -92,6 +92,7 @@ export function skillSourceLabelKey(
   | 'extensions.sourceLocal'
   | 'extensions.sourceNpm'
   | 'extensions.sourceGit'
+  | 'extensions.sourceCatalog'
   | 'extensions.sourceAgents'
   | 'extensions.sourceAtd'
   | 'extensions.sourcePlugin'
@@ -103,6 +104,8 @@ export function skillSourceLabelKey(
       return 'extensions.sourceNpm';
     case 'git':
       return 'extensions.sourceGit';
+    case 'catalog':
+      return 'extensions.sourceCatalog';
     case 'agents':
       return 'extensions.sourceAgents';
     case 'atd':
@@ -121,7 +124,7 @@ export function skillSourceLabelKey(
 export const ROLE_TOOLS: ExtensionRoleTool[] = ['read', 'write', 'edit', 'bash', 'command'];
 
 function asSourceKind(value: string): ExtensionSkillRow['sourceKind'] {
-  if (value === 'local' || value === 'npm' || value === 'git') return value;
+  if (value === 'local' || value === 'npm' || value === 'git' || value === 'catalog') return value;
   if (value === 'agents' || value === 'atd' || value === 'plugin') return value;
   return '';
 }

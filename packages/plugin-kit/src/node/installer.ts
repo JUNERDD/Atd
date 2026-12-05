@@ -23,6 +23,7 @@ import {
   type SecretStore,
 } from '../ports.js';
 import { applyConfig, collectConfig } from './config.js';
+import { DEFAULT_CATALOG_URL } from './fetch-catalog.js';
 import { isomorphicGitClone, type GitClone } from './fetch-git.js';
 import { createNodeFs } from './fs.js';
 import type { RevisionRef } from './gc.js';
@@ -45,6 +46,7 @@ import {
 import { readPreview } from './staging.js';
 import { createStore, storePaths } from './store.js';
 
+export { DEFAULT_CATALOG_URL } from './fetch-catalog.js';
 export { PluginConflictError } from './lifecycle.js';
 export { PluginEngineError, PluginReviewConflictError } from './reviews.js';
 export type { ReviewedRevision } from './reviews.js';
@@ -78,6 +80,8 @@ export interface PluginInstallerOptions {
   logger?: Logger;
   /** npm registry base URL (default https://registry.npmjs.org). */
   npmRegistry?: string;
+  /** Plugin catalog JSON URL (default https://atd.best/plugins/catalog.json). */
+  catalogUrl?: string;
   /** Injected for tests; defaults to global fetch. */
   fetch?: typeof globalThis.fetch;
   limits?: Partial<FetchLimits>;
@@ -211,6 +215,7 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
       limits: { ...DEFAULT_LIMITS, ...options.limits },
       fetch: options.fetch ?? globalThis.fetch,
       npmRegistry: options.npmRegistry ?? 'https://registry.npmjs.org',
+      catalogUrl: options.catalogUrl ?? DEFAULT_CATALOG_URL,
       gitClone: options.gitClone ?? isomorphicGitClone,
     },
     previewTtlMs: options.previewTtlMs ?? 15 * 60 * 1000,

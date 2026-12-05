@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "properties": {
+    "ntfyTopic": {
+      "type": "string",
+      "title": "%settings.ntfyTopic.title%",
+      "description": "%settings.ntfyTopic.desc%",
+      "writeOnly": true,
+      "maxLength": 200
+    },
+    "minMinutes": {
+      "type": "integer",
+      "title": "%settings.minMinutes.title%",
+      "description": "%settings.minMinutes.desc%",
+      "minimum": 0,
+      "maximum": 600,
+      "default": 2
+    },
+    "pingFailed": {
+      "type": "boolean",
+      "title": "%settings.pingFailed.title%",
+      "description": "%settings.pingFailed.desc%",
+      "default": true
+    },
+    "pingStopped": {
+      "type": "boolean",
+      "title": "%settings.pingStopped.title%",
+      "description": "%settings.pingStopped.desc%",
+      "default": false
+    },
+    "showTokens": {
+      "type": "boolean",
+      "title": "%settings.showTokens.title%",
+      "description": "%settings.showTokens.desc%",
+      "default": true
+    },
+    "macBanner": {
+      "type": "boolean",
+      "title": "%settings.macBanner.title%",
+      "description": "%settings.macBanner.desc%",
+      "default": false
+    }
+  }
+}

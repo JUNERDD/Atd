@@ -44,6 +44,13 @@ export const FetchableSourceSpecSchema = Type.Union([
     },
     { additionalProperties: false },
   ),
+  Type.Object(
+    {
+      kind: Type.Literal('catalog'),
+      id: PluginNameSchema,
+    },
+    { additionalProperties: false },
+  ),
 ]);
 export type FetchableSourceSpec = Static<typeof FetchableSourceSpecSchema>;
 

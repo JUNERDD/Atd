@@ -1,0 +1,22 @@
+{
+  "inst.reversibleFirst.desc": "优先使用可撤销的操作，执行破坏性命令前先说明会删除什么。",
+  "rule.wipeRootOrHome": "删除整个磁盘、主文件夹或系统文件夹无法撤销，因此始终拒绝执行。",
+  "rule.eraseDisk": "格式化或覆写磁盘会抹掉上面的所有内容，因此始终拒绝执行。",
+  "rule.forkBomb": "这条命令会不断创建进程直到 Mac 卡死，因此始终拒绝执行。",
+  "rule.recursiveDelete": "会删除整个文件夹及其中的所有内容，且不会进入废纸篓。",
+  "rule.forcePush": "强制推送会替换远端历史，而别人可能已经拉取了这些提交。",
+  "rule.rewriteHistory": "会改写仓库历史中的每一个提交。",
+  "rule.hardReset": "会丢弃未提交的改动并移动分支，未保存的工作无法找回。",
+  "rule.cleanUntracked": "会删除未被跟踪的文件，Git 无法恢复它们。",
+  "rule.discardChanges": "会丢弃这个文件夹里所有未提交的改动。",
+  "rule.deleteBranch": "即使分支上的提交从未合并，也会被直接删除。",
+  "rule.dropStash": "会永久删除暂存的工作。",
+  "rule.dropData": "会删除数据库、数据表或全部已存的键。",
+  "rule.clusterDelete": "会从 Kubernetes 集群中移除资源。",
+  "rule.infraDestroy": "会在没有审阅步骤的情况下销毁或变更云基础设施。",
+  "rule.dockerPrune": "会删除 Docker 卷、镜像或容器，包括保存在卷里的数据。",
+  "rule.publishPackage": "会把软件包公开发布给所有人下载，已发布的版本很难撤回。",
+  "rule.sudo": "会以管理员权限运行命令，影响整台 Mac。",
+  "rule.openPermissions": "会让所有用户和进程都能读写这些文件。",
+  "rule.powerOff": "会关闭或重启 Mac，并关掉你正在进行的工作。"
+}

@@ -1,21 +1,27 @@
 import type { MetaFunction } from 'react-router';
 import posts from 'virtual:atd-blog';
 import { docs } from 'virtual:atd-docs';
+import { plugins } from 'virtual:atd-plugins';
 import type { DocEntry } from '../content/docs-schema.ts';
 import { docSection } from '../content/docs-sections.ts';
+import type { PluginEntry } from '../content/plugins-schema.ts';
 import { headTags } from '../head.ts';
 import {
   docSlugOf,
   langOfPage,
   pageOfRoute,
+  pluginSlugOf,
   postSlugOf,
   type Lang,
   type Page,
 } from '../i18n/routes.ts';
+import { pluginsCopy } from '../pages/plugins/copy.ts';
+import { detailCopy } from '../pages/plugins/detail-copy.ts';
 import type { loader as rootLoader } from '../root.tsx';
 import type { BlogIndexPostData } from './blog-structured-data.ts';
 import type { DocHead } from './docs-structured-data.ts';
 import type { HeadOptions, PostHead } from './page-head.ts';
+import type { PluginHead } from './plugins-structured-data.ts';
 
 /** A post page's own title, description, date, share image, and section titles for its head tags. */
 function postHead(lang: Lang, page: Page): PostHead | undefined {
@@ -69,6 +75,27 @@ function docsHead(lang: Lang, page: Page): Pick<HeadOptions, 'doc' | 'docs'> {
   return doc ? { doc: docHead(lang, doc) } : {};
 }
 
+function pluginHead(lang: Lang, plugin: PluginEntry): PluginHead {
+  const copy = plugin.copy[lang];
+  return {
+    slug: plugin.slug,
+    title: copy.title,
+    description: copy.summary,
+    version: plugin.version,
+    category: pluginsCopy[lang].categoryNames[plugin.category],
+    updated: plugin.updated,
+    requirements: detailCopy[lang].requires(plugin.minAtd),
+  };
+}
+
+/** A plugin page's facts for its head tags, or every plugin's for the hub's. */
+function pluginsHead(lang: Lang, page: Page): Pick<HeadOptions, 'plugin' | 'plugins'> {
+  if (page === 'plugins') return { plugins: plugins.map((plugin) => pluginHead(lang, plugin)) };
+  const slug = pluginSlugOf(page);
+  const plugin = slug === null ? undefined : plugins.find((candidate) => candidate.slug === slug);
+  return plugin ? { plugin: pluginHead(lang, plugin) } : {};
+}
+
 /** The image a page leads with, which its head asks the browser to fetch first. */
 function leadPreloadImage(lang: Lang, page: Page, post: PostHead | undefined): string | undefined {
   if (post?.image) return post.image.src;
@@ -96,6 +123,7 @@ export const pageMeta: MetaFunction<unknown, { root: typeof rootLoader }> = ({
     ...(post ? { post } : {}),
     ...(page === 'blog' ? { blogPosts: blogIndexPosts(lang, siteUrl) } : {}),
     ...docsHead(lang, page),
+    ...pluginsHead(lang, page),
     ...(preloadImage ? { preloadImage } : {}),
   });
 };

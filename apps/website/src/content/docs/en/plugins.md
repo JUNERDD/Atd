@@ -103,6 +103,7 @@ Every decision about what a plugin may do is yours, and you make it in Atd. No a
 
 ## Where to go next
 
+- [Plugins marketplace](/plugins): browse official curated plugins, inspect their permissions, and install them in one click.
 - [Build your first plugin](/docs/plugin-quickstart): create a project, push it to Atd and iterate.
 - [The plugin.json manifest](/docs/plugin-manifest): every field and declarative part.
 - [Runtime code and capabilities](/docs/plugin-runtime): `definePlugin`, storage, settings, capabilities and the sandbox.

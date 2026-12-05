@@ -12,8 +12,9 @@ Install, normalize and resolve agent plugin bundles for any agent harness.
   [pi packages](https://github.com/earendil-works/pi) (`package.json` `pi` key) and bare
   [Agent Skills](https://agentskills.io) folders. Agent Plugins bundles may add the Atd extension
   (`extensions["best.atd"]`): a runtime, permissions, hooks and the Atd-only component kinds.
-- **Installs** from a local path, a git URL (pinned to the resolved commit) or an npm spec
-  (verified against the registry's SRI integrity) into immutable, content-addressed revisions, and
+- **Installs** from a local path, a git URL (pinned to the resolved commit), an npm spec
+  (verified against the registry's SRI integrity) or a curated `catalog` id (same-origin tarball
+  verified against strong SRI integrity) into immutable, content-addressed revisions, and
   publishes directories an agent task built (`agent` sources, the last 20 revisions kept).
 - **Reviews** what a revision may do (capabilities, `net.fetch` hosts, hooks, executables, kinds)
   and blocks what goes beyond the scope the user last reviewed.
@@ -41,9 +42,9 @@ the kit never reads host stores.
 - New plugins land disabled. Whether an MCP server may launch is the host's decision, not the kit's.
 - The host normalizes installed plugins again from their immutable revisions at startup
   (`renormalize`), so a stricter adapter rule also applies to plugins installed before it.
-- No bundle format defines signing. Integrity is limited to the git commit and the npm tarball
-  integrity; the install preview lists executables, URLs, the runtime, capabilities, hooks and
-  `net.fetch` hosts (`anyHost` flags a bare `*`) for review.
+- No bundle format defines signing. Integrity is limited to the git commit and the npm or catalog
+  tarball integrity; the install preview lists executables, URLs, the runtime, capabilities, hooks
+  and `net.fetch` hosts (`anyHost` flags a bare `*`) for review.
 - Each revision has a fingerprint: `permissionsHash` (SHA-256 of the canonical JSON of its
   permissions and executables), its sorted executables, and a content hash per instruction, rule,
   hook and tool. The runtime counts as one executable by entry path only (`runtime:<entry>`), so
@@ -55,7 +56,7 @@ the kit never reads host stores.
   runtime outside its sandbox, and binds the trust to `runtimeContentHash`: once the code changes,
   the runtime stays stopped until the user trusts it again or withdraws trust.
 - `state.reviews` keeps the scope the user last reviewed per plugin; a fresh install from a local,
-  git or npm source records it. A revision outside that scope (or, without a record, outside the
+  git, npm or catalog source records it. A revision outside that scope (or, without a record, outside the
   baseline of skills, agents, commands and MCP servers with no permissions) is `needs-review`:
   only the items the reviewed scope still covers stay effective until the host calls
   `acceptReview` with the revision and hash the user saw. A narrower revision stays reviewed.
@@ -122,11 +123,12 @@ any other source refuses such a name, so no installed plugin can take over an ap
 
 ## Fetching
 
-| Source | How                                                                   | Pinned by                 |
-| ------ | --------------------------------------------------------------------- | ------------------------- |
-| local  | directory copy (no `.git`, `node_modules`)                            | content hash              |
-| git    | `isomorphic-git` shallow clone over HTTPS                             | resolved commit           |
-| npm    | registry packument + tarball, verified against `dist.integrity` (SRI) | exact version + integrity |
+| Source  | How                                                                                    | Pinned by                 |
+| ------- | -------------------------------------------------------------------------------------- | ------------------------- |
+| local   | directory copy (no `.git`, `node_modules`)                                             | content hash              |
+| git     | `isomorphic-git` shallow clone over HTTPS                                              | resolved commit           |
+| npm     | registry packument + tarball, verified against `dist.integrity` (SRI)                  | exact version + integrity |
+| catalog | catalog JSON + same-origin tarball, verified against strong SRI (`sha256`/`384`/`512`) | exact version + integrity |
 
 Symlinks that resolve outside the plugin are dropped before publishing. Limits: 50 MiB and 5000
 files per bundle by default. `publish({ dir, taskId })` copies an agent-built directory like a
@@ -148,7 +150,7 @@ current revisions, published history, revisions frozen by running tasks and the 
 `retainedRevisions`.
 
 Not supported yet: npm semver ranges (use an exact version or a dist-tag), private registries and
-`.npmrc` auth, git credentials and proxies, marketplace catalogs.
+`.npmrc` auth, git credentials and proxies, third-party multi-catalog protocols.
 
 ## Development
 
@@ -160,5 +162,5 @@ pnpm --filter @atd/plugin-kit build
 
 ## Non-goals
 
-Marketplace catalogs (`marketplace.json`), memory stores, and running anything: the kit models
-and checks hooks, runtimes and surfaces, and the host executes them.
+Third-party marketplace catalogs (`marketplace.json`), memory stores, and running anything: the kit
+models and checks hooks, runtimes and surfaces, and the host executes them.

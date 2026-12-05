@@ -8,6 +8,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { loadPosts } from '../blog-content.ts';
 import { loadDocs } from '../docs-content.ts';
+import { loadPlugins } from '../plugins-content.ts';
 import { feedPath } from '../src/head.ts';
 import { htmlLang, LANGS, pagePath, sitePages } from '../src/i18n/routes.ts';
 import { siteUrl } from '../src/lib/site-facts.server.ts';
@@ -18,7 +19,7 @@ import { buildRobotsTxt, buildRssFeedXml, buildSitemapXml } from './seo-outputs.
 export const NOT_FOUND_PATH = '/404';
 
 /** Writes `contents` to `path` under `dir`, making its folder first. */
-async function write(dir: string, path: string, contents: string) {
+async function write(dir: string, path: string, contents: string | Uint8Array) {
   const target = join(dir, path);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, contents);
@@ -40,17 +41,33 @@ export async function writeSiteFiles(root: string, buildDirectory: string): Prom
   const ignoreWatch = () => {};
   const posts = loadPosts(root, publicDir, ignoreWatch);
   const { entries: docs, contents } = loadDocs(root, publicDir, ignoreWatch);
+  const {
+    entries: plugins,
+    details: pluginDetails,
+    tarballs,
+    catalog,
+  } = await loadPlugins(root, ignoreWatch);
+
+  await write(client, 'plugins/catalog.json', `${JSON.stringify(catalog, null, 2)}\n`);
+  for (const [tarballPath, packed] of tarballs) {
+    await write(client, tarballPath.slice(1), packed.data);
+  }
+
   const origin = siteUrl();
-  const indexedRoutes = sitePages(posts, docs)
+  const indexedRoutes = sitePages(posts, docs, plugins)
     .filter((page) => page !== 'debug')
     .flatMap((page) =>
       LANGS.map((lang) => ({ lang, page, path: pagePath(lang, page), hreflang: htmlLang[lang] })),
     );
 
-  await write(client, 'sitemap.xml', buildSitemapXml(origin, indexedRoutes, posts, docs));
+  await write(client, 'sitemap.xml', buildSitemapXml(origin, indexedRoutes, posts, docs, plugins));
   await write(client, 'robots.txt', buildRobotsTxt(origin));
   for (const lang of LANGS)
     await write(client, feedPath(lang).slice(1), buildRssFeedXml(origin, lang, posts));
-  await write(client, 'llms.txt', buildLlmsTxt(origin, posts, docs));
-  await write(client, 'llms-full.txt', buildLlmsFullTxt(origin, posts, docs, contents));
+  await write(client, 'llms.txt', buildLlmsTxt(origin, posts, docs, plugins));
+  await write(
+    client,
+    'llms-full.txt',
+    buildLlmsFullTxt(origin, posts, docs, contents, plugins, pluginDetails),
+  );
 }

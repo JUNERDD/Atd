@@ -93,6 +93,7 @@ export class NativeBridge {
     'task.queueWithdrawn': new Set(),
     'settings.openPlugin': new Set(),
     'settings.openPluginReview': new Set(),
+    'settings.openPluginInstall': new Set(),
     'pluginSurface.state': new Set(),
     'commandProgress.action': new Set(),
     'commandOptions.picked': new Set(),

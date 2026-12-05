@@ -12,6 +12,7 @@ export interface DirectoryLabels {
   /** Heads the questions page, the docs, the blog and the project on GitHub. */
   resources: string;
   faq: string;
+  plugins: string;
   docs: string;
   blog: string;
   github: string;
@@ -34,6 +35,7 @@ export const footerCopy = {
       allFeatures: 'All features',
       resources: 'Resources',
       faq: 'FAQ',
+      plugins: 'Plugins',
       docs: 'Docs',
       blog: 'Blog',
       github: 'GitHub',
@@ -55,6 +57,7 @@ export const footerCopy = {
       allFeatures: '全部功能',
       resources: '资源',
       faq: '常见问题',
+      plugins: '插件',
       docs: '文档',
       blog: '博客',
       github: 'GitHub',
