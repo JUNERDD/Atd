@@ -11,11 +11,11 @@ export const privacy = {
       answer: {
         en: [
           'On your Mac. The installed app keeps task history, settings and memories in ~/Library/Application Support/AgentService, and personal skills and agents in ~/.atd. Provider and MCP credentials are stored in the macOS keychain, and browser environments for computer use keep their sign-in data in separate profiles on your Mac.',
-          'There is no Atd account. Model requests go directly from your Mac to the providers you configure, carrying the prompt, conversation context and any attachments or tool results the task includes. Web searches send their queries to DuckDuckGo, and Atd checks downloads.atd.best for updates and downloads optional add-ons from it, with GitHub as a fallback.',
+          'There is no Atd account. Model requests go directly from your Mac to the providers you configure, carrying the prompt, conversation context and any attachments or tool results the task includes. Web searches send their queries to DuckDuckGo, and Atd checks downloads.atd.best for updates and downloads optional add-ons from it, with GitHub as a fallback. A plugin you install from the plugin marketplace downloads from atd.best and is checked against the catalog’s integrity hash.',
         ],
         zh: [
           '保存在你的 Mac 上。安装版会把任务历史、设置和记忆保存在 ~/Library/Application Support/AgentService，个人技能和子代理保存在 ~/.atd。提供商和 MCP 的凭据存放在 macOS 钥匙串中；电脑操作使用的浏览器环境会把登录数据保存在 Mac 上单独的浏览器配置中。',
-          'Atd 没有账号体系。模型请求会从你的 Mac 直接发往你配置的提供商，内容包括提示词、对话上下文，以及任务中附带的附件或工具结果。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件，无法访问时改从 GitHub 下载。',
+          'Atd 没有账号体系。模型请求会从你的 Mac 直接发往你配置的提供商，内容包括提示词、对话上下文，以及任务中附带的附件或工具结果。网络搜索会把查询发往 DuckDuckGo；Atd 会从 downloads.atd.best 检查更新并下载可选扩展组件，无法访问时改从 GitHub 下载。从插件市场安装的插件会从 atd.best 下载，并按目录中的完整性哈希校验。',
         ],
       },
       see: 'privacy',
@@ -43,11 +43,11 @@ export const privacy = {
       },
       answer: {
         en: [
-          'That depends on the task’s permission level. Manual approval asks before every action except reading the task folder; Auto approval has a model check each action against your request, running safe ones and still asking about risky ones; Always allow runs actions without asking, apart from a few such as saving an automation or an MCP server. New installations start on Auto approval.',
+          'That depends on the task’s permission level. Manual approval asks before every action except reading the task folder; Auto approval has a model check each action against your request, running safe ones and still asking about risky ones; Always allow runs actions without asking, apart from a few such as saving an automation or an MCP server. New installations start on Auto approval. In your own Chrome, Atd for Chrome asks before every submission whatever the level.',
           'Change a task’s level from the composer, and the default for new tasks in Settings → Permissions, which also holds the shell allowlist. Switching to Always allow asks you to confirm first.',
         ],
         zh: [
-          '取决于任务的权限级别。“手动批准”除读取任务文件夹外，每个操作前都会询问；“自动批准”由模型对照你的请求检查每个操作，安全的直接执行，有风险的仍会询问；“始终允许”则不经询问直接执行，只有保存自动化或 MCP 服务器等少数操作仍会询问。新安装默认使用“自动批准”。',
+          '取决于任务的权限级别。“手动批准”除读取任务文件夹外，每个操作前都会询问；“自动批准”由模型对照你的请求检查每个操作，安全的直接执行，有风险的仍会询问；“始终允许”则不经询问直接执行，只有保存自动化或 MCP 服务器等少数操作仍会询问。新安装默认使用“自动批准”。在你自己的 Chrome 中，无论哪个级别，Atd for Chrome 每次提交前都会先问你。',
           '每个任务都可以在输入框中切换级别，新任务的默认级别在“设置 → 权限”中设置，命令允许列表也在那里。切换到“始终允许”前，Atd 会先请你确认。',
         ],
       },

@@ -3,7 +3,7 @@ title: Your first task
 description: Open the task panel, ask Atd for something, add files or a screenshot, approve what the agent wants to do, then follow up, stop, retry or find it later.
 section: start
 order: 4
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 A task is a conversation with Atd's agent. You ask; the agent works on it with tools on your Mac, asks before actions your permission level doesn't cover, and answers. You can follow up for as long as you like. Before you start, [connect a model](/docs/models).
@@ -12,7 +12,7 @@ A task is a conversation with Atd's agent. You ask; the agent works on it with t
 
 Press ⌘ ⇧ Space in any app to show the task panel, and press it again to hide it. You can also click the Atd icon in the menu bar. Right-click it, or Control-click it, for Atd's menu, which has Show task panel and Settings….
 
-To use other keys, record a new shortcut for Show or hide panel in Settings › General. New chat in the panel's header, or ⌘ N, starts a new conversation.
+To use other keys, record a new shortcut for Show or hide panel in Settings › General. New conversation in the panel's header, or ⌘ N, starts a new conversation.
 
 ## Ask for something
 
@@ -67,9 +67,9 @@ The permission level decides which actions ask first. At every level, the agent 
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Manual approval         | Every file and terminal action asks first, and so do others, such as web access.                                                                   |
 | Auto approval (default) | A model checks each action against your request. Safe actions run; risky ones still ask. Work in the task's folder and web searches need no check. |
-| Always allow            | Nothing asks. Terminal commands and files outside the task's folder run unattended.                                                                |
+| Always allow            | Actions run without asking, terminal commands and files outside the task's folder included, apart from the few below.                              |
 
-Some actions ask at every level, such as saving an automation or an MCP server, because they keep acting after the task ends.
+Some actions ask at every level, such as saving an automation or an MCP server, because they keep acting after the task ends. In your own Chrome, Atd for Chrome also asks before every submission.
 
 Change the level for this task with the button under the message box. In a new conversation, the same button sets the default for new tasks, which you also find in Settings › Permissions. Choosing Always allow asks you to confirm first.
 

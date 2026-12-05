@@ -3,7 +3,7 @@ title: Introduction
 description: What Atd is, where it appears on your Mac, how a task runs, what stays on your Mac and what goes to your model provider, and where to read next.
 section: start
 order: 1
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 Atd is a free, open-source AI agent for macOS. It runs on your Mac and takes on the tasks you give it with the models you connect: it answers questions, writes and rewrites text, works with files and the terminal, and, with your permission, works in websites and Mac apps.
@@ -37,11 +37,11 @@ A task is one request and the work Atd does for it:
 
 Every task has one of three approval modes:
 
-| Approval mode   | What the agent does                                                                                                                |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Manual approval | Asks before every file or terminal action.                                                                                         |
-| Auto approval   | Has the task's model check each action against your request. Safe actions run; risky ones still ask. New installations start here. |
-| Always allow    | Never asks, including for terminal commands and files outside the task folder. Atd asks you to confirm before you switch to it.    |
+| Approval mode   | What the agent does                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Manual approval | Asks before every action except reading the task folder.                                                                                                                                                     |
+| Auto approval   | Has the task's model check each action against your request. Safe actions run; risky ones still ask. New installations start here.                                                                           |
+| Always allow    | Runs actions without asking, including terminal commands and files outside the task folder; a few still ask, such as saving an automation or an MCP server. Atd asks you to confirm before you switch to it. |
 
 Change a task's approval mode from the composer. Settings › Permissions sets the mode that new tasks start with.
 

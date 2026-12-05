@@ -1,6 +1,6 @@
 import type { FaqGroup } from './types.ts';
 
-/** Which models Atd works with, local models, and using a ChatGPT plan. */
+/** Which models Atd works with, plan usage, local models, and using a ChatGPT plan. */
 export const models = {
   id: 'models-and-cost',
   title: { en: 'Models and cost', zh: '模型与费用' },
@@ -16,6 +16,24 @@ export const models = {
         zh: [
           'Atd 使用你在“设置 → 模型”中接入的模型。内置目录涵盖 OpenAI、Anthropic、Google、DeepSeek、Mistral、OpenRouter 等云端提供商，Amazon Bedrock、Azure、Google Vertex AI 等云服务，以及本地或自定义端点。',
           '连接方式可以是提供商支持的账号登录、API 密钥或本地端点。每个连接有各自的凭据和默认模型；你还可以把连接、模型、上下文窗口和推理强度保存为可复用的模型别名（按 ⌘ ⇧ M 或输入 /model 快速切换）。新任务使用你选定的默认提供商或别名，已有任务则保留开始时的模型。',
+        ],
+      },
+      see: 'models',
+    },
+    {
+      id: 'plan-usage',
+      question: {
+        en: 'Can Atd show how much of my coding plan or balance is left?',
+        zh: 'Atd 能显示编程套餐或余额还剩多少吗？',
+      },
+      answer: {
+        en: [
+          'Yes, for providers that report it: the 5-hour and weekly windows of Kimi Code, Z.AI and Zhipu Coding Plan, MiniMax M Plan and OpenCode Go, which adds a monthly one, and the balance of Moonshot, DeepSeek and OpenRouter.',
+          'In Settings → Models, a connection’s second line shows how much of each window is used or the balance left, and when the next window resets; the composer’s model menu shows the same windows as bars. View usage in a connection’s More menu lists every window, with Refresh to check again. A connection whose provider reports nothing says No usage limits reported.',
+        ],
+        zh: [
+          '可以，前提是提供商会报告用量：Kimi Code、Z.AI 与智谱 Coding Plan、MiniMax M Plan 和 OpenCode Go 的 5 小时与每周额度（OpenCode Go 另有每月额度），以及 Moonshot、DeepSeek 和 OpenRouter 的余额。',
+          '在“设置 → 模型”中，连接的第二行会显示每个额度窗口的已用比例或剩余余额，以及下一次重置的时间；输入框的模型菜单会用进度条显示同样的额度窗口。在连接的“更多”菜单中选择“查看用量”可以看到全部额度窗口，点按“刷新”即可重新查询。提供商不报告用量的连接会显示“未提供额度信息”。',
         ],
       },
       see: 'models',

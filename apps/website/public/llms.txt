@@ -1,6 +1,6 @@
 # Atd
 
-> Atd (anything, anytime, anywhere, to do) is a free, open-source macOS AI desktop agent (MIT licensed, Developer ID signed and notarized by Apple). A native app for macOS 15 or later (Apple silicon or Intel) opens a floating panel on ⌘ ⇧ Space anywhere to run coding, computer use, MCP/skill workflows, screenshot and screen-recording captures, and automation with cloud or local models.
+> Atd (anything, anytime, anywhere, to do) is a free, open-source macOS AI desktop agent (MIT licensed, Developer ID signed and notarized by Apple). A native app for macOS 15 or later (Apple silicon or Intel) opens a floating panel on ⌘ ⇧ Space anywhere to run coding, computer use in Mac apps, websites and your own Chrome (Atd for Chrome), MCP/skill/plugin workflows, screenshot and screen-recording captures, and automation with cloud or local models.
 
 ## Core Pages
 
@@ -18,7 +18,7 @@
 - [Screen capture](https://atd.best/features/screen-capture): Annotated screenshots, scrolling long screenshots and screen recordings you can ask Atd about. ([中文](https://atd.best/zh/features/screen-capture))
 - [Selection toolbar](https://atd.best/features/selection-toolbar): Select text in another app to ask Atd or run a saved command, then choose where the answer goes. ([中文](https://atd.best/zh/features/selection-toolbar))
 - [Models](https://atd.best/features/models): Use your own models: ChatGPT plan sign-in, API keys, cloud services, or local and custom endpoints. ([中文](https://atd.best/zh/features/models))
-- [MCP and skills](https://atd.best/features/mcp-and-skills): Connect MCP servers, add skills and subagents, and save commands you can run from anywhere on your Mac. ([中文](https://atd.best/zh/features/mcp-and-skills))
+- [MCP and skills](https://atd.best/features/mcp-and-skills): Connect MCP servers, add skills, subagents and plugins, and save commands you can run from anywhere on your Mac. ([中文](https://atd.best/zh/features/mcp-and-skills))
 - [Automations](https://atd.best/features/automations): Run prompts and saved commands on a schedule, when files change, when your Mac is idle or after another automation. ([中文](https://atd.best/zh/features/automations))
 - [Personal apps](https://atd.best/features/apps): Describe a small tool and Atd builds it as an app with its own window, backend and desktop widgets. ([中文](https://atd.best/zh/features/apps))
 - [Privacy and control](https://atd.best/features/privacy): Local storage, keychain credentials, no Atd account, and approval controls you set for every task. ([中文](https://atd.best/zh/features/privacy))

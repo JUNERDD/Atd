@@ -12,7 +12,7 @@ export * from './types.ts';
  * build's Node-side modules (scripts/) that read it use.
  */
 export const faq = {
-  updated: '2026-11-24',
+  updated: '2026-12-05',
   copy: {
     en: {
       headTitle: 'FAQ: the free, open-source AI agent for Mac — Atd',
