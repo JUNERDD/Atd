@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import {
+  pageStrip,
+  scrollStripWheel,
+  stripEdges,
+  stripRevealLeft,
+  type StripEdges,
+} from '@atd/ui/lib/strip-scroll';
+
+export type { StripEdges } from '@atd/ui/lib/strip-scroll';
 
 /** How far a mouse moves with its button down before the press becomes a drag. */
 const DRAG_PX = 5;
-/** The share of the visible strip one ‹ › press scrolls: about a page, with some overlap. */
-const PAGE_SHARE = 0.8;
-/** The pixels one line of a line-based wheel scrolls. */
-const LINE_PX = 16;
 /** The stretch of a drag, before its release, whose pointer movement sets the glide's speed. */
 const SAMPLE_MS = 90;
 /** Release speeds (px/ms) below this end a drag where it is; above the cap they glide at the cap. */
@@ -37,33 +42,12 @@ export interface StripScrollOptions {
   onRevealed?: (item: HTMLElement) => void;
 }
 
-/** Which ends of the strip clip items, so they fade and show their ‹ or ›. */
-export interface StripEdges {
-  start: boolean;
-  end: boolean;
-}
-
 /** What moves the strip besides a plain scroll: a mouse drag, or the glide that follows one. */
 export type StripMotion = 'drag' | 'glide' | null;
 
 const NO_EDGES: StripEdges = { start: false, end: false };
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/**
- * The scroll position that brings `item` `clear` pixels clear of both edges, or the current one
- * when it already is; an item wider than the clear area shows its start. Items measure from the
- * track, which is their offset parent (strip-scroll.css).
- */
-function clearLeft(track: HTMLElement, item: HTMLElement, clear: number): number {
-  const max = track.scrollWidth - track.clientWidth;
-  const start = item.offsetLeft - clear;
-  const end = item.offsetLeft + item.offsetWidth + clear - track.clientWidth;
-  let left = track.scrollLeft;
-  if (start < left) left = start;
-  else if (end > left) left = Math.min(end, start);
-  return Math.max(0, Math.min(max, left));
-}
 
 /** A drag's pointer position (`clientX`) at an event's time. */
 interface Sample {
@@ -138,8 +122,7 @@ export function useStripScroll({ clear, selected, onRevealed }: StripScrollOptio
 
     /** Marks the clipped ends; `settle` unless these are the edges the strip first shows. */
     const mark = (settle = true) => {
-      const start = track.scrollLeft > 1;
-      const end = track.scrollWidth - track.clientWidth - track.scrollLeft > 1;
+      const { start, end } = stripEdges(track);
       setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
       if (settle) setSettled(true);
     };
@@ -174,7 +157,7 @@ export function useStripScroll({ clear, selected, onRevealed }: StripScrollOptio
     /** Brings `item` clear of the fades, at once or smoothly. */
     const reveal = (item: Node | null, smooth: boolean) => {
       if (!(item instanceof HTMLElement)) return;
-      const left = clearLeft(track, item, clear);
+      const left = stripRevealLeft(track, item, clear);
       if (Math.abs(left - track.scrollLeft) < 1) return;
       if (smooth && !reducedMotion()) track.scrollTo({ left, behavior: 'smooth' });
       else track.scrollLeft = left;
@@ -188,26 +171,14 @@ export function useStripScroll({ clear, selected, onRevealed }: StripScrollOptio
       const item = event.target;
       if (!(item instanceof HTMLElement) || !item.matches(':focus-visible')) return;
       stopGlide();
-      const left = clearLeft(track, item, clear);
+      const left = stripRevealLeft(track, item, clear);
       if (Math.abs(left - track.scrollLeft) < 1) return;
       revealing = item;
       track.scrollLeft = left;
     };
     const onWheel = (event: WheelEvent) => {
       stopGlide();
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const unit =
-        event.deltaMode === WheelEvent.DOM_DELTA_LINE
-          ? LINE_PX
-          : event.deltaMode === WheelEvent.DOM_DELTA_PAGE
-            ? track.clientWidth
-            : 1;
-      const max = track.scrollWidth - track.clientWidth;
-      const next = Math.max(0, Math.min(max, track.scrollLeft + event.deltaY * unit));
-      // At an end (or with nothing to scroll) the wheel goes on to whatever is behind the strip.
-      if (Math.abs(next - track.scrollLeft) < 1) return;
-      event.preventDefault();
-      track.scrollLeft = next;
+      scrollStripWheel(track, event);
     };
     const onPointerDown = (event: PointerEvent) => {
       swallow = stopGlide();
@@ -296,10 +267,7 @@ export function useStripScroll({ clear, selected, onRevealed }: StripScrollOptio
     (direction: -1 | 1) => {
       if (!track) return;
       stopGlide();
-      track.scrollBy({
-        left: direction * track.clientWidth * PAGE_SHARE,
-        behavior: reducedMotion() ? 'auto' : 'smooth',
-      });
+      pageStrip(track, direction, !reducedMotion());
     },
     [track, stopGlide],
   );

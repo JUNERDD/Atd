@@ -9,6 +9,8 @@ import {
 import type { PanelSurface } from '../../messages/views.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { currentDocumentLanguage, t } from '../i18n.ts';
+import { atdMark } from '../mark.ts';
+import { ChipStrip } from './chip-strip.ts';
 import { AskContext, MAX_ELEMENTS } from './context.ts';
 import { panelLabel } from './status.ts';
 
@@ -50,6 +52,7 @@ export class Composer {
   readonly node: HTMLDivElement;
   readonly field: HTMLTextAreaElement;
   readonly context: AskContext;
+  private readonly chipStrip = new ChipStrip();
   private readonly send: HTMLButtonElement;
   private readonly inspector: HTMLButtonElement;
   private readonly panelButton: HTMLButtonElement;
@@ -88,9 +91,10 @@ export class Composer {
         },
       },
     });
-    const meta = h('div', { class: 'ask-meta' });
     this.count = h('span', { class: 'ask-count', attrs: { id: COUNT_ID, hidden: true } });
-    this.context = new AskContext(meta, this.count, {
+    const mark = h('span', { class: 'ask-mark', attrs: { 'aria-hidden': 'true' } }, atdMark(16));
+    const meta = h('div', { class: 'ask-meta' }, mark, this.chipStrip.node, this.count);
+    this.context = new AskContext(this.chipStrip, {
       changed: () => {
         this.field.focus({ preventScroll: true });
         this.sync();
@@ -162,6 +166,7 @@ export class Composer {
     this.field.setSelectionRange(end, end);
     // Measured only once the capsule is laid out (it is hidden before it opens).
     this.fit();
+    this.chipStrip.show();
   }
 
   /**
@@ -200,6 +205,7 @@ export class Composer {
     this.field.setAttribute('aria-label', t('ask.label'));
     this.send.setAttribute('aria-label', t('ask.send'));
     this.send.title = t('ask.send');
+    this.chipStrip.relabel();
     this.context.render();
     this.sync();
   }

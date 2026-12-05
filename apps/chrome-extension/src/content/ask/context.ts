@@ -3,7 +3,7 @@ import type { PickedElement, RunView } from '../../channel/payloads.ts';
 import { turnTitle } from '../../messages/views.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
-import { atdMark } from '../mark.ts';
+import type { ChipStrip } from './chip-strip.ts';
 
 /** The most elements one request carries (the `ask` frame's `elements`). */
 export const MAX_ELEMENTS = 5;
@@ -40,8 +40,7 @@ interface Picked {
  * What goes with the in-page ask besides its text: the conversation it replies to (the reply chip;
  * removing it starts a new task instead), the page (its URL and title: the page chip) and the
  * elements picked on it (a chip each). Elements are part of the page, so picking one includes the
- * page again, and leaving the page out drops them. The chips fill the composer's meta row after
- * the Atd mark; `trailing` (the length count) stays last.
+ * page again, and leaving the page out drops them. The chips scroll in the composer's meta row.
  */
 export class AskContext {
   includePage = true;
@@ -51,8 +50,7 @@ export class AskContext {
   private host = '';
 
   constructor(
-    private readonly meta: HTMLElement,
-    private readonly trailing: HTMLElement,
+    private readonly strip: ChipStrip,
     private readonly events: ContextEvents,
   ) {}
 
@@ -76,7 +74,7 @@ export class AskContext {
     if (this.full || twice || this.has(element)) return;
     this.picked.push({ element: new WeakRef(element), data });
     this.includePage = true;
-    this.render();
+    this.render('last');
   }
 
   /** The elements that go with the request: only together with the page. */
@@ -86,7 +84,7 @@ export class AskContext {
 
   setReply(reply: ReplyTarget | null): void {
     this.reply = reply;
-    this.render();
+    this.render(reply ? 'start' : undefined);
   }
 
   /** After Atd took the request: a new task, with the page again and no elements. */
@@ -94,13 +92,11 @@ export class AskContext {
     this.includePage = true;
     this.reply = null;
     this.drop();
-    this.render();
+    this.render('start');
   }
 
-  render(): void {
-    const chips: HTMLElement[] = [
-      h('span', { class: 'ask-mark', attrs: { 'aria-hidden': 'true' } }, atdMark(16)),
-    ];
+  render(reveal?: 'start' | 'last'): void {
+    const chips: HTMLElement[] = [];
     if (this.reply) {
       const { label } = this.reply;
       const node = chip(label, Reply, t('ask.removeReply'), 'reply', () =>
@@ -120,20 +116,21 @@ export class AskContext {
       }
       for (const entry of this.picked) chips.push(this.elementChip(entry));
     } else if (this.host) {
+      const label = t('ask.addPage');
       chips.push(
         h(
           'button',
           {
             class: 'ask-chip add',
-            attrs: { type: 'button', 'data-act': 'page' },
+            attrs: { type: 'button', title: label, 'data-act': 'page' },
             on: { click: () => this.change(() => (this.includePage = true)) },
           },
           createElement(Plus, iconAttrs(12)),
-          h('span', { class: 'name' }, t('ask.addPage')),
+          h('span', { class: 'name' }, label),
         ),
       );
     }
-    this.meta.replaceChildren(...chips, this.trailing);
+    this.strip.replace(chips, reveal === 'last' ? chips.at(-1) : reveal);
   }
 
   /** A picked element's chip: hovering or focusing it marks its element on the page again. */

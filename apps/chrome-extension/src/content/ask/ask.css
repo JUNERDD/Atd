@@ -56,16 +56,14 @@
   outline: none;
 }
 
-/* Chips wrap onto more lines (a request carries up to five elements); the row stays 28 px tall. */
+/* Only the chips scroll. The mark and count stay with the tools on a single 28 px row. */
 .ask-meta {
   grid-area: meta;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
   min-width: 0;
-  min-height: 28px;
-  padding: 2px 0;
+  height: 28px;
 }
 
 .ask-mark {
@@ -76,12 +74,90 @@
   height: 16px;
 }
 
+.ask-strip {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* Fade the content itself so the glass still shows through. The chevrons sit in the clear ends. */
+.ask-strip-track {
+  /* Widen the fade once there is room without shortening any chip's label. */
+  --ask-chip-limit: 220px;
+  --ask-edge: min(48px, 25cqi, max(24px, calc((100cqi - var(--ask-chip-limit)) / 2)));
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 2px;
+  scrollbar-width: none;
+  touch-action: none;
+}
+
+.ask-strip-track[data-control] {
+  --ask-clear: calc(var(--ask-edge) / 3);
+  --ask-ramp: calc(var(--ask-edge) - var(--ask-clear));
+  /* Eased alpha on both shoulders, shared by the two directional masks. */
+  --ask-fade:
+    transparent var(--ask-clear), rgb(0 0 0 / 16%) calc(var(--ask-clear) + var(--ask-ramp) * 0.25),
+    rgb(0 0 0 / 50%) calc(var(--ask-clear) + var(--ask-ramp) * 0.5),
+    rgb(0 0 0 / 84%) calc(var(--ask-clear) + var(--ask-ramp) * 0.75), black var(--ask-edge);
+  cursor: default;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  mask-image:
+    var(--ask-start-mask, linear-gradient(black, black)),
+    var(--ask-end-mask, linear-gradient(black, black));
+  mask-composite: intersect;
+}
+
+.ask-strip[data-clip-start] .ask-strip-track {
+  --ask-start-mask: linear-gradient(to right, var(--ask-fade));
+}
+
+.ask-strip[data-clip-end] .ask-strip-track {
+  --ask-end-mask: linear-gradient(to left, var(--ask-fade));
+}
+
+.ask-strip-items {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  cursor: default;
+}
+
+.ask-strip-nav {
+  position: absolute;
+  inset-block: 2px;
+  display: grid;
+  place-items: center;
+  width: min(18px, 25%);
+  border-radius: 6px;
+  color: var(--fg-2);
+}
+
+.ask-strip-nav.start {
+  left: 0;
+}
+
+.ask-strip-nav.end {
+  right: 0;
+}
+
+.ask-strip-nav:hover {
+  background: var(--wash);
+  color: var(--fg);
+}
+
 .ask-chip {
+  --chip-max: var(--ask-chip-limit);
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 5px;
   min-width: 0;
-  max-width: 220px;
+  max-width: min(var(--chip-max), max(64px, calc(100cqi - 2 * var(--ask-edge))));
   height: 24px;
   padding: 0 3px 0 7px;
   border: 1px solid var(--border);
@@ -117,12 +193,12 @@
 
 /* A picked element: its label is the page's own words, so it truncates sooner. */
 .ask-chip.element {
-  max-width: 180px;
+  --chip-max: 180px;
 }
 
 /* The conversation a request replies to: named by its last request, which can run long. */
 .ask-chip.reply {
-  max-width: 200px;
+  --chip-max: 200px;
 }
 
 .ask-chip.add {
@@ -142,7 +218,6 @@
 /* How much of the field's limit is used, near the limit only. */
 .ask-count {
   flex: none;
-  margin-left: auto;
   font-size: 11px;
   color: var(--fg-2);
   font-variant-numeric: tabular-nums;
