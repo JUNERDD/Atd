@@ -60,7 +60,7 @@ export function runProviderDoctorChecks(
     'permissions_and_keychain',
     async () => {
       const [keyring, connections, mcpSummary] = await Promise.all([
-        probeKeyringPassive(input.serviceId, hooks.probeKeyring),
+        probeKeyringPassive(input.serviceId, hooks.probeKeyring, input.paths.root),
         readConnectionsPassive(input.paths.root),
         Promise.resolve(input.mcpSummary),
       ]);

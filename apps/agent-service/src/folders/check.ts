@@ -1,8 +1,8 @@
-import { realpath, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import type { FolderRegisterFailureReason } from '@atd/agent-contracts';
-import { inside } from '../service-fs.js';
+import { canonicalPath, inside } from '../service-fs.js';
 
 /** A directory a task may be granted, by its realpath. */
 export interface CheckedFolder {
@@ -31,7 +31,11 @@ export async function checkFolder(
   const name = path.basename(requested) || requested;
   let real: string;
   try {
-    real = await realpath(requested);
+    if (process.platform === 'win32' && /^[\\/]{2}/.test(requested))
+      return refused('forbidden', 'Choose a folder on a local drive.');
+    real = await canonicalPath(requested);
+    if (process.platform === 'win32' && /^[\\/]{2}/.test(real))
+      return refused('forbidden', 'Choose a folder on a local drive.');
     if (!(await stat(real)).isDirectory())
       return refused('notDirectory', `"${name}" is not a folder.`);
   } catch {
@@ -67,7 +71,7 @@ function refused(reason: FolderRegisterFailureReason, message: string): RefusedF
 
 async function realOrSelf(target: string): Promise<string> {
   try {
-    return await realpath(target);
+    return await canonicalPath(target);
   } catch {
     return path.resolve(target);
   }

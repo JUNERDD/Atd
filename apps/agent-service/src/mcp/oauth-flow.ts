@@ -1,5 +1,4 @@
 import {
-  errorMessage,
   type McpAuthCompleteResponse,
   type McpAuthStartResponse,
   type McpServerConfig,
@@ -146,17 +145,20 @@ export class McpAuthManager {
     const record = this.deps.servers.record(serverId);
     for (const identity of this.deps.identitiesFor(serverId)) this.deps.txns.revoke(identity);
     await this.signIns.discardServer(serverId);
+    await this.deps.connections.disconnect(serverId);
     if (usesOAuth(record)) {
       await providers.settled();
-      await providers
-        .storeFor(record)
-        .remove()
-        .catch((error: unknown) => {
-          log.warn('MCP token removal failed.', { serverId, error: errorMessage(error) });
-        });
+      try {
+        await providers.storeFor(record).remove();
+      } catch {
+        const detail =
+          'The stored MCP sign-in could not be removed. Retry logout when the credential store is available.';
+        log.warn(detail, { serverId });
+        this.deps.states.set(serverId, 'error', detail);
+        throw new McpError('internal', serverId, detail);
+      }
       providers.forget(serverId);
     }
-    await this.deps.connections.disconnect(serverId);
     this.deps.states.set(serverId, idleState(record), '');
     this.deps.audit({ server: serverId, tool: 'mcp:logout', decision: 'logged-out' });
   }

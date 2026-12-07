@@ -1,11 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { DependencyTree } from './deps/store.js';
-import { SANDBOX_EXEC, tscProfile, writeProfile } from './seatbelt.js';
+import { isolatedLaunch } from './sandbox.js';
+import { tscProfile } from './seatbelt.js';
 import { runSandboxed } from './spawn.js';
 import type { StagedApp } from './staging.js';
 import type { StagedPlugin } from './staging-plugin.js';
-import { isInside, loadToolchain, realpath } from './toolchain.js';
+import { isInside, loadSandboxToolchain, realpath } from './toolchain.js';
 
 /**
  * Step 3 of an app or plugin build: `tsc --noEmit` over a copy of the staged source. The result
@@ -114,7 +115,7 @@ async function linkPackages(projectDir: string, packages: Record<string, string>
   for (const [name, target] of Object.entries(packages)) {
     const link = path.join(projectDir, 'node_modules', ...name.split('/'));
     await fs.mkdir(path.dirname(link), { recursive: true });
-    await fs.symlink(target, link, 'dir');
+    await fs.symlink(target, link, process.platform === 'win32' ? 'junction' : 'dir');
   }
 }
 
@@ -123,7 +124,7 @@ const DIAGNOSTIC = /^(.+?)\((\d+),(\d+)\): error (TS\d+): (.*)$/;
 /** Parses `tsc --pretty false` output; continuation lines extend the previous message. */
 export function parseTscOutput(output: string, projectDir: string): TypecheckDiagnostic[] {
   const diagnostics: TypecheckDiagnostic[] = [];
-  for (const line of output.split('\n')) {
+  for (const line of output.split(/\r?\n/)) {
     const match = DIAGNOSTIC.exec(line);
     if (match) {
       const absolute = path.resolve(projectDir, match[1] ?? '');
@@ -152,13 +153,13 @@ interface TypecheckProject {
 }
 
 /**
- * Typechecks a staged source with the native `tsc` inside its own Seatbelt profile (no network,
- * no writes, reads under `/Users` only the project copy and the toolchain): `tsc` is a native
+ * Typechecks with the native `tsc` in an OS sandbox (no network or writes, reads the project
+ * copy and the toolchain). The compiler is a native
  * binary, so Node's permission model does not apply to it.
  */
 async function typecheckProject(options: TypecheckProject): Promise<TypecheckResult> {
   const started = performance.now();
-  const toolchain = loadToolchain();
+  const toolchain = loadSandboxToolchain();
   await fs.mkdir(options.workDir, { recursive: true });
   const projectDir = path.join(realpath(options.workDir), 'typecheck');
   await fs.rm(projectDir, { recursive: true, force: true });
@@ -182,24 +183,19 @@ async function typecheckProject(options: TypecheckProject): Promise<TypecheckRes
   await linkPackages(projectDir, { ...toolchain.typePackages, ...declared });
 
   const readRoots = deps ? [...toolchain.readRoots, deps.root] : toolchain.readRoots;
-  const profile = writeProfile(
-    options.workDir,
-    'tsc.sb',
-    tscProfile({ projectDir, readRoots, tsc: toolchain.tsc }),
-  );
   const run = await runSandboxed({
-    command: SANDBOX_EXEC,
-    args: [
-      '-f',
-      profile,
-      toolchain.tsc,
-      '-p',
-      path.join(projectDir, 'tsconfig.json'),
-      '--pretty',
-      'false',
-    ],
-    env: { LANG: 'en_US.UTF-8' },
-    cwd: projectDir,
+    ...isolatedLaunch({
+      cwd: projectDir,
+      workDir: options.workDir,
+      profileName: 'tsc.sb',
+      seatbelt: () => tscProfile({ projectDir, readRoots, tsc: toolchain.tsc }),
+      readRoots: [projectDir, ...readRoots, toolchain.tsc],
+      writeRoots: [],
+      network: 'denied',
+      executable: toolchain.tsc,
+      args: ['-p', path.join(projectDir, 'tsconfig.json'), '--pretty', 'false'],
+      env: { LANG: 'en_US.UTF-8' },
+    }),
     timeoutMs: options.timeoutMs ?? TYPECHECK_TIMEOUT_MS,
   });
   const durationMs = Math.round(performance.now() - started);

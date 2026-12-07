@@ -82,6 +82,7 @@ export const COMPUTER_KEY_NAMES = [
 export const ComputerKeyNameSchema = Type.Enum(COMPUTER_KEY_NAMES);
 export type ComputerKeyName = Static<typeof ComputerKeyNameSchema>;
 
+/** Windows drivers map option to Alt, ctrl to Control, and cmd to the platform shortcut modifier. */
 export const COMPUTER_MODIFIERS = ['cmd', 'shift', 'option', 'ctrl'] as const;
 
 /** A modifier held while a `key` step presses its key. */

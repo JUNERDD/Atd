@@ -17,13 +17,13 @@ const LOCK_FILE = 'addons.lock.json';
 /** The service package root: `src/addons` in the repo and `dist/addons` in a pack are two below it. */
 const PACKAGE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
-/** The add-on archives this build accepts for this Mac, by id, and every id the lock names. */
+/** The add-on archives this build accepts for this host, by id, and every id the lock names. */
 export interface AddonCatalog {
   /** The lock's file, for logs; null when no lock was found. */
   source: string | null;
   /** Ids the lock names for any architecture. */
   ids: string[];
-  /** The archive per id for this Mac's architecture. */
+  /** The archive per id for this platform and architecture. */
   artifacts: ReadonlyMap<string, AddonArtifact>;
 }
 
@@ -70,7 +70,7 @@ function classifyAddonLockError(error: unknown): string {
   return 'addons_lock_unreadable';
 }
 
-/** This Mac's architecture as add-on archives name it; null on any other. */
+/** This host's architecture as add-on archives name it; null on any other. */
 export function hostArch(arch: string = process.arch): AddonArch | null {
   if (arch === 'arm64') return 'arm64';
   if (arch === 'x64') return 'x64';
@@ -132,7 +132,7 @@ export async function loadAddonCatalog(options: {
     const lock = parse(AddonLockSchema, JSON.parse(await readFile(file, 'utf8')));
     const seen = new Set<string>();
     for (const artifact of lock.addons) {
-      const key = `${artifact.id}/${artifact.arch}`;
+      const key = `${artifact.id}/${artifact.platform ?? 'darwin'}/${artifact.arch}`;
       if (seen.has(key)) throw new Error(`The lock lists ${key} twice.`);
       seen.add(key);
       if (!options.development && artifact.urls.some((url) => !url.startsWith('https:')))
@@ -141,7 +141,10 @@ export async function loadAddonCatalog(options: {
     const arch = hostArch();
     const artifacts = new Map(
       lock.addons
-        .filter((artifact) => artifact.arch === arch)
+        .filter(
+          (artifact) =>
+            artifact.arch === arch && (artifact.platform ?? 'darwin') === process.platform,
+        )
         .map((artifact) => [artifact.id, artifact]),
     );
     lastAddonLockDiagnostics = {

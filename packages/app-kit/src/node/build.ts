@@ -13,7 +13,7 @@ import type { DependencyTree } from './deps/store.js';
 import type { StagedApp } from './staging.js';
 import { manifestAccentColor, manifestSurface, pageStyles, THEME_DIR } from './theme.js';
 import {
-  loadToolchain,
+  loadSandboxToolchain,
   nodeBinary,
   PROVIDED_PACKAGES,
   realpath,
@@ -64,7 +64,7 @@ export type BuildResult =
 export async function buildApp(options: BuildAppOptions): Promise<BuildResult> {
   const started = performance.now();
   const elapsed = () => Math.round(performance.now() - started);
-  const toolchain = loadToolchain();
+  const toolchain = loadSandboxToolchain();
   const node = nodeBinary(options.nodePath);
   await fs.mkdir(options.outDir, { recursive: true });
   if ((await fs.readdir(options.outDir)).length > 0)

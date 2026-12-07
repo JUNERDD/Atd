@@ -1,3 +1,4 @@
+import { nativeFileTool } from './windows-helper.js';
 import path from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { builtinSkillsTemplateDir } from '../builtins/manifest.js';
@@ -20,8 +21,8 @@ const TIMED_OUT = `stopped after ${RECOGNITION_MS / 1000} seconds`;
 const OUTPUT_BYTES = 4 * 1024 * 1024;
 
 /**
- * Recognizes the text of a PDF's pages without a text layer ('' in `pages`) on this Mac with the
- * file-loader skill's OCR script, for a run that cannot run it itself (tasks/run-budget.ts
+ * Recognizes the text of a PDF's pages without a text layer ('' in `pages`) with the Windows helper
+ * or the macOS file-loader skill's OCR script, for a run that cannot run it itself (tasks/run-budget.ts
  * `recognize`). Pages are recognized in order while the document's text before them stays within
  * `tokens` estimated tokens, the most one file's material holds, and for `RECOGNITION_MS` in all.
  * The pages become text rather than rendered images, which would cost several times their text
@@ -36,6 +37,7 @@ export async function recognizePages(
   tokens: number,
   run: RunProcess,
   signal?: AbortSignal,
+  platform: NodeJS.Platform = process.platform,
 ): Promise<PageRecognition | undefined> {
   // The text before the first page to recognize, which needs no temporary copy of the file.
   let start = 0;
@@ -56,7 +58,7 @@ export async function recognizePages(
           if (performance.now() >= deadline) return { pages: recognized, stopped: TIMED_OUT };
           // execFile takes whole milliseconds.
           const left = Math.ceil(deadline - performance.now());
-          page = (await recognizePage(file, index + 1, run, left, signal)) ?? undefined;
+          page = (await recognizePage(file, index + 1, run, left, platform, signal)) ?? undefined;
           if (page !== undefined) recognized.set(index + 1, page);
         }
         used += estimateTokens(pageSection(index + 1, text, page));
@@ -81,9 +83,18 @@ async function recognizePage(
   page: number,
   run: RunProcess,
   timeoutMs: number,
+  platform: NodeJS.Platform,
   signal?: AbortSignal,
 ): Promise<string | null> {
   const range = String(page);
+  if (platform === 'win32') {
+    const result = await nativeFileTool(['pdf-ocr', file, range], run, {
+      timeoutMs,
+      maxBuffer: OUTPUT_BYTES,
+      ...(signal && { signal }),
+    });
+    return result.stdout.toString('utf8').trimEnd();
+  }
   const { stdout } = await run(
     '/usr/bin/osascript',
     ['-l', 'JavaScript', OCR_SCRIPT, file, range, range],

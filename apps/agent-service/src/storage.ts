@@ -65,9 +65,15 @@ export function resolveDataDir(options: {
 export function resolveAtdHome(options: { envHome?: string | undefined; dataDir: string }): string {
   const override = options.envHome?.trim();
   if (override) return path.resolve(override);
-  if (path.resolve(options.dataDir) === path.resolve(defaultDataDir()))
+  if (profilePath(options.dataDir) === profilePath(defaultDataDir()))
     return path.join(homedir(), '.atd');
   return path.join(path.resolve(options.dataDir), 'atd');
+}
+
+function profilePath(file: string): string {
+  const resolved = path.resolve(file);
+  const os = platform();
+  return os === 'win32' || os === 'darwin' ? resolved.toLowerCase() : resolved;
 }
 
 /** The service identity recorded in `service.json`; fails when it is missing. */

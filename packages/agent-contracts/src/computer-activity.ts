@@ -1,3 +1,4 @@
+import { AbsolutePathSchema } from './absolute-path.js';
 import { Type, type Static } from 'typebox';
 import { ComputerStepKindSchema } from './computer-actions.js';
 import { ComputerDetailsSchema } from './computer-results.js';
@@ -12,7 +13,7 @@ export const ComputerActivityTargetSchema = Type.Union([
       label: Type.String({ minLength: 1, maxLength: 120 }),
       appName: Type.String({ minLength: 1, maxLength: 255 }),
       bundleId: Type.String({ minLength: 1, maxLength: 255 }),
-      appPath: Type.String({ minLength: 2, maxLength: 4096, pattern: '^/' }),
+      appPath: AbsolutePathSchema,
     },
     { additionalProperties: false },
   ),

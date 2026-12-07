@@ -38,7 +38,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.web.json && tsc -p tsconfig.build.json --noEmit",
-    "lint": "oxlint src runtime builder template template-plugin types"
+    "lint": "oxlint src runtime builder template template-plugin types test",
+    "test": "node ../../apps/agent-service/scripts/ensure-windows-helper.mjs && tsc -p tsconfig.build.json && node --test \"test/*.test.mjs\""
   },
   "dependencies": {
     "@atd/agent-contracts": "workspace:*",

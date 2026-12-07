@@ -1,3 +1,4 @@
+import { writeZone, zoneIdentifier } from '../zone-identifier.js';
 import { execFile } from 'node:child_process';
 
 /**
@@ -65,6 +66,7 @@ function recorded(url: string): string {
  * did not take the quarantine, so the caller can discard a file it could not mark.
  */
 export function markDownloaded(file: string, source: string, origin: string): Promise<void> {
+  if (process.platform === 'win32') return writeZone(file, zoneIdentifier(source, origin));
   if (process.platform !== 'darwin') return Promise.resolve();
   const args = ['-l', 'JavaScript', '-e', SCRIPT, file, recorded(source), recorded(origin)];
   return new Promise((resolve, reject) => {

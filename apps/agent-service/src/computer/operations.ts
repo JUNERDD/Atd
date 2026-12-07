@@ -36,7 +36,7 @@ export function outcomeProblem(outcome: HostOutcome): string {
         return 'Computer use was stopped for this run; nothing was sent.';
       return outcome.message
         ? `${outcome.message}; nothing was sent.`
-        : 'The computer host is not available; nothing was sent. Atd must be running on this Mac.';
+        : 'The computer host is not available; nothing was sent. Atd must be running on this computer.';
     case 'lost':
       return `The computer host did not answer (${outcome.reason}).`;
     case 'reply':

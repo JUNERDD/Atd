@@ -89,7 +89,7 @@ export function connectionModels(paths: ServicePaths): OpenModel {
     const stores: ProviderStores = {
       dataDir: paths.root,
       connections,
-      keyring: new KeyringBackend(await readServiceId(paths)),
+      keyring: new KeyringBackend(await readServiceId(paths), paths.root),
     };
     const models = await connectionRuntime(stores, connection, undefined, contextOverride);
     const model = models.getModel(connection.provider, modelId);

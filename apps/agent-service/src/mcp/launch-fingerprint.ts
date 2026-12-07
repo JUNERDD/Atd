@@ -60,6 +60,14 @@ const RISKY_ENV = new Set([
   'BASH_ENV',
   'ENV',
   'JAVA_TOOL_OPTIONS',
+  'PATHEXT',
+  'COMSPEC',
+  'SYSTEMROOT',
+  'WINDIR',
+  'COR_PROFILER',
+  'CORECLR_PROFILER',
+  'DOTNET_STARTUP_HOOKS',
+  'PSMODULEPATH',
 ]);
 
 export function isRiskyEnvKey(key: string): boolean {

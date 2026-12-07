@@ -1,5 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import type { RuntimeSpawnSpec } from '@atd/app-kit/node';
+import { spawnSandboxChild, type SandboxChild, type RuntimeSpawnSpec } from '@atd/app-kit/node';
 import { Compile } from 'typebox/compile';
 import {
   MAX_IPC_MESSAGE_BYTES,
@@ -22,7 +21,7 @@ import {
 
 /** How long a runtime may take from spawn to `ready` (its `onStart` included). */
 const READY_TIMEOUT_MS = 30_000;
-/** Grace between `shutdown` or SIGTERM (the runtime runs `onStop`, at most 5 s) and SIGKILL. */
+/** Grace between `shutdown` (the runtime runs `onStop`, at most 5 s) and forced termination. */
 const STOP_GRACE_MS = 7_000;
 /** Bytes of stderr kept for a crash report. */
 const STDERR_TAIL = 8 * 1024;
@@ -71,7 +70,7 @@ export class RuntimeProcess {
   readonly startedAt = new Date().toISOString();
   /** Settles once the child is gone, however it went. */
   private readonly gone: Promise<void>;
-  private readonly child: ChildProcess;
+  private readonly child: SandboxChild;
   private readonly pending: PendingRequests;
   private nextId = 0;
   private isReady = false;
@@ -95,11 +94,7 @@ export class RuntimeProcess {
       markExited = resolve;
     });
     // The spec's environment is complete: never `process.env`.
-    this.child = spawn(spec.command, spec.args, {
-      env: spec.env,
-      cwd: spec.cwd,
-      stdio: spec.stdio,
-    });
+    this.child = spawnSandboxChild(spec);
     forEachLine(this.child.stdout, (line) => hooks.log('info', line));
     forEachLine(this.child.stderr, (line) => {
       this.stderrTail = `${this.stderrTail}${line}\n`.slice(-STDERR_TAIL);
@@ -138,11 +133,9 @@ export class RuntimeProcess {
       this.pending.rejectAll(failure);
       hooks.exit({ expected: this.stopping, code, signal, stderr: this.stderrTail });
     };
-    this.child.on('exit', onExit);
+    this.child.on('close', onExit);
     this.child.on('error', (error) => {
-      this.stderrTail += `${error.message}\n`;
-      // A child that never spawned (no pid) emits no `exit`.
-      if (this.child.pid === undefined) onExit(null, null);
+      this.stderrTail = `${this.stderrTail}${error.message}\n`.slice(-STDERR_TAIL);
     });
   }
 
@@ -199,10 +192,9 @@ export class RuntimeProcess {
 
   /** Sends one message; a message over the limit is never sent, so its sender can answer that. */
   send(message: RuntimeParentMessage): SendOutcome {
-    if (this.exited || !this.child.connected) return 'gone';
+    if (this.exited) return 'gone';
     if (Buffer.byteLength(JSON.stringify(message)) > MAX_IPC_MESSAGE_BYTES) return 'too_large';
-    this.child.send(message);
-    return 'sent';
+    return this.child.send(message) ? 'sent' : 'gone';
   }
 
   /**
@@ -220,15 +212,14 @@ export class RuntimeProcess {
   }
 
   /**
-   * Asks a ready runtime to `shutdown` (a starting one gets SIGTERM), then SIGKILL after the
-   * grace; resolves once the child is gone.
+   * Asks the runtime to `shutdown` over IPC first, then forces termination after the grace.
    */
   stop(reason: RuntimeShutdownReason): Promise<void> {
     if (this.exited || this.stopping) return this.gone;
     this.stopping = true;
     const kill = setTimeout(() => this.child.kill('SIGKILL'), STOP_GRACE_MS);
     void this.gone.finally(() => clearTimeout(kill));
-    if (!this.isReady || this.send({ t: 'shutdown', reason }) !== 'sent')
+    if (this.send({ t: 'shutdown', reason }) !== 'sent' && process.platform !== 'win32')
       this.child.kill('SIGTERM');
     return this.gone;
   }

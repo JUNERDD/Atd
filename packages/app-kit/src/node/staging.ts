@@ -95,6 +95,7 @@ const RESERVED = [
   /^tsconfig(\..*)?\.json$/,
   /^jsconfig\.json$/,
 ];
+const WINDOWS_EXECUTABLE = /\.(exe|bat|cmd|com|ps1|vbs|msi|dll|scr)$/i;
 const CSS_DIRECTIVE = /@(plugin|config|source|reference)\b/;
 
 interface SourceFile {
@@ -141,7 +142,7 @@ async function walk(root: string, subject: string, errors: StagingError[]): Prom
         errors.push({ code, path: relative, message });
       if (entry.name.startsWith('.'))
         fail('hidden_file', `${relative}: hidden files are not allowed.`);
-      else if (entry.name === 'node_modules')
+      else if (entry.name.toLowerCase() === 'node_modules')
         fail('node_modules', `${relative}: ${subject}s cannot ship node_modules.`);
       else if (entry.isSymbolicLink())
         fail('symlink', `${relative}: symbolic links are not allowed.`);
@@ -155,7 +156,11 @@ async function walk(root: string, subject: string, errors: StagingError[]): Prom
         );
       } else {
         const stat = await fs.lstat(absolute);
-        if (stat.mode & 0o111) fail('executable', `${relative}: executable files are not allowed.`);
+        const executable =
+          process.platform === 'win32'
+            ? WINDOWS_EXECUTABLE.test(entry.name)
+            : (stat.mode & 0o111) !== 0;
+        if (executable) fail('executable', `${relative}: executable files are not allowed.`);
         else if (stat.size > MAX_FILE_BYTES)
           fail('file_too_large', `${relative}: larger than 8 MiB.`);
         else files.push({ relative, absolute, size: stat.size, dev: stat.dev, ino: stat.ino });
@@ -167,22 +172,30 @@ async function walk(root: string, subject: string, errors: StagingError[]): Prom
 }
 
 /**
- * Reads a validated file without following a symlink swapped in since validation: the final
- * component is opened `O_NOFOLLOW`, and a swapped parent directory shows as another inode.
+ * The opened handle must still refer to the validated inode, including on Windows where
+ * `open` does not support `O_NOFOLLOW`.
  */
 async function readValidated(file: SourceFile, subject: string): Promise<Buffer> {
-  const handle = await fs.open(file.absolute, constants.O_RDONLY | constants.O_NOFOLLOW);
+  const noFollow = process.platform === 'win32' ? 0 : constants.O_NOFOLLOW;
+  const handle = await fs.open(file.absolute, constants.O_RDONLY | noFollow);
   try {
     const stat = await handle.stat();
     if (
       !stat.isFile() ||
       stat.dev !== file.dev ||
       stat.ino !== file.ino ||
-      stat.size > MAX_FILE_BYTES
+      stat.size !== file.size
     ) {
       throw new Error(`${file.relative} changed while the ${subject} was being staged.`);
     }
-    return await handle.readFile();
+    const bytes = Buffer.alloc(file.size);
+    for (let offset = 0; offset < bytes.length;) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (bytesRead === 0)
+        throw new Error(`${file.relative} changed while the ${subject} was being staged.`);
+      offset += bytesRead;
+    }
+    return bytes;
   } finally {
     await handle.close();
   }
@@ -249,17 +262,31 @@ export async function stageSource(
   }
   const paths = files.map((file) => file.relative);
   errors.push(...rules.check(paths));
-  for (const file of files.filter((candidate) => candidate.relative.endsWith('.css'))) {
-    errors.push(...cssErrors(file.relative, await fs.readFile(file.absolute, 'utf8'), subject));
+  const content = new Map<string, Buffer>();
+  const copy = errors.length === 0;
+  for (const file of files) {
+    if (copy || file.relative.endsWith('.css')) {
+      const bytes = await readValidated(file, subject);
+      if (process.platform === 'win32' && bytes[0] === 0x4d && bytes[1] === 0x5a) {
+        errors.push({
+          code: 'executable',
+          path: file.relative,
+          message: `${file.relative}: executable files are not allowed.`,
+        });
+      }
+      if (file.relative.endsWith('.css'))
+        errors.push(...cssErrors(file.relative, bytes.toString('utf8'), subject));
+      if (copy) content.set(file.relative, bytes);
+    }
   }
   if (errors.length > 0) return { ok: false, errors: errors.slice(0, MAX_ERRORS) };
 
   await fs.mkdir(stagingDir, { recursive: true });
   const target = await fs.realpath(stagingDir);
-  for (const file of files) {
-    const destination = path.join(target, ...file.relative.split('/'));
+  for (const [relative, bytes] of content) {
+    const destination = path.join(target, ...relative.split('/'));
     await fs.mkdir(path.dirname(destination), { recursive: true });
-    await fs.writeFile(destination, await readValidated(file, subject), { mode: 0o644 });
+    await fs.writeFile(destination, bytes, { mode: 0o644 });
   }
   return { ok: true, source: { dir: target, paths, bytes } };
 }

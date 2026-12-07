@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { SANDBOX_EXEC } from '@atd/app-kit/node';
+import { SANDBOX_EXEC, selfCheckSandbox } from '@atd/app-kit/node';
 import { PluginDevReportSchema, type PluginDevReport } from '@atd/agent-contracts';
 import { buildProject, checkProject } from '../plugins/authoring/project-build.js';
 import { cliDataDir } from './context.js';
@@ -14,8 +14,7 @@ import { snapshotNote } from './types.js';
 /**
  * `atd plugin check [dir]` and `build [dir]`. With Atd running, its service runs the pipeline,
  * in its own sandbox, with the toolchain the in-app agent uses; without it, the CLI runs the same
- * code here. A local build needs to start a Seatbelt sandbox, which a shell already inside one
- * (a harness's sandbox) cannot: the CLI says so and exits 3, since with Atd open the build works.
+ * code here. The local process checks that it can start its platform's build sandbox.
  */
 
 export type ProjectCommand = 'check' | 'build';
@@ -59,9 +58,16 @@ async function locally(
   project: Project,
   notes: readonly string[],
 ): Promise<PluginDevReport> {
-  if (!(await canSandbox())) throw new CliError(NESTED, EXIT.unavailable);
   const workRoot = await mkdtemp(path.join(await realpath(tmpdir()), 'atd-plugin-'));
   try {
+    if (process.platform === 'win32') {
+      const check = await selfCheckSandbox({ workDir: workRoot });
+      if (!check.ok)
+        throw new CliError(
+          `The Windows build sandbox is unavailable. ${check.reason}`,
+          EXIT.unavailable,
+        );
+    } else if (!(await canSandbox())) throw new CliError(NESTED, EXIT.unavailable);
     const run = command === 'check' ? checkProject : buildProject;
     return await run(project.root, { ran: 'local', workRoot, notes });
   } finally {

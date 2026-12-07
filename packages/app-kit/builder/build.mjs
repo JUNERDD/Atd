@@ -1,7 +1,6 @@
 // @ts-check
 /**
- * The builder child: `sandbox-exec -f builder.sb node --permission --allow-addons … build.mjs
- * <config JSON>`, spawned by `runBuilder` (src/node/builder-run.ts) for `buildApp` and
+ * The sandboxed builder child (`node --permission --allow-addons … build.mjs <config JSON>`) spawned by `runBuilder` (src/node/builder-run.ts) for `buildApp` and
  * `buildPlugin`, with cwd = the staging directory and an IPC channel. It never runs agent
  * JavaScript: the Vite config is inline (no config file, no env files, an inline PostCSS config so
  * none is searched for) and the only plugins are React, Tailwind and the module policy. For an app
@@ -40,6 +39,10 @@ import { modulePolicy } from './resolver.mjs';
 
 /** @type {BuilderConfig} */
 const config = JSON.parse(process.argv[2] ?? '{}');
+process.on('message', (message) => {
+  if (message && typeof message === 'object' && 't' in message && message.t === 'shutdown')
+    process.exit(1);
+});
 /** @type {import('./resolver.mjs').BuildError[]} */
 const errors = [];
 const report = (/** @type {import('./resolver.mjs').BuildError} */ error) => errors.push(error);

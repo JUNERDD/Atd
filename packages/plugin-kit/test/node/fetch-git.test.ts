@@ -103,7 +103,11 @@ describe('fetchGit', () => {
     const outside = await tempDir();
     const clone: GitClone = async ({ dir }) => {
       await mkdir(dir, { recursive: true });
-      await symlink(outside, path.join(dir, 'link'));
+      await symlink(
+        outside,
+        path.join(dir, 'link'),
+        process.platform === 'win32' ? 'junction' : 'dir',
+      );
       return { commit: COMMIT };
     };
     await expect(
@@ -125,27 +129,47 @@ describe('fetchGit', () => {
 });
 
 describe('fetchLocal', () => {
-  it('copies a folder without .git and node_modules, dropping links that leave it', async () => {
+  it.skipIf(process.platform === 'win32')(
+    'copies a folder without .git and node_modules, dropping file links that leave it',
+    async () => {
+      const source = await tempDir();
+      await cp(SKILL_FIXTURE, source, { recursive: true });
+      await mkdir(path.join(source, '.git'));
+      await mkdir(path.join(source, 'node_modules', 'dep'), { recursive: true });
+      await symlink('/etc/hosts', path.join(source, 'hosts'));
+      await symlink('../../outside.txt', path.join(source, 'scripts', 'up'));
+      await symlink('../notes.txt', path.join(source, 'scripts', 'notes'));
+      await symlink(path.join(source, 'SKILL.md'), path.join(source, 'absolute-inside'));
+      const { tree } = await stagingPaths();
+      const fetched = await fetchLocal(source, tree, LIMITS);
+      expect(fetched.resolved).toEqual({});
+      expect(fetched.source.kind).toBe('local');
+      expect(fetched.warnings).toEqual([
+        expect.stringContaining('"absolute-inside"'),
+        expect.stringContaining('"hosts"'),
+        expect.stringContaining('"scripts/up"'),
+      ]);
+      expect((await readdir(tree)).sort()).toEqual(['SKILL.md', 'notes.txt', 'scripts']);
+      expect((await readdir(path.join(tree, 'scripts'))).sort()).toEqual(['greet.sh', 'notes']);
+      expect(await readlink(path.join(tree, 'scripts', 'notes'))).toBe('../notes.txt');
+    },
+  );
+
+  it('drops an outside directory link, VCS metadata, and installed dependencies', async () => {
     const source = await tempDir();
+    const outside = await tempDir();
     await cp(SKILL_FIXTURE, source, { recursive: true });
     await mkdir(path.join(source, '.git'));
     await mkdir(path.join(source, 'node_modules', 'dep'), { recursive: true });
-    await symlink('/etc/hosts', path.join(source, 'hosts'));
-    await symlink('../../outside.txt', path.join(source, 'scripts', 'up'));
-    await symlink('../notes.txt', path.join(source, 'scripts', 'notes'));
-    await symlink(path.join(source, 'SKILL.md'), path.join(source, 'absolute-inside'));
+    await symlink(
+      outside,
+      path.join(source, 'outside'),
+      process.platform === 'win32' ? 'junction' : 'dir',
+    );
     const { tree } = await stagingPaths();
     const fetched = await fetchLocal(source, tree, LIMITS);
-    expect(fetched.resolved).toEqual({});
-    expect(fetched.source.kind).toBe('local');
-    expect(fetched.warnings).toEqual([
-      expect.stringContaining('"absolute-inside"'),
-      expect.stringContaining('"hosts"'),
-      expect.stringContaining('"scripts/up"'),
-    ]);
+    expect(fetched.warnings).toEqual([expect.stringContaining('"outside"')]);
     expect((await readdir(tree)).sort()).toEqual(['SKILL.md', 'notes.txt', 'scripts']);
-    expect((await readdir(path.join(tree, 'scripts'))).sort()).toEqual(['greet.sh', 'notes']);
-    expect(await readlink(path.join(tree, 'scripts', 'notes'))).toBe('../notes.txt');
   });
 
   it('rejects missing sources, files and oversized folders', async () => {

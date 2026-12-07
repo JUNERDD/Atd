@@ -269,6 +269,7 @@ export class RuntimeManager {
     this.sampler.update();
     this.changed(spec.pluginId);
     await instance.ready;
+    this.sampler.update();
     this.changed(spec.pluginId);
     return instance;
   }

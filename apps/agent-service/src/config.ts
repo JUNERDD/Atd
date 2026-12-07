@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, open, readFile, rename, rm } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -10,6 +10,7 @@ import {
   type ServiceTokenFile,
 } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
+import { withPrivateAuthDirectory } from './auth.js';
 import {
   acquireDataDirLock,
   getConfigRecoveryState,
@@ -22,7 +23,12 @@ import {
   type ConfigRecoveryState,
 } from './config-lock.js';
 import { scrubPersonalPaths } from './diagnostics/scrub-paths.js';
+import { loopbackOrigin, windowsProcessCreated } from './local-endpoint.js';
 import { resolveDataDir, servicePaths, type ServicePaths } from './storage.js';
+import { checkWindowsDataRoot } from './windows-storage.js';
+import { atomicWrite } from './config-io.js';
+
+export { atomicWrite, writeTextAtomic } from './config-io.js';
 
 export {
   getConfigRecoveryState,
@@ -86,32 +92,6 @@ export function releaseLock(paths: ServicePaths): Promise<void> {
   return releaseDataDirLock(paths);
 }
 
-/**
- * Writes `text` to `file` so a reader sees the old file or the whole new one, never a torn one:
- * a temporary sibling is written and synced, then renamed over the target.
- */
-export async function writeTextAtomic(file: string, text: string, mode = 0o600): Promise<void> {
-  await mkdir(path.dirname(file), { recursive: true });
-  const temporary = `${file}.${randomUUID()}.tmp`;
-  try {
-    const handle = await open(temporary, 'wx', mode);
-    try {
-      await handle.writeFile(text, 'utf8');
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await rename(temporary, file);
-  } finally {
-    await rm(temporary, { force: true });
-  }
-}
-
-/** `writeTextAtomic` for a JSON value. */
-export async function atomicWrite(file: string, value: unknown, mode = 0o600): Promise<void> {
-  await writeTextAtomic(file, JSON.stringify(value), mode);
-}
-
 async function createServiceFile(paths: ServicePaths): Promise<ServiceFile> {
   const created: ServiceFile = {
     version: 1,
@@ -140,9 +120,9 @@ async function loadServiceFile(paths: ServicePaths): Promise<ServiceFile> {
 }
 
 async function writeNewToken(
-  paths: ServicePaths,
   serviceId: string,
-  target = paths.tokenFile,
+  target: string,
+  signal?: AbortSignal,
 ): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   const file: ServiceTokenFile = {
@@ -151,24 +131,28 @@ async function writeNewToken(
     token,
     createdAt: new Date().toISOString(),
   };
-  await atomicWrite(target, file, 0o600);
+  await atomicWrite(target, file, 0o600, signal);
   return token;
 }
 
-async function loadToken(paths: ServicePaths, serviceId: string): Promise<string> {
+async function loadToken(
+  paths: ServicePaths,
+  serviceId: string,
+  signal?: AbortSignal,
+): Promise<string> {
   try {
     const file: ServiceTokenFile = parse(
       ServiceTokenFileSchema,
-      JSON.parse(await readFile(paths.tokenFile, 'utf8')),
+      JSON.parse(await readFile(paths.tokenFile, { encoding: 'utf8', signal })),
     );
     if (file.serviceId === serviceId) return file.token;
     noteConfigRecovery('tokenRotated');
-    return writeNewToken(paths, serviceId);
+    return writeNewToken(serviceId, paths.tokenFile, signal);
   } catch (error) {
-    if (isErrnoCode(error, 'ENOENT')) return writeNewToken(paths, serviceId);
+    if (isErrnoCode(error, 'ENOENT')) return writeNewToken(serviceId, paths.tokenFile, signal);
     if (isCorruptConfigError(error)) {
       noteConfigRecovery('tokenRotated');
-      return writeNewToken(paths, serviceId);
+      return writeNewToken(serviceId, paths.tokenFile, signal);
     }
     throw error;
   }
@@ -185,15 +169,26 @@ export async function prepareServe(options: {
   port?: number | undefined;
 }): Promise<ServiceConfig> {
   const root = resolveDataDir(options);
+  // On Windows acquireLock verifies every component before opening the data root.
   const paths = servicePaths(root);
   await acquireLock(paths);
   try {
     const service = await loadServiceFile(paths);
     const epoch = service.epoch + 1;
     await atomicWrite(paths.serviceFile, { ...service, epoch, protocolVersion: PROTOCOL_VERSION });
-    const token = await loadToken(paths, service.serviceId);
-    // A new one every start: a token a stopped service handed out never outlives it.
-    const pluginDevToken = await writeNewToken(paths, service.serviceId, paths.pluginDevTokenFile);
+    const [token, pluginDevToken] = await withPrivateAuthDirectory(
+      paths,
+      async (signal?: AbortSignal) => {
+        const token = await loadToken(paths, service.serviceId, signal);
+        // A new one every start: a token a stopped service handed out never outlives it.
+        const pluginDevToken = await writeNewToken(
+          service.serviceId,
+          paths.pluginDevTokenFile,
+          signal,
+        );
+        return [token, pluginDevToken] as const;
+      },
+    );
     return {
       paths,
       serviceId: service.serviceId,
@@ -213,28 +208,60 @@ export async function prepareServe(options: {
 export async function readEndpoint(dataDir: string): Promise<EndpointFile | null> {
   try {
     const paths = servicePaths(path.resolve(dataDir));
-    return parse(EndpointFileSchema, JSON.parse(await readFile(paths.endpointFile, 'utf8')));
+    if (process.platform === 'win32') await checkWindowsDataRoot(paths.root);
+    const endpoint = parse(
+      EndpointFileSchema,
+      JSON.parse(await readFile(paths.endpointFile, 'utf8')),
+    );
+    const url = await loopbackOrigin(endpoint);
+    if (!url) return null;
+    const identity = parse(
+      ServiceFileSchema,
+      JSON.parse(await readFile(paths.serviceFile, 'utf8')),
+    );
+    const lock: unknown = JSON.parse(await readFile(paths.lockFile, 'utf8'));
+    if (
+      identity.serviceId !== endpoint.serviceId ||
+      identity.epoch !== endpoint.epoch ||
+      identity.protocolVersion !== endpoint.protocolVersion ||
+      !lock ||
+      typeof lock !== 'object' ||
+      !('pid' in lock) ||
+      lock.pid !== endpoint.pid
+    )
+      return null;
+    if (process.platform === 'win32') {
+      if (
+        !('processCreated' in lock) ||
+        (await windowsProcessCreated(endpoint.pid)) !== lock.processCreated
+      )
+        return null;
+    } else {
+      process.kill(endpoint.pid, 0);
+    }
+    return { ...endpoint, url };
   } catch {
     return null;
   }
 }
 
-async function readTokenFile(file: string): Promise<string | null> {
+async function readTokenFile(file: string, expectedId: string): Promise<string | null> {
   try {
-    return parse(ServiceTokenFileSchema, JSON.parse(await readFile(file, 'utf8'))).token;
+    const stored = parse(ServiceTokenFileSchema, JSON.parse(await readFile(file, 'utf8')));
+    return stored.serviceId === expectedId ? stored.token : null;
   } catch {
     return null;
   }
 }
 
 /** Reads the local bearer token for `status`/`stop` on the same machine. */
-export function readLocalToken(dataDir: string): Promise<string | null> {
-  return readTokenFile(servicePaths(path.resolve(dataDir)).tokenFile);
+export function readLocalToken(dataDir: string, expectedId: string): Promise<string | null> {
+  return readTokenFile(servicePaths(path.resolve(dataDir)).tokenFile, expectedId);
 }
 
 /** Reads the plugin development token, the only credential `atd plugin` uses. */
-export function readPluginDevToken(dataDir: string): Promise<string | null> {
-  return readTokenFile(servicePaths(path.resolve(dataDir)).pluginDevTokenFile);
+export function readPluginDevToken(dataDir: string, expectedId: string): Promise<string | null> {
+  return readTokenFile(servicePaths(path.resolve(dataDir)).pluginDevTokenFile, expectedId);
 }
 
 /**

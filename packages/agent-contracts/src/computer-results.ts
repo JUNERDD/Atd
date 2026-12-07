@@ -1,3 +1,4 @@
+import { AbsolutePathSchema } from './absolute-path.js';
 import { Type, type Static } from 'typebox';
 import {
   COMPUTER_MAX_RESOLVE_IDS,
@@ -205,7 +206,7 @@ export const COMPUTER_MAX_DOWNLOADS = 5;
 export const ComputerDownloadSchema = Type.Object(
   {
     name: Type.String({ minLength: 1, maxLength: 255 }),
-    path: Type.String({ minLength: 2, maxLength: 4096, pattern: '^/' }),
+    path: AbsolutePathSchema,
     bytes: Type.Integer({ minimum: 0 }),
     mime: Type.Optional(Type.String({ minLength: 1, maxLength: 255 })),
   },

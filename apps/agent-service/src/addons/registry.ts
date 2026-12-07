@@ -198,7 +198,7 @@ export class AddonRegistry {
       this.refuse(
         id,
         'unavailable',
-        'This build does not offer this add-on for this Mac.',
+        'This build does not offer this add-on for this platform and architecture.',
         'install',
       );
     this.autoUpdater.startInstall(id, false);

@@ -73,7 +73,7 @@ export function registerProviderRoutes(app: FastifyInstance, ctx: ProviderRouteC
     const opened = {
       dataDir: ctx.dataDir,
       connections: await ConnectionStore.load(ctx.dataDir),
-      keyring: new KeyringBackend(ctx.serviceId),
+      keyring: new KeyringBackend(ctx.serviceId, ctx.dataDir),
     };
     await cleanupRetiredCredentials(opened);
     return opened;

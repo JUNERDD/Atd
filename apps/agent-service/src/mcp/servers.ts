@@ -253,8 +253,8 @@ export function credentialIdentity(
  * keyring entry under the record's credential identity. An unreadable keyring
  * answers null, which the connection reports as a missing credential.
  */
-export function bearerSecrets(serviceId: string): SecretResolver {
-  const keyring = new KeyringBackend(serviceId);
+export function bearerSecrets(serviceId: string, dataDir: string): SecretResolver {
+  const keyring = new KeyringBackend(serviceId, dataDir);
   return {
     bearerToken: async (record) => {
       if (record.http?.auth.type !== 'bearer') return null;

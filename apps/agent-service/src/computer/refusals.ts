@@ -30,7 +30,7 @@ type Limit = { limit: string; ask?: string; resume?: string } | { limit: string;
  * method): with a plain layout selected Atd can type, so the step goes again only after a switch.
  */
 const TYPING: { ask: string; resume: string } = {
-  ask: 'ask the person to do just this step themselves, saying exactly what it is; if the message names an input method, ask them instead to switch to a keyboard layout such as ABC so Atd can type, or to do the step themselves',
+  ask: 'ask the person to do just this step themselves, saying exactly what it is; if the message names an input method, ask them instead to switch to a direct keyboard layout such as English (US) so Atd can type, or to do the step themselves',
   resume:
     'observe again and continue, sending the step in a new act with actionId omitted only once they say they switched',
 };
@@ -77,11 +77,11 @@ const LIMITS: Readonly<Record<NoRouteReason, Limit>> = {
   },
   offSpace: {
     limit:
-      'the window is not on the Space the person is using, or Atd cannot tell whether it is, and Atd never moves a window or switches Spaces to reach it',
+      'Atd cannot reach this window on the current desktop. It keeps the person on their current desktop and leaves the window in place',
     ask: 'ask the person to bring the window onto the desktop they are using',
   },
   fullScreen: {
-    limit: 'the window is in a full-screen Space, which Atd never switches to',
+    limit: 'the window is on a separate full-screen desktop',
     ask: 'ask the person to take the window out of full screen',
   },
   noRoute: { limit: 'no route Atd may use here reaches this step on this target' },
@@ -92,8 +92,9 @@ const LIMITS: Readonly<Record<NoRouteReason, Limit>> = {
     resume: 'call requestAccess again',
   },
   screenLocked: {
-    limit: 'the Mac is locked, and macOS hides app windows and drops input to them while it is',
-    next: 'tell the person that work in this app continues once they unlock the Mac, without asking them to do this step themselves; browser targets can continue meanwhile, and once they are back, observe again and continue',
+    limit:
+      'the computer is locked, and the operating system hides app windows and drops input to them while it is',
+    next: 'tell the person that work in this app continues once they unlock the computer, without asking them to do this step themselves; browser targets can continue meanwhile, and once they are back, observe again and continue',
   },
   covered: {
     limit:
@@ -104,7 +105,7 @@ const LIMITS: Readonly<Record<NoRouteReason, Limit>> = {
   },
   notActivated: {
     limit:
-      'Atd tried to bring the app and its window to the front to do it in the foreground, but macOS did not let it, so Atd sent nothing and put back what it had changed',
+      'Atd tried to bring the app and its window to the front to do it in the foreground, but the operating system did not allow it, so Atd sent nothing and put back what it had changed',
   },
 };
 

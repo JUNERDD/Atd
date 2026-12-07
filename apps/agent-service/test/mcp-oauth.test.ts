@@ -262,6 +262,16 @@ test('a refresh the server turns down leaves the server signed out until the nex
 test('logout removes the sign-in; removing the server does too', async () => {
   const { api, put, post, row, stored, signIn } = oauth();
   assert.ok(stored('oauth-main'));
+  keyring.state.fail = (op) => op === 'delete';
+  try {
+    const failed = await post('/v1/mcp/logout', 'oauth-main');
+    assert.equal(failed.status, 500, failed.text);
+    assert.match(failed.text, /Retry logout/);
+    assert.ok(stored('oauth-main'));
+    assert.equal((await row('oauth-main')).state, 'error');
+  } finally {
+    keyring.state.fail = () => false;
+  }
   const out = await post('/v1/mcp/logout', 'oauth-main');
   assert.equal(out.status, 200, out.text);
   assert.equal(stored('oauth-main'), undefined, 'the keychain item is gone');

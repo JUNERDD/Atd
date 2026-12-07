@@ -1,3 +1,4 @@
+import { AbsolutePathSchema } from './absolute-path.js';
 import { Type, type Static } from 'typebox';
 import {
   ComputerDeliverySchema,
@@ -95,8 +96,6 @@ const browserFields = {
   pageRule: Type.Object({ urlPrefix: ComputerUrlSchema }, { additionalProperties: false }),
 };
 
-const AbsolutePath = Type.String({ minLength: 2, maxLength: 4096, pattern: '^/' });
-
 /**
  * What a native binding stores beside its identity; part of its `hash`. The target is an
  * application: the host picked the app and checked its install location (`appPath`) and, when
@@ -107,8 +106,8 @@ const nativeFields = {
   label: Type.String({ minLength: 1, maxLength: 120 }),
   bundleId: Type.String({ minLength: 1, maxLength: 255 }),
   appName: Type.String({ minLength: 1, maxLength: 255 }),
-  appPath: AbsolutePath,
-  teamId: Type.Optional(Type.String({ minLength: 1, maxLength: 32 })),
+  appPath: AbsolutePathSchema,
+  teamId: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
 };
 
 const identityFields = {

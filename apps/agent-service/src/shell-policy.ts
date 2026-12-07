@@ -1,3 +1,4 @@
+import { usesPowerShell } from './shell-platform.js';
 import {
   isShellAllowlisted,
   normalizeShellAllowlistEntry,
@@ -97,7 +98,7 @@ export function userShellAllowlist(): string[] {
 
 /** Whether `command` runs without a confirm under operator ∪ user entries. */
 export function isCommandAllowlisted(command: string): boolean {
-  return isShellAllowlisted([...operatorEntries(), ...state().user], command);
+  return isShellAllowlisted([...operatorEntries(), ...state().user], command, usesPowerShell);
 }
 
 const BASH_SCOPE: GrantScope = { tool: 'bash' };
@@ -135,7 +136,7 @@ export async function authorizeShellCommand(decision: ShellDecision): Promise<vo
     decision.auditAllowlisted();
     return;
   }
-  const allowlistEntry = suggestShellAllowlistEntry(command);
+  const allowlistEntry = suggestShellAllowlistEntry(command, usesPowerShell);
   await decision.gate({
     toolCallId: decision.toolCallId,
     scope: BASH_SCOPE,

@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { access } from 'node:fs/promises';
+import { access, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
+import { spawnWindowsUtilityJob } from '@atd/app-kit/node';
 import type { PathGlob } from './glob.js';
 
 /**
@@ -14,7 +15,9 @@ import type { PathGlob } from './glob.js';
  */
 
 const MISSING =
-  'ripgrep (rg) is required for grep and find but was not found on PATH. Install ripgrep (for example `brew install ripgrep`) and restart the app.';
+  process.platform === 'win32'
+    ? 'ripgrep (rg.exe) is required for grep and find. Install ripgrep on PATH and restart Atd.'
+    : 'ripgrep (rg) is required for grep and find but was not found on PATH. Install ripgrep (for example `brew install ripgrep`) and restart the app.';
 
 /**
  * The flags every rg call starts with, so grep and find see the same files: no user rg config
@@ -24,21 +27,29 @@ const MISSING =
  * skipped. The root itself is always searched, so a path inside one of those still works when
  * named.
  */
-const COMMON_ARGS = ['--no-config', '--hidden', '--glob', '!.git', '--glob', '!node_modules'];
+const COMMON_ARGS = [
+  '--no-config',
+  '--path-separator=/',
+  '--hidden',
+  '--glob',
+  '!.git',
+  '--glob',
+  '!node_modules',
+];
 
 /** Absolute path of the first executable `rg` on PATH; throws a clear error when absent. */
 export async function resolveRipgrep(): Promise<string> {
-  const names = process.platform === 'win32' ? ['rg.exe', 'rg'] : ['rg'];
-  for (const dir of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (!dir) continue;
-    for (const name of names) {
-      const candidate = path.join(dir, name);
-      try {
-        await access(candidate, constants.X_OK);
-        return candidate;
-      } catch {
-        continue;
-      }
+  const windows = process.platform === 'win32';
+  const name = windows ? 'rg.exe' : 'rg';
+  for (const entry of (process.env.PATH ?? '').split(path.delimiter)) {
+    const dir = windows ? entry.replace(/^"(.*)"$/, '$1') : entry;
+    if (!path.isAbsolute(dir)) continue;
+    const candidate = path.join(dir, name);
+    try {
+      await access(candidate, constants.X_OK);
+      if ((await stat(candidate)).isFile()) return candidate;
+    } catch {
+      continue;
     }
   }
   throw new Error(MISSING);
@@ -62,17 +73,19 @@ export async function runRipgrep(
   const { signal } = options;
   if (signal?.aborted) throw new Error('Operation aborted');
   return new Promise((resolve, reject) => {
-    const child = spawn(rg, [...COMMON_ARGS, ...args], {
-      cwd: options.cwd,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
+    const argv = [...COMMON_ARGS, ...args];
+    const child =
+      process.platform === 'win32'
+        ? spawnWindowsUtilityJob(rg, argv, options.cwd)
+        : spawn(rg, argv, { cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     const lines = createInterface({ input: child.stdout });
     let stderr = '';
+    let failure: Error | undefined;
     let stopped = false;
     const stop = () => {
       if (stopped) return;
       stopped = true;
-      child.kill();
+      child.kill('SIGTERM');
     };
     const done = () => {
       lines.close();
@@ -86,12 +99,12 @@ export async function runRipgrep(
       if (!stopped && !options.onLine(line)) stop();
     });
     child.on('error', (error) => {
-      done();
-      reject(new Error(`Failed to run ripgrep: ${error.message}`));
+      failure = error;
     });
     child.on('close', (code) => {
       done();
       if (signal?.aborted) reject(new Error('Operation aborted'));
+      else if (failure) reject(new Error(`Failed to run ripgrep: ${failure.message}`));
       else if (stopped || code === 0 || code === 1) resolve();
       else reject(new Error(stderr.trim() || `ripgrep exited with code ${code ?? 'unknown'}`));
     });

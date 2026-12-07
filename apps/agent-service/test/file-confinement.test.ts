@@ -29,7 +29,7 @@ test('file tools never write the approval store, the plugin store or the automat
   await mkdir(path.join(dataDir, 'automations', 'folders'), { recursive: true });
   const link = path.join(await mkdtemp(path.join(tmpdir(), 'launch-link-')), 'data');
   temporary.push(path.dirname(link));
-  await symlink(realData, link);
+  await symlink(realData, link, 'junction');
   const blocked = [
     path.join(dataDir, 'security', 'launch-approvals.json'),
     path.join(realData, 'security', 'new', 'file.json'),

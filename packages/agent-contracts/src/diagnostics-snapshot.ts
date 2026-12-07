@@ -164,8 +164,8 @@ export const ServiceDiagnosticsSnapshotSchema = Type.Object(
         loginShellDurationMs: Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
         loginShellFallbackReason: Type.Union([DiagnosticMachineCodeSchema, Type.Null()]),
         pathEntryCount: Type.Integer({ minimum: 0, maximum: 512 }),
-        hasHomebrewPath: Type.Boolean(),
-        hasUsrLocalPath: Type.Boolean(),
+        hasHomebrewPath: Type.Optional(Type.Boolean()),
+        hasUsrLocalPath: Type.Optional(Type.Boolean()),
         systemProxyMode: Type.Union([
           Type.Literal('direct'),
           Type.Literal('http'),

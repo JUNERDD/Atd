@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
@@ -9,6 +9,7 @@ import {
   ServiceDiagnosticsSnapshotSchema,
   type ServiceConnection,
 } from '@atd/agent-contracts';
+import { removeTestServiceDir } from './service-dir.ts';
 import { prepareServe } from '../dist/config.js';
 import {
   enforceSnapshotSizeCap,
@@ -43,7 +44,7 @@ afterEach(async () => {
   resetRunPrepDecisionRing();
   resetProviderErrorCategoriesForTests();
   while (tempDirs.length > 0) {
-    await rm(tempDirs.pop()!, { recursive: true, force: true }).catch(() => undefined);
+    await removeTestServiceDir(tempDirs.pop()!);
   }
 });
 

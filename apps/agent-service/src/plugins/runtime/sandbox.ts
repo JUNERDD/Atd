@@ -79,6 +79,8 @@ export class RuntimeSandbox {
     }
     const result = await check;
     if (result.ok) return;
+    if (process.platform === 'win32' && this.checks.get(network) === check)
+      this.checks.delete(network);
     this.deps.log.error('The plugin runtime sandbox self-check failed.', {
       network,
       reason: result.reason,

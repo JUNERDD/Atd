@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
 import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,6 +11,14 @@ export function registrationName(dataDir: string): string {
 }
 
 function publishFile(): string {
+  if (process.platform === 'win32')
+    return path.join(
+      process.env.APPDATA ?? path.join(homedir(), 'AppData', 'Roaming'),
+      'kingsoft',
+      'wps',
+      'jsaddons',
+      'publish.xml',
+    );
   return path.join(
     homedir(),
     'Library/Containers/com.kingsoft.wpsoffice.mac/Data/.kingsoft/wps/jsaddons/publish.xml',
@@ -33,7 +41,8 @@ export async function registerWpsSelection(dataDir: string, url: string | null):
   const receipt = path.join(dataDir, 'wps-selection', 'registration.json');
   const recorded = await readOptional(receipt);
   if (url === null && recorded === null) return;
-  if (process.platform !== 'darwin') throw new Error('WPS selection integration requires macOS.');
+  if (process.platform !== 'darwin' && process.platform !== 'win32')
+    throw new Error('WPS selection integration requires Windows or macOS.');
   const name = registrationName(dataDir);
   const previous: unknown = recorded === null ? null : JSON.parse(recorded);
   if (previous !== null && typeof previous !== 'string')
@@ -64,7 +73,10 @@ export async function registerWpsSelection(dataDir: string, url: string | null):
     return;
   }
   // Refuse a missing WPS profile; do not create another application's container.
-  if (url) await access(path.resolve(path.dirname(file), '../../..'));
+  if (url)
+    await access(
+      path.resolve(path.dirname(file), process.platform === 'win32' ? '..' : '../../..'),
+    );
   for (const node of owned) root.removeChild(node);
   if (url) {
     const entry = root.ownerDocument.createElementNS('', 'jspluginonline');
@@ -84,7 +96,7 @@ export async function registerWpsSelection(dataDir: string, url: string | null):
   await mkdir(path.dirname(file), { recursive: true });
   // Record ownership before publication so an interrupted install remains removable.
   if (url) await atomicWrite(receipt, url, 0o600);
-  const temporary = `${file}.${name}.tmp`;
+  const temporary = `${file}.${name}.${randomUUID()}.tmp`;
   try {
     await writeFile(temporary, serializeXml(root.ownerDocument), { mode: 0o600, flag: 'wx' });
     if ((await readOptional(file)) !== before)

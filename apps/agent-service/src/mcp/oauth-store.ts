@@ -95,29 +95,32 @@ export class KeychainOAuthStore implements McpOAuthStateStore {
   /** A malformed item reads as no state; an unreadable keychain throws, so nothing is misjudged. */
   async load(): Promise<McpOAuthState | undefined> {
     if (this.retired) return undefined;
+    await this.queue;
+    if (this.retired) return undefined;
     if (!this.cache) {
       this.reading ??= this.read().finally(() => {
         this.reading = undefined;
       });
-      const state = await this.reading;
-      // A save that landed while the keychain was read is newer.
-      this.cache ??= { state };
+      const read = await this.reading;
+      // A write queued while the native read was in flight takes precedence only if it committed.
+      await this.queue;
+      this.cache ??= { state: read };
     }
     const { state } = this.cache;
     return this.retired || !state ? undefined : structuredClone(state);
   }
 
-  /** Later loads see the state at once; the keychain follows in call order. */
+  /** Later loads wait for earlier writes and see the most recent successful commit. */
   save(state: McpOAuthState): Promise<void> {
     if (this.retired) {
       this.log.debug('A retired MCP OAuth store dropped a late write.', { account: this.account });
       return Promise.resolve();
     }
     const stored = structuredClone(state);
-    this.cache = { state: stored };
-    return this.enqueue(() =>
-      this.keyring.set(this.account, JSON.stringify({ v: 1, state: stored })),
-    );
+    return this.enqueue(async () => {
+      await this.keyring.set(this.account, JSON.stringify({ v: 1, state: stored }));
+      if (!this.retired) this.cache = { state: stored };
+    });
   }
 
   /**
@@ -162,8 +165,8 @@ export class KeychainOAuthStore implements McpOAuthStateStore {
     return undefined;
   }
 
-  private enqueue(write: () => Promise<void>): Promise<void> {
-    const done = this.queue.then(write);
+  private enqueue(operation: () => Promise<void>): Promise<void> {
+    const done = this.queue.then(operation);
     this.queue = done.catch(() => undefined);
     return done;
   }

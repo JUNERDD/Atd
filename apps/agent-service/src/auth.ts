@@ -1,6 +1,25 @@
 import { timingSafeEqual } from 'node:crypto';
+import path from 'node:path';
 import type { FastifyRequest } from 'fastify';
 import { STREAM_AUTH_PROTOCOL_PREFIX } from '@atd/agent-contracts';
+import type { ServicePaths } from './storage.js';
+import { protectExistingWindowsFile, withWindowsPrivateDirectory } from './windows-storage.js';
+
+/** New tokens inherit the protected directory ACL before the first secret byte is written. */
+export async function withPrivateAuthDirectory<T>(
+  paths: ServicePaths,
+  operation: (signal?: AbortSignal) => Promise<T>,
+): Promise<T> {
+  if (process.platform !== 'win32') return operation();
+  return withWindowsPrivateDirectory(path.dirname(paths.tokenFile), async (pin) => {
+    pin.throwIfAborted();
+    await protectExistingWindowsFile(paths.tokenFile);
+    pin.throwIfAborted();
+    await protectExistingWindowsFile(paths.pluginDevTokenFile);
+    pin.throwIfAborted();
+    return operation(pin);
+  });
+}
 
 /** Loopback-only hosts accepted by default; remote access needs explicit config. */
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1', 'localhost']);
@@ -15,16 +34,16 @@ export function bearerMatches(header: string | undefined, token: string): boolea
 
 /** Host is loopback or the exact configured listen host. */
 export function hostAllowed(host: string | undefined, listenHost: string): boolean {
-  if (!host) return false;
-  const name = host.split(':')[0]?.toLowerCase() ?? '';
-  return LOOPBACK_HOSTS.has(name) || name === listenHost.toLowerCase();
+  const authority = /^(?:\[([\da-f:]+)\]|([\w.-]+))(?::\d{1,5})?$/i.exec(host ?? '');
+  const name = (authority?.[1] ?? authority?.[2])?.toLowerCase();
+  return name !== undefined && (LOOPBACK_HOSTS.has(name) || name === listenHost.toLowerCase());
 }
 
 /** Origin must be absent or loopback; browsers on other origins are rejected. */
 export function originAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
   try {
-    const hostname = new URL(origin).hostname.toLowerCase();
+    const hostname = new URL(origin).hostname.toLowerCase().replace(/^\[|\]$/g, '');
     return LOOPBACK_HOSTS.has(hostname);
   } catch {
     return false;

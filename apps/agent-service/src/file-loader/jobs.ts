@@ -8,6 +8,7 @@ import type { ExtractedFiles, ExtractedImage, ExtractedSheet } from './outputs.j
  */
 export type ExtractJob =
   | { kind: 'docx' | 'pptx' | 'odp' | 'epub'; bytes: Uint8Array; label: string; out?: string }
+  | { kind: 'rtf' | 'odt' | 'wordml'; bytes: Uint8Array; label: string }
   /** A workbook; `zipped` for formats SheetJS reads from a zip (xlsx, ods, numbers). */
   | { kind: 'sheet'; bytes: Uint8Array; label: string; zipped: boolean; out?: string }
   /** textutil's HTML of a document, turned into Markdown. */
@@ -118,6 +119,7 @@ export function parseJob(message: unknown): WorkerJob {
   if (label === undefined) throw new Error('the extraction job is malformed');
   const out = typeof job.out === 'string' ? { out: job.out } : {};
   if (bytes instanceof Uint8Array) {
+    if (kind === 'odt' || kind === 'rtf' || kind === 'wordml') return { kind, bytes, label };
     if (kind === 'docx' || kind === 'pptx' || kind === 'odp' || kind === 'epub')
       return { kind, bytes, label, ...out };
     if (kind === 'sheet') return { kind, bytes, label, zipped: job.zipped === true, ...out };

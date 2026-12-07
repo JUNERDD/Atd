@@ -2,20 +2,23 @@ import { isLegacyAppId, isRuntimeId } from '@atd/agent-contracts';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { backendProfile, SANDBOX_EXEC, writeProfile, type RuntimeNetwork } from './seatbelt.js';
-import { loadToolchain, nodeBinary, realpath } from './toolchain.js';
+import { pathToFileURL } from 'node:url';
+import { isolatedLaunch, trustedEnvironment, writableTemp, type LaunchSpec } from './sandbox.js';
+import { backendProfile, type RuntimeNetwork } from './seatbelt.js';
+import {
+  isInside,
+  runtimeToolchainDir,
+  nodeBinary,
+  realpath,
+  type NodeBinary,
+} from './toolchain.js';
 
 /**
  * How the service launches a runtime child (a plugin runtime or an app backend, plan T3): app-kit's
  * `runtime/bootstrap.mjs <versionDir> <entry>` with cwd = the data directory and a Node IPC channel
- * on fd 3. The sandboxed tier runs it as `sandbox-exec -f <profile> node --permission
- * --allow-fs-read=<versionDir> --allow-fs-read=<runtimeDir> --allow-fs-read=<dataDir>
- * --allow-fs-write=<dataDir>`, with no `--allow-child-process`, `--allow-worker` or
- * `--allow-addons`; the trusted tier (D6) runs plain `node`. Limits apply to both: a V8 heap cap
- * and, through `taskpolicy`, background QoS (D16), which the process and its children inherit.
+ * on fd 3. The sandboxed tier adds OS isolation and Node's permission model. Both tiers support
+ * limits on the V8 heap and background scheduling.
  */
-
-export const TASKPOLICY = '/usr/sbin/taskpolicy';
 
 /** `sandboxed` is the default; `trusted` only after the user trusted the code (D6). */
 export type RuntimeTier = 'sandboxed' | 'trusted';
@@ -57,55 +60,57 @@ export interface RuntimeSpawnOptions {
  */
 export type RuntimeEnv = Record<string, string>;
 
-/** Pass to `child_process.spawn(command, args, { env, cwd, stdio })` as is. */
-export interface RuntimeSpawnSpec {
-  command: string;
-  args: string[];
-  env: RuntimeEnv;
-  cwd: string;
-  stdio: ['ignore', 'pipe', 'pipe', 'ipc'];
+/** Complete launch configuration for `spawnSandboxChild`, including runtime IPC. */
+export interface RuntimeSpawnSpec extends LaunchSpec {
+  ipc: true;
   tier: RuntimeTier;
-  /** The Seatbelt profile of a sandboxed runtime. */
-  profilePath?: string;
 }
 
-interface CommandOptions {
+interface BackendLaunchOptions {
   versionDir: string;
   dataDir: string;
-  profilePath: string;
+  runtimeDir: string;
+  network: RuntimeNetwork;
+  workDir: string;
+  profileName: string;
   entry: string;
   entryArgs: string[];
-  nodePath: string | undefined;
+  node: NodeBinary;
   /** Node flags placed before the entry, such as the heap cap. */
   nodeFlags?: string[];
+  env: RuntimeEnv;
+  trusted?: boolean;
+  background?: boolean;
 }
 
-/** The sandbox-exec argv around `node --permission … <entry>`, shared with the self-check. */
-function sandboxedNodeArgs(options: CommandOptions & { runtimeDir: string }): string[] {
-  const node = nodeBinary(options.nodePath);
-  return [
-    '-f',
-    options.profilePath,
-    node.path,
-    '--permission',
-    // One flag per path: Node 24 grants nothing for a comma-separated list.
-    `--allow-fs-read=${options.versionDir}`,
-    `--allow-fs-read=${options.runtimeDir}`,
-    `--allow-fs-read=${options.dataDir}`,
-    `--allow-fs-write=${options.dataDir}`,
-    ...(options.nodeFlags ?? []),
-    options.entry,
-    ...options.entryArgs,
-  ];
-}
-
-function writeBackendProfile(
-  profileDir: string,
-  name: string,
-  dirs: { versionDir: string; runtimeDir: string; dataDir: string; network: RuntimeNetwork },
-  nodePath: string | undefined,
-): string {
-  return writeProfile(profileDir, name, backendProfile({ ...dirs, node: nodeBinary(nodePath) }));
+/** The actual runtime sandbox and Node flags, also used by the startup self-check. */
+export function backendLaunch(options: BackendLaunchOptions): LaunchSpec {
+  const { versionDir, runtimeDir, dataDir, node, network } = options;
+  return isolatedLaunch({
+    ...options,
+    cwd: dataDir,
+    windowsIpcBootstrap: `--import=${pathToFileURL(path.join(runtimeDir, 'windows-ipc.mjs')).href}`,
+    seatbelt: () => backendProfile({ versionDir, runtimeDir, dataDir, node, network }),
+    readRoots: options.trusted ? [] : [versionDir, runtimeDir, node.realPath],
+    writeRoots: options.trusted ? [] : [dataDir],
+    executable: node.path,
+    args: [
+      ...(options.trusted
+        ? []
+        : [
+            '--permission',
+            // One flag per path: Node 24 grants nothing for a comma-separated list.
+            `--allow-fs-read=${versionDir}`,
+            `--allow-fs-read=${runtimeDir}`,
+            `--allow-fs-read=${dataDir}`,
+            `--allow-fs-write=${dataDir}`,
+          ]),
+      ...(options.nodeFlags ?? []),
+      options.entry,
+      ...options.entryArgs,
+    ],
+    env: options.trusted ? options.env : { ...writableTemp(dataDir), ...options.env },
+  });
 }
 
 /** The entry's real path, which must be a file inside `versionDir` (no symlink out of it). */
@@ -114,8 +119,7 @@ function entryInside(versionDir: string, entry: string): string {
   if (!fs.statSync(file, { throwIfNoEntry: false })?.isFile())
     throw new Error(`${versionDir} has no ${entry}.`);
   const real = realpath(file);
-  if (!real.startsWith(versionDir + path.sep))
-    throw new Error(`${entry} leads outside ${versionDir}.`);
+  if (!isInside(real, versionDir)) throw new Error(`${entry} leads outside ${versionDir}.`);
   return path.relative(versionDir, real);
 }
 
@@ -136,7 +140,7 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
   const entry = entryInside(versionDir, options.entry);
   fs.mkdirSync(options.dataDir, { recursive: true });
   const dataDir = realpath(options.dataDir);
-  const runtimeDir = loadToolchain().runtimeDir;
+  const runtimeDir = runtimeToolchainDir();
   const bootstrap = path.join(runtimeDir, 'bootstrap.mjs');
   const nodeFlags =
     options.maxOldSpaceMiB === undefined ? [] : [`--max-old-space-size=${options.maxOldSpaceMiB}`];
@@ -147,49 +151,24 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
     ...(isLegacyAppId(options.runtimeId) ? { ATD_APP_ID: options.runtimeId } : {}),
     ATD_RUNTIME_NETWORK: options.tier === 'trusted' ? 'internet' : options.network,
   };
-  let command: string;
-  let args: string[];
-  let profilePath: string | undefined;
-  if (options.tier === 'trusted') {
-    command = nodeBinary(options.nodePath).path;
-    args = [...nodeFlags, bootstrap, versionDir, entry];
-    for (const key of ['PATH', 'HOME', 'TMPDIR'] as const) {
-      const value = process.env[key];
-      if (value !== undefined) env[key] = value;
-    }
-  } else {
-    profilePath = writeBackendProfile(
-      options.profileDir,
-      profileName(options.runtimeId, versionDir, options.network),
-      { versionDir, runtimeDir, dataDir, network: options.network },
-      options.nodePath,
-    );
-    command = SANDBOX_EXEC;
-    args = sandboxedNodeArgs({
+  const trusted = options.tier === 'trusted';
+  return {
+    ...backendLaunch({
       versionDir,
       runtimeDir,
       dataDir,
-      profilePath,
+      network: trusted ? 'internet' : options.network,
+      workDir: options.profileDir,
+      profileName: profileName(options.runtimeId, versionDir, options.network),
       entry: bootstrap,
       entryArgs: [versionDir, entry],
-      nodePath: options.nodePath,
+      node: nodeBinary(options.nodePath),
       nodeFlags,
-    });
-  }
-  if (options.background) {
-    args = ['-c', 'background', command, ...args];
-    command = TASKPOLICY;
-  }
-  return {
-    command,
-    args,
-    env,
-    cwd: dataDir,
-    stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+      env: trusted ? { ...trustedEnvironment(), ...env } : env,
+      trusted,
+      background: options.background ?? false,
+    }),
+    ipc: true,
     tier: options.tier,
-    ...(profilePath === undefined ? {} : { profilePath }),
   };
 }
-
-/** Exported for the self-check, which runs a probe under the same profile and flags. */
-export const internal = { sandboxedNodeArgs, writeBackendProfile };

@@ -13,7 +13,6 @@ import {
 } from '@atd/agent-contracts';
 import { atomicWrite } from '../config.js';
 import { keyringMcpAccount, keyringMcpSecretAccount } from '../credentials/keyring.js';
-import { announceMcpChanged } from './changes.js';
 import { credentialIdentity, serversFile } from './servers.js';
 
 /**
@@ -71,7 +70,19 @@ const StoredServerSchema = Type.Object(
 export type StoredServer = Static<typeof StoredServerSchema>;
 
 const ServerFileSchema = Type.Object(
-  { version: Type.Literal(1), servers: Type.Array(StoredServerSchema) },
+  {
+    version: Type.Literal(1),
+    servers: Type.Array(StoredServerSchema),
+    cleanup: Type.Optional(
+      Type.Object(
+        {
+          accounts: Type.Array(Type.String()),
+          removed: Type.Array(Type.String()),
+        },
+        { additionalProperties: false },
+      ),
+    ),
+  },
   { additionalProperties: false },
 );
 
@@ -100,16 +111,27 @@ export function clientSecretAccount(
 
 /** The stored servers without touching the keyring: names, never values, for listings. */
 export async function readStoredServers(dataDir: string): Promise<StoredServer[]> {
+  return (await readServerFile(dataDir)).servers;
+}
+
+export type StoredCleanup = NonNullable<Static<typeof ServerFileSchema>['cleanup']>;
+
+export async function readServerFile(dataDir: string): Promise<Static<typeof ServerFileSchema>> {
   try {
     const raw = JSON.parse(await readFile(serversFile(dataDir), 'utf8')) as unknown;
-    return parse(ServerFileSchema, raw).servers;
+    return parse(ServerFileSchema, raw);
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+      return { version: 1, servers: [] };
     throw new Error('Saved MCP servers could not be read. The file is preserved.');
   }
 }
 
-export async function writeStoredServers(dataDir: string, servers: StoredServer[]): Promise<void> {
-  await atomicWrite(serversFile(dataDir), { version: 1, servers });
-  announceMcpChanged(dataDir);
+export async function writeStoredServers(
+  dataDir: string,
+  servers: StoredServer[],
+  cleanup?: StoredCleanup,
+): Promise<void> {
+  const pending = cleanup && (cleanup.removed.length || cleanup.accounts.length) ? { cleanup } : {};
+  await atomicWrite(serversFile(dataDir), { version: 1, servers, ...pending });
 }

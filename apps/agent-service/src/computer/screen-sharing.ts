@@ -44,7 +44,7 @@ export async function runScreenSharing(ctx: CallBase, call: ScreenCall): Promise
   if (call.action === 'watchScreen' && !previous)
     refuse(
       ctx,
-      'No screen is shared for this run. Use shareScreen and choose a source in the macOS picker.',
+      'No screen is shared for this run. Use shareScreen and choose a source in the system picker.',
     );
   if (
     call.action === 'stopSharing' &&

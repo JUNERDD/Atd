@@ -13,6 +13,7 @@ export function scrubPersonalPaths(text: string): string {
     result = result.split(home).join('~');
   }
   return result
+    .replace(/([a-z]:[\\/]users[\\/])[^\\/\r\n"<>|]+/gi, '$1<user>')
     .replace(/\/Users\/[A-Za-z0-9._-]+/g, '/Users/<user>')
     .replace(/\/home\/[A-Za-z0-9._-]+/g, '/home/<user>');
 }

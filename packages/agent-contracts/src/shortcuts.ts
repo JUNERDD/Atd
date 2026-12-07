@@ -74,6 +74,7 @@ const TOOLBAR_TAP_MODIFIERS: Record<SelectionToolbarKey, DoubleTapModifier> = {
   option: 'Alt',
   command: 'Command',
   shift: 'Shift',
+  control: 'Control',
 };
 
 /** The selection toolbar settings that decide which gesture it watches. */
@@ -101,7 +102,7 @@ export interface AcceleratorOptions {
   /**
    * The shortcut is one the macOS shell registers globally (the panel and screenshot shortcuts,
    * command shortcuts), which alone can detect a double-tap of a lone modifier. Only then, and
-   * only on `darwin`, is `DoubleTap+<Modifier>` accepted.
+   * only for modifiers supported by the host, is `DoubleTap+<Modifier>` accepted.
    */
   allowDoubleTap?: boolean;
 }
@@ -114,7 +115,8 @@ export function parseAccelerator(
   options: AcceleratorOptions = {},
 ): string {
   if (typeof value !== 'string' || value.length > 100) throw new TypeError('Invalid shortcut.');
-  if (options.allowDoubleTap && platform === 'darwin' && doubleTapModifier(value)) return value;
+  const tap = options.allowDoubleTap && doubleTapModifier(value);
+  if (tap && (platform === 'darwin' || (platform === 'win32' && tap !== 'Command'))) return value;
   const parts = value.split('+');
   const key = parts.pop();
   if (

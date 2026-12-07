@@ -130,7 +130,7 @@ export class McpAuthority {
     memory.retain(records.all().map((record) => record.serverId));
     const providers = new OAuthProviders({
       serviceId: deps.serviceId,
-      keyring: new KeyringBackend(deps.serviceId),
+      keyring: new KeyringBackend(deps.serviceId, deps.dataDir),
       log: deps.log,
       // OAuth requests to the server's origin carry the record's own headers, resolved as a connect
       // resolves them (R8); a header that cannot be resolved fails the request, sanitized.
@@ -151,7 +151,7 @@ export class McpAuthority {
     );
     const connections = new ConnectionManager({
       servers: records,
-      secrets: bearerSecrets(deps.serviceId),
+      secrets: bearerSecrets(deps.serviceId, deps.dataDir),
       states,
       txns: transactions,
       launch: launches,
