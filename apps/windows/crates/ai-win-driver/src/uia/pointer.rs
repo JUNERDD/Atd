@@ -61,7 +61,7 @@ impl Uia {
             Code::SecureInput,
         )?;
         binding.check_geometry()?;
-        self.require_native_element(&path, native, binding.element)
+        self.require_native_element(&path, native, Some(binding.element))
     }
 }
 

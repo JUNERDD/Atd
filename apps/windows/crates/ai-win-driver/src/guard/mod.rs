@@ -176,7 +176,7 @@ impl Revocation {
         self.0.input_generation.load(Ordering::Acquire)
     }
 
-    fn input_changed(&self) {
+    pub(crate) fn input_changed(&self) {
         self.0.input_generation.fetch_add(1, Ordering::AcqRel);
     }
 

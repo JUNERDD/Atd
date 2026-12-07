@@ -284,3 +284,52 @@ fn click_failure_distinguishes_cursor_motion_from_a_delivered_first_button() {
         worker.close();
     }
 }
+
+#[test]
+#[ignore = "run tests/run-signed-fixture.mjs in an attended Windows session"]
+fn pointer_refuses_a_different_focus_protected_only_by_uia() {
+    let fixture = Fixture::start();
+    super::uia_password::arm();
+    fixture.initialize_inputs();
+    fixture.focus_ordinary_edit();
+    let target = fixture.target;
+    let mut worker = Worker::spawn_staged(Some((target, true)), true).unwrap();
+    let _ = worker.ready();
+    thread::sleep(Duration::from_millis(350));
+    let observed = snapshot(&mut worker, target);
+    let button = observed
+        .elements
+        .iter()
+        .find(|node| node.label.as_deref() == Some("First fixture button"))
+        .and_then(|node| node.frame)
+        .expect("ordinary pointer target");
+    fixture.focus_other_edit();
+    fixture.show_previous_for(worker.pid());
+    assert!(fixture.previous_is_foreground());
+
+    let previous_queries = super::uia_password::password_queries();
+    let refusal = perform(
+        &mut worker,
+        target,
+        DriverPrimitive::Pointer {
+            point: DriverPoint {
+                x: button.x + button.width / 2.0,
+                y: button.y + button.height / 2.0,
+            },
+            click_count: 1,
+        },
+        DriverRoute::Pointer,
+    )
+    .failure
+    .expect("protected UIA focus must prevent pointer input to a different native child");
+    assert_eq!(refusal.code, DriverRefusalCode::SecureInput, "{refusal:?}");
+    assert!(!refusal.may_have_dispatched);
+    assert!(super::uia_password::password_queries() > previous_queries);
+    let front = refusal
+        .foreground
+        .expect("the selected window was activated");
+    assert!(front.frontmost.target_raised);
+    assert_eq!(front.pointer_moved, None);
+    assert_eq!(fixture.button_clicks(), [0, 0]);
+    worker.close();
+}

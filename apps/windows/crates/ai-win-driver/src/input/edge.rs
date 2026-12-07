@@ -36,7 +36,7 @@ impl Edge {
     pub(super) fn prepare(
         operation: &Operation<'_>,
         destination: Destination,
-        verify_uia: impl FnOnce(HWND) -> Result<()>,
+        verify_uia: impl FnOnce(HWND, Option<HWND>) -> Result<()>,
     ) -> Result<Self> {
         let sample = Evidence::new(operation.cancellation.input_generation(), Instant::now());
         operation.input_preflight()?;
@@ -55,7 +55,7 @@ impl Edge {
         } else {
             None
         };
-        verify_uia(owner)?;
+        verify_uia(owner, pointer_focus.as_ref().map(|focus| focus.hwnd))?;
         Ok(Self {
             sample,
             control,
@@ -67,7 +67,7 @@ impl Edge {
     pub(super) fn refresh_keyboard(
         &mut self,
         operation: &Operation<'_>,
-        verify_uia: impl FnOnce(HWND) -> Result<()>,
+        verify_uia: impl FnOnce(HWND, Option<HWND>) -> Result<()>,
     ) -> Result<()> {
         if self.sample.fresh(Instant::now()) {
             return Ok(());

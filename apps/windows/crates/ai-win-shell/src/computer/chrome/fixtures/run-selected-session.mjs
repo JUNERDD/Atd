@@ -32,7 +32,7 @@ tokio-tungstenite = { version = "=0.28.0", default-features = false, features = 
 );
 const child = spawnSync(
   'cargo',
-  ['test', '--offline', '--manifest-path', path.join(dir, 'Cargo.toml')],
+  ['test', '--offline', '--manifest-path', path.join(dir, 'Cargo.toml'), '--', '--test-threads=1'],
   {
     cwd: root,
     stdio: 'inherit',

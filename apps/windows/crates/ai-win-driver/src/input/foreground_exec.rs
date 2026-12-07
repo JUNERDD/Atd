@@ -37,6 +37,7 @@ pub(crate) fn perform(
         )
     })?;
     let primitive = Prepared::new(primitive, uia)?;
+    let _input_watch = uia.watch_input(operation)?;
     require_quiet(operation.cancellation)?;
     operation.check()?;
     uia.require_unprotected_focus()?;
@@ -146,7 +147,7 @@ struct Action<'a, 'operation> {
 
 impl Action<'_, '_> {
     fn keyboard(&self) -> Result<Edge> {
-        Edge::prepare(self.operation, Destination::Keyboard, |native| {
+        Edge::prepare(self.operation, Destination::Keyboard, |native, _| {
             self.uia.require_target_focus(self.operation, native)
         })
     }
@@ -155,9 +156,16 @@ impl Action<'_, '_> {
         Edge::prepare(
             self.operation,
             Destination::Pointer { point, cursor },
-            |native| {
+            |native, focused| {
+                let focused = focused.ok_or_else(|| {
+                    DriverFailure::new(
+                        Code::SecureInput,
+                        "Could not verify focus during pointer input",
+                    )
+                })?;
                 self.uia
-                    .require_pointer_match(binding, point, self.operation, native)
+                    .require_pointer_match(binding, point, self.operation, native)?;
+                self.uia.require_native_focus(self.operation, focused, None)
             },
         )
     }
@@ -226,7 +234,7 @@ impl Action<'_, '_> {
         let mut edge = self.keyboard()?;
         for (index, ch) in text.chars().enumerate() {
             if index > 0 {
-                edge.refresh_keyboard(self.operation, |native| {
+                edge.refresh_keyboard(self.operation, |native, _| {
                     self.uia.require_target_focus(self.operation, native)
                 })
                 .map_err(|error| error.dispatched(true))?;

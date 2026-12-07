@@ -17,6 +17,7 @@ workspace = true
 ai-win-chrome-host = { path = "../ai-win-chrome-host" }
 ai-win-driver-kit = { path = "../ai-win-driver-kit" }
 base64 = "=0.22.1"
+windows-core = "=0.62.2"
 windows-future = "=0.3.2"
 windows = { version = "=0.62.2", features = [
   "Foundation",

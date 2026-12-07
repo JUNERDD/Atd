@@ -76,21 +76,28 @@ try {
     join(directory, 'atd-dev-programs.sig'),
     sign('sha256', receipt, { key: privateKey, dsaEncoding: 'ieee-p1363' }),
   );
-  const nativeTest =
-    'input::edge::tests::native_send_edge_rejects_same_window_focus_and_layout_changes';
+  const nativeTests = new Map([
+    ['input::edge::tests::native_send_edge_rejects_same_window_focus_and_layout_changes', true],
+    [
+      'uia::input_watch::tests::ui_only_protection_and_reparent_notifications_invalidate_the_input_generation',
+      false,
+    ],
+  ]);
   const native = programs.get('native-edge-test');
   if (!native) throw new Error('Cargo did not build the Windows native edge fixture.');
   const tests = [
     'scoped_uia_foreground_policy_and_password_refusal',
     'support::input_fixture::ordinary_edit_cannot_receive_input_under_a_protected_native_ancestor',
+    'support::input_fixture::pointer_refuses_a_different_focus_protected_only_by_uia',
     'support::input_fixture::click_failure_distinguishes_cursor_motion_from_a_delivered_first_button',
     'support::input_fixture::foreground_input_stays_bound_to_observed_focus_and_pointer',
     'support::input_fixture::foreground_failure_keeps_activation_and_verifies_previous_window_restoration',
     'support::grants::signed_grants_reject_stale_identity_and_cancel_only_active_request',
   ];
-  for (const test of [nativeTest, ...tests]) {
-    const runner = test === nativeTest ? native : join(directory, 'Atd.exe');
-    const fixture = spawnSync(runner, ['--ignored', '--exact', test], {
+  for (const test of [...nativeTests.keys(), ...tests]) {
+    const runner = nativeTests.has(test) ? native : join(directory, 'Atd.exe');
+    const args = nativeTests.get(test) === false ? [] : ['--ignored'];
+    const fixture = spawnSync(runner, [...args, '--exact', test], {
       cwd: directory,
       timeout: 90_000,
       encoding: 'utf8',

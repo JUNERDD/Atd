@@ -1,4 +1,5 @@
 mod actions;
+mod input_watch;
 mod pointer;
 mod protection;
 mod snapshot;
@@ -139,6 +140,15 @@ impl Uia {
         operation: &Operation<'_>,
         native: HWND,
     ) -> Result<(), DriverFailure> {
+        self.require_native_focus(operation, native, Some(self.observed_focus()?))
+    }
+
+    pub(crate) fn require_native_focus(
+        &self,
+        operation: &Operation<'_>,
+        native: HWND,
+        observed: Option<&IUIAutomationElement>,
+    ) -> Result<(), DriverFailure> {
         // SAFETY: Provider calls only read focus and its unprotected ownership path. The caller
         // rechecks the exact native focus, layout and all input guards before sending a packet.
         let focus = unsafe { self.automation.GetFocusedElement() }.map_err(|_| {
@@ -153,7 +163,7 @@ impl Uia {
             &focus,
             Code::SecureInput,
         )?;
-        self.require_native_element(&path, native, self.observed_focus()?)
+        self.require_native_element(&path, native, observed)
     }
 }
 

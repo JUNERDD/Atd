@@ -55,8 +55,10 @@ impl Controls {
     pub(super) fn command(&mut self, parent: HWND, command: Command) {
         match command {
             Command::Initialize(reply) => {
+                let other = create(parent, w!("EDIT"), w!("second ordinary edit"), 91, 12, 48);
+                super::uia_password::install_if_armed(other);
                 self.inputs = Some(Inputs {
-                    other: create(parent, w!("EDIT"), w!("second ordinary edit"), 91, 12, 48),
+                    other,
                     first: create(
                         parent,
                         w!("BUTTON"),

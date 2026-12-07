@@ -74,7 +74,7 @@ impl Uia {
         &self,
         path: &Path,
         native: HWND,
-        observed: &IUIAutomationElement,
+        observed: Option<&IUIAutomationElement>,
     ) -> Result<(), DriverFailure> {
         let stale = || {
             DriverFailure::new(
@@ -97,10 +97,12 @@ impl Uia {
                 .automation
                 .CompareElements(element, &canonical)
                 .is_ok_and(|same| same.as_bool())
-                || !self
-                    .automation
-                    .CompareElements(element, observed)
-                    .is_ok_and(|same| same.as_bool())
+                || observed.is_some_and(|observed| {
+                    !self
+                        .automation
+                        .CompareElements(element, observed)
+                        .is_ok_and(|same| same.as_bool())
+                })
             {
                 return Err(stale());
             }
