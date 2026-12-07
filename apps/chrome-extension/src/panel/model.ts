@@ -1,3 +1,4 @@
+import type { PageSelection } from '../messages/page-selection.ts';
 import type { RunView } from '../channel/payloads.ts';
 import { ACTIVE_RUN_STATUSES, type PanelView, type SurfaceRun } from '../messages/views.ts';
 import { channelBlock, channelReach, type ChannelBlock, type Reach } from '../pages/link.ts';
@@ -14,7 +15,7 @@ import { channelBlock, channelReach, type ChannelBlock, type Reach } from '../pa
  */
 export type ActivePage =
   | { kind: 'loading' }
-  | { kind: 'web'; tabId: number; origin: string; host: string }
+  | { kind: 'web'; tabId: number; origin: string; host: string; selection?: PageSelection }
   | { kind: 'other'; tabId: number | null };
 
 /**

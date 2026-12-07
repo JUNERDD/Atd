@@ -1,6 +1,9 @@
 import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 import type { RunView } from '../channel/payloads.ts';
+import type { PageSelection } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
+import { isActiveStatus } from './projection.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 
 /**
@@ -27,7 +30,12 @@ const LinkSchema = Type.Object({
   at: Type.Number(),
   listed: Type.Boolean(),
 });
-type Link = Static<typeof LinkSchema>;
+export interface RunPageSelection extends PageSelection {
+  tabId: number;
+  runId: string;
+  requestId: string;
+}
+type Link = Static<typeof LinkSchema> & { selection?: RunPageSelection };
 
 export class RunLinks {
   private readonly links = new Map<string, Link>();
@@ -50,19 +58,48 @@ export class RunLinks {
       }
       return;
     }
-    for (const link of value) this.links.set(link.runId, link);
+    for (const link of value)
+      if (extensionPlatform.os !== 'windows' || !link.withPage) {
+        // Accept an old session record only for display; it carries no document authority.
+        const { runId, tabId, withPage, at, listed } = link;
+        this.links.set(runId, { runId, tabId, withPage, at, listed });
+      }
   }
 
   /** Atd accepted an ask from `tabId` (`withPage`: the ask carried the tab's page). */
-  accepted(runId: string, tabId: number, withPage: boolean): void {
-    this.links.set(runId, { runId, tabId, withPage, at: Date.now(), listed: false });
+  accepted(runId: string, tabId: number, withPage: boolean, selection?: RunPageSelection): void {
+    if (selection !== undefined) this.revokePage(tabId);
+    this.links.set(runId, {
+      runId,
+      tabId,
+      withPage,
+      at: Date.now(),
+      listed: false,
+      ...(selection === undefined ? {} : { selection }),
+    });
     this.update();
   }
 
   /** Whether `tab.hand {runId, tabId}` answers an ask with its page from that tab. */
   mayHand(runId: string, tabId: number): boolean {
+    if (extensionPlatform.os === 'windows') return false;
     const link = this.links.get(runId);
     return link?.withPage === true && link.tabId === tabId;
+  }
+
+  selected(runId: string, tabId: number): RunPageSelection | undefined {
+    const selection = this.links.get(runId)?.selection;
+    return selection?.tabId === tabId ? selection : undefined;
+  }
+
+  revokePage(tabId?: number): void {
+    let changed = false;
+    for (const [runId, link] of this.links)
+      if (link.selection !== undefined && (tabId === undefined || link.tabId === tabId)) {
+        this.links.delete(runId);
+        changed = true;
+      }
+    if (changed) this.update();
   }
 
   /** Runs asked from the tab without its page: its HUD shows them though they do not own it. */
@@ -74,11 +111,15 @@ export class RunLinks {
 
   /** A `runs` snapshot: a run it no longer lists is over, and so is its link. */
   applyRuns(runs: readonly RunView[]): void {
-    const listed = new Set(runs.map((run) => run.runId));
+    const listed = new Map(runs.map((run) => [run.runId, run.status]));
     const now = Date.now();
     let changed = false;
     for (const [runId, link] of this.links) {
-      if (listed.has(runId)) {
+      const status = listed.get(runId);
+      if (status !== undefined && link.selection !== undefined && !isActiveStatus(status)) {
+        this.links.delete(runId);
+        changed = true;
+      } else if (status !== undefined) {
         changed ||= !link.listed;
         link.listed = true;
       } else if (link.listed || now - link.at > UNLISTED_MS) {
@@ -117,7 +158,11 @@ export class RunLinks {
     queueMicrotask(() => {
       this.persistScheduled = false;
       chrome.storage.session
-        .set({ [SESSION_KEY]: [...this.links.values()] })
+        .set({
+          [SESSION_KEY]: [...this.links.values()].filter(
+            (link) => extensionPlatform.os !== 'windows' || !link.withPage,
+          ),
+        })
         .catch((error: unknown) => console.warn('[atd] could not keep the runs of asks', error));
     });
   }

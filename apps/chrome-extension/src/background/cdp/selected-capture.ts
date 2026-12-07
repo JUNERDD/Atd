@@ -1,5 +1,6 @@
 import { isScrollDirection } from '../../content/selected-scroll.ts';
 import type { CaptureSelection } from '../../channel/protocol.ts';
+import type { SelectedAuthority } from '../windows-page-access.ts';
 import type { Debuggee } from './debuggee.ts';
 import type { CdpOutbound } from './messages.ts';
 
@@ -9,6 +10,7 @@ import type { CdpOutbound } from './messages.ts';
  */
 export class SelectedCapture {
   private closed = false;
+  private frameChanged = false;
   private used = false;
   private dispatched = false;
   private active = false;
@@ -16,6 +18,8 @@ export class SelectedCapture {
   private workUnconfirmed = false;
 
   private readonly scope: CaptureSelection;
+  private readonly authority: SelectedAuthority;
+  private readonly admitted: Promise<boolean>;
   private readonly end: number;
   private readonly deps: { debuggee: Debuggee; visibleTabs(): readonly number[] };
   private readonly emit: (response: CdpOutbound) => void;
@@ -24,10 +28,14 @@ export class SelectedCapture {
   constructor(
     scope: CaptureSelection,
     deps: { debuggee: Debuggee; visibleTabs(): readonly number[] },
+    authority: SelectedAuthority,
     emit: (response: CdpOutbound) => void,
     onSettled: () => void = () => {},
+    admitted: Promise<boolean> = Promise.resolve(true),
   ) {
     this.scope = scope;
+    this.authority = authority;
+    this.admitted = admitted;
     const ttl = scope.deadline - Date.now();
     this.end =
       Number.isSafeInteger(scope.deadline) && ttl > 0 && ttl <= 5_000 ? performance.now() + ttl : 0;
@@ -42,6 +50,21 @@ export class SelectedCapture {
       this.settled = true;
       this.onSettled();
     }
+  }
+
+  frameEvent(tabId: number, method: string): void {
+    if (
+      this.active &&
+      tabId === this.scope.tabId &&
+      (method === 'Page.frameAttached' ||
+        method === 'Page.frameDetached' ||
+        method === 'Page.frameNavigated' ||
+        method === 'Page.navigatedWithinDocument' ||
+        method === 'Page.frameSubtreeWillBeDetached' ||
+        method === 'Target.attachedToTarget' ||
+        method === 'Target.detachedFromTarget')
+    )
+      this.frameChanged = true;
   }
 
   reconcile(): void {
@@ -73,6 +96,7 @@ export class SelectedCapture {
       if (method === 'Atd.scrollSelected') {
         this.dispatched = true;
         this.active = true;
+        await this.requireAdmission();
         await this.scroll(id, params);
         return;
       }
@@ -88,11 +112,14 @@ export class SelectedCapture {
       }
       this.dispatched = true;
       this.active = true;
+      await this.requireAdmission();
       await this.requireVisible();
       this.used = true;
       const { tabId, targetId, url } = this.scope;
       const debuggee = this.deps.debuggee;
       await debuggee.attach(tabId);
+      await this.requireVisible();
+      await debuggee.send(tabId, undefined, 'Page.enable', {});
       await this.requireVisible();
       const target = await debuggee.targetInfo(tabId);
       if (target.targetId !== targetId || target.url !== url) {
@@ -101,7 +128,7 @@ export class SelectedCapture {
       const revision = await this.documentRevision();
       await this.requireVisible();
       const before = await this.selectedDocument();
-      if (this.closed || !this.withinGrant() || before === undefined)
+      if (this.closed || !this.withinGrant() || before?.document !== this.authority.document)
         throw new Error('The page is unavailable for capture.');
       // A lost debugger connection may reject while Chrome still has the command. Only an
       // actual image response lets this worker prove completion after dispatch.
@@ -126,9 +153,10 @@ export class SelectedCapture {
         after.epoch !== before.epoch
       )
         throw new Error('The selected page or focused control changed.');
-      if (!this.closed) this.emit({ id, result: { ...result, document: before.document } });
+      if (!this.closed && this.withinGrant())
+        this.emit({ id, result: { ...result, document: before.document } });
     } catch {
-      if (!this.closed)
+      if (!this.closed && this.authority.live())
         this.emit({
           id,
           error: { code: -32000, message: 'The selected page could not be captured.' },
@@ -168,14 +196,21 @@ export class SelectedCapture {
     const deadline: unknown = Reflect.get(params, 'deadline');
     if (
       !isScrollDirection(direction) ||
-      !validDocument(document) ||
+      document !== this.authority.document ||
       typeof deadline !== 'number' ||
       !Number.isSafeInteger(deadline) ||
       deadline > this.scope.deadline
     )
       throw new Error('The scroll scope was malformed.');
     await this.requireVisible();
-    if (this.closed || !this.withinGrant()) throw new Error('The selected scroll expired.');
+    const before = await this.selectedDocument();
+    if (
+      this.closed ||
+      !this.withinGrant() ||
+      deadline <= Date.now() ||
+      before?.document !== document
+    )
+      throw new Error('The selected scroll expired.');
     this.workUnconfirmed = true;
     const reply: unknown = await chrome.tabs.sendMessage(
       this.scope.tabId,
@@ -187,21 +222,45 @@ export class SelectedCapture {
     if (scroll !== 'moved' && scroll !== 'boundary' && scroll !== 'refused')
       throw new Error('The selected scroll has no terminal receipt.');
     this.workUnconfirmed = false;
-    if (!this.closed) this.emit({ id, result: { scroll } });
+    if (this.closed) return;
+    await this.requireVisible();
+    const after = await this.selectedDocument();
+    if (
+      this.closed ||
+      !this.withinGrant() ||
+      deadline <= Date.now() ||
+      after?.document !== document ||
+      after.epoch !== before.epoch
+    )
+      throw new Error('The selected scroll expired.');
+    this.emit({ id, result: { scroll } });
   }
 
   private withinGrant(): boolean {
-    return Date.now() < this.scope.deadline && performance.now() < this.end;
+    return (
+      this.authority.live() &&
+      !this.frameChanged &&
+      Date.now() < this.scope.deadline &&
+      performance.now() < this.end
+    );
+  }
+
+  private async requireAdmission(): Promise<void> {
+    if (!(await this.admitted) || this.closed || !this.withinGrant())
+      throw new Error('The selected page is unavailable.');
   }
 
   private async requireVisible(): Promise<void> {
     const tab = await chrome.tabs.get(this.scope.tabId);
     const window = await chrome.windows.get(tab.windowId);
+    const selected = await this.authority.current();
     if (
       this.closed ||
+      !selected ||
       !this.withinGrant() ||
       !this.deps.visibleTabs().includes(this.scope.tabId) ||
       tab.url !== this.scope.url ||
+      tab.pendingUrl !== undefined ||
       !tab.active ||
       !window.focused
     ) {

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { selectedPage } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
 import { pageOf, type ActivePage } from './model.ts';
 
 function samePage(a: ActivePage, b: ActivePage): boolean {
@@ -23,6 +25,13 @@ export function useActivePage(): ActivePage {
         windowId ??= (await chrome.windows.getCurrent()).id;
         const [tab] = await chrome.tabs.query({ active: true, windowId });
         next = pageOf(tab);
+        if (extensionPlatform.os === 'windows' && next.kind === 'web') {
+          const selection = await selectedPage(next.tabId);
+          if (selection?.url === tab?.url && selection !== undefined) {
+            const { url, document } = selection;
+            next = { ...next, selection: { url, document } };
+          }
+        }
       } catch {
         next = { kind: 'other', tabId: null };
       }
@@ -33,7 +42,13 @@ export function useActivePage(): ActivePage {
       if (ofWindow(info.windowId)) void read();
     };
     const updated = (_: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab): void => {
-      if (tab.active && ofWindow(tab.windowId) && change.url !== undefined) void read();
+      if (
+        tab.active &&
+        ofWindow(tab.windowId) &&
+        (change.url !== undefined ||
+          (extensionPlatform.os === 'windows' && change.status !== undefined))
+      )
+        void read();
     };
     const replaced = (): void => void read();
     chrome.tabs.onActivated.addListener(activated);

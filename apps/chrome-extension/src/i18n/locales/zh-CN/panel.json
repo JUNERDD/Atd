@@ -102,7 +102,8 @@
     "connectingButton": "正在连接…",
     "connecting": {
       "title": "正在连接到 Atd",
-      "body": "Atd 浏览器扩展正在连接这台 Mac 上的 Atd 应用。"
+      "body": "Atd 浏览器扩展正在连接这台 Mac 上的 Atd 应用。",
+      "windowsBody": "Atd 浏览器扩展正在连接这台 Windows 电脑上的 Atd 应用。"
     },
     "disconnected": {
       "title": "与 Atd 的连接已断开",

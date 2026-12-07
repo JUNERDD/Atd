@@ -1,4 +1,5 @@
 import { Value } from 'typebox/value';
+import { extensionPlatform } from '../platform.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { sanitizeOrigin } from '../diagnostics/sanitize.ts';
 import {
@@ -195,6 +196,7 @@ export class Surfaces {
   }
 
   private contentMessage(tabId: number, port: chrome.runtime.Port, message: unknown): void {
+    if (extensionPlatform.os === 'windows' && this.tabs.get(tabId)?.port !== port) return;
     if (!Value.Check(ContentMessageSchema, message)) {
       this.handlers.invalidContent(tabId, message);
       return;

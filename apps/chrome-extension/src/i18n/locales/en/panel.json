@@ -102,7 +102,8 @@
     "connectingButton": "Connecting…",
     "connecting": {
       "title": "Connecting to Atd",
-      "body": "Atd for Chrome is reaching the Atd app on this Mac."
+      "body": "Atd for Chrome is reaching the Atd app on this Mac.",
+      "windowsBody": "Atd for Chrome is connecting to the Atd app on this Windows PC."
     },
     "disconnected": {
       "title": "Lost Connection to Atd",

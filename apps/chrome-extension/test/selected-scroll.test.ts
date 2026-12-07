@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { selectedScroll } from '../src/content/selected-scroll.ts';
+import {
+  currentPageSelection,
+  installSelectedScroll,
+  selectedScroll,
+} from '../src/content/selected-scroll.ts';
 
 const page = {
   document: 'document-a',
@@ -33,4 +37,51 @@ test('selected scroll refuses a changed, expired, recently used or protected doc
   ])
     assert.equal(selectedScroll(request, unsafe), undefined);
   assert.equal(selectedScroll({ ...request, direction: 'diagonal' }, page), undefined);
+});
+
+test('the isolated top-level probe binds the exact URL and rotates a cached document on pagehide', () => {
+  const events = new Map<string, () => void>();
+  let handler: (message: unknown, sender: unknown, reply: (value: unknown) => void) => void;
+  Object.defineProperty(globalThis, 'chrome', {
+    configurable: true,
+    value: {
+      runtime: {
+        id: 'fixture',
+        onMessage: {
+          addListener: (callback: typeof handler) => {
+            handler = callback;
+          },
+        },
+      },
+    },
+  });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true,
+    value: {
+      title: 'fixture title',
+      addEventListener: () => {},
+    },
+  });
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      location: { href: page.url },
+      addEventListener: (name: string, callback: () => void) => events.set(name, callback),
+    },
+  });
+  installSelectedScroll();
+
+  const selection = currentPageSelection();
+  assert.match(selection!.document, /^[0-9a-f-]{36}$/u);
+  assert.equal(selection!.url, page.url);
+  const protectedReplies: unknown[] = [];
+  const request = { type: 'atd.page-selection' };
+  handler!(request, { id: 'untrusted' }, (reply) => protectedReplies.push(reply));
+  assert.deepEqual(protectedReplies, []);
+  handler!(request, { id: 'fixture' }, (reply) => protectedReplies.push(reply));
+  assert.deepEqual(protectedReplies, [{ ...selection, title: 'fixture title' }]);
+
+  events.get('pagehide')!();
+  assert.equal(currentPageSelection()!.url, page.url);
+  assert.notEqual(currentPageSelection()!.document, selection!.document);
 });

@@ -40,6 +40,7 @@ export function NoticeView({
   const busy = notice === 'connecting';
   const keys = NOTICE_KEYS[notice];
   const windowsBodies = {
+    connecting: 'notice.connecting.windowsBody',
     hostMissing: 'notice.hostMissing.windowsBody',
     browserNotVerified: 'notice.browserNotVerified.windowsBody',
     browserMismatch: 'notice.browserMismatch.windowsBody',

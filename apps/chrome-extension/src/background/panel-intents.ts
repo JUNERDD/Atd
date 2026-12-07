@@ -1,4 +1,5 @@
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { PanelMessage } from '../messages/panel.ts';
 import { sendAsk } from './asks.ts';
 import type { SendFrame } from './native.ts';
@@ -40,13 +41,14 @@ export function handlePanelIntent(
       deps.reconnect();
       return;
     case 'ask': {
-      const { requestId, tabId, text, includePage, taskId, ownInput } = intent;
+      const { requestId, tabId, text, includePage, taskId, ownInput, pageSelection } = intent;
       const ask = {
         from: 'panel',
         tabId,
         requestId,
         text,
         includePage,
+        ...(pageSelection === undefined ? {} : { pageSelection }),
         ...(taskId === undefined ? {} : { taskId }),
         ...(ownInput === undefined ? {} : { ownInput }),
       } as const;
@@ -85,9 +87,11 @@ export function handlePanelIntent(
 
 /** Show Tab: brings a run's tab and its window forward; only tabs runs work in. */
 async function showTab(deps: PanelIntentDeps, tabId: number): Promise<void> {
+  const owner = deps.owned.get(tabId);
   const ofRun =
-    deps.owned.get(tabId) !== undefined ||
-    deps.store.state.runs.some((run) => run.tabs.includes(tabId));
+    extensionPlatform.os === 'windows'
+      ? owner?.selection !== undefined
+      : owner !== undefined || deps.store.state.runs.some((run) => run.tabs.includes(tabId));
   if (!ofRun) return;
   try {
     const tab = await chrome.tabs.update(tabId, { active: true });

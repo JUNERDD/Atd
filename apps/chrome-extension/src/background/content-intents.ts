@@ -4,6 +4,7 @@ import type { RunView } from '../channel/payloads.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { MAX_REQUEST_TEXT } from '../messages/content.ts';
 import { ENDED_RUN_STATUSES } from '../messages/views.ts';
+import { extensionPlatform } from '../platform.ts';
 import { openPanel } from './action-surface.ts';
 import { sendAsk } from './asks.ts';
 import type { FollowUps } from './follow-ups.ts';
@@ -50,7 +51,7 @@ export function handleContentIntent(
 ): void {
   switch (intent.type) {
     case 'ask': {
-      const { requestId, text, includePage, taskId, elements, ownInput } = intent;
+      const { requestId, text, includePage, taskId, elements, ownInput, pageSelection } = intent;
       // A tab replies only to the conversation its HUD shows.
       if (taskId !== undefined && shows(deps, tabId, taskId, undefined) === undefined) {
         deps.surfaces.postToTab(tabId, failure(requestId, 'failed'));
@@ -62,13 +63,20 @@ export function handleContentIntent(
         requestId,
         text,
         includePage,
+        ...(pageSelection === undefined ? {} : { pageSelection }),
         ...(taskId === undefined ? {} : { taskId }),
         ...(elements === undefined ? {} : { elements }),
         ...(ownInput === undefined ? {} : { ownInput }),
       } as const;
       // Answered in the tab's current document: one restored from the back/forward cache
       // reconnects on a new port, and any other ignores a request id it did not send.
-      void sendAsk(deps, ask, (status) => deps.surfaces.postToTab(tabId, status));
+      void sendAsk(
+        deps,
+        ask,
+        extensionPlatform.os === 'windows'
+          ? reply
+          : (status) => deps.surfaces.postToTab(tabId, status),
+      );
       return;
     }
     case 'panel.open':

@@ -85,6 +85,8 @@ export const HelloFrameSchema = Type.Object({
       Type.Literal(4),
       Type.Literal(5),
       Type.Literal(6),
+      Type.Literal(7),
+      Type.Literal(8),
     ]),
   ),
   /** The pairing secret, once paired; absent while unpaired. */

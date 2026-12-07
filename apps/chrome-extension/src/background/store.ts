@@ -14,6 +14,8 @@ import type { Connection, PairingView, ShortcutView } from '../messages/views.ts
 export interface BackgroundState {
   connection: Connection;
   pairing: PairingView;
+  /** Revoked when the ready pairing is lost or replaced. Contains no pairing material. */
+  authorizationGeneration: number;
   /** The shell-verified browser name from `welcome`, when reported. */
   browser: string | undefined;
   /** The prefs Atd last forwarded (kept across sessions), or undefined before Atd ever did. */
@@ -39,6 +41,7 @@ export class Store {
   private current: BackgroundState = {
     connection: 'connecting',
     pairing: { state: 'unpaired' },
+    authorizationGeneration: 0,
     browser: undefined,
     prefs: undefined,
     sites: [],
@@ -53,9 +56,18 @@ export class Store {
     return this.current;
   }
 
-  update(patch: Partial<BackgroundState>): void {
+  update(
+    patch: Partial<Omit<BackgroundState, 'authorizationGeneration'>>,
+    { replacePairing = false } = {},
+  ): void {
     const previous = this.current;
-    this.current = { ...previous, ...patch };
+    const next = { ...previous, ...patch };
+    const lostPairing =
+      previous.connection === 'ready' &&
+      previous.pairing.state === 'paired' &&
+      (next.connection !== 'ready' || next.pairing.state !== 'paired');
+    if (lostPairing || replacePairing) next.authorizationGeneration += 1;
+    this.current = next;
     for (const listener of this.listeners) listener(this.current, previous);
   }
 

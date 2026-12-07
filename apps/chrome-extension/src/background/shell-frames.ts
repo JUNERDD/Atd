@@ -18,6 +18,7 @@ import type { PendingRequests } from './requests.ts';
 import type { RunLinks } from './run-links.ts';
 import type { SelfReload } from './self-reload.ts';
 import { persistPrefs, type Store } from './store.ts';
+import type { WindowsPageAccess } from './windows-page-access.ts';
 
 export interface ShellFrameDeps {
   store: Store;
@@ -32,6 +33,7 @@ export interface ShellFrameDeps {
   followUps: FollowUps;
   diagnostics: DiagRecorder;
   selfReload: SelfReload;
+  windowsAccess: WindowsPageAccess;
 }
 
 /** Routes one validated shell frame (K2) to the module that owns its concern. */
@@ -67,6 +69,11 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.pointers.apply(frame);
       return;
     case 'tab.hand':
+      if (extensionPlatform.os === 'windows') {
+        const selection = deps.links.selected(frame.runId, frame.tabId);
+        if (selection !== undefined) void deps.ownership.hand(frame.runId, frame.tabId, selection);
+        return;
+      }
       if (handAllowed(deps, frame.runId, frame.tabId))
         void deps.ownership.hand(frame.runId, frame.tabId);
       else {
@@ -97,10 +104,11 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
     case 'cdp.open':
       if (frame.selection === undefined) {
         if (extensionPlatform.os !== 'windows') deps.translator.open(frame.conn);
-      } else if (deps.links.mayHand(frame.selection.runId, frame.selection.tabId)) {
-        deps.translator.open(frame.conn, frame.selection);
-      } else {
-        deps.translator.refuseCapture(frame.conn, frame.selection.proof);
+      } else if (extensionPlatform.os === 'windows') {
+        const authority = deps.windowsAccess.capture(frame.selection);
+        if (authority === undefined)
+          deps.translator.refuseCapture(frame.conn, frame.selection.proof);
+        else deps.translator.openSelected(frame.conn, frame.selection, authority);
       }
       return;
     case 'cdp.close':
@@ -110,6 +118,10 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.translator.message(frame.conn, frame.msg);
       return;
     case 'ask.accepted': {
+      if (extensionPlatform.os === 'windows') {
+        deps.windowsAccess.accepted(frame);
+        return;
+      }
       const { requestId, taskId, runId } = frame;
       const ask = deps.requests.deliver({
         type: 'ask.status',
@@ -163,7 +175,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
  */
 function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
   deps.channel.resetBackoff();
-  if (extensionPlatform.os === 'windows') void deps.translator.replayCaptureReceipts();
+  if (extensionPlatform.os === 'windows') deps.translator.replayCaptureReceipts();
   persistPrefs(frame.prefs);
   const browser = frame.browser?.trim() || undefined;
   deps.store.update({

@@ -42,6 +42,8 @@ import { effectivePrefs, restorePrefs, Store } from './store.ts';
 import { Surfaces } from './surfaces.ts';
 import { listenToTabs } from './tab-events.ts';
 import { TabGroups } from './tab-group.ts';
+import { extensionPlatform } from '../platform.ts';
+import { WindowsPageAccess } from './windows-page-access.ts';
 
 /**
  * The service worker of Atd for Chrome (an MV3 module). It owns the native channel to the Atd
@@ -102,7 +104,16 @@ const selfReload = new SelfReload({
   onDiagnostic: onDiag,
 });
 const pointers = new Pointers(owned, surfaces);
-const ownership = new Ownership(owned, groups, injector, pointers, send, onDiag);
+const ownership = new Ownership(
+  owned,
+  groups,
+  injector,
+  pointers,
+  send,
+  onDiag,
+  undefined,
+  (selection) => windowsAccess.current(selection),
+);
 const requests = new PendingRequests();
 const followUps = new FollowUps((taskId) => {
   for (const tabId of surfaces.contentTabs())
@@ -122,6 +133,14 @@ const translator = new CdpTranslator({
   closeTab: (tabId) => chrome.tabs.remove(tabId),
   version: browserVersion,
   onDiagnostic: onDiag,
+});
+const windowsAccess = new WindowsPageAccess({
+  store,
+  links,
+  requests,
+  owned,
+  ownership,
+  translator,
 });
 const channel = new NativeChannel({
   hello: () => selfReload.build().then((build) => helloFrame(pairing.currentSecret(), build)),
@@ -175,6 +194,7 @@ const frameDeps: ShellFrameDeps = {
   followUps,
   diagnostics,
   selfReload,
+  windowsAccess,
 };
 
 store.subscribe(() => {
@@ -221,6 +241,7 @@ listenToTabs({
   links,
   hidden,
   diagnostics,
+  windowsAccess,
   booted,
 });
 
@@ -229,9 +250,11 @@ listenToTabs({
  * and the ended ones whose HUD left it.
  */
 function tabRuns(tabId: number): TabRuns {
-  const owner = owned.get(tabId)?.runId;
+  const entry = owned.get(tabId);
+  const owner =
+    extensionPlatform.os === 'windows' && entry?.selection === undefined ? undefined : entry?.runId;
   const linked = [...(owner === undefined ? [] : [owner]), ...links.displayRuns(tabId)];
-  return { linked, hidden: hidden.inTab(tabId) };
+  return { linked, hidden: hidden.inTab(tabId), localOnly: extensionPlatform.os === 'windows' };
 }
 
 /**
@@ -252,6 +275,10 @@ async function boot(): Promise<void> {
       hidden.restore(onDiag),
       debuggee.restore(onDiag),
     ]);
+    if (extensionPlatform.os === 'windows') {
+      windowsAccess.revokeAll();
+      await translator.restoreCaptureReceipts();
+    }
     if (prefs !== undefined) store.update({ prefs });
     surfaces.schedulePush();
     await refreshShortcuts(store);
@@ -264,6 +291,7 @@ async function boot(): Promise<void> {
       msg: summarizeError(error, 'Could not restore service worker state'),
     });
   }
+  if (extensionPlatform.os === 'windows') windowsAccess.observeRevocation();
   channel.connect();
 }
 

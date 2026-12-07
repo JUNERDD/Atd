@@ -104,7 +104,7 @@ export async function helloFrame(
     chromeVersion,
     fileAccess,
     scopedSiteAccess: true,
-    ...(extensionPlatform.os === 'windows' ? { selectedCapture: 6 as const } : {}),
+    ...(extensionPlatform.os === 'windows' ? { selectedCapture: 8 as const } : {}),
     ...(secret === undefined ? {} : { secret }),
     profile: { label: browserLabel() },
   };

@@ -31,6 +31,7 @@ function fixture(
       assert.equal(tabId, selection.tabId);
       assert.equal(child, undefined);
       sent.push({ method, params });
+      if (method === 'Page.enable') return {};
       if (method === 'Page.getFrameTree') {
         return { frameTree: { frame: { url, loaderId: revision() }, childFrames: children() } };
       }
@@ -56,21 +57,33 @@ function fixture(
     },
   });
   let settled = 0;
+  let allowed = true;
   const capture = new SelectedCapture(
     { ...selection, deadline: Date.now() + 2500 },
     { debuggee, visibleTabs: () => tabs },
+    { document: documentA, live: () => allowed, current: async () => allowed },
     (message) => replies.push(message),
     () => {
       settled++;
     },
   );
-  return { capture, sent, replies, tabs, settled: () => settled };
+  return {
+    capture,
+    sent,
+    replies,
+    tabs,
+    settled: () => settled,
+    revoke: () => {
+      allowed = false;
+    },
+  };
 }
 
 test('a selected capture sends one bounded screenshot for its top-level document', async () => {
   const { capture, sent, replies } = fixture();
   await capture.handle(JSON.stringify({ id: 1, method: 'Page.captureScreenshot', params: {} }));
   assert.deepEqual(sent, [
+    { method: 'Page.enable', params: {} },
     { method: 'Page.getFrameTree', params: {} },
     {
       method: 'Page.captureScreenshot',
@@ -154,6 +167,7 @@ test('a named scroll goes only to the selected top-frame content handler', async
   const deadline = Date.now() + 1000;
   const messages: unknown[] = [];
   chrome.tabs.sendMessage = async (tab, message, options) => {
+    if (message.type === 'atd.selected-document') return { document, epoch: 0 };
     messages.push([tab, message, options]);
     return { scroll: 'moved' };
   };
@@ -230,7 +244,7 @@ test('the real top-frame guard refuses a focused password control before any pix
   await capture.handle(JSON.stringify({ id: 1, method: 'Page.captureScreenshot' }));
   assert.deepEqual(
     sent.map((item) => item.method),
-    ['Page.getFrameTree'],
+    ['Page.enable', 'Page.getFrameTree'],
   );
   assert.deepEqual(
     replies.map((item) => 'error' in item),
@@ -302,4 +316,22 @@ test('a selected document with an embedded frame refuses capture before dispatch
     false,
   );
   assert.ok('error' in replies[0]);
+});
+
+test('a child frame appearing and disappearing during capture invalidates the pixels', async () => {
+  const issued = Promise.withResolvers<void>();
+  const image = Promise.withResolvers<object>();
+  const { capture, replies, settled } = fixture(undefined, async () => {
+    issued.resolve();
+    return image.promise;
+  });
+  const done = capture.handle(JSON.stringify({ id: 11, method: 'Page.captureScreenshot' }));
+  await issued.promise;
+  capture.frameEvent(selection.tabId, 'Page.frameAttached');
+  capture.frameEvent(selection.tabId, 'Page.frameDetached');
+  image.resolve({ data: 'transient document pixels' });
+  await done;
+  assert.ok('error' in replies[0]);
+  assert.doesNotMatch(JSON.stringify(replies), /transient document pixels/);
+  assert.equal(settled(), 1);
 });

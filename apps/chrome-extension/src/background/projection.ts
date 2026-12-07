@@ -80,6 +80,7 @@ export function optionsView(
 
 /** What this worker knows of a tab's runs beyond the shell's `runs` (see `runForTab`). */
 export interface TabRuns {
+  localOnly?: boolean;
   /** Runs it tied to the tab: the one owning it, and runs asked from it without its page. */
   linked: readonly string[];
   /** Ended runs whose HUD left the tab (`HiddenRuns`). */
@@ -96,7 +97,9 @@ export function runForTab(
   tabId: number,
   tabRuns: TabRuns,
 ): RunView | null {
-  const mine = runs.filter((run) => run.tabs.includes(tabId) || tabRuns.linked.includes(run.runId));
+  const mine = runs.filter(
+    (run) => tabRuns.linked.includes(run.runId) || (!tabRuns.localOnly && run.tabs.includes(tabId)),
+  );
   const run = mine.find((candidate) => isActiveStatus(candidate.status)) ?? mine[0] ?? null;
   if (run === null) return null;
   return ENDED_RUN_STATUSES.includes(run.status) && tabRuns.hidden.has(run.runId) ? null : run;

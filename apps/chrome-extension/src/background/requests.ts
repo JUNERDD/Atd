@@ -1,3 +1,4 @@
+import type { PageSelection } from '../messages/page-selection.ts';
 import type { AskFailure, AskStatus } from '../messages/views.ts';
 
 /** How long an unanswered request is remembered (the shell answers in seconds). */
@@ -11,6 +12,7 @@ export interface PendingRequest {
   tabId: number;
   /** Whether the ask carried the tab's page. */
   withPage: boolean;
+  pageSelection?: PageSelection;
   at: number;
   answer: AskAnswer;
 }
@@ -22,10 +24,12 @@ export interface PendingRequest {
 export class PendingRequests {
   private readonly byId = new Map<string, PendingRequest>();
 
-  remember(requestId: string, request: Omit<PendingRequest, 'at'>): void {
+  remember(requestId: string, request: Omit<PendingRequest, 'at'>): boolean {
     const now = Date.now();
     for (const [id, entry] of this.byId) if (now - entry.at > MAX_AGE_MS) this.byId.delete(id);
+    if (this.byId.has(requestId)) return false;
     this.byId.set(requestId, { ...request, at: now });
+    return true;
   }
 
   /**
@@ -33,11 +37,16 @@ export class PendingRequests {
    * or undefined when none has this id (the answer is then dropped).
    */
   deliver(status: AskStatus): PendingRequest | undefined {
-    const entry = this.byId.get(status.requestId);
-    if (entry === undefined) return undefined;
-    this.byId.delete(status.requestId);
-    entry.answer(status);
+    const entry = this.take(status.requestId);
+    entry?.answer(status);
     return entry;
+  }
+
+  take(requestId: string): PendingRequest | undefined {
+    const entry = this.byId.get(requestId);
+    if (entry === undefined) return;
+    this.byId.delete(requestId);
+    if (Date.now() - entry.at <= MAX_AGE_MS) return entry;
   }
 
   /** Whether an ask with its page from `tabId` still waits for Atd's answer. */
@@ -45,6 +54,13 @@ export class PendingRequests {
     for (const entry of this.byId.values())
       if (entry.withPage && entry.tabId === tabId) return true;
     return false;
+  }
+
+  /** A pending Windows page selection died before Atd accepted it. */
+  revokePage(tabId: number): void {
+    for (const [requestId, entry] of this.byId)
+      if (entry.tabId === tabId && entry.pageSelection !== undefined)
+        this.fail(requestId, 'failed');
   }
 
   /** Fails the request an `error` frame names; false if none matches. */

@@ -4,6 +4,7 @@ import { ACTIVE_RUN_STATUSES, canReply, type TabView } from '../../messages/view
 import { t } from '../i18n.ts';
 import { requestId } from '../ids.ts';
 import { Inspector } from '../inspector/inspector.ts';
+import { currentPageSelection } from '../selected-scroll.ts';
 import { Composer } from './composer.ts';
 import type { ReplyTarget } from './context.ts';
 import { blockedCopy, canAsk, failureCopy } from './status.ts';
@@ -187,6 +188,7 @@ export class AskFlow {
     const text = this.composer.text;
     const { includePage, reply } = this.composer.context;
     const elements = this.composer.context.elements();
+    const pageSelection = includePage ? currentPageSelection() : undefined;
     this.requestId = requestId();
     this.runAtSend = this.view?.run?.runId ?? null;
     this.startedRun = null;
@@ -199,6 +201,7 @@ export class AskFlow {
       requestId: this.requestId,
       text,
       includePage,
+      ...(pageSelection === undefined ? {} : { pageSelection }),
       ...(reply ? { taskId: reply.taskId } : {}),
       ...(elements.length > 0 ? { elements } : {}),
       ...(ownInput === undefined ? {} : { ownInput }),

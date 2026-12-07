@@ -2,6 +2,7 @@ import { Type, type Static } from 'typebox';
 import { OwnInputSchema } from '../channel/payloads.ts';
 import { MAX_REQUEST_TEXT } from './content.ts';
 import { DiagEventMessageSchema } from './diag-event.ts';
+import { PageSelectionSchema } from './page-selection.ts';
 import type { AskStatus, PanelView } from './views.ts';
 
 /**
@@ -33,6 +34,7 @@ export const PanelMessageSchema = Type.Union([
     tabId: TabId,
     text: Type.String({ minLength: 1, maxLength: MAX_REQUEST_TEXT }),
     includePage: Type.Boolean(),
+    pageSelection: Type.Optional(PageSelectionSchema),
     taskId: Type.Optional(Id),
     ownInput: Type.Optional(OwnInputSchema),
   }),

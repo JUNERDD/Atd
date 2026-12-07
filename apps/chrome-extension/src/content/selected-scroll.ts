@@ -1,3 +1,11 @@
+import type { PageSelection } from '../messages/page-selection.ts';
+
+let revision: string | undefined;
+
+export function currentPageSelection(): PageSelection | undefined {
+  return revision === undefined ? undefined : { document: revision, url: window.location.href };
+}
+
 export type ScrollDirection = 'up' | 'down' | 'left' | 'right';
 
 export function isScrollDirection(value: unknown): value is ScrollDirection {
@@ -68,7 +76,7 @@ function safeDocument(expectedUrl: unknown): boolean {
 }
 
 export function installSelectedScroll(): void {
-  const revision = crypto.randomUUID();
+  revision = crypto.randomUUID();
   let epoch = 0;
   const changed = () => {
     epoch += 1;
@@ -79,6 +87,13 @@ export function installSelectedScroll(): void {
   for (const event of ['focus', 'blur', 'pagehide', 'pageshow']) {
     window.addEventListener(event, changed, true);
   }
+  window.addEventListener(
+    'pagehide',
+    () => {
+      revision = crypto.randomUUID();
+    },
+    true,
+  );
   let lastInput = Number.NEGATIVE_INFINITY;
   for (const event of ['pointerdown', 'touchstart', 'keydown', 'wheel']) {
     window.addEventListener(
@@ -92,7 +107,12 @@ export function installSelectedScroll(): void {
   chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
     if (sender.id !== chrome.runtime.id || typeof message !== 'object' || message === null) return;
     const type: unknown = Reflect.get(message, 'type');
-    const admitted = safeDocument(Reflect.get(message, 'url'));
+    if (type === 'atd.page-selection') {
+      const page = currentPageSelection();
+      reply(page !== undefined ? { ...page, title: document.title } : { refused: true });
+      return;
+    }
+    const admitted = revision !== undefined && safeDocument(Reflect.get(message, 'url'));
     if (type === 'atd.selected-document') {
       reply(admitted ? { document: revision, epoch } : { refused: true });
       return;
@@ -100,7 +120,7 @@ export function installSelectedScroll(): void {
     if (type !== 'atd.selected-scroll') return;
 
     const root = document.scrollingElement;
-    if (root === null || !admitted) {
+    if (root === null || revision === undefined || !admitted) {
       reply({ scroll: 'refused' });
       return;
     }

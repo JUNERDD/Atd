@@ -80,10 +80,13 @@ export function useComposer(deps: ComposerDeps): ComposerState {
       tabId,
       text: request,
       includePage: page.kind === 'web' && includePage,
+      ...(page.kind === 'web' && includePage && page.selection !== undefined
+        ? { pageSelection: page.selection }
+        : {}),
       ...(replyTo === null ? {} : { taskId: replyTo }),
       ...(ownInput === undefined ? {} : { ownInput }),
     });
-  }, [canSend, tabId, takeOwnInput, send, request, page.kind, includePage, replyTo]);
+  }, [canSend, tabId, takeOwnInput, send, request, page, includePage, replyTo]);
 
   return {
     text,

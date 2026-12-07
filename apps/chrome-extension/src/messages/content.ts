@@ -2,6 +2,7 @@ import { PermissionAnswerSchema } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 import { OwnInputSchema, PickedElementSchema } from '../channel/payloads.ts';
 import { DiagEventMessageSchema } from './diag-event.ts';
+import { PageSelectionSchema } from './page-selection.ts';
 import type { AskStatus, PointerView, TabView } from './views.ts';
 
 /**
@@ -37,6 +38,7 @@ export const ContentMessageSchema = Type.Union([
     requestId: Id,
     text: Type.String({ minLength: 1, maxLength: MAX_REQUEST_TEXT }),
     includePage: Type.Boolean(),
+    pageSelection: Type.Optional(PageSelectionSchema),
     taskId: Type.Optional(Id),
     elements: Type.Optional(Type.Array(PickedElementSchema, { minItems: 1, maxItems: 5 })),
     ownInput: Type.Optional(OwnInputSchema),
