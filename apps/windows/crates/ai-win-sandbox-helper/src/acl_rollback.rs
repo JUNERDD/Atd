@@ -6,7 +6,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io,
+    io,
     path::{Path, PathBuf},
 };
 use windows_sys::Win32::Security::PSID;
@@ -168,7 +168,20 @@ impl Plan {
     }
 }
 
-type Originals<'a> = BTreeMap<Id, Option<(&'a Label, Option<LowSource>)>>;
+#[derive(Clone, Copy)]
+struct SavedLabel<'a> {
+    label: &'a Label,
+    source: Option<LowSource>,
+    owner: MicOwner,
+}
+
+impl<'a> SavedLabel<'a> {
+    fn recovery(self) -> Option<(&'a Label, Option<LowSource>)> {
+        (self.owner == MicOwner::Lease).then_some((self.label, self.source))
+    }
+}
+
+type Originals<'a> = BTreeMap<Id, SavedLabel<'a>>;
 
 pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
     if !plan.sid.starts_with("S-1-15-2-") {
@@ -181,11 +194,13 @@ pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
         .iter()
         .filter(|_| restore_mic)
         .filter_map(|entry| {
-            let source = entry.low_source.or(pre_group.then_some(LowSource::Direct));
-            let saved = (entry.label.as_ref()?, source);
             Some((
                 entry.id,
-                (entry.mic_owner == MicOwner::Lease).then_some(saved),
+                SavedLabel {
+                    label: entry.label.as_ref()?,
+                    source: entry.low_source.or(pre_group.then_some(LowSource::Direct)),
+                    owner: entry.mic_owner,
+                },
             ))
         })
         .collect::<BTreeMap<_, _>>();
@@ -207,7 +222,7 @@ pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
                         &object,
                         sid.0,
                         marker.as_ref(),
-                        originals.get(&entry.id).copied().flatten(),
+                        originals.get(&entry.id).and_then(|saved| saved.recovery()),
                         !plan.direct_labels,
                     )?;
                 }
@@ -223,13 +238,12 @@ pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
                 if let Some(object) = Object::reopen(&root.path, root.id, root.write)?
                     && object.traversable()
                 {
-                    restore_new(
+                    tree::restore(
                         object,
-                        restore_mic,
                         sid.0,
                         &originals,
                         marker.as_ref(),
-                        plan,
+                        !plan.direct_labels,
                     )?;
                 }
                 Ok(())
@@ -269,80 +283,7 @@ fn revoke(
     Ok(())
 }
 
-fn restore_new(
-    directory: Object,
-    restore_mic: bool,
-    sid: PSID,
-    originals: &Originals<'_>,
-    marker: Option<&Marker>,
-    plan: &Plan,
-) -> io::Result<()> {
-    // Keep traversed ancestors pinned, without using the call stack for worker-created trees.
-    let baseline = |object: &Object, parent_owned: bool| -> io::Result<Option<Label>> {
-        let known = originals.get(&object.id());
-        if !restore_mic || known == Some(&None) || (known.is_none() && !parent_owned) {
-            return Ok(None);
-        }
-        let current = object.label()?;
-        if let Some(&Some((original, expected))) = known
-            && current.matches_low(object.directory(), expected)
-            && (object.has_grant(sid)?
-                || marker.map_or(Ok(false), |group| group.present(object))?)
-        {
-            // A previous restore attempt can fail on the parent and still visit its children.
-            return Ok(Some(original.clone()));
-        }
-        // The parent may now carry an independent host edit that its new children inherited.
-        Ok(Some(current))
-    };
-    let mut first = None;
-    let mut levels = vec![(
-        fs::read_dir(directory.current_path()?)?,
-        None::<Object>,
-        baseline(&directory, true)?,
-    )];
-    while let Some((entries, _, parent_label)) = levels.last_mut() {
-        let Some(entry) = entries.next() else {
-            levels.pop();
-            continue;
-        };
-        let next = (|| -> io::Result<_> {
-            let path = entry?.path();
-            let object = match Object::open_for_update(&path, true, true) {
-                Ok(Some(object)) => object,
-                Ok(None) => return Ok(None),
-                Err(error) if Object::missing(&error) => return Ok(None),
-                Err(error) => return Err(error),
-            };
-            let inherited;
-            let original = match (parent_label.as_ref(), originals.get(&object.id())) {
-                (None, _) => None,
-                (Some(_), Some(original)) => *original,
-                (Some(parent), None) => {
-                    inherited = parent.inherited(object.directory());
-                    Some((&inherited, Some(LowSource::Inherited)))
-                }
-            };
-            revoke(&object, sid, marker, original, !plan.direct_labels)?;
-            // Reparse leaves can inherit our metadata. The security update uses only the verified
-            // OPEN_REPARSE_POINT handle; neither enumerate nor change their external targets.
-            if object.traversable() {
-                let label = baseline(&object, parent_label.is_some())?;
-                Ok(Some((fs::read_dir(path)?, Some(object), label)))
-            } else {
-                Ok(None)
-            }
-        })();
-        match next {
-            Ok(Some(level)) => levels.push(level),
-            Ok(None) => {}
-            Err(error) => {
-                first.get_or_insert(error);
-            }
-        }
-    }
-    first.map_or(Ok(()), Err)
-}
-
 #[path = "acl_grant.rs"]
 mod grant;
+#[path = "acl_restore_tree.rs"]
+mod tree;

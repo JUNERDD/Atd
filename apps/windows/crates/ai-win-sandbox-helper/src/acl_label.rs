@@ -15,9 +15,7 @@ use windows_sys::Win32::Security::{
     },
     GetAce, InitializeAcl, LABEL_SECURITY_INFORMATION, PSID, SYSTEM_MANDATORY_LABEL_ACE,
 };
-use windows_sys::Win32::System::SystemServices::{
-    SYSTEM_MANDATORY_LABEL_ACE_TYPE, SYSTEM_MANDATORY_LABEL_NO_WRITE_UP,
-};
+use windows_sys::Win32::System::SystemServices::SYSTEM_MANDATORY_LABEL_ACE_TYPE;
 
 pub(crate) fn sid_text(sid: PSID) -> io::Result<String> {
     let mut text = ptr::null_mut();
@@ -95,10 +93,8 @@ impl Object {
         legacy_medium: bool,
     ) -> io::Result<()> {
         let current = self.label()?;
-        let intermediate = matches!(current.0.as_slice(), [ace] if ace.sid == "S-1-16-8192"
-            && ace.mask == SYSTEM_MANDATORY_LABEL_NO_WRITE_UP && ace.flags == 0);
         if current.matches_low(self.directory(), expected)
-            || (legacy_medium && original.0.is_empty() && intermediate)
+            || (legacy_medium && current.is_legacy_empty_transition(original))
         {
             self.replace_label(&current, original)?;
         }

@@ -103,6 +103,27 @@ impl Label {
         }
     }
 
+    pub(super) fn is_legacy_empty_transition(&self, original: &Self) -> bool {
+        original.0.is_empty()
+            && matches!(self.0.as_slice(), [ace]
+                if ace.sid == "S-1-16-8192" && ace.mask == 1 && ace.flags == 0)
+    }
+
+    pub(crate) fn recover_inherited(
+        &self,
+        current_parent: &Self,
+        marked_child: Option<&Self>,
+        directory: bool,
+        legacy_medium: bool,
+    ) -> Option<Self> {
+        let child = marked_child?;
+        let original = self.inherited(directory);
+        ((child.matches_low(directory, Some(LowSource::Inherited))
+            || (legacy_medium && child.is_legacy_empty_transition(&original)))
+            && original == current_parent.inherited(directory))
+        .then_some(original)
+    }
+
     pub(crate) fn inherited(&self, directory: bool) -> Self {
         Self(
             self.0
@@ -150,6 +171,97 @@ mod tests {
         assert!(!current.can_share(false, None, MicOwner::Lease));
         assert!(Label::default().can_share(false, None, MicOwner::Host));
         assert!(!current.can_share(false, Some(LowSource::Direct), MicOwner::Relinquished));
+    }
+
+    fn medium(flags: u32) -> Label {
+        Label(vec![Ace {
+            flags,
+            mask: 1,
+            sid: "S-1-16-8192".into(),
+        }])
+    }
+
+    #[test]
+    fn non_inheriting_parent_edit_leaves_temp_children_recoverable_at_every_depth() {
+        let original = Label::default();
+        let current = medium(0);
+        let temporary = Label::direct_low(true);
+        let file = temporary.inherited(false);
+        let directory = temporary.inherited(true);
+        assert_eq!(
+            original.recover_inherited(&current, Some(&file), false, false),
+            Some(original.clone())
+        );
+        let restored = original
+            .recover_inherited(&current, Some(&directory), true, false)
+            .unwrap();
+        assert_eq!(restored, original);
+        assert_eq!(
+            restored.recover_inherited(&restored, Some(&file), false, false),
+            Some(original.clone())
+        );
+        assert_eq!(current, medium(0));
+    }
+
+    #[test]
+    fn natural_inheritance_must_agree_for_the_specific_child_type() {
+        let original = Label::default();
+        let current = medium(CONTAINER | NO_PROPAGATE);
+        let temporary = Label::direct_low(true);
+        assert_eq!(
+            original.recover_inherited(&current, Some(&temporary.inherited(false)), false, false),
+            Some(original.clone())
+        );
+        assert_eq!(
+            original.recover_inherited(&current, Some(&temporary.inherited(true)), true, false),
+            None
+        );
+        let original = medium(OBJECT | CONTAINER);
+        let current = medium(OBJECT | NO_PROPAGATE);
+        assert_eq!(
+            original.recover_inherited(&current, Some(&temporary.inherited(false)), false, false),
+            Some(original.inherited(false))
+        );
+        assert_eq!(
+            original.recover_inherited(&current, Some(&temporary.inherited(true)), true, false),
+            None
+        );
+    }
+
+    #[test]
+    fn exact_inherited_low_requires_group_provenance_and_agreement() {
+        let original = Label::default();
+        let temporary = Label::direct_low(true);
+        let inherited = temporary.inherited(false);
+        for (current, child, marked) in [
+            (original.clone(), inherited.clone(), false),
+            (original.clone(), Label::direct_low(false), true),
+            (original.clone(), medium(INHERITED), true),
+            // A new file can inherit a legitimate Low with the same bits as the temporary ACE.
+            (temporary, inherited, true),
+        ] {
+            assert_eq!(
+                original.recover_inherited(&current, marked.then_some(&child), false, false),
+                None
+            );
+        }
+    }
+
+    #[test]
+    fn medium_transition_requires_lease_proof_and_a_legacy_empty_baseline() {
+        let original = Label::default();
+        let child = medium(0);
+        for (marked, legacy) in [(false, true), (true, false), (true, true)] {
+            assert_eq!(
+                original.recover_inherited(&original, marked.then_some(&child), false, legacy),
+                (marked && legacy).then_some(original.clone())
+            );
+        }
+        let original = medium(OBJECT);
+        assert_eq!(
+            original.recover_inherited(&original, Some(&child), false, true),
+            None
+        );
     }
 
     #[test]
