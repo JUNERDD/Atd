@@ -224,6 +224,183 @@
       "source": "https://raw.githubusercontent.com/ln-dev7/logos-apps/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chrome.svg",
       "sha256": "55f003d0ed39d97943dacecd192a898a2056c056d0c9e5a1efddbdbdcf18cfac",
       "rendering": "original"
+    },
+    {
+      "brand": "Stripe",
+      "file": "stripe-s.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/stripe-s.svg",
+      "sha256": "fe18e5086a4e6163f481fb08081bb79f9344ba9dacc5d7bc404e31bd9f3b176d",
+      "rendering": "original-colors",
+      "note": "The original glyph uses currentColor. In marketplace artwork its ink is the #635BFF of Stripe’s stripe.svg wordmark from the same catalog."
+    },
+    {
+      "brand": "Databricks",
+      "file": "databricks.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/databricks.svg",
+      "sha256": "cdb01580e2098562d976473baead2a72c56e1b052dd86070e091e6a7e2b10a49",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "GitHub",
+      "file": "github.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/github.svg",
+      "sha256": "c25fe198ee965048948cb890df51aeab9d9affd16ae952a23ff6dccdbba290a3",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Intercom",
+      "file": "intercom.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/intercom.svg",
+      "sha256": "b67557c058fa9080781feba1ae77f56ab5e269d857b65cd486e4732692e38bc3",
+      "rendering": "foreground"
+    },
+    {
+      "brand": "Levels.fyi",
+      "file": "levels-fyi.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/levels-fyi.svg",
+      "sha256": "80f113b5dd17bfe553accaf5c1d55b3cd816f27eeb3a8790936b99759a13a847",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Semrush",
+      "file": "semrush.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/semrush.svg",
+      "sha256": "6d2e744ef3fe039880d13905cc68978b5b46f421275d968a9d959eea5ec5c1fe",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Figma",
+      "file": "figma.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/figma.svg",
+      "sha256": "fd9a203fbb40cd727cc31504d662ef724ad4cc55a0620e99d29038831673a1ed",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Looker",
+      "file": "looker.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/looker.svg",
+      "sha256": "fd414f283e09516c91149ee550077b273d1bd9401bc54a288f4cf568763be6b5",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "n8n",
+      "file": "n8n.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/n8n.svg",
+      "sha256": "de2f3496ee97a2f7adeaa65b7e5cab617b425ab37aab4c14c87057a4e2af77f8",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Chrome DevTools",
+      "file": "chrome-devtools.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/chrome-devtools.svg",
+      "sha256": "4125e000ae9a55475f5ebd32b20a621f1f258fdd966f0d8d4d86fc4cf82a3b52",
+      "rendering": "original-colors",
+      "note": "The 24–63px optical-size group in the upstream responsive SVG supplies the marketplace glyph."
+    },
+    {
+      "brand": "Docker",
+      "file": "docker.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/docker.svg",
+      "sha256": "4eabe4f9c636322ec927eae19a5da385835852d38c05910064f8518e5f61b283",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Notion",
+      "file": "notion.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/notion.svg",
+      "sha256": "4595fc9e0a049509cf9f442e548bbccbc83d560bcdec14972bedd1440152db89",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Supabase",
+      "file": "supabase.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/supabase.svg",
+      "sha256": "7df267e423f9912fb132c9d3936eb775ed2055592c9774563e5012a6a2daaf76",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Snowflake",
+      "file": "snowflake.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/snowflake.svg",
+      "sha256": "f51e4c76b94bb8c71c1003a18eee06215ad1ddabd040e2a30ad2546723ab5e09",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Slack",
+      "file": "slack.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/slack.svg",
+      "sha256": "b35d0faf5b8b1c404d73e45b2f00c87442e8fcd55b568b77aca66c22f38cd085",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Linear",
+      "file": "linear.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/linear.svg",
+      "sha256": "86c9949d75228f0729bd208857ace379e65d25e3695e56b1e4b75e09ab31bd89",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Canva",
+      "file": "canva.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/canva.svg",
+      "sha256": "242bb82ed2be97ce4213a3197bbeee558c49d268552372a85b5b9b40bf73b049",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Firecrawl",
+      "file": "firecrawl.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/firecrawl.svg",
+      "sha256": "f5ecdf6ffce04ed6bc2fac2ed409f566bf5ea98c687b8d405942de1556174c9b",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "arXiv",
+      "file": "arxiv.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/arxiv.svg",
+      "sha256": "e4f92c97c88a20fec0ef9996c0b5b5e29cb7ba02e619886e694ba371e9b6aac4",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "PubMed",
+      "file": "pubmed.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/pubmed.svg",
+      "sha256": "4df8d39220ce3e55a26ccf4c60cbbc5b5325914888ff0fb91b3bb27f202f530e",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wiley",
+      "file": "wiley.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wiley.svg",
+      "sha256": "21dc3e2cf4bf9d40b687acfe412aa774380831bdee33eae3b4f9bf66560a59c7",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Wolfram|Alpha",
+      "file": "wolframalpha.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/wolframalpha.svg",
+      "sha256": "97e425bc3cd982df33ce24f5d74e8bb421976659b0145dca6ce959e8feb625fa",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Google BigQuery",
+      "file": "google-bigquery.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/google-bigquery.svg",
+      "sha256": "7be76b57e23b73f70702ad40f67d6ee3dab0dc387630af063e8117c780c594a0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Microsoft",
+      "file": "microsoft.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/microsoft.svg",
+      "sha256": "ec04ea891cf7e489683358fd0ffa845f6b1b94bb214f9760cb7eaf8f82edf536",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Stripe",
+      "file": "stripe.svg",
+      "source": "https://github.com/ln-dev7/logos-apps/blob/1762cfa050cdba49ba85c813a434d2526cdf0839/logos/stripe.svg",
+      "sha256": "fb22a81ae77c0e51c1d76cfaea2cdd606bb5cb9b61bfa6d9e69a3627d6cec930",
+      "rendering": "original-colors"
     }
   ],
   "existingOpenAI": {
