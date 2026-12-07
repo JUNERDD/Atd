@@ -90,21 +90,17 @@ pub fn busy_response(frame: &Value) -> Option<Value> {
     }
 }
 
-pub(crate) fn unreadable_call(raw: &str, frame: &Value) -> Option<Value> {
+pub(crate) fn unreadable_call_id<'a>(raw: &str, frame: &'a Value) -> Option<&'a str> {
     if message_type(frame) != Some("capability.call")
         || serde_json::from_str::<ShellCallFrame>(raw).is_ok()
     {
         return None;
     }
-    let id = frame
+    frame
         .get("call")?
         .get("id")?
         .as_str()
-        .filter(|id| identifier(id))?;
-    Some(json!({
-        "type":"capability.reply", "id":id, "ok":false,
-        "error":{"code":"bad_request","message":"This build cannot read the capability call."}
-    }))
+        .filter(|id| identifier(id))
 }
 
 fn identifier(value: &str) -> bool {

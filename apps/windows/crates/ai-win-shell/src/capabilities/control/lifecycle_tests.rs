@@ -135,8 +135,8 @@ async fn full_frame_queue_keeps_busy_responses_and_immediate_disconnect_cleanup(
         for id in ["cancelled", "disconnect"] {
             receive(service.frame(&mut socket, capability_call(id)).await);
         }
-        let cancelled = calls.invocation(&reply, "cancelled").unwrap();
-        let disconnected = calls.invocation(&reply, "disconnect").unwrap();
+        let cancelled = calls.start(&reply, "cancelled").unwrap();
+        let disconnected = calls.start(&reply, "disconnect").unwrap();
         for index in 2..FRAME_CAPACITY {
             let frame = presentation(&format!("queued-{index}"));
             receive(service.frame(&mut socket, frame).await);
@@ -149,7 +149,7 @@ async fn full_frame_queue_keeps_busy_responses_and_immediate_disconnect_cleanup(
         let busy = read(&mut socket).await;
         assert_eq!(busy["id"], "overflow");
         assert_eq!(busy["error"]["code"], "busy");
-        assert!(calls.invocation(&reply, "overflow").is_none());
+        assert!(calls.start(&reply, "overflow").is_none());
         receive(
             service
                 .frame(
@@ -164,7 +164,7 @@ async fn full_frame_queue_keeps_busy_responses_and_immediate_disconnect_cleanup(
         service.relay.set_endpoint(None);
         receive(service.next().await);
         assert!(!disconnected.is_active());
-        assert!(calls.invocation(&reply, "disconnect").is_none());
+        assert!(calls.start(&reply, "disconnect").is_none());
         inbox.drain(
             |event| seen.push(connection(event)),
             |_, _| panic!("stale frame"),
@@ -207,7 +207,9 @@ async fn reconnect_between_priority_and_frame_drains_announces_before_the_frame(
                 json!({"type":"status","running":1,"attention":2}),
             )
             .await;
-        let call = service.frame(&mut socket, capability_call("after-reconnect")).await;
+        let call = service
+            .frame(&mut socket, capability_call("after-reconnect"))
+            .await;
         let mut incoming = Some((new, frame, call));
         let received_status = Cell::new(false);
         inbox.drain(
@@ -234,9 +236,9 @@ async fn reconnect_between_priority_and_frame_drains_announces_before_the_frame(
                     received_status.set(true);
                 } else {
                     assert_eq!(frame["call"]["id"], "after-reconnect");
-                    assert!(calls.invocation(reply, "after-reconnect").unwrap().is_active());
-                    calls.finish(reply.generation(), "after-reconnect");
-                    assert!(reply.send(json!({"type":"capability.reply","id":"after-reconnect","ok":true,"value":{"text":"fixture"}})));
+                    let call = calls.start(reply, "after-reconnect").unwrap();
+                    assert!(call.is_active());
+                    call.complete(Ok(json!({"text":"fixture"})));
                 }
             },
         );
@@ -244,8 +246,14 @@ async fn reconnect_between_priority_and_frame_drains_announces_before_the_frame(
         assert_eq!(read(&mut socket).await["id"], "after-reconnect");
         inbox.close();
         service.control.stop();
-        assert!(matches!(socket.next().await, None | Some(Err(_) | Ok(Message::Close(_)))));
-        assert_eq!(seen.borrow().last(), Some(&ServiceConnectionChange::Connected(2)));
+        assert!(matches!(
+            socket.next().await,
+            None | Some(Err(_) | Ok(Message::Close(_)))
+        ));
+        assert_eq!(
+            seen.borrow().last(),
+            Some(&ServiceConnectionChange::Connected(2))
+        );
         inbox.drain_closed(|event| seen.borrow_mut().push(connection(event)));
         inbox.close();
         service.control.stop();

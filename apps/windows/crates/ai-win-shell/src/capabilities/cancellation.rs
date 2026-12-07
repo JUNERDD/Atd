@@ -1,120 +1,12 @@
-use ai_win_relay::control_stream::{ControlEvent, ControlReply};
-use std::{
-    cell::RefCell,
-    collections::HashMap,
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-    },
-};
+pub(super) use ai_win_relay::service_operations::ServiceCalls as Calls;
+use ai_win_relay::service_operations::{Invocation, ServiceOperation};
+use serde_json::Value;
+use std::cell::RefCell;
 use windows::Win32::{
     Foundation::{HWND, LPARAM, WPARAM},
     System::Threading::GetCurrentThreadId,
     UI::WindowsAndMessaging::*,
 };
-
-const MAX_ACTIVE_CALLS: usize = 128;
-
-type CallKey = (u64, String);
-
-#[derive(Default)]
-struct Active {
-    calls: HashMap<CallKey, Arc<AtomicBool>>,
-    closed: bool,
-}
-
-#[derive(Clone, Default)]
-pub(super) struct Calls(Arc<Mutex<Active>>);
-
-/// A capability operation loses authority when the service cancels its ID or the generation ends.
-#[derive(Debug, Clone)]
-pub struct Invocation {
-    live: Arc<AtomicBool>,
-    reply: ControlReply,
-}
-
-impl Invocation {
-    pub fn is_active(&self) -> bool {
-        self.live.load(Ordering::Acquire) && self.reply.is_connected()
-    }
-
-    pub fn generation(&self) -> u64 {
-        self.reply.generation()
-    }
-}
-
-impl Calls {
-    /// Returns whether the ordinary control inbox should enqueue the event.
-    pub(super) fn observe(&self, event: &ControlEvent) -> bool {
-        let mut active = self.0.lock().expect("capability calls");
-        match event {
-            ControlEvent::Disconnected { generation } => active.calls.retain(|(g, _), flag| {
-                if g == generation {
-                    flag.store(false, Ordering::Release);
-                }
-                g != generation
-            }),
-            ControlEvent::Frame { frame, reply } => {
-                let generation = reply.generation();
-                match frame["type"].as_str() {
-                    Some("capability.call") => {
-                        let Some(id) = frame["call"]["id"].as_str() else {
-                            return false;
-                        };
-                        let key = (generation, id.into());
-                        if active.closed || active.calls.contains_key(&key) {
-                            reply.disconnect();
-                            return false;
-                        }
-                        if active.calls.len() == MAX_ACTIVE_CALLS {
-                            drop(active);
-                            super::control::busy(frame, reply);
-                            return false;
-                        }
-                        active.calls.insert(key, Arc::new(true.into()));
-                    }
-                    Some("capability.cancel") => {
-                        if let Some(id) = frame["id"].as_str()
-                            && let Some(flag) = active.calls.get(&(generation, id.into()))
-                        {
-                            // Leave the marker in place until this exact queued or running call
-                            // drains, so a duplicate ID cannot reactivate the old invocation.
-                            flag.store(false, Ordering::Release);
-                        }
-                        return false;
-                    }
-                    _ => {}
-                }
-            }
-            _ => {}
-        }
-        true
-    }
-
-    pub(super) fn invocation(&self, reply: &ControlReply, id: &str) -> Option<Invocation> {
-        let active = self.0.lock().expect("capability calls");
-        let live = active.calls.get(&(reply.generation(), id.into()))?.clone();
-        Some(Invocation {
-            live,
-            reply: reply.clone(),
-        })
-    }
-
-    pub(super) fn finish(&self, generation: u64, id: &str) {
-        let mut active = self.0.lock().expect("capability calls");
-        if let Some(flag) = active.calls.remove(&(generation, id.into())) {
-            flag.store(false, Ordering::Release);
-        }
-    }
-
-    pub(super) fn close(&self) {
-        let mut active = self.0.lock().expect("capability calls");
-        active.closed = true;
-        for flag in active.calls.drain().map(|(_, flag)| flag) {
-            flag.store(false, Ordering::Release);
-        }
-    }
-}
 
 struct Dialog {
     timer: usize,
@@ -123,7 +15,23 @@ struct Dialog {
 }
 thread_local! {static WATCH:RefCell<Option<Dialog>>=const {RefCell::new(None)};}
 
-pub struct Watch(usize);
+pub(super) fn run_sync(
+    owner: HWND,
+    reply: ServiceOperation,
+    run: impl FnOnce(&Invocation) -> Result<Value, String>,
+) {
+    if !reply.is_active() {
+        return;
+    }
+    if let Some(_watch) = Watch::start(owner, reply.invocation()) {
+        let result = run(reply.invocation());
+        reply.complete(result);
+    } else {
+        reply.busy();
+    }
+}
+
+struct Watch(usize);
 impl Watch {
     pub fn start(owner: HWND, invocation: &Invocation) -> Option<Self> {
         // SAFETY: The timer callback and watch live on this STA. A dialog's nested Windows
