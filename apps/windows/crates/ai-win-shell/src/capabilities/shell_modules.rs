@@ -5,6 +5,7 @@ use ai_win_core::capabilities::{
     registry::{Registry, permits_module_source},
     surfaces::{RendererSurface, SurfaceEvent},
 };
+pub use ai_win_relay::renderer_calls::RendererCall;
 use ai_win_relay::{
     RelayState,
     control_inbox::ComputerEvent,
@@ -24,6 +25,13 @@ pub struct Context {
 }
 
 pub type Register = fn(&Context) -> Result<Option<Box<dyn Extension>>, String>;
+
+/// The active authenticated control connection on the shell STA.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ServiceConnectionChange {
+    Connected(u64),
+    Disconnected(u64),
+}
 
 /// The STA callback hands long requests to the provider's worker. Only one registered
 /// provider can own the authenticated computer stream for this shell.
@@ -45,6 +53,11 @@ pub trait Extension {
     fn call(&self, _: &Caller, _: &str, _: &Value) -> Result<Value, String> {
         Err("Unsupported call".into())
     }
+    /// Return to the STA after admitting long-running work. Check the reply before
+    /// starting each deferred side effect in addition to provider-specific authorization.
+    fn start_call(&self, caller: &Caller, name: &str, args: &Value, reply: RendererCall) {
+        reply.complete(self.call(caller, name, args));
+    }
     fn post(&self, _: &Caller, _: &str, _: &Value) -> Result<(), String> {
         Err("Unsupported post".into())
     }
@@ -58,6 +71,7 @@ pub trait Extension {
     ) -> Result<Value, String> {
         Err("Unsupported operation".into())
     }
+    fn service_connection(&self, _: ServiceConnectionChange) {}
     fn control(&self, _: &Value, _: &ControlReply) {}
     fn surface_event(&self, _: &SurfaceEvent) {}
     /// The current panel task feeds notifications, computer use, and task activity independently.
@@ -200,14 +214,19 @@ impl ShellModules {
         self.registry.call(name).is_some()
     }
 
-    pub fn call(&self, caller: &Caller, name: &str, args: &Value) -> Result<Value, String> {
+    pub fn start_call(&self, caller: &Caller, name: &str, args: &Value, reply: RendererCall) {
         let entry = self
             .registry
             .call(name)
             .and_then(|i| self.entries.get(i))
-            .filter(|entry| entry.accepts(caller, name))
-            .ok_or("This native call is unavailable from this document")?;
-        entry.ext.call(caller, name, args)
+            .filter(|entry| entry.accepts(caller, name));
+        if let Some(entry) = entry {
+            entry.ext.start_call(caller, name, args, reply);
+        } else {
+            reply.complete(Err(
+                "This native call is unavailable from this document".into()
+            ));
+        }
     }
 
     pub fn post(&self, caller: &Caller, name: &str, args: &Value) -> Result<(), String> {
@@ -253,6 +272,12 @@ impl ShellModules {
     pub fn control(&self, frame: &Value, reply: &ControlReply) {
         for entry in &self.entries {
             entry.ext.control(frame, reply);
+        }
+    }
+
+    pub(super) fn service_connection(&self, change: ServiceConnectionChange) {
+        for entry in &self.entries {
+            entry.ext.service_connection(change);
         }
     }
 

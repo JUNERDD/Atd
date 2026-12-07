@@ -2,6 +2,7 @@ use std::{
     cell::{Cell, RefCell},
     fmt,
     rc::{Rc, Weak},
+    sync,
     time::Instant,
 };
 
@@ -16,10 +17,11 @@ use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2;
 use windows::core::{HSTRING, Result};
 
 use super::Wake;
-use crate::virtual_socket::VirtualSocketPipe;
+use crate::{renderer_calls::ReplyDocument, virtual_socket::VirtualSocketPipe};
 
 pub(crate) struct Delivery {
     outbox: RefCell<BridgeOutbox>,
+    document: RefCell<ReplyDocument>,
     serial: Cell<u64>,
     in_flight: Cell<Option<InFlight>>,
     wake: Wake,
@@ -35,6 +37,7 @@ impl Delivery {
     pub fn new(wake: Wake) -> Self {
         Self {
             outbox: RefCell::default(),
+            document: RefCell::default(),
             serial: Cell::new(0),
             in_flight: Cell::new(None),
             wake,
@@ -51,6 +54,17 @@ impl Delivery {
     }
 
     pub fn unload(&self) {
+        self.document.borrow_mut().unload();
+        self.reset_outbox();
+    }
+
+    pub fn close(&self) {
+        if self.document.borrow_mut().close() {
+            self.reset_outbox();
+        }
+    }
+
+    fn reset_outbox(&self) {
         self.in_flight.set(None);
         self.outbox.borrow_mut().page_did_unload();
     }
@@ -191,6 +205,22 @@ impl Responder {
         }
     }
 
+    /// The delivery owns the only strong reference. Unload or teardown retires it immediately.
+    pub fn document_lifetime(&self) -> sync::Weak<()> {
+        self.target
+            .upgrade()
+            .filter(|target| self.generation == target.generation() && !self.finished.get())
+            .map(|target| target.document.borrow().lifetime())
+            .unwrap_or_default()
+    }
+
+    pub fn complete(self, result: std::result::Result<Value, String>) {
+        match result {
+            Ok(value) => self.result(value),
+            Err(error) => self.error(&error),
+        };
+    }
+
     pub fn result(&self, value: Value) -> bool {
         let Some((id, method, kind)) = &self.request else {
             return false;
@@ -224,10 +254,85 @@ impl Responder {
         let Some(target) = self.target.upgrade() else {
             return false;
         };
-        if self.generation != target.generation() || self.finished.replace(true) {
+        if self.generation != target.generation()
+            || !target.document.borrow().is_open()
+            || self.finished.replace(true)
+        {
             return false;
         }
         target.post(message, Scope::Document);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::renderer_calls::RendererCalls;
+    use std::sync::Arc;
+
+    fn responder(target: &Rc<Delivery>, id: u64) -> Responder {
+        Responder::new(
+            target,
+            Some((id, "window.show".into(), ReplyKind::Renderer)),
+        )
+    }
+
+    #[test]
+    fn provider_results_use_the_original_schema_and_responder_once() {
+        let target = Rc::new(Delivery::new(Arc::new(|| {})));
+        target.ready();
+        let reply = responder(&target, 17);
+        assert!(reply.result(json!({"unexpected": true})));
+        assert!(!reply.result(json!({})));
+        let message = target.outbox.borrow_mut().next_message().unwrap();
+        assert_eq!(message["type"], "error");
+        assert_eq!(message["id"], 17);
+        assert!(message["message"].is_string());
+        let generation = target.generation();
+        let mut outbox = target.outbox.borrow_mut();
+        assert_eq!(outbox.completed(generation), Action::None);
+        assert!(outbox.next_message().is_none());
+    }
+
+    #[test]
+    fn replacing_or_closing_the_webview_revokes_outstanding_provider_work() {
+        let target = Rc::new(Delivery::new(Arc::new(|| {})));
+        target.ready();
+        let mut calls = RendererCalls::new(Arc::new(|| {}));
+        let original = responder(&target, 7);
+        let late = calls.begin(original.document_lifetime(), original).unwrap();
+        let already_drained = responder(&target, 8);
+        target.unload();
+        target.ready();
+        assert!(!late.is_active());
+        already_drained.complete(Ok(json!({})));
+        late.complete(Ok(json!({})));
+        assert!(calls.drain().is_empty());
+        assert!(target.outbox.borrow_mut().next_message().is_none());
+
+        let replacement = responder(&target, 7);
+        calls
+            .begin(replacement.document_lifetime(), replacement)
+            .unwrap()
+            .complete(Ok(json!({})));
+        for (reply, result) in calls.drain() {
+            reply.complete(result);
+        }
+        assert_eq!(
+            target.outbox.borrow_mut().next_message(),
+            Some(json!({"type":"result", "id":7, "value":{}}))
+        );
+        let live = responder(&target, 9);
+        let work = calls.begin(live.document_lifetime(), live).unwrap();
+        // A pump can keep its Rc for the rest of this turn, even after the HWND was removed.
+        target.close();
+        target.close();
+        assert!(!work.is_active());
+        target.unload();
+        assert_eq!(responder(&target, 7).document_lifetime().strong_count(), 0);
+        drop(target);
+        drop(work);
+        assert!(calls.drain().is_empty());
     }
 }

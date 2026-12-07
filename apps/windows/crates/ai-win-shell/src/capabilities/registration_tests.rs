@@ -1,4 +1,6 @@
-use super::shell_modules::{ComputerModule, Context, Domain, Extension, Register, ShellModules};
+use super::shell_modules::{
+    ComputerModule, Context, Domain, Extension, Register, ServiceConnectionChange, ShellModules,
+};
 use crate::app::module_windows::ModuleWindows;
 use ai_win_core::capabilities::{
     arbiter::{DeviceArbiter, DeviceResource, Lease},
@@ -99,6 +101,51 @@ fn domains_share_live_ownership_but_only_one_receives_computer_work() {
     );
     assert!(matches!(result, Err(message) if message.contains("Conflicting computer")));
     assert!(context.devices.held().is_empty());
+}
+
+#[test]
+fn connection_lifecycle_reaches_registered_extensions_without_computer() {
+    use ServiceConnectionChange::{Connected, Disconnected};
+    thread_local! {
+        static SEEN: RefCell<Vec<(&'static str, ServiceConnectionChange)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    struct Observer(&'static str);
+    impl Extension for Observer {
+        fn service_connection(&self, change: ServiceConnectionChange) {
+            SEEN.with(|seen| seen.borrow_mut().push((self.0, change)));
+        }
+    }
+
+    let (context, _) = test_context();
+    let modules = ShellModules::register(
+        &context,
+        &[
+            (
+                Domain::Surfaces,
+                &[|_| Ok(Some(Box::new(Observer("surfaces"))))],
+            ),
+            (
+                Domain::SystemIntegration,
+                &[|_| Ok(Some(Box::new(Observer("system"))))],
+            ),
+        ],
+    )
+    .unwrap();
+    assert!(!modules.has_computer());
+    modules.service_connection(Connected(10));
+    modules.service_connection(Disconnected(10));
+    SEEN.with(|seen| {
+        assert_eq!(
+            seen.take(),
+            [
+                ("surfaces", Connected(10)),
+                ("system", Connected(10)),
+                ("surfaces", Disconnected(10)),
+                ("system", Disconnected(10)),
+            ]
+        )
+    });
 }
 
 thread_local! {

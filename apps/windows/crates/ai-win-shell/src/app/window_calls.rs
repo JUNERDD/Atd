@@ -6,6 +6,7 @@ use crate::win32::{
     windows::{WindowSpec, choose_placement, set_topmost},
 };
 use ai_win_core::capabilities::surfaces::RendererSurface;
+use ai_win_relay::Responder;
 use serde_json::{Value, json};
 use std::rc::Rc;
 use url::form_urlencoded;
@@ -16,17 +17,49 @@ impl App {
         window: &Window,
         method: &str,
         params: &Value,
-    ) -> Result<Value, String> {
+        reply: Responder,
+    ) {
+        match self.try_window_call(window, method, params) {
+            Ok(None) => self.with_system_panel(window, |panel_visible| {
+                self.host.start_call_from(
+                    &self.caller(window),
+                    panel_visible,
+                    method,
+                    params,
+                    reply,
+                );
+            }),
+            Ok(Some(value)) => reply.complete(Ok(value)),
+            Err(error) => reply.complete(Err(error)),
+        }
+    }
+
+    pub(super) fn with_system_panel(&self, window: &Window, run: impl FnOnce(bool)) {
+        let _owner = window.lower_for_system_panel();
+        let panel = self.windows.get(&Surface::Panel);
+        let _panel = panel
+            .as_ref()
+            .filter(|panel| panel.hwnd.get() != window.hwnd.get())
+            .map(|panel| panel.lower_for_system_panel());
+        run(panel.is_some_and(|panel| panel.visible()));
+    }
+
+    fn try_window_call(
+        self: &Rc<Self>,
+        window: &Window,
+        method: &str,
+        params: &Value,
+    ) -> Result<Option<Value>, String> {
         let owner = window.hwnd.get();
         match method {
             "app.startup" if window.surface == Surface::Panel => {
                 let state = params["state"].as_str().ok_or("Missing startup state.")?;
                 if state == "unavailable" {
                     self.show_panel(false);
-                    return Ok(json!({ "onboardingShown": false }));
+                    return Ok(Some(json!({ "onboardingShown": false })));
                 }
                 if self.startup_resolved.get() {
-                    return Ok(json!({ "onboardingShown": false }));
+                    return Ok(Some(json!({ "onboardingShown": false })));
                 }
                 let show_guide = state == "onboarding";
                 if show_guide {
@@ -35,7 +68,7 @@ impl App {
                     self.show_panel(true);
                 }
                 self.startup_resolved.set(true);
-                return Ok(json!({ "onboardingShown": show_guide }));
+                return Ok(Some(json!({ "onboardingShown": show_guide })));
             }
             "app.startup" => return Err("Only the task panel owns startup.".into()),
             "window.show" => self.module_windows.show(RendererSurface::Panel, true)?,
@@ -46,22 +79,22 @@ impl App {
                 if let Some(panel) = self.windows.get(&Surface::Panel) {
                     set_topmost(panel.hwnd.get(), pinned);
                 }
-                return Ok(json!({ "pinned": pinned }));
+                return Ok(Some(json!({ "pinned": pinned })));
             }
             "window.setPlacement" => {
                 let placement = choose_placement(&params["placement"])?;
                 self.prefs.borrow_mut().set_placement(placement)?;
-                return Ok(json!({ "placement": placement }));
+                return Ok(Some(json!({ "placement": placement })));
             }
             "app.state" => {
                 let prefs = self.prefs.borrow();
-                return Ok(json!({
+                return Ok(Some(json!({
                     "pinned": prefs.pinned(),
                     "showInDock": false,
                     "openAtLogin": self.host.open_at_login(),
                     "widgetsAvailable": self.host.widgets_available(),
                     "panelPlacement": prefs.placement(),
-                }));
+                })));
             }
             "settings.open" => {
                 self.open_settings(window, params)?;
@@ -81,29 +114,18 @@ impl App {
             "view.open" => self.open_view(params)?,
             "diagnostics.restartService" => {
                 if cfg!(debug_assertions) {
-                    return Ok(json!({
+                    return Ok(Some(json!({
                         "ok": false,
                         "reasonCode": "service_not_managed",
                         "summary": "Start the development service with pnpm dev.",
-                    }));
+                    })));
                 }
                 self.supervisor.restart();
-                return Ok(json!({ "ok": true }));
+                return Ok(Some(json!({ "ok": true })));
             }
-            _ => {
-                let _lowered = window.lower_for_system_panel();
-                let panel = self.windows.get(&Surface::Panel);
-                let _lowered_panel = panel
-                    .as_ref()
-                    .filter(|panel| panel.hwnd.get() != owner)
-                    .map(|panel| panel.lower_for_system_panel());
-                let panel_visible = panel.is_some_and(|panel| panel.visible());
-                return self
-                    .host
-                    .call_from(&self.caller(window), panel_visible, method, params);
-            }
+            _ => return Ok(None),
         }
-        Ok(json!({}))
+        Ok(Some(json!({})))
     }
 
     fn open_settings(self: &Rc<Self>, owner: &Window, params: &Value) -> Result<(), String> {

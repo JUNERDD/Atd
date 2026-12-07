@@ -12,26 +12,23 @@ use tokio_tungstenite::{
 };
 
 struct Fixture {
-    _relay: Arc<RelayState>,
+    relay: Arc<RelayState>,
     inbox: ComputerInbox,
     wake: Arc<Notify>,
     client: ControlStreamClient,
+    connection: watch::Receiver<Option<ControlReply>>,
     reply: ControlReply,
     socket: WebSocketStream<TcpStream>,
 }
 
 impl Fixture {
     async fn connect() -> Self {
-        let service = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        Self::connect_with_computer(true).await
+    }
+
+    async fn connect_with_computer(enabled: bool) -> Self {
         let relay = RelayState::new().unwrap();
-        let endpoint = Endpoint::new(
-            &format!("http://{}", service.local_addr().unwrap()),
-            "fixture-session",
-            "fixture-service",
-            1,
-        )
-        .unwrap();
-        relay.set_endpoint(Some(endpoint));
+        let service = bind_endpoint(&relay, 1).await;
         let inbox = ComputerInbox::default();
         let receiver = inbox.clone();
         let wake = Arc::new(Notify::new());
@@ -40,38 +37,23 @@ impl Fixture {
         let client = ControlStreamClient::start(
             &relay,
             ControlAnnouncements {
-                computer_hello: Some(json!({"type":"computer.hello","host":{
-                    "hostId":"host","hostGeneration":2,"protocol":12,"lockHeld":true,
-                    "profiles":[],"unsettled":[]
-                }})),
+                computer_hello: enabled.then(|| {
+                    json!({"type":"computer.hello","host":{
+                        "hostId":"host","hostGeneration":2,"protocol":12,"lockHeld":true,
+                        "profiles":[],"unsettled":[]
+                    }})
+                }),
                 ..ControlAnnouncements::default()
             },
             move |event| {
+                receiver.observe(&event, enabled);
                 if let ControlEvent::Connected(reply) = &event {
                     connected.send_replace(Some(reply.clone()));
                 }
-                receiver.observe(&event, true);
                 incoming.notify_one();
             },
         );
-        let (stream, _) = service.accept().await.unwrap();
-        let mut socket = accept_hdr_async(stream, |request: &Request, mut response: Response| {
-            assert_eq!(request.uri().path(), "/v1/stream");
-            assert_eq!(request.headers()["authorization"], "Bearer fixture-session");
-            assert_eq!(request.headers()["sec-websocket-protocol"], "ai.v1");
-            response
-                .headers_mut()
-                .insert("sec-websocket-protocol", "ai.v1".parse().unwrap());
-            Ok(response)
-        })
-        .await
-        .unwrap();
-        for kind in ["subscribe", "capability.declare", "computer.hello"] {
-            let Message::Text(text) = socket.next().await.unwrap().unwrap() else {
-                panic!("expected text")
-            };
-            assert_eq!(serde_json::from_str::<Value>(&text).unwrap()["type"], kind);
-        }
+        let socket = accept_socket(&service, enabled).await;
         let reply = connection
             .wait_for(Option::is_some)
             .await
@@ -79,13 +61,27 @@ impl Fixture {
             .clone()
             .unwrap();
         Self {
-            _relay: relay,
+            relay,
             inbox,
             wake,
             client,
+            connection,
             reply,
             socket,
         }
+    }
+
+    async fn reconnect(&mut self) {
+        let generation = self.reply.generation() + 1;
+        let service = bind_endpoint(&self.relay, generation).await;
+        self.socket = accept_socket(&service, false).await;
+        self.reply = self
+            .connection
+            .wait_for(|reply| reply.as_ref().is_some_and(|r| r.generation() == generation))
+            .await
+            .unwrap()
+            .clone()
+            .unwrap();
     }
 
     async fn send(&mut self, frame: Value) {
@@ -112,6 +108,95 @@ impl Fixture {
             self.wake.notified().await;
         }
     }
+}
+
+async fn bind_endpoint(relay: &RelayState, epoch: u64) -> TcpListener {
+    let service = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let endpoint = Endpoint::new(
+        &format!("http://{}", service.local_addr().unwrap()),
+        "fixture-session",
+        "fixture-service",
+        epoch,
+    )
+    .unwrap();
+    relay.set_endpoint(Some(endpoint));
+    service
+}
+
+async fn accept_socket(service: &TcpListener, computer: bool) -> WebSocketStream<TcpStream> {
+    let (stream, _) = service.accept().await.unwrap();
+    let mut socket = accept_hdr_async(stream, |request: &Request, mut response: Response| {
+        assert_eq!(request.uri().path(), "/v1/stream");
+        assert_eq!(request.headers()["authorization"], "Bearer fixture-session");
+        assert_eq!(request.headers()["sec-websocket-protocol"], "ai.v1");
+        response
+            .headers_mut()
+            .insert("sec-websocket-protocol", "ai.v1".parse().unwrap());
+        Ok(response)
+    })
+    .await
+    .unwrap();
+    for kind in ["subscribe", "capability.declare"]
+        .into_iter()
+        .chain(computer.then_some("computer.hello"))
+    {
+        assert_eq!(read_json(&mut socket).await["type"], kind);
+    }
+    socket
+}
+
+async fn read_json(socket: &mut WebSocketStream<TcpStream>) -> Value {
+    let Message::Text(text) = socket.next().await.unwrap().unwrap() else {
+        panic!("expected text")
+    };
+    serde_json::from_str(&text).unwrap()
+}
+
+#[tokio::test]
+async fn socket_without_computer_tracks_reconnect_and_shutdown() {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        let mut fixture = Fixture::connect_with_computer(false).await;
+        assert!(matches!(
+            fixture.inbox.drain().as_slice(),
+            [ComputerEvent::Connected { generation: 1 }]
+        ));
+        fixture
+            .send(json!({"type":"computer.cancel","runId":"run","reason":"revoked"}))
+            .await;
+        fixture.send(request_json("id", "run", "op")).await;
+        let reply = read_json(&mut fixture.socket).await;
+        assert_eq!(reply["type"], "computer.reply");
+        assert_eq!(reply["reply"]["requestId"], "id");
+        assert_eq!(reply["reply"]["error"]["code"], "hostUnavailable");
+        assert!(fixture.inbox.drain().is_empty());
+
+        let old = fixture.reply.clone();
+        fixture.reconnect().await;
+        fixture.reconnect().await;
+        assert!(!old.is_connected());
+        assert!(matches!(
+            fixture.inbox.drain().as_slice(),
+            [
+                ComputerEvent::Disconnected { generation: 1 },
+                ComputerEvent::Connected { generation: 3 }
+            ]
+        ));
+        assert!(fixture.inbox.drain().is_empty());
+
+        fixture.inbox.close();
+        assert!(matches!(
+            fixture.inbox.drain().as_slice(),
+            [ComputerEvent::Disconnected { generation: 3 }]
+        ));
+        assert!(matches!(
+            fixture.socket.next().await,
+            None | Some(Err(_) | Ok(Message::Close(_)))
+        ));
+        assert!(!fixture.reply.is_connected());
+        assert!(fixture.inbox.drain().is_empty());
+    })
+    .await
+    .unwrap();
 }
 
 #[tokio::test]

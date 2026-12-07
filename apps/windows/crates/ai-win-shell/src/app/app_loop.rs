@@ -98,7 +98,7 @@ pub fn run() -> Result<(), String> {
     let result = app
         .prepare_panel()
         .and_then(|()| message_loop(&app, &instance, &wake_gate));
-    app.quitting.set(true);
+    app.begin_quit();
     for window in app.windows.all() {
         app.module_windows.closed(&app, &window.surface);
     }
@@ -214,6 +214,9 @@ impl App {
     pub fn close(&self, surface: &Surface) {
         self.module_windows.closed(self, surface);
         let session = self.sessions.borrow_mut().remove(surface);
+        if let Some(Session::Renderer(renderer)) = &session {
+            renderer.close_replies();
+        }
         drop(session);
         self.windows.close(surface);
         self.user_apps.close(self, surface);
@@ -222,8 +225,13 @@ impl App {
         }
     }
 
-    pub fn exit(&self) {
+    fn begin_quit(&self) {
         self.quitting.set(true);
+        self.host.close_renderer_calls();
+    }
+
+    pub fn exit(&self) {
+        self.begin_quit();
         // SAFETY: Quit applies to the shell's own STA message queue.
         unsafe { PostQuitMessage(0) };
     }

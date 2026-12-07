@@ -136,27 +136,16 @@ fn handle(app: &Rc<App>, window: &Rc<Window>, message: RendererMessage, reply: R
                 method.as_str(),
                 "diagnostics.previewBundle" | "diagnostics.exportBundle"
             ) {
-                let _owner = window.lower_for_system_panel();
-                let panel = app.windows.get(&Surface::Panel);
-                let _panel = panel
-                    .as_ref()
-                    .filter(|panel| panel.hwnd.get() != window.hwnd.get())
-                    .map(|panel| panel.lower_for_system_panel());
-                app.host
-                    .start_bundle(window.hwnd.get(), &method, &params, reply);
+                app.with_system_panel(window, |_| {
+                    app.host
+                        .start_bundle(window.hwnd.get(), &method, &params, reply);
+                });
                 return;
             }
             let Some(reply) = app.handle_user_app_call(window, &method, &params, reply) else {
                 return;
             };
-            match app.window_call(window, &method, &params) {
-                Ok(value) => {
-                    reply.result(value);
-                }
-                Err(error) => {
-                    reply.error(&error);
-                }
-            }
+            app.window_call(window, &method, &params, reply);
         }
         RendererMessage::Post { method, params } => match method.as_str() {
             "onboarding.surface" => window.guide_surface(params),

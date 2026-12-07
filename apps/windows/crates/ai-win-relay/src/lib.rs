@@ -9,6 +9,7 @@ pub mod control_stream;
 mod endpoint;
 #[cfg(any(windows, test))]
 mod navigation_health;
+pub mod renderer_calls;
 #[cfg(any(windows, test))]
 mod request_gate;
 #[cfg(any(windows, test))]

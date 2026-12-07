@@ -165,8 +165,9 @@ impl Rejection {
     }
 }
 
-/// A bounded, generation-scoped handoff. The authenticated transport calls `observe` before any
-/// STA queues. Operation cancellation flags and connection loss never wait for an STA drain.
+/// A bounded handoff for service connections and computer work. The authenticated transport
+/// calls `observe` before the ordinary STA queue. Cancellation and connection loss take effect
+/// immediately, regardless of whether a computer provider is registered.
 #[derive(Clone, Default)]
 pub struct ComputerInbox(Arc<Mutex<State>>);
 
@@ -181,7 +182,7 @@ impl ComputerInbox {
     /// lifecycle events too, and wake the shell after receiving any control event.
     pub fn observe(&self, event: &ControlEvent, enabled: bool) -> bool {
         match event {
-            ControlEvent::Connected(reply) if enabled => {
+            ControlEvent::Connected(reply) => {
                 let mut state = self.0.lock().expect("computer control inbox");
                 if !state.closed {
                     state.end(ComputerStop::Disconnected);

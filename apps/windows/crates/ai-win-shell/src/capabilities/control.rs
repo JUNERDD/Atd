@@ -1,12 +1,72 @@
-use super::cancellation::{Invocation, Watch};
+use super::cancellation::{Calls, Invocation, Watch};
+use super::shell_modules::ServiceConnectionChange;
 use super::{DeviceResource, Host, actions, client::string, clipboard, file_dialogs};
 use ai_win_core::bridge::generated::shell_modules::ShellCallFrame;
 use ai_win_relay::{
-    control_inbox::ComputerEvent,
+    control_inbox::{ComputerEvent, ComputerInbox},
     control_stream::{ControlEvent, ControlReply},
 };
 use serde_json::{Value, json};
+use std::sync::{Arc, mpsc};
 use windows::Win32::Foundation::HWND;
+
+#[cfg(test)]
+mod lifecycle_tests;
+
+const FRAME_CAPACITY: usize = 64;
+
+pub(super) struct Inbox {
+    priority: ComputerInbox,
+    frames: mpsc::Receiver<(Value, ControlReply)>,
+}
+
+impl Inbox {
+    pub(super) fn new(
+        tracker: Calls,
+        has_computer: bool,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> (Self, impl Fn(ControlEvent) + Send + Sync + 'static) {
+        let (tx, frames) = mpsc::sync_channel(FRAME_CAPACITY);
+        let priority = ComputerInbox::default();
+        let incoming = priority.clone();
+        let receive = move |event| {
+            if !incoming.observe(&event, has_computer)
+                && tracker.observe(&event)
+                && let ControlEvent::Frame { frame, reply } = event
+                && let Err(mpsc::TrySendError::Full((frame, reply))) = tx.try_send((frame, reply))
+            {
+                if let Some(id) = frame["call"]["id"].as_str() {
+                    tracker.finish(reply.generation(), id);
+                }
+                busy(&frame, &reply);
+            }
+            wake();
+        };
+        (Self { priority, frames }, receive)
+    }
+
+    pub(super) fn drain(
+        &self,
+        mut priority: impl FnMut(ComputerEvent),
+        mut frame: impl FnMut(&Value, &ControlReply),
+    ) {
+        self.priority.drain().into_iter().for_each(&mut priority);
+        let frames: Vec<_> = self.frames.try_iter().take(FRAME_CAPACITY).collect();
+        for (value, reply) in &frames {
+            // A frame may have arrived since the first priority drain. The transport always
+            // observes its connection before enqueueing the frame, so drain again before use.
+            self.priority.drain().into_iter().for_each(&mut priority);
+            if reply.is_connected() {
+                frame(value, reply);
+            }
+        }
+    }
+
+    pub(super) fn close(&self, priority: impl FnMut(ComputerEvent)) {
+        self.priority.close();
+        self.priority.drain().into_iter().for_each(priority);
+    }
+}
 
 pub(super) fn busy(frame: &Value, reply: &ControlReply) {
     if let Some(response) = ai_win_relay::busy_response(frame) {
@@ -21,62 +81,74 @@ impl Host {
         visible: bool,
         present: impl Fn(&Value) -> bool,
     ) {
-        for event in self.computer_inbox.drain() {
-            if let ComputerEvent::Request(request) = event {
+        self.inbox.drain(
+            |event| self.deliver_priority_control(event),
+            |frame, reply| self.control_frame(owner, visible, frame, reply, &present),
+        );
+    }
+
+    pub(super) fn deliver_priority_control(&self, event: ComputerEvent) {
+        use ServiceConnectionChange::{Connected, Disconnected};
+        let (change, reason, anomaly) = match event {
+            ComputerEvent::Connected { generation } => {
+                (Connected(generation), "control.connected", false)
+            }
+            ComputerEvent::Disconnected { generation } => {
+                (Disconnected(generation), "control.disconnected", true)
+            }
+            ComputerEvent::Request(request) => {
                 if let Some(request) = request.reject_if_cancelled() {
                     self.modules.computer(ComputerEvent::Request(request));
                 }
-            } else {
+                return;
+            }
+            ComputerEvent::Cancelled { .. } => {
                 self.modules.computer(event);
+                return;
             }
-        }
-        let events: Vec<_> = self.inbox.try_iter().take(64).collect();
-        for event in &events {
-            match event {
-                ControlEvent::Frame { frame, reply } if reply.is_connected() => {
-                    match frame["type"].as_str() {
-                        Some("capability.call") => {
-                            let id = frame["call"]["id"].as_str().unwrap_or("");
-                            if let Some(invocation) = self.calls.invocation(reply, id) {
-                                if invocation.is_active() {
-                                    if let Some(_watch) = Watch::start(owner, &invocation) {
-                                        self.serve(owner, visible, frame, reply, &invocation);
-                                    } else {
-                                        busy(frame, reply);
-                                    }
-                                }
-                                self.calls.finish(invocation.generation(), id);
-                            }
+        };
+        self.ring.borrow_mut().record(reason, anomaly);
+        self.modules.computer(event);
+        self.modules.service_connection(change);
+    }
+
+    fn control_frame(
+        &self,
+        owner: HWND,
+        visible: bool,
+        frame: &Value,
+        reply: &ControlReply,
+        present: &impl Fn(&Value) -> bool,
+    ) {
+        match frame["type"].as_str() {
+            Some("capability.call") => {
+                let id = frame["call"]["id"].as_str().unwrap_or("");
+                if let Some(invocation) = self.calls.invocation(reply, id) {
+                    if invocation.is_active() {
+                        if let Some(_watch) = Watch::start(owner, &invocation) {
+                            self.serve(owner, visible, frame, reply, &invocation);
+                        } else {
+                            busy(frame, reply);
                         }
-                        Some("shell.present") => {
-                            let request = &frame["request"];
-                            let result = if matches!(
-                                request["kind"].as_str(),
-                                Some("mcpServer" | "pluginTrust")
-                            ) {
-                                let _lowered = crate::win32::windows::lower_system_panel(owner);
-                                self.approval(owner, request, || reply.is_connected())
-                                    .unwrap_or_else(
-                                        |_| json!({"approved":false,"reason":"unavailable"}),
-                                    )
-                            } else {
-                                json!({"shown":matches!(request["kind"].as_str(),Some("plugin"|"pluginReview")) && present(request)})
-                            };
-                            reply.send(
-                                json!({"type":"shell.presented","id":frame["id"],"result":result}),
-                            );
-                        }
-                        _ => self.modules.control(frame, reply),
                     }
+                    self.calls.finish(invocation.generation(), id);
                 }
-                ControlEvent::Connected(_) => {
-                    self.ring.borrow_mut().record("control.connected", false)
-                }
-                ControlEvent::Disconnected { .. } => {
-                    self.ring.borrow_mut().record("control.disconnected", true)
-                }
-                _ => {}
             }
+            Some("shell.present") => {
+                let request = &frame["request"];
+                let result = if matches!(
+                    request["kind"].as_str(),
+                    Some("mcpServer" | "pluginTrust")
+                ) {
+                    let _lowered = crate::win32::windows::lower_system_panel(owner);
+                    self.approval(owner, request, || reply.is_connected())
+                        .unwrap_or_else(|_| json!({"approved":false,"reason":"unavailable"}))
+                } else {
+                    json!({"shown":matches!(request["kind"].as_str(),Some("plugin"|"pluginReview")) && present(request)})
+                };
+                reply.send(json!({"type":"shell.presented","id":frame["id"],"result":result}));
+            }
+            _ => self.modules.control(frame, reply),
         }
     }
 

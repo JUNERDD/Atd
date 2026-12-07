@@ -11,6 +11,8 @@ mod host_report;
 mod launch_approvals;
 #[cfg(test)]
 mod registration_tests;
+#[cfg(test)]
+mod renderer_call_tests;
 pub mod shell_modules;
 mod speech;
 mod surfaces;
@@ -31,15 +33,15 @@ use ai_win_core::{
     diagnostics::ring::InlineDecisionRing,
 };
 use ai_win_relay::{
-    RelayState,
-    control_inbox::ComputerInbox,
-    control_stream::{ControlAnnouncements, ControlEvent, ControlStreamClient},
+    RelayState, Responder,
+    control_stream::{ControlAnnouncements, ControlStreamClient},
+    renderer_calls::RendererCalls,
 };
 use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
     path::PathBuf,
-    sync::{Arc, mpsc},
+    sync::Arc,
 };
 use windows::Win32::Foundation::HWND;
 
@@ -53,12 +55,12 @@ pub struct Host {
     was_speaking: Cell<bool>,
     approvals: Approvals,
     modules: ShellModules,
+    renderer_calls: RefCell<RendererCalls<Responder>>,
     control: ControlStreamClient,
     proxy: RefCell<(std::time::Instant, Option<Value>)>,
     announced: RefCell<ControlAnnouncements>,
-    computer_inbox: ComputerInbox,
     closed: Cell<bool>,
-    inbox: mpsc::Receiver<ControlEvent>,
+    inbox: control::Inbox,
     calls: cancellation::Calls,
     ring: RefCell<InlineDecisionRing<128>>,
 }
@@ -87,35 +89,12 @@ impl Host {
                 (Domain::SystemIntegration, system_integration::REGISTRATIONS),
             ],
         )?;
-        let (tx, inbox) = mpsc::sync_channel(64);
         let calls = cancellation::Calls::default();
-        let tracker = calls.clone();
         let proxy = crate::lifecycle::system_proxy::frame();
         let mut announcement = modules.announcements();
         announcement.system_proxy = proxy.clone();
-        let wake = ctx.wake.clone();
-        let computer_inbox = ComputerInbox::default();
-        let computer = computer_inbox.clone();
-        let has_computer = modules.has_computer();
-        let control = ControlStreamClient::start(&relay, announcement.clone(), move |event| {
-            if computer.observe(&event, has_computer) {
-                wake();
-                return;
-            }
-            if !tracker.observe(&event) {
-                wake();
-                return;
-            }
-            if let Err(mpsc::TrySendError::Full(ControlEvent::Frame { frame, reply })) =
-                tx.try_send(event)
-            {
-                if let Some(id) = frame["call"]["id"].as_str() {
-                    tracker.finish(reply.generation(), id);
-                }
-                control::busy(&frame, &reply);
-            }
-            wake();
-        });
+        let (inbox, receive) = control::Inbox::new(calls.clone(), modules.has_computer(), ctx.wake);
+        let control = ControlStreamClient::start(&relay, announcement.clone(), receive);
         Ok(Self {
             diagnostics: diagnostics::jobs::Jobs::new(relay),
             api,
@@ -126,8 +105,8 @@ impl Host {
             was_speaking: Cell::new(false),
             approvals: Approvals::default(),
             modules,
+            renderer_calls: RefCell::new(RendererCalls::new(wake)),
             control,
-            computer_inbox,
             announced: RefCell::new(announcement),
             closed: Cell::new(false),
             proxy: RefCell::new((std::time::Instant::now(), proxy)),
@@ -141,17 +120,42 @@ impl Host {
         self.devices.claim(&[kind]).map_err(str::to_owned)
     }
 
-    pub fn call_from(
+    pub fn start_call_from(
         &self,
         caller: &Caller,
         panel_visible: bool,
         method: &str,
         params: &Value,
-    ) -> Result<Value, String> {
-        if self.modules.has_call(method) {
-            return self.modules.call(caller, method, params);
+        reply: Responder,
+    ) {
+        if !self.modules.has_call(method) {
+            reply.complete(self.call(caller.owner, panel_visible, method, params));
+            return;
         }
-        self.call(caller.owner, panel_visible, method, params)
+        let pending = self
+            .renderer_calls
+            .borrow_mut()
+            .begin(reply.document_lifetime(), reply);
+        match pending {
+            Ok(handle) => {
+                self.modules.start_call(caller, method, params, handle);
+                self.drain_renderer_calls();
+            }
+            Err((reply, reason)) => {
+                reply.error(reason);
+            }
+        }
+    }
+
+    fn drain_renderer_calls(&self) {
+        let completed = self.renderer_calls.borrow_mut().drain();
+        for (reply, result) in completed {
+            reply.complete(result);
+        }
+    }
+
+    pub fn close_renderer_calls(&self) {
+        self.renderer_calls.borrow_mut().close();
     }
 
     fn call(
@@ -266,6 +270,7 @@ impl Host {
         }
         self.drain_control(owner, panel_visible, present);
         self.modules.tick();
+        self.drain_renderer_calls();
         self.refresh_announcements();
         let mut events = Vec::new();
         let active = self.voice.speaking();
@@ -289,10 +294,9 @@ impl Host {
             return;
         }
         self.calls.close();
-        self.computer_inbox.close();
-        for event in self.computer_inbox.drain() {
-            self.modules.computer(event);
-        }
+        self.close_renderer_calls();
+        self.inbox
+            .close(|event| self.deliver_priority_control(event));
         self.modules.shutdown();
     }
 

@@ -128,6 +128,11 @@ impl RendererSession {
             .map_err(|error| format!("Could not deliver to the renderer: {error}"))
     }
 
+    /// Ends replies immediately when the shell removes this session, including during a pump.
+    pub fn close_replies(&self) {
+        self.bridge.delivery.close();
+    }
+
     pub fn event(&self, envelope: Value) -> bool {
         if !valid_event(&envelope) {
             return false;
