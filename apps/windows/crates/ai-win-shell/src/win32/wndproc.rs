@@ -236,8 +236,13 @@ fn handle(window: &Window, message: u32, wparam: WPARAM, lparam: LPARAM) -> Opti
         }
         _ => {
             let view = window.composition.borrow().clone()?;
-            if message == WM_LBUTTONDOWN && !window.takes_foreground() {
-                window.record_keyboard_click();
+            if message == WM_LBUTTONDOWN {
+                if matches!(window.surface, Surface::Panel | Surface::Settings) {
+                    crate::widgets::record_press(hwnd);
+                }
+                if !window.takes_foreground() {
+                    window.record_keyboard_click();
+                }
             }
             return view
                 .mouse(hwnd, message, wparam, lparam)

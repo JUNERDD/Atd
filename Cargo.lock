@@ -54,6 +54,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-win-explorer-ext"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "ai-win-launcher"
 version = "0.1.0"
 
@@ -91,6 +103,7 @@ version = "0.1.0"
 dependencies = [
  "ai-win-core",
  "ai-win-driver-kit",
+ "ai-win-explorer-ext",
  "ai-win-relay",
  "base64 0.22.1",
  "futures-util",

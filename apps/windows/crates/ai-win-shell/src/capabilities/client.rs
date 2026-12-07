@@ -138,7 +138,11 @@ impl Service {
         self.folders_at(None, paths)
     }
 
-    fn folders_at(&self, ep: Option<&Endpoint>, paths: &[PathBuf]) -> Result<Value, String> {
+    pub(crate) fn folders_at(
+        &self,
+        ep: Option<&Endpoint>,
+        paths: &[PathBuf],
+    ) -> Result<Value, String> {
         let data = self.import(ep, paths, true)?;
         Ok(
             json!({"folders":items(&data,"registered")?.iter().map(|r|&r["folder"]).collect::<Vec<_>>(),

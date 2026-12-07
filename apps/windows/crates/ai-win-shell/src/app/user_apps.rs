@@ -1,3 +1,5 @@
+mod pin_open;
+
 use super::{
     app_loop::App,
     app_runtime::{Revision, Runtime, runtime},
@@ -37,11 +39,12 @@ pub(super) struct OpenAttempt {
     pub deadline: Instant,
     pub destination: Option<(Weak<Window>, Revision)>,
     pub failure: Option<String>,
+    pub pin_route: Option<String>,
 }
 
 struct PendingOpen {
     attempt: OpenAttempt,
-    reply: Responder,
+    reply: Option<Responder>,
 }
 
 pub struct UserApps {
@@ -98,36 +101,7 @@ impl UserApps {
     }
 
     pub fn open(&self, window: &Rc<Window>, surface: Surface, reply: Responder) {
-        if self.pending.borrow().contains_key(&surface) {
-            reply.error("This window is already opening. Try again shortly.");
-            return;
-        }
-        let serial = self.serial.get().wrapping_add(1);
-        self.serial.set(serial);
-        if self
-            .jobs
-            .try_send(Job::Open {
-                surface: surface.clone(),
-                serial,
-            })
-            .is_err()
-        {
-            reply.error("The Windows shell is busy. Try again shortly.");
-            return;
-        }
-        self.pending.borrow_mut().insert(
-            surface,
-            PendingOpen {
-                attempt: OpenAttempt {
-                    serial,
-                    requester: Requester::new(window),
-                    deadline: Instant::now() + OPEN_TIMEOUT,
-                    destination: None,
-                    failure: None,
-                },
-                reply,
-            },
-        );
+        self.enqueue_open(window, surface, Some(reply), None);
     }
 
     pub fn drain(&self, app: &Rc<App>) {
@@ -189,15 +163,19 @@ impl UserApps {
         {
             let reply = entry.remove().reply;
             drop(pending);
-            surface_calls::reply_open(reply, result);
+            if let Some(reply) = reply {
+                surface_calls::reply_open(reply, result);
+            } else if let Err(error) = result {
+                eprintln!("Atd desktop pin could not open its app: {error}");
+            }
         }
     }
 
     pub fn close(&self, app: &App, surface: &Surface) {
-        if let Some(pending) = self.pending.borrow_mut().remove(surface) {
-            pending
-                .reply
-                .error("The window was closed before it opened.");
+        if let Some(pending) = self.pending.borrow_mut().remove(surface)
+            && let Some(reply) = pending.reply
+        {
+            reply.error("The window was closed before it opened.");
         }
         self.closed_revision(app, surface);
     }

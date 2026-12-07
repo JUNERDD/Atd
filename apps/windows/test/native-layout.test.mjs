@@ -24,6 +24,7 @@ const programs = [
   ['atd-chrome-host.exe', 'atd-chrome-host.exe'],
   ['atd-cli-launcher.exe', 'bin/atd.exe'],
   ['atd-sandbox-helper.exe', 'atd-sandbox-helper.exe'],
+  ['atd_explorer_ext.dll', 'atd_explorer_ext.dll'],
 ];
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const buildScript = new URL('../scripts/build.mjs', import.meta.url).href;
@@ -65,7 +66,15 @@ test('stages the computer driver, Chrome host and broker beside Atd and the exte
     for (const [name] of programs) await writeFile(path.join(binaries, name), name);
     const { privateKey, publicKey, pin } = debugReceiptKey();
     assert.match(pin, /^[a-f0-9]{128}$/);
-    await stagePrograms(binaries, layout, { release: false, debugProgramsKey: privateKey });
+    await stagePrograms(binaries, layout, {
+      release: false,
+      debugProgramsKey: privateKey,
+      async signProgram(staged, destination) {
+        if (destination === 'Atd.exe') {
+          await writeFile(staged, 'atd-shell.exe signed fixture');
+        }
+      },
+    });
     const receipt = await readFile(path.join(layout, 'atd-dev-programs.json'));
     const signature = await readFile(path.join(layout, 'atd-dev-programs.sig'));
     const key = { key: publicKey, dsaEncoding: 'ieee-p1363' };
@@ -74,10 +83,11 @@ test('stages the computer driver, Chrome host and broker beside Atd and the exte
     assert.ok(!verify('sha256', Buffer.concat([receipt, Buffer.from(' ')]), key, signature));
     const hashes = JSON.parse(await readFile(path.join(layout, 'atd-dev-programs.json'), 'utf8'));
     for (const [name, location] of programs) {
+      const content = location === 'Atd.exe' ? 'atd-shell.exe signed fixture' : name;
       if (['Atd.exe', 'atd-computer-driver.exe', 'atd-chrome-host.exe'].includes(location)) {
-        assert.equal(hashes[location], createHash('sha256').update(name).digest('hex'));
+        assert.equal(hashes[location], createHash('sha256').update(content).digest('hex'));
       }
-      assert.equal(await readFile(path.join(layout, location), 'utf8'), name);
+      assert.equal(await readFile(path.join(layout, location), 'utf8'), content);
     }
   } finally {
     await rm(root, { recursive: true, force: true });

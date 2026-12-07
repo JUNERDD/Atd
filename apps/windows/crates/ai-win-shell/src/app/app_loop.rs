@@ -1,4 +1,5 @@
 use super::{
+    activation_inbox::Control,
     deferred::Deferred,
     file_imports::FileImports,
     module_windows::ModuleWindows,
@@ -9,7 +10,10 @@ use super::{
 };
 use crate::{
     capabilities::Host,
-    lifecycle::{self, ServiceSupervisor},
+    lifecycle::{
+        self, ServiceSupervisor,
+        add_files_handoff::{Entry, Imports},
+    },
     win32::{
         AppearanceWatcher, PanelPreferences, Surface, SystemAppearance, Window, WindowManager,
         windows::{WindowSpec, monitor_at_cursor, set_topmost},
@@ -36,10 +40,11 @@ use windows::Win32::{
     UI::WindowsAndMessaging::*,
 };
 
-const WAKE: u32 = WM_APP + 1;
+pub(super) const WAKE: u32 = WM_APP + 1;
 
 pub fn run() -> Result<(), String> {
-    let Some(instance) = single_instance::claim()? else {
+    let entry = Entry::parse()?;
+    let Some(instance) = single_instance::claim(entry.forwarded().as_ref())? else {
         return Ok(());
     };
     let _apartment = Apartment::open()?;
@@ -69,7 +74,17 @@ pub fn run() -> Result<(), String> {
         module_windows.clone(),
         wake.clone(),
     )?;
+    let explorer_imports = Imports::new(
+        crate::capabilities::client::Service::new(relay.clone())?,
+        wake.clone(),
+    )?;
+    let background = entry.background();
+    if let Entry::Files(ticket) = entry {
+        explorer_imports.accept(ticket);
+    }
     let app = Rc::new(App {
+        explorer_imports,
+        background,
         imports: FileImports::new(host.drop_importer(), wake.clone()),
         user_apps: UserApps::new(relay.clone(), wake.clone())?,
         host,
@@ -97,7 +112,7 @@ pub fn run() -> Result<(), String> {
     app.module_windows.bind(&app);
     let result = app
         .prepare_panel()
-        .and_then(|()| message_loop(&app, &instance, &wake_gate));
+        .and_then(|()| super::message_loop::run(&app, &instance, &wake_gate));
     app.begin_quit();
     for window in app.windows.all() {
         app.module_windows.closed(&app, &window.surface);
@@ -130,6 +145,8 @@ pub struct App {
     pub language: Cell<Locale>,
     pub startup_resolved: Cell<bool>,
     pub imports: FileImports,
+    explorer_imports: Imports,
+    pub(super) background: bool,
     pub user_apps: UserApps,
     pub states: RefCell<BTreeMap<String, Value>>,
     pub settings_presentations: RefCell<VecDeque<(&'static str, Value)>>,
@@ -154,7 +171,9 @@ impl App {
                 .is_some_and(|app| app.imports.admit_drop(&app, admission))
         }))?;
         self.set_shell_language(self.language.get());
-        self.windows.show(&panel, false);
+        if !self.background {
+            self.windows.show(&panel, false);
+        }
         let weak = Rc::downgrade(self);
         environment::create_renderer_environment(&self.data, move |env| {
             if let Some(app) = weak.upgrade()
@@ -253,10 +272,23 @@ impl App {
         }
     }
 
-    fn tick(self: &Rc<Self>, instance: &Instance) {
-        if instance.take_show_panel() {
-            self.show_panel(true);
+    pub(super) fn tick(self: &Rc<Self>, instance: &Instance) {
+        while let Some(control) = instance.take_control() {
+            match control {
+                Control::ShowPanel => Imports::show(self),
+                Control::WidgetBoard => {
+                    #[cfg(feature = "win11-widgets-board")]
+                    self.host.widget_board_activation();
+                }
+            }
         }
+        while self.explorer_imports.has_room()
+            && let Some(ticket) = instance.take_import()
+        {
+            self.explorer_imports.accept(ticket);
+            Imports::show(self);
+        }
+        self.explorer_imports.tick(self);
         if self
             .watcher
             .as_ref()
@@ -282,55 +314,4 @@ impl App {
             self.broadcast(&key, data, renderer::persistent_event(&key));
         }
     }
-}
-
-fn message_loop(app: &Rc<App>, instance: &Instance, wake: &WakeGate) -> Result<(), String> {
-    // SAFETY: A thread timer uses the calling STA's message queue and passes no function pointer.
-    let timer = unsafe { SetTimer(None, 0, 100, None) };
-    if timer == 0 {
-        return Err("The Windows shell could not start its message timer.".into());
-    }
-    let result = loop {
-        let mut msg = MSG::default();
-        // SAFETY: GetMessageW initializes the stack MSG and filters no window messages out.
-        match unsafe { GetMessageW(&mut msg, None, 0, 0) }.0 {
-            -1 => break Err(windows::core::Error::from_thread().to_string()),
-            0 => break Ok(()),
-            _ => {}
-        }
-        let own_timer = msg.message == WM_TIMER && msg.wParam.0 == timer && msg.lParam.0 == 0;
-        if msg.hwnd.is_invalid() && (msg.message == WAKE || own_timer) {
-            wake.begin_turn();
-            if app.quitting.get() {
-                continue;
-            }
-            app.deferred.run_signals(app);
-            if app.quitting.get() {
-                continue;
-            }
-            app.tick(instance);
-            app.deferred.run(app);
-            let surfaces: Vec<_> = app.sessions.borrow().keys().cloned().collect();
-            for surface in surfaces {
-                let session = app.sessions.borrow().get(&surface).cloned();
-                if let Some(session) = session
-                    && let Err(error) = session.pump()
-                {
-                    app.window_failed(&surface, error);
-                    if app.quitting.get() {
-                        break;
-                    }
-                }
-            }
-        } else {
-            // SAFETY: TranslateMessage and DispatchMessageW consume the message just returned.
-            unsafe {
-                let _ = TranslateMessage(&msg);
-                DispatchMessageW(&msg);
-            }
-        }
-    };
-    // SAFETY: The timer is released from the same thread on which it was created.
-    let _ = unsafe { KillTimer(None, timer) };
-    result
 }

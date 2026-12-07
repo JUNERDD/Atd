@@ -1,11 +1,15 @@
-use ai_win_core::supervisor::activation::{ActivationFrame, show_frame};
-use sha2::{Digest, Sha256};
+use super::activation_inbox::{Control, Inbox, Sender};
+use atd_explorer_ext::{
+    handoff::{Identity, Peer, Transport, client_peer, send},
+    protocol::{Command, Frame, Ticket},
+};
 use std::{
-    cell::{Cell, RefCell},
-    fs::OpenOptions,
-    io::Write,
-    path::Path,
-    thread,
+    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
     time::{Duration, Instant},
 };
 use windows::{
@@ -15,19 +19,19 @@ use windows::{
             ERROR_PIPE_LISTENING, GetLastError, HANDLE, HLOCAL, LocalFree,
         },
         Security::{Authorization::*, *},
-        Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_INBOUND, ReadFile},
+        Storage::FileSystem::{
+            FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile,
+        },
         System::{Pipes::*, Threading::*},
     },
-    core::{HSTRING, PWSTR},
+    core::HSTRING,
 };
 
 struct Owned(HANDLE);
 impl Drop for Owned {
     fn drop(&mut self) {
         // SAFETY: Only valid, owned kernel handles are wrapped.
-        unsafe {
-            let _ = CloseHandle(self.0);
-        }
+        let _ = unsafe { CloseHandle(self.0) };
     }
 }
 
@@ -35,57 +39,27 @@ struct LocalAllocation(HLOCAL);
 impl Drop for LocalAllocation {
     fn drop(&mut self) {
         // SAFETY: The security conversion APIs allocate with LocalAlloc.
-        unsafe {
-            LocalFree(Some(self.0));
-        }
-    }
-}
-
-fn sid() -> windows::core::Result<String> {
-    // SAFETY: Token information is queried into an aligned buffer sized by the first call.
-    unsafe {
-        let mut token = HANDLE::default();
-        OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token)?;
-        let token = Owned(token);
-        let mut bytes = 0;
-        let _ = GetTokenInformation(token.0, TokenUser, None, 0, &mut bytes);
-        if bytes == 0 {
-            return Err(windows::core::Error::from_thread());
-        }
-        let mut buf = vec![0usize; (bytes as usize).div_ceil(size_of::<usize>())];
-        GetTokenInformation(
-            token.0,
-            TokenUser,
-            Some(buf.as_mut_ptr().cast()),
-            bytes,
-            &mut bytes,
-        )?;
-        let user = &*(buf.as_ptr().cast::<TOKEN_USER>());
-        let mut output = PWSTR::null();
-        ConvertSidToStringSidW(user.User.Sid, &mut output)?;
-        let _allocation = LocalAllocation(HLOCAL(output.as_ptr().cast()));
-        output.to_string().map_err(|_| {
-            windows::core::Error::from_hresult(windows::Win32::Foundation::E_INVALIDARG)
-        })
+        unsafe { LocalFree(Some(self.0)) };
     }
 }
 
 pub struct Instance {
     _mutex: Owned,
-    read: RefCell<ActivationFrame>,
-    pipe: Owned,
-    connected: Cell<Option<Instant>>,
+    inbox: Inbox<Ticket>,
+    stop: Arc<AtomicBool>,
 }
 
-pub fn claim() -> Result<Option<Instance>, String> {
-    let sid = sid().map_err(|e| e.to_string())?;
-    let hash = format!("{:x}", Sha256::digest(sid.as_bytes()));
-    let (flavor, name) = if cfg!(debug_assertions) {
-        ("dev", r"Local\com.junerdd.ai.dev.instance")
-    } else {
-        ("release", r"Local\com.junerdd.ai.instance")
-    };
-    let pipe_name = format!(r"\\.\pipe\atd-shell-{flavor}-{}", &hash[..24]);
+impl Drop for Instance {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+    }
+}
+
+pub fn claim(activation: Option<&Command>) -> Result<Option<Instance>, String> {
+    let Identity { sid, pipe, mutex } = Identity::current()?;
+    let image = std::env::current_exe()
+        .and_then(|path| path.canonicalize())
+        .map_err(|e| e.to_string())?;
     // SAFETY: DACL and UTF-16 strings live through both object creation calls.
     unsafe {
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
@@ -102,95 +76,156 @@ pub fn claim() -> Result<Option<Instance>, String> {
             lpSecurityDescriptor: descriptor.0,
             bInheritHandle: false.into(),
         };
-        let mutex = Owned(
-            CreateMutexW(Some(&attrs), false, &HSTRING::from(name)).map_err(|e| e.to_string())?,
+        let guard = Owned(
+            CreateMutexW(Some(&attrs), false, &HSTRING::from(mutex)).map_err(|e| e.to_string())?,
         );
         if GetLastError() == ERROR_ALREADY_EXISTS {
-            wake(Path::new(&pipe_name))?;
+            if let Some(command) = activation {
+                let identity = Identity { sid, pipe, mutex };
+                if send(&identity, &image, command, Duration::from_secs(3))? == Transport::Absent {
+                    return Err("The first Atd instance did not accept the activation.".into());
+                }
+            }
             return Ok(None);
         }
-        let pipe = CreateNamedPipeW(
-            &HSTRING::from(pipe_name),
-            PIPE_ACCESS_INBOUND | FILE_FLAG_FIRST_PIPE_INSTANCE,
+        let listener = CreateNamedPipeW(
+            &HSTRING::from(pipe),
+            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
             PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
             1,
-            0,
+            4096,
             4096,
             250,
             Some(&attrs),
         );
-        if pipe.is_invalid() {
+        if listener.is_invalid() {
             return Err(windows::core::Error::from_thread().to_string());
         }
-        Ok(Some(Instance {
-            _mutex: mutex,
-            read: RefCell::default(),
-            pipe: Owned(pipe),
-            connected: Cell::new(None),
-        }))
-    }
-}
-
-fn wake(path: &Path) -> Result<(), String> {
-    use std::os::windows::fs::OpenOptionsExt;
-    use windows::Win32::Storage::FileSystem::{SECURITY_IDENTIFICATION, SECURITY_SQOS_PRESENT};
-    let until = Instant::now() + Duration::from_secs(3);
-    loop {
-        // The client cannot be impersonated by a pipe server, including during a bootstrap race.
-        match OpenOptions::new()
-            .write(true)
-            .security_qos_flags((SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION).0)
-            .open(path)
-        {
-            Ok(mut stream) => {
-                return stream.write_all(&show_frame()).map_err(|e| e.to_string());
-            }
-            Err(e) if Instant::now() >= until => {
-                return Err(format!(
-                    "The first instance did not accept the activation: {e}"
-                ));
-            }
-            Err(_) => thread::sleep(Duration::from_millis(40)),
-        }
+        let handle = OwnedHandle::from_raw_handle(listener.0);
+        Instance::start(guard, handle, image).map(Some)
     }
 }
 
 impl Instance {
-    pub fn take_show_panel(&self) -> bool {
-        // SAFETY: The single STA owns this persistent non-blocking pipe and its read buffer.
-        unsafe {
-            if self.connected.get().is_none() {
-                if let Err(e) = ConnectNamedPipe(self.pipe.0, None) {
-                    if e.code() == ERROR_PIPE_LISTENING.to_hresult() {
-                        return false;
-                    }
-                    if e.code() != ERROR_PIPE_CONNECTED.to_hresult() {
-                        let _ = DisconnectNamedPipe(self.pipe.0);
-                        return false;
-                    }
+    fn start(guard: Owned, pipe: OwnedHandle, image: PathBuf) -> Result<Self, String> {
+        let (send, inbox) = Inbox::open();
+        let stop = Arc::new(AtomicBool::new(false));
+        let closing = stop.clone();
+        std::thread::Builder::new()
+            .name("atd-shell-activation".into())
+            .spawn(move || {
+                let mut listener = Listener {
+                    pipe,
+                    image,
+                    frame: Frame::default(),
+                    connected: None,
+                    acknowledged: false,
+                    peer: None,
+                };
+                while !closing.load(Ordering::Acquire) {
+                    listener.poll(&send);
+                    let milliseconds = if listener.connected.is_some() { 1 } else { 8 };
+                    std::thread::sleep(Duration::from_millis(milliseconds));
                 }
-                self.connected.set(Some(Instant::now()));
-            }
-            let mut data = [0; 4096];
-            let mut bytes = 0;
-            let read = ReadFile(self.pipe.0, Some(&mut data), Some(&mut bytes), None);
-            let outcome = match read {
-                Ok(()) if bytes > 0 => self.read.borrow_mut().push(&data[..bytes as usize]),
-                Err(e) if e.code() == ERROR_NO_DATA.to_hresult() => None,
-                _ => Some(false),
-            };
-            if outcome.is_none()
-                && self
-                    .connected
-                    .get()
-                    .is_some_and(|t| t.elapsed() < Duration::from_secs(2))
-            {
-                return false;
-            }
-            self.read.take();
-            self.connected.set(None);
-            let _ = DisconnectNamedPipe(self.pipe.0);
-            outcome == Some(true)
-        }
+            })
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
+            _mutex: guard,
+            inbox,
+            stop,
+        })
+    }
+
+    pub(super) fn take_control(&self) -> Option<Control> {
+        self.inbox.take_control()
+    }
+
+    pub(super) fn take_import(&self) -> Option<Ticket> {
+        self.inbox.take_import()
     }
 }
+
+struct Listener {
+    pipe: OwnedHandle,
+    image: PathBuf,
+    frame: Frame,
+    connected: Option<Instant>,
+    acknowledged: bool,
+    peer: Option<Peer>,
+}
+
+impl Listener {
+    fn poll(&mut self, send: &Sender<Ticket>) {
+        let pipe = HANDLE(self.pipe.as_raw_handle());
+        // SAFETY: This reader thread exclusively owns the nonblocking pipe and all its buffers.
+        unsafe {
+            if self.connected.is_none() {
+                if let Err(error) = ConnectNamedPipe(pipe, None) {
+                    if error.code() == ERROR_PIPE_LISTENING.to_hresult() {
+                        return;
+                    }
+                    if error.code() != ERROR_PIPE_CONNECTED.to_hresult() {
+                        self.reset();
+                        return;
+                    }
+                }
+                self.connected = Some(Instant::now());
+            }
+            let expired = self
+                .connected
+                .is_some_and(|start| start.elapsed() >= Duration::from_secs(2));
+            if self.acknowledged {
+                // A disconnect discards unread output. Leave the ACK available until the
+                // client reads it and closes its endpoint.
+                if expired
+                    || self.peer.as_ref().is_none_or(|peer| !peer.is_alive())
+                    || PeekNamedPipe(pipe, None, 0, None, None, None).is_err()
+                {
+                    self.reset();
+                }
+                return;
+            }
+            let mut data = [0; 4096];
+            let mut length = 0;
+            let outcome = match ReadFile(pipe, Some(&mut data), Some(&mut length), None) {
+                Ok(()) if length > 0 => self.frame.push(&data[..length as usize]),
+                Err(error) if error.code() == ERROR_NO_DATA.to_hresult() && !expired => None,
+                _ => {
+                    self.reset();
+                    return;
+                }
+            };
+            if let Some(outcome) = outcome {
+                let accepted = outcome.is_ok_and(|command| {
+                    let signed = !matches!(command, Command::ShowPanel);
+                    self.peer = client_peer(pipe, &self.image, signed);
+                    self.peer.as_ref().is_some_and(Peer::is_alive)
+                        && match command {
+                            Command::ShowPanel => send.control.try_send(Control::ShowPanel).is_ok(),
+                            Command::WidgetBoard => {
+                                send.control.try_send(Control::WidgetBoard).is_ok()
+                            }
+                            Command::AddFiles { ticket } => send.imports.try_send(ticket).is_ok(),
+                        }
+                });
+                let _ = WriteFile(pipe, Some(&[u8::from(accepted)]), None, None);
+                self.acknowledged = true;
+                self.connected = Some(Instant::now());
+            } else if expired {
+                self.reset();
+            }
+        }
+    }
+
+    fn reset(&mut self) {
+        self.frame = Frame::default();
+        self.connected = None;
+        self.acknowledged = false;
+        self.peer.take();
+        // SAFETY: This thread owns the listener and its connected pipe instance.
+        let _ = unsafe { DisconnectNamedPipe(HANDLE(self.pipe.as_raw_handle())) };
+    }
+}
+
+#[cfg(test)]
+mod native_tests;

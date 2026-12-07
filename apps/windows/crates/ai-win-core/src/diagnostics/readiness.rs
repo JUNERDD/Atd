@@ -55,7 +55,7 @@ pub fn microphone_check(allowed: Option<bool>) -> Value {
     SettingsCheck::Microphone.report(status, reason, json!([]), allowed != Some(true))
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum OcrLanguages {
     PackageIdentityMissing,
     PackageIdentityUnknown,
