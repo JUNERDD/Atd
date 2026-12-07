@@ -263,13 +263,12 @@ async fn exchange(
             _ = endpoints.changed() => {
                 return (Frame::close(SERVICE_RESTART, SERVICE_RESTART_REASON), true);
             }
-            send = outgoing.recv() => match send {
-                Some(send) => {
-                    if service_socket::send(socket, Message::Text(send.into())).await.is_err() {
-                        break;
-                    }
+            // The STA owns both senders. Closing the outgoing queue can wake this poll just
+            // after it checked the close channel. Only that channel carries the close reason.
+            Some(send) = outgoing.recv() => {
+                if service_socket::send(socket, Message::Text(send.into())).await.is_err() {
+                    break;
                 }
-                None => return (Frame::close(1001, "The page went away."), false),
             },
             received = socket.next() => match received {
                 Some(Ok(Message::Text(text))) => {

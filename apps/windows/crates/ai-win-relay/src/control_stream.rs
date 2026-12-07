@@ -44,6 +44,10 @@ pub enum ControlEvent {
         frame: Value,
         reply: ControlReply,
     },
+    InvalidCapabilityCall {
+        id: String,
+        reply: ControlReply,
+    },
     ComputerRequest {
         request: ComputerRequestFrame,
         reply: ControlReply,
@@ -113,7 +117,14 @@ impl ControlReply {
         {
             return false;
         }
-        let text = frame.to_string();
+        self.enqueue(frame.to_string(), kind == "computer.progress")
+    }
+
+    pub(crate) fn send_capability_reply(&self, text: String) -> bool {
+        self.is_connected() && self.enqueue(text, false)
+    }
+
+    fn enqueue(&self, text: String, progress: bool) -> bool {
         let sent = text.len() <= MAX_MESSAGE_BYTES
             && self
                 .bytes
@@ -127,7 +138,7 @@ impl ControlReply {
                         })
                         .is_ok()
                 });
-        if !sent && kind != "computer.progress" {
+        if !sent && !progress {
             // A terminal reply must either enter the bounded queue or fail the connection so the
             // service reconciles in-flight operations. Progress frames are advisory.
             self.disconnect();

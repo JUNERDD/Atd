@@ -14,6 +14,7 @@ pub mod renderer_calls;
 mod request_gate;
 #[cfg(any(windows, test))]
 mod response;
+pub mod service_operations;
 mod service_socket;
 #[cfg(any(windows, test))]
 mod view_scheme;

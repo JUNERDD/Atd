@@ -1,5 +1,5 @@
-use super::cancellation::{Calls, Invocation, Watch};
-use super::shell_modules::ServiceConnectionChange;
+use super::cancellation::{Calls, run_sync};
+use super::shell_modules::{Invocation, ServiceConnectionChange, ServiceOperation};
 use super::{DeviceResource, Host, actions, client::string, clipboard, file_dialogs};
 use ai_win_core::bridge::generated::shell_modules::ShellCallFrame;
 use ai_win_relay::{
@@ -98,10 +98,16 @@ impl Inbox {
                             .expect("control frame queue")
                             .push((frame, reply));
                         if let Err((frame, reply)) = result {
-                            if let Some(id) = frame["call"]["id"].as_str() {
-                                tracker.finish(reply.generation(), id);
+                            if frame["type"] == "capability.call" {
+                                if let Some(call) = frame["call"]["id"]
+                                    .as_str()
+                                    .and_then(|id| tracker.start(&reply, id))
+                                {
+                                    call.busy();
+                                }
+                            } else {
+                                busy(&frame, &reply);
                             }
-                            busy(&frame, &reply);
                         }
                     }
                     _ => {}
@@ -195,15 +201,10 @@ impl Host {
         match frame["type"].as_str() {
             Some("capability.call") => {
                 let id = frame["call"]["id"].as_str().unwrap_or("");
-                if let Some(invocation) = self.calls.invocation(reply, id) {
-                    if invocation.is_active() {
-                        if let Some(_watch) = Watch::start(owner, &invocation) {
-                            self.serve(owner, visible, frame, reply, &invocation);
-                        } else {
-                            busy(frame, reply);
-                        }
-                    }
-                    self.calls.finish(invocation.generation(), id);
+                if let Some(call) = self.calls.start(reply, id)
+                    && call.is_active()
+                {
+                    self.serve(owner, visible, frame, call);
                 }
             }
             Some("shell.present") => {
@@ -224,56 +225,34 @@ impl Host {
         }
     }
 
-    fn serve(
-        &self,
-        owner: HWND,
-        visible: bool,
-        frame: &Value,
-        reply: &ControlReply,
-        invocation: &Invocation,
-    ) {
+    fn serve(&self, owner: HWND, visible: bool, frame: &Value, reply: ServiceOperation) {
         if serde_json::from_value::<ShellCallFrame>(frame.clone()).is_err() {
             return;
         }
         let call = &frame["call"];
         let consumer = &call["consumer"];
         let op = call["op"].as_str().unwrap_or_default();
-        let task_hidden =
-            !visible && ai_win_core::capabilities::registry::needs_visible_panel(consumer, op);
+        use ai_win_core::capabilities::registry::{BUILT_IN_OPERATIONS, needs_visible_panel};
+        if !visible && needs_visible_panel(consumer, op) {
+            reply.deny_hidden_panel();
+            return;
+        }
+        if !BUILT_IN_OPERATIONS.contains(&op) {
+            self.modules
+                .start_operation(owner, op, &call["input"], consumer, reply);
+            return;
+        }
         let _lowered = matches!(
             op,
             "files.pick" | "files.save" | "files.import" | "links.open"
         )
         .then(|| crate::win32::windows::lower_system_panel(owner));
-        let result = if task_hidden {
-            Err("The task panel is hidden".into())
-        } else {
-            self.operation(owner, op, &call["input"], consumer, invocation)
-        };
-        // Cancellation ends this request ID, even if a dialog or read completed concurrently.
-        if !invocation.is_active() {
-            return;
-        }
-        let response = match result {
-            Ok(value) => json!({"ok":true,"value":value}),
-            Err(message) => {
-                let code = if task_hidden {
-                    "capability_denied"
-                } else if message == "Device is busy" {
-                    "busy"
-                } else {
-                    "failed"
-                };
-                json!({"ok":false,"error":{"code":code,"message":message}})
-            }
-        };
-        let mut response = response;
-        response["type"] = json!("capability.reply");
-        response["id"] = call["id"].clone();
-        reply.send(response);
+        run_sync(owner, reply, |invocation| {
+            self.builtin_operation(owner, op, &call["input"], consumer, invocation)
+        });
     }
 
-    fn operation(
+    fn builtin_operation(
         &self,
         owner: HWND,
         op: &str,
@@ -317,9 +296,7 @@ impl Host {
                     .ok_or("Unknown caller")?;
                 actions::link(owner, string(input, "url")?, Some(label))
             }
-            _ => self
-                .modules
-                .operation(owner, op, input, consumer, invocation),
+            _ => Err("Shell capability is unavailable".into()),
         }
     }
 }

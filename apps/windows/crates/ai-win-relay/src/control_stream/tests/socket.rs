@@ -1,5 +1,6 @@
 use super::*;
 use crate::Endpoint;
+use crate::service_operations::ServiceCalls;
 use futures_util::{SinkExt, StreamExt};
 use tokio::{
     io::AsyncReadExt,
@@ -12,10 +13,12 @@ use tokio_tungstenite::{
 };
 
 mod retirement;
+mod service_operations;
 
 struct Fixture {
     relay: Arc<RelayState>,
     inbox: ComputerInbox,
+    calls: ServiceCalls,
     wake: Arc<Notify>,
     client: ControlStreamClient,
     connection: watch::Receiver<Option<ControlReply>>,
@@ -34,6 +37,8 @@ impl Fixture {
         let service = bind_endpoint(&relay, 1).await;
         let inbox = ComputerInbox::default();
         let receiver = inbox.clone();
+        let calls = ServiceCalls::default();
+        let tracker = calls.clone();
         let wake = Arc::new(Notify::new());
         let incoming = Arc::clone(&wake);
         let (connected, mut connection) = watch::channel(None);
@@ -49,7 +54,9 @@ impl Fixture {
                 ..ControlAnnouncements::default()
             },
             move |event| {
-                receiver.observe(&event, enabled);
+                if !receiver.observe(&event, enabled) {
+                    tracker.observe(&event);
+                }
                 if let ControlEvent::Connected(reply) = &event {
                     connected.send_replace(Some(reply.clone()));
                 }
@@ -66,6 +73,7 @@ impl Fixture {
         Self {
             relay,
             inbox,
+            calls,
             wake,
             client,
             connection,

@@ -11,7 +11,8 @@ use tokio_tungstenite::tungstenite::{Error, Message};
 use super::{ControlAnnouncements, ControlEvent, ControlReply, Outgoing};
 use crate::{
     control_frames::{
-        computer_binding_changed, computer_frame, is_control_frame, message_type, unreadable_call,
+        computer_binding_changed, computer_frame, is_control_frame, message_type,
+        unreadable_call_id,
     },
     endpoint::ServiceConnection,
     service_socket::{self, ServiceSocket},
@@ -103,10 +104,11 @@ async fn read(
             Err(()) => return,
             Ok(None) => {}
         }
-        if let Some(answer) = unreadable_call(&text, &frame) {
-            if !reply.send(answer) {
-                return;
-            }
+        if let Some(id) = unreadable_call_id(&text, &frame) {
+            receive(ControlEvent::InvalidCapabilityCall {
+                id: id.into(),
+                reply: reply.clone(),
+            });
             continue;
         }
         if is_control_frame(&text, &frame) {
