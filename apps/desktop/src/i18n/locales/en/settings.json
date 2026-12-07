@@ -127,7 +127,15 @@
       "liquidGlass": "liquid glass variant regular clear material vibrancy",
       "panelBlur": "blur blurry frosted frost sharp liquid glass desktop behind",
       "panelRefraction": "refraction refract lens distortion bend edge liquid glass",
-      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu"
+      "interfaceLayout": "interface layout hide show order reorder arrange plugin entries quick commands slash menu turn actions panel header session menu",
+      "sectionGeneral_win32": "general keyboard shortcut hotkey keybinding record window preferences startup system tray taskbar",
+      "openAtLogin_win32": "startup apps sign in start automatically",
+      "showInDock_win32": "system tray taskbar icon",
+      "selectionToolbar_win32": "selection select text highlight toolbar popup app window administrator UIPI",
+      "panelBackground_win32": "panel background backdrop fill surface transparency transparent opacity opaque translucent see-through tone tint color glass mica acrylic blur readability",
+      "computerApplication_win32": "application app program window desktop windows UIA",
+      "computerCapture_win32": "screen capture screen recording DXGI graphics capture",
+      "selectionToolbarActivation_win32": "hold key ctrl control alt shift modifier activation trigger toolbar selection"
     }
   },
   "providers": {
@@ -360,7 +368,8 @@
       "errors": {
         "keys": "Use ⌥ Option, ⌘ Command or ⇧ Shift, alone or together. Other keys would type while held, and ⌃ Control turns a click into a right-click.",
         "heldByAction": "“{{action}}” already uses this double‑tap. Choose other keys or another way to bring up the toolbar.",
-        "heldByCommand": "The command “{{name}}” already uses this double‑tap. Choose other keys or another way to bring up the toolbar."
+        "heldByCommand": "The command “{{name}}” already uses this double‑tap. Choose other keys or another way to bring up the toolbar.",
+        "keys_win32": "Use Ctrl, Alt, or Shift, alone or together."
       }
     },
     "hud": {
@@ -398,7 +407,10 @@
     "accessibility": {
       "title": "App control access needed",
       "description": "Allow Atd in Device Control and Data Access (Accessibility on earlier macOS versions) to use the selection toolbar.",
-      "open": "Open System Settings"
+      "open": "Open System Settings",
+      "title_win32": "Access to the selected text is unavailable",
+      "description_win32": "Windows blocks access to selections in administrator windows. Try an app running with standard permissions.",
+      "open_win32": "Open Windows Settings"
     },
     "excluded": {
       "title": "Excluded apps",
@@ -412,7 +424,8 @@
       "save": "The selection toolbar setting couldn't be saved. Try again.",
       "pick": "The app picker couldn't open. Try again.",
       "limit": "Exclude at most {{max}} apps.",
-      "accessibility": "System Settings couldn't open. Open Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions)."
+      "accessibility": "System Settings couldn't open. Open Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions).",
+      "accessibility_win32": "Windows Settings could not be opened."
     }
   },
   "saveLocation": {
@@ -436,7 +449,8 @@
         "attachAndCopy": "Attach to composer and copy",
         "attach": "Attach to composer only",
         "copy": "Copy to clipboard only"
-      }
+      },
+      "description_win32": "Whether clicking ✓, pressing Enter, or double-clicking opens the main panel and attaches to the composer, copies to the clipboard, or both"
     },
     "confirmInComposer": {
       "title": "Apply to composer \"+ › Screenshot or recording\"",
@@ -452,7 +466,8 @@
         "card": "Open result card",
         "copy": "Copy to clipboard and close",
         "save": "Save and close"
-      }
+      },
+      "description_win32": "Whether Done or Enter opens the result card, copies to the clipboard, or saves and closes"
     }
   },
   "recording": {
@@ -490,12 +505,15 @@
     "denied": {
       "title": "Notifications are turned off",
       "description": "Allow notifications for Atd in System Settings to hear about your tasks and automations.",
-      "open": "Open System Settings"
+      "open": "Open System Settings",
+      "description_win32": "Allow Atd notifications in Windows Settings to hear about your tasks and automations.",
+      "open_win32": "Open Windows Settings"
     },
     "errors": {
       "save": "The notification setting could not be saved.",
       "load": "The notification settings could not be loaded.",
-      "openSystemSettings": "System Settings could not be opened."
+      "openSystemSettings": "System Settings could not be opened.",
+      "openSystemSettings_win32": "Windows Settings could not be opened."
     }
   },
   "shortcuts": {
@@ -566,7 +584,8 @@
     "actions": {
       "togglePanel": {
         "label": "Show or hide panel",
-        "description": "Available anywhere on your Mac."
+        "description": "Available anywhere on your Mac.",
+        "description_win32": "Available anywhere on your PC."
       },
       "captureScreenshot": {
         "label": "Take screenshot",
@@ -636,12 +655,15 @@
       "openAtLogin": "Start the app when you log in to your Mac.",
       "showInDock": "The menu bar icon stays either way, and the Dock icon also shows while Settings is open.",
       "alwaysOnTop": "Keep the panel above other windows.",
-      "miniPanel": "Keep a small panel on the screen edge for quick actions. Drop files, images or text on it to add them to your message."
+      "miniPanel": "Keep a small panel on the screen edge for quick actions. Drop files, images or text on it to add them to your message.",
+      "openAtLogin_win32": "Start Atd when you sign in to Windows.",
+      "showInDock_win32": "Keep the Atd window on the Windows taskbar."
     },
     "restoreDefaults": "Restore default shortcuts",
     "restoring": "Restoring…",
     "status": {
-      "openAtLoginApproval": "Approve Atd in System Settings › Login Items to finish."
+      "openAtLoginApproval": "Approve Atd in System Settings › Login Items to finish.",
+      "openAtLoginApproval_win32": "Check Atd in Windows Settings › Apps › Startup."
     },
     "errors": {
       "register": "This shortcut could not be registered. macOS or another app may be using it; choose another combination.",
@@ -653,8 +675,11 @@
       "selectionToolbarDoubleTap": "The selection toolbar turns on and off with this double‑tap. Choose another shortcut.",
       "unbound": "This action has no shortcut yet. Record one to use it.",
       "unboundHeldByAction": "{{keys}} is already used by “{{action}}”, so this action has no shortcut yet. Record other keys for it.",
-      "unboundHeldByCommand": "{{keys}} is already used by the command “{{name}}”, so this action has no shortcut yet. Record other keys for it."
-    }
+      "unboundHeldByCommand": "{{keys}} is already used by the command “{{name}}”, so this action has no shortcut yet. Record other keys for it.",
+      "register_win32": "This shortcut could not be registered. Windows or another app may be using it; choose another combination.",
+      "modifierRequired_win32": "Include a modifier such as Ctrl, Alt, or the Windows key."
+    },
+    "showInDock_win32": "Show on taskbar"
   },
   "extensions": {
     "title": "Extensions",
@@ -1112,7 +1137,9 @@
         "automation_one": "{{count}} automation",
         "automation_other": "{{count}} automations",
         "trigger_one": "{{count}} trigger",
-        "trigger_other": "{{count}} triggers"
+        "trigger_other": "{{count}} triggers",
+        "statusItem_one_win32": "{{count}} system tray item",
+        "statusItem_other_win32": "{{count}} system tray items"
       },
       "noContents": "Nothing to use yet",
       "needsConfig": "Needs configuration",
@@ -1145,7 +1172,8 @@
         "theme": "Themes",
         "statusItem": "Menu bar items",
         "automation": "Automations",
-        "trigger": "Triggers"
+        "trigger": "Triggers",
+        "statusItem_win32": "System tray items"
       },
       "runtime": {
         "title": "Runtime",
@@ -1362,7 +1390,8 @@
       "prepared": "Prepared on {{time}}. If macOS asks again later, prepare it again here.",
       "denied": "macOS didn’t allow screen capture. Turn on Screen Recording for Atd in System Settings, then try again.",
       "unavailable": "Atd couldn’t prepare screen access just now. Try again in a moment.",
-      "prepare": "Prepare screen access"
+      "prepare": "Prepare screen access",
+      "searchDescription_win32": "Check whether Windows screen capture is ready."
     },
     "pointer": {
       "title": "Show live pointer",
@@ -1476,7 +1505,8 @@
       "outdated": "Loaded from another folder, so it can’t update. Remove it in <page>chrome://extensions</page>, then load the folder Atd keeps.",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {{name}}?",
-      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}."
+      "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}.",
+      "showFolder_win32": "Show in File Explorer"
     },
     "application": {
       "title": "Add application",
@@ -1502,7 +1532,9 @@
         "noTree": "Atd can’t read its controls yet. Check app control access under Status.",
         "screenshot": "Atd can take pictures of its windows.",
         "noScreenshot": "Atd can’t take pictures of its windows yet. Check Screen Recording under Status.",
-        "done": "Done"
+        "done": "Done",
+        "noTree_win32": "Atd can’t read its controls yet. Check App automation under Status.",
+        "noScreenshot_win32": "Atd can’t take pictures of its windows yet. Check Screen capture under Status."
       }
     },
     "capability": {
@@ -1528,6 +1560,16 @@
       "choose": "Choose vision model: {{model}}",
       "search": "Search image-capable models",
       "unavailable": "Model unavailable. Reconnect or choose another."
+    },
+    "windows": {
+      "uia": {
+        "title": "App automation (UI Automation)",
+        "description": "Read and act on supported Windows application controls."
+      },
+      "capture": {
+        "title": "Screen capture",
+        "description": "Check whether Windows capture is available."
+      }
     }
   },
   "interfaceLayout": {

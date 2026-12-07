@@ -86,6 +86,7 @@ extension SelectionActivation.Key {
     case .option: .option
     case .command: .command
     case .shift: .shift
+    case .control: .control
     }
   }
 

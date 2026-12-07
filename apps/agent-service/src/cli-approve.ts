@@ -98,7 +98,7 @@ async function askedInApp(url: string, token: string): Promise<boolean> {
 async function service(dataDir: string): Promise<{ url: string; token: string }> {
   const endpoint = await readEndpoint(dataDir);
   if (!endpoint) throw new Error(`No endpoint metadata in ${dataDir}; is the service running?`);
-  const token = await readLocalToken(dataDir);
+  const token = await readLocalToken(dataDir, endpoint.serviceId);
   if (!token) throw new Error('Local service token is missing.');
   return { url: endpoint.url, token };
 }
@@ -124,6 +124,7 @@ async function call(
 ): Promise<unknown> {
   const body = post?.body;
   const response = await fetch(url, {
+    redirect: 'error',
     method: post ? 'POST' : 'GET',
     headers: {
       authorization: `Bearer ${token}`,

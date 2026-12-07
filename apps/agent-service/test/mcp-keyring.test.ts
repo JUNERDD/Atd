@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdirSync, renameSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
@@ -241,65 +242,75 @@ async function plainDataDir(): Promise<string> {
   return dataDir;
 }
 
-test(
-  'the startup migration moves plain values, converges after an interruption, then idles',
-  {
-    skip: process.getuid?.() === 0 ? 'root ignores the read-only directory' : false,
-  },
-  async () => {
-    const dataDir = await plainDataDir();
-    const id = 'migrate-test';
-    const plain = await fileText(dataDir);
-    await chmod(path.join(dataDir, 'mcp'), 0o500);
-    try {
-      await assert.rejects(migrateMcpSecrets(dataDir, id, log), 'the file rewrite fails');
-    } finally {
-      await chmod(path.join(dataDir, 'mcp'), 0o700);
+test('the startup migration moves plain values, converges after an interruption, then idles', async () => {
+  const dataDir = await plainDataDir();
+  const id = 'migrate-test';
+  const plain = await fileText(dataDir);
+  const file = serversFile(dataDir);
+  const preserved = `${file}.preserved`;
+  let obstructed = false;
+  // The migration reads the file before writing secrets. Obstruct only the subsequent commit.
+  keyring.state.fail = (operation) => {
+    if (operation === 'set' && !obstructed) {
+      renameSync(file, preserved);
+      mkdirSync(file);
+      obstructed = true;
     }
-    assert.equal(await fileText(dataDir), plain, 'interrupted: the file still has its values');
-    assert.deepEqual(entries('plain-stdio', id), { ':env:TOKEN': ENV_SECRET });
+    return false;
+  };
+  try {
+    await assert.rejects(migrateMcpSecrets(dataDir, id, log), 'the file rewrite fails');
+    assert.equal(await readFile(preserved, 'utf8'), plain);
+  } finally {
+    keyring.state.fail = () => false;
+    if (obstructed) {
+      await rmdir(file);
+      await rename(preserved, file);
+    }
+  }
+  assert.equal(await fileText(dataDir), plain, 'interrupted: the file still has its values');
+  assert.deepEqual(entries('plain-stdio', id), { ':env:TOKEN': ENV_SECRET });
 
+  await migrateMcpSecrets(dataDir, id, log);
+  const moved = await fileText(dataDir);
+  assert.ok(!moved.includes(ENV_SECRET) && !moved.includes(HEADER_SECRET), 'no value on disk');
+  assert.deepEqual(entries('plain-http', id), { ':header:Authorization': HEADER_SECRET });
+  assert.ok(
+    logged.some((line) => line.includes('"values":2')),
+    'the summary counts values',
+  );
+  assert.ok(!logged.some((line) => line.includes(ENV_SECRET) || line.includes(HEADER_SECRET)));
+
+  let writes = 0;
+  keyring.state.fail = (operation) => {
+    if (operation === 'set') writes += 1;
+    return false;
+  };
+  try {
     await migrateMcpSecrets(dataDir, id, log);
-    const moved = await fileText(dataDir);
-    assert.ok(!moved.includes(ENV_SECRET) && !moved.includes(HEADER_SECRET), 'no value on disk');
-    assert.deepEqual(entries('plain-http', id), { ':header:Authorization': HEADER_SECRET });
-    assert.ok(
-      logged.some((line) => line.includes('"values":2')),
-      'the summary counts values',
-    );
-    assert.ok(!logged.some((line) => line.includes(ENV_SECRET) || line.includes(HEADER_SECRET)));
+  } finally {
+    keyring.state.fail = () => false;
+  }
+  assert.equal(writes, 0, 'nothing left to move');
+  assert.equal(await fileText(dataDir), moved);
+  const records = await McpServerRecords.load(dataDir, id, log);
+  assert.deepEqual(records.find('plain-stdio')?.stdio?.env, { TOKEN: ENV_SECRET });
 
-    let writes = 0;
-    keyring.state.fail = (operation) => {
-      if (operation === 'set') writes += 1;
-      return false;
-    };
-    try {
-      await migrateMcpSecrets(dataDir, id, log);
-    } finally {
-      keyring.state.fail = () => false;
-    }
-    assert.equal(writes, 0, 'nothing left to move');
-    assert.equal(await fileText(dataDir), moved);
-    const records = await McpServerRecords.load(dataDir, id, log);
-    assert.deepEqual(records.find('plain-stdio')?.stdio?.env, { TOKEN: ENV_SECRET });
-
-    const account = secretAccount(id, { serverId: 'plain-stdio', principal: '' }, 'env', 'TOKEN');
-    keyring.state.fail = (operation, target) => operation === 'get' && target === account;
-    try {
-      await assert.rejects(McpServerStore.load(dataDir, id, log), /OS keyring could not be read/);
-    } finally {
-      keyring.state.fail = () => false;
-    }
-    keyring.remove(id, account);
-    const { records: missing } = await McpServerStore.load(dataDir, id, log);
-    const off = missing.find((record) => record.serverId === 'plain-stdio');
-    assert.equal(off?.disabled, true, 'a server missing a value stays off');
-    assert.deepEqual(off?.stdio?.env, {});
-    assert.ok(logged.some((line) => line.includes('"missing":["env:TOKEN"]')));
-    assert.equal(await fileText(dataDir), moved, 'loading changes nothing');
-  },
-);
+  const account = secretAccount(id, { serverId: 'plain-stdio', principal: '' }, 'env', 'TOKEN');
+  keyring.state.fail = (operation, target) => operation === 'get' && target === account;
+  try {
+    await assert.rejects(McpServerStore.load(dataDir, id, log), /OS keyring could not be read/);
+  } finally {
+    keyring.state.fail = () => false;
+  }
+  keyring.remove(id, account);
+  const { records: missing } = await McpServerStore.load(dataDir, id, log);
+  const off = missing.find((record) => record.serverId === 'plain-stdio');
+  assert.equal(off?.disabled, true, 'a server missing a value stays off');
+  assert.deepEqual(off?.stdio?.env, {});
+  assert.ok(logged.some((line) => line.includes('"missing":["env:TOKEN"]')));
+  assert.equal(await fileText(dataDir), moved, 'loading changes nothing');
+});
 
 test('without a keyring, values stay in plain text and only new values are refused', async () => {
   const dataDir = await plainDataDir();

@@ -41,7 +41,8 @@
     },
     "editShortcuts": "编辑快捷键…",
     "moreShortcuts": "+{{count}}",
-    "moreShortcutsFor": "更多快捷键：{{list}}"
+    "moreShortcutsFor": "更多快捷键：{{list}}",
+    "reorderHint_win32": "长按命令可拖动排序，也可用 Alt+↑ 或 Alt+↓ 移动当前聚焦的命令。"
   },
   "editor": {
     "label": "命令编辑器",
@@ -221,7 +222,8 @@
       "removeLabel": "移除“{{name}}”",
       "duplicate": "已有“{{name}}”这项建议。",
       "full": "一个命令最多提供 {{max}} 项建议，请先移除一项再添加。",
-      "tooLong": "每项建议最多 {{max}} 个字符。"
+      "tooLong": "每项建议最多 {{max}} 个字符。",
+      "placeholder_win32": "输入建议，按 Enter 添加"
     },
     "savedTitle": "{{title}}（默认）",
     "needsTarget": "从这里运行时，回答保留在对话中。写回或显示在卡片中需要通过命令快捷键或工具栏从其他 App 运行。",
@@ -240,7 +242,8 @@
     },
     "errors": {
       "save": "无法保存打字效果，请重试。"
-    }
+    },
+    "reduceMotion_win32": "Windows 设置已关闭动画，因此回答会一次性显示。"
   },
   "typingAnimation": {
     "label": "高亮新文字",
@@ -248,7 +251,8 @@
     "reduceMotion": "系统已开启“减弱动态效果”，新文字只会短暂高亮，不显示移动的光晕。",
     "errors": {
       "save": "无法保存新文字高亮，请重试。"
-    }
+    },
+    "reduceMotion_win32": "Windows 设置已关闭动画，因此新文字仍会高亮显示，但光效不会移动。"
   },
   "shortcut": {
     "error": "请将 Command、Control 或 Option 与支持的按键组合使用。",
@@ -260,7 +264,9 @@
       "unavailable": "这个全局快捷键不可用，请换一个组合。",
       "invalid": "这个快捷键无法在这台 Mac 上注册，请换一个组合。",
       "doubleTapAccessibility": "双击快捷键需要控制应用的权限。请在“系统设置 › 隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd。",
-      "tooMany": "命令快捷键太多，无法全部注册。请移除不再使用的快捷键。"
+      "tooMany": "命令快捷键太多，无法全部注册。请移除不再使用的快捷键。",
+      "invalid_win32": "无法在此电脑上注册这个快捷键，请换一个组合。",
+      "doubleTapAccessibility_win32": "此版本的 Atd 无法在 Windows 上使用双击修饰键的快捷键。请录制组合键。"
     },
     "follow": "跟随命令（当前：{{value}}）",
     "followPlain": "跟随命令",

@@ -50,7 +50,7 @@ function processError(error: ExecFileException, stderr: Buffer, timeoutMs: numbe
   if (error.name === 'AbortError') return error;
   if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER')
     return new Error('the converted output is too large');
-  if (error.killed && error.signal === 'SIGKILL')
+  if (error.killed === true)
     return new Error(`it took longer than ${Math.round(timeoutMs / 1000)} seconds`);
   const said = stderr.toString('utf8').trim().split('\n', 1)[0];
   return new Error(said || `${path.basename(error.cmd ?? 'the tool')} failed`);
@@ -68,6 +68,10 @@ export async function withTempFile<T>(
 ): Promise<T> {
   const dir = await mkdtemp(path.join(tmpdir(), 'atd-file-loader-'));
   try {
+    if (process.platform === 'win32') {
+      const { makeWindowsPrivateDir } = await import('../windows-storage.js');
+      await makeWindowsPrivateDir(dir);
+    }
     const file = path.join(dir, extension ? `file.${extension}` : 'file');
     await writeFile(file, bytes, { mode: 0o600 });
     return await task(file, dir);

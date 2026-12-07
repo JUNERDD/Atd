@@ -26,7 +26,11 @@
       "apiKeyUnreadable": "The saved API key cannot be read from the OS keychain (common after an app update or signature change). Open this connection to re-enter it.",
       "apiKeyMissing": "The saved API key is missing from the OS keychain. Open this connection to re-enter it.",
       "oauthUnreadable": "This account’s credentials cannot be read from the OS keychain (common after an app update or signature change). Open this connection to sign in again.",
-      "oauthMissing": "This account’s credentials are missing from the OS keychain. Open this connection to sign in again."
+      "oauthMissing": "This account’s credentials are missing from the OS keychain. Open this connection to sign in again.",
+      "apiKeyUnreadable_win32": "Atd could not unlock the saved API key using Windows Credential Manager. Open this connection to re-enter it.",
+      "apiKeyMissing_win32": "The saved API key is missing from the local credential vault. Open this connection to re-enter it.",
+      "oauthUnreadable_win32": "Atd could not unlock this account’s credentials using Windows Credential Manager. Open this connection to sign in again.",
+      "oauthMissing_win32": "This account’s credentials are missing from the local credential vault. Open this connection to sign in again."
     },
     "defaultModelLabel": "Default model for {{name}}",
     "currentDefault": "Current default",
@@ -75,7 +79,9 @@
         "monthlyShort": "Monthly",
         "monthlyCode": "Monthly code",
         "monthlyCodeShort": "Monthly code"
-      }
+      },
+      "unreadable_win32": "Atd could not unlock the saved API key using Windows Credential Manager. Re-enter it in connection settings to view usage.",
+      "unreadableOauth_win32": "Atd could not unlock the saved credentials using Windows Credential Manager. Sign in again to view usage."
     }
   },
   "catalog": {
@@ -147,7 +153,11 @@
       "apiKeyUnreadable": "The previously saved API key cannot be read from the OS keychain (commonly after an app update or re-signing). Enter your API key again and save; your other settings stay unchanged.",
       "apiKeyMissing": "The previously saved API key is missing from the OS keychain. Enter your API key again and save; your other settings stay unchanged.",
       "oauthUnreadable": "This account’s credentials cannot be read from the OS keychain (commonly after an app update or re-signing). Sign in again below; your model and preference settings stay unchanged.",
-      "oauthMissing": "This account’s credentials are missing from the OS keychain. Sign in again below; your model and preference settings stay unchanged."
+      "oauthMissing": "This account’s credentials are missing from the OS keychain. Sign in again below; your model and preference settings stay unchanged.",
+      "apiKeyUnreadable_win32": "Atd could not unlock the saved API key using Windows Credential Manager. Enter it again and save; your other settings stay.",
+      "apiKeyMissing_win32": "The saved API key is missing from the local credential vault. Enter it again and save; your other settings stay.",
+      "oauthUnreadable_win32": "Atd could not unlock this account’s credentials using Windows Credential Manager. Sign in again below; your models and settings stay.",
+      "oauthMissing_win32": "This account’s credentials are missing from the local credential vault. Sign in again below; your models and settings stay."
     },
     "resourceEndpoint": "Resource endpoint",
     "baseUrl": "Base URL",
@@ -306,7 +316,9 @@
     "privacyDetails": "Privacy details",
     "backgroundSummary": "Allow automations, memory maintenance, and other background tasks to use your plan.",
     "backgroundBeforeConsent": "Agree to connect before allowing background tasks to use your plan.",
-    "signIn": "Sign in to ChatGPT"
+    "signIn": "Sign in to ChatGPT",
+    "privacyIdentity_win32": "Atd receives your account ID and email to identify this connection. Tokens stay in an encrypted local vault; Windows Credential Manager protects the key. Account details and consent settings stay on this PC. Atd does not send credentials to an Atd server.",
+    "privacySummary_win32": "Atd receives your account details and sends task content to OpenAI. Sign-in credentials stay on this PC."
   },
   "plans": {
     "title": "Connection method",

@@ -19,7 +19,7 @@ import {
 import type { ArgumentValues, CommandDefinition } from '../client/agent/command-schema';
 import { validateCommand } from '../client/agent/command-validation';
 import type { Screenshot } from '../client/agent/screenshot-input';
-import type { CallResult, NativeBridge } from '../native-bridge/client';
+import { nativeBridgePlatform, type CallResult, type NativeBridge } from '../native-bridge/client';
 import { MAX_CAPTURE_LENGTH } from '../native-bridge/calls';
 import type { NativeConnection } from './native-connection';
 
@@ -53,6 +53,7 @@ export function shotOf(result: CallResult<'screenshot.capture'>): Screenshot | n
 export class NativeCommands implements CommandCatalog {
   readonly errors: Record<string, string> = {};
   private commands: CommandDefinition[] = [];
+  private catalogLoaded = false;
   /** Remembered values go to the service one write after another (`remember`). */
   private remembering = Promise.resolve();
   private refreshSeq = 0;
@@ -67,6 +68,16 @@ export class NativeCommands implements CommandCatalog {
 
   list() {
     return this.commands;
+  }
+
+  /** Registration IDs need the routes for this list. Direct command IDs can run independently. */
+  canDispatchShortcut(id: string, routed: readonly CommandDefinition[] | undefined): boolean {
+    return (
+      this.catalogLoaded &&
+      (routed === this.commands ||
+        (this.commands.some((command) => command.id === id) &&
+          !routed?.some((command) => commandShortcut(command, id))))
+    );
   }
 
   find(id: string) {
@@ -184,7 +195,7 @@ export class NativeCommands implements CommandCatalog {
         shortcut.accelerator
           ? {
               ...shortcut,
-              accelerator: parseAccelerator(shortcut.accelerator, true, 'darwin', {
+              accelerator: parseAccelerator(shortcut.accelerator, true, nativeBridgePlatform(), {
                 allowDoubleTap: true,
               }),
             }
@@ -217,6 +228,7 @@ export class NativeCommands implements CommandCatalog {
       const next = await reorderRemote(this.connection.options(), ids);
       this.appliedSeq = ++this.refreshSeq;
       this.commands = next;
+      this.catalogLoaded = true;
     } catch (error) {
       await this.refreshFromService(true).catch(() => undefined);
       throw error;
@@ -260,6 +272,7 @@ export class NativeCommands implements CommandCatalog {
         if (seq >= this.appliedSeq) {
           this.appliedSeq = seq;
           this.commands = next;
+          this.catalogLoaded = true;
           this.changed();
         }
       })

@@ -1,18 +1,23 @@
-/**
- * How many of the `panelHeader` slot's plugin entries the task panel header shows inline at a
- * panel width (T8-B): three from 640px, two from 420px and none in a narrower panel, the rest
- * sharing one menu, so the header's own controls keep their places and the title keeps its room.
- * The header reads it at its window's width; Interface layout's preview at its panel slice's.
- */
-const INLINE_CAPS = [
-  [640, 3],
-  [420, 2],
-] as const;
+import type { RendererPlatform } from '../../window-state';
 
-/** The widths the cap changes at, as media queries on the panel's window. */
-export const INLINE_CAP_QUERIES = INLINE_CAPS.map(([from]) => `(min-width: ${from}px)`);
+const NARROW_PANEL = 420;
+const WIDE_PANEL = 640;
 
-/** How many plugin entries show inline in a panel `width` pixels wide. */
-export function inlinePluginCap(width: number): number {
-  return INLINE_CAPS.find(([from]) => width >= from)?.[1] ?? 0;
+const COMPACT_WINDOWS_HEADER = { foldActions: true, inlinePluginCap: 0 } as const;
+const FOLDED_PLUGINS = { foldActions: false, inlinePluginCap: 0 } as const;
+const MEDIUM_MAC_HEADER = { foldActions: false, inlinePluginCap: 2 } as const;
+const WIDE_HEADER = { foldActions: false, inlinePluginCap: 3 } as const;
+
+/** Both the panel and the Interface layout preview follow these widths. */
+export const PANEL_HEADER_WIDTH_QUERIES = [NARROW_PANEL, WIDE_PANEL].map(
+  (width) => `(min-width: ${width}px)`,
+);
+
+/** Stable snapshots for the window's media queries and the preview slice's measured width. */
+export function panelHeaderLayout(width: number, platform: RendererPlatform) {
+  if (width >= WIDE_PANEL) return WIDE_HEADER;
+  if (platform === 'win32') {
+    return width < NARROW_PANEL ? COMPACT_WINDOWS_HEADER : FOLDED_PLUGINS;
+  }
+  return width < NARROW_PANEL ? FOLDED_PLUGINS : MEDIUM_MAC_HEADER;
 }

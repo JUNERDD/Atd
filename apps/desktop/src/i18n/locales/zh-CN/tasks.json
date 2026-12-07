@@ -43,7 +43,8 @@
       "started": "{{time}} 开始",
       "finished": "{{time}} 完成",
       "ended": "{{time}} 结束"
-    }
+    },
+    "needYou_one": "{{count}} 个需要你处理"
   },
   "conversation": {
     "legacyTitle": "导入的草稿 · 未执行",
@@ -277,7 +278,8 @@
     "unreadable": "无法从系统钥匙串读取此模型连接保存的凭据（常见于应用更新或签名变更后）。请在「设置 → 模型」中重新填写密钥或重新登录，原有模型配置均已保留。",
     "missing": "找不到此模型连接可用的凭据。请在「设置 → 模型」中重新填写密钥或重新登录，原有模型配置均已保留。",
     "openSettings": "前往模型设置",
-    "details": "错误详情"
+    "details": "错误详情",
+    "unreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁此模型连接的凭据。请在“设置 → 模型”中重新填写密钥或登录。原有模型配置会保留。"
   },
   "files": {
     "open": "打开",
@@ -296,7 +298,8 @@
     "available": "可用",
     "relinked": "重新关联的文件",
     "previewImage": "预览 {{name}}",
-    "showInFinder": "在访达中显示 {{name}}"
+    "showInFinder": "在访达中显示 {{name}}",
+    "showInFinder_win32": "在文件资源管理器中显示 {{name}}"
   },
   "history": {
     "label": "任务历史",
@@ -645,7 +648,8 @@
       "unsupportedSelection": "请在 {{app}} 中选择插入位置，回答已复制到剪贴板。",
       "secureInput": "{{app}} 正处于安全输入状态，回答已改为复制到剪贴板。",
       "failed": "无法写入 {{app}}，回答已改为复制到剪贴板。",
-      "interrupted": "写入 {{app}} 中途停止，完整回答已复制到剪贴板。"
+      "interrupted": "写入 {{app}} 中途停止，完整回答已复制到剪贴板。",
+      "notTrusted_win32": "Windows 阻止了对此应用的访问，Atd 已将回答复制到剪贴板。"
     },
     "unwritten": {
       "notTrusted": "未获得控制应用的权限，回答未写入 {{app}}。",
@@ -654,7 +658,8 @@
       "noSelection": "{{app}} 中没有选中文本，回答未写入。",
       "unsupportedSelection": "请在 {{app}} 中选择回答的插入位置。",
       "secureInput": "{{app}} 正处于安全输入状态，回答未写入。",
-      "failed": "无法写入 {{app}}。"
+      "failed": "无法写入 {{app}}。",
+      "notTrusted_win32": "Windows 阻止了对此应用的访问，回答未写入 {{app}}。"
     },
     "progress": {
       "failed": "{{command}} 未能完成。",
@@ -830,7 +835,8 @@
       "engineFailed": "Atd 的浏览器或应用引擎出错。",
       "hostUnavailable": "Atd 无法连接到后台宿主。",
       "modalBlocked": "此窗口前面有一个对话框，Atd 没有在它后面操作。",
-      "disturbed": "此操作干扰了你正在做的事，Atd 已尽量恢复原状并停止。"
+      "disturbed": "此操作干扰了你正在做的事，Atd 已尽量恢复原状并停止。",
+      "needsPermission_win32": "Windows 阻止了此操作。如果目标是管理员窗口，请换用以普通权限运行的窗口。其他情况请查看“设置 › 电脑操作”。"
     },
     "refusal": {
       "dragAndDrop": "这一步需要拖放，只有你自己的指针能完成。",
@@ -849,7 +855,9 @@
       "screenLocked": "你的 Mac 当时已锁定，锁定期间 macOS 会隐藏应用窗口。",
       "covered": "Atd 已把应用调到前面，但要操作的位置仍被其他窗口（可能是 Atd 自己的面板）遮住，所以没有发送任何操作，并已还原现场。",
       "notActivated": "macOS 没有允许 Atd 把应用调到前面，所以没有发送任何操作，Atd 改动过的地方也已还原。",
-      "chromeDisconnected": "你的 Chrome 目前没有连接到 Atd。"
+      "chromeDisconnected": "你的 Chrome 目前没有连接到 Atd。",
+      "screenLocked_win32": "你的电脑已锁定，因此 Windows 无法访问应用窗口。",
+      "notActivated_win32": "Windows 没有允许 Atd 将应用切换到前台。Atd 没有发送任何操作，并已还原它做过的更改。"
     },
     "retry": {
       "never": "Atd 不会自动重复此操作。",
@@ -926,7 +934,8 @@
         "screenLocked": "Mac 解锁后，告诉 Atd 继续即可。",
         "covered": "请移开遮住“{{target}}”的窗口，或自行完成这一步，然后告诉 Atd 继续。",
         "notActivated": "请在“{{target}}”中自行完成这一步，然后告诉 Atd 继续。",
-        "chromeDisconnected": "请打开 Chrome 并确认 Atd for Chrome 已连接，然后告诉 Atd 继续。"
+        "chromeDisconnected": "请打开 Chrome 并确认 Atd for Chrome 已连接，然后告诉 Atd 继续。",
+        "screenLocked_win32": "电脑解锁后，告诉 Atd 继续即可。"
       },
       "inUse": "你在“{{target}}”中操作完后，告诉 Atd 继续即可。",
       "consent": "请先在设置中准备屏幕访问，然后告诉 Atd 继续。",
@@ -958,7 +967,8 @@
         "locked": "锁屏期间无法预览",
         "unsupported": "更新电脑操作组件后可预览此目标",
         "disconnected": "预览已断开",
-        "failed": "无法启动预览"
+        "failed": "无法启动预览",
+        "permission_win32": "Windows 阻止了屏幕采集"
       },
       "showMonitor": "监看 {{count}} 个画面",
       "noSources": "当前没有可监看的画面。",

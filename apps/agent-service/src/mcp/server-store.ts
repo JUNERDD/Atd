@@ -1,11 +1,11 @@
 import { errorMessage, type McpHttpAuth, type McpServerConfig } from '@atd/agent-contracts';
-import { KeyringBackend, keyringMcpAccount } from '../credentials/keyring.js';
+import { KeyringBackend } from '../credentials/keyring.js';
 import type { Logger } from '../logging.js';
 import { McpError } from './errors.js';
 import {
   clientSecretAccount,
   KEYRING_REF,
-  readStoredServers,
+  readServerFile,
   secretAccount,
   writeStoredServers,
   type SecretKind,
@@ -14,7 +14,10 @@ import {
   type StoredValue,
   type StoredValues,
 } from './server-file.js';
-import { credentialIdentity, parseServerConfigs } from './servers.js';
+import { CleanupReceipt } from './server-cleanup-receipt.js';
+import { announceMcpChanged } from './changes.js';
+import { planCleanup, serverAccounts, validateCleanup } from './server-cleanup.js';
+import { parseServerConfigs } from './servers.js';
 
 /** Plugin listings read the stored servers without touching the keyring (plugins/host-plugins.ts). */
 export { readStoredServers, secretAccount, type StoredServer } from './server-file.js';
@@ -57,7 +60,8 @@ export class McpServerStore {
   /** The values the file still keeps in plain text, by account. */
   private plain = new Map<string, string>();
   /** The saved servers' bearer token accounts, and whether each server uses bearer auth. */
-  private saved = new Map<string, { bearerAccount: string; bearer: boolean }>();
+  private saved: ReturnType<typeof serverAccounts> = new Map();
+  readonly receipt: CleanupReceipt;
   /** Saves run one at a time, so each sees the keyring as the previous one left it. */
   private queue: Promise<void> = Promise.resolve();
 
@@ -66,7 +70,9 @@ export class McpServerStore {
     private readonly serviceId: string,
     private readonly log: Logger,
     private readonly keyring: KeyringBackend,
-  ) {}
+  ) {
+    this.receipt = new CleanupReceipt(dataDir, keyring, log);
+  }
 
   /** Reads `servers.json` and hydrates every keyring value into full records. */
   static async load(
@@ -74,17 +80,35 @@ export class McpServerStore {
     serviceId: string,
     log: Logger,
   ): Promise<{ store: McpServerStore; records: McpServerConfig[] }> {
-    const store = new McpServerStore(dataDir, serviceId, log, new KeyringBackend(serviceId));
+    const store = new McpServerStore(
+      dataDir,
+      serviceId,
+      log,
+      new KeyringBackend(serviceId, dataDir),
+    );
+    const snapshot = await readServerFile(dataDir);
     const records: McpServerConfig[] = [];
-    for (const server of await readStoredServers(dataDir))
-      records.push(await store.hydrate(server));
-    store.remember(records);
-    return { store, records: parseServerConfigs({ servers: records }) };
+    for (const server of snapshot.servers) records.push(await store.hydrate(server));
+    const parsed = parseServerConfigs({ servers: records });
+    store.saved = serverAccounts(serviceId, parsed);
+    store.receipt.servers = snapshot.servers;
+    if (snapshot.cleanup) {
+      validateCleanup(serviceId, snapshot.cleanup);
+      store.receipt.pending = planCleanup(
+        new Map(),
+        store.saved,
+        [],
+        new Set(store.held.keys()),
+        snapshot.cleanup,
+      );
+      await store.receipt.retry();
+    }
+    return { store, records: parsed };
   }
 
   /** Persists the user's servers as a whole (see the invariants above). */
-  save(next: McpServerConfig[]): Promise<void> {
-    const run = this.queue.then(() => this.write(next));
+  save(next: McpServerConfig[], onCommitted?: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(() => this.write(next, onCommitted));
     this.queue = run.catch(() => undefined);
     return run;
   }
@@ -147,19 +171,9 @@ export class McpServerStore {
     }
   }
 
-  private remember(records: readonly McpServerConfig[]): void {
-    this.saved = new Map(
-      records.map((record) => [
-        record.serverId,
-        {
-          bearerAccount: keyringMcpAccount(credentialIdentity(this.serviceId, record)),
-          bearer: record.http?.auth.type === 'bearer',
-        },
-      ]),
-    );
-  }
-
-  private async write(next: McpServerConfig[]): Promise<void> {
+  private async write(next: McpServerConfig[], onCommitted?: () => Promise<void>): Promise<void> {
+    const active = serverAccounts(this.serviceId, next);
+    await this.receipt.beforeReuse(next, active, this.saved);
     const written: Written[] = [];
     const named = new Set<string>();
     const plain = new Map<string, string>();
@@ -180,14 +194,32 @@ export class McpServerStore {
           },
         });
       }
-      await writeStoredServers(this.dataDir, servers);
+      const cleanup = planCleanup(
+        this.saved,
+        active,
+        this.held.keys(),
+        named,
+        this.receipt.pending,
+      );
+      this.receipt.includeRemovedApprovals(cleanup, servers);
+      await writeStoredServers(this.dataDir, servers, cleanup);
+      this.receipt.servers = servers;
+      this.receipt.pending = cleanup;
     } catch (error) {
       await this.restore(written);
       throw error;
     }
     this.plain = plain;
-    await this.prune(next, named);
-    this.remember(next);
+    this.saved = active;
+    for (const account of this.receipt.pending.accounts) this.held.delete(account);
+    // Stop old credential writers after the catalog and its cleanup receipt are durable.
+    await onCommitted?.();
+    try {
+      announceMcpChanged(this.dataDir);
+    } catch {
+      this.log.warn('A listener could not announce the committed MCP configuration.');
+    }
+    await this.receipt.retry();
   }
 
   /** One env or header map as stored (see `stashValue`). */
@@ -270,38 +302,6 @@ export class McpServerStore {
       } catch (error) {
         this.held.delete(account);
         this.log.warn('An MCP keyring value could not be restored after a failed save.', {
-          account,
-          error: errorMessage(error),
-        });
-      }
-    }
-  }
-
-  /**
-   * Deletes what the saved file no longer names: dropped values, and every entry and the bearer
-   * token of a removed server (listed from the keyring, so leftovers of earlier failures go too)
-   * or of one that left bearer auth. A failed delete leaves an entry nothing reads; it is logged.
-   */
-  private async prune(next: readonly McpServerConfig[], named: ReadonlySet<string>): Promise<void> {
-    const stale = new Set([...this.held.keys()].filter((account) => !named.has(account)));
-    const nextById = new Map(next.map((record) => [record.serverId, record]));
-    const removed: string[] = [];
-    for (const [serverId, old] of this.saved) {
-      const now = nextById.get(serverId);
-      if (!now) removed.push(old.bearerAccount);
-      if (!now || (old.bearer && now.http?.auth.type !== 'bearer')) stale.add(old.bearerAccount);
-    }
-    if (removed.length) {
-      for (const account of await this.keyring.listAccounts()) {
-        if (removed.some((prefix) => account.startsWith(`${prefix}:`))) stale.add(account);
-      }
-    }
-    for (const account of stale) {
-      this.held.delete(account);
-      try {
-        await this.keyring.delete(account);
-      } catch (error) {
-        this.log.warn('An MCP keyring value the saved servers no longer name was not deleted.', {
           account,
           error: errorMessage(error),
         });

@@ -109,7 +109,7 @@ final class SelectionToolbarHUD: NSObject {
   /// The combination as macOS draws it, in the order the app's shortcuts list modifiers.
   private static func symbols(_ keys: Set<SelectionActivation.Key>) -> [String] {
     let order: [(SelectionActivation.Key, String)] = [
-      (.command, "⌘"), (.option, "⌥"), (.shift, "⇧"),
+      (.command, "⌘"), (.control, "⌃"), (.option, "⌥"), (.shift, "⇧"),
     ]
     return order.filter { keys.contains($0.0) }.map(\.1)
   }

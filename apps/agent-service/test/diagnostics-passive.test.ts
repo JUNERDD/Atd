@@ -202,6 +202,7 @@ test('addons/lock and automations/engine expose passive readonly diagnostics', a
         {
           id: 'computer-browser',
           arch: process.arch === 'arm64' ? 'arm64' : 'x64',
+          ...(process.platform === 'win32' && { platform: 'win32' }),
           version: '1.0.0',
           size: 123,
           unpackedSize: 456,
@@ -215,7 +216,7 @@ test('addons/lock and automations/engine expose passive readonly diagnostics', a
   await loadAddonCatalog({ development: false, log: noopLog });
   const okDiag = getAddonLockDiagnostics();
   assert.equal(okDiag.status, 'ok');
-  assert.equal(okDiag.artifactCount, 1);
+  assert.equal(okDiag.artifactCount, ['win32', 'darwin'].includes(process.platform) ? 1 : 0);
 
   const fakeDeps = {
     store: {

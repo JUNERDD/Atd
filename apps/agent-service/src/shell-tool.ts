@@ -2,6 +2,8 @@ import type { JsonValue } from '@earendil-works/pi-ai';
 import {
   createBashToolDefinition,
   createLocalBashOperations,
+  createLocalPowerShellOperations,
+  createPowerShellToolDefinition,
   type AgentToolResult,
   type BashOperations,
   type BashToolDetails,
@@ -12,6 +14,7 @@ import type { PermissionTier } from '@atd/agent-contracts';
 import type { Gate } from './harness/gate.js';
 import type { Logger } from './logging.js';
 import type { ResourceStore, TaskResources } from './resources.js';
+import { gitBash, usesPowerShell } from './shell-platform.js';
 import { authorizeShellCommand } from './shell-policy.js';
 import {
   keepSpill,
@@ -42,7 +45,9 @@ export interface ShellToolHost {
  */
 export const SHELL_TIMEOUT_CEILING_SECONDS = 120;
 
-const local = createLocalBashOperations();
+const local = usesPowerShell
+  ? createLocalPowerShellOperations()
+  : createLocalBashOperations(gitBash ? { shellPath: gitBash } : undefined);
 
 /**
  * Runs a command on pi's own local bash backend under the service ceiling. The parent's and every
@@ -88,9 +93,14 @@ export function createBoundedBashToolDefinition(
   cwd: string,
   options?: BashToolOptions,
 ): ReturnType<typeof createBashToolDefinition> {
-  const tool = createBashToolDefinition(cwd, options);
+  const tool = (usesPowerShell ? createPowerShellToolDefinition : createBashToolDefinition)(
+    cwd,
+    options,
+  );
   return {
     ...tool,
+    // Grants, transcripts and tool dispatch share this stable wire name.
+    name: 'bash',
     description: `${tool.description} ${BOUNDED_TIMEOUT_NOTE}`,
     parameters: BOUNDED_BASH_PARAMETERS,
   };
@@ -152,15 +162,15 @@ export function bashToolDefinition(
  * large for the resource store stays in pi's file, which bash can still open.
  */
 const BASH_SPILL: SpillKind = {
-  file: /^pi-bash-[0-9a-f]+\.log$/,
+  file: /^pi-(?:bash|powershell)-[0-9a-f]+\.log$/,
   name: 'bash-output.log',
   mime: 'text/plain',
-  label: 'Bash output',
+  label: usesPowerShell ? 'PowerShell output' : 'Bash output',
   leaveOversize: true,
 };
 
 /** pi's notice naming that file, at the end of the output it cut. */
-const FULL_OUTPUT = /Full output: (.+?\/pi-bash-[0-9a-f]+\.log)\]/;
+const FULL_OUTPUT = /Full output: (.+?[\\/]pi-(?:bash|powershell)-[0-9a-f]+\.log)\]/;
 
 /**
  * Runs a bash call and keeps the full text of output pi cut in the task's resources

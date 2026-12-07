@@ -9,7 +9,7 @@ import {
 } from './builder-run.js';
 import type { StagedPlugin } from './staging-plugin.js';
 import {
-  loadToolchain,
+  loadSandboxToolchain,
   nodeBinary,
   PROVIDED_PACKAGES,
   realpath,
@@ -62,7 +62,7 @@ export async function buildPlugin(options: BuildPluginOptions): Promise<BuildPlu
     throw new Error(`${options.outDir} must be empty.`);
   if (!plugin.hasRuntime && plugin.surfaces.length === 0)
     return { ok: true, durationMs: elapsed(), log: '' };
-  const toolchain = loadToolchain();
+  const toolchain = loadSandboxToolchain();
   const outDir = realpath(options.outDir);
   const stagingDir = plugin.dir;
   const surfaces = plugin.surfaces;

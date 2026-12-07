@@ -11,6 +11,8 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Kbd, KbdGroup } from '@atd/ui/components/kbd';
+import { shortcutKeys } from '../../../lib/shortcuts';
+import { rendererPlatform } from '../../../window-state';
 import type { ConversationControls } from '../transcript/conversation-controls';
 import {
   arcPath,
@@ -169,7 +171,7 @@ export function MessageDial({
           {t('transcript.prompts.hint.step')}
         </span>
         <span className="message-dial-hint">
-          <Kbd>↩</Kbd>
+          <Kbd>{shortcutKeys('Enter', rendererPlatform())[0]}</Kbd>
           {t('transcript.prompts.hint.keep')}
         </span>
         <span className="message-dial-hint">

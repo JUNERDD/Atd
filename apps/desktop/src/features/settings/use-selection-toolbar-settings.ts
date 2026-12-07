@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { rendererPlatform } from '../../window-state';
 import { DEFAULT_SHORTCUTS, selectionToolbarDoubleTap, shortcutHolder } from '@atd/agent-contracts';
 import {
   DEFAULT_SELECTION_TOOLBAR,
@@ -8,7 +9,6 @@ import {
   type ExcludedApp,
   type SelectionToolbarActivation,
   type SelectionToolbarIconMode,
-  type SelectionToolbarKey,
   type SelectionToolbarPosition,
   type SelectionToolbarSettings,
   type SettingsSnapshot,
@@ -21,18 +21,29 @@ import { useActivationKeysCapture } from './use-activation-keys-capture';
 import { showSettingsSnapshot } from './use-settings';
 
 /** Each activation key's accelerator part, in the order app shortcuts list modifiers. */
-const KEY_ACCELERATORS: [SelectionToolbarKey, string][] = [
+const MAC_KEY_ACCELERATORS = [
   ['command', 'Command'],
   ['option', 'Alt'],
   ['shift', 'Shift'],
-];
+] as const;
+const WINDOWS_KEY_ACCELERATORS = [
+  ['control', 'Control'],
+  ['option', 'Alt'],
+  ['shift', 'Shift'],
+  ['command', 'Super'],
+] as const;
 
 /**
  * An activation key combination as an accelerator (`Command+Alt`), so it reads and draws with the
  * shortcut helpers (`shortcutKeys`, `useHeldKeys`) in the same order as the app's shortcuts.
  */
-export function activationAccelerator(keys: readonly SelectionToolbarKey[]): string {
-  return KEY_ACCELERATORS.filter(([key]) => keys.includes(key))
+export function activationAccelerator(
+  keys: readonly string[],
+  platform = rendererPlatform(),
+): string {
+  const accelerators = platform === 'win32' ? WINDOWS_KEY_ACCELERATORS : MAC_KEY_ACCELERATORS;
+  return accelerators
+    .filter(([key]) => keys.includes(key))
     .map(([, part]) => part)
     .join('+');
 }
@@ -162,7 +173,7 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
   }
 
   async function openAccessibility() {
-    if (!bridge) return;
+    if (!bridge || rendererPlatform() !== 'darwin') return;
     setErrors({});
     try {
       await bridge.requestAccessibility();

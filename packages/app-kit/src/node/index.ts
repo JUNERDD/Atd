@@ -1,7 +1,7 @@
 /**
  * `@atd/app-kit/node`: what the agent service uses to stage, typecheck and build generated apps
  * and agent-written plugins, and to launch runtimes (app backends and plugin runtimes), each
- * inside its own Seatbelt profile unless the user trusted a plugin's code. App build order:
+ * inside its own OS sandbox unless the user trusted a plugin's code. App build order:
  * `prepareStaging` → `prepareDependencies` (the declared npm packages, installed by npm in its own
  * sandbox) → `typecheckApp` (non-blocking) and `buildApp` → publish `outDir` as a version →
  * `runtimeSpawnSpec` per start, after `selfCheckSandbox` passed once for the profile's network.
@@ -24,7 +24,6 @@ export {
 } from './build-plugin.js';
 export {
   runtimeSpawnSpec,
-  TASKPOLICY,
   type RuntimeEnv,
   type RuntimeSpawnOptions,
   type RuntimeSpawnSpec,
@@ -77,3 +76,7 @@ export {
   loadToolchain,
   type Toolchain,
 } from './toolchain.js';
+
+export { prepareWindowsRuntimeData, resolveWindowsSandboxHelper } from './sandbox-windows.js';
+export { spawnSandboxChild, type SandboxChild } from './child.js';
+export { spawnWindowsUtilityJob } from './windows-utility.js';

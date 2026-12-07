@@ -221,6 +221,7 @@ public struct ToolbarSetParams: Codable, Equatable, Sendable {
     case option
     case command
     case shift
+    case control
   }
 
   public enum SmallIcon: String, Codable, Equatable, Sendable {

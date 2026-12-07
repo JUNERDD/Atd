@@ -15,7 +15,8 @@
     "releaseNotesTooltip": "View release notes for {{version}}",
     "dismissReleaseNotes": "Hide this update notification",
     "loadingConversation": "Loading conversation…",
-    "pluginEntries": "Plugin commands"
+    "pluginEntries": "Plugin commands",
+    "moreActions": "More panel actions"
   },
   "find": {
     "label": "Find in conversation",
@@ -168,7 +169,8 @@
         "loading": "Loading…",
         "error": "Context details could not be loaded: {{message}}"
       }
-    }
+    },
+    "openPrivacySettings_win32": "Open Windows Settings"
   },
   "configuration": {
     "label": "Task configuration",
@@ -231,7 +233,9 @@
       "textTooLong": "This text exceeds the input limit — select a smaller passage.",
       "clipboardEmpty": "The clipboard does not contain text.",
       "clipboardTooLong": "Clipboard text exceeds the input limit.",
-      "screenRecording": "Enable Screen Recording for Atd: System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Atd."
+      "screenRecording": "Enable Screen Recording for Atd: System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Atd.",
+      "notTrusted_win32": "Windows blocked access to the app. Use an app window running without elevation and try again.",
+      "screenRecording_win32": "Windows screen capture is unavailable. Check Settings → Computer use for details."
     }
   },
   "session": {
@@ -457,12 +461,16 @@
       "accessibility": {
         "title": "Accessibility",
         "description": "Read selected text and context across apps",
-        "grantedDescription": "Accessibility access is up to date"
+        "grantedDescription": "Accessibility access is up to date",
+        "title_win32": "App automation",
+        "grantedDescription_win32": "App automation is available."
       },
       "screenRecording": {
         "title": "Screen Recording",
         "description": "Capture screen context when you ask",
-        "grantedDescription": "Screen Recording access is up to date"
+        "grantedDescription": "Screen Recording access is up to date",
+        "title_win32": "Screen capture",
+        "grantedDescription_win32": "Screen capture is available."
       },
       "credentials": {
         "title": "Model credentials",
@@ -473,8 +481,14 @@
         "restoredBadge": "Restored",
         "openAction": "Settings",
         "openPrimary": "Open Model Settings",
-        "error": "Couldn't open Model Settings. Please open Settings › Models manually."
-      }
+        "error": "Couldn't open Model Settings. Please open Settings › Models manually.",
+        "issueDescription": "{{count}} model connections could not be read; open Model Settings"
+      },
+      "description_win32": "Atd switched to a new Authenticode signing certificate. Review Windows diagnostics and reconnect any models whose credentials could not be read.",
+      "authorize_win32": "Open Windows Settings",
+      "authorizeAccessibility_win32": "Check app automation",
+      "authorizeScreenRecording_win32": "Check screen capture",
+      "error_win32": "Windows Settings could not be opened."
     },
     "chromeExtensionSetup": {
       "title": "Let Atd work in your own Chrome",
@@ -483,7 +497,8 @@
       "load": "Click Load unpacked and choose this folder",
       "connect": "Click {{name}} in the toolbar, choose Connect…, then confirm in Atd",
       "later": "Not now",
-      "showFolder": "Show folder in Finder"
+      "showFolder": "Show folder in Finder",
+      "showFolder_win32": "Show folder in File Explorer"
     }
   },
   "slots": {

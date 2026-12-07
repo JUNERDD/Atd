@@ -1,3 +1,4 @@
+import { readZone, writeZone, ZONE } from './zone-identifier.js';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
@@ -23,6 +24,10 @@ export type DownloadMarks = ReadonlyMap<string, string>;
  */
 export async function readDownloadMarks(file: string): Promise<DownloadMarks | null> {
   const marks = new Map<string, string>();
+  if (process.platform === 'win32') {
+    const value = await readZone(file);
+    return value === null ? null : new Map([[ZONE, value]]);
+  }
   if (process.platform !== 'darwin') return marks;
   for (const name of ATTRIBUTES) {
     try {
@@ -37,5 +42,10 @@ export async function readDownloadMarks(file: string): Promise<DownloadMarks | n
 
 /** Writes `marks` onto `file`; throws when any of them cannot be written. */
 export async function writeDownloadMarks(file: string, marks: DownloadMarks): Promise<void> {
+  if (process.platform === 'win32') {
+    const value = marks.get(ZONE);
+    if (!value) throw new Error('Download is missing its internet zone.');
+    return writeZone(file, value);
+  }
   for (const [name, hex] of marks) await run(XATTR, ['-wx', name, hex, file]);
 }

@@ -71,7 +71,7 @@ export class PluginSettingsStore {
   ) {}
 
   static async for(dataDir: string, log: Logger): Promise<PluginSettingsStore> {
-    const secrets = keyringSecretStore(await readServiceId(servicePaths(dataDir)), log);
+    const secrets = keyringSecretStore(await readServiceId(servicePaths(dataDir)), log, dataDir);
     return new PluginSettingsStore(dataDir, secrets, log);
   }
 

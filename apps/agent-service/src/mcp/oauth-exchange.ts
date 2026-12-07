@@ -136,7 +136,7 @@ export async function signedIn(
   record: McpServerConfig,
   tool: 'mcp:auth-start' | 'mcp:auth-complete',
 ): Promise<void> {
-  deps.providers.forget(record.serverId);
+  await deps.providers.forget(record.serverId);
   await deps.connections.disconnect(record.serverId);
   deps.states.set(record.serverId, idleState(record), '');
   deps.audit({ server: record.serverId, tool, decision: 'authenticated' });

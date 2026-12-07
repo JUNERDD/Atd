@@ -29,7 +29,12 @@ export const NativeSelectionToolbarCalls = {
           Type.Literal('toggle'),
         ]),
         activationKeys: Type.Array(
-          Type.Union([Type.Literal('option'), Type.Literal('command'), Type.Literal('shift')]),
+          Type.Union([
+            Type.Literal('option'),
+            Type.Literal('command'),
+            Type.Literal('shift'),
+            Type.Literal('control'),
+          ]),
           { minItems: 1, maxItems: 3 },
         ),
         showHud: Type.Boolean(),

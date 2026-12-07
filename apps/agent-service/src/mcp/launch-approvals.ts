@@ -20,7 +20,7 @@ import {
   type LaunchPlugin,
 } from './launch-fingerprint.js';
 import { launchKey, readLaunchKey } from './launch-key.js';
-import { LaunchStore } from './launch-store.js';
+import type { LaunchStore } from './launch-store.js';
 import type { McpServerRecords } from './server-records.js';
 import { commandValueField, commandValueRefusal } from './servers.js';
 import type { McpLaunchSpec } from './types.js';
@@ -51,32 +51,12 @@ export interface LaunchApprovalDeps {
 }
 
 export class LaunchApprovals implements LaunchGate {
-  private constructor(
+  constructor(
     private readonly deps: LaunchApprovalDeps,
     private readonly records: McpServerRecords,
     private readonly specOf: LaunchSpecOf,
     private readonly store: LaunchStore,
   ) {}
-
-  /**
-   * Loads the store. The first load of a profile from before launch approvals writes it with the
-   * one-time notice due when any server needs approval now or plugin state held old approvals;
-   * no approval carries over.
-   */
-  static async load(
-    deps: LaunchApprovalDeps,
-    records: McpServerRecords,
-    specOf: LaunchSpecOf,
-  ): Promise<LaunchApprovals> {
-    const store = await LaunchStore.load(
-      deps.dataDir,
-      deps.log,
-      async () =>
-        records.legacyPluginApprovals() ||
-        records.all().some((record) => launchKind(record) !== null),
-    );
-    return new LaunchApprovals(deps, records, specOf, store);
-  }
 
   async assertLaunch(record: McpServerConfig, spec: McpLaunchSpec): Promise<void> {
     refuseCommandValues(record, spec);
@@ -203,11 +183,6 @@ export class LaunchApprovals implements LaunchGate {
   /** Withdraws a configured server's approval; the caller stops what runs. */
   async withdraw(serverId: string): Promise<void> {
     this.records.record(serverId);
-    await this.store.remove(serverId);
-  }
-
-  /** Drops the approval of a server that no longer exists. */
-  async forget(serverId: string): Promise<void> {
     await this.store.remove(serverId);
   }
 

@@ -1,15 +1,17 @@
 import { Fragment, Suspense, useSyncExternalStore, type ReactNode } from 'react';
-import { AppWindow, Blocks, History, Search, Settings } from 'lucide-react';
+import { AppWindow, Blocks, Ellipsis, History, Search, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TaskContextState } from '@atd/agent-contracts';
 import type { AgentTask } from '../../client/agent/task-schema';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 import { IconButton } from '../../components/icon-button';
-import { INLINE_CAP_QUERIES, inlinePluginCap } from './header-plugin-cap';
+import { rendererPlatform } from '../../window-state';
+import { PANEL_HEADER_WIDTH_QUERIES, panelHeaderLayout } from './header-plugin-cap';
 import { PluginEntryButton, PluginMenuItems } from '../plugins/plugin-source';
 import { pluginItems, runEntry, useSlotItems, type PluginItem } from '../plugins/slot-entries';
 import { PanelTitle } from './panel-title';
@@ -56,8 +58,8 @@ export function PanelHeader({
   const controls = useConversationControls();
   const find = task && controls?.taskId === task.id ? controls.openFind : null;
   const slot = useSlotItems('panelHeader');
-  const cap = useSyncExternalStore(subscribeWidth, inlineCap);
-  const folded = pluginItems(slot).slice(cap);
+  const { foldActions, inlinePluginCap } = useSyncExternalStore(subscribeWidth, windowHeaderLayout);
+  const folded = pluginItems(slot).slice(inlinePluginCap);
   /** The built-ins by slot name, each null where it does not apply. */
   const builtins: Record<string, ReactNode> = {
     find: find && (
@@ -111,26 +113,55 @@ export function PanelHeader({
       </IconButton>
     ),
   };
-  const entries = slot.flatMap((item) => {
-    if (item.kind === 'builtin') {
-      const control = builtins[item.name];
-      return control ? [<Fragment key={item.key}>{control}</Fragment>] : [];
-    }
-    if (!folded.includes(item)) {
-      return [
-        <PluginEntryButton
-          key={item.key}
-          entry={item.entry}
-          variant="glass-ghost"
-          className="header-button"
-          onClick={() => runEntry(item.command)}
-        />,
-      ];
-    }
-    return item === folded[0] ? [<FoldedPluginEntries key="folded" items={folded} />] : [];
-  });
+  const menuActions = {
+    find: find && { label: t('header.find'), icon: <Search />, run: find },
+    apps: builtins.apps && {
+      label: tApps('panel.label'),
+      icon: <AppWindow />,
+      run: () => onToggleView('apps'),
+    },
+    history: { label: t('header.tasks'), icon: <History />, run: () => onToggleView('history') },
+    settings: { label: t('header.settings'), icon: <Settings />, run: onOpenSettings },
+  };
+  const entries = foldActions ? (
+    <FoldedPanelActions>
+      {slot.map((item) => {
+        if (item.kind !== 'builtin')
+          return <PluginMenuItems key={item.key} items={[item]} onRun={runEntry} />;
+        if (!Object.hasOwn(menuActions, item.name)) return null;
+        const action = menuActions[item.name as keyof typeof menuActions];
+        return (
+          action && (
+            <DropdownMenuItem key={item.key} onSelect={action.run}>
+              {action.icon}
+              {action.label}
+            </DropdownMenuItem>
+          )
+        );
+      })}
+    </FoldedPanelActions>
+  ) : (
+    slot.flatMap((item) => {
+      if (item.kind === 'builtin') {
+        const control = builtins[item.name];
+        return control ? [<Fragment key={item.key}>{control}</Fragment>] : [];
+      }
+      if (!folded.includes(item)) {
+        return [
+          <PluginEntryButton
+            key={item.key}
+            entry={item.entry}
+            variant="glass-ghost"
+            className="header-button"
+            onClick={() => runEntry(item.command)}
+          />,
+        ];
+      }
+      return item === folded[0] ? [<FoldedPluginEntries key="folded" items={folded} />] : [];
+    })
+  );
   return (
-    <header className="panel-header">
+    <header className="panel-header" data-compact={foldActions || undefined}>
       <IconButton
         label={t('header.newChat')}
         variant="glass-ghost"
@@ -156,15 +187,35 @@ export function PanelHeader({
 }
 
 function subscribeWidth(listener: () => void) {
-  const queries = INLINE_CAP_QUERIES.map((query) => window.matchMedia(query));
+  const queries = PANEL_HEADER_WIDTH_QUERIES.map((query) => window.matchMedia(query));
   for (const query of queries) query.addEventListener('change', listener);
   return () => {
     for (const query of queries) query.removeEventListener('change', listener);
   };
 }
 
-/** How many plugin entries the header shows inline at the panel's width. */
-const inlineCap = () => inlinePluginCap(window.innerWidth);
+const windowHeaderLayout = () => panelHeaderLayout(window.innerWidth, rendererPlatform());
+
+function FoldedPanelActions({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('panel');
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton
+          label={t('header.moreActions')}
+          variant="glass-ghost"
+          className="header-button"
+          tooltip={false}
+        >
+          <Ellipsis />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="bottom" align="end">
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /**
  * The `panelHeader` slot's plugin entries the header has no room for: up to three show inline from

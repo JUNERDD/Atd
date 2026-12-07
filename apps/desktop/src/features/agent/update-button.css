@@ -23,6 +23,7 @@
   }
 }
 
+.windows-update-icon,
 .release-notes-icon {
   display: none;
 }
@@ -79,4 +80,16 @@
   .release-notes-label {
     display: none;
   }
+}
+
+/* Windows caption controls reduce the space available to the app's update action. */
+:root[data-platform='win32'] .windows-update-button {
+  width: calc(var(--spacing) * 7);
+  padding-inline: 0;
+}
+:root[data-platform='win32'] .windows-update-button .windows-update-icon {
+  display: block;
+}
+:root[data-platform='win32'] .windows-update-label {
+  display: none;
 }

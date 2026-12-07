@@ -66,7 +66,7 @@ test('providers keep one store and one auth per server; forgetting retires them'
   assert.notEqual(providers.authFor(record, 'https://mcp.example/other'), auth, 'another URL');
 
   await store.save(state());
-  providers.forget('p1');
+  await providers.forget('p1');
   await store.save(state({ oauthState: 'late' }));
   assert.equal(await store.load(), undefined, 'the forgotten store is retired');
   const renamed = providers.storeFor({ ...record, principal: 'someone' });

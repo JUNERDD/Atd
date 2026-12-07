@@ -140,7 +140,7 @@ export class SystemProxy {
         this.log.warn('A retired system proxy connection pool could not close gracefully.');
       });
     }
-    this.log.info('Updated the macOS system HTTP proxy settings.', {
+    this.log.info('Updated the system HTTP proxy settings.', {
       http: Boolean(settings.http),
       https: Boolean(settings.https),
       exceptions: settings.exceptions.length,
@@ -176,9 +176,7 @@ export async function createSystemProxy(log: Logger): Promise<SystemProxy> {
       await proxy.update(JSON.parse(raw));
     } catch {
       proxy.markInvalidSnapshot();
-      log.warn(
-        'Could not apply the macOS system proxy snapshot; inherited networking is unchanged.',
-      );
+      log.warn('Could not apply the system proxy snapshot; inherited networking is unchanged.');
     }
   }
   return proxy;

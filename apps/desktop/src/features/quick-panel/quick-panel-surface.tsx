@@ -7,6 +7,8 @@ import {
   type RefObject,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { shortcutKeys } from '../../lib/shortcuts';
+import { rendererPlatform } from '../../window-state';
 import {
   Command,
   CommandGroup,
@@ -198,7 +200,7 @@ export function QuickPanelSurface({
             {sections.length >= 2 && (
               <span className="inline-flex items-center gap-1 whitespace-nowrap">
                 <KbdGroup>
-                  <Kbd>⌘</Kbd>
+                  <Kbd>{shortcutKeys('CommandOrControl', rendererPlatform())[0]}</Kbd>
                   <Kbd>↓</Kbd>
                 </KbdGroup>
                 {t('quickPanel.hints.nextGroup')}

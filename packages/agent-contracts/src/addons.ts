@@ -31,6 +31,8 @@ export const COMPUTER_ADDONS = [COMPUTER_BROWSER_ADDON] as const;
 export const AddonArchSchema = Type.Union([Type.Literal('arm64'), Type.Literal('x64')]);
 export type AddonArch = Static<typeof AddonArchSchema>;
 
+const AddonPlatformSchema = Type.Union([Type.Literal('darwin'), Type.Literal('win32')]);
+
 const Sha256 = Type.String({ pattern: '^[0-9a-f]{64}$' });
 /** A path inside an add-on: relative, `/`-separated, no `.`/`..` segments or leading `/`. */
 export const AddonRelativePathSchema = Type.String({
@@ -52,6 +54,7 @@ export const AddonArtifactSchema = Type.Object(
     /** Shown to people; identity is `sha256`. */
     version: Type.String({ minLength: 1, maxLength: 64 }),
     arch: AddonArchSchema,
+    platform: Type.Optional(AddonPlatformSchema),
     sha256: Sha256,
     size: Type.Integer({ minimum: 1, maximum: ADDON_MAX_BYTES }),
     unpackedSize: Type.Integer({ minimum: 1, maximum: ADDON_MAX_BYTES }),
@@ -85,6 +88,7 @@ export const AddonManifestSchema = Type.Object(
     id: AddonIdSchema,
     version: Type.String({ minLength: 1, maxLength: 64 }),
     arch: AddonArchSchema,
+    platform: Type.Optional(AddonPlatformSchema),
     entries: Type.Record(EntryName, AddonRelativePathSchema, { maxProperties: MAX_ENTRIES }),
     executables: Type.Array(AddonRelativePathSchema, { maxItems: MAX_ENTRIES }),
     files: Type.Array(

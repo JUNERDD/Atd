@@ -17,7 +17,8 @@
       "screenshot": "屏幕捕获",
       "provider": "模型",
       "features": "更多功能",
-      "finish": "准备就绪"
+      "finish": "准备就绪",
+      "selection_win32": "Windows 就绪检查"
     },
     "close": "关闭指南",
     "skipGuide": "跳过指南",
@@ -112,7 +113,8 @@
     "items": {
       "computer": {
         "title": "电脑操作",
-        "description": "经你授权操作网页与 Mac 应用，并自动核实结果。"
+        "description": "经你授权操作网页与 Mac 应用，并自动核实结果。",
+        "description_win32": "经你授权，Atd 可以操作网站和受支持的 Windows 应用，并检查结果。"
       },
       "extensions": {
         "title": "扩展与记忆",
@@ -147,7 +149,8 @@
     },
     "login": {
       "title": "登录时打开 Atd",
-      "approval": "请在“系统设置 › 登录项”中允许 Atd 以完成设置。"
+      "approval": "请在“系统设置 › 登录项”中允许 Atd 以完成设置。",
+      "approval_win32": "请在“Windows 设置 › 应用 › 启动”中检查 Atd。"
     }
   },
   "intro": {
@@ -155,6 +158,29 @@
     "title": "在任何应用里，AI 都只差一个快捷键",
     "description": "就地处理选中文字、截图或录屏提问、跨应用协同操作，直连你信赖的模型，全程不必离开手头的工作。",
     "begin": "开始设置",
-    "hint": "或按回车键"
+    "hint": "或按回车键",
+    "hint_win32": "或按 Enter 键"
+  },
+  "windowsReadiness": {
+    "title": "Windows 就绪检查",
+    "description": "检查 Atd 在此电脑上可用的功能。可选项目尚未完成检查时，也可以继续。",
+    "webview2": {
+      "title": "WebView2 Evergreen",
+      "description": "Atd 运行所需的组件。缺少时可通过 Windows 版 Atd 安装程序安装 Evergreen。"
+    },
+    "microphone": {
+      "title": "麦克风隐私",
+      "description": "要在录屏中录入麦克风声音，需要开启 Windows 麦克风访问权限。"
+    },
+    "ocrLanguages": {
+      "title": "OCR 语言",
+      "description": "Windows OCR 使用语言包识别截图中的文字。"
+    },
+    "startup": {
+      "title": "启动应用",
+      "description": "检查 Windows 是否会在登录时启动 Atd。",
+      "enabled": "登录时启动",
+      "disabled": "已关闭"
+    }
   }
 }

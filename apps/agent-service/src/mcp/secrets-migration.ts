@@ -1,9 +1,9 @@
-import { errorMessage } from '@atd/agent-contracts';
 import { KeyringBackend } from '../credentials/keyring.js';
 import type { Logger } from '../logging.js';
 import {
   KEYRING_REF,
-  readStoredServers,
+  clientSecretAccount,
+  readServerFile,
   secretAccount,
   writeStoredServers,
   type SecretKind,
@@ -12,7 +12,7 @@ import {
 } from './server-file.js';
 
 /**
- * Moves MCP env and header values that `servers.json` still keeps in plain text (saved before the
+ * Moves MCP env, header and OAuth client secrets that `servers.json` still keeps in plain text (saved before the
  * keyring held them, including plugin duplicates) into the OS keyring. It runs at every service
  * start, before anything reads the servers, and does nothing once no plain value is left.
  *
@@ -27,38 +27,45 @@ export async function migrateMcpSecrets(
   serviceId: string,
   log: Logger,
 ): Promise<void> {
-  const servers = await readStoredServers(dataDir);
-  const pending = servers.flatMap(plainEntries);
+  const { servers, cleanup } = await readServerFile(dataDir);
+  const pending = servers.flatMap((server) => plainEntries(serviceId, server));
   if (!pending.length) return;
-  const keyring = new KeyringBackend(serviceId);
+  const keyring = new KeyringBackend(serviceId, dataDir);
   try {
-    for (const entry of pending)
-      await keyring.set(
-        secretAccount(serviceId, entry.server, entry.kind, entry.name),
-        entry.value,
-      );
-  } catch (error) {
-    log.warn('MCP env and header values stay in plain text: the OS keyring is unavailable.', {
+    for (const entry of pending) await keyring.set(entry.account, entry.value);
+  } catch {
+    log.warn('Legacy MCP secrets stay in plain text until the OS keyring is available.', {
       values: pending.length,
-      error: errorMessage(error),
     });
     return;
   }
-  await writeStoredServers(dataDir, servers.map(withKeyringRefs));
-  log.info('Moved MCP env and header values into the OS keyring.', {
-    servers: new Set(pending.map((entry) => entry.server.serverId)).size,
+  await writeStoredServers(dataDir, servers.map(withKeyringRefs), cleanup);
+  log.info('Moved legacy MCP secrets into the OS keyring.', {
+    servers: new Set(pending.map((entry) => entry.serverId)).size,
     values: pending.length,
   });
 }
 
-function plainEntries(server: StoredServer) {
+function plainEntries(serviceId: string, server: StoredServer) {
+  const serverId = server.serverId;
   const entries = (kind: SecretKind, values: StoredValues) =>
     Object.entries(values).flatMap(([name, value]) =>
-      typeof value === 'string' ? [{ server, kind, name, value }] : [],
+      typeof value === 'string'
+        ? [{ serverId, account: secretAccount(serviceId, server, kind, name), value }]
+        : [],
     );
   return [
     ...entries('env', server.stdio?.env ?? {}),
     ...entries('header', server.http?.headers ?? {}),
+    ...(server.http?.auth.type === 'oauth' && typeof server.http.auth.clientSecret === 'string'
+      ? [
+          {
+            serverId,
+            account: clientSecretAccount(serviceId, server),
+            value: server.http.auth.clientSecret,
+          },
+        ]
+      : []),
   ];
 }
 
@@ -68,6 +75,13 @@ function withKeyringRefs(server: StoredServer): StoredServer {
   return {
     ...server,
     stdio: server.stdio && { ...server.stdio, env: refs(server.stdio.env) },
-    http: server.http && { ...server.http, headers: refs(server.http.headers) },
+    http: server.http && {
+      ...server.http,
+      headers: refs(server.http.headers),
+      auth:
+        server.http.auth.type === 'oauth' && typeof server.http.auth.clientSecret === 'string'
+          ? { ...server.http.auth, clientSecret: KEYRING_REF }
+          : server.http.auth,
+    },
   };
 }

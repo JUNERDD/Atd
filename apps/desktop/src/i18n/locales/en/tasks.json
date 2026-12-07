@@ -278,7 +278,8 @@
     "unreadable": "The saved credentials for this provider could not be read from the OS keychain (common after an app update or signature change). Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
     "missing": "No usable credentials were found for this provider. Re-enter your API key or sign in again in Settings → Models; your model configuration is still intact.",
     "openSettings": "Open model settings",
-    "details": "Error details"
+    "details": "Error details",
+    "unreadable_win32": "Atd could not unlock this provider’s saved credentials using Windows Credential Manager. Re-enter your API key or sign in again in Settings → Models. Your model configuration is intact."
   },
   "files": {
     "open": "Open",
@@ -297,7 +298,8 @@
     "available": "Available",
     "relinked": "Re-linked file",
     "previewImage": "Preview {{name}}",
-    "showInFinder": "Show {{name}} in Finder"
+    "showInFinder": "Show {{name}} in Finder",
+    "showInFinder_win32": "Show {{name}} in File Explorer"
   },
   "history": {
     "label": "Task history",
@@ -646,7 +648,8 @@
       "unsupportedSelection": "Choose where to insert the answer in {{app}}; it was copied to the clipboard.",
       "secureInput": "Secure input is on in {{app}}, so the answer was copied instead.",
       "failed": "Couldn't write into {{app}}, so the answer was copied instead.",
-      "interrupted": "Writing into {{app}} stopped partway, so the full answer was copied."
+      "interrupted": "Writing into {{app}} stopped partway, so the full answer was copied.",
+      "notTrusted_win32": "Windows blocked access to the app, so Atd copied the answer to the clipboard."
     },
     "unwritten": {
       "notTrusted": "Accessibility is off, so the answer wasn't written into {{app}}.",
@@ -655,7 +658,8 @@
       "noSelection": "Nothing was selected in {{app}}, so the answer wasn't written.",
       "unsupportedSelection": "Choose where to insert the answer in {{app}}.",
       "secureInput": "{{app}} has secure input on, so the answer wasn't written.",
-      "failed": "The answer couldn't be written into {{app}}."
+      "failed": "The answer couldn't be written into {{app}}.",
+      "notTrusted_win32": "Windows blocked access to the app, so the answer was not written into {{app}}."
     },
     "progress": {
       "failed": "{{command}} didn't finish.",
@@ -791,7 +795,7 @@
       "effectUnconfirmedAfterWait": "Atd observed the state it waited for. The effect of the input remains unconfirmed.",
       "notDispatched": "Nothing was sent to the target.",
       "none": "The action finished without changing anything.",
-      "partialUnverified": "Every step ran, but Atd could not verify the requested result. Check the target before anything is tried again."
+      "partialUnverified": "All {{total}} steps ran, but Atd could not verify the requested result. Check the target before anything is tried again."
     },
     "effect": {
       "read": "Read only",
@@ -831,7 +835,8 @@
       "engineFailed": "Atd’s browser or app engine failed.",
       "hostUnavailable": "Atd couldn’t reach its background host.",
       "modalBlocked": "A dialog is open in front of this window, so Atd didn’t act behind it.",
-      "disturbed": "This action got in the way of what you were doing, so Atd put back what it could and stopped."
+      "disturbed": "This action got in the way of what you were doing, so Atd put back what it could and stopped.",
+      "needsPermission_win32": "Windows blocked this operation. For administrator windows, try a window running without elevation. Otherwise, check Settings › Computer use."
     },
     "refusal": {
       "dragAndDrop": "It needs a drag and drop, which only your own pointer can do.",
@@ -850,7 +855,9 @@
       "screenLocked": "Your Mac was locked, and macOS hides app windows while it’s locked.",
       "covered": "Atd brought the app forward, but another window (possibly Atd’s own panel) still covered the spot, so Atd sent nothing and put things back.",
       "notActivated": "macOS wouldn’t let Atd bring the app to the front, so Atd sent nothing and put back anything it had changed.",
-      "chromeDisconnected": "Your Chrome isn’t connected to Atd right now."
+      "chromeDisconnected": "Your Chrome isn’t connected to Atd right now.",
+      "screenLocked_win32": "Your PC was locked, so Windows did not make the app’s windows available.",
+      "notActivated_win32": "Windows wouldn’t let Atd bring the app to the front, so Atd sent nothing and put back anything it had changed."
     },
     "retry": {
       "never": "Atd won’t repeat this on its own.",
@@ -927,7 +934,8 @@
         "screenLocked": "Once your Mac is unlocked, tell Atd to continue.",
         "covered": "Move the window covering {{target}}, or do this step yourself, then tell Atd to continue.",
         "notActivated": "Do this step yourself in {{target}}, then tell Atd to continue.",
-        "chromeDisconnected": "Open Chrome and make sure Atd for Chrome is connected, then tell Atd to continue."
+        "chromeDisconnected": "Open Chrome and make sure Atd for Chrome is connected, then tell Atd to continue.",
+        "screenLocked_win32": "Once your PC is unlocked, tell Atd to continue."
       },
       "inUse": "When you’re done in {{target}}, tell Atd to continue.",
       "consent": "Prepare screen access in Settings, then tell Atd to continue.",
@@ -959,7 +967,8 @@
         "locked": "Preview unavailable while the screen is locked",
         "unsupported": "Update the computer use component to preview this target",
         "disconnected": "Preview disconnected",
-        "failed": "Could not start the preview"
+        "failed": "Could not start the preview",
+        "permission_win32": "Windows blocked screen capture"
       },
       "showMonitor": "Monitor {{count}} screens",
       "noSources": "There are no active screens to monitor.",

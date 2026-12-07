@@ -17,6 +17,7 @@ import { readMcpPassiveSummary, type McpPassiveSummary } from './doctor-projecti
 import { runProviderDoctorChecks, type ProviderDoctorHooks } from './doctor-providers.js';
 import { sanitizeMachineCode } from './run-prep-ring.js';
 import { scrubPersonalPaths } from './scrub-paths.js';
+import { runWindowsTokenCheck, WINDOWS_TOKEN_CHECK } from './windows-token-probe.js';
 
 export const DOCTOR_WALL_BUDGET_MS = 2_200;
 const INTERNAL_DEADLINE_MS = 2_000;
@@ -214,6 +215,10 @@ export async function runServiceDoctor(
           promise: providerPromises[4]!,
         },
       ];
+
+    if (process.platform === 'win32') {
+      allSpecs.push({ ...WINDOWS_TOKEN_CHECK, promise: runWindowsTokenCheck(controller.signal) });
+    }
 
     const checks = await Promise.all(
       allSpecs.map((spec) =>

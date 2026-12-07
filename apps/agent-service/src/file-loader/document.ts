@@ -69,7 +69,7 @@ export function flatDocument(
   warnings: readonly string[],
 ): ExtractOutcome {
   const body = wrapLines(text.replace(/\r\n?/g, '\n').trim(), FLAT_LINE_CHARS);
-  if (!body) return { status: 'failed', reason: 'macOS found no text in it' };
+  if (!body) return { status: 'failed', reason: 'The document contains no readable text' };
   return {
     status: 'text',
     text: documentText({ label, facts: [wordCount(body)], included, warnings, body }),

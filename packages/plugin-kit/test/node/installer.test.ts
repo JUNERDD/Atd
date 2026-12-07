@@ -128,28 +128,50 @@ describe('PluginInstaller (local)', () => {
     expect(await readdir(path.join(root, 'staging'))).toEqual([]);
   });
 
-  it('publishes in-root symlinks and drops escaping ones with a warning', async () => {
+  it.skipIf(process.platform === 'win32')(
+    'publishes in-root file symlinks and drops escaping ones with a warning',
+    async () => {
+      const warnings: string[] = [];
+      const logger: Logger = { info: () => {}, warn: (message) => warnings.push(message) };
+      const { base, installer } = await setup({ logger });
+      const source = await copySkillFixture(base);
+      await writeFile(path.join(base, 'outside.txt'), 'outside');
+      await symlink(path.join(base, 'outside.txt'), path.join(source, 'absolute'));
+      await symlink('../outside.txt', path.join(source, 'parent'));
+      await symlink('scripts/greet.sh', path.join(source, 'greet'));
+      const installed = await installer.install(
+        (await installer.preview({ kind: 'local', path: source })).previewId,
+      );
+      const revision = installer.revisionDir(installed.id, installed.revision);
+      const names = await readdir(revision);
+      expect(names).toContain('greet');
+      expect(names).not.toContain('absolute');
+      expect(names).not.toContain('parent');
+      expect(await readlink(path.join(revision, 'greet'))).toBe('scripts/greet.sh');
+      expect(warnings).toEqual([
+        expect.stringContaining('"absolute"'),
+        expect.stringContaining('"parent"'),
+      ]);
+    },
+  );
+
+  it('drops an absolute link to an outside directory before publishing', async () => {
     const warnings: string[] = [];
     const logger: Logger = { info: () => {}, warn: (message) => warnings.push(message) };
     const { base, installer } = await setup({ logger });
     const source = await copySkillFixture(base);
-    await writeFile(path.join(base, 'outside.txt'), 'outside');
-    await symlink(path.join(base, 'outside.txt'), path.join(source, 'absolute'));
-    await symlink('../outside.txt', path.join(source, 'parent'));
-    await symlink('scripts/greet.sh', path.join(source, 'greet'));
-    const installed = await installer.install(
-      (await installer.preview({ kind: 'local', path: source })).previewId,
+    const outside = path.join(base, 'outside');
+    await mkdir(outside);
+    await symlink(
+      outside,
+      path.join(source, 'outside'),
+      process.platform === 'win32' ? 'junction' : 'dir',
     );
-    const revision = installer.revisionDir(installed.id, installed.revision);
-    const names = await readdir(revision);
-    expect(names).toContain('greet');
-    expect(names).not.toContain('absolute');
-    expect(names).not.toContain('parent');
-    expect(await readlink(path.join(revision, 'greet'))).toBe('scripts/greet.sh');
-    expect(warnings).toEqual([
-      expect.stringContaining('"absolute"'),
-      expect.stringContaining('"parent"'),
-    ]);
+    const preview = await installer.preview({ kind: 'local', path: source });
+    expect(warnings).toEqual([expect.stringContaining('"outside"')]);
+    const installed = await installer.install(preview.previewId);
+    const names = await readdir(installer.revisionDir(installed.id, installed.revision));
+    expect(names).not.toContain('outside');
   });
 
   it('rejects an unusable bundle and discards its staging', async () => {

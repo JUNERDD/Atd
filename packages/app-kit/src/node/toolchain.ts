@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { materializeWindowsToolchain } from './windows-toolchain-copy.js';
+import { collectInstalledPackages, mappedToolchain } from './windows-toolchain.js';
 
 /**
  * Where app-kit and the fixed toolchain live on disk, resolved once from app-kit's own
@@ -95,7 +97,8 @@ export function realpath(file: string): string {
 
 /** True when `file` is `root` or lies inside it. */
 export function isInside(file: string, root: string): boolean {
-  return file === root || file.startsWith(root.endsWith(path.sep) ? root : root + path.sep);
+  const relative = path.relative(root, file);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 /** The directory a dependency's whole closure lives under, for a dependency's real directory. */
@@ -137,12 +140,18 @@ function styleEntry(packageDir: string): string {
  * The real directory of package `name` as Node would find it from `fromDir`: the nearest
  * `node_modules/<name>` up the tree (works for packages whose `exports` hide `package.json`).
  */
-function packageDir(name: string, fromDir: string): string {
+export function findPackageDir(name: string, fromDir: string): string | undefined {
   for (let dir = fromDir; ; dir = path.dirname(dir)) {
     const candidate = path.join(dir, 'node_modules', name);
     if (fs.existsSync(path.join(candidate, 'package.json'))) return realpath(candidate);
-    if (path.dirname(dir) === dir) throw new Error(`Cannot find ${name} from ${fromDir}.`);
+    if (path.dirname(dir) === dir) return undefined;
   }
+}
+
+function packageDir(name: string, fromDir: string): string {
+  const directory = findPackageDir(name, fromDir);
+  if (directory === undefined) throw new Error(`Cannot find ${name} from ${fromDir}.`);
+  return directory;
 }
 
 function dependencyNames(packageDirectory: string): string[] {
@@ -186,6 +195,7 @@ export function loadToolchain(): Toolchain {
     `@typescript/typescript-${process.platform}-${process.arch}/package.json`,
   );
 
+  const tscName = process.platform === 'win32' ? 'tsc.exe' : 'tsc';
   const typePackageNames = [
     ...WEB_PACKAGES,
     '@atd/agent-contracts',
@@ -219,7 +229,7 @@ export function loadToolchain(): Toolchain {
       server: path.join(root, 'src', 'sdk', 'server', 'index.ts'),
       plugin: path.join(root, 'src', 'sdk', 'plugin', 'index.ts'),
     },
-    tsc: realpath(path.join(path.dirname(platformCompiler), 'lib', 'tsc')),
+    tsc: realpath(path.join(path.dirname(platformCompiler), 'lib', tscName)),
     typePackages: {
       ...Object.fromEntries(typePackageNames.map((name) => [name, dependencyDir(name)])),
       '@atd/app-kit': root,
@@ -228,6 +238,54 @@ export function loadToolchain(): Toolchain {
     peerPins: Object.fromEntries(PEER_PINNED.map((name) => [name, version(dependencyDir(name))])),
   };
   return cached;
+}
+
+let windowsToolchain: Toolchain | undefined;
+let windowsRuntime: string | undefined;
+let windowsNpm: SandboxNpm | undefined;
+const windowsNode = new Map<string, string>();
+
+/** The sandbox reads private physical copies of the dependencies it uses on NTFS. */
+export function loadSandboxToolchain(): Toolchain {
+  const toolchain = loadToolchain();
+  if (process.platform !== 'win32') return toolchain;
+  if (windowsToolchain) return windowsToolchain;
+  const packages = collectInstalledPackages(toolchain.root, readJson, findPackageDir, ['npm']);
+  const copy = materializeWindowsToolchain(packages);
+  windowsToolchain = mappedToolchain(toolchain, copy);
+  return windowsToolchain;
+}
+
+/** Runtime-only launches need the bootstrap modules, without copying the compiler and builder. */
+export function runtimeToolchainDir(): string {
+  const source = loadToolchain().runtimeDir;
+  if (process.platform !== 'win32') return source;
+  if (windowsRuntime) return windowsRuntime;
+  const copy = materializeWindowsToolchain([{ source, imports: new Map() }]);
+  const runtime = copy.packages.get(source);
+  if (!runtime) throw new Error('The Windows sandbox runtime could not be prepared.');
+  windowsRuntime = runtime;
+  return runtime;
+}
+
+type SandboxNpm = Toolchain['npm'] & { readRoot: string };
+
+/** npm's shipped dependency closure; it does not need access to the builder and SDK packages. */
+export function loadSandboxNpm(): SandboxNpm {
+  const npm = loadToolchain().npm;
+  if (process.platform !== 'win32') return { ...npm, readRoot: npm.dir };
+  if (windowsNpm) return windowsNpm;
+  const packages = collectInstalledPackages(npm.dir, readJson, findPackageDir);
+  const copy = materializeWindowsToolchain(packages);
+  const dir = copy.packages.get(npm.dir);
+  if (!dir) throw new Error('The Windows sandbox npm toolchain could not be prepared.');
+  windowsNpm = {
+    ...npm,
+    dir,
+    cli: path.join(dir, path.relative(npm.dir, npm.cli)),
+    readRoot: copy.root,
+  };
+  return windowsNpm;
 }
 
 export interface NodeBinary {
@@ -241,5 +299,14 @@ export interface NodeBinary {
 
 export function nodeBinary(nodePath: string = process.execPath): NodeBinary {
   const realPath = realpath(nodePath);
-  return { path: nodePath, realPath, prefix: path.dirname(path.dirname(realPath)) };
+  if (process.platform !== 'win32') {
+    return { path: nodePath, realPath, prefix: path.dirname(path.dirname(realPath)) };
+  }
+  let copy = windowsNode.get(realPath);
+  if (copy === undefined) {
+    copy = materializeWindowsToolchain([], realPath).node;
+    if (!copy) throw new Error('The Windows sandbox Node executable could not be prepared.');
+    windowsNode.set(realPath, copy);
+  }
+  return { path: copy, realPath: copy, prefix: path.dirname(copy) };
 }

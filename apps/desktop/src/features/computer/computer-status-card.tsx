@@ -14,19 +14,14 @@ import { useTranslation } from 'react-i18next';
 import type { CapabilityProfile, ComputerStatusResponse } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemGroup,
-  ItemMedia,
-  ItemTitle,
-} from '@atd/ui/components/item';
+import { ItemGroup } from '@atd/ui/components/item';
 import { Spinner } from '@atd/ui/components/spinner';
 import type { ComputerShellState } from '../../client/computer-contract';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import { showErrorToast } from '../../components/toast-store';
+import { rendererPlatform } from '../../window-state';
+import { StatusRow } from './status-row';
+import { WindowsComputerReadiness } from './windows-computer-readiness';
 import { useCaptureConsent, type CaptureConsentView } from './use-capture-consent';
 
 type HostState = ComputerShellState['host'];
@@ -37,56 +32,6 @@ const HOST_ICONS: Record<HostState, ReactNode> = {
   locked: <Lock />,
   unavailable: <CircleOff />,
 };
-
-/**
- * One row of a status card (this one and Atd for Chrome's): an icon, a title and a wrapping
- * description, and at the trailing edge an optional action or a secondary value such as an
- * engine's version. The text keeps at least 200px, as in the other settings cards, so a trailing
- * part that does not fit beside it moves below instead of squeezing it. `note` adds a line of what
- * it can do; `detail` is the shell's own words for a failure: kept to two lines so a long path or
- * error cannot flood the card, with the whole text on hover.
- */
-export function StatusRow({
-  icon,
-  title,
-  description,
-  note,
-  detail,
-  action,
-  anchor,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  note?: string | undefined;
-  detail?: string | undefined;
-  action?: ReactNode;
-  anchor?: string;
-}) {
-  return (
-    <Item asChild size="sm" className="settings-card-row">
-      <li data-settings-anchor={anchor}>
-        <ItemMedia variant="icon">{icon}</ItemMedia>
-        <ItemContent className="min-w-[min(200px,100%)]">
-          <ItemTitle className="whitespace-normal">{title}</ItemTitle>
-          <ItemDescription className="whitespace-normal">{description}</ItemDescription>
-          {note ? (
-            <ItemDescription className="text-xs whitespace-normal">{note}</ItemDescription>
-          ) : null}
-          {detail ? (
-            <ItemDescription
-              className="line-clamp-2 text-xs break-words whitespace-normal"
-              title={detail}
-            >
-              {detail}
-            </ItemDescription>
-          ) : null}
-        </ItemContent>
-        {action && <ItemActions className="ml-auto">{action}</ItemActions>}
-      </li>
-    </Item>
-  );
-}
 
 /**
  * Screen access: whether screen capture was prepared for this app build, with the one action that
@@ -233,17 +178,23 @@ export function ComputerStatusCard({
             />
           );
         })}
-        {permission(
-          'accessibility',
-          snapshot?.accessibilityTrusted === false || shell?.postEventAccess === false,
-          settings?.requestAccessibility,
+        {rendererPlatform() === 'win32' ? (
+          <WindowsComputerReadiness />
+        ) : (
+          <>
+            {permission(
+              'accessibility',
+              snapshot?.accessibilityTrusted === false || shell?.postEventAccess === false,
+              settings?.requestAccessibility,
+            )}
+            {permission(
+              'screenRecording',
+              snapshot?.screenRecordingTrusted === false,
+              settings?.requestScreenRecording,
+            )}
+            {shell && <CaptureConsentRow shell={shell} />}
+          </>
         )}
-        {permission(
-          'screenRecording',
-          snapshot?.screenRecordingTrusted === false,
-          settings?.requestScreenRecording,
-        )}
-        {shell && <CaptureConsentRow shell={shell} />}
       </ItemGroup>
     </Card>
   );

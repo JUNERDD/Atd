@@ -5,7 +5,9 @@ import { formatHint, formatOf, type Format } from './formats.js';
 import { IMAGE_HEADER_BYTES, oversizeNote } from './image-size.js';
 import { failureReason, type ExtractOutcome } from './jobs.js';
 import { decodedText, loadPath } from './load-path.js';
-import { sipsJpeg, spotlightText, textutilHtml } from './macos-tools.js';
+import { convertImage } from './convert-image.js';
+import { runWindowsFileHelper } from './windows-helper.js';
+import { spotlightText, textutilHtml } from './macos-tools.js';
 import type { ExtractedFiles } from './outputs.js';
 import { recognizePages } from './pdf-ocr.js';
 import { pdfDocument, PDF_LIMITS, type ReadLines } from './pdf.js';
@@ -63,7 +65,7 @@ export interface TextContent {
 export type FileHint = Pick<FileInput, 'name' | 'mime'>;
 
 /**
- * Asks for the text of PDF pages without a text layer to be recognized on macOS (pdf-ocr.ts), as
+ * Asks for the text of PDF pages without a text layer to be recognized by the host (pdf-ocr.ts), as
  * far as the document's text reaches `tokens` estimated tokens: for the material of a run that
  * cannot run the file-loader skill's OCR script itself (tasks/run-budget.ts `recognize`).
  */
@@ -140,7 +142,7 @@ function zipOf(found: Detected): ZipListing | undefined {
 export function createFileLoader(overrides: Partial<LoaderDeps> = {}): FileLoader {
   const deps: LoaderDeps = {
     platform: process.platform,
-    run: runProcess,
+    run: process.platform === 'win32' ? runWindowsFileHelper : runProcess,
     extract: workerExtract(),
     pdfPages: workerPdfPages(),
     ...overrides,
@@ -173,6 +175,7 @@ async function route(
   const size = bytes.byteLength;
   const document = (outcome: ExtractOutcome) => fromOutcome(outcome, format, size, found);
   const macOS = deps.platform === 'darwin';
+  const windows = deps.platform === 'win32';
   // Where a document's pictures and whole sheets go, which its text then names (outputs.ts).
   const outputs = out === undefined ? {} : { out };
   switch (found.route) {
@@ -181,7 +184,7 @@ async function route(
     case 'image':
       return imageInput(bytes, found.id, format, size);
     case 'convert':
-      return macOS
+      return macOS || windows
         ? convertImage(bytes, found.id, format, deps, signal)
         : text(describeFile(format, size));
     case 'pdf': {
@@ -192,8 +195,15 @@ async function route(
       if (pdf.status !== 'pages') return document(pdf);
       // The OCR script tells a PDF by its first bytes, which a prefixed one does not start with.
       const recognition =
-        recognize && macOS && !found.prefixed
-          ? await recognizePages(bytes, pdf.pages, recognize.tokens, deps.run, signal)
+        recognize && (macOS || windows) && !found.prefixed
+          ? await recognizePages(
+              bytes,
+              pdf.pages,
+              recognize.tokens,
+              deps.run,
+              signal,
+              deps.platform,
+            )
           : undefined;
       const outcome = pdfDocument(pdf, format.label, recognition);
       if (outcome.status === 'failed') return document(outcome);
@@ -233,13 +243,29 @@ async function route(
       return document(outcome);
     }
     case 'textutil': {
+      if (windows && found.format !== 'doc')
+        return document(
+          await deps.extract({ kind: found.format, bytes, label: format.label }, signal),
+        );
+      if (windows)
+        return text(
+          describeFile(format, size, found.zip, [
+            'Legacy Word documents require an export to DOCX or PDF on Windows.',
+          ]),
+        );
       if (!macOS) return text(describeFile(format, size, found.zip));
       const html = await textutilHtml(bytes, found.format, deps.run, signal);
       const job = { kind: 'html', html, label: format.label, included: INCLUDED_TEXTUTIL } as const;
       return document(await deps.extract(job, signal));
     }
     case 'spotlight':
-      if (!macOS) return text(describeFile(format, size, found.zip, advice(found.id)));
+      if (!macOS)
+        return text(
+          describeFile(format, size, found.zip, [
+            ...(windows ? ['Text extraction for this format is unavailable on Windows.'] : []),
+            ...advice(found.id),
+          ]),
+        );
       return spotlightDocument(bytes, found, deps, signal);
     case 'protected':
       return text(describeProtected(format, size));
@@ -316,26 +342,4 @@ function imageInput(bytes: Uint8Array, id: string, format: Format, size: number)
   const oversize = oversizeNote(id, bytes.subarray(0, IMAGE_HEADER_BYTES));
   if (oversize) return text(describeFile(format, size, undefined, [oversize]));
   return { kind: 'image', mime: format.mime, bytes };
-}
-
-/** An image models do not take, converted to a JPEG of the same size. */
-async function convertImage(
-  bytes: Uint8Array,
-  id: string,
-  format: Format,
-  deps: LoaderDeps,
-  signal?: AbortSignal,
-): Promise<LoadedFile> {
-  let jpeg: Uint8Array;
-  try {
-    jpeg = await sipsJpeg(bytes, id, deps.run, signal);
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    return failure(
-      describeFailure(format, `could not convert it for image input: ${failureReason(error)}`),
-    );
-  }
-  const oversize = oversizeNote('jpeg', jpeg.subarray(0, IMAGE_HEADER_BYTES));
-  if (oversize) return text(describeFile(format, bytes.byteLength, undefined, [oversize]));
-  return { kind: 'image', mime: 'image/jpeg', bytes: jpeg, convertedFrom: id.toUpperCase() };
 }

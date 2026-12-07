@@ -13,7 +13,7 @@ import { configureMcp } from '../dist/configure-mcp-tool.js';
 import type { GateRequest } from '../dist/harness/gate.js';
 import { LAUNCH_APPROVAL_KEY_ACCOUNT } from '../dist/credentials/keyring.js';
 import { upsertRecord } from '../dist/mcp/server-edits.js';
-import { client, errorCode, exists, launcher, spawnedWithin } from './launch-helpers.ts';
+import { client, errorCode, exists, launcher, spawnedWithin, stdio } from './launch-helpers.ts';
 import { installMemoryKeyring } from './memory-keyring.ts';
 import { startTestService } from './service-harness.ts';
 
@@ -59,9 +59,6 @@ after(async () => {
 const put = (serverId: string, request: McpServerUpsertRequest) =>
   api.send(`/v1/mcp/servers/${serverId}`, 'PUT', request);
 
-const stdio = (command: string, args: string[], env?: McpServerUpsertRequest['env']) =>
-  ({ transport: 'stdio', command, args, auth: { type: 'none' }, ...(env ? { env } : {}) }) as const;
-
 /** Every route that reaches a connection; each would spawn a stdio server. */
 const launchRoutes = (serverId: string): [string, unknown][] => [
   ['/v1/mcp/connect', { serverId }],
@@ -83,8 +80,8 @@ async function assertRefused(pathname: string, body: unknown) {
 }
 
 test('an unapproved stdio server is refused on every launch path without spawning', async () => {
-  const { command, marker } = await launcher(temporary);
-  assert.equal((await put('local', stdio(command, ['a'], { API_KEY: ENV_SECRET }))).status, 200);
+  const { script, marker } = await launcher(temporary);
+  assert.equal((await put('local', stdio(script, ['a'], { API_KEY: ENV_SECRET }))).status, 200);
   assert.equal(await api.approvalOf('local'), 'required');
   for (const [pathname, body] of launchRoutes('local')) await assertRefused(pathname, body);
   assert.equal(await exists(marker), false, 'nothing was spawned');
@@ -93,17 +90,17 @@ test('an unapproved stdio server is refused on every launch path without spawnin
 });
 
 test('details show what would run and never an env value', async () => {
-  const { command } = await launcher(temporary);
+  const { script } = await launcher(temporary);
   const env = { API_KEY: ENV_SECRET, PATH: '/usr/bin:/bin', DYLD_INSERT_LIBRARIES: '/x.dylib' };
-  await put('shown', stdio(command, ['--flag', 'value'], env));
+  await put('shown', stdio(script, ['--flag', 'value'], env));
   const { details, text } = await api.details('shown');
   assert.ok(!text.includes(ENV_SECRET), 'no env value in the details');
   assert.equal(details.layer, 'user');
   assert.equal(details.kind, 'mcp-stdio');
   assert.equal(details.state, 'required');
   assert.equal(details.plugin, null);
-  assert.equal(details.stdio?.resolvedCommand, command);
-  assert.deepEqual(details.stdio?.args, ['--flag', 'value']);
+  assert.equal(details.stdio?.resolvedCommand, process.execPath);
+  assert.deepEqual(details.stdio?.args, [script, '--flag', 'value']);
   assert.equal(details.stdio?.cwd, path.resolve(harness.config.paths.root));
   assert.equal(details.stdio?.inheritEnv, false);
   const byKey = new Map(details.stdio?.env.map((entry) => [entry.key, entry]));
@@ -122,10 +119,10 @@ test('details show what would run and never an env value', async () => {
 });
 
 test('a stale fingerprint is refused and nothing is stored', async () => {
-  const { command } = await launcher(temporary);
-  await put('stale', stdio(command, ['one']));
+  const { script } = await launcher(temporary);
+  await put('stale', stdio(script, ['one']));
   const shown = (await api.details('stale')).details.fingerprint;
-  await put('stale', stdio(command, ['two']));
+  await put('stale', stdio(script, ['two']));
   const response = await api.approve('stale', shown);
   assert.equal(response.status, 409, response.text);
   assert.equal(errorCode(response.json), 'approval_changed');
@@ -136,8 +133,8 @@ test('a stale fingerprint is refused and nothing is stored', async () => {
 });
 
 test('an approval lets the server launch; a change or a withdrawal stops it', async () => {
-  const { command, marker } = await launcher(temporary);
-  await put('ok', stdio(command, ['first'], { API_KEY: ENV_SECRET }));
+  const { script, marker } = await launcher(temporary);
+  await put('ok', stdio(script, ['first'], { API_KEY: ENV_SECRET }));
   const { details } = await api.details('ok');
   const response = await api.approve('ok', details.fingerprint, 'shell');
   assert.equal(response.status, 200, response.text);
@@ -151,7 +148,7 @@ test('an approval lets the server launch; a change or a withdrawal stops it', as
   await api.send('/v1/mcp/connect', 'POST', { serverId: 'ok' });
   assert.ok(await spawnedWithin(marker), 'the approved server was spawned');
 
-  await put('ok', stdio(command, ['second'], { API_KEY: { keep: true } }));
+  await put('ok', stdio(script, ['second'], { API_KEY: { keep: true } }));
   assert.equal(await api.approvalOf('ok'), 'changed');
   await rm(marker, { force: true });
   await assertRefused('/v1/mcp/connect', { serverId: 'ok' });
@@ -206,11 +203,11 @@ test('an env-sourced bearer is refused until approved; plain HTTP needs no appro
 });
 
 test('command values are refused and never run, approved or not', async () => {
-  const { command, marker } = await launcher(temporary);
+  const { script, marker } = await launcher(temporary);
   const ran = path.join(path.dirname(marker), 'ran');
   const url = `http://127.0.0.1:${port}/mcp`;
   const before = hits;
-  await put('cmd-env', stdio(command, [], { X: `!touch '${ran}'` }));
+  await put('cmd-env', stdio(script, [], { X: `!touch '${ran}'` }));
   const details = await api.send('/v1/admin/approvals/mcp/cmd-env', 'GET');
   assert.equal(details.status, 403, 'there is nothing to approve');
   await put('cmd-header', {
@@ -261,7 +258,7 @@ test('a bearer token that starts with "!" is sent as it is; nothing runs it', as
 });
 
 test('configure_mcp tells the model when a server needs the user to approve it', async () => {
-  const { command } = await launcher(temporary);
+  const { script } = await launcher(temporary);
   const host = {
     upsertMcp: async (serverId: string, request: McpServerUpsertRequest) => {
       assert.equal((await put(serverId, request)).status, 200);
@@ -281,11 +278,21 @@ test('configure_mcp tells the model when a server needs the user to approve it',
     const result = await configureMcp(host, { serverId: 'agent-made', ...args }, confirm);
     return result.content.map((block) => block.text);
   };
-  const created = await run({ transport: 'stdio', command, args: ['x'], auth: { type: 'none' } });
+  const created = await run({
+    transport: 'stdio',
+    command: process.execPath,
+    args: [script, 'x'],
+    auth: { type: 'none' },
+  });
   assert.equal(JSON.parse(created[0] ?? '').approval, 'required');
   assert.match(created[1] ?? '', /cannot run until the user approves it/);
   await api.approveNow('agent-made');
-  const changed = await run({ transport: 'stdio', command, args: ['y'], auth: { type: 'none' } });
+  const changed = await run({
+    transport: 'stdio',
+    command: process.execPath,
+    args: [script, 'y'],
+    auth: { type: 'none' },
+  });
   assert.equal(JSON.parse(changed[0] ?? '').approval, 'changed');
   assert.match(changed[1] ?? '', /approves it again/);
   const plain = await run({
@@ -327,8 +334,8 @@ test('configure_mcp saves nothing when the user declines its confirm', async () 
 });
 
 test('the CLI approves nothing without Atd or a terminal to confirm on', async () => {
-  const { command } = await launcher(temporary);
-  await put('cli-server', stdio(command, []));
+  const { script } = await launcher(temporary);
+  await put('cli-server', stdio(script, []));
   const dataDir = harness.config.paths.root;
   // No shell is connected to show the confirmation, and the test runner has no terminal.
   await assert.rejects(approveMcp(dataDir, 'cli-server'), /terminal/);

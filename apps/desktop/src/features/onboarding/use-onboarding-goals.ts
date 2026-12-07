@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { findModelAlias } from '@atd/agent-contracts';
 import type { OnboardingBridge } from '../../client/contract';
+import { rendererPlatform } from '../../window-state';
 import type { Connection } from '../../client/providers/schema';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 import type { OnboardingGoals } from './onboarding-types';
@@ -115,10 +116,11 @@ export function useOnboardingGoals(
     void window.desktop?.settings.providers.checkStatuses().catch(() => undefined);
   }, [providersLoaded, providerStatusesChecked]);
 
+  const mac = rendererPlatform() === 'darwin';
   return {
     hotkey: hotkey || hotkeyTested,
-    selection: snapshot?.accessibilityTrusted === true,
-    screenshot: snapshot?.screenRecordingTrusted === true,
+    selection: mac && snapshot?.accessibilityTrusted === true,
+    screenshot: mac && snapshot?.screenRecordingTrusted === true,
     provider: readyConnection(snapshot) !== null,
   };
 }

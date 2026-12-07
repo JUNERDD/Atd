@@ -140,7 +140,7 @@ export class ScreenVisionResolver {
       const stores = {
         dataDir: this.paths.root,
         connections,
-        keyring: new KeyringBackend(await readServiceId(this.paths)),
+        keyring: new KeyringBackend(await readServiceId(this.paths), this.paths.root),
       };
       const credentials = connectionCredentials(stores, connection);
       const models = await connectionRuntime(stores, connection, credentials);

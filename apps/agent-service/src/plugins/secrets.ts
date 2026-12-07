@@ -13,8 +13,8 @@ import type { Logger } from '../logging.js';
  * "not set" with a warning: the plugin then reports that it needs configuration instead of the
  * whole plugin list failing.
  */
-export function keyringSecretStore(serviceId: string, log: Logger): SecretStore {
-  const keyring = new KeyringBackend(serviceId);
+export function keyringSecretStore(serviceId: string, log: Logger, dataDir: string): SecretStore {
+  const keyring = new KeyringBackend(serviceId, dataDir);
   return {
     async get(pluginId, key) {
       try {

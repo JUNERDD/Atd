@@ -1,8 +1,16 @@
 import type { ReactNode } from 'react';
 import type { SettingsSnapshot } from '../../client/settings-contract';
 
-import type { OnboardingStepId } from '@atd/agent-contracts';
-export { ONBOARDING_STEPS, type OnboardingStepId } from '@atd/agent-contracts';
+import { ONBOARDING_STEPS, type OnboardingStepId } from '@atd/agent-contracts';
+import { rendererPlatform } from '../../window-state';
+export type { OnboardingStepId };
+
+const WINDOWS_STEPS = ONBOARDING_STEPS.filter((step) => step !== 'screenshot');
+
+/** Windows uses the saved selection slot for its readiness step; no progress schema change. */
+export function onboardingSteps(): readonly OnboardingStepId[] {
+  return rendererPlatform() === 'win32' ? WINDOWS_STEPS : ONBOARDING_STEPS;
+}
 
 /**
  * Whether each interactive step's goal is met, read from the app's real state (a panel the hotkey
@@ -19,10 +27,15 @@ export interface OnboardingGoals {
 export type GoalStepId = keyof OnboardingGoals;
 
 /** The steps that have a goal, in guide order; the finish step summarizes exactly these. */
-export const GOAL_STEPS: readonly GoalStepId[] = ['hotkey', 'selection', 'screenshot', 'provider'];
+const MAC_GOALS: readonly GoalStepId[] = ['hotkey', 'selection', 'screenshot', 'provider'];
+const WINDOWS_GOALS: readonly GoalStepId[] = ['hotkey', 'provider'];
+
+export function onboardingGoalSteps(): readonly GoalStepId[] {
+  return rendererPlatform() === 'win32' ? WINDOWS_GOALS : MAC_GOALS;
+}
 
 export function isGoalStep(step: OnboardingStepId): step is GoalStepId {
-  return GOAL_STEPS.some((goal) => goal === step);
+  return onboardingGoalSteps().some((goal) => goal === step);
 }
 
 /** What a step renders with. */

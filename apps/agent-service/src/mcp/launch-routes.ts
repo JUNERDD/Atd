@@ -36,7 +36,7 @@ export async function handleLaunchApprove(
   body: unknown,
 ): Promise<McpLaunchApproveResponse> {
   const request = parse(McpLaunchApproveRequestSchema, body);
-  const approval = await deps.authority.launches.approve(request);
+  const approval = await deps.authority.approveLaunch(request);
   if (deps.authority.states.get(request.serverId) === 'approval_required')
     deps.authority.states.set(request.serverId, 'disconnected', '');
   return { approval };

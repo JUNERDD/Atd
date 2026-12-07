@@ -6,6 +6,10 @@ import type {
   LiveProbeKind,
 } from '@atd/agent-contracts';
 import type enDiagnostics from '../../i18n/locales/en/diagnostics.json';
+import { windowsOcrReason } from './windows-ocr-readiness';
+import { WINDOWS_CHECKS } from './windows-readiness';
+
+export const DOCTOR_CHECK_NAMESPACES = ['diagnostics', 'onboarding', 'common', 'settings'] as const;
 
 export const LAYER_KEYS = {
   install_and_bundle: 'layers.install_and_bundle',
@@ -40,6 +44,13 @@ export const PROBE_KIND_KEYS = {
 } as const satisfies Record<LiveProbeKind, { title: string; description: string }>;
 
 const CHECK_TITLE_KEYS = {
+  'windows.signature': 'checks.windows_signature',
+  'windows.installation': 'checks.windows_installation',
+  'windows.architecture': 'checks.windows_architecture',
+  'windows.proxy': 'checks.windows_proxy',
+  'windows.root_store': 'checks.windows_root_store',
+  'windows.crash_dumps': 'checks.windows_crash_dumps',
+  'windows.chrome_host': 'checks.windows_chrome_host',
   'install.app_placement': 'checks.install_app_placement',
   'install.code_signature': 'checks.install_code_signature',
   'install.arch_and_rosetta': 'checks.install_arch_and_rosetta',
@@ -68,6 +79,73 @@ const CHECK_TITLE_KEYS = {
   'conn.mirror_tls_and_clock_skew': 'checks.conn_mirror_tls_and_clock_skew',
   'conn.provider_endpoints': 'checks.conn_provider_endpoints',
 } as const;
+
+type WindowsReasonKey = keyof typeof enDiagnostics.windowsCheckReasons;
+
+const WINDOWS_REASON_KEYS: Record<
+  string,
+  Record<string, WindowsReasonKey | undefined> | undefined
+> = {
+  'windows.webview2': {
+    available: 'webview2_available',
+    runtime_missing: 'webview2_runtime_missing',
+  },
+  'windows.microphone': {
+    available: 'microphone_available',
+    unavailable: 'microphone_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.uipi': {
+    target_required: 'uipi_target_required',
+  },
+  'windows.startup': {
+    observed: 'startup_observed',
+    provider_unavailable: 'startup_provider_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.uia': {
+    available: 'uia_available',
+    unavailable: 'uia_unavailable',
+  },
+  'windows.capture': {
+    available: 'capture_available',
+    unavailable: 'capture_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.signature': {
+    available: 'signature_available',
+    unavailable: 'signature_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.installation': {
+    available: 'installation_available',
+    unavailable: 'installation_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.architecture': {
+    available: 'architecture_available',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.proxy': {
+    available: 'proxy_available',
+    automatic_proxy_unsupported: 'proxy_automatic_proxy_unsupported',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.root_store': {
+    available: 'root_store_available',
+    unavailable: 'root_store_unavailable',
+  },
+  'windows.crash_dumps': {
+    available: 'crash_dumps_available',
+    unavailable: 'crash_dumps_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+  'windows.chrome_host': {
+    available: 'chrome_host_available',
+    unavailable: 'chrome_host_unavailable',
+    probe_unavailable: 'probe_unavailable',
+  },
+};
 
 const REASON_KEYS = {
   ok: 'reasons.ok',
@@ -211,14 +289,30 @@ export function translateRemediationAction(
   return t(key);
 }
 
-export function translateCheckTitle(t: TFunction<'diagnostics'>, id: string): string {
-  const key = CHECK_TITLE_KEYS[id as keyof typeof CHECK_TITLE_KEYS];
-  return key ? t(key) : t('checks.unknownCheck', { id });
+export function translateCheckTitle(t: TFunction<typeof DOCTOR_CHECK_NAMESPACES>, id: string) {
+  const windows = Object.values(WINDOWS_CHECKS).find((check) => check.id === id);
+  if (windows) return t(windows.title);
+  if (Object.hasOwn(CHECK_TITLE_KEYS, id))
+    return t(CHECK_TITLE_KEYS[id as keyof typeof CHECK_TITLE_KEYS]);
+  return t('checks.unknownCheck', { id });
+}
+
+export function translateCheckReason(
+  t: TFunction<typeof DOCTOR_CHECK_NAMESPACES>,
+  check: { id: string; reasonCode: string },
+): string {
+  const ocrReason = windowsOcrReason(check);
+  if (ocrReason) return t(ocrReason);
+
+  const { id, reasonCode } = check;
+  const reasons = Object.hasOwn(WINDOWS_REASON_KEYS, id) ? WINDOWS_REASON_KEYS[id] : undefined;
+  const key = reasons && Object.hasOwn(reasons, reasonCode) ? reasons[reasonCode] : undefined;
+  return key ? t(`windowsCheckReasons.${key}`) : translateReason(t, reasonCode);
 }
 
 export function translateReason(t: TFunction<'diagnostics'>, code: string): string {
-  const key = REASON_KEYS[code as keyof typeof REASON_KEYS];
-  return key ? t(key) : t('reasons.unknownReason', { code });
+  if (Object.hasOwn(REASON_KEYS, code)) return t(REASON_KEYS[code as keyof typeof REASON_KEYS]);
+  return t('reasons.unknownReason', { code });
 }
 
 export function translateRemediation(t: TFunction<'diagnostics'>, code: string): string | null {

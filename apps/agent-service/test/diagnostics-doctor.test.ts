@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { chmod, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, test } from 'node:test';
 import { DoctorRunResponseSchema, parse, type ServiceConnection } from '@atd/agent-contracts';
 import { resetAddonLockDiagnosticsForTests } from '../dist/addons/lock.js';
+import { removeTestServiceDir } from './service-dir.ts';
 import { prepareServe } from '../dist/config.js';
 import { defaultProviderEndpointProbe } from '../dist/diagnostics/doctor-probes.js';
 import { classifyProviderFailure } from '../dist/diagnostics/doctor-projections.js';
@@ -54,7 +55,7 @@ afterEach(async () => {
   while (tempDirs.length > 0) {
     const dir = tempDirs.pop()!;
     await chmod(dir, 0o755).catch(() => undefined);
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    await removeTestServiceDir(dir);
   }
 });
 

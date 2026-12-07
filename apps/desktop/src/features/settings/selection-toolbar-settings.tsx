@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
@@ -63,7 +64,7 @@ export function SelectionToolbarSettings({ snapshot }: { snapshot: SettingsSnaps
           />
           <SelectionToolbarActivationRows settings={settings} />
           <SelectionToolbarAppearanceRows settings={settings} />
-          {value.enabled && settings.trusted === false && (
+          {rendererPlatform() === 'darwin' && value.enabled && settings.trusted === false && (
             <Item asChild size="sm" className="settings-card-row">
               <li>
                 <ItemMedia variant="icon">

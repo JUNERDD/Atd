@@ -53,6 +53,7 @@ export class ServiceClient {
     let response: Response;
     try {
       response = await fetch(`${this.url}${route}`, {
+        redirect: 'error',
         method,
         headers: {
           authorization: `Bearer ${this.token}`,
@@ -91,7 +92,7 @@ export class ServiceClient {
 export async function connect(dataDir: string): Promise<ServiceClient | null> {
   const endpoint = await readEndpoint(dataDir);
   if (!endpoint) return null;
-  const token = await readPluginDevToken(dataDir);
+  const token = await readPluginDevToken(dataDir, endpoint.serviceId);
   if (!token) return null;
   const { buildId } = await cliBuild();
   if (buildId !== undefined && endpoint.buildId !== undefined && buildId !== endpoint.buildId)

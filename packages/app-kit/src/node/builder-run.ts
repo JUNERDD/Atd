@@ -1,8 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { builderProfile, SANDBOX_EXEC, writeProfile } from './seatbelt.js';
+import { pathToFileURL } from 'node:url';
+import { isolatedLaunch, writableTemp } from './sandbox.js';
+import { builderProfile } from './seatbelt.js';
 import { runSandboxed } from './spawn.js';
-import { loadToolchain, type ModuleAlias, type NodeBinary, type Toolchain } from './toolchain.js';
+import {
+  loadSandboxToolchain,
+  type ModuleAlias,
+  type NodeBinary,
+  type Toolchain,
+} from './toolchain.js';
 
 /**
  * The builder child (`builder/build.mjs`) as `buildApp` and `buildPlugin` drive it: the sandbox
@@ -156,8 +163,8 @@ export async function writeRootMarkers(roots: readonly string[]): Promise<string
 }
 
 /**
- * Runs the builder inside its sandbox: Seatbelt (no network, writes only to `outDir`, reads under
- * `/Users` only the staged source, the toolchain and Node) around `node --permission
+ * Runs the builder in an OS sandbox (no network, writes only to `outDir`, reads the staged
+ * source and toolchain) around `node --permission
  * --allow-addons` with one `--allow-fs-read` per path (Node 24 grants nothing for a comma list).
  * The environment is built from scratch; the build is killed after `timeoutMs` (120 s). Answers
  * the builder's own verdict, or why it gave none; the outputs are not checked here.
@@ -166,27 +173,29 @@ export async function runBuilder(options: BuilderRunOptions): Promise<BuilderVer
   const { config, node } = options;
   const { stagingDir, outDir } = config;
   const readRoots = [...options.readRoots];
-  const profile = writeProfile(
-    options.workDir,
-    'builder.sb',
-    builderProfile({ stagingDir, outDir, readRoots, node }),
-  );
   const reads = [stagingDir, outDir, ...readRoots];
+  const toolchain = loadSandboxToolchain();
   const run = await runSandboxed({
-    command: SANDBOX_EXEC,
-    args: [
-      '-f',
-      profile,
-      node.path,
-      '--permission',
-      '--allow-addons',
-      ...reads.map((dir) => `--allow-fs-read=${dir}`),
-      `--allow-fs-write=${outDir}`,
-      loadToolchain().builderScript,
-      JSON.stringify(config),
-    ],
-    env: { LANG: 'en_US.UTF-8', NODE_ENV: 'production' },
-    cwd: stagingDir,
+    ...isolatedLaunch({
+      cwd: stagingDir,
+      workDir: options.workDir,
+      profileName: 'builder.sb',
+      windowsIpcBootstrap: `--import=${pathToFileURL(path.join(toolchain.runtimeDir, 'windows-ipc.mjs')).href}`,
+      seatbelt: () => builderProfile({ stagingDir, outDir, readRoots, node }),
+      readRoots: [stagingDir, ...readRoots, node.realPath],
+      writeRoots: [outDir],
+      network: 'denied',
+      executable: node.path,
+      args: [
+        '--permission',
+        '--allow-addons',
+        ...reads.map((dir) => `--allow-fs-read=${dir}`),
+        `--allow-fs-write=${outDir}`,
+        toolchain.builderScript,
+        JSON.stringify(config),
+      ],
+      env: { LANG: 'en_US.UTF-8', NODE_ENV: 'production', ...writableTemp(outDir) },
+    }),
     timeoutMs: options.timeoutMs ?? BUILD_TIMEOUT_MS,
     ipc: true,
   });
@@ -197,7 +206,7 @@ export async function runBuilder(options: BuilderRunOptions): Promise<BuilderVer
   if (run.timedOut)
     return fail([{ code: 'timeout', message: 'The build took longer than allowed.' }]);
   const report = readReport(run.messages);
-  if (!report) {
+  if (!report || run.code !== 0) {
     const reason = run.signal ? `signal ${run.signal}` : `exit code ${run.code}`;
     return fail([
       {

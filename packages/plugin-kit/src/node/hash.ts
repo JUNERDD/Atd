@@ -26,15 +26,22 @@ async function collect(root: string, relative: string, out: TreeEntry[]): Promis
  * contributes its target). Empty directories and file modes do not affect the revision.
  */
 export async function hashTree(root: string): Promise<string> {
+  // A Windows junction stores an absolute path even when it targets this revision.
+  const linkBytes = async (file: string) => {
+    const link = await readlink(file);
+    const target =
+      process.platform === 'win32' && path.isAbsolute(link)
+        ? path.relative(path.dirname(file), link).split(path.sep).join('/')
+        : link;
+    return Buffer.from(target, 'utf8');
+  };
   const entries: TreeEntry[] = [];
   await collect(root, '', entries);
   entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const hash = createHash('sha256');
   for (const entry of entries) {
     const bytes =
-      entry.kind === 'file'
-        ? await readFile(entry.absolute)
-        : Buffer.from(await readlink(entry.absolute), 'utf8');
+      entry.kind === 'file' ? await readFile(entry.absolute) : await linkBytes(entry.absolute);
     hash.update(`${entry.path}\0${entry.kind}:${bytes.length}\0`, 'utf8');
     hash.update(bytes);
   }

@@ -1,5 +1,6 @@
 /**
- * Persistent credential backend on `@napi-rs/keyring` AsyncEntry.
+ * Persistent credentials on `@napi-rs/keyring`; Windows uses it for the two fixed 32-byte keys
+ * and wraps provider, MCP, and plugin values in the profile's encrypted vault.
  *
  * Namespace (freeze candidate `keyring-namespace v1`):
  * - keyring service: `ai-agent-service:<serviceId>`
@@ -32,11 +33,26 @@ import {
   inflightGets,
   invalidateSecretCache,
   isTestMode,
-  resetKeyringCache,
   runCachedStatus,
   secretCache,
   withKeyringGate,
 } from './keyring-cache.js';
+import {
+  asKeyringUnavailable,
+  entryOptions,
+  keyringEntry,
+  KeyringUnavailable,
+  loadKeyring,
+  probeTestKeyringPassive as probeTestNativeRead,
+} from './keyring-native.js';
+import { windowsStatus, windowsVault } from './keyring-windows.js';
+import { decodeCredentialKey, isVaultAccount, type WindowsCredentialVault } from './win-vault.js';
+
+export {
+  __setKeyringModuleForTests,
+  hasKeyringModule,
+  KeyringUnavailable,
+} from './keyring-native.js';
 
 export interface KeyringStatus {
   available: boolean;
@@ -81,131 +97,61 @@ export function keyringPluginAccount(pluginId: string, key: string): string {
   return `plugin:${pluginId}:${key}`;
 }
 
-interface AsyncEntryLike {
-  setPassword(password: string, signal?: AbortSignal | null): Promise<void>;
-  getPassword(signal?: AbortSignal | null): Promise<string | undefined>;
-  deleteCredential(signal?: AbortSignal | null): Promise<boolean>;
-}
-
-interface KeyringModule {
-  AsyncEntry: new (
-    service: string,
-    username: string,
-    options?: { linux?: { store?: 'secret-service' | 'keyutils' } } | null,
-  ) => AsyncEntryLike;
-  findCredentialsAsync?: (
-    service: string,
-    target?: string | null,
-    signal?: AbortSignal | null,
-  ) => Promise<Array<{ account: string; password: string }>>;
-}
-
-let cachedModule: KeyringModule | null | undefined;
-
-async function loadKeyring(): Promise<KeyringModule | null> {
-  if (cachedModule !== undefined) return cachedModule;
-  try {
-    cachedModule = (await import('@napi-rs/keyring')) as unknown as KeyringModule;
-  } catch {
-    cachedModule = null;
-  }
-  return cachedModule;
-}
-
-/** For tests and runtime probes that must not touch the real OS keyring. */
-export function __setKeyringModuleForTests(module: KeyringModule | null | undefined): void {
-  cachedModule = module;
-  resetKeyringCache(module !== undefined);
-}
-
-/** Checks whether the native keyring module is loadable without touching the OS credential store. */
-export async function hasKeyringModule(): Promise<boolean> {
-  return (await loadKeyring()) !== null;
-}
-
-/** Non-mutating, gate-free passive probe for `isTestMode()` in-memory keyrings. */
-export async function probeTestKeyringPassive(
+/** Non-mutating and gate-free, so a diagnostics check cannot trigger a keychain prompt. */
+export function probeTestKeyringPassive(
   serviceId: string,
   timeoutMs: number,
 ): Promise<KeyringStatus> {
-  const module = await loadKeyring();
-  if (!module) return { available: false, backend: 'unavailable', detail: 'Module missing.' };
-  const backend: KeyringStatus['backend'] =
-    process.platform === 'darwin'
-      ? 'keychain'
-      : process.platform === 'win32'
-        ? 'credential-manager'
-        : 'secret-service';
-  try {
-    const entry = new module.AsyncEntry(
-      keyringServiceName(serviceId),
-      'probe:passive',
-      entryOptions(),
-    );
-    const ok = entry.getPassword(null).then((): KeyringStatus => ({
-      available: true,
-      backend,
-      detail: 'Passive read check succeeded.',
-    }));
-    const timeout = new Promise<KeyringStatus>((resolve) =>
-      setTimeout(
-        () => resolve({ available: false, backend: 'unavailable', detail: 'Timed out.' }),
-        timeoutMs,
-      ),
-    );
-    return await Promise.race([ok, timeout]);
-  } catch (error) {
-    return {
-      available: false,
-      backend: 'unavailable',
-      detail: error instanceof Error ? error.message : 'Passive check failed.',
-    };
-  }
+  return probeTestNativeRead(keyringServiceName(serviceId), timeoutMs);
 }
 
-function entryOptions(): { linux?: { store?: 'secret-service' | 'keyutils' } } | undefined {
-  // Linux-only pin; ignored on macOS/Windows. Requiring secret-service throws
-  // instead of silently falling back to the in-memory keyutils store.
-  return process.platform === 'linux' ? { linux: { store: 'secret-service' } } : undefined;
-}
-
-export class KeyringUnavailable extends Error {
-  constructor(detail = 'No persistent credential backend is available.') {
-    super(detail);
-    this.name = 'KeyringUnavailable';
-  }
-}
-
-function asKeyringUnavailable(action: string, error: unknown): KeyringUnavailable {
-  if (error instanceof KeyringUnavailable) return error;
-  return new KeyringUnavailable(
-    `The credential could not be ${action}: ${error instanceof Error ? error.message : 'unknown'}`,
-  );
+function windowsKeyring(): boolean {
+  return process.platform === 'win32' && !isTestMode();
 }
 
 /** Persistent keyring partitioned by service identity. */
 export class KeyringBackend {
   private readonly service: string;
 
-  constructor(serviceId: string) {
+  constructor(
+    serviceId: string,
+    private readonly dataDir?: string,
+  ) {
     if (!serviceId) throw new Error('KeyringBackend requires a serviceId.');
     this.service = keyringServiceName(serviceId);
   }
 
-  private async entry(account: string): Promise<AsyncEntryLike> {
-    const module = await loadKeyring();
-    if (!module) throw new KeyringUnavailable('The OS keyring module is not installed.');
+  private vault(): WindowsCredentialVault {
+    if (!this.dataDir)
+      throw new KeyringUnavailable('Windows credential storage needs a data directory.');
+    return windowsVault(this.service, this.dataDir);
+  }
+
+  private entry(account: string) {
+    return keyringEntry(this.service, account);
+  }
+
+  private async useVault<T>(
+    account: string,
+    action: string,
+    operation: (vault: WindowsCredentialVault) => Promise<T>,
+  ): Promise<T> {
+    if (!isVaultAccount(account))
+      throw new KeyringUnavailable('This Windows credential account is unsupported.');
     try {
-      return new module.AsyncEntry(this.service, account, entryOptions());
+      return await operation(this.vault());
     } catch (error) {
-      throw new KeyringUnavailable(
-        error instanceof Error ? error.message : 'The OS keyring entry is unavailable.',
-      );
+      throw asKeyringUnavailable(action, error);
     }
   }
 
   /** Probe with a throwaway entry; never reports keyutils as persistent. */
   async status(signal?: AbortSignal): Promise<KeyringStatus> {
+    if (windowsKeyring()) {
+      if (!this.dataDir)
+        return { available: false, backend: 'unavailable', detail: 'Data directory missing.' };
+      return windowsStatus(this.service, this.dataDir, signal);
+    }
     return runCachedStatus(this.service, signal, () =>
       withKeyringGate<KeyringStatus>(async () => {
         const module = await loadKeyring();
@@ -238,6 +184,12 @@ export class KeyringBackend {
 
   async set(account: string, secret: string, signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
+    if (windowsKeyring()) {
+      if (account !== LAUNCH_APPROVAL_KEY_ACCOUNT)
+        return this.useVault(account, 'stored', (vault) => vault.set(account, secret, signal));
+      if (!decodeCredentialKey(secret))
+        throw new KeyringUnavailable('The launch approval key must contain 32 bytes.');
+    }
     const key = `${this.service}\0${account}`;
     invalidateSecretCache(key);
     try {
@@ -254,7 +206,7 @@ export class KeyringBackend {
           await (await this.entry(account)).deleteCredential(signal ?? null);
           await (await this.entry(account)).setPassword(secret, signal ?? null);
         }
-        if (!isTestMode()) secretCache.set(key, secret);
+        if (!isTestMode() && !windowsKeyring()) secretCache.set(key, secret);
       });
     } catch (error) {
       secretCache.delete(key);
@@ -264,16 +216,20 @@ export class KeyringBackend {
 
   async get(account: string, signal?: AbortSignal): Promise<string | undefined> {
     signal?.throwIfAborted();
+    if (windowsKeyring() && account !== LAUNCH_APPROVAL_KEY_ACCOUNT)
+      return this.useVault(account, 'read', (vault) => vault.get(account, signal));
     const key = `${this.service}\0${account}`;
-    if (!isTestMode() && hasCachedSecret(key)) return getCachedSecret(key);
+    // A second process may revoke or rotate the one value read directly from Credential Manager.
+    const cache = !isTestMode() && !windowsKeyring();
+    if (cache && hasCachedSecret(key)) return getCachedSecret(key);
     const read = async (): Promise<string | undefined> => {
       try {
         return await withKeyringGate(async () => {
           signal?.throwIfAborted();
-          if (!isTestMode() && hasCachedSecret(key)) return getCachedSecret(key);
+          if (cache && hasCachedSecret(key)) return getCachedSecret(key);
           const value =
             (await (await this.entry(account)).getPassword(signal ?? null)) ?? undefined;
-          if (typeof value === 'string' && !isTestMode()) secretCache.set(key, value);
+          if (typeof value === 'string' && cache) secretCache.set(key, value);
           else if (value === undefined) secretCache.delete(key);
           return value;
         });
@@ -287,6 +243,8 @@ export class KeyringBackend {
 
   async delete(account: string, signal?: AbortSignal): Promise<boolean> {
     signal?.throwIfAborted();
+    if (windowsKeyring() && account !== LAUNCH_APPROVAL_KEY_ACCOUNT)
+      return this.useVault(account, 'deleted', (vault) => vault.delete(account, signal));
     const key = `${this.service}\0${account}`;
     invalidateSecretCache(key);
     try {
@@ -304,15 +262,23 @@ export class KeyringBackend {
   /** Lists accounts in this service namespace; secret values are never returned. */
   async listAccounts(signal?: AbortSignal): Promise<string[]> {
     signal?.throwIfAborted();
+    if (windowsKeyring()) {
+      try {
+        return await this.vault().list(signal);
+      } catch (error) {
+        throw asKeyringUnavailable('listed', error);
+      }
+    }
     return withKeyringGate(async () => {
       signal?.throwIfAborted();
       const module = await loadKeyring();
-      if (!module?.findCredentialsAsync) return [];
+      if (!module?.findCredentialsAsync)
+        throw new KeyringUnavailable('The OS keyring cannot enumerate accounts.');
       try {
         const found = await module.findCredentialsAsync(this.service, null, signal ?? null);
         return found.map((item) => item.account);
-      } catch {
-        return [];
+      } catch (error) {
+        throw asKeyringUnavailable('listed', error);
       }
     });
   }

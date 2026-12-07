@@ -157,7 +157,9 @@
         "systemSmall": "Small",
         "systemMedium": "Medium",
         "systemLarge": "Large"
-      }
+      },
+      "footer_win32": "When desktop pins are available, drag a preview from “{{name}}” to pin it on the desktop.",
+      "unavailableOnWindows": "Desktop pins are unavailable on this PC."
     },
     "permissions": {
       "title": "Permissions",

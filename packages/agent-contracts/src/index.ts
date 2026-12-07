@@ -114,6 +114,7 @@ export * from './computer-steps.js';
 export * from './computer-capture.js';
 export * from './computer-surfaces.js';
 export * from './computer-visual.js';
+export * from './absolute-path.js';
 export * from './computer-targets.js';
 export * from './computer-results.js';
 export * from './computer-refusals.js';

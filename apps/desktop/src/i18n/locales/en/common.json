@@ -17,7 +17,8 @@
     "pressKeysDoubleTap": "Press keys or double‑tap a modifier…",
     "recordingHint": "Press a shortcut. Escape cancels; Tab moves to the next control.",
     "recordingHintDoubleTap": "Press a shortcut, or quickly tap Command, Option, Control or Shift twice. Escape cancels; Tab moves to the next control.",
-    "doubleTapNeedsAccessibility": "Double-tap shortcuts need app control access. Allow Atd in System Settings › Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions)."
+    "doubleTapNeedsAccessibility": "Double-tap shortcuts need app control access. Allow Atd in System Settings › Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions).",
+    "doubleTapNeedsAccessibility_win32": "This version of Atd cannot use double-tap shortcuts on Windows. Record a key combination instead."
   },
   "tools": {
     "read": {
@@ -51,6 +52,24 @@
     "ls": {
       "label": "List folders",
       "description": "List folder contents in the task folder."
+    }
+  },
+  "hostRequired_win32": "This page runs only inside the Atd app for Windows.",
+  "windowsReadiness": {
+    "checking": "Checking…",
+    "ready": "Ready",
+    "checkRequired": "Check required",
+    "unavailable": "Unavailable",
+    "unknown": "Not verified",
+    "refresh": "Check again",
+    "reportError": "Windows diagnostics could not be loaded.",
+    "openError": "Windows Settings could not be opened.",
+    "openSettings": "Open Windows Settings",
+    "openSettingsFor": "Open Windows Settings for {{check}}",
+    "version": "Version {{version}}",
+    "uipi": {
+      "title": "Administrator windows",
+      "description": "When Atd runs with standard permissions, Windows blocks it from sending input to administrator windows or reading selections in them. Use an app window running without elevation."
     }
   }
 }

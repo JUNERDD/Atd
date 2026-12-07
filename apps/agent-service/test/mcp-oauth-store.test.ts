@@ -61,7 +61,7 @@ test('the store reads the keychain once and writes in call order', async () => {
     store.save(state({ oauthState: 'two' })),
   ];
   const seen = (await store.load())?.oauthState;
-  assert.equal(seen, 'two', 'a save is visible before the keychain has it');
+  assert.equal(seen, 'two', 'the load observes the last successful queued save');
   await Promise.all(writes);
   assert.deepEqual(written(account), { v: 1, state: state({ oauthState: 'two' }) });
 });
@@ -135,5 +135,24 @@ test('a sign-in is kept under the server, its principal and the service', () => 
     oauthAccount('another-service', record),
   ]) {
     assert.notEqual(other, account);
+  }
+});
+
+test('failed OAuth writes leave only durable state visible to concurrent loads', async () => {
+  const account = nextAccount();
+  const store = new KeychainOAuthStore(backend, account, memoryLog().log);
+  let writes = 0;
+  keyring.state.fail = (op) => op === 'set' && ++writes % 2 === 1;
+  try {
+    const first = assert.rejects(store.save(state({ oauthState: 'discard' })));
+    assert.equal(await store.load(), undefined);
+    const second = store.save(state({ oauthState: 'keep' }));
+    const third = assert.rejects(store.save(state({ oauthState: 'discard again' })));
+    const final = store.load();
+    await Promise.all([first, second, third]);
+    assert.equal((await final)?.oauthState, 'keep');
+    assert.deepEqual(written(account), { v: 1, state: state({ oauthState: 'keep' }) });
+  } finally {
+    keyring.state.fail = () => false;
   }
 });

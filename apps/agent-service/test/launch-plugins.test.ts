@@ -36,7 +36,7 @@ after(async () => {
 });
 
 /** A local Claude-format plugin whose stdio server takes its mode from user config. */
-async function pluginFolder(command: string, name: string): Promise<string> {
+async function pluginFolder(script: string, name: string): Promise<string> {
   const folder = await mkdtemp(path.join(tmpdir(), 'launch-plugin-'));
   temporary.push(folder);
   await mkdir(path.join(folder, '.claude-plugin'));
@@ -52,7 +52,9 @@ async function pluginFolder(command: string, name: string): Promise<string> {
   await writeFile(
     path.join(folder, '.mcp.json'),
     JSON.stringify({
-      mcpServers: { db: { command, args: ['--mode', '${user_config.MODE}'] } },
+      mcpServers: {
+        db: { command: process.execPath, args: [script, '--mode', '${user_config.MODE}'] },
+      },
     }),
   );
   return folder;
@@ -70,8 +72,8 @@ async function install(folder: string, update?: string): Promise<string> {
 }
 
 test('plugin servers need their own approval; an update or a config change voids it', async () => {
-  const { command, marker } = await launcher(temporary);
-  const folder = await pluginFolder(command, 'launch-kit');
+  const { script, marker } = await launcher(temporary);
+  const folder = await pluginFolder(script, 'launch-kit');
   const source = `local ${await realpath(folder)}`;
   const id = await install(folder);
   const enabled = await api.send(`/v1/plugins/${encodeURIComponent(id)}/enabled`, 'POST', {
@@ -96,7 +98,7 @@ test('plugin servers need their own approval; an update or a config change voids
   const { details } = await api.details(serverId);
   assert.equal(details.layer, 'plugin');
   assert.equal(details.name, 'db');
-  assert.deepEqual(details.stdio?.args, ['--mode', 'a']);
+  assert.deepEqual(details.stdio?.args, [script, '--mode', 'a']);
   assert.equal(details.plugin?.id, id);
   assert.equal(details.plugin?.version, '1.0.0');
   assert.equal(details.plugin?.source, source);
@@ -130,8 +132,8 @@ test('plugin servers need their own approval; an update or a config change voids
 });
 
 test('a Personal copy of a plugin server needs its own approval', async () => {
-  const { command } = await launcher(temporary);
-  const id = await install(await pluginFolder(command, 'copy-kit'));
+  const { script } = await launcher(temporary);
+  const id = await install(await pluginFolder(script, 'copy-kit'));
   const serverId = `${id}:db`;
   await api.approveNow(serverId);
   const copy = await api.send(
@@ -150,12 +152,12 @@ async function seededService(seed: (dataDir: string) => Promise<void>) {
   return { seeded, seededApi: client(seeded) };
 }
 
-const legacyServer = (command: string) => ({
+const legacyServer = (script: string) => ({
   serverId: 'legacy',
   revision: 1,
   connectionId: 'legacy-connection',
   transport: 'stdio',
-  stdio: { command, args: [], env: {}, cwd: null },
+  stdio: { command: process.execPath, args: [script], env: {}, cwd: null },
   http: null,
   principal: '',
   isolateByTask: false,
@@ -169,12 +171,12 @@ const legacyServer = (command: string) => ({
 });
 
 test('existing servers need approving once, with a notice the renderer can dismiss', async () => {
-  const { command, marker } = await launcher(temporary);
+  const { script, marker } = await launcher(temporary);
   const { seeded, seededApi } = await seededService(async (dataDir) => {
     await mkdir(path.dirname(serversFile(dataDir)), { recursive: true });
     await writeFile(
       serversFile(dataDir),
-      JSON.stringify({ version: 1, servers: [legacyServer(command)] }),
+      JSON.stringify({ version: 1, servers: [legacyServer(script)] }),
     );
   });
   try {
@@ -220,11 +222,11 @@ test('a profile with nothing to approve gets no notice, and later servers raise 
   const { seeded, seededApi } = await seededService(async () => undefined);
   try {
     assert.equal((await seededApi.status()).approvalNotice, false);
-    const { command } = await launcher(temporary);
+    const { script } = await launcher(temporary);
     await seededApi.send('/v1/mcp/servers/later', 'PUT', {
       transport: 'stdio',
-      command,
-      args: [],
+      command: process.execPath,
+      args: [script],
       auth: { type: 'none' },
     });
     const status = await seededApi.status();

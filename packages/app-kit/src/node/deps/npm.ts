@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { installerProfile, SANDBOX_EXEC, writeProfile } from '../seatbelt.js';
+import { installerEnvironment, isolatedLaunch } from '../sandbox.js';
+import { installerProfile } from '../seatbelt.js';
 import { runSandboxed } from '../spawn.js';
-import { loadToolchain, nodeBinary, realpath } from '../toolchain.js';
+import { loadSandboxNpm, loadToolchain, nodeBinary, realpath } from '../toolchain.js';
 import type { DependencyError } from './errors.js';
 
 /**
@@ -192,40 +193,42 @@ function npmFailure(stdout: string, stderr: string): NpmFailure {
 
 /** Runs one npm command in the installer sandbox; never rejects for a failing npm. */
 export async function runNpm(command: NpmCommand): Promise<NpmResult> {
-  const toolchain = loadToolchain();
+  const npm = loadSandboxNpm();
   const node = nodeBinary(command.nodePath);
   const home = path.join(command.scratch, 'npm-home');
   await fs.mkdir(home, { recursive: true });
   const { dirs, cwd } = command;
-  const profile = writeProfile(
-    command.scratch,
-    'installer.sb',
-    installerProfile({
-      cwd,
-      npmCache: dirs.cache,
-      tmp: home,
-      configDir: dirs.config,
-      npmDir: toolchain.npm.dir,
-      node,
-    }),
-  );
-  const reads = [toolchain.npm.dir, cwd, dirs.cache, dirs.config, home];
+  const writes = [cwd, dirs.cache, home];
+  const reads = [npm.readRoot, dirs.config];
   const run = await runSandboxed({
-    command: SANDBOX_EXEC,
-    args: [
-      '-f',
-      profile,
-      node.path,
-      '--permission',
-      // One flag per path: Node 24 grants nothing for a comma-separated list.
-      ...reads.map((dir) => `--allow-fs-read=${dir}`),
-      ...[cwd, dirs.cache, home].map((dir) => `--allow-fs-write=${dir}`),
-      toolchain.npm.cli,
-      ...command.args,
-      ...npmFlags(dirs, command.registry),
-    ],
-    env: { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: home, LANG: 'en_US.UTF-8' },
-    cwd,
+    ...isolatedLaunch({
+      cwd,
+      workDir: command.scratch,
+      profileName: 'installer.sb',
+      seatbelt: () =>
+        installerProfile({
+          cwd,
+          npmCache: dirs.cache,
+          tmp: home,
+          configDir: dirs.config,
+          npmDir: npm.dir,
+          node,
+        }),
+      readRoots: [...reads, node.realPath],
+      writeRoots: writes,
+      network: 'internet',
+      executable: node.path,
+      args: [
+        '--permission',
+        // One flag per path: Node 24 grants nothing for a comma-separated list.
+        ...[...reads, ...writes].map((dir) => `--allow-fs-read=${dir}`),
+        ...writes.map((dir) => `--allow-fs-write=${dir}`),
+        npm.cli,
+        ...command.args,
+        ...npmFlags(dirs, command.registry),
+      ],
+      env: installerEnvironment(home),
+    }),
     timeoutMs: command.timeoutMs,
   });
   if (run.timedOut) {
@@ -276,7 +279,7 @@ export async function npmSelfCheck(options: {
     const config = await npm(['config', 'get', ...settings, 'allow-directory']);
     if (!config.ok) return { ok: false, reason: config.failure.error.message };
     const wanted = `registry=${NPM_REGISTRY}\nignore-scripts=true\nallow-git=none\nallow-remote=none\nallow-file=none\nallow-directory=none`;
-    if (config.stdout.trim() !== wanted)
+    if (config.stdout.trim().replaceAll('\r\n', '\n') !== wanted)
       return { ok: false, reason: `npm's effective configuration differs: ${config.stdout}` };
     return { ok: true, version: expected };
   } finally {

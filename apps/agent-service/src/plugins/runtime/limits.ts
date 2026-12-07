@@ -1,10 +1,12 @@
 import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { runWindowsFileHelper } from '../../file-loader/windows-helper.js';
 
 const MiB = 1024 * 1024;
 
 /**
  * Resource limits of plugin runtimes (D16). The heap cap is enforced by V8
- * (`--max-old-space-size`); RSS and CPU are sampled with `ps`, warned about on the first sample
+ * (`--max-old-space-size`); RSS and CPU come from OS process counters, warned about on the first sample
  * over a limit, and the runtime is stopped (counted as a failure) when it stays over for the
  * given number of consecutive samples. App backends have no limits until they migrate (T7).
  */
@@ -42,8 +44,45 @@ export function parseCpuTime(text: string): number | null {
   );
 }
 
+/** Read the actual supervised Windows child. Its PID comes from the native helper. */
+async function sampleWindows(pids: readonly number[]): Promise<Map<number, RawSample>> {
+  const systemRoot = process.env.SystemRoot;
+  if (!systemRoot) return new Map();
+  const powershell = path.join(
+    systemRoot,
+    'System32',
+    'WindowsPowerShell',
+    'v1.0',
+    'powershell.exe',
+  );
+  const ids = pids.filter((pid) => Number.isSafeInteger(pid) && pid > 0);
+  if (ids.length === 0) return new Map();
+  const query = `Get-Process -Id ${ids.join(',')} -ErrorAction SilentlyContinue | ForEach-Object {
+    if ($_.TotalProcessorTime -ne $null) {
+      [Console]::WriteLine([String]::Format([Globalization.CultureInfo]::InvariantCulture,
+        '{0} {1} {2}', $_.Id, $_.WorkingSet64, $_.TotalProcessorTime.TotalSeconds))
+    }
+  }`;
+  const samples = new Map<number, RawSample>();
+  const result = await runWindowsFileHelper(
+    powershell,
+    ['-NoProfile', '-NonInteractive', '-Command', query],
+    { timeoutMs: 5000, maxBuffer: 64 * 1024 },
+  ).catch(() => null);
+  if (!result) return samples;
+  for (const line of result.stdout.toString().split(/\r?\n/)) {
+    const values = /^(\d+) (\d+) (\d+(?:\.\d+)?)$/.exec(line);
+    if (values) {
+      const [, pid, rssBytes, cpuSeconds] = values;
+      samples.set(Number(pid), { rssBytes: Number(rssBytes), cpuSeconds: Number(cpuSeconds) });
+    }
+  }
+  return samples;
+}
+
 /** RSS and cumulative CPU of each live pid; pids that are gone are missing from the answer. */
 function sample(pids: readonly number[]): Promise<Map<number, RawSample>> {
+  if (process.platform === 'win32') return sampleWindows(pids);
   return new Promise((resolve) => {
     const args = ['-o', 'pid=,rss=,time=', '-p', pids.join(',')];
     // `ps` exits 1 when one of the pids is gone; what it printed is still right.

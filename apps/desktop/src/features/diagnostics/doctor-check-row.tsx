@@ -18,14 +18,23 @@ import {
   ItemTitle,
 } from '@atd/ui/components/item';
 import { IconButton } from '../../components/icon-button';
+import { rendererPlatform } from '../../window-state';
 import {
+  DOCTOR_CHECK_NAMESPACES,
   STATUS_KEYS,
+  translateCheckReason,
   translateCheckTitle,
-  translateReason,
   translateRemediation,
   translateRemediationAction,
 } from './diagnostics-labels';
 import type { UnifiedDoctorCheck } from './diagnostics-model';
+import { settingsRemediationTarget } from './settings-remediation';
+import { canOpenOcrLanguageSettings } from './windows-ocr-readiness';
+import { WINDOWS_CHECKS, WINDOWS_SETTINGS_SECTIONS } from './windows-readiness';
+import './diagnostics.css';
+
+const TITLE_WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
+const TITLE_GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
   pass: 'secondary',
@@ -55,7 +64,7 @@ function canInvokeRemediation(remediation: DoctorRemediation, canRestartService:
     case 'restart_service':
       return canRestartService;
     case 'open_settings_section':
-      return Boolean(remediation.settingsSection);
+      return Boolean(settingsRemediationTarget(remediation.settingsSection));
     case 'run_live_probe':
       return Boolean(remediation.probeKind);
     case 'open_external_docs':
@@ -67,6 +76,19 @@ function canInvokeRemediation(remediation: DoctorRemediation, canRestartService:
     case 'none':
       return false;
   }
+}
+
+function splitWindowsTitle(title: string) {
+  const lastWord = Array.from(TITLE_WORDS.segment(title)).findLast((part) => part.isWordLike);
+  const wordStart = lastWord?.index ?? 0;
+  const finalGraphemes = Array.from(TITLE_GRAPHEMES.segment(title.slice(wordStart)));
+  // Two graphemes keep a machine ID's final character with its closing bracket.
+  const badgeStart = wordStart + (finalGraphemes.at(-2)?.index ?? 0);
+  return {
+    prefix: title.slice(0, wordStart),
+    wordPrefix: title.slice(wordStart, badgeStart),
+    badgeLead: title.slice(badgeStart),
+  };
 }
 
 export function DoctorCheckRow({
@@ -84,14 +106,27 @@ export function DoctorCheckRow({
   onRunLiveProbe: (kind: LiveProbeKind) => void;
   onOpenExternalDocs: (url: string) => void;
 }) {
-  const { t } = useTranslation('diagnostics');
+  const { t } = useTranslation(DOCTOR_CHECK_NAMESPACES);
   const [open, setOpen] = useState(false);
 
+  const isWindows = rendererPlatform() === 'win32';
+  const status = (
+    <Badge variant={STATUS_BADGE_VARIANT[check.status]}>{t(STATUS_KEYS[check.status])}</Badge>
+  );
   const title = translateCheckTitle(t, check.id);
-  const reason = translateReason(t, check.reasonCode);
-  const remediation = check.remediation;
+  const windowsTitle = isWindows ? splitWindowsTitle(title) : null;
+  const reason = translateCheckReason(t, check);
+  const concernsOcr =
+    check.id === WINDOWS_CHECKS.ocrLanguages.id ||
+    check.remediation?.settingsSection === WINDOWS_SETTINGS_SECTIONS.ocrLanguages;
+  const remediation =
+    concernsOcr && !canOpenOcrLanguageSettings(check) ? undefined : check.remediation;
   const remediationText = remediation ? translateRemediation(t, remediation.remediationCode) : null;
-  const actionLabel = remediation ? translateRemediationAction(t, remediation.action) : null;
+  const actionLabel =
+    remediation?.action === 'open_settings_section' &&
+    settingsRemediationTarget(remediation.settingsSection) === 'system'
+      ? t('common:windowsReadiness.openSettings')
+      : remediation && translateRemediationAction(t, remediation.action);
   const showAction = Boolean(
     remediation && actionLabel && canInvokeRemediation(remediation, canRestartService),
   );
@@ -129,28 +164,50 @@ export function DoctorCheckRow({
   return (
     <Item variant="outline" size="sm" asChild>
       <li>
-        <Collapsible className="w-full" open={open} onOpenChange={setOpen}>
-          <div className="flex w-full flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+        <Collapsible className="doctor-check-row w-full" open={open} onOpenChange={setOpen}>
+          <div className="doctor-check-summary flex w-full flex-wrap items-start justify-between gap-3">
+            <div className="doctor-check-copy flex min-w-0 flex-1 items-start gap-3">
               <ItemMedia variant="icon">
                 <StatusIcon status={check.status} />
               </ItemMedia>
               <ItemContent>
-                <ItemTitle className="whitespace-normal">{title}</ItemTitle>
+                <ItemTitle className="whitespace-normal" title={title}>
+                  {windowsTitle ? (
+                    <>
+                      <span>{windowsTitle.prefix}</span>
+                      <span className="doctor-check-title-end">
+                        {windowsTitle.wordPrefix}
+                        <span className="doctor-check-title-badge">
+                          <span>{windowsTitle.badgeLead}</span>
+                          {status}
+                        </span>
+                      </span>
+                    </>
+                  ) : (
+                    title
+                  )}
+                </ItemTitle>
                 <ItemDescription className="whitespace-normal">{reason}</ItemDescription>
               </ItemContent>
             </div>
             <ItemActions className="shrink-0">
-              <Badge variant={STATUS_BADGE_VARIANT[check.status]}>
-                {t(STATUS_KEYS[check.status])}
-              </Badge>
+              {!isWindows && status}
               {showAction && actionLabel && (
-                <Button type="button" variant="outline" size="sm" onClick={handleAction}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="doctor-check-remedy"
+                  onClick={handleAction}
+                >
                   {actionLabel}
                 </Button>
               )}
               <CollapsibleTrigger asChild>
-                <IconButton label={open ? t('checks.hideDetails') : t('checks.showDetails')}>
+                <IconButton
+                  className="doctor-check-details"
+                  label={open ? t('checks.hideDetails') : t('checks.showDetails')}
+                >
                   <ChevronDown
                     aria-hidden="true"
                     className={open ? 'rotate-180 transition-transform' : 'transition-transform'}

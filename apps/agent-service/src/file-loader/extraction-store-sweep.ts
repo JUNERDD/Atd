@@ -1,10 +1,11 @@
 import type { Dirent } from 'node:fs';
-import { lstat, readdir, realpath, rm } from 'node:fs/promises';
+import { lstat, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { errorMessage } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
 import { extractionSource, sourceRecord, type ExtractionLayout } from './extraction-paths.js';
+import { removeExtractionPath } from './extraction-remove.js';
 import { producingEntry, removeUnloadedEntry } from './extraction-store.js';
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -92,7 +93,7 @@ async function sweepRecords(layout: ExtractionLayout, now: number): Promise<void
       const remove = async () => {
         // A load may have restored the entry since the initial stray-record check.
         if (key && (await exists(path.join(layout.entries, key)))) return false;
-        return rm(file, { force: true }).then(
+        return removeExtractionPath(file).then(
           () => true,
           () => false,
         );
@@ -108,7 +109,7 @@ async function sweepStaging(layout: ExtractionLayout, now: number): Promise<void
   for (const item of await listing(layout.staging)) {
     const staging = path.join(layout.staging, item.name);
     if (STAGING.test(item.name) && (await olderThan(staging, now - ABANDONED_MS)))
-      await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+      await removeExtractionPath(staging, true).catch(() => undefined);
   }
 }
 
@@ -125,8 +126,8 @@ async function removeEntry(
     // A cached use may have refreshed this entry after the sweep selected it for removal.
     if ((await sourceRecord(layout, key))?.usedAt !== usedAt) return false;
     try {
-      await rm(path.join(layout.sources, `${key}.json`), { force: true });
-      await rm(path.join(layout.entries, key), { recursive: true, force: true });
+      await removeExtractionPath(path.join(layout.sources, `${key}.json`));
+      await removeExtractionPath(path.join(layout.entries, key), true);
       return true;
     } catch {
       return false;

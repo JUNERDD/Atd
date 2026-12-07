@@ -58,7 +58,11 @@ class WpsSelectionBridge {
     const value = this.settings.current().settings.selectionToolbar;
     this.transport?.setEnabled(
       value.enabled &&
-        !value.excludedApps.some((app) => app.bundleId === 'com.kingsoft.wpsoffice.mac'),
+        !value.excludedApps.some((app) =>
+          process.platform === 'win32'
+            ? /^(?:exe:)?(?:wps|et)\.exe$/i.test(app.bundleId)
+            : app.bundleId === 'com.kingsoft.wpsoffice.mac',
+        ),
     );
   }
 

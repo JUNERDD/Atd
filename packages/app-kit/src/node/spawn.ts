@@ -1,15 +1,11 @@
-import { spawn } from 'node:child_process';
+import type { Serializable } from 'node:child_process';
+import { spawnSandboxChild, type ChildLaunchSpec, type SandboxChild } from './child.js';
 
 /** One sandboxed toolchain process (builder, `tsc`, self-check probe) run to completion. */
-export interface SandboxedRunSpec {
-  command: string;
-  args: string[];
-  /** The complete environment; never derived from `process.env`. */
-  env: Record<string, string>;
-  cwd: string;
+export interface SandboxedRunSpec extends ChildLaunchSpec {
   timeoutMs: number;
-  /** Open a Node IPC channel (fd 3) and collect what the child sends on it. */
-  ipc?: boolean;
+  /** An optional reply for the self-check's IPC round trip. */
+  reply?: (message: unknown) => Serializable | undefined;
 }
 
 export interface SandboxedRun {
@@ -30,15 +26,11 @@ function tail(chunks: Buffer[]): string {
   return all.subarray(Math.max(0, all.length - OUTPUT_TAIL_BYTES)).toString('utf8');
 }
 
-/** Runs the process, killing it (SIGKILL) at the timeout; never rejects for a failing child. */
+/** Runs the tool to completion, allowing IPC shutdown before a forced timeout. */
 export function runSandboxed(spec: SandboxedRunSpec): Promise<SandboxedRun> {
   const started = performance.now();
   return new Promise((resolve) => {
-    const child = spawn(spec.command, spec.args, {
-      cwd: spec.cwd,
-      env: spec.env,
-      stdio: spec.ipc ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'],
-    });
+    let child: SandboxChild | undefined;
     const stdout: Buffer[] = [];
     const stderr: Buffer[] = [];
     const messages: unknown[] = [];
@@ -49,15 +41,18 @@ export function runSandboxed(spec: SandboxedRunSpec): Promise<SandboxedRun> {
       while (target.length > 1 && Buffer.concat(target).length > OUTPUT_TAIL_BYTES * 2)
         target.shift();
     };
-    child.stdout?.on('data', keep(stdout));
-    child.stderr?.on('data', keep(stderr));
-    child.on('message', (message) => messages.push(message));
+    let kill: NodeJS.Timeout | undefined;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill('SIGKILL');
+      if (child?.send({ t: 'shutdown' })) {
+        kill = setTimeout(() => child?.kill('SIGKILL'), 1000);
+      } else child?.kill('SIGKILL');
     }, spec.timeoutMs);
+    const failed = (error: unknown) =>
+      stderr.push(Buffer.from(`${error instanceof Error ? error.message : String(error)}\n`));
     const finish = (code: number | null, signal: NodeJS.Signals | null) => {
       clearTimeout(timer);
+      clearTimeout(kill);
       resolve({
         code,
         signal,
@@ -68,10 +63,21 @@ export function runSandboxed(spec: SandboxedRunSpec): Promise<SandboxedRun> {
         durationMs: Math.round(performance.now() - started),
       });
     };
-    child.on('error', (error) => {
-      stderr.push(Buffer.from(`${error.message}\n`));
+    try {
+      child = spawnSandboxChild(spec);
+    } catch (error) {
+      failed(error);
       finish(null, null);
+      return;
+    }
+    child.stdout?.on('data', keep(stdout));
+    child.stderr?.on('data', keep(stderr));
+    child.on('message', (message) => {
+      messages.push(message);
+      const reply = spec.reply?.(message);
+      if (reply !== undefined) child?.send(reply);
     });
+    child.on('error', failed);
     child.on('close', finish);
   });
 }

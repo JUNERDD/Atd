@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
-import { chmod, lstat, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, lstat, mkdir, readdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicWrite } from '../config.js';
+import { removeExtractionPath } from './extraction-remove.js';
 import {
   entryKey,
   sourceRecord,
@@ -172,7 +173,7 @@ async function produce(
     return { ...loaded, content: entry ? { ...content, entry } : content };
   } finally {
     // Gone once renamed into place; otherwise whatever the extraction wrote goes.
-    if (staging) await rm(staging, { recursive: true, force: true }).catch(() => undefined);
+    if (staging) await removeExtractionPath(staging, true).catch(() => undefined);
     release();
   }
 }
@@ -214,7 +215,7 @@ async function settle(
   await mkdir(staging, { recursive: true });
   await writeFile(path.join(staging, 'text.txt'), content.text, { flag: 'wx' });
   await writeFile(path.join(staging, 'manifest.json'), manifest(version, content), { flag: 'wx' });
-  await readOnly(staging);
+  if (process.platform !== 'win32') await readOnly(staging);
   const dir = path.join(layout.entries, key);
   await mkdir(layout.entries, { recursive: true, mode: 0o700 });
   try {

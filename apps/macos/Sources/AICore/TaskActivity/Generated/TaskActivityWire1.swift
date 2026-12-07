@@ -58,7 +58,10 @@ extension ComputerActivityTargetWire {
       label = try container.string(.label, minLength: 1, maxLength: 120)
       appName = try container.string(.appName, minLength: 1, maxLength: 255)
       bundleId = try container.string(.bundleId, minLength: 1, maxLength: 255)
-      appPath = try container.string(.appPath, minLength: 2, maxLength: 4_096, pattern: "^/")
+      appPath = try container.string(
+        .appPath, minLength: 2, maxLength: 4_096,
+        pattern:
+          "^(?:/|[A-Za-z]:[\\\\/]|\\\\\\\\[^\\\\/:?*<>|\"]+[\\\\/][^\\\\/:?*<>|\"]+(?:[\\\\/]|$))")
     }
 
     public func encode(to encoder: any Encoder) throws {

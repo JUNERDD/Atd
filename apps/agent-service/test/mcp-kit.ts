@@ -125,7 +125,7 @@ const noOAuth: McpCredentialAuth = {
     },
     settled: async () => undefined,
   }),
-  forget: () => undefined,
+  forget: async () => undefined,
   settled: async () => undefined,
 };
 

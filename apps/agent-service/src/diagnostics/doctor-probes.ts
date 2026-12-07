@@ -1,3 +1,4 @@
+export { CHILD_VERSION_TIMEOUT_MS, runVersionProbe } from './version-probe.js';
 import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
 import { access, stat, statfs } from 'node:fs/promises';
@@ -17,10 +18,10 @@ import {
   type KeyringStatus,
 } from '../credentials/keyring.js';
 import { getCachedStatus, isTestMode } from '../credentials/keyring-cache.js';
+import { probeWindowsKeyringPassive } from '../credentials/keyring-windows.js';
 import type { ServicePaths } from '../storage.js';
 import { scrubPersonalPaths } from './scrub-paths.js';
 
-export const CHILD_VERSION_TIMEOUT_MS = 1_200;
 const KEYRING_PROBE_TIMEOUT_MS = 300;
 const CONNECTIVITY_TIMEOUT_MS = 1_500;
 const DEFAULT_MIRROR_URL = 'https://downloads.atd.best';
@@ -63,8 +64,13 @@ export function readPathSummary() {
   const entries = (process.env.PATH ?? '').split(path.delimiter).filter(Boolean);
   return {
     entryCount: Math.min(512, entries.length),
-    hasHomebrewPath: entries.includes('/opt/homebrew/bin'),
-    hasUsrLocalPath: entries.includes('/usr/local/bin'),
+    systemDirectories:
+      process.platform === 'win32'
+        ? {}
+        : {
+            hasHomebrewPath: entries.includes('/opt/homebrew/bin'),
+            hasUsrLocalPath: entries.includes('/usr/local/bin'),
+          },
   };
 }
 
@@ -91,62 +97,6 @@ export function extractNestedErrorCode(error: unknown): string | null {
 
 export function isTlsCertCode(code: string | null): boolean {
   return code !== null && TLS_CERT_CODES.has(code);
-}
-
-export function runVersionProbe(
-  command: string,
-  args: readonly string[],
-  timeoutMs = CHILD_VERSION_TIMEOUT_MS,
-  signal?: AbortSignal,
-): Promise<BinaryProbeOutcome> {
-  return new Promise((resolve) => {
-    let settled = false;
-    let stdout = '';
-    let stderr = '';
-    const finish = (out: BinaryProbeOutcome) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', onAbort);
-      resolve(out);
-    };
-    const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] });
-    const onAbort = () => {
-      try {
-        child.kill('SIGKILL');
-      } catch {
-        // Exited.
-      }
-      finish({ ok: false, version: null, errorKind: 'timeout' });
-    };
-    signal?.addEventListener('abort', onAbort, { once: true });
-    const timer = setTimeout(onAbort, timeoutMs);
-    child.stdout?.on('data', (c: Buffer) => {
-      if (stdout.length < 512) stdout += c.toString('utf8');
-    });
-    child.stderr?.on('data', (c: Buffer) => {
-      if (stderr.length < 512) stderr += c.toString('utf8');
-    });
-    child.once('error', (err: NodeJS.ErrnoException) => {
-      const msg = `${err.message} ${stderr}`;
-      if (err.code === 'ENOENT') finish({ ok: false, version: null, errorKind: 'missing' });
-      else if (err.code === 'EBADARCH' || err.errno === 86 || /bad cpu type|EBADARCH/i.test(msg))
-        finish({ ok: false, version: null, errorKind: 'ebadarch' });
-      else finish({ ok: false, version: null, errorKind: 'failed' });
-    });
-    child.once('close', (code) => {
-      if (code === 0) {
-        const line = scrubPersonalPaths(stdout.split(/\r?\n/, 1)[0]?.trim() ?? '').slice(0, 64);
-        finish({ ok: true, version: line || 'unknown', errorKind: null });
-      } else {
-        finish({
-          ok: false,
-          version: null,
-          errorKind: /bad cpu type|EBADARCH/i.test(stderr) ? 'ebadarch' : 'failed',
-        });
-      }
-    });
-  });
 }
 
 function probeDarwinKeychainNonModal(timeoutMs: number): Promise<KeyringStatus> {
@@ -198,9 +148,19 @@ function probeDarwinKeychainNonModal(timeoutMs: number): Promise<KeyringStatus> 
 export async function probeKeyringPassive(
   serviceId: string,
   override?: () => Promise<KeyringStatus>,
+  dataDir?: string,
 ): Promise<KeyringStatus> {
   if (override) return override();
   if (isTestMode()) return probeTestKeyringPassive(serviceId, KEYRING_PROBE_TIMEOUT_MS);
+  if (process.platform === 'win32') {
+    if (!dataDir)
+      return { available: false, backend: 'unavailable', detail: 'Data directory missing.' };
+    return probeWindowsKeyringPassive(
+      keyringServiceName(serviceId),
+      dataDir,
+      KEYRING_PROBE_TIMEOUT_MS,
+    );
+  }
   const cached = getCachedStatus(keyringServiceName(serviceId));
   if (cached) return cached;
   if (!(await hasKeyringModule())) {
@@ -208,9 +168,6 @@ export async function probeKeyringPassive(
   }
   if (process.platform === 'darwin') {
     return probeDarwinKeychainNonModal(KEYRING_PROBE_TIMEOUT_MS);
-  }
-  if (process.platform === 'win32') {
-    return { available: true, backend: 'credential-manager', detail: 'Passive check.' };
   }
   return process.env.DBUS_SESSION_BUS_ADDRESS?.trim()
     ? { available: true, backend: 'secret-service', detail: 'Session bus present.' }
@@ -233,7 +190,7 @@ export async function defaultProviderEndpointProbe(conn: ServiceConnection, sign
 }
 
 export async function probeStorageAndDisk(paths: ServicePaths, homeDir: string) {
-  const nonLocalHome = homeDir.startsWith('/Volumes/');
+  const nonLocalHome = homeDir.startsWith('/Volumes/') || /^(?:\\\\|\/\/)/.test(homeDir);
   const writable = await access(paths.root, constants.R_OK | constants.W_OK).then(
     () => true,
     () => false,

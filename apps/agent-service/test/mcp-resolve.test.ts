@@ -86,9 +86,8 @@ test('env values are filled in; !! becomes a literal !; the child inherits only 
   const launch = await resolve(stdioRecord('s', '/bin/true', [], { env }));
   assert.ok(launch.kind === 'stdio');
   assert.deepEqual(launch.env, {
-    HOME: '/home/user',
+    ...(process.platform !== 'win32' && { HOME: '/home/user', USER: 'user' }),
     PATH: '/usr/bin:/bin',
-    USER: 'user',
     REF: 'blue',
     BANG: '!literal',
     BANGREF: '!blue',

@@ -15,7 +15,8 @@
     "outdated": "Version {{installed}} is installed, but this version of Atd uses {{version}}.",
     "outdatedSize": "Version {{installed}} is installed, but this version of Atd uses {{version}}. Download size: {{size}}.",
     "unavailable": "This build of Atd does not offer it for your Mac.",
-    "loadFailed": "The add-on status could not be read."
+    "loadFailed": "The add-on status could not be read.",
+    "unavailable_win32": "This build of Atd does not offer it for your PC."
   },
   "status": {
     "downloading": "Downloading {{received}} of {{total}}",
@@ -28,7 +29,8 @@
   },
   "remove": {
     "title": "Remove {{name}}?",
-    "description": "Its files are deleted from this Mac, and the features that need it stop working until you install it again."
+    "description": "Its files are deleted from this Mac, and the features that need it stop working until you install it again.",
+    "description_win32": "Its files are deleted from this PC, and features that need it stop working until you install it again."
   },
   "error": {
     "network": "The download did not finish. Check your connection and try again.",
@@ -38,7 +40,8 @@
     "inUse": "It is still in use. Stop the tasks that use it, then remove it again.",
     "cancelled": "The install was cancelled.",
     "internal": "Something went wrong while managing it.",
-    "request": "The request could not be sent."
+    "request": "The request could not be sent.",
+    "unavailable_win32": "This build of Atd does not offer it for your PC."
   },
   "computer": {
     "label": "Engines",

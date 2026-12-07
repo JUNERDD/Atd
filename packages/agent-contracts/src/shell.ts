@@ -16,7 +16,7 @@ export const SHELL_ALLOWLIST_ENTRY_MAX_LENGTH = 200;
  * separators, so an entry can only name a program and its leading plain arguments.
  */
 export const SHELL_ALLOWLIST_ENTRY_PATTERN =
-  '^[A-Za-z0-9._/:=@+,%~][A-Za-z0-9._/:=@+,%~-]*( [A-Za-z0-9._/:=@+,%~-]+)*$';
+  '^[A-Za-z0-9._/:=@+,%~][A-Za-z0-9._/:=@+,%~-]*( [A-Za-z0-9._/:=@+,%~\\\\-]+)*$';
 
 export const ShellAllowlistEntrySchema = Type.String({
   minLength: 1,
@@ -56,6 +56,14 @@ const ENTRY = new RegExp(SHELL_ALLOWLIST_ENTRY_PATTERN);
 /** A second token that reads as a subcommand (`npm test`, `git status`), not a flag or path. */
 const SUBCOMMAND = /^[A-Za-z][A-Za-z0-9._:-]*$/;
 
+function hasShellControl(command: string, powershell: boolean): boolean {
+  // Restrict PowerShell auto-approval to literal tokens. Its grammar also has dot sourcing,
+  // expandable strings, subexpressions, the stop-parsing operator, and cmd.exe metacharacters.
+  return powershell
+    ? !/^[A-Za-z0-9_./:\\=+ -]+$/.test(command) || /^\s*\.(?:\s|$)/.test(command)
+    : SHELL_CONTROL.test(command);
+}
+
 function collapse(value: string): string {
   return value.trim().replace(/[ \t]+/g, ' ');
 }
@@ -76,11 +84,21 @@ export function normalizeShellAllowlistEntry(
  * space (`git` allows `git status`, never `gitx`). Commands containing shell control characters
  * never match.
  */
-export function isShellAllowlisted(entries: readonly string[], command: string): boolean {
-  if (SHELL_CONTROL.test(command)) return false;
+export function isShellAllowlisted(
+  entries: readonly string[],
+  command: string,
+  powershell = false,
+): boolean {
+  if (hasShellControl(command, powershell)) return false;
   const normalized = collapse(command);
   if (!normalized) return false;
-  return entries.some((entry) => normalized === entry || normalized.startsWith(`${entry} `));
+  const programCase = (value: string) =>
+    powershell ? value.replace(/^\S+/, (program) => program.toLowerCase()) : value;
+  const candidate = programCase(normalized);
+  return entries.some((raw) => {
+    const entry = programCase(raw);
+    return candidate === entry || candidate.startsWith(entry + ' ');
+  });
 }
 
 /**
@@ -89,8 +107,8 @@ export function isShellAllowlisted(entries: readonly string[], command: string):
  * characters or its tokens are outside the entry charset, in which case the confirm offers no
  * add-to-allowlist choice.
  */
-export function suggestShellAllowlistEntry(command: string): string | null {
-  if (SHELL_CONTROL.test(command)) return null;
+export function suggestShellAllowlistEntry(command: string, powershell = false): string | null {
+  if (hasShellControl(command, powershell)) return null;
   const [program, second] = collapse(command).split(' ');
   if (!program) return null;
   const candidate = second && SUBCOMMAND.test(second) ? `${program} ${second}` : program;

@@ -16,19 +16,19 @@ import {
   type PluginServerLayer,
   type PluginServerSource,
 } from './plugin-servers.js';
+import { LaunchStore } from './launch-store.js';
+import { launchKind } from './launch-fingerprint.js';
 import { McpServerStore } from './server-store.js';
 import { parseServerConfigs, reviseRecords } from './servers.js';
 
 /**
- * A pending change to one layer: what it holds and what it will hold. Nothing changes until
- * `commit`, so the authority revokes what the change drops or disables while every record still
- * resolves. It disconnects those servers only after the commit, when a dropped server's record is
- * gone (connections close by server id) and a change that failed to commit has touched nothing.
+ * A pending change to one layer. On commit, readers see the new records before the callback
+ * retires obsolete credential writers. A user edit then prunes the durable cleanup receipt.
  */
 export interface RecordChange {
   previous: McpServerConfig[];
   next: McpServerConfig[];
-  commit(): Promise<void>;
+  commit(onCommitted?: () => Promise<void>): Promise<void>;
 }
 
 /**
@@ -42,6 +42,7 @@ export class McpServerRecords implements ServerResolver {
     private readonly dataDir: string,
     private readonly log: Logger,
     private readonly store: McpServerStore,
+    readonly launchStore: LaunchStore,
     private user: McpServerConfig[],
     private plugins: PluginServerLayer,
   ) {}
@@ -51,7 +52,15 @@ export class McpServerRecords implements ServerResolver {
       McpServerStore.load(dataDir, serviceId, log),
       loadPluginServerLayer(dataDir, log),
     ]);
-    return new McpServerRecords(dataDir, log, store, records, plugins);
+    const launchStore = await LaunchStore.load(
+      dataDir,
+      log,
+      async () =>
+        plugins.legacyApprovals ||
+        [...records, ...plugins.records].some((record) => launchKind(record) !== null),
+    );
+    await store.receipt.attach(launchStore);
+    return new McpServerRecords(dataDir, log, store, launchStore, records, plugins);
   }
 
   /** The user's servers: the ones clients and `configure_mcp` edit. */
@@ -86,9 +95,11 @@ export class McpServerRecords implements ServerResolver {
     return this.plugins.rendered.get(renderedToolKey(serverId, tool));
   }
 
-  /** Whether plugin state still holds approvals from before the service owned them. */
-  legacyPluginApprovals(): boolean {
-    return this.plugins.legacyApprovals;
+  /** A retry after a committed deletion can complete an interrupted approval revocation. */
+  async retryRemovedApproval(serverId: string): Promise<boolean> {
+    if (!this.store.receipt.pending.approvals?.includes(serverId)) return false;
+    await this.store.receipt.retry();
+    return true;
   }
 
   /** The servers a run may reference and bind: the user's and its frozen plugin servers. */
@@ -134,8 +145,9 @@ export class McpServerRecords implements ServerResolver {
     return {
       previous: this.plugins.records,
       next: layer.records,
-      commit: async () => {
+      commit: async (onCommitted) => {
         this.plugins = layer;
+        await onCommitted?.();
       },
     };
   }
@@ -152,10 +164,11 @@ export class McpServerRecords implements ServerResolver {
     return {
       previous: this.user,
       next,
-      commit: async () => {
-        await this.store.save(next);
-        this.user = next;
-      },
+      commit: (onCommitted) =>
+        this.store.save(next, async () => {
+          this.user = next;
+          await onCommitted?.();
+        }),
     };
   }
 }

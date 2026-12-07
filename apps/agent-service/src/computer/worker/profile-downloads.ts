@@ -1,6 +1,7 @@
 import { access, readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { isLocalAbsolutePath } from '../resource-path.js';
 
 /**
  * Where a download goes that no call caused (a person's own, on a page no call named): the
@@ -41,7 +42,7 @@ async function preferredDirectory(profile: string): Promise<string | undefined> 
       typeof download === 'object' && download !== null
         ? (download as Record<string, unknown>)['default_directory']
         : undefined;
-    if (typeof dir !== 'string' || !path.isAbsolute(dir)) return undefined;
+    if (typeof dir !== 'string' || !isLocalAbsolutePath(dir)) return undefined;
     return (await stat(dir)).isDirectory() ? dir : undefined;
   } catch {
     return undefined;
@@ -56,7 +57,7 @@ export async function profileDownloadDir(
   uploadRoot: string | undefined,
   socket: string | undefined,
 ): Promise<string | undefined> {
-  if (uploadRoot === undefined || socket === undefined || !path.isAbsolute(uploadRoot))
+  if (uploadRoot === undefined || socket === undefined || !isLocalAbsolutePath(uploadRoot))
     return undefined;
   const profilesRoot = path.join(path.dirname(path.resolve(uploadRoot)), 'computer', 'profiles');
   const profile = await profileOf(profilesRoot, new URL(socket));

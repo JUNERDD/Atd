@@ -24,15 +24,16 @@ export const SelectionToolbarActivationSchema = Type.Union([
 ]);
 
 /**
- * A modifier `hold` and `toggle` watch; either side's key counts. Control is not one: Control-click
- * is a secondary click on macOS, so a selection cannot be dragged while it is held.
+ * Modifiers watched by hold and toggle. Either side counts. Windows supports Control, while
+ * the macOS picker reserves Control-click for the secondary button.
  */
-export const SELECTION_TOOLBAR_KEYS = ['option', 'command', 'shift'] as const;
+export const SELECTION_TOOLBAR_KEYS = ['option', 'command', 'shift', 'control'] as const;
 export type SelectionToolbarKey = (typeof SELECTION_TOOLBAR_KEYS)[number];
 export const SelectionToolbarKeySchema = Type.Union([
   Type.Literal('option'),
   Type.Literal('command'),
   Type.Literal('shift'),
+  Type.Literal('control'),
 ]);
 
 /**

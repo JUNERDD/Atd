@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, realpath, stat, symlink } from 'node:fs/promises';
 import path from 'node:path';
 import { extract, type ReadEntry } from 'tar';
 import type { FetchLimits } from './installer.js';
@@ -36,6 +36,40 @@ function escapes(target: string): boolean {
   return path.posix.isAbsolute(target) || target === '..' || target.startsWith('../');
 }
 
+interface DirectoryLink {
+  path: string;
+  target: string;
+}
+
+function sameOrInside(file: string, root: string): boolean {
+  const relative = path.relative(root, file);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+}
+
+const JUNCTION_REFUSALS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EEXIST', 'EINVAL']);
+
+/** The native junction needs an absolute target. Validate both final paths before creating it. */
+async function createJunction(root: string, link: DirectoryLink): Promise<boolean> {
+  try {
+    const file = path.join(root, link.path);
+    const target = await realpath(path.join(root, link.target));
+    const parent = await realpath(path.dirname(file));
+    if (
+      !sameOrInside(parent, root) ||
+      !sameOrInside(target, root) ||
+      sameOrInside(parent, target) ||
+      !(await stat(target)).isDirectory()
+    )
+      return false;
+    await symlink(target, path.join(parent, path.basename(file)), 'junction');
+    return true;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && JUNCTION_REFUSALS.has(String(error.code)))
+      return false;
+    throw error;
+  }
+}
+
 /**
  * Extracts a tarball into `tree`, stripping the leading directory, and returns the paths of
  * dropped links. Files, directories and links that stay inside the root are extracted; links
@@ -48,6 +82,8 @@ export async function extractTarball(
 ): Promise<string[]> {
   const budget = createBudget(limits);
   const dropped: string[] = [];
+  const junctions: DirectoryLink[] = [];
+  const windows = process.platform === 'win32';
   let failure: Error | undefined;
   await mkdir(tree, { recursive: true });
   await extract({
@@ -71,12 +107,19 @@ export async function extractTarball(
         if (type === 'SymbolicLink') {
           const link = readEntry.linkpath ?? '';
           const target = path.posix.normalize(path.posix.join(path.posix.dirname(stripped), link));
-          if (path.posix.isAbsolute(link) || escapes(target)) {
+          if (
+            path.posix.isAbsolute(link) ||
+            escapes(target) ||
+            (windows && /[:\\]/.test(`${stripped}${link}`))
+          ) {
             dropped.push(stripped);
             return false;
           }
           budget.add(0);
-          return true;
+          if (!windows) return true;
+          // Defer until all files are present, including directories later in the archive.
+          junctions.push({ path: stripped, target });
+          return false;
         }
         if (type === 'Link') {
           if (escapes(path.posix.normalize(stripFirst(readEntry.linkpath ?? '')))) {
@@ -94,5 +137,11 @@ export async function extractTarball(
     },
   });
   if (failure !== undefined) throw failure;
+  if (junctions.length > 0) {
+    const root = await realpath(tree);
+    for (const link of junctions) {
+      if (!(await createJunction(root, link))) dropped.push(link.path);
+    }
+  }
   return dropped.sort();
 }

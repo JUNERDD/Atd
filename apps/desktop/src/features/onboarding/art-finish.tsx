@@ -1,6 +1,6 @@
 import { Check } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { GOAL_STEPS, type OnboardingGoals } from './onboarding-types';
+import { onboardingGoalSteps, type OnboardingGoals } from './onboarding-types';
 import { AppIcon, ArtStage } from './art-panel';
 import { CELEBRATION_SPRING, FADE } from './step-motion';
 
@@ -11,7 +11,7 @@ import { CELEBRATION_SPRING, FADE } from './step-motion';
  */
 export function FinishArt({ goals }: { goals: OnboardingGoals }) {
   const reduced = useReducedMotion() ?? false;
-  const complete = GOAL_STEPS.every((step) => goals[step]);
+  const complete = onboardingGoalSteps().every((step) => goals[step]);
   return (
     <ArtStage name="finish">
       <span className="guide-icon-motion">

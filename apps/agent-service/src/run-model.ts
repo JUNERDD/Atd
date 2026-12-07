@@ -75,7 +75,7 @@ export async function openRunModel(paths: ServicePaths, run: TaskRun): Promise<R
   const stores: ProviderStores = {
     dataDir: paths.root,
     connections: await ConnectionStore.load(paths.root),
-    keyring: new KeyringBackend(await readServiceId(paths)),
+    keyring: new KeyringBackend(await readServiceId(paths), paths.root),
   };
   const connection = stores.connections.data.connections.find(
     (item) => item.connectionId === selected.connectionId,

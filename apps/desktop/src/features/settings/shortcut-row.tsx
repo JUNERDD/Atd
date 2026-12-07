@@ -1,3 +1,4 @@
+import { supportsModifierDoubleTap } from '../../window-state';
 import { useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, RotateCcw } from 'lucide-react';
@@ -66,7 +67,10 @@ export function ShortcutRow({
   // double-tap without Accessibility explains by its cause.
   const shownError =
     settings.errors[action] ??
-    (tapNeedsAccess ? tCommon('shortcuts.doubleTapNeedsAccessibility') : error);
+    (doubleTapModifier(binding) !== null &&
+    (!supportsModifierDoubleTap(settings.platform) || tapNeedsAccess)
+      ? tCommon('shortcuts.doubleTapNeedsAccessibility')
+      : error);
   const errorId = `settings-shortcut-${action}-error`;
 
   return (
@@ -87,7 +91,7 @@ export function ShortcutRow({
             keys={keys}
             recording={recording}
             emptyText={t('shortcuts.capture.unset')}
-            doubleTap={globalAction && settings.platform === 'darwin'}
+            doubleTap={globalAction && supportsModifierDoubleTap(settings.platform)}
             className="data-recording-elsewhere:opacity-50"
             aria-label={
               recording

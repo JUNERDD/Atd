@@ -40,8 +40,7 @@ export function runToolchainAndIndexChecks(
       resolved: d.resolved,
       durationMs: d.durationMs ?? 0,
       entryCount: s.entryCount,
-      hasHomebrewPath: s.hasHomebrewPath,
-      hasUsrLocalPath: s.hasUsrLocalPath,
+      ...s.systemDirectories,
     };
     const rem = actRem('optimize_shell_rc_profile', 'none');
     if (d.fallbackReason)
@@ -145,7 +144,7 @@ export function runToolchainAndIndexChecks(
   const fileIndex = timedCheck('native.file_index_addon', 'native_addons_and_index', async () => {
     const diag = getFileIndexDiagnostics(dataDir);
     let { state, loadErrorCode } = diag;
-    if (state === 'cold' && process.platform === 'darwin') {
+    if (state === 'cold' && (process.platform === 'darwin' || process.platform === 'win32')) {
       const result = hooks.probeFileIndex
         ? await hooks.probeFileIndex()
         : await probeNativeIndexAddon();

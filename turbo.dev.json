@@ -145,6 +145,9 @@
     "@atd/agent-service#lint": {
       "dependsOn": ["transit", "build"]
     },
+    "@atd/app-kit#lint": {
+      "dependsOn": ["transit", "build"]
+    },
     "typecheck": {
       "dependsOn": ["transit"]
     },

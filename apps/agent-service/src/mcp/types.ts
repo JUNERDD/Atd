@@ -239,7 +239,7 @@ export interface McpCredentialAuth {
    * Drops the server's cached auth and retires its store instance (sign-in, logout, removal): a
    * retired store ignores late writes, so an old refresh cannot bring back removed tokens.
    */
-  forget(serverId: string): void;
+  forget(serverId: string): Promise<void>;
   /** Resolves once no refresh of any server is in flight. */
   settled(): Promise<void>;
 }

@@ -5,20 +5,22 @@
  *
  * pnpm --filter @atd/agent-service seed:dev [--dry-run] [--from <dataDir>] [--to <dataDir>]
  */
-import { homedir } from 'node:os';
 import path from 'node:path';
 import { acquireLock, releaseLock } from '../src/config.js';
 import { commitDevelopmentSync } from '../src/development/commit.js';
 import { planDevelopmentSync } from '../src/development/plan.js';
 import { SettingsStore } from '../src/settings/store.js';
-import { defaultDataDir, resolveAtdHome, servicePaths } from '../src/storage.js';
+import {
+  defaultDataDir,
+  developmentDataDir,
+  resolveAtdHome,
+  servicePaths,
+} from '../src/storage.js';
 
 function options(argv: string[]) {
   let dryRun = false;
   let from = defaultDataDir();
-  let to =
-    process.env.AI_AGENT_DATA_DIR?.trim() ||
-    path.join(homedir(), 'Library', 'Application Support', 'AgentService Dev');
+  let to = process.env.AI_AGENT_DATA_DIR?.trim() || developmentDataDir();
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--dry-run') dryRun = true;

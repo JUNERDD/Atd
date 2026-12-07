@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { rendererPlatform } from '../../window-state';
 import { CircleAlert } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
@@ -55,7 +56,9 @@ export function PanelBackgroundPage({ settings }: { settings: PanelBackgroundSet
           </Card>
           <p className="settings-field-note">{t(`panelBackground.scope.${theme}`)}</p>
         </section>
-        {liquidGlass && <PanelBackgroundGlass settings={settings} />}
+        {rendererPlatform() === 'darwin' && liquidGlass && (
+          <PanelBackgroundGlass settings={settings} />
+        )}
         <div className="settings-shortcut-restore">
           {restoreError && (
             <p

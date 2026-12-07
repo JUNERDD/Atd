@@ -1,3 +1,4 @@
+import { validateWindowsPath } from '../windows-path.js';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { chmod, lstat, mkdir, readdir, readFile } from 'node:fs/promises';
@@ -22,6 +23,14 @@ const reject = (message: string) => new AddonFailure('integrity', message);
  */
 function memberPath(raw: string): string | null {
   const trimmed = raw.replace(/^\.\//, '').replace(/\/$/, '');
+  if (process.platform === 'win32') {
+    if (raw.includes('\\') || raw.includes(':')) return null;
+    try {
+      validateWindowsPath(trimmed);
+    } catch {
+      return null;
+    }
+  }
   if (trimmed === '' || trimmed === '.') return '';
   if (path.posix.isAbsolute(trimmed) || path.posix.normalize(trimmed) !== trimmed) return null;
   return trimmed.split('/').some((part) => part === '..' || part === '.') ? null : trimmed;
@@ -93,6 +102,7 @@ async function readManifest(tree: string, artifact: AddonArtifact): Promise<Addo
   if (
     manifest.id !== artifact.id ||
     manifest.arch !== artifact.arch ||
+    (manifest.platform ?? 'darwin') !== (artifact.platform ?? 'darwin') ||
     manifest.version !== artifact.version
   )
     throw reject(`The archive's ${MANIFEST_FILE} names another add-on, version or architecture.`);

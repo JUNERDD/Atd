@@ -48,7 +48,7 @@ async function openModel(
   const stores: ProviderStores = {
     dataDir: paths.root,
     connections,
-    keyring: new KeyringBackend(await readServiceId(paths)),
+    keyring: new KeyringBackend(await readServiceId(paths), paths.root),
   };
   const runtime = await connectionRuntime(stores, connection);
   const id = modelId ?? connection.defaultModel;

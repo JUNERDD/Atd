@@ -43,6 +43,11 @@ enum TaskActivityPresentation {
   private static func target(_ computer: ComputerActivityWire) -> TaskActivityApplication {
     switch computer.target {
     case .native(let target):
+      // Activity history can name an app on another platform. Only a local path identifies
+      // a bundle whose artwork this Mac can load.
+      guard target.appPath.hasPrefix("/"), !target.appPath.hasPrefix("//") else {
+        return .init(name: target.appName, bundleID: nil, appPath: nil, kind: .application)
+      }
       return .init(
         name: target.appName, bundleID: target.bundleId, appPath: target.appPath,
         kind: .application)

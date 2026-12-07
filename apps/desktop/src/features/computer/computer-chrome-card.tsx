@@ -32,7 +32,7 @@ import { CHROME_EXTENSION } from './chrome-extension';
 import { ChromeFolderButton, ChromeFolderPath } from './chrome-extension-folder';
 import { ChromeExtensionsLink } from './chrome-extensions-link';
 import { ComputerChromeRow } from './computer-chrome-row';
-import { StatusRow } from './computer-status-card';
+import { StatusRow } from './status-row';
 import { computerBridge } from './use-computer';
 
 type HostManifest = ComputerChromeState['hostManifest'];

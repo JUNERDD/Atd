@@ -26,7 +26,7 @@ import {
   parseShellAllowlistEntry,
   withShellAllowlistEntry,
 } from '../client/settings-shell';
-import type { NativeBridge } from '../native-bridge/client';
+import { nativeBridgePlatform, type NativeBridge } from '../native-bridge/client';
 import type { NativeConnection } from './native-connection';
 import {
   buildProviderBridge,
@@ -163,7 +163,12 @@ export function nativeSettings(
       await native.call('settings.open', { commandId, section: null });
     },
     openSection: async (section) => {
-      messages.post({ type: 'openSection', section });
+      const systemSection =
+        section === 'system-microphone' ||
+        section === 'system-language' ||
+        section === 'system-startup';
+      if (!systemSection || nativeBridgePlatform() !== 'win32')
+        messages.post({ type: 'openSection', section });
       await native.call('settings.open', { commandId: null, section });
     },
     openItem: async (item) => {
@@ -199,7 +204,8 @@ export function nativeSettings(
     setTheme: (theme) => write({ theme }),
     setLayout: (layout) => write({ layout }),
     setHomeEmpty: (homeEmpty) => write({ homeEmpty }),
-    saveShortcuts: (shortcuts) => write({ shortcuts: parseShortcutBindings(shortcuts, 'darwin') }),
+    saveShortcuts: (shortcuts) =>
+      write({ shortcuts: parseShortcutBindings(shortcuts, nativeBridgePlatform()) }),
     setComputerVisionModel: (computerVisionModel) => write({ computerVisionModel }),
     restoreShortcuts: () => write({ shortcuts: { ...DEFAULT_SHORTCUTS } }),
     setPermissionTier: (tier) => write({ permissionTier: tier }),

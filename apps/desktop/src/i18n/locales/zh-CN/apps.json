@@ -6,7 +6,9 @@
     "typecheckWarning_other": "{{count}} 个类型错误。此版本仍可运行，可以让 Atd 修复。",
     "widgets_other": "{{count}} 个小组件",
     "open": "打开",
-    "history": "版本历史"
+    "history": "版本历史",
+    "typecheckWarning_one": "{{count}} 个类型错误。此版本仍可运行，可以让 Atd 修复。",
+    "widgets_one": "{{count}} 个小组件"
   },
   "panel": {
     "label": "我的应用",
@@ -26,7 +28,8 @@
     "rename": "重命名",
     "versions": "版本",
     "delete": "删除",
-    "rowMeta": "更新于 {{date}} · v{{version}}"
+    "rowMeta": "更新于 {{date}} · v{{version}}",
+    "count_one": "{{count}} 个应用"
   },
   "pin": {
     "addHint": "固定到桌面（也可拖动卡片）",
@@ -119,7 +122,8 @@
     "migrationNotFinished": "迁移未完成",
     "windows_other": "{{count}} 个窗口",
     "edit": "编辑",
-    "revert": "回退到上一版本"
+    "revert": "回退到上一版本",
+    "windows_one": "{{count}} 个窗口"
   },
   "detail": {
     "label": "应用详情",
@@ -139,7 +143,8 @@
       "typeErrors_other": "{{count}} 个类型错误",
       "revert": "回退",
       "revertLabel": "回退到版本 {{version}}",
-      "reverting": "正在回退…"
+      "reverting": "正在回退…",
+      "typeErrors_one": "{{count}} 个类型错误"
     },
     "widgets": {
       "title": "小组件",
@@ -152,7 +157,9 @@
         "systemSmall": "小",
         "systemMedium": "中",
         "systemLarge": "大"
-      }
+      },
+      "footer_win32": "桌面固定功能可用时，可将“{{name}}”的小组件预览拖到桌面固定。",
+      "unavailableOnWindows": "此电脑上的桌面固定功能不可用。"
     },
     "permissions": {
       "title": "权限",

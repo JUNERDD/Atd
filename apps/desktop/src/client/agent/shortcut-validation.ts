@@ -1,3 +1,4 @@
+import { supportsModifierDoubleTap } from '../../window-state';
 import {
   actsOnSelection,
   commandHoldingShortcut,
@@ -53,7 +54,9 @@ function keysProblem(
   if (!shortcut.accelerator) return null;
   try {
     // The shell registers command shortcuts globally, so one may be a modifier's double-tap.
-    parseAccelerator(shortcut.accelerator, true, 'darwin', { allowDoubleTap: true });
+    parseAccelerator(shortcut.accelerator, true, context.platform, {
+      allowDoubleTap: supportsModifierDoubleTap(context.platform),
+    });
   } catch {
     return { code: 'invalidKeys' };
   }

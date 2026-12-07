@@ -155,7 +155,7 @@ function missingPages(
   const warnings: string[] = [];
   if (read.length)
     warnings.push(
-      `${pageList(read)} ${agree(read, 'has', 'have')} no text layer (scanned or drawn); ${agree(read, 'its', 'their')} text below was recognized on this Mac (OCR) and can contain misreadings.`,
+      `${pageList(read)} ${agree(read, 'has', 'have')} no text layer (scanned or drawn); ${agree(read, 'its', 'their')} text below was recognized on this computer (OCR) and can contain misreadings.`,
     );
   if (empty.length)
     warnings.push(

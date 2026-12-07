@@ -1,4 +1,5 @@
 import {
+  ABSOLUTE_PATH_PATTERN,
   COMPUTER_MAX_DOWNLOADS,
   COMPUTER_MAX_ELEMENTS,
   COMPUTER_MAX_UPLOAD_FILES,
@@ -8,6 +9,8 @@ import {
   COMPUTER_WAIT_MAX_MS,
 } from '@atd/agent-contracts';
 import * as z from 'zod';
+
+const filePath = z.string().min(2).max(4096).regex(new RegExp(ABSOLUTE_PATH_PATTERN));
 
 /**
  * The worker's MCP tool schemas: the Swift adapter codes against these shapes. Inputs are strict
@@ -80,7 +83,7 @@ export const Origin = z.string().regex(/^https?:\/\/[^/?#\s]+$/);
 const withOperation = {
   operationId: OperationId.optional(),
   allowedOrigins: z.array(Origin).max(32).optional(),
-  downloadDir: z.string().min(2).max(4096).regex(/^\//).optional(),
+  downloadDir: filePath.optional(),
 };
 
 export const listPagesInput = { operationId: OperationId.optional() };
@@ -253,13 +256,13 @@ export const uploadInput = {
   pageId: PageId,
   ref: ElementRef,
   observationVersion: ObservationVersion,
-  paths: z.array(z.string().min(2).max(4096).regex(/^\//)).min(1).max(COMPUTER_MAX_UPLOAD_FILES),
+  paths: z.array(filePath).min(1).max(COMPUTER_MAX_UPLOAD_FILES),
   ...withOperation,
 };
 export const uploadOutput = { ...common };
 
 /** The downloads saved into (or failed for) one run directory, oldest first. */
-export const downloadsInput = { downloadDir: z.string().min(2).max(4096).regex(/^\//) };
+export const downloadsInput = { downloadDir: filePath };
 export const downloadsOutput = {
   ...common,
   downloads: z

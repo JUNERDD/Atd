@@ -1,3 +1,4 @@
+import { AbsolutePathSchema } from './absolute-path.js';
 import { Type, type Static } from 'typebox';
 import {
   COMPUTER_MAX_STEPS,
@@ -177,7 +178,7 @@ export const ComputerStepSchema = Type.Union([
     {
       ...uploadFields,
       paths: Type.Optional(
-        Type.Array(Type.String({ minLength: 2, maxLength: 4096, pattern: '^/' }), {
+        Type.Array(AbsolutePathSchema, {
           minItems: 1,
           maxItems: COMPUTER_MAX_UPLOAD_FILES,
         }),

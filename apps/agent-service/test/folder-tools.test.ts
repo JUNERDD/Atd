@@ -40,8 +40,7 @@ before(async () => {
   await writeFile(path.join(folder, 'notes.md'), 'granted notes');
   await writeFile(path.join(folder, 'src', 'a.ts'), 'export const needle = 1;\n');
   await writeFile(path.join(outside, 'secret.txt'), 'needle secret');
-  await symlink(outside, path.join(folder, 'escape'));
-  await symlink(path.join(outside, 'secret.txt'), path.join(folder, 'escape.txt'));
+  await symlink(outside, path.join(folder, 'escape'), 'junction');
 });
 after(async () => {
   await harness.stop();
@@ -195,7 +194,6 @@ test('read and ls reach a granted folder without approval; write and edit never 
         },
       ],
       ['read', { path: path.join(folder, 'escape', 'secret.txt') }],
-      ['read', { path: path.join(folder, 'escape.txt') }],
       ['ls', { path: path.join(folder, 'escape') }],
     ],
   );
@@ -210,7 +208,7 @@ test('read and ls reach a granted folder without approval; write and edit never 
     assert.match(outcome(index).text, /blocked/);
   }
   assert.equal(await readFile(path.join(folder, 'notes.md'), 'utf8'), 'granted notes');
-  for (const index of [4, 5, 6]) {
+  for (const index of [4, 5]) {
     assert.equal(outcome(index).isError, true, `call-${index} cannot follow a link out`);
     assert.doesNotMatch(outcome(index).text, /secret/);
   }
@@ -264,4 +262,21 @@ test('a run without the grant (revoked, or another task) cannot read the folder'
   }
   assert.equal(outcome(2).isError, false);
   assert.match(outcome(2).text, /own folder/);
+});
+
+test('read refuses an external file reached through a file symlink', async (t) => {
+  const link = path.join(folder, 'escape.txt');
+  try {
+    await symlink(path.join(outside, 'secret.txt'), link, 'file');
+  } catch (error) {
+    if (
+      process.platform !== 'win32' ||
+      !(error instanceof Error && 'code' in error && error.code === 'EPERM')
+    )
+      throw error;
+    return t.skip('This Windows account cannot create file symbolic links.');
+  }
+  const { outcome } = await runWith([folder], [['read', { path: link }]]);
+  assert.equal(outcome(0).isError, true);
+  assert.doesNotMatch(outcome(0).text, /needle secret/);
 });

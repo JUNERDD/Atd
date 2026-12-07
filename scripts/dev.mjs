@@ -10,6 +10,7 @@ if (args.some((arg) => arg !== '--headless')) throw new Error('Usage: dev.mjs [-
 const config = await prepareDevNativeCache();
 const targets = ['@atd/agent-service#dev', '@atd/desktop#dev:renderer'];
 const windows = process.platform === 'win32';
+const dataDir = process.env.AI_AGENT_DATA_DIR?.trim();
 if (!args.includes('--headless')) {
   if (process.platform === 'darwin') targets.push('@atd/macos#dev');
   if (windows) targets.push('@atd/windows#dev');
@@ -29,6 +30,11 @@ const child = spawn(
     '--continue=dependencies-successful',
   ],
   {
+    // Turbo runs the Windows shell and service in separate package directories.
+    env:
+      windows && dataDir
+        ? { ...process.env, AI_AGENT_DATA_DIR: path.resolve(dataDir) }
+        : process.env,
     stdio: windows ? ['ignore', 'inherit', 'inherit'] : 'inherit',
     detached: true,
     windowsHide: windows,

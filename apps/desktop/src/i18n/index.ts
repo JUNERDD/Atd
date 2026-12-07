@@ -15,6 +15,8 @@ import enProviders from './locales/en/providers.json';
 import enSettings from './locales/en/settings.json';
 import enTasks from './locales/en/tasks.json';
 import { initialLanguage } from './languages';
+import { platformResources } from './platform-resources';
+import { rendererPlatform } from '../window-state';
 
 export const defaultNS = 'settings' as const;
 /** English is bundled: it is the fallback language and the source of the typed keys. */
@@ -37,6 +39,7 @@ export const resources = {
 } as const;
 
 // Every other language loads on demand, one chunk per namespace file.
+const platform = rendererPlatform();
 const translations = import.meta.glob<Record<string, unknown>>(
   ['./locales/*/*.json', '!./locales/en/*.json'],
   { import: 'default' },
@@ -49,7 +52,7 @@ async function loadLanguage(language: AppLanguage) {
       .filter(([path]) => path.startsWith(folder))
       .map(async ([path, load]) => {
         const namespace = path.slice(folder.length, -'.json'.length);
-        i18n.addResourceBundle(language, namespace, await load());
+        i18n.addResourceBundle(language, namespace, platformResources(await load(), platform));
       }),
   );
 }
@@ -80,7 +83,7 @@ void i18n.use(initReactI18next).init({
   supportedLngs: [...LANGUAGE_CODES],
   defaultNS,
   ns: Object.keys(resources.en),
-  resources,
+  resources: platformResources(resources, platform),
   interpolation: { escapeValue: false },
   react: { useSuspense: false },
 });

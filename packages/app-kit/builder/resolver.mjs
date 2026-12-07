@@ -51,7 +51,8 @@ function packageName(specifier) {
 
 /** @param {string} file @param {string} root */
 function inside(file, root) {
-  return file === root || file.startsWith(root + path.sep);
+  const relative = path.relative(root, file);
+  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
 /** @param {string} id */
@@ -130,7 +131,7 @@ export function modulePolicy(options) {
         );
       }
       if (source.startsWith('data:')) return null;
-      if (URL_SCHEME.test(source)) {
+      if (URL_SCHEME.test(source) && !path.isAbsolute(source)) {
         return fail(
           'import_not_allowed',
           `Import "${source}"${where}: URL imports are not allowed.`,
@@ -151,10 +152,19 @@ export function modulePolicy(options) {
         );
       }
       if (path.isAbsolute(file)) {
-        if (inside(file, appRoot) || options.aliasFiles.has(file)) return null;
+        if (
+          inside(file, appRoot) ||
+          [...options.aliasFiles].some((alias) => path.relative(alias, file) === '')
+        )
+          return null;
         // `/src/x.ts` in a page means `<web root>/src/x.ts` (Vite tries that first when it exists).
         const rootRelative = path.join(options.viteRoot, file);
-        if (side === 'web' && inside(rootRelative, appRoot) && fs.existsSync(rootRelative))
+        if (
+          side === 'web' &&
+          /^\/(?![/\\])/.test(file) &&
+          inside(rootRelative, appRoot) &&
+          fs.existsSync(rootRelative)
+        )
           return null;
         return fail(
           'outside_app',

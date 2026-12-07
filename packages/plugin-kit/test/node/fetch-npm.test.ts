@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, symlink } from 'node:fs/promises';
+import { mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { Header } from 'tar';
 import { describe, expect, it } from 'vitest';
 import { fetchNpm } from '../../src/node/fetch-npm.js';
 import { sourceFallbackName } from '../../src/node/fetch.js';
+import { hashTree } from '../../src/node/hash.js';
+import { publishTree } from '../../src/node/publish-tree.js';
 import { FetchLimitError } from '../../src/node/limits.js';
 import { parseNpmSpec } from '../../src/node/npm-spec.js';
 import { SKILL_MD, buildTarball, registryFetch, sri, tempDir } from './helpers.js';
@@ -155,20 +159,53 @@ describe('fetchNpm', () => {
   });
 
   it('drops links that point outside the package and keeps the rest', async () => {
-    const tarball = await buildTarball({ 'SKILL.md': SKILL_MD }, async (dir) => {
-      await symlink('../../etc/passwd', path.join(dir, 'escape'));
-      await symlink('/etc/passwd', path.join(dir, 'absolute'));
-      await symlink('SKILL.md', path.join(dir, 'inside'));
+    const packageFiles = await buildTarball({
+      'SKILL.md': SKILL_MD,
+      'contents/readme.md': 'fixture',
     });
+    const headers = Object.entries({
+      absolute: '/fixture',
+      escape: '../../fixture',
+      file: 'SKILL.md',
+      inside: 'contents',
+    }).map(([name, linkpath]) => {
+      const header = new Header({
+        path: `package/${name}`,
+        linkpath,
+        type: 'SymbolicLink',
+        mode: 0o777,
+        size: 0,
+      });
+      const block = Buffer.alloc(512);
+      header.encode(block);
+      return block;
+    });
+    const terminator = Buffer.alloc(1024);
+    const tarData = gunzipSync(packageFiles);
+    const tarball = gzipSync(
+      Buffer.concat([tarData.subarray(0, -terminator.length), ...headers, terminator]),
+    );
     const { url, document } = packument('pkg', tarball);
     const { fetch } = registryFetch(REGISTRY, 'pkg', document, { [url]: tarball });
     const paths = await stagingPaths();
     const fetched = await fetchNpm('pkg', paths, { registry: REGISTRY, fetch, limits: LIMITS });
+    const windows = process.platform === 'win32';
     expect(fetched.warnings).toEqual([
       expect.stringContaining('"absolute"'),
       expect.stringContaining('"escape"'),
+      ...(windows ? [expect.stringContaining('"file"')] : []),
     ]);
-    expect((await readdir(paths.tree)).sort()).toEqual(['SKILL.md', 'inside']);
-    expect(await readFile(path.join(paths.tree, 'inside'), 'utf8')).toBe(SKILL_MD);
+    expect((await readdir(paths.tree)).sort()).toEqual([
+      'SKILL.md',
+      'contents',
+      ...(windows ? [] : ['file']),
+      'inside',
+    ]);
+    expect(await readFile(path.join(paths.tree, 'inside', 'readme.md'), 'utf8')).toBe('fixture');
+    const hash = await hashTree(paths.tree);
+    const published = path.join(await tempDir(), 'revision');
+    await publishTree(paths.tree, published);
+    expect(await readFile(path.join(published, 'inside', 'readme.md'), 'utf8')).toBe('fixture');
+    expect(await hashTree(published)).toBe(hash);
   });
 });

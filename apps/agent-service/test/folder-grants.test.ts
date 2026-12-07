@@ -90,7 +90,7 @@ test('unknown ids and folders that moved or became links are refused', async () 
   await rm(linked.path, { recursive: true });
   const target = path.join(scratch, 'link-target');
   await mkdir(target);
-  await symlink(target, linked.path);
+  await symlink(target, linked.path, 'junction');
   assert.deepEqual(await store.startRun('task-c'), [], 'neither reaches a run');
   await assert.rejects(store.grant('task-d', [linked.id]), /no longer available/);
 });

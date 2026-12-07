@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ATD_HOST_API_VERSION } from '@atd/agent-contracts';
+import { prepareWindowsRuntimeData } from '@atd/app-kit/node';
 import {
   createRunSnapshot,
   resolveCatalog,
@@ -146,7 +147,7 @@ export class PluginHost {
 
   private static async create(dataDir: string, log: Logger): Promise<PluginHost> {
     const paths = servicePaths(dataDir);
-    const secrets = keyringSecretStore(await readServiceId(paths), log);
+    const secrets = keyringSecretStore(await readServiceId(paths), log, dataDir);
     const catalogUrl = process.env.ATD_PLUGIN_CATALOG_URL?.trim() || undefined;
     const installer = createPluginInstaller({
       root: path.join(dataDir, 'plugins'),
@@ -155,6 +156,7 @@ export class PluginHost {
       hostApiVersion: ATD_HOST_API_VERSION,
       retainedRevisions: () => retainedRevisions(dataDir),
       ...(catalogUrl ? { catalogUrl } : {}),
+      ...(process.platform === 'win32' ? { prepareDataDir: prepareWindowsRuntimeData } : {}),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
     await installer.renormalize().then(

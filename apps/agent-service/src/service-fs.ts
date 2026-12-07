@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { agentHarnessFile } from './atd-agents/harness.js';
 import { servicePaths } from './storage.js';
+import { stripWindowsNamespace, validateWindowsPath } from './windows-path.js';
 
 /**
  * The product home that holds the `skills` and `agents` catalogs. `AI_ATD_HOME` overrides it; `serve`
@@ -55,7 +56,10 @@ export async function userAgentsReadRoots(): Promise<string[]> {
 }
 
 export function inside(root: string, target: string): boolean {
-  const relative = path.relative(root, target);
+  const relative =
+    process.platform === 'win32'
+      ? path.relative(stripWindowsNamespace(root), stripWindowsNamespace(target))
+      : path.relative(root, target);
   return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
 }
 
@@ -72,6 +76,7 @@ const UNICODE_SPACES = /[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g;
  */
 export function resolveToolPath(cwd: string, rawPath: string): string {
   const target = normalizePath(rawPath.replace(UNICODE_SPACES, ' ').replace(/^@/, ''));
+  if (process.platform === 'win32') validateWindowsPath(target);
   return path.isAbsolute(target) ? path.resolve(target) : path.resolve(normalizePath(cwd), target);
 }
 
@@ -98,6 +103,7 @@ export async function confined(
   // Both sides compare as real paths (a file not written yet through its nearest existing
   // ancestor), so a data dir reached through a link, such as the system temp dir on macOS, still
   // holds its own files.
+  if (process.platform === 'win32') validateWindowsPath(rawPath);
   const real = await realAncestorPath(path.resolve(cwd, rawPath));
   if (inside(await resolveRoot(cwd), real)) return { real, location: 'inside' };
   if (inside(await resolveRoot(dataDir), real)) return { real, location: 'outside' };
@@ -169,14 +175,20 @@ export async function realAncestorPath(absolute: string): Promise<string> {
   let current = absolute;
   for (;;) {
     try {
-      return path.join(await realpath(current), ...missing.reverse());
-    } catch {
+      return path.join(await canonicalPath(current), ...missing.reverse());
+    } catch (error) {
+      requireMissingWindowsPath(error);
       const parent = path.dirname(current);
       if (parent === current) return absolute;
       missing.push(path.basename(current));
       current = parent;
     }
   }
+}
+
+export async function canonicalPath(value: string): Promise<string> {
+  const result = await realpath(value);
+  return process.platform === 'win32' ? stripWindowsNamespace(result) : result;
 }
 
 function foldCase(value: string): string {
@@ -210,13 +222,16 @@ export async function resourceIdAt(
   rawPath: string,
 ): Promise<string | null> {
   const real = await realTarget(resolveToolPath(cwd, rawPath));
-  return path.dirname(real) === (await resolveRoot(resourcesDir)) ? path.basename(real) : null;
+  return foldCase(path.dirname(real)) === foldCase(await resolveRoot(resourcesDir))
+    ? path.basename(real)
+    : null;
 }
 
 async function realTarget(absolute: string): Promise<string> {
   try {
-    return await realpath(absolute);
-  } catch {
+    return await canonicalPath(absolute);
+  } catch (error) {
+    requireMissingWindowsPath(error);
     // A missing path (a file about to be written) keeps its resolved form.
     return absolute;
   }
@@ -229,16 +244,24 @@ async function underAny(roots: readonly string[], real: string): Promise<boolean
 
 async function resolveRoot(root: string): Promise<string> {
   try {
-    return await realpath(root);
-  } catch {
+    return await canonicalPath(root);
+  } catch (error) {
+    requireMissingWindowsPath(error);
     return path.resolve(root);
   }
+}
+
+function requireMissingWindowsPath(error: unknown): void {
+  if (process.platform !== 'win32') return;
+  if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return;
+  throw error;
 }
 
 /** pi's `normalizePath` defaults: Windows shell drive paths, a leading `~`, `file://` URLs. */
 function normalizePath(value: string): string {
   const windows = process.platform === 'win32';
   const input = windows ? windowsShellPath(value) : value;
+  if (windows && !input.startsWith('file://')) validateWindowsPath(input);
   if (input === '~') return homedir();
   if (input.startsWith('~/') || (windows && input.startsWith('~\\')))
     return path.join(homedir(), input.slice(2));

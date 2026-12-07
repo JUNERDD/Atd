@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
 
 /**
@@ -33,7 +34,10 @@ export const computerSearchEntries: readonly SettingsSearchEntry[] = [
     id: 'computer-capture',
     section: 'computer',
     anchor: 'computer-capture',
-    label: 'computer.capture.prepare',
+    label:
+      rendererPlatform() === 'win32'
+        ? 'computer.windows.capture.title'
+        : 'computer.capture.prepare',
     description: 'computer.capture.searchDescription',
     keywords: 'search.keywords.computerCapture',
   },

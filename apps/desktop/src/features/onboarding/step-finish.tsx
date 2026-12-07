@@ -17,8 +17,10 @@ import { showErrorToast } from '../../components/toast-store';
 import { shortcutKeys } from '../../lib/shortcuts';
 import { SettingsSwitchRow } from '../settings/settings-switch-row';
 import { OnboardingStep } from './onboarding-step';
+import { WindowsStartupCard } from './step-windows-readiness';
+import { rendererPlatform } from '../../window-state';
 import {
-  GOAL_STEPS,
+  onboardingGoalSteps,
   type GoalStepId,
   type OnboardingStepId,
   type StepRenderProps,
@@ -112,10 +114,11 @@ function OpenAtLoginRow({ value }: { value: boolean }) {
  * one, each as a card of settings rows. The primary action (in the footer) closes the guide and
  * summons the panel.
  */
-export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderProps) {
+export function FinishStep({ snapshot, goals, focusHeading, goTo, saveProgress }: StepRenderProps) {
   const { t } = useTranslation('onboarding');
-  const complete = GOAL_STEPS.every((step) => goals[step]);
-  const platform = window.desktop?.platform ?? 'web';
+  const goalSteps = onboardingGoalSteps();
+  const complete = goalSteps.every((step) => goals[step]);
+  const platform = rendererPlatform();
   const bindings = snapshot?.shortcuts ?? DEFAULT_SHORTCUTS;
   const tips = [
     { id: 'toggle', keys: shortcutKeys(bindings.togglePanel, platform) },
@@ -124,6 +127,11 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderPr
     { id: 'commands', keys: ['/'] },
     { id: 'settings', keys: shortcutKeys(bindings.openSettings, platform) },
   ] as const;
+  const windows = platform === 'win32';
+  const shownTips =
+    windows && snapshot?.screenshotShortcutAvailable !== true
+      ? tips.filter(({ id }) => id !== 'screenshot')
+      : tips;
   const openAtLogin = snapshot?.openAtLogin ?? null;
   const tipsHeading = useId();
   return (
@@ -134,7 +142,7 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderPr
     >
       <Card size="sm" className="settings-card">
         <ItemGroup aria-label={t('finish.goalsLabel')}>
-          {GOAL_STEPS.map((step) => (
+          {goalSteps.map((step) => (
             <GoalRow key={step} step={step} met={goals[step]} onDo={goTo} />
           ))}
         </ItemGroup>
@@ -145,7 +153,7 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderPr
         </h2>
         <Card size="sm" className="settings-card">
           <ItemGroup aria-labelledby={tipsHeading}>
-            {tips.map((tip) => (
+            {shownTips.map((tip) => (
               <Item key={tip.id} asChild size="xs" className="settings-card-row">
                 <li>
                   <ItemContent className="min-w-[min(120px,100%)]">
@@ -166,12 +174,16 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo }: StepRenderPr
           </ItemGroup>
         </Card>
       </div>
-      {openAtLogin !== null && (
-        <Card size="sm" className="settings-card">
-          <ItemGroup>
-            <OpenAtLoginRow value={openAtLogin} />
-          </ItemGroup>
-        </Card>
+      {windows ? (
+        <WindowsStartupCard saveProgress={saveProgress} />
+      ) : (
+        openAtLogin !== null && (
+          <Card size="sm" className="settings-card">
+            <ItemGroup>
+              <OpenAtLoginRow value={openAtLogin} />
+            </ItemGroup>
+          </Card>
+        )
       )}
     </OnboardingStep>
   );

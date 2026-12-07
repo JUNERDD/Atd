@@ -7,6 +7,7 @@ import {
   LAUNCH_APPROVAL_KEY_ACCOUNT,
 } from '../credentials/keyring.js';
 import { getCachedSecret, hasCachedSecret, isTestMode } from '../credentials/keyring-cache.js';
+import { withWindowsKeyringLock } from '../windows-storage.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -58,17 +59,18 @@ export function launchApprovalKeyState(
  * - Uses cached state or returns `'not_created'` when no saved approvals exist.
  * - On macOS production keyrings, checks item existence via `security find-generic-password`
  *   without `-w` (never pops SecurityAgent password prompt) with a 300ms timeout.
- * - In test mode (in-memory keyring), reads through the mock backend with a 300ms timeout.
+ * - On Windows or in test mode, reads the value with a 300ms timeout.
  */
 export async function probeLaunchApprovalKeyState(
   serviceId: string,
   options: { hasSavedApprovals?: boolean | undefined; timeoutMs?: number | undefined } = {},
 ): Promise<LaunchApprovalKeyState> {
-  if (known.has(serviceId)) return launchApprovalKeyState(serviceId, options);
+  const windows = process.platform === 'win32';
+  if (!windows && known.has(serviceId)) return launchApprovalKeyState(serviceId, options);
   const observed = observedStates.get(serviceId);
-  if (observed) return observed;
-  if (options.hasSavedApprovals === false) return 'not_created';
-  if (!isTestMode() && hasCachedSecret(cacheKey(serviceId))) {
+  if (!windows && observed) return observed;
+  if (!windows && options.hasSavedApprovals === false) return 'not_created';
+  if (!windows && !isTestMode() && hasCachedSecret(cacheKey(serviceId))) {
     return launchApprovalKeyState(serviceId, options);
   }
 
@@ -95,14 +97,21 @@ export async function probeLaunchApprovalKeyState(
     }
   }
 
-  if (isTestMode()) {
+  if (windows || isTestMode()) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timer: NodeJS.Timeout | undefined;
+    const timeout = new Promise<LaunchApprovalKeyState>((resolve) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        resolve('unreadable');
+      }, timeoutMs);
+    });
+    const read = readLaunchKey(serviceId, controller.signal).then(
+      (existing): LaunchApprovalKeyState => (existing ? 'readable' : 'not_created'),
+      () => observedStates.get(serviceId) ?? 'unreadable',
+    );
     try {
-      const existing = await readLaunchKey(serviceId, controller.signal);
-      return existing ? 'readable' : 'not_created';
-    } catch {
-      return observedStates.get(serviceId) ?? 'unreadable';
+      return await Promise.race([read, timeout]);
     } finally {
       clearTimeout(timer);
     }
@@ -123,7 +132,7 @@ export async function readLaunchKey(
   serviceId: string,
   signal?: AbortSignal,
 ): Promise<Buffer | null> {
-  const cached = known.get(serviceId);
+  const cached = process.platform === 'win32' ? undefined : known.get(serviceId);
   if (cached) {
     observedStates.set(serviceId, 'readable');
     return cached;
@@ -131,8 +140,9 @@ export async function readLaunchKey(
   let stored: string | undefined;
   try {
     stored = await new KeyringBackend(serviceId).get(LAUNCH_APPROVAL_KEY_ACCOUNT, signal);
+    signal?.throwIfAborted();
   } catch (error) {
-    observedStates.set(serviceId, 'unreadable');
+    if (!signal?.aborted) observedStates.set(serviceId, 'unreadable');
     throw error;
   }
   if (stored === undefined) {
@@ -140,11 +150,14 @@ export async function readLaunchKey(
     return null;
   }
   const key = Buffer.from(stored, 'base64');
-  if (key.length !== KEY_BYTES) {
+  if (
+    key.length !== KEY_BYTES ||
+    (process.platform === 'win32' && key.toString('base64') !== stored)
+  ) {
     observedStates.set(serviceId, 'malformed');
     throw new Error('The stored launch approval key is malformed.');
   }
-  known.set(serviceId, key);
+  if (process.platform !== 'win32') known.set(serviceId, key);
   observedStates.set(serviceId, 'readable');
   return key;
 }
@@ -153,11 +166,11 @@ export async function readLaunchKey(
 export function launchKey(serviceId: string): Promise<Buffer> {
   const pending = creating.get(serviceId);
   if (pending) return pending;
-  const created = (async () => {
+  const created = withLaunchKeyLock(serviceId, async () => {
     const existing = await readLaunchKey(serviceId);
     if (existing) return existing;
     return writeNewLaunchKey(serviceId);
-  })();
+  });
   creating.set(serviceId, created);
   void created.finally(() => creating.delete(serviceId)).catch(() => undefined);
   return created;
@@ -165,8 +178,16 @@ export function launchKey(serviceId: string): Promise<Buffer> {
 
 /** Rotates the launch approval key during explicit user re-approval when the prior key failed. */
 export async function rotateLaunchKeyOnApproval(serviceId: string): Promise<Buffer> {
-  known.delete(serviceId);
-  return writeNewLaunchKey(serviceId);
+  return withLaunchKeyLock(serviceId, () => {
+    known.delete(serviceId);
+    return writeNewLaunchKey(serviceId);
+  });
+}
+
+function withLaunchKeyLock<T>(serviceId: string, operation: () => Promise<T>): Promise<T> {
+  return process.platform === 'win32' && !isTestMode()
+    ? withWindowsKeyringLock(keyringServiceName(serviceId), operation)
+    : operation();
 }
 
 async function writeNewLaunchKey(serviceId: string): Promise<Buffer> {
@@ -177,7 +198,7 @@ async function writeNewLaunchKey(serviceId: string): Promise<Buffer> {
     observedStates.set(serviceId, 'unreadable');
     throw error;
   }
-  known.set(serviceId, key);
+  if (process.platform !== 'win32') known.set(serviceId, key);
   observedStates.set(serviceId, 'readable');
   return key;
 }

@@ -14,12 +14,16 @@ import type { ComposerEditorCommands } from '../composer-editor/editor-commands'
 import type { QuickGroup, QuickOption } from './quick-options';
 import { relativeTime } from './relative-time';
 import { useFileSearch } from './use-file-search';
+import { rendererPlatform } from '../../window-state';
 
 /** Run input limit (`InputSchema.files`), counted over the draft's file chips. */
 const ATTACHMENT_LIMIT = 10;
 const RECENT_ATTACHED_LIMIT = 3;
 /** Main names iCloud Drive results from their own root; every other location is home-relative. */
-const ICLOUD = 'iCloud Drive';
+const CLOUD_ROOTS = {
+  darwin: ['iCloud Drive'],
+  win32: ['OneDrive', 'OneDrive Commercial'],
+};
 
 interface RecentAttachment {
   file: FileRef;
@@ -47,7 +51,8 @@ function recentAttachments(tasks: readonly AgentTask[]): RecentAttachment[] {
 }
 
 function locationLabel(location: string): string {
-  if (location === ICLOUD || location.startsWith(`${ICLOUD}/`)) return location;
+  const roots = CLOUD_ROOTS[rendererPlatform()];
+  if (roots.some((root) => location === root || location.startsWith(`${root}/`))) return location;
   return location ? `~/${location}` : '~';
 }
 

@@ -104,9 +104,9 @@ in a repository that holds other work, the plugin project lives in a folder of i
 `skill export` into `~/.agents/skills` writes the skill but warns (`warnings` with `--json`):
 Atd's own agent reads that folder too.
 
-While Atd runs, `check` and `build` run in its service; otherwise they run locally, where the
-build sandbox cannot start inside another sandbox (such as a harness's): that ends with exit 3,
-and the same command succeeds once Atd is open. Every command takes `--json`. Exit codes: 0 done;
+While Atd runs, `check` and `build` run in its service. A local invocation checks that it can
+start its build sandbox and exits 3 if the sandbox is unavailable. On macOS, a harness already
+inside Seatbelt can run the same command through Atd's service. Every command takes `--json`. Exit codes: 0 done;
 1 a check, build or reinstall failed, or a push was refused; 2 usage; 3 Atd is not running for
 that data directory, or must be restarted after an update; 4 waiting for the user in Atd. A push
 answers `updated` (exit 0; `enabled` keeps the user's choice), `review-requested` (Atd opened the
@@ -166,10 +166,10 @@ What Atd enforces:
   trust and MCP launch approvals in Atd's native confirmation. `agent-service approve` only asks
   Atd to show it; a `y` typed on an interactive terminal counts only while no shell is connected,
   as under `pnpm dev:headless`.
-- Builds run in the network-less Seatbelt sandbox, the service's or a local one, and the service
-  writes only the project's `.atd/` build folders.
+- Builds run in a network-less sandbox using Seatbelt on macOS and AppContainer with a Job Object
+  on Windows. The service writes the project's build results under `.atd/`.
 
-What only the macOS user boundary or the harness's own sandbox can enforce: any process running
+What the OS user boundary or the harness's own sandbox can enforce: any process running
 as the same user can read the main token (`<dataDir>/auth/token`) and change the data directory's
 files, and so act as the app. To make the boundary hard, let the harness's file sandbox read only
 `<dataDir>/endpoint.json` and `<dataDir>/auth/plugin-dev-token` of the data directory, deny the
@@ -182,3 +182,9 @@ pnpm --filter @atd/app-kit typecheck   # SDKs, runtime, builder, node entry and 
 pnpm --filter @atd/app-kit lint
 pnpm --filter @atd/app-kit build       # compiles ./node into dist/
 ```
+
+`pnpm --filter @atd/app-kit test` builds the native helper on Windows from the current checkout.
+The Windows tests exercise the native compiler, app and plugin builders, npm, the authenticated IPC
+channel, AppContainer's network policy, and Job Object cleanup. For development commands outside
+the test suite, `AI_WINDOWS_SANDBOX_HELPER` can point to an absolute helper executable path from a
+different build directory.

@@ -3,16 +3,24 @@
  * Agent service CLI: foreground `serve`, plus `status` and `stop` against the
  * dataDir endpoint file.
  */
+import '@atd/app-kit/windows-broker';
 import path from 'node:path';
 import { errorMessage } from '@atd/agent-contracts';
 import { approveMcp, approvePluginTrust } from './cli-approve.js';
-import { prepareServe, readEndpoint, readLocalToken, releaseLock } from './config.js';
+import { acquireLock, prepareServe, readEndpoint, readLocalToken, releaseLock } from './config.js';
 import { createService } from './index.js';
 import { createLogger } from './logging.js';
 import { applyLoginShellPath } from './login-shell-path.js';
 import { createSystemProxy } from './network/system-proxy.js';
 import { assertSupportedNode, readServiceManifest } from './node-runtime.js';
-import { resolveAtdHome, resolveDataDir } from './storage.js';
+import {
+  developmentDataDir,
+  resolveAtdHome,
+  resolveDataDir,
+  readServiceId,
+  servicePaths,
+  type ServicePaths,
+} from './storage.js';
 import { installedProfile } from './development/plan.js';
 import { scrubPersonalPaths } from './diagnostics/scrub-paths.js';
 
@@ -61,6 +69,7 @@ function usage(): string {
     '  serve [--dataDir <dir>] [--host 127.0.0.1] [--port 0] [--tier auto] [--login-shell-path] [--development]',
     '  status [--dataDir <dir>]',
     '  stop [--dataDir <dir>]',
+    '  recover-windows-vault [--dataDir <dir>]   Back up a vault whose OS master key was lost',
     '  approve mcp <serverId> [--dataDir <dir>]',
     '  approve plugin-trust <pluginId> [--dataDir <dir>]',
     '',
@@ -81,7 +90,7 @@ function usage(): string {
   ].join('\n');
 }
 
-async function serve(flags: Flags, onLockAcquired: () => void): Promise<void> {
+async function serve(flags: Flags, onLockAcquired: (paths: ServicePaths) => void): Promise<void> {
   const initializeStarted = performance.now();
   const log = createLogger(process.env.AI_AGENT_LOG_LEVEL === 'debug' ? 'debug' : 'info');
   const systemProxy = await createSystemProxy(log);
@@ -97,12 +106,11 @@ async function serve(flags: Flags, onLockAcquired: () => void): Promise<void> {
   // Before anything reads PATH: MCP stdio servers, ripgrep and tool runs use process.env.PATH.
   if (flags.loginShellPath) await applyLoginShellPath(log);
   const config = await prepareServe({
-    envDir: process.env.AI_AGENT_DATA_DIR,
-    flagDir: flags.dataDir,
+    flagDir: locate(flags),
     host: flags.host,
     port: flags.port,
   });
-  onLockAcquired();
+  onLockAcquired(config.paths);
   // `atdHome()` reads this on every call, and the processes the service starts inherit it.
   process.env.AI_ATD_HOME = resolveAtdHome({
     envHome: process.env.AI_ATD_HOME,
@@ -157,16 +165,20 @@ async function serve(flags: Flags, onLockAcquired: () => void): Promise<void> {
 }
 
 function locate(flags: Flags): string {
-  return resolveDataDir({ envDir: process.env.AI_AGENT_DATA_DIR, flagDir: flags.dataDir });
+  return resolveDataDir({
+    envDir: process.env.AI_AGENT_DATA_DIR,
+    flagDir: flags.dataDir?.trim() || (flags.development ? developmentDataDir() : undefined),
+  });
 }
 
 async function status(flags: Flags): Promise<void> {
   const dataDir = path.resolve(locate(flags));
   const endpoint = await readEndpoint(dataDir);
   if (!endpoint) throw new Error(`No endpoint metadata in ${dataDir}; is the service running?`);
-  const token = await readLocalToken(dataDir);
+  const token = await readLocalToken(dataDir, endpoint.serviceId);
   if (!token) throw new Error('Local service token is missing.');
   const response = await fetch(`${endpoint.url}/v1/status`, {
+    redirect: 'error',
     headers: { authorization: `Bearer ${token}` },
   });
   const json: unknown = await response.json().catch(() => null);
@@ -181,9 +193,10 @@ async function stop(flags: Flags): Promise<void> {
     process.stdout.write('Service is not running (no endpoint metadata).\n');
     return;
   }
-  const token = await readLocalToken(dataDir);
+  const token = await readLocalToken(dataDir, endpoint.serviceId);
   if (!token) throw new Error('Local service token is missing.');
   const response = await fetch(`${endpoint.url}/v1/admin/shutdown`, {
+    redirect: 'error',
     method: 'POST',
     headers: { authorization: `Bearer ${token}` },
   }).catch(() => null);
@@ -215,7 +228,7 @@ async function main(): Promise<void> {
     process.exit(0);
   }
   const [command, ...rest] = argv;
-  let lockAcquired = false;
+  let acquiredPaths: ServicePaths | undefined;
   try {
     assertSupportedNode();
     // `approve` takes two positionals before its flags: `approve <kind> <id>`.
@@ -223,8 +236,8 @@ async function main(): Promise<void> {
     const flags = parseFlags(rest);
     switch (command) {
       case 'serve':
-        await serve(flags, () => {
-          lockAcquired = true;
+        await serve(flags, (paths) => {
+          acquiredPaths = paths;
         });
         break;
       case 'status':
@@ -233,6 +246,25 @@ async function main(): Promise<void> {
       case 'stop':
         await stop(flags);
         break;
+      case 'recover-windows-vault': {
+        if (process.platform !== 'win32')
+          throw new Error('Windows vault recovery requires Windows.');
+        const paths = servicePaths(path.resolve(locate(flags)));
+        const { checkWindowsDataRoot } = await import('./windows-storage.js');
+        await checkWindowsDataRoot(paths.root);
+        const { recoverLostWindowsVault } = await import('./credentials/keyring-windows.js');
+        await acquireLock(paths);
+        try {
+          const backup = await recoverLostWindowsVault(await readServiceId(paths), paths.root);
+          process.stdout.write(`Encrypted vault backed up at ${backup}.\n`);
+          process.stdout.write(
+            'Before signing in, recover any other data directory copied from this profile that lost the same master key. Then sign in to affected providers and MCP servers again and re-enter their credentials and plugin secrets.\n',
+          );
+        } finally {
+          await releaseLock(paths);
+        }
+        break;
+      }
       case 'approve': {
         const [kind, id] = positionals;
         if (kind === 'mcp' && id) await approveMcp(path.resolve(locate(flags)), id);
@@ -248,18 +280,7 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     process.stderr.write(`${scrubPersonalPaths(errorMessage(error))}\n`);
-    if (command === 'serve' && lockAcquired) {
-      try {
-        const dataDir = resolveDataDir({
-          envDir: process.env.AI_AGENT_DATA_DIR,
-          flagDir: parseFlags(process.argv.slice(3)).dataDir,
-        });
-        const { servicePaths } = await import('./storage.js');
-        await releaseLock(servicePaths(dataDir));
-      } catch {
-        // Best effort; the lock holder (if any) keeps its lease.
-      }
-    }
+    if (acquiredPaths) await releaseLock(acquiredPaths).catch(() => undefined);
     process.exit(1);
   }
 }

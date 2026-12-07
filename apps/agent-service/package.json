@@ -22,11 +22,11 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "dev": "node scripts/dev.mjs serve --development --dataDir \"$HOME/Library/Application Support/AgentService Dev\"",
+    "dev": "node scripts/dev.mjs serve --development",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p scripts/tsconfig.json",
     "lint": "oxlint src test scripts view-kit",
     "seed:dev": "node --import jiti/register scripts/seed-dev-data.ts",
-    "test": "tsc -p tsconfig.json && tsc -p test/tsconfig.json && node --test 'test/**/*.test.ts'"
+    "test": "node scripts/ensure-windows-helper.mjs && tsc -p tsconfig.json && tsc -p test/tsconfig.json && node scripts/test-local-app-data.mjs \"test/**/*.test.ts\""
   },
   "dependencies": {
     "@atd/agent-contracts": "workspace:*",

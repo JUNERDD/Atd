@@ -1,4 +1,4 @@
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import type { PluginSourceSpec } from '../model/manifest.js';
 import type { InstallPreview } from '../model/preview.js';
 import {
@@ -11,6 +11,7 @@ import { currentScope, reviewRecord } from '../resolve/review.js';
 import { sourceIdentity, type FetchContext } from './fetch.js';
 import { collectGarbage, type RevisionRef } from './gc.js';
 import type { Mutex } from './mutex.js';
+import { publishTree } from './publish-tree.js';
 import { readPreview, removeExpiredStaging, stagingPaths } from './staging.js';
 import type { Store, StorePaths } from './store.js';
 
@@ -130,7 +131,7 @@ export function installPreview(
     const target = paths.revision(id, preview.revision);
     await mkdir(paths.pluginRevisions(id), { recursive: true });
     // Revisions are content hashes, so an existing directory already holds identical files.
-    if (!(await exists(target))) await rename(staging.tree, target);
+    if (!(await exists(target))) await publishTree(staging.tree, target, context.fetch.limits);
     await rm(staging.dir, { recursive: true, force: true });
 
     const now = clock.now().toISOString();

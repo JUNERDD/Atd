@@ -26,6 +26,14 @@ async function extract(job: WorkerJob): Promise<ExtractOutcome | PdfPagesReply> 
       return (await import('./odp.js')).odpDocument(job.bytes, job.label);
     case 'epub':
       return (await import('./epub.js')).epubDocument(job.bytes, job.label);
+    case 'odt':
+    case 'rtf':
+    case 'wordml':
+      return (await import('./windows-document.js')).windowsDocument(
+        job.bytes,
+        job.kind,
+        job.label,
+      );
     case 'html':
       return (await import('./markdown.js')).htmlDocument(job.html, job.label, job.included);
     case 'flat': {

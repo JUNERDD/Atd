@@ -221,7 +221,7 @@ function unavailableNext(error: ComputerError | undefined): string {
   const reason = error.reason ? `${error.code}: ${error.reason}` : error.code;
   const next =
     error.reason === 'screenLocked'
-      ? 'Ask the person to unlock the Mac, not to do the app task themselves.'
+      ? 'Ask the person to unlock the computer, not to do the app task themselves.'
       : error.reason === 'chromeDisconnected'
         ? CHROME_RECONNECT
         : 'Explain this limit and wait for its cause to change.';

@@ -6,6 +6,7 @@
  * developer routes with the plugin development token. Nothing it does installs, enables, accepts a
  * review, grants or trusts: those stay with the user in Atd.
  */
+import '@atd/app-kit/windows-broker';
 import { parseArgs } from 'node:util';
 import { ATD_HOST_API_VERSION, errorMessage } from '@atd/agent-contracts';
 import { runProjectCommand } from './plugin-cli/build.js';

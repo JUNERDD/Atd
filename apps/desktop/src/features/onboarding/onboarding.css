@@ -54,6 +54,16 @@
   height: 100%;
   grid-template-columns: minmax(340px, 42%) minmax(0, 1fr);
 }
+.onboarding-card[data-no-art] {
+  width: min(550px, calc(100vw - 64px));
+}
+.onboarding-card[data-no-art] .onboarding-card-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.onboarding-card[data-no-art] .onboarding-card-main {
+  grid-row: 1;
+}
 .onboarding-card-main {
   display: flex;
   min-width: 0;
@@ -176,6 +186,16 @@
   .onboarding-card-art-cell {
     grid-row: 1;
     padding: 8px 8px 0;
+  }
+  .onboarding-card[data-no-art] {
+    width: min(550px, calc(100vw - 64px));
+  }
+  .onboarding-card[data-no-art] .onboarding-card-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .onboarding-card[data-no-art] .onboarding-card-main {
+    grid-row: 1;
   }
   .onboarding-card-main {
     grid-row: 2;

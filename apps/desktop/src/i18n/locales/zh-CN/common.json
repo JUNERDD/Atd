@@ -17,7 +17,8 @@
     "pressKeysDoubleTap": "按下组合键或双击修饰键…",
     "recordingHint": "请按下快捷键。按 Escape 取消，按 Tab 移到下一个控件。",
     "recordingHintDoubleTap": "请按下快捷键，或快速连按两次 Command、Option、Control 或 Shift。按 Escape 取消，按 Tab 移到下一个控件。",
-    "doubleTapNeedsAccessibility": "双击修饰键的快捷键需要控制应用的权限。请在“系统设置 › 隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd。"
+    "doubleTapNeedsAccessibility": "双击修饰键的快捷键需要控制应用的权限。请在“系统设置 › 隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd。",
+    "doubleTapNeedsAccessibility_win32": "此版本的 Atd 无法在 Windows 上使用双击修饰键的快捷键。请录制组合键。"
   },
   "tools": {
     "read": {
@@ -51,6 +52,24 @@
     "ls": {
       "label": "列出文件夹",
       "description": "列出任务文件夹中的内容。"
+    }
+  },
+  "hostRequired_win32": "此页面只能在 Windows 版 Atd 应用中运行。",
+  "windowsReadiness": {
+    "checking": "正在检查…",
+    "ready": "已就绪",
+    "checkRequired": "需要检查",
+    "unavailable": "不可用",
+    "unknown": "未验证",
+    "refresh": "重新检查",
+    "reportError": "无法加载 Windows 诊断。",
+    "openError": "无法打开 Windows 设置。",
+    "openSettings": "打开 Windows 设置",
+    "openSettingsFor": "打开“{{check}}”对应的 Windows 设置",
+    "version": "版本 {{version}}",
+    "uipi": {
+      "title": "管理员窗口",
+      "description": "Atd 以普通权限运行时，Windows 会阻止它向管理员窗口发送输入或读取选区。请使用以普通权限运行的应用窗口。"
     }
   }
 }

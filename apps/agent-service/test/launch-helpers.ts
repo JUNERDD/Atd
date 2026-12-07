@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { chmod, mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Type } from 'typebox';
@@ -10,6 +10,7 @@ import {
   McpStatusResponseSchema,
   parse,
   type McpLaunchApprovalState,
+  type McpServerUpsertRequest,
 } from '@atd/agent-contracts';
 import { launchStoreFile } from '../dist/mcp/launch-store.js';
 import type { startTestService } from './service-harness.ts';
@@ -23,17 +24,23 @@ const StoreSchema = Type.Object({
 });
 
 /**
- * Launch approval test helpers. A launcher is a shell script that appends to its marker file
+ * Launch approval test helpers. A launcher is a Node script that appends to its marker file
  * whenever it runs, so "nothing was spawned" is observed on disk rather than inferred.
  */
-export async function launcher(dirs: string[]): Promise<{ command: string; marker: string }> {
+export async function launcher(dirs: string[]): Promise<{ script: string; marker: string }> {
   const dir = await mkdtemp(path.join(tmpdir(), 'launch-script-'));
   dirs.push(dir);
   const marker = path.join(dir, 'spawned');
-  const command = path.join(dir, 'server.sh');
-  await writeFile(command, `#!/bin/sh\necho "$@" >> '${marker}'\nexit 1\n`);
-  await chmod(command, 0o755);
-  return { command, marker };
+  const script = path.join(dir, 'server.mjs');
+  await writeFile(
+    script,
+    [
+      "import { appendFileSync } from 'node:fs';",
+      "appendFileSync(new URL('./spawned', import.meta.url), JSON.stringify(process.argv.slice(2)) + '\\n');",
+      'process.exitCode = 1;',
+    ].join('\n'),
+  );
+  return { script, marker };
 }
 
 export const exists = (file: string) =>
@@ -91,3 +98,15 @@ export function client(harness: Harness) {
 export function errorCode(json: unknown): string {
   return parse(ErrorEnvelopeSchema, json).error.code;
 }
+
+export const stdio = (
+  script: string,
+  args: string[],
+  env?: McpServerUpsertRequest['env'],
+): McpServerUpsertRequest => ({
+  transport: 'stdio',
+  command: process.execPath,
+  args: [script, ...args],
+  auth: { type: 'none' },
+  ...(env ? { env } : {}),
+});

@@ -82,7 +82,7 @@ test('the child gets its arguments, env and cwd resolved, and only the inherited
     REF: 'ref-value',
     SMOKE_NAME: 'under-test',
     AI_TEST_STDIO_SECRET: null,
-    HOME: process.env.HOME ?? null,
+    HOME: process.platform === 'win32' ? null : (process.env.HOME ?? null),
     PATH: process.env.PATH ?? null,
   });
   assert.ok(!report.envNames.includes('AI_TEST_STDIO_SECRET'), 'the service env is not inherited');
@@ -109,7 +109,7 @@ test('a server without a cwd starts in the authority cwd; a relative one is reso
   assert.equal(await where('stdio'), dir);
   assert.equal(await where('relative'), path.join(dir, 'sub'));
   await assert.rejects(connections.connect('missing'), (error) => {
-    assert.match(String(error), /configured cwd does not exist: ".*[/]nowhere"/);
+    assert.match(String(error), /configured cwd does not exist: ".*[\\/]nowhere"/);
     return true;
   });
   // A path that names a variable is shown as written, so the value never reaches a message.

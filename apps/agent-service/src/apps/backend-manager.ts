@@ -301,7 +301,13 @@ export class AppBackends implements AppBackendPort {
           });
         return result;
       });
-    return this.sandbox;
+    const check = this.sandbox;
+    if (process.platform === 'win32') {
+      void check.then((result) => {
+        if (!result.ok && this.sandbox === check) this.sandbox = null;
+      });
+    }
+    return check;
   }
 
   private diagnose(appId: string, version: number, message: string, detail?: string) {

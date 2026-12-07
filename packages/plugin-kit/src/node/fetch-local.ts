@@ -9,7 +9,11 @@ const EXCLUDED = new Set(['.git', 'node_modules']);
 
 /** The warning a fetcher reports for a symlink it did not publish. */
 export function droppedLinkWarning(relativePath: string): string {
-  return `Dropped the symlink "${relativePath}" because it points outside the plugin.`;
+  const reason =
+    process.platform === 'win32'
+      ? 'its target is outside the plugin or cannot be represented by a directory junction'
+      : 'it points outside the plugin';
+  return `Dropped the symlink "${relativePath}" because ${reason}.`;
 }
 
 /**

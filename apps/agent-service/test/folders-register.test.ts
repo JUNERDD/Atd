@@ -56,7 +56,7 @@ test('registering refuses the root, the home folder, the data dir, files and mis
   const dataDir = harness.config.paths.root;
   await mkdir(path.join(dataDir, 'tasks'), { recursive: true });
   const dataLink = path.join(scratch, 'data-link');
-  await symlink(dataDir, dataLink);
+  await symlink(dataDir, dataLink, 'junction');
   const requested = [
     '/',
     homedir(),
@@ -99,7 +99,7 @@ test('the same realpath keeps its folder id, through a link or a later registrat
   const docs = path.join(scratch, 'docs');
   await mkdir(docs);
   const link = path.join(scratch, 'docs-link');
-  await symlink(docs, link);
+  await symlink(docs, link, 'junction');
   const first = await registered([docs, link]);
   const again = await registered([`${docs}/`]);
   const ids = [...first.registered, ...again.registered].map((item) => item.folder.id);

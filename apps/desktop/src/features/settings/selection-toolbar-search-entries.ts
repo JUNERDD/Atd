@@ -1,9 +1,9 @@
+import { supportsModifierDoubleTap } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
 
 /**
  * General › Selection toolbar, in page order (`selection-toolbar-settings.tsx` and its row
- * components mark the anchors). The HUD and position rows show only in some states; while hidden,
- * their entries open the section at its top.
+ * components mark the anchors). The HUD entry requires support for the toolbar double-tap mode.
  */
 export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
   {
@@ -29,6 +29,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'selectionToolbar.hud.title',
     description: 'selectionToolbar.hud.description',
     keywords: 'search.keywords.selectionToolbarHud',
+    available: supportsModifierDoubleTap,
   },
   {
     id: 'selection-toolbar-small-icon',

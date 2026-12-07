@@ -15,7 +15,8 @@
     "releaseNotesTooltip": "查看 {{version}} 更新日志",
     "dismissReleaseNotes": "隐藏本次更新提示",
     "loadingConversation": "正在加载对话…",
-    "pluginEntries": "插件命令"
+    "pluginEntries": "插件命令",
+    "moreActions": "更多面板操作"
   },
   "find": {
     "label": "在对话中查找",
@@ -168,7 +169,8 @@
         "loading": "正在加载…",
         "error": "无法加载上下文详情：{{message}}"
       }
-    }
+    },
+    "openPrivacySettings_win32": "打开 Windows 设置"
   },
   "configuration": {
     "label": "任务配置",
@@ -231,7 +233,9 @@
       "textTooLong": "文本超出输入长度限制，请缩小选择范围。",
       "clipboardEmpty": "剪贴板中没有文本。",
       "clipboardTooLong": "剪贴板文本超出输入长度限制。",
-      "screenRecording": "请在“系统设置 → 隐私与安全性 → 录屏与系统录音”中允许 Atd，然后退出并重新打开 Atd。"
+      "screenRecording": "请在“系统设置 → 隐私与安全性 → 录屏与系统录音”中允许 Atd，然后退出并重新打开 Atd。",
+      "notTrusted_win32": "Windows 阻止了对此应用的访问。请使用以普通权限运行的应用窗口，然后重试。",
+      "screenRecording_win32": "Windows 屏幕采集不可用。请在“设置 → 电脑操作”中查看详情。"
     }
   },
   "session": {
@@ -457,12 +461,16 @@
       "accessibility": {
         "title": "辅助功能",
         "description": "在任意应用中读取选中文本与上下文",
-        "grantedDescription": "辅助功能权限已更新为最新证书"
+        "grantedDescription": "辅助功能权限已更新为最新证书",
+        "title_win32": "应用自动化",
+        "grantedDescription_win32": "应用自动化可用。"
       },
       "screenRecording": {
         "title": "屏幕录制",
         "description": "在你主动发起时截取屏幕上下文",
-        "grantedDescription": "屏幕录制权限已更新为最新证书"
+        "grantedDescription": "屏幕录制权限已更新为最新证书",
+        "title_win32": "屏幕采集",
+        "grantedDescription_win32": "屏幕采集可用。"
       },
       "credentials": {
         "title": "模型密钥与登录",
@@ -472,8 +480,15 @@
         "restoredBadge": "已恢复",
         "openAction": "去设置",
         "openPrimary": "前往模型设置",
-        "error": "无法打开模型设置窗口，请手动在设置 › 模型中查看。"
-      }
+        "error": "无法打开模型设置窗口，请手动在设置 › 模型中查看。",
+        "issueDescription_other": "检测到 {{count}} 个模型连接凭据无法读取，点击跳转模型设置页",
+        "issueDescription_one": "检测到 {{count}} 个模型连接凭据无法读取，点击跳转模型设置页"
+      },
+      "description_win32": "Atd 已切换到新的 Authenticode 签名证书。请检查 Windows 诊断，并重新连接无法读取凭据的模型。",
+      "authorize_win32": "打开 Windows 设置",
+      "authorizeAccessibility_win32": "检查应用自动化",
+      "authorizeScreenRecording_win32": "检查屏幕采集",
+      "error_win32": "无法打开 Windows 设置。"
     },
     "chromeExtensionSetup": {
       "title": "让 Atd 在你自己的 Chrome 中工作",
@@ -482,7 +497,8 @@
       "load": "点击“加载已解压的扩展程序”，选择这个文件夹",
       "connect": "点按工具栏中的 {{name}}，选择“连接…”，再在 Atd 中确认",
       "later": "暂不",
-      "showFolder": "在访达中显示文件夹"
+      "showFolder": "在访达中显示文件夹",
+      "showFolder_win32": "在文件资源管理器中显示文件夹"
     }
   },
   "slots": {
