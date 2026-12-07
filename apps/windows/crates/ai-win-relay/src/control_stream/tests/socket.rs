@@ -11,6 +11,8 @@ use tokio_tungstenite::{
     tungstenite::handshake::server::{Request, Response},
 };
 
+mod retirement;
+
 struct Fixture {
     relay: Arc<RelayState>,
     inbox: ComputerInbox,
@@ -19,6 +21,7 @@ struct Fixture {
     connection: watch::Receiver<Option<ControlReply>>,
     reply: ControlReply,
     socket: WebSocketStream<TcpStream>,
+    listener: TcpListener,
 }
 
 impl Fixture {
@@ -68,6 +71,7 @@ impl Fixture {
             connection,
             reply,
             socket,
+            listener: service,
         }
     }
 
@@ -75,6 +79,7 @@ impl Fixture {
         let generation = self.reply.generation() + 1;
         let service = bind_endpoint(&self.relay, generation).await;
         self.socket = accept_socket(&service, false).await;
+        self.listener = service;
         self.reply = self
             .connection
             .wait_for(|reply| reply.as_ref().is_some_and(|r| r.generation() == generation))

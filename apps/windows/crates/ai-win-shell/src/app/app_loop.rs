@@ -226,8 +226,9 @@ impl App {
     }
 
     fn begin_quit(&self) {
-        self.quitting.set(true);
-        self.host.close_renderer_calls();
+        if !self.quitting.replace(true) {
+            self.host.begin_quit();
+        }
     }
 
     pub fn exit(&self) {

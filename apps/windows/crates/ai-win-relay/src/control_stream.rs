@@ -161,11 +161,16 @@ impl ControlStreamClient {
     pub fn update(&self, announcements: ControlAnnouncements) {
         self.announcements.send_replace(announcements);
     }
+
+    /// Cancel the live transport and pending reconnects before the shell starts provider cleanup.
+    pub fn stop(&self) {
+        self.task.abort();
+    }
 }
 
 impl Drop for ControlStreamClient {
     fn drop(&mut self) {
-        self.task.abort();
+        self.stop();
     }
 }
 

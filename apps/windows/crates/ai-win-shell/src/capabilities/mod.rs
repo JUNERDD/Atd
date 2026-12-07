@@ -154,10 +154,6 @@ impl Host {
         }
     }
 
-    pub fn close_renderer_calls(&self) {
-        self.renderer_calls.borrow_mut().close();
-    }
-
     fn call(
         &self,
         owner: HWND,
@@ -289,14 +285,21 @@ impl Host {
         }
     }
 
+    /// Retire incoming work before window and module cleanup callbacks.
+    pub fn begin_quit(&self) {
+        self.calls.close();
+        self.inbox.close();
+        self.control.stop();
+        self.renderer_calls.borrow_mut().close();
+    }
+
     pub fn shutdown(&self) {
         if self.closed.replace(true) {
             return;
         }
-        self.calls.close();
-        self.close_renderer_calls();
+        self.begin_quit();
         self.inbox
-            .close(|event| self.deliver_priority_control(event));
+            .drain_closed(|event| self.deliver_priority_control(event));
         self.modules.shutdown();
     }
 

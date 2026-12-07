@@ -7,7 +7,7 @@ use ai_win_relay::{
     control_stream::{ControlEvent, ControlReply},
 };
 use serde_json::{Value, json};
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex};
 use windows::Win32::Foundation::HWND;
 
 #[cfg(test)]
@@ -15,9 +15,53 @@ mod lifecycle_tests;
 
 const FRAME_CAPACITY: usize = 64;
 
+type Frame = (Value, ControlReply);
+
+#[derive(Default)]
+struct FrameQueue {
+    generation: Option<u64>,
+    ordinary: usize,
+    pending: Vec<Frame>,
+}
+
+impl FrameQueue {
+    fn reset(&mut self, generation: Option<u64>) -> Vec<Frame> {
+        self.generation = generation;
+        self.take()
+    }
+
+    fn take(&mut self) -> Vec<Frame> {
+        self.ordinary = 0;
+        std::mem::take(&mut self.pending)
+    }
+
+    fn push(&mut self, frame: Frame) -> Result<Option<Frame>, Frame> {
+        let (value, reply) = &frame;
+        if self.generation != Some(reply.generation()) || !reply.is_connected() {
+            return Err(frame);
+        }
+        let kind = value["type"].as_str();
+        let replaced = if matches!(kind, Some("status" | "task.activity")) {
+            // Each is a full snapshot. Keep its latest arrival in order with the surviving frames.
+            self.pending
+                .iter()
+                .position(|(queued, _)| queued["type"].as_str() == kind)
+                .map(|index| self.pending.remove(index))
+        } else {
+            if self.ordinary == FRAME_CAPACITY {
+                return Err(frame);
+            }
+            self.ordinary += 1;
+            None
+        };
+        self.pending.push(frame);
+        Ok(replaced)
+    }
+}
+
 pub(super) struct Inbox {
     priority: ComputerInbox,
-    frames: mpsc::Receiver<(Value, ControlReply)>,
+    frames: Arc<Mutex<FrameQueue>>,
 }
 
 impl Inbox {
@@ -26,19 +70,42 @@ impl Inbox {
         has_computer: bool,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> (Self, impl Fn(ControlEvent) + Send + Sync + 'static) {
-        let (tx, frames) = mpsc::sync_channel(FRAME_CAPACITY);
+        let frames = Arc::new(Mutex::new(FrameQueue::default()));
+        let queued = frames.clone();
         let priority = ComputerInbox::default();
         let incoming = priority.clone();
         let receive = move |event| {
-            if !incoming.observe(&event, has_computer)
-                && tracker.observe(&event)
-                && let ControlEvent::Frame { frame, reply } = event
-                && let Err(mpsc::TrySendError::Full((frame, reply))) = tx.try_send((frame, reply))
-            {
-                if let Some(id) = frame["call"]["id"].as_str() {
-                    tracker.finish(reply.generation(), id);
+            if !incoming.observe(&event, has_computer) && tracker.observe(&event) {
+                match event {
+                    ControlEvent::Connected(reply) => {
+                        let mut queue = queued.lock().expect("control frame queue");
+                        let obsolete =
+                            queue.reset(reply.is_connected().then_some(reply.generation()));
+                        drop(queue);
+                        drop(obsolete);
+                    }
+                    ControlEvent::Disconnected { generation } => {
+                        let mut queue = queued.lock().expect("control frame queue");
+                        if queue.generation == Some(generation) {
+                            let obsolete = queue.reset(None);
+                            drop(queue);
+                            drop(obsolete);
+                        }
+                    }
+                    ControlEvent::Frame { frame, reply } => {
+                        let result = queued
+                            .lock()
+                            .expect("control frame queue")
+                            .push((frame, reply));
+                        if let Err((frame, reply)) = result {
+                            if let Some(id) = frame["call"]["id"].as_str() {
+                                tracker.finish(reply.generation(), id);
+                            }
+                            busy(&frame, &reply);
+                        }
+                    }
+                    _ => {}
                 }
-                busy(&frame, &reply);
             }
             wake();
         };
@@ -51,7 +118,7 @@ impl Inbox {
         mut frame: impl FnMut(&Value, &ControlReply),
     ) {
         self.priority.drain().into_iter().for_each(&mut priority);
-        let frames: Vec<_> = self.frames.try_iter().take(FRAME_CAPACITY).collect();
+        let frames = self.frames.lock().expect("control frame queue").take();
         for (value, reply) in &frames {
             // A frame may have arrived since the first priority drain. The transport always
             // observes its connection before enqueueing the frame, so drain again before use.
@@ -62,8 +129,13 @@ impl Inbox {
         }
     }
 
-    pub(super) fn close(&self, priority: impl FnMut(ComputerEvent)) {
+    pub(super) fn close(&self) {
         self.priority.close();
+    }
+
+    pub(super) fn drain_closed(&self, priority: impl FnMut(ComputerEvent)) {
+        let obsolete = self.frames.lock().expect("control frame queue").reset(None);
+        drop(obsolete);
         self.priority.drain().into_iter().for_each(priority);
     }
 }

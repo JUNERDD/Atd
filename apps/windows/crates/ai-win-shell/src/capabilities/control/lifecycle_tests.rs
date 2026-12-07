@@ -20,10 +20,12 @@ use tokio_tungstenite::{
     },
 };
 
+mod snapshots;
+
 struct Service {
     relay: Arc<RelayState>,
     events: UnboundedReceiver<ControlEvent>,
-    _control: ControlStreamClient,
+    control: ControlStreamClient,
 }
 
 impl Service {
@@ -37,7 +39,7 @@ impl Service {
         Self {
             relay,
             events,
-            _control: control,
+            control,
         }
     }
 
@@ -99,6 +101,10 @@ fn capability_call(id: &str) -> Value {
         "consumer":{"kind":"renderer"},"input":{}}})
 }
 
+fn presentation(id: &str) -> Value {
+    json!({"type":"shell.present","id":id,"request":{"kind":"plugin","pluginId":"example"}})
+}
+
 fn connection(event: ComputerEvent) -> ServiceConnectionChange {
     match event {
         ComputerEvent::Connected { generation } => ServiceConnectionChange::Connected(generation),
@@ -131,15 +137,9 @@ async fn full_frame_queue_keeps_busy_responses_and_immediate_disconnect_cleanup(
         }
         let cancelled = calls.invocation(&reply, "cancelled").unwrap();
         let disconnected = calls.invocation(&reply, "disconnect").unwrap();
-        for _ in 2..FRAME_CAPACITY {
-            receive(
-                service
-                    .frame(
-                        &mut socket,
-                        json!({"type":"status","running":0,"attention":0}),
-                    )
-                    .await,
-            );
+        for index in 2..FRAME_CAPACITY {
+            let frame = presentation(&format!("queued-{index}"));
+            receive(service.frame(&mut socket, frame).await);
         }
         receive(
             service
@@ -176,7 +176,9 @@ async fn full_frame_queue_keeps_busy_responses_and_immediate_disconnect_cleanup(
                 ServiceConnectionChange::Disconnected(1)
             ]
         );
-        inbox.close(|event| panic!("extra cleanup: {event:?}"));
+        inbox.close();
+        service.control.stop();
+        inbox.drain_closed(|event| panic!("extra cleanup: {event:?}"));
     })
     .await
     .unwrap();
@@ -240,8 +242,14 @@ async fn reconnect_between_priority_and_frame_drains_announces_before_the_frame(
         );
         assert!(received_status.get());
         assert_eq!(read(&mut socket).await["id"], "after-reconnect");
-        inbox.close(|event| seen.borrow_mut().push(connection(event)));
-        inbox.close(|event| panic!("extra cleanup: {event:?}"));
+        inbox.close();
+        service.control.stop();
+        assert!(matches!(socket.next().await, None | Some(Err(_) | Ok(Message::Close(_)))));
+        assert_eq!(seen.borrow().last(), Some(&ServiceConnectionChange::Connected(2)));
+        inbox.drain_closed(|event| seen.borrow_mut().push(connection(event)));
+        inbox.close();
+        service.control.stop();
+        inbox.drain_closed(|event| panic!("extra cleanup: {event:?}"));
         assert_eq!(
             seen.into_inner(),
             [
