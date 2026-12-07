@@ -52,7 +52,11 @@ impl PreviewStatus {
 
 #[derive(Clone)]
 pub(super) enum Preview {
-    Image { jpeg: Arc<str>, expires: Instant },
+    Image {
+        jpeg: Arc<str>,
+        expires: Instant,
+        guard: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
+    },
     Status(PreviewStatus),
 }
 
@@ -150,6 +154,20 @@ impl Board {
         self.revision = self.revision.wrapping_add(1);
     }
 
+    pub fn guard_sources(
+        &mut self,
+        selected: impl Fn(&str) -> bool,
+        valid: Arc<dyn Fn() -> bool + Send + Sync>,
+    ) {
+        for frame in &mut self.frames {
+            if selected(&frame.source_id)
+                && let Preview::Image { guard, .. } = &mut frame.preview
+            {
+                *guard = Some(valid.clone());
+            }
+        }
+    }
+
     pub fn suspend(&mut self, status: PreviewStatus) {
         if self.visible {
             let labels = self.live_sources().map(label).collect::<Vec<_>>();
@@ -204,8 +222,7 @@ impl Board {
                         .iter()
                         .find(|f| Some(f.source_id.as_str()) == source_id(source))
                         .map_or(Preview::Status(PreviewStatus::Starting), |f| {
-                            if matches!(f.preview, Preview::Image { expires, .. } if expires <= now)
-                            {
+                            if stale(&f.preview, now) {
                                 Preview::Status(PreviewStatus::Paused)
                             } else {
                                 f.preview.clone()
@@ -227,7 +244,7 @@ impl Board {
         let expired = self
             .frames
             .iter()
-            .filter(|f| matches!(f.preview, Preview::Image { expires, .. } if expires <= now))
+            .filter(|f| stale(&f.preview, now))
             .count();
         (self.revision, serial, expired)
     }
@@ -235,6 +252,10 @@ impl Board {
     pub(super) fn accepts_pixels(&self, revision: u64, serial: u64) -> bool {
         self.visible && self.revision == revision && self.frame_serial == serial
     }
+}
+
+fn stale(preview: &Preview, now: Instant) -> bool {
+    matches!(preview, Preview::Image { expires, guard, .. } if *expires <= now || guard.as_ref().is_some_and(|valid| !valid()))
 }
 
 fn to_preview(frame: &Value, now: Instant, utc: OffsetDateTime) -> Preview {
@@ -259,6 +280,7 @@ fn to_preview(frame: &Value, now: Instant, utc: OffsetDateTime) -> Preview {
         {
             return Preview::Image {
                 jpeg: jpeg.into(),
+                guard: None,
                 expires: now + remaining,
             };
         }

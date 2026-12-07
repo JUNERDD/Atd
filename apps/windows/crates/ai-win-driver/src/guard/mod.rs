@@ -13,7 +13,7 @@ use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering},
     },
     time::Instant,
 };
@@ -29,6 +29,7 @@ struct Session {
     disturbance: AtomicBool,
     own_input: AtomicBool,
     previous: AtomicUsize,
+    input_generation: AtomicU64,
     previous_invalidated: AtomicBool,
     foreground_watch_started: AtomicU32,
     activating: AtomicBool,
@@ -171,6 +172,14 @@ impl Revocation {
         }
     }
 
+    pub(crate) fn input_generation(&self) -> u64 {
+        self.0.input_generation.load(Ordering::Acquire)
+    }
+
+    fn input_changed(&self) {
+        self.0.input_generation.fetch_add(1, Ordering::AcqRel);
+    }
+
     fn saw_own_input(&self) {
         self.0.own_input.store(true, Ordering::Release);
     }
@@ -207,7 +216,7 @@ impl RequestCancel {
         self.0.store(true, Ordering::Release);
     }
 
-    fn check(&self) -> Result<(), DriverFailure> {
+    pub(crate) fn check(&self) -> Result<(), DriverFailure> {
         if self.0.load(Ordering::Acquire) {
             return Err(DriverFailure::new(
                 Code::Cancelled,
@@ -233,6 +242,11 @@ impl Operation<'_> {
         self.liveness()?;
         active_desktop(self.desktop, self.target.hwnd)?;
         self.liveness()
+    }
+
+    pub(crate) fn input_preflight(&self) -> Result<(), DriverFailure> {
+        self.liveness()?;
+        active_desktop(self.desktop, self.target.hwnd)
     }
 
     fn liveness(&self) -> Result<(), DriverFailure> {

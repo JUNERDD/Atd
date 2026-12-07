@@ -1,3 +1,5 @@
+mod edge;
+mod evidence;
 mod foreground_exec;
 mod restoration;
 mod send_input;

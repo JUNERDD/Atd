@@ -2,17 +2,28 @@ use super::super::{
     Uia,
     protection::{NativePathError, native_path},
 };
+use super::{
+    snapshot_runtime::cached_runtime_id,
+    snapshot_scan::{Candidate, SCOPE_PROPERTIES},
+    snapshot_scope::Metadata,
+};
 use ai_win_driver_kit::{DriverElement, DriverRect};
 use std::ffi::c_void;
 use windows::{
     Win32::{
-        Foundation::{E_FAIL, HWND},
+        Foundation::{E_FAIL, HWND, VARIANT_FALSE, VARIANT_TRUE},
+        System::Variant::VT_BOOL,
         UI::Accessibility::*,
     },
     core::{BSTR, IUnknown, Interface},
 };
 
 pub(super) const EDITABLE: &str = "AXEditableTextDescendant";
+
+pub(super) struct Sample {
+    identifier: BSTR,
+    label: BSTR,
+}
 
 pub(super) struct Descriptors {
     cache: IUIAutomationCacheRequest,
@@ -22,76 +33,122 @@ pub(super) struct Descriptors {
 
 impl Descriptors {
     pub(super) fn new(uia: &Uia, window: HWND, pid: u32) -> windows::core::Result<Self> {
-        // SAFETY: Prepare a one-element cache on the initialized UIA apartment. Descriptive
-        // strings never appear in the raw subtree request, which also sees protected branches.
+        // SAFETY: The one-element cache lives on the initialized UIA apartment. Strings
+        // are staged separately from the metadata-only raw trees.
         unsafe {
             let cache = uia.automation.CreateCacheRequest()?;
             cache.SetTreeScope(TreeScope_Element)?;
-            for property in [
-                UIA_NamePropertyId,
-                UIA_AutomationIdPropertyId,
-                UIA_ProcessIdPropertyId,
-                UIA_IsPasswordPropertyId,
-                UIA_NativeWindowHandlePropertyId,
-            ] {
+            for &property in SCOPE_PROPERTIES {
                 cache.AddProperty(property)?;
             }
+            cache.AddProperty(UIA_NamePropertyId)?;
+            cache.AddProperty(UIA_AutomationIdPropertyId)?;
             Ok(Self { cache, window, pid })
         }
     }
 
-    pub(super) fn in_unprotected_scope(
+    pub(super) fn metadata(
         &self,
         sample: &IUIAutomationElement,
-    ) -> windows::core::Result<bool> {
-        // SAFETY: Inspect only cached, non-content flags. The raw subtree traversal stops at
-        // excluded ancestors, including raw ancestors projected out of the control view.
+    ) -> windows::core::Result<Option<Metadata>> {
+        // SAFETY: Inspect only cached structural, ownership and protection fields.
         unsafe {
-            let pid = sample.CachedProcessId()?;
-            if pid <= 0 {
+            let pid = u32::try_from(sample.CachedProcessId()?)
+                .ok()
+                .filter(|pid| *pid != 0)
+                .ok_or_else(incomplete)?;
+            if pid != self.pid || password(sample)? {
+                return Ok(None);
+            }
+            let owner_path = match native_path(sample.CachedNativeWindowHandle()?, self.window, pid)
+            {
+                Ok(path) => path.into_iter().map(|window| window.0.addr()).collect(),
+                Err(NativePathError::Protected) => return Ok(None),
+                Err(_) => return Err(incomplete()),
+            };
+            let kind = sample.CachedControlType()?;
+            if kind.0 == 0 {
                 return Err(incomplete());
             }
-            if pid as u32 != self.pid || sample.CachedIsPassword()?.as_bool() {
-                return Ok(false);
-            }
-            match native_path(sample.CachedNativeWindowHandle()?, self.window, self.pid) {
-                Ok(_) => Ok(true),
-                Err(NativePathError::Protected) => Ok(false),
-                Err(_) => Err(incomplete()),
-            }
+            Ok(Some(Metadata {
+                pid,
+                owner_path,
+                kind: kind.0,
+                editable: kind == UIA_EditControlTypeId
+                    || bool::try_from(
+                        &sample.GetCachedPropertyValue(UIA_IsValuePatternAvailablePropertyId)?,
+                    )?
+                    || bool::try_from(
+                        &sample.GetCachedPropertyValue(UIA_IsTextEditPatternAvailablePropertyId)?,
+                    )?,
+                offscreen: sample.CachedIsOffscreen()?.as_bool(),
+                control: sample.CachedIsControlElement()?.as_bool(),
+            }))
         }
     }
 
-    pub(super) fn editable(sample: &IUIAutomationElement) -> windows::core::Result<bool> {
-        // SAFETY: The control type and potential pattern handles are structural cache entries.
-        unsafe {
-            Ok(sample.CachedControlType()? == UIA_EditControlTypeId
-                || has_pattern(sample, UIA_ValuePatternId)?
-                || has_pattern(sample, UIA_TextEditPatternId)?)
+    pub(super) fn sample(&self, candidate: &Candidate) -> windows::core::Result<Option<Sample>> {
+        if candidate.editable
+            && candidate.metadata.owner_path.is_empty()
+            && candidate.metadata.kind != UIA_EditControlTypeId.0
+        {
+            // A windowless text descendant of an edit can expose its buffer as its name.
+            return Ok(None);
+        }
+        // SAFETY: Only previously validated elements are nominated for the one-element
+        // cache refresh. Keep its strings opaque until the second raw tree is validated.
+        let strings = unsafe { candidate.element.BuildUpdatedCache(&self.cache)? };
+        if self.metadata(&strings)?.as_ref() != Some(&candidate.metadata)
+            || cached_runtime_id(&strings)? != candidate.id
+        {
+            return Err(incomplete());
+        }
+        // SAFETY: The strings are cached on a corroborated leaf. Copy only bounded opaque
+        // BSTRs and release the COM cache before continuing to the next leaf.
+        let sample = unsafe {
+            Sample {
+                identifier: strings.CachedAutomationId()?,
+                label: strings.CachedName()?,
+            }
+        };
+        if sample.identifier.len() > 1024 || sample.label.len() > 1024 {
+            return Err(incomplete());
+        }
+        Ok(Some(sample))
+    }
+}
+
+fn password(element: &IUIAutomationElement) -> windows::core::Result<bool> {
+    // SAFETY: Inspect the exact variant type. A missing protection property must not be
+    // interpreted as a negative result for the provider.
+    unsafe {
+        let value = element.GetCachedPropertyValueEx(UIA_IsPasswordPropertyId, true)?;
+        let value = &*value.Anonymous.Anonymous;
+        if value.vt != VT_BOOL {
+            return Err(incomplete());
+        }
+        match value.Anonymous.boolVal {
+            VARIANT_FALSE => Ok(false),
+            VARIANT_TRUE => Ok(true),
+            _ => Err(incomplete()),
         }
     }
 }
 
 pub(super) fn describe(
-    descriptors: &Descriptors,
-    element: &IUIAutomationElement,
+    candidate: &Candidate,
+    sample: Option<Sample>,
     index: usize,
     parent_index: Option<usize>,
-    editable: bool,
-) -> windows::core::Result<Option<DriverElement>> {
-    // SAFETY: The raw path has already passed metadata protection checks. Cache Name and
-    // AutomationID together only for that element, with fresh identity/protection flags;
-    // do not extract strings from a refreshed sample that is protected or changed ownership.
+) -> windows::core::Result<DriverElement> {
+    // SAFETY: The caller corroborated the raw path before exposing any cached descriptor.
+    // These cache reads make no additional live UIA query and never retrieve a value.
     unsafe {
-        let strings = element.BuildUpdatedCache(&descriptors.cache)?;
-        if !descriptors.in_unprotected_scope(&strings)? {
-            return Ok(None);
-        }
-        if strings.CachedNativeWindowHandle()? != element.CachedNativeWindowHandle()? {
-            return Err(incomplete());
-        }
-        let identifier = bounded(strings.CachedAutomationId()?)?;
-        let label = bounded(strings.CachedName()?)?;
+        let (identifier, label) = match sample {
+            Some(strings) => (bounded(strings.identifier)?, bounded(strings.label)?),
+            None => (None, None),
+        };
+        let element = &candidate.element;
         let mut actions = Vec::new();
         for (pattern, action) in [
             (UIA_InvokePatternId, "AXPress"),
@@ -130,11 +187,11 @@ pub(super) fn describe(
             width: f64::from(rectangle.right) - f64::from(rectangle.left),
             height: f64::from(rectangle.bottom) - f64::from(rectangle.top),
         };
-        Ok(Some(DriverElement {
+        Ok(DriverElement {
             index,
             parent_index,
             role: role(kind).into(),
-            subrole: editable.then(|| EDITABLE.into()),
+            subrole: candidate.editable.then(|| EDITABLE.into()),
             identifier,
             label,
             value: None,
@@ -145,7 +202,7 @@ pub(super) fn describe(
             frame: Some(frame),
             actions,
             settable_attributes,
-        }))
+        })
     }
 }
 

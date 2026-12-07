@@ -151,6 +151,7 @@ fn scoped_uia_foreground_policy_and_password_refusal() {
     assert_refuses_all(&mut unrestricted, fixture.target);
     unrestricted.close();
 
+    fixture.add_snapshot_label();
     let mut worker = Worker::spawn_staged(Some((fixture.target, false)), true).unwrap();
     let hello = worker.ready();
     assert!(
@@ -185,6 +186,25 @@ fn scoped_uia_foreground_policy_and_password_refusal() {
             .elements
             .iter()
             .any(|element| element.role == "AXTextField")
+    );
+    let label = snapshot
+        .elements
+        .iter()
+        .find(|element| element.label.as_deref() == Some("Atd stable snapshot label"))
+        .expect("The stable ordinary label is published");
+    assert!(
+        label
+            .parent_index
+            .is_some_and(|parent| parent < label.index)
+    );
+    assert!(
+        snapshot
+            .elements
+            .iter()
+            .enumerate()
+            .all(|(index, element)| {
+                element.index == index && element.parent_index.is_none_or(|parent| parent < index)
+            })
     );
     assert!(!format!("{:?}", snapshot.elements).contains("Atd fixture sentinel"));
     let edit = snapshot

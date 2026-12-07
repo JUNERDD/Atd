@@ -15,10 +15,9 @@ impl Channel {
             if let Prompt::Pair {
                 install, id, code, ..
             } = &prompt
-                && !state
-                    .profiles
-                    .get(install)
-                    .is_some_and(|p| pending(p, id, code, self.relay.endpoint().as_ref()))
+                && !state.profiles.get(install).is_some_and(|p| {
+                    state.permits_pairing(p) && pending(p, id, code, self.relay.endpoint().as_ref())
+                })
             {
                 continue;
             }
@@ -28,30 +27,27 @@ impl Channel {
     }
 
     pub fn pair_alive(&self, install: &str, id: &str, code: &str) -> bool {
-        self.inner
-            .lock()
-            .unwrap()
-            .profiles
-            .get(install)
-            .is_some_and(|p| pending(p, id, code, self.relay.endpoint().as_ref()))
+        let state = self.inner.lock().unwrap();
+        state.profiles.get(install).is_some_and(|p| {
+            state.permits_pairing(p) && pending(p, id, code, self.relay.endpoint().as_ref())
+        })
     }
 
     pub fn confirm(&self, install: &str, id: &str, code: &str, allowed: Option<bool>) {
         let mut state = self.inner.lock().unwrap();
-        let Some(profile) = state
-            .profiles
-            .get(install)
-            .filter(|p| pending(p, id, code, self.relay.endpoint().as_ref()))
-        else {
+        let Some(profile) = state.profiles.get(install).filter(|p| {
+            state.permits_pairing(p) && pending(p, id, code, self.relay.endpoint().as_ref())
+        }) else {
             return;
         };
         let browser = profile.browser;
+        let publisher = profile.publisher.clone();
         let result = match allowed {
             Some(true) => state
                 .store
                 .as_mut()
                 .ok_or_else(identity::denied)
-                .and_then(|store| store.pair(install, browser, now()))
+                .and_then(|store| store.pair(install, &publisher, now()))
                 .map(|secret| json!({"state":"paired","secret":secret,"label":browser})),
             Some(false) => {
                 state.cooldown = Some(Instant::now() + Duration::from_secs(10));
@@ -66,10 +62,15 @@ impl Channel {
             .expect("profile retained by state lock");
         profile.confirmation = None;
         profile.paired = frame["state"] == "paired";
+        let paired = profile.paired;
         frame["v"] = json!(1);
         frame["t"] = json!("pair.state");
         frame["code"] = json!(code);
         let _ = send(profile, frame);
+        if paired {
+            state.runs.remove_install(install);
+        }
+        state.revoke_stale_publishers();
         drop(state);
         (self.wake)();
     }

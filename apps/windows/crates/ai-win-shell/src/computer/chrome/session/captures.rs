@@ -21,6 +21,7 @@ pub(super) struct Captures {
     live: BTreeMap<String, Capture>,
     journal: Journal,
     recovery: Option<Recovery>,
+    waiting_for_recovery_lease: bool,
 }
 
 pub(super) struct Capture {
@@ -91,13 +92,38 @@ impl Capture {
 }
 
 impl Captures {
-    pub fn open(journal: Journal, devices: &DeviceArbiter) -> Result<Self, String> {
-        let recovery = Recovery::open(&journal, devices)?;
-        Ok(Self {
-            live: BTreeMap::new(),
+    pub fn open(journal: Journal, devices: &DeviceArbiter) -> Self {
+        let mut captures = Self {
             journal,
-            recovery,
-        })
+            ..Self::default()
+        };
+        // Another device owner can release independently after the shell starts. Defer the
+        // claim and let the coordinator retry it before admitting device operations.
+        let _ = captures.reload_recovery(devices);
+        captures
+    }
+
+    pub(super) fn reload_recovery(&mut self, devices: &DeviceArbiter) -> Result<(), String> {
+        if self.live.is_empty() {
+            if let Some(recovery) = &mut self.recovery {
+                recovery.reload(&self.journal);
+            } else {
+                self.waiting_for_recovery_lease = true;
+                self.recovery = Recovery::open(&self.journal, devices)?;
+                self.waiting_for_recovery_lease = false;
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn allows_page(&self) -> bool {
+        !self.waiting_for_recovery_lease && self.recovery.is_none()
+    }
+
+    pub fn awaits_link(&self, link: &str) -> bool {
+        self.live
+            .values()
+            .any(|capture| capture.dispatched && capture.connection == link)
     }
 
     pub fn insert(&mut self, id: String, capture: Capture) {
@@ -118,12 +144,15 @@ impl Captures {
         frames: [Value; 2],
         record: Recorded,
     ) -> io::Result<()> {
+        if !self.allows_page() {
+            return Err(io::ErrorKind::PermissionDenied.into());
+        }
         let capture = self
             .live
             .get_mut(id)
             .filter(|capture| capture.response.is_some())
             .ok_or(io::ErrorKind::Interrupted)?;
-        if self.recovery.is_some() || record.conn != id || record.installation != capture.install {
+        if record.conn != id || record.installation != capture.install {
             return Err(io::ErrorKind::PermissionDenied.into());
         }
         if let Err(error) = self.journal.publish(&record) {
@@ -181,9 +210,9 @@ impl Captures {
                 && capture
                     .close_at
                     .is_none_or(|prior| prior.elapsed() >= CLOSE_RETRY)
-                && let Some(profile) = profiles.get(&capture.install).filter(|profile| {
-                    profile.capture_supported && profile.paired && capture.owned_by(profile)
-                })
+                && let Some(profile) = profiles
+                    .get(&capture.install)
+                    .filter(|profile| profile.capture_supported && capture.owned_by(profile))
             {
                 let _ = profile
                     .tx
@@ -231,7 +260,12 @@ impl Channel {
             return;
         };
         let mut state = self.inner.lock().unwrap();
-        let Inner { profiles, runs, .. } = &mut *state;
+        let Inner {
+            profiles,
+            runs,
+            store,
+            ..
+        } = &mut *state;
         let Some(profile) = profiles
             .get(&link.install)
             .filter(|profile| profile.id == link.id && profile.capture_supported)
@@ -256,7 +290,13 @@ impl Channel {
 
         // On a reconnect only a terminal receipt can be replayed. A screenshot is delivered only
         // on the original channel and while the exact run still owns its visible, approved tab.
-        if !profile.paired || capture.connection != link.id {
+        if !profile.paired
+            || profile.process.has_exited()
+            || store
+                .as_ref()
+                .is_none_or(|s| !s.trusted(&profile.publisher))
+            || capture.connection != link.id
+        {
             return;
         }
         let visible = runs.active.get(&capture.run).is_some_and(|run| {
@@ -285,7 +325,7 @@ impl Channel {
                 .captures
                 .live
                 .get_mut(id)
-                .filter(|capture| visible || capture.scroll)
+                .filter(|_| visible)
                 .and_then(|capture| capture.response.take());
             runs.captures.complete(id);
             if let Some(sender) = sender {

@@ -57,11 +57,12 @@ pub(crate) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, Stri
             std::env::var_os("LOCALAPPDATA")
                 .map(|p| std::path::PathBuf::from(p).join("Atd Computer Host"))
         });
-    register_at(ctx, dir)
+    register_at(ctx, dir, Box::new(chrome::reload_capture_recovery))
 }
 fn register_at(
     ctx: &Context,
     dir: Option<std::path::PathBuf>,
+    recover: Box<dyn Fn() -> Result<(), String> + Send>,
 ) -> Result<Option<Box<dyn Extension>>, String> {
     let live = Live::default();
     let serial = Arc::new(AtomicU64::new(1));
@@ -70,6 +71,7 @@ fn register_at(
     let (picker, picks) = mpsc::sync_channel(1);
     let config = Config {
         dir,
+        recover,
         board: live.clone(),
         devices: ctx.devices.clone(),
         serial: serial.clone(),

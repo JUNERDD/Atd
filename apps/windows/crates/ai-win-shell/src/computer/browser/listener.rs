@@ -5,8 +5,8 @@ use std::{
 use windows::Win32::{
     Foundation::ERROR_INSUFFICIENT_BUFFER,
     NetworkManagement::IpHelper::{
-        GetExtendedTcpTable, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
-        TCP_TABLE_OWNER_PID_LISTENER,
+        GetExtendedTcpTable, MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
+        TCP_TABLE_CLASS, TCP_TABLE_OWNER_PID_CONNECTIONS, TCP_TABLE_OWNER_PID_LISTENER,
     },
     Networking::WinSock::AF_INET,
 };
@@ -16,18 +16,44 @@ pub(super) fn owns(address: SocketAddr, pid: u32) -> bool {
     if address.ip() != Ipv4Addr::LOCALHOST || address.port() == 0 {
         return false;
     }
+    inspect(TCP_TABLE_OWNER_PID_LISTENER, |rows| {
+        let candidates = rows
+            .iter()
+            .filter(|row| {
+                row.local.port() == address.port()
+                    && (row.local.ip().is_unspecified() || row.local == address)
+            })
+            .collect::<Vec<_>>();
+        matches!(candidates.as_slice(), [row] if row.local == address && row.pid == pid)
+    })
+}
+
+pub(super) fn connected(client: SocketAddr, server: SocketAddr, pid: u32) -> bool {
+    if client.ip() != Ipv4Addr::LOCALHOST || server.ip() != Ipv4Addr::LOCALHOST || pid == 0 {
+        return false;
+    }
+    inspect(TCP_TABLE_OWNER_PID_CONNECTIONS, |rows| {
+        rows.iter().any(|row| {
+            row.state == MIB_TCP_STATE_ESTAB.0 as u32
+                && row.local == client
+                && row.remote == server
+                && row.pid == pid
+        })
+    })
+}
+
+struct Row {
+    state: u32,
+    local: SocketAddr,
+    remote: SocketAddr,
+    pid: u32,
+}
+
+fn inspect(class: TCP_TABLE_CLASS, matches: impl FnOnce(&[Row]) -> bool) -> bool {
     let mut size = 0;
     // SAFETY: No buffer is supplied on the size query. The service writes only size.
-    let status = unsafe {
-        GetExtendedTcpTable(
-            None,
-            &mut size,
-            false,
-            u32::from(AF_INET.0),
-            TCP_TABLE_OWNER_PID_LISTENER,
-            0,
-        )
-    };
+    let status =
+        unsafe { GetExtendedTcpTable(None, &mut size, false, u32::from(AF_INET.0), class, 0) };
     if status != ERROR_INSUFFICIENT_BUFFER.0 {
         return false;
     }
@@ -43,7 +69,7 @@ pub(super) fn owns(address: SocketAddr, pid: u32) -> bool {
                 &mut size,
                 false,
                 u32::from(AF_INET.0),
-                TCP_TABLE_OWNER_PID_LISTENER,
+                class,
                 0,
             )
         };
@@ -53,12 +79,12 @@ pub(super) fn owns(address: SocketAddr, pid: u32) -> bool {
         if status != 0 {
             return false;
         }
-        return matches_table(&table, size as usize, address.port(), pid);
+        return decode(&table, size as usize).is_some_and(|rows| matches(&rows));
     }
     false
 }
 
-fn matches_table(table: &[u32], size: usize, port: u16, pid: u32) -> bool {
+fn decode(table: &[u32], size: usize) -> Option<Vec<Row>> {
     const WORD: usize = size_of::<u32>();
     const ROW: usize = size_of::<MIB_TCPROW_OWNER_PID>() / WORD;
     const START: usize = offset_of!(MIB_TCPTABLE_OWNER_PID, table) / WORD;
@@ -66,22 +92,33 @@ fn matches_table(table: &[u32], size: usize, port: u16, pid: u32) -> bool {
     const PORT: usize = offset_of!(MIB_TCPROW_OWNER_PID, dwLocalPort) / WORD;
     const PID: usize = offset_of!(MIB_TCPROW_OWNER_PID, dwOwningPid) / WORD;
     let count = table.first().copied().unwrap_or(0) as usize;
-    let Some(rows) = count
-        .checked_mul(ROW)
-        .and_then(|words| words.checked_add(START))
-        .filter(|end| *end <= size / WORD)
-        .and_then(|end| table.get(START..end))
-    else {
-        return false;
+    let end = count.checked_mul(ROW)?.checked_add(START)?;
+    if end > size / WORD {
+        return None;
+    }
+    const REMOTE: usize = offset_of!(MIB_TCPROW_OWNER_PID, dwRemoteAddr) / WORD;
+    const REMOTE_PORT: usize = offset_of!(MIB_TCPROW_OWNER_PID, dwRemotePort) / WORD;
+    const STATE: usize = offset_of!(MIB_TCPROW_OWNER_PID, dwState) / WORD;
+    let endpoint = |addr: u32, port: u32| {
+        SocketAddr::from((
+            Ipv4Addr::from(addr.to_ne_bytes()),
+            u16::from_be(port as u16),
+        ))
     };
-    let any = Ipv4Addr::UNSPECIFIED;
-    let local = Ipv4Addr::LOCALHOST;
-    let mut candidates = rows.as_chunks::<ROW>().0.iter().filter_map(|row| {
-        let ip = Ipv4Addr::from(row[ADDRESS].to_ne_bytes());
-        (u16::from_be(row[PORT] as u16) == port && (ip == any || ip == local))
-            .then_some((ip, row[PID]))
-    });
-    candidates.next() == Some((local, pid)) && candidates.next().is_none()
+    Some(
+        table
+            .get(START..end)?
+            .as_chunks::<ROW>()
+            .0
+            .iter()
+            .map(|row| Row {
+                state: row[STATE],
+                local: endpoint(row[ADDRESS], row[PORT]),
+                remote: endpoint(row[REMOTE], row[REMOTE_PORT]),
+                pid: row[PID],
+            })
+            .collect(),
+    )
 }
 
 #[cfg(test)]
@@ -95,6 +132,11 @@ mod tests {
         let address = listener.local_addr().unwrap();
         assert!(owns(address, std::process::id()));
         assert!(!owns(address, 0));
+        let client = std::net::TcpStream::connect(address).unwrap();
+        let (_accepted, peer) = listener.accept().unwrap();
+        assert_eq!(client.local_addr().unwrap(), peer);
+        assert!(connected(peer, address, std::process::id()));
+        assert!(!connected(peer, address, 0));
         drop(listener);
         assert!(!owns(address, std::process::id()));
         let wildcard = TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();

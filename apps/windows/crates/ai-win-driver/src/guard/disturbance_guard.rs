@@ -18,12 +18,15 @@ use windows::{
             Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
             Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO, VK_ESCAPE},
             WindowsAndMessaging::{
-                CallNextHookEx, DispatchMessageW, EVENT_OBJECT_DESTROY, EVENT_SYSTEM_FOREGROUND,
-                GetPropW, HHOOK, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG,
-                MSLLHOOKSTRUCT, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, OBJID_WINDOW,
-                PM_REMOVE, PeekMessageW, QS_ALLINPUT, SetWindowsHookExW, UnhookWindowsHookEx,
-                WH_KEYBOARD_LL, WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE,
-                WTS_CONSOLE_DISCONNECT, WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK,
+                CallNextHookEx, DispatchMessageW, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY,
+                EVENT_OBJECT_FOCUS, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_REORDER,
+                EVENT_OBJECT_STATECHANGE, EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_FOREGROUND,
+                GA_ROOT, GetAncestor, GetPropW, GetWindowThreadProcessId, HHOOK, KBDLLHOOKSTRUCT,
+                LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, MWMO_INPUTAVAILABLE,
+                MsgWaitForMultipleObjectsEx, OBJID_WINDOW, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+                SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL,
+                WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE, WTS_CONSOLE_DISCONNECT,
+                WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK,
             },
         },
     },
@@ -33,12 +36,12 @@ use windows::{
 pub(crate) const SYNTHETIC_TAG: usize = 0x4154_4443;
 
 thread_local! {
-    static ACTIVE: RefCell<Option<(DriverTarget, Revocation)>> = const { RefCell::new(None) };
+    static ACTIVE: RefCell<Option<(DriverTarget, Revocation, u32)>> = const { RefCell::new(None) };
 }
 
 fn stop(reason: Stop) {
     ACTIVE.with_borrow(|active| {
-        if let Some((_, state)) = active {
+        if let Some((_, state, _)) = active {
             state.stop(reason);
         }
     });
@@ -46,7 +49,7 @@ fn stop(reason: Stop) {
 
 fn own_input() {
     ACTIVE.with_borrow(|active| {
-        if let Some((_, state)) = active {
+        if let Some((_, state, _)) = active {
             state.saw_own_input();
         }
     });
@@ -91,19 +94,35 @@ unsafe extern "system" fn window_event(
     hwnd: HWND,
     object: i32,
     child: i32,
-    _: u32,
+    thread: u32,
     event_time: u32,
 ) {
     ACTIVE.with_borrow(|active| {
-        if let Some((target, state)) = active {
-            if event == EVENT_SYSTEM_FOREGROUND {
-                state.foreground_changed(hwnd, target.window_id, event_time);
-            } else if object == OBJID_WINDOW.0 && child == 0 {
-                state.window_destroyed(hwnd);
-                if hwnd.0.addr() as i64 == target.window_id {
-                    state.stop(Stop::Destroyed);
-                }
+        let Some((target, state, target_thread)) = active else {
+            return;
+        };
+        if event == EVENT_SYSTEM_DESKTOPSWITCH {
+            state.input_changed();
+            return;
+        }
+        if event == EVENT_SYSTEM_FOREGROUND {
+            state.input_changed();
+            state.foreground_changed(hwnd, target.window_id, event_time);
+            return;
+        }
+        if event == EVENT_OBJECT_DESTROY && object == OBJID_WINDOW.0 && child == 0 {
+            state.window_destroyed(hwnd);
+            if hwnd.0.addr() as i64 == target.window_id {
+                state.stop(Stop::Destroyed);
             }
+        }
+        let selected = HWND(std::ptr::without_provenance_mut(target.window_id as usize));
+        // SAFETY: Lookup only the root of the observed metadata event; no provider calls.
+        let same_window = hwnd == selected || unsafe { GetAncestor(hwnd, GA_ROOT) } == selected;
+        if (same_window || (event == EVENT_OBJECT_DESTROY && thread == *target_thread))
+            && (event == EVENT_OBJECT_FOCUS || (object == OBJID_WINDOW.0 && child == 0))
+        {
+            state.input_changed();
         }
     });
 }
@@ -150,7 +169,14 @@ impl DisturbanceGuard {
                 let _ = ready.send(false);
                 return;
             };
-            ACTIVE.with_borrow_mut(|active| *active = Some((target, state.clone())));
+            let window = HWND(std::ptr::without_provenance_mut(target.window_id as usize));
+            // SAFETY: Identify the authorized window's thread to recognize destroyed children.
+            let thread = unsafe { GetWindowThreadProcessId(window, None) };
+            if thread == 0 {
+                let _ = ready.send(false);
+                return;
+            }
+            ACTIVE.with_borrow_mut(|active| *active = Some((target, state.clone(), thread)));
             if ready.send(true).is_ok() {
                 monitor(
                     &session,
@@ -191,7 +217,7 @@ fn install() -> windows::core::Result<(
     crate::screen_state::Notifications,
     Hook,
     Hook,
-    [WindowHook; 2],
+    [WindowHook; 5],
 )> {
     let session = crate::screen_state::Notifications::new()?;
     // SAFETY: Hooks are low-level callbacks local to this process. The accessibility callback filters the
@@ -210,10 +236,10 @@ fn install() -> windows::core::Result<(
             Some(HINSTANCE(module)),
             0,
         )?);
-        let watch = |event| {
+        let watch = |first, last| {
             let handle = SetWinEventHook(
-                event,
-                event,
+                first,
+                last,
                 None,
                 Some(window_event),
                 0,
@@ -227,8 +253,11 @@ fn install() -> windows::core::Result<(
             }
         };
         let windows = [
-            watch(EVENT_OBJECT_DESTROY)?,
-            watch(EVENT_SYSTEM_FOREGROUND)?,
+            watch(EVENT_OBJECT_CREATE, EVENT_OBJECT_REORDER)?,
+            watch(EVENT_OBJECT_FOCUS, EVENT_OBJECT_FOCUS)?,
+            watch(EVENT_OBJECT_STATECHANGE, EVENT_OBJECT_LOCATIONCHANGE)?,
+            watch(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND)?,
+            watch(EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_DESKTOPSWITCH)?,
         ];
         Ok((session, key, pointer, windows))
     }
@@ -256,7 +285,7 @@ fn monitor(
             if unsafe { GetPropW(selected, marker).0.addr() } != 1 {
                 state.stop(Stop::Destroyed);
             }
-            if crate::screen_state::check().is_err() {
+            if !crate::screen_state::interactive_desktop() {
                 state.stop(Stop::Secure);
             }
             next_check = now + Duration::from_millis(100);

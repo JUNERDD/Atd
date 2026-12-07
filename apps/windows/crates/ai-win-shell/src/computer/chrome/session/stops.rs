@@ -6,7 +6,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Channel, Inner, Prompt, runs::Run};
+use super::{Channel, Inner, Link, Prompt};
 use crate::capabilities::client::{Service, decode};
 
 const STOP_WINDOW: Duration = Duration::from_secs(25);
@@ -25,14 +25,20 @@ pub struct StopProof {
 }
 
 impl StopProof {
-    pub(super) fn new(run: &str, owner: &Run) -> Self {
+    pub(super) fn new(
+        task: &str,
+        run: &str,
+        link: &Link,
+        endpoint: Endpoint,
+        generation: u64,
+    ) -> Self {
         Self {
-            task: owner.task.clone(),
-            run: run.to_owned(),
-            install: owner.installation.clone(),
-            connection: owner.connection.clone(),
-            endpoint: owner.endpoint.clone(),
-            generation: owner.auth_generation,
+            task: task.into(),
+            run: run.into(),
+            install: link.install.clone(),
+            connection: link.id.clone(),
+            endpoint,
+            generation,
             until: Instant::now() + STOP_WINDOW,
         }
     }
@@ -51,10 +57,9 @@ impl StopProof {
         self.generation == state.authorization_generation
             && Instant::now() < self.until
             && endpoint.is_none_or(|seen| *seen == self.endpoint)
-            && state
-                .profiles
-                .get(&self.install)
-                .is_some_and(|profile| profile.paired && profile.id == self.connection)
+            && state.profiles.get(&self.install).is_some_and(|profile| {
+                profile.paired && profile.id == self.connection && state.permits_pairing(profile)
+            })
     }
 }
 

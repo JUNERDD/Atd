@@ -1,6 +1,7 @@
 mod secure_desktop;
 mod session_lock;
 
+pub(crate) use secure_desktop::interactive as interactive_desktop;
 pub(crate) use session_lock::Notifications;
 
 use ai_win_driver_kit::{
@@ -14,7 +15,7 @@ pub(crate) fn check() -> Result<(), DriverFailure> {
             SESSION_LOCKED_MESSAGE,
         ));
     }
-    if !secure_desktop::interactive() {
+    if !interactive_desktop() {
         return Err(DriverFailure::new(
             Code::SecureInput,
             SECURE_DESKTOP_MESSAGE,

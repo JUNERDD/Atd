@@ -2,7 +2,6 @@ use super::{
     addon_installs::Install,
     job::{Attributes, command_line, handle, own, owned_job},
     managed_chrome::{creation_time, image_path},
-    socket::Socket,
 };
 use std::{
     ffi::{OsStr, OsString},
@@ -22,6 +21,12 @@ use windows::{
     core::{HSTRING, PWSTR},
 };
 
+#[derive(Clone, Copy)]
+pub(super) enum Transport<'a> {
+    Managed(&'a str),
+    Selected(&'a str),
+}
+
 pub(super) struct Node {
     process: OwnedHandle,
     job: OwnedHandle,
@@ -32,7 +37,7 @@ pub(super) struct Node {
 impl Node {
     pub(super) fn start(
         install: &Install,
-        socket: &Socket,
+        channel: Transport<'_>,
         scratch: &Path,
         stopped: &dyn Fn() -> bool,
     ) -> io::Result<(Self, PipeWriter, PipeReader)> {
@@ -56,12 +61,14 @@ impl Node {
         for path in install.payload.files.iter().map(|(path, _)| path) {
             args.push(argument("--allow-fs-read=", path));
         }
-        for flag in ["--allow-fs-read=", "--allow-fs-write="] {
-            args.push(argument(flag, &scratch.join("*")));
+        if matches!(channel, Transport::Managed(_)) {
+            for flag in ["--allow-fs-read=", "--allow-fs-write="] {
+                args.push(argument(flag, &scratch.join("*")));
+            }
         }
         args.push(install.worker.as_os_str().to_owned());
         let mut cmdline = command_line(&args.iter().map(OsString::as_os_str).collect::<Vec<_>>());
-        let env = environment(socket, scratch);
+        let env = environment(channel, scratch);
         let app = HSTRING::from(install.node.as_os_str());
         let cwd = HSTRING::from(
             install
@@ -125,6 +132,11 @@ impl Node {
         Ok((node, write, read))
     }
 
+    pub(super) fn pid(&self) -> u32 {
+        // SAFETY: This is the process handle returned by CreateProcessW.
+        unsafe { GetProcessId(handle(&self.process)) }
+    }
+
     pub(super) fn alive(&self) -> bool {
         // SAFETY: The exact kernel process handle remains held from creation.
         (unsafe { WaitForSingleObject(handle(&self.process), 0) }) == WAIT_TIMEOUT
@@ -170,14 +182,19 @@ fn argument(prefix: &str, path: &Path) -> OsString {
     arg
 }
 
-fn environment(socket: &Socket, scratch: &Path) -> Vec<u16> {
+fn environment(channel: Transport<'_>, scratch: &Path) -> Vec<u16> {
     let mut block = Vec::new();
     let upload = scratch.join("resources");
+    let (socket, mode, uploads) = match channel {
+        Transport::Managed(url) => (url, None, Some(upload.as_os_str())),
+        Transport::Selected(url) => (url, Some(OsStr::new("windows-selected")), None),
+    };
     let root = std::env::var_os("SystemRoot");
     let windir = std::env::var_os("WINDIR");
     for (name, value) in [
-        ("ATD_CDP_WS", Some(OsStr::new(&socket.url))),
-        ("ATD_UPLOAD_ROOT", Some(upload.as_os_str())),
+        ("ATD_BROWSER_CHANNEL", mode),
+        ("ATD_CDP_WS", Some(OsStr::new(socket))),
+        ("ATD_UPLOAD_ROOT", uploads),
         ("SYSTEMROOT", root.as_deref()),
         ("TEMP", Some(scratch.as_os_str())),
         ("TMP", Some(scratch.as_os_str())),

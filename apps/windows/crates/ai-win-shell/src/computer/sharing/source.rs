@@ -28,6 +28,7 @@ pub(super) struct Source {
     token: i64,
     pub label: String,
     pub sequence: u64,
+    captured_qpc: i64,
     pub frame: Option<(u32, u32, Vec<u8>, String)>,
 }
 fn check_size(size: SizeInt32) -> Result<()> {
@@ -95,6 +96,7 @@ impl Source {
             closed,
             token,
             sequence: 0,
+            captured_qpc: 0,
             frame: None,
         };
         // Keep the system border and the user's capture policy unchanged.
@@ -104,7 +106,10 @@ impl Source {
     pub fn closed(&self) -> bool {
         self.closed.load(Ordering::Acquire)
     }
-    pub fn update(&mut self) -> Result<bool> {
+    pub fn update(&mut self, since: i64) -> Result<bool> {
+        if self.captured_qpc <= since {
+            self.frame = None;
+        }
         if self.closed() {
             self.frame = None;
             return Err(E_FAIL.into());
@@ -113,6 +118,11 @@ impl Source {
             Ok(f) => f,
             Err(e) if e.code() == windows::Win32::Foundation::E_POINTER => return Ok(false),
             Err(e) => return Err(e),
+        };
+        let ticks = frame.SystemRelativeTime()?.Duration;
+        let Some(captured_at) = super::capture_epoch::captured_at(ticks, since)? else {
+            frame.Close()?;
+            return Ok(false);
         };
         let size = frame.ContentSize()?;
         check_size(size)?;
@@ -181,7 +191,8 @@ impl Source {
         let bytes = imaging::jpeg(w, h, &pixels)?;
         let (w, h) = imaging::scaled(w, h, 1280);
         self.sequence += 1;
-        self.frame = Some((w, h, bytes, super::super::utils::now()));
+        self.captured_qpc = ticks;
+        self.frame = Some((w, h, bytes, captured_at));
         Ok(true)
     }
 }

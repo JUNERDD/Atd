@@ -9,20 +9,17 @@ use std::{
 use url::Url;
 
 use super::{
-    Channel, Link, send,
+    Channel, Link,
     stops::{StopIntent, StopProof},
     valid_id,
 };
-use super::{
-    asks::{Ask, ask_failed},
-    captures::Captures,
-};
+use super::{ask_view::Asks, captures::Captures};
 
 pub(super) const AUTHORIZATION: Duration = Duration::from_secs(240);
 
 #[derive(Default)]
 pub(super) struct Runs {
-    pub tasks: BTreeMap<String, String>,
+    pub asks: Asks,
     pub active: BTreeMap<String, Run>,
     pub pending: BTreeMap<String, String>,
     pub captures: Captures,
@@ -53,70 +50,74 @@ pub(super) struct Tab {
 impl Runs {
     pub fn remove_install(&mut self, installation: &str) {
         self.pending.remove(installation);
-        self.stops
-            .retain(|_, intent| intent.proof.install != installation);
-        self.tasks.remove(installation);
+        self.asks.forget(installation);
+        self.close_link(installation);
+    }
+
+    pub fn close_link(&mut self, installation: &str) {
         self.active
             .retain(|_, run| run.installation != installation);
+        self.stops
+            .retain(|_, intent| intent.proof.install != installation);
         self.captures
             .cancel_where(|capture| capture.install == installation);
+    }
+
+    pub fn revoke_device_run(&mut self, id: &str) {
+        self.active.remove(id);
+        self.captures.cancel_where(|capture| capture.run == id);
     }
 }
 
 impl Channel {
     pub(super) fn receive_run(self: &Arc<Self>, link: &Link, frame: Value) -> io::Result<()> {
         let mut state = self.inner.lock().unwrap();
-        let Some(profile) = state
-            .profiles
-            .get(&link.install)
-            .filter(|profile| profile.id == link.id && profile.paired)
-        else {
+        let Some(profile) = state.profiles.get(&link.install).filter(|profile| {
+            profile.id == link.id && profile.paired && state.permits_pairing(profile)
+        }) else {
             return Ok(());
         };
         let kind = frame["t"].as_str().unwrap_or_default();
         if kind == "ask" {
-            let Some(request) = frame["requestId"].as_str().filter(|id| valid_id(id)) else {
+            drop(state);
+            return self.receive_ask(link, &frame);
+        }
+        if kind == "run.dismiss" || kind == "run.stop" {
+            let (Some(task), Some(run)) = (frame["taskId"].as_str(), frame["runId"].as_str())
+            else {
                 return Ok(());
             };
-            let endpoint = self.relay.endpoint().filter(|_| self.api.is_some());
-            let pending = state.runs.pending.contains_key(&link.install);
-            let active = state
-                .runs
-                .active
-                .values()
-                .any(|run| run.installation == link.install && Instant::now() < run.until);
-            let requested_task = frame["taskId"].as_str();
-            let previous = state.runs.tasks.get(&link.install).map(String::as_str);
-            if pending || active || (requested_task.is_some() && requested_task != previous) {
-                return send(
-                    profile,
-                    ask_failed(
-                        request,
-                        if endpoint.is_some() {
-                            "failed"
-                        } else {
-                            "serviceUnavailable"
-                        },
-                    ),
-                );
+            if kind == "run.dismiss" {
+                let endpoint = self.relay.endpoint();
+                if endpoint.as_ref().is_some_and(|ep| {
+                    state
+                        .runs
+                        .asks
+                        .run(&link.install, run, profile, ep)
+                        .is_some_and(|row| row.task == task)
+                }) {
+                    let owner = super::ask_view::Owner::of(profile);
+                    state.runs.asks.dismiss(&link.install, task, run, &owner);
+                    self.publish_asks(&mut state);
+                }
+            } else if let Some(ep) = self.relay.endpoint()
+                && state
+                    .runs
+                    .asks
+                    .run(&link.install, run, profile, &ep)
+                    .is_some_and(|row| row.task == task && !row.terminal())
+            {
+                let proof = StopProof::new(task, run, link, ep, state.authorization_generation);
+                state.runs.revoke_device_run(run);
+                state
+                    .runs
+                    .stops
+                    .entry(run.into())
+                    .or_insert_with(|| StopIntent::new(proof));
+                self.publish_asks(&mut state);
+                drop(state);
+                self.retry_stops();
             }
-            let Some(endpoint) = endpoint else {
-                return send(profile, ask_failed(request, "serviceUnavailable"));
-            };
-            let Some(ask) = Ask::parse(&frame, &link.install, profile.capture_supported) else {
-                return send(profile, ask_failed(request, "failed"));
-            };
-            state
-                .runs
-                .pending
-                .insert(link.install.clone(), link.id.clone());
-            drop(state);
-            let channel = self.clone();
-            let link = Link {
-                id: link.id.clone(),
-                install: link.install.clone(),
-            };
-            std::thread::spawn(move || channel.submit(link, ask, endpoint));
             return Ok(());
         }
         let run_id = frame["runId"].as_str().filter(|id| valid_id(id));
@@ -129,9 +130,7 @@ impl Channel {
             return Ok(());
         };
         let approved = run.binding.is_some();
-        let may_stop = if kind == "run.stop" {
-            frame["taskId"] == run.task
-        } else if let Some(tab) = run.tab.as_mut().filter(|tab| frame["tabId"] == tab.id) {
+        let may_stop = if let Some(tab) = run.tab.as_mut().filter(|tab| frame["tabId"] == tab.id) {
             match kind {
                 "tab.handed" => {
                     let target = frame["targetId"].as_str().filter(|id| valid_id(id));
@@ -169,7 +168,13 @@ impl Channel {
         let stop = (may_stop && !run.stopping).then(|| {
             run.stopping = true;
             run.tab = None;
-            StopProof::new(&run_id, run)
+            StopProof::new(
+                &run.task,
+                &run_id,
+                link,
+                run.endpoint.clone(),
+                run.auth_generation,
+            )
         });
         if revoke || stop.is_some() {
             state
@@ -183,9 +188,13 @@ impl Channel {
                 .stops
                 .entry(run_id)
                 .or_insert_with(|| StopIntent::new(proof));
+            self.publish_asks(&mut state);
             drop(state);
             self.retry_stops();
+        } else if revoke {
+            self.publish_asks(&mut state);
         }
+
         Ok(())
     }
 

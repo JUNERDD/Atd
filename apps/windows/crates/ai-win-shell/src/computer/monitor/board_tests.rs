@@ -118,3 +118,33 @@ fn current_task_and_source_binding_are_required() {
     expect_status(&board, 1, PreviewStatus::Starting);
     assert!(!board.accepts_pixels(revision, 1));
 }
+
+#[test]
+fn changed_protection_invalidates_only_the_selected_shared_image_before_paint() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let mut board = Board::default();
+    board.publish_sources(vec![
+        source("task", "run", "shared"),
+        source("task", "run", "other"),
+    ]);
+    board.visible = true;
+    let now = OffsetDateTime::now_utc();
+    board.publish_frames(vec![frame("shared", now), frame("other", now)], 7);
+    let current = Arc::new(AtomicBool::new(true));
+    let reader = current.clone();
+    board.guard_sources(
+        |id| id == "shared",
+        Arc::new(move || reader.load(Ordering::Acquire)),
+    );
+    let before = board.paint_key(7, Instant::now());
+    let (_, held) = board.snapshot(7, false, Instant::now());
+    current.store(false, Ordering::Release);
+    assert_ne!(board.paint_key(7, Instant::now()), before);
+    assert!(matches!(&held[0].preview, Preview::Image {guard: Some(check), ..} if !check()));
+    let (_, after) = board.snapshot(7, false, Instant::now());
+    assert!(matches!(
+        after[0].preview,
+        Preview::Status(PreviewStatus::Paused)
+    ));
+    assert!(matches!(after[1].preview, Preview::Image { .. }));
+}

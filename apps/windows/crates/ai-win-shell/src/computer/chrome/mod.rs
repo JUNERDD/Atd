@@ -1,3 +1,4 @@
+mod cdp_listener;
 mod cdp_relay;
 mod confirmation;
 mod extension_mirror;
@@ -8,6 +9,8 @@ mod prompts;
 mod session;
 mod store;
 
+#[cfg(debug_assertions)]
+pub(super) use native_host::dev_receipt::hashes as dev_program_hashes;
 pub(crate) use native_host::identity::{BrowserIdentity, HeldProcess, verified_browser};
 
 use crate::app::module_windows::ModuleWindows;
@@ -73,13 +76,22 @@ pub(super) fn preview_current(env: &Value, reference: &Value) -> bool {
     channel().is_some_and(|channel| channel.preview_current(env, reference))
 }
 
+#[cfg(test)]
+pub(super) use session::fixture_recovery;
+
+pub(super) fn reload_capture_recovery() -> Result<(), String> {
+    channel()
+        .ok_or("The capture recovery channel is unavailable")?
+        .reload_capture_recovery()
+}
+
 pub fn state() -> Value {
     channel().map_or_else(session::unavailable, |channel| channel.state())
 }
 
 pub fn profile() -> Option<Value> {
     let channel = channel()?;
-    if !channel.ready() {
+    if !channel.ready() || !super::browser::selected_worker::available() {
         return None;
     }
     let actions = channel.chrome_actions();
@@ -89,7 +101,7 @@ pub fn profile() -> Option<Value> {
         "Screenshot and one viewport scroll of the visible page explicitly selected in Atd for Chrome. Attended only."
     };
     Some(
-        json!({"engine":"chrome","engineVersion":"windows-selected-tab-5","os":"Windows",
+        json!({"engine":"chrome","engineVersion":"windows-selected-tab-8","os":"Windows",
         "arch":if cfg!(target_arch = "aarch64") {"arm64"} else {"x86_64"},"targetKinds":["browser"],
         "actions":actions,"effects":["read"],"delivery":["background"],"affectsSystemInput":false,
         "qualification":"unqualified","evidence":evidence}),
@@ -131,11 +143,15 @@ pub fn disconnect() {
 pub(crate) fn pin_browser_publisher(browser: &BrowserIdentity) -> io::Result<()> {
     channel()
         .ok_or_else(identity::denied)?
-        .verify_publisher(browser)
+        .trust_selected_browser(browser)
+}
+
+pub(crate) fn publisher_current(browser: &BrowserIdentity) -> bool {
+    channel().is_some_and(|channel| channel.trusted_browser(browser))
 }
 
 pub fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, String> {
-    let channel = Arc::new(session::Channel::new(ctx)?);
+    let channel = Arc::new(session::Channel::new(ctx));
     let server = pipe_server::Server::start(channel.clone()).ok();
     channel.refresh(server.is_some());
     *CHANNEL.get_or_init(Default::default).lock().unwrap() = Arc::downgrade(&channel);
@@ -211,8 +227,15 @@ impl Extension for Chrome {
         }
     }
 
-    fn service_connection(&self, _: ServiceConnectionChange) {
-        self.channel.connection_changed();
+    fn service_connection(&self, change: ServiceConnectionChange) {
+        self.channel.connection_changed(change);
+    }
+
+    fn control(&self, frame: &Value, reply: &ai_win_relay::control_stream::ControlReply) {
+        if frame["type"] == "task.activity" && reply.is_connected() {
+            self.channel
+                .receive_activity(reply.generation(), &frame["snapshot"]);
+        }
     }
 
     fn shown_task(&self, caller: &Caller, task: Option<&str>) {
@@ -223,6 +246,8 @@ impl Extension for Chrome {
         self.channel.expire();
         self.channel.reap_captures();
         self.channel.retry_stops();
+        self.channel.poll_asks();
+        self.channel.tick_preferences();
         self.confirmation.borrow_mut().drain(self);
         match self.channel.next_prompt() {
             Some(prompt @ (session::Prompt::Pair { .. } | session::Prompt::Renew(_))) => {

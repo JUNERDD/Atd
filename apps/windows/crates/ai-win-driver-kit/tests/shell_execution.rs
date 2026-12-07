@@ -146,3 +146,65 @@ fn wire_failure_and_known_delivery_preserve_effect_and_retry_policy() {
         "never"
     );
 }
+
+#[test]
+fn unrepaired_pointer_stops_service_actions_without_inventing_a_button_dispatch() {
+    use delivery::{Attention, Delivery, Verification};
+    for (sent, moved, code, effect, dispatch) in [
+        (
+            false,
+            Some(true),
+            DriverRefusalCode::StaleElement,
+            "none",
+            "not_dispatched",
+        ),
+        (
+            true,
+            Some(true),
+            DriverRefusalCode::UserTyping,
+            "unknown",
+            "dispatched",
+        ),
+        (
+            false,
+            Some(false),
+            DriverRefusalCode::UserTyping,
+            "none",
+            "not_dispatched",
+        ),
+        (
+            false,
+            None,
+            DriverRefusalCode::Cancelled,
+            "none",
+            "not_dispatched",
+        ),
+    ] {
+        let mut failure = DriverFailure::new(code, "fixture input stopped").dispatched(sent);
+        failure.foreground = Some(DriverForegroundFailure {
+            frontmost: DriverFrontmostCheck {
+                frontmost_pid_before: Some(1),
+                frontmost_pid_after: Some(1),
+                target_raised: false,
+            },
+            pointer_moved: moved,
+            user_window_restored: None,
+        });
+        let mut delivery = Delivery::default();
+        let mut attention = Attention::default();
+        let issue = attention.end_failure(&mut delivery, &json!({"kind":"click"}), &failure, true);
+        let result = delivery.result(&json!({"actionId":"sample"}), Verification::Absent, true);
+        assert_eq!(result["dispatch"], dispatch);
+        assert_eq!(result["effect"], effect);
+        assert_eq!(result["completedSteps"], 0);
+        if moved == Some(true) {
+            assert_eq!(issue.unwrap()["code"], "disturbed");
+            assert_eq!(attention.disturbances[0]["kind"], "pointer");
+            assert_eq!(attention.disturbances[0]["attribution"], "agent");
+            assert_eq!(attention.disturbances[0]["repaired"], false);
+        } else {
+            assert!(issue.is_none());
+            assert!(attention.disturbances.is_empty());
+        }
+    }
+}

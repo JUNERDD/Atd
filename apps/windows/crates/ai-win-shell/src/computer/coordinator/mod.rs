@@ -55,6 +55,7 @@ pub(crate) struct Worker {
 }
 
 pub(crate) struct Config {
+    pub recover: Box<dyn Fn() -> Result<(), String> + Send>,
     pub dir: Option<PathBuf>,
     pub board: Live,
     pub devices: DeviceArbiter,
@@ -66,7 +67,10 @@ pub(crate) struct Config {
 impl Config {
     fn acquire(&self, dir: &std::path::Path, rx: &mpsc::Receiver<Work>) -> Option<Journal> {
         while !self.closed.load(Ordering::Acquire) {
-            let err = match Journal::open(dir) {
+            let err = match Journal::open(dir).and_then(|journal| {
+                (self.recover)().map_err(std::io::Error::other)?;
+                Ok(journal)
+            }) {
                 Ok(j) => return Some(j),
                 Err(e) => e,
             };
@@ -262,10 +266,15 @@ impl Worker {
                 }
             }
             self.publish();
+            self.sharing.validate_delivery(&mut frames);
+            let guard = self.sharing.frame_guard();
             if let Ok(mut b) = self.board.lock()
                 && self.serial.load(Ordering::Acquire) == serial
             {
                 b.publish_frames(frames, serial);
+                if let Some(guard) = guard {
+                    b.guard_sources(|id| self.sharing.contains_source(id), guard);
+                }
             }
             (self.wake)();
         }

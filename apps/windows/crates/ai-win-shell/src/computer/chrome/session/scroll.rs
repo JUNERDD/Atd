@@ -90,6 +90,8 @@ impl Channel {
             .map_err(|_| error("engineFailed", "Cannot identify the scroll operation."))?;
         let proof = store::random_hex()
             .map_err(|_| error("engineFailed", "Cannot seal the selected Chrome operation."))?;
+        let worker = browser::selected_worker::prepare()
+            .map_err(|reason| error("targetUnavailable", &reason))?;
         let (sender, receiver) = oneshot::channel();
         let (tx, selection, document, deadline, record) = {
             let mut state = self.inner.lock().unwrap();
@@ -155,6 +157,7 @@ impl Channel {
         let unsupported_now =
             || stopped() || !browser::screen_unlocked() || self.relay.endpoint().is_none();
         let result = cdp_relay::exchange(
+            worker,
             &conn,
             cdp_relay::Command::Scroll {
                 direction,
@@ -170,12 +173,13 @@ impl Channel {
                     json!({"v":1,"t":"cdp.open","conn":conn,"selection":selection}),
                     json!({"v":1,"t":"cdp","conn":conn,"msg":serde_json::to_string(&command)?}),
                 ];
-                self.inner
-                    .lock()
-                    .unwrap()
-                    .runs
-                    .captures
-                    .dispatch(&conn, &tx, frames, record)?;
+                let mut state = self.inner.lock().unwrap();
+                if active(&mut state, envelope)
+                    .is_none_or(|run| !run.tab.as_ref().is_some_and(|tab| tab.visible))
+                {
+                    return Err(io::ErrorKind::Interrupted.into());
+                }
+                state.runs.captures.dispatch(&conn, &tx, frames, record)?;
                 dispatched.store(true, Ordering::Release);
                 Ok(())
             },
@@ -183,9 +187,13 @@ impl Channel {
         );
         self.stop_capture(&conn);
 
+        let live = !unsupported_now()
+            && active(&mut self.inner.lock().unwrap(), envelope)
+                .is_some_and(|run| run.tab.as_ref().is_some_and(|tab| tab.visible));
         let response = result
             .as_ref()
             .ok()
+            .filter(|_| live)
             .and_then(|frame| frame["result"]["scroll"].as_str());
         match response {
             Some("moved") => Ok(action_result(action, true)),

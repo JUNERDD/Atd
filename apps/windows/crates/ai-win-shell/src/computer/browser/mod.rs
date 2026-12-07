@@ -18,6 +18,7 @@ mod paths;
 mod renderer;
 mod resolution;
 mod scope;
+pub(crate) mod selected_worker;
 mod socket;
 mod worker_process;
 
@@ -58,6 +59,7 @@ struct Owner {
 struct Availability {
     checked: Option<Instant>,
     probing: bool,
+    addon: bool,
     ready: bool,
 }
 
@@ -201,6 +203,7 @@ pub(super) fn profile() -> Option<Value> {
                         *availability = Availability {
                             checked: Some(Instant::now()),
                             probing: false,
+                            addon: install.is_some(),
                             ready,
                         };
                     }
@@ -210,6 +213,7 @@ pub(super) fn profile() -> Option<Value> {
                 availability.probing = false;
                 availability.checked = Some(Instant::now());
                 availability.ready = false;
+                availability.addon = false;
             }
         }
         availability.ready

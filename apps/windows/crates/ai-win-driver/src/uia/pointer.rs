@@ -2,7 +2,7 @@ use super::Uia;
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverPoint, DriverRefusalCode as Code};
 use windows::Win32::{
-    Foundation::{POINT, RECT},
+    Foundation::{HWND, POINT, RECT},
     UI::Accessibility::IUIAutomationElement,
 };
 
@@ -40,7 +40,6 @@ impl Uia {
         if !unsafe { binding.element.CachedIsEnabled() }.is_ok_and(|enabled| enabled.as_bool()) {
             return Err(stale("The observed pointer element was not enabled"));
         }
-        binding.check_geometry()?;
         Ok(binding)
     }
 
@@ -49,35 +48,20 @@ impl Uia {
         binding: &PointerBinding<'_>,
         point: POINT,
         operation: &Operation<'_>,
+        native: HWND,
     ) -> Result<(), DriverFailure> {
-        // SAFETY: Inspect only the identity of the currently hit UIA element at the bound point.
+        // SAFETY: Query only the current UIA hit and ownership. The caller rechecks the exact
+        // native hit and geometry after these provider queries.
         let hit = unsafe { self.automation.ElementFromPoint(point) }
             .map_err(|_| stale("The pointer hit could not be verified"))?;
-        self.require_target_ancestry(operation, &hit, Code::SecureInput)?;
+        let path = self.unprotected_path(
+            operation.target.hwnd,
+            operation.target.wire.pid,
+            &hit,
+            Code::SecureInput,
+        )?;
         binding.check_geometry()?;
-        // SAFETY: Read the live hit again after the provider walk and compare its identity to
-        // both the observed element and the hit whose ancestors we just verified.
-        unsafe {
-            let confirmed = self
-                .automation
-                .ElementFromPoint(point)
-                .map_err(|_| stale("The pointer hit could not be confirmed"))?;
-            super::require_unprotected(&confirmed)?;
-            if !self
-                .automation
-                .CompareElements(binding.element, &hit)
-                .is_ok_and(|same| same.as_bool())
-                || !self
-                    .automation
-                    .CompareElements(&hit, &confirmed)
-                    .is_ok_and(|same| same.as_bool())
-            {
-                return Err(stale(
-                    "A different element now occupies the observed pointer point",
-                ));
-            }
-        }
-        Ok(())
+        self.require_native_element(&path, native, binding.element)
     }
 }
 

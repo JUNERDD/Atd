@@ -19,8 +19,8 @@ pub struct Renewal {
 impl Channel {
     pub fn verify_publisher(&self, browser: &BrowserIdentity) -> io::Result<()> {
         let mut state = self.inner.lock().unwrap();
-        let store = state.store.as_mut().ok_or_else(identity::denied)?;
-        if store.verify_publisher(browser)? {
+        let store = state.store.as_ref().ok_or_else(identity::denied)?;
+        if store.permits_pairing(browser) {
             return Ok(());
         }
         let renewal = Renewal {
@@ -33,6 +33,44 @@ impl Channel {
         };
         state.renewals.insert(browser.vendor, renewal);
         Err(io::Error::new(io::ErrorKind::PermissionDenied, REVERIFY))
+    }
+
+    pub fn trust_selected_browser(&self, browser: &BrowserIdentity) -> io::Result<()> {
+        self.verify_publisher(browser)?;
+        let mut state = self.inner.lock().unwrap();
+        state
+            .store
+            .as_mut()
+            .ok_or_else(identity::denied)?
+            .trust_selected(browser)?;
+        state.revoke_stale_publishers();
+        Ok(())
+    }
+
+    pub fn trusted_browser(&self, browser: &BrowserIdentity) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .store
+            .as_ref()
+            .is_some_and(|store| store.trusted(browser))
+    }
+
+    pub fn link_current(&self, link: &super::Link) -> bool {
+        let state = self.inner.lock().unwrap();
+        state
+            .profiles
+            .get(&link.install)
+            .is_some_and(|profile| profile.id == link.id && state.permits_pairing(profile))
+    }
+
+    pub fn awaits_receipt(&self, link: &super::Link) -> bool {
+        self.inner
+            .lock()
+            .unwrap()
+            .runs
+            .captures
+            .awaits_link(&link.id)
     }
 
     pub fn queue_renewal(&self) {
@@ -67,21 +105,40 @@ impl Channel {
             .ok_or_else(identity::denied)?
             .rotate(&renewal.browser, &renewal.prior)?;
         state.renewals.remove(renewal.browser.vendor);
-        let mut changed = Vec::new();
-        for (id, profile) in &mut state.profiles {
-            if profile.browser == renewal.browser.label {
-                profile.paired = false;
-                profile.confirmation = None;
-                let _ = send(profile, json!({"v":1,"t":"unpaired"}));
-                changed.push(id.clone());
-            }
-        }
-        for install in changed {
-            state.runs.remove_install(&install);
-        }
+        state.revoke_stale_publishers();
         drop(state);
         (self.wake)();
         Ok(())
+    }
+}
+
+impl super::Inner {
+    pub(super) fn permits_pairing(&self, profile: &super::Profile) -> bool {
+        !profile.process.has_exited()
+            && self
+                .store
+                .as_ref()
+                .is_some_and(|store| store.permits_pairing(&profile.publisher))
+    }
+
+    pub(super) fn revoke_stale_publishers(&mut self) {
+        let mut changed = Vec::new();
+        for (install, profile) in &mut self.profiles {
+            if self
+                .store
+                .as_ref()
+                .is_none_or(|store| !store.permits_pairing(&profile.publisher))
+                && (profile.paired || profile.confirmation.is_some())
+            {
+                profile.paired = false;
+                profile.confirmation = None;
+                let _ = send(profile, json!({"v":1,"t":"unpaired"}));
+                changed.push(install.clone());
+            }
+        }
+        for install in changed {
+            self.runs.remove_install(&install);
+        }
     }
 }
 

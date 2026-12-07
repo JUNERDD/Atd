@@ -7,7 +7,7 @@ mod virtual_desktop;
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 pub(crate) use pointer::PointerBinding;
-use protection::{native_input_blocked, unprotected_owner};
+pub(crate) use protection::native_input_blocked;
 use windows::Win32::{
     Foundation::HWND,
     System::{
@@ -20,10 +20,7 @@ use windows::Win32::{
             UIA_WindowPatternId, WindowVisualState_Minimized,
         },
         Shell::IVirtualDesktopManager,
-        WindowsAndMessaging::{
-            GA_ROOT, GUITHREADINFO, GetAncestor, GetForegroundWindow, GetGUIThreadInfo,
-            GetWindowThreadProcessId, IsIconic,
-        },
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, IsIconic},
     },
 };
 
@@ -140,79 +137,24 @@ impl Uia {
     pub(crate) fn require_target_focus(
         &self,
         operation: &Operation<'_>,
+        native: HWND,
     ) -> Result<(), DriverFailure> {
-        let denied = || {
+        // SAFETY: Provider calls only read focus and its unprotected ownership path. The caller
+        // rechecks the exact native focus, layout and all input guards before sending a packet.
+        let focus = unsafe { self.automation.GetFocusedElement() }.map_err(|_| {
             DriverFailure::new(
                 Code::SecureInput,
-                "Could not verify keyboard focus in the selected window",
+                "Could not verify the selected keyboard focus",
             )
-        };
-        let focus_hwnd = |state: &mut GUITHREADINFO| {
-            // SAFETY: The state is initialized with the required size and remains local.
-            unsafe { GetGUIThreadInfo(0, state) }.map_err(|_| denied())?;
-            // SAFETY: Observes the root of the native focus HWND without sending input.
-            let root = unsafe { GetAncestor(state.hwndFocus, GA_ROOT) };
-            if state.hwndActive != operation.target.hwnd || root != operation.target.hwnd {
-                return Err(denied());
-            }
-            Ok(state.hwndFocus)
-        };
-        let mut state = GUITHREADINFO {
-            cbSize: size_of::<GUITHREADINFO>() as u32,
-            ..Default::default()
-        };
-        let before = focus_hwnd(&mut state)?;
-        // SAFETY: All UIA interfaces stay in their apartment. The exact observed UIA element
-        // must hold focus for each keyboard packet, even when two elements share one native HWND.
-        unsafe {
-            let focus = self.automation.GetFocusedElement().map_err(|_| denied())?;
-            if focus.CurrentProcessId().ok() != Some(operation.target.wire.pid as i32) {
-                return Err(denied());
-            }
-            if native_input_blocked(before) {
-                return Err(denied());
-            }
-            let path = self.unprotected_path(
-                operation.target.hwnd,
-                operation.target.wire.pid,
-                &focus,
-                Code::SecureInput,
-            )?;
-            let observed = self.observed_focus()?;
-            let refreshed = self.automation.GetFocusedElement().map_err(|_| denied())?;
-            let verified = self.unprotected_path(
-                operation.target.hwnd,
-                operation.target.wire.pid,
-                &refreshed,
-                Code::SecureInput,
-            )?;
-            self.require_unchanged_path(&path, &verified)?;
-            if !self
-                .automation
-                .CompareElements(&focus, &refreshed)
-                .map_err(|_| denied())?
-                .as_bool()
-                || !self
-                    .automation
-                    .CompareElements(observed, &refreshed)
-                    .map_err(|_| denied())?
-                    .as_bool()
-            {
-                return Err(DriverFailure::new(
-                    Code::StaleElement,
-                    "Keyboard focus moved away from the observed element",
-                ));
-            }
-        }
-        if focus_hwnd(&mut state)? != before {
-            return Err(denied());
-        }
-        Ok(())
+        })?;
+        let path = self.unprotected_path(
+            operation.target.hwnd,
+            operation.target.wire.pid,
+            &focus,
+            Code::SecureInput,
+        )?;
+        self.require_native_element(&path, native, self.observed_focus()?)
     }
-}
-
-pub(super) fn require_unprotected(element: &IUIAutomationElement) -> Result<(), DriverFailure> {
-    unprotected_owner(element).map(|_| ())
 }
 
 pub(super) fn unavailable() -> DriverFailure {

@@ -1,6 +1,9 @@
+mod ask_updates;
+mod ask_view;
 mod asks;
 mod captures;
 mod deadline;
+mod inbound;
 mod observation;
 mod pairing;
 mod presentation;
@@ -10,7 +13,6 @@ mod runs;
 mod scroll;
 pub(super) mod stops;
 pub(super) mod targets;
-use pairing::pair_prompt;
 pub use presentation::unavailable;
 
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
@@ -38,6 +40,7 @@ pub struct Channel {
     api: Option<crate::capabilities::client::Service>,
     wake: Arc<dyn Fn() + Send + Sync>,
     inner: Mutex<Inner>,
+    preferences: Mutex<presentation::Preferences>,
 }
 
 struct Inner {
@@ -90,13 +93,14 @@ pub enum Prompt {
 }
 
 impl Channel {
-    pub fn new(ctx: &Context) -> Result<Self, String> {
-        let captures = captures::Captures::open(recovery::Journal::local(), &ctx.devices)?;
-        Ok(Self {
+    pub fn new(ctx: &Context) -> Self {
+        let captures = captures::Captures::open(recovery::Journal::local(), &ctx.devices);
+        Self {
             relay: ctx.relay.clone(),
             devices: ctx.devices.clone(),
             api: crate::capabilities::client::Service::new(ctx.relay.clone()).ok(),
             wake: ctx.wake.clone(),
+            preferences: Default::default(),
             inner: Mutex::new(Inner {
                 store: Store::load().ok(),
                 hosts: ("failed", Vec::new()),
@@ -112,7 +116,7 @@ impl Channel {
                 renewals: BTreeMap::new(),
                 authorization_generation: 0,
             }),
-        })
+        }
     }
 
     pub fn refresh(self: &Arc<Self>, available: bool) {
@@ -133,6 +137,7 @@ impl Channel {
             if state.refresh_generation != generation {
                 return;
             }
+            state.revoke_stale_publishers();
             state.hosts = hosts;
             state.folder = folder;
             for (install, profile) in &state.profiles {
@@ -169,19 +174,28 @@ impl Channel {
         let build = hello_frame["build"]
             .as_str()
             .filter(|value| (1..=64).contains(&value.len()));
+        self.initial_preferences();
         let mut state = self.inner.lock().unwrap();
         // Two live connections cannot claim the same installation id. After disconnect the
         // stored pairing secret is checked again, including the verified browser identity.
-        if state.profiles.contains_key(install) {
+        if state.profiles.contains_key(install)
+            || process.has_exited()
+            || state
+                .store
+                .as_ref()
+                .is_none_or(|store| !store.permits_pairing(&publisher))
+        {
             return Err(identity::denied());
         }
         let paired = if let Some(store) = state.store.as_mut() {
-            if store.entries().get(install).is_some_and(|record| {
-                record.accepts(
-                    publisher.label,
-                    hello_frame["secret"].as_str().unwrap_or_default(),
-                )
-            }) {
+            if store.trusted(&publisher)
+                && store.entries().get(install).is_some_and(|record| {
+                    record.accepts(
+                        publisher.label,
+                        hello_frame["secret"].as_str().unwrap_or_default(),
+                    )
+                })
+            {
                 store.touch(install, now())?;
                 true
             } else {
@@ -205,6 +219,7 @@ impl Channel {
         };
         send(&profile, self.welcome(install, &profile, &state))?;
         state.profiles.insert(install.to_owned(), profile);
+        self.publish_asks(&mut state);
         drop(state);
         (self.wake)();
         Ok(Link {
@@ -240,62 +255,24 @@ impl Channel {
             .is_some_and(|profile| profile.id == link.id)
         {
             state.profiles.remove(&link.install);
-            state.runs.remove_install(&link.install);
+            state.runs.close_link(&link.install);
             drop(state);
             (self.wake)();
         }
     }
+}
 
-    pub fn receive(self: &Arc<Self>, link: &Link, frame: Value) -> io::Result<()> {
-        if matches!(frame["t"].as_str(), Some("cdp" | "cdp.settled")) {
-            self.capture_frame(link, frame);
-            return Ok(());
-        }
-        if matches!(
-            frame["t"].as_str(),
-            Some("ask" | "tab.handed" | "tab.state" | "run.hold" | "tab.released" | "run.stop")
-        ) {
-            return self.receive_run(link, frame);
-        }
-        let mut state = self.inner.lock().unwrap();
-        let cooling = state.cooldown.is_some_and(|until| Instant::now() < until);
-        let Some(profile) = state
-            .profiles
-            .get_mut(&link.install)
-            .filter(|p| p.id == link.id)
-        else {
-            return Err(identity::denied());
-        };
-        let prompt = match frame["t"].as_str() {
-            Some("pair.cancel") => {
-                profile.confirmation = None;
-                None
-            }
-            Some("pair.request") => {
-                pair_prompt(profile, link, &frame, cooling, self.relay.endpoint())?
-            }
-            Some("settings.open") if profile.paired => Some(Prompt::Settings),
-            Some("app.open") if profile.paired => {
-                let requested = frame["taskId"].as_str();
-                let known = state.runs.tasks.get(&link.install).map(String::as_str);
-                if requested.is_some() && requested == known {
-                    known.map(|task| Prompt::OpenTask(task.to_owned()))
-                } else {
-                    Some(Prompt::App)
-                }
-            }
-            _ => None,
-        };
-        if let Some(prompt) = prompt {
-            if state.prompts.len() == 16 {
-                return Err(identity::denied());
-            }
-            state.prompts.push_back(prompt);
-            drop(state);
-            (self.wake)();
-        }
-        Ok(())
-    }
+#[cfg(test)]
+pub(crate) fn fixture_recovery(
+    path: std::path::PathBuf,
+    devices: &DeviceArbiter,
+) -> Result<Box<dyn Fn() -> Result<(), String> + Send>, String> {
+    let journal = recovery::Journal::at(path);
+    let devices = devices.clone();
+    let captures = Mutex::new(captures::Captures::open(journal, &devices));
+    Ok(Box::new(move || {
+        captures.lock().unwrap().reload_recovery(&devices)
+    }))
 }
 
 fn valid_id(value: &str) -> bool {

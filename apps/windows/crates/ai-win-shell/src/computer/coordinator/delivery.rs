@@ -80,6 +80,34 @@ pub(super) struct Attention {
 }
 
 impl Attention {
+    pub(super) fn end_failure(
+        &mut self,
+        delivery: &mut Delivery,
+        step: &Value,
+        failure: &ai_win_driver_kit::DriverFailure,
+        foreground: bool,
+    ) -> Option<Value> {
+        if failure.may_have_dispatched {
+            delivery.record(step, false);
+            self.used_foreground |= foreground;
+        }
+        let trace = failure.foreground.as_ref()?;
+        let changed = self.record(&trace.frontmost, trace.user_window_restored, foreground);
+        let message = if trace.pointer_moved == Some(true) {
+            self.used_foreground = true;
+            self.disturbances.push(
+                json!({"kind":"pointer","attribution":"agent","repaired":false,
+                "detail":"Atd moved the pointer before the selected click stopped."}),
+            );
+            "Atd moved the pointer and did not restore it. The action stopped."
+        } else if changed && foreground && trace.frontmost.target_raised {
+            "Atd activated the selected window and could not restore the previous foreground."
+        } else {
+            return None;
+        };
+        Some(json!({"code":"disturbed","message":message}))
+    }
+
     pub(super) fn record(
         &mut self,
         frontmost: &ai_win_driver_kit::DriverFrontmostCheck,

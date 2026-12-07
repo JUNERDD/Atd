@@ -75,7 +75,7 @@ pub(super) fn installed(api: &Service, data: &Path) -> Result<Install, String> {
     let version = item["version"]
         .as_str()
         .ok_or("The installed browser worker version is missing")?;
-    let payload = attestation::verify(&root, &node, version)?;
+    let payload = attestation::verify(&root, &node, version, stamp)?;
     Ok(Install {
         node,
         worker,

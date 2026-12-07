@@ -1,5 +1,5 @@
 #[path = "../../../../ai-win-chrome-host/src/dev_receipt.rs"]
-mod dev_receipt;
+pub(super) mod dev_receipt;
 #[path = "../../../../ai-win-chrome-host/src/framing.rs"]
 pub(super) mod framing;
 #[path = "../../../../ai-win-chrome-host/src/hello.rs"]

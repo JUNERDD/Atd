@@ -1,4 +1,4 @@
-use super::*;
+use super::{controls, *};
 use std::{
     sync::{
         Mutex, OnceLock,
@@ -28,6 +28,7 @@ pub(super) struct Fixture {
     cancelled: Arc<AtomicBool>,
     quit: Arc<AtomicBool>,
     pub(super) close: mpsc::Sender<usize>,
+    controls: mpsc::Sender<controls::Request>,
     ui: Option<JoinHandle<()>>,
     _apartment: Apartment,
 }
@@ -47,6 +48,7 @@ impl Fixture {
         let devices = DeviceArbiter::default();
         let (sender, receiver) = mpsc::sync_channel(1);
         let (close, closing) = mpsc::channel::<usize>();
+        let (controls, commands) = mpsc::channel::<controls::Request>();
         let expected = Arc::new(Mutex::new(None));
         let cancelled = Arc::new(AtomicBool::new(false));
         let quit = Arc::new(AtomicBool::new(false));
@@ -68,6 +70,9 @@ impl Fixture {
                 while !quit.load(Ordering::Acquire) {
                     if let Ok(index) = closing.try_recv() {
                         drop(windows[index].take());
+                    }
+                    if let Ok(command) = commands.try_recv() {
+                        command.run(windows[0].as_ref().unwrap().0);
                     }
                     match receiver.try_recv() {
                         Ok(selection) => {
@@ -92,6 +97,7 @@ impl Fixture {
             cancelled,
             quit,
             close,
+            controls,
             ui: Some(ui),
             _apartment: apartment,
         }
@@ -124,6 +130,17 @@ impl Fixture {
         let deadline = Instant::now() + Duration::from_secs(45);
         let signal = self.cancelled.clone();
         move || signal.load(Ordering::Acquire) || Instant::now() >= deadline
+    }
+
+    pub(super) fn control(&self, action: controls::Action) {
+        let (reply, result) = mpsc::sync_channel(1);
+        self.controls
+            .send(controls::Request { action, reply })
+            .unwrap();
+        assert!(
+            result.recv_timeout(Duration::from_secs(3)).unwrap(),
+            "fixture control update failed; keep the test desktop active"
+        );
     }
 
     pub(super) fn assert_empty(&mut self) {
@@ -283,6 +300,9 @@ fn window(index: usize, title: &str) -> Window {
             None,
         )
         .unwrap();
+        if index == 0 {
+            controls::add(hwnd.0, instance);
+        }
         if index == 4 {
             let _ = SetFocus(Some(button));
         }

@@ -50,25 +50,34 @@ impl Store {
         Self::at(root)
     }
 
-    fn at(root: PathBuf) -> io::Result<Self> {
+    pub(super) fn at(root: PathBuf) -> io::Result<Self> {
         Ok(Self {
             contents: read(&root.join("channel.json"))?,
             root,
         })
     }
 
-    pub fn verify_publisher(&mut self, browser: &BrowserIdentity) -> io::Result<bool> {
-        match self.contents.publishers.get(browser.vendor) {
-            Some(pin) => Ok(*pin == browser.fingerprint),
-            None => {
-                let mut updated = self.contents.clone();
-                updated
-                    .publishers
-                    .insert(browser.vendor.to_owned(), browser.fingerprint.clone());
-                self.save(updated)?;
-                Ok(true)
-            }
+    pub fn permits_pairing(&self, browser: &BrowserIdentity) -> bool {
+        self.publisher(browser.vendor)
+            .is_none_or(|pin| pin == browser.fingerprint)
+    }
+
+    pub fn trusted(&self, browser: &BrowserIdentity) -> bool {
+        self.publisher(browser.vendor) == Some(browser.fingerprint.as_str())
+    }
+
+    pub fn trust_selected(&mut self, browser: &BrowserIdentity) -> io::Result<()> {
+        if !self.permits_pairing(browser) {
+            return Err(identity::denied());
         }
+        if !self.trusted(browser) {
+            let mut updated = self.contents.clone();
+            updated
+                .publishers
+                .insert(browser.vendor.into(), browser.fingerprint.clone());
+            self.save(updated)?;
+        }
+        Ok(())
     }
 
     pub fn publisher(&self, vendor: &str) -> Option<&str> {
@@ -93,21 +102,32 @@ impl Store {
         &self.contents.records
     }
 
-    pub fn pair(&mut self, install: &str, browser: &str, now: String) -> io::Result<String> {
+    pub fn pair(
+        &mut self,
+        install: &str,
+        browser: &BrowserIdentity,
+        now: String,
+    ) -> io::Result<String> {
+        if !self.permits_pairing(browser) {
+            return Err(identity::denied());
+        }
         if self.contents.records.len() >= 32 && !self.contents.records.contains_key(install) {
             return Err(io::ErrorKind::StorageFull.into());
         }
         let secret = random_hex()?;
-        let mut records = self.contents.records.clone();
-        records.insert(
+        let mut updated = self.contents.clone();
+        updated
+            .publishers
+            .insert(browser.vendor.to_owned(), browser.fingerprint.clone());
+        updated.records.insert(
             install.to_owned(),
             Pairing {
                 digest: Sha256::digest(secret.as_bytes()).into(),
-                browser: browser.to_owned(),
+                browser: browser.label.to_owned(),
                 last_seen: now,
             },
         );
-        self.replace_pairings(records)?;
+        self.save(updated)?;
         Ok(secret)
     }
 
@@ -180,15 +200,23 @@ mod tests {
             label: "Google Chrome",
             fingerprint: "a".repeat(64),
         };
-        assert!(store.verify_publisher(&browser).unwrap());
-        let secret = store.pair("sample", browser.label, String::new()).unwrap();
+        assert!(store.permits_pairing(&browser));
+        assert_eq!(store.publisher(browser.vendor), None);
+        let first = browser.clone();
+        browser.fingerprint = "c".repeat(64);
+        assert!(store.permits_pairing(&browser));
+        let secret = store.pair("sample", &browser, String::new()).unwrap();
+        assert!(!store.permits_pairing(&first));
+        let old = browser.clone();
         browser.fingerprint = "b".repeat(64);
-        assert!(!store.verify_publisher(&browser).unwrap());
+        assert!(!store.permits_pairing(&browser));
         assert!(store.entries()["sample"].accepts(browser.label, &secret));
         assert!(store.rotate(&browser, "wrong").is_err());
-        store.rotate(&browser, &"a".repeat(64)).unwrap();
+        store.rotate(&browser, &old.fingerprint).unwrap();
         let mut restored = Store::at(dir.path().to_owned()).unwrap();
-        assert!(restored.verify_publisher(&browser).unwrap());
+        assert!(restored.trusted(&browser));
+        assert!(!restored.permits_pairing(&old));
+        assert!(restored.pair("other", &old, String::new()).is_err());
         assert!(restored.entries().is_empty());
     }
 }

@@ -29,6 +29,7 @@ use super::{
 
 pub const MAX_PIPE_INSTANCES: u32 = 9;
 const POLL: Duration = Duration::from_millis(15);
+const WRITE_SLICE: usize = 4096;
 
 pub fn name(sid: &str) -> String {
     let hash = format!("{:x}", Sha256::digest(sid.as_bytes()));
@@ -111,7 +112,7 @@ pub fn peer_pid(file: &File, server: bool) -> io::Result<u32> {
 pub struct Pipe {
     file: File,
     stop: Arc<AtomicBool>,
-    deadline: Option<Instant>,
+    deadline: Option<(Duration, Instant)>,
 }
 
 impl Pipe {
@@ -123,8 +124,18 @@ impl Pipe {
         }
     }
 
+    /// Set an inactivity timeout for an I/O phase. A nonzero read or write starts a new
+    /// interval. Use None while waiting idly for the first byte of an interactive frame.
     pub fn set_deadline(&mut self, duration: Option<Duration>) {
-        self.deadline = duration.map(|value| Instant::now() + value);
+        self.deadline = duration.map(|value| (value, Instant::now()));
+    }
+
+    fn progressed(&mut self, bytes: usize) {
+        if bytes != 0
+            && let Some((_, last)) = &mut self.deadline
+        {
+            *last = Instant::now();
+        }
     }
 
     pub fn peer_pid(&self, server: bool) -> io::Result<u32> {
@@ -135,7 +146,10 @@ impl Pipe {
         if self.stop.load(Ordering::Acquire) {
             return Err(io::ErrorKind::ConnectionAborted.into());
         }
-        if self.deadline.is_some_and(|until| Instant::now() >= until) {
+        if self
+            .deadline
+            .is_some_and(|(budget, last)| last.elapsed() >= budget)
+        {
             return Err(io::ErrorKind::TimedOut.into());
         }
         Ok(())
@@ -182,7 +196,11 @@ impl Read for Pipe {
                 Err(e) if code(&e, ERROR_BROKEN_PIPE.0) || code(&e, ERROR_PIPE_NOT_CONNECTED.0) => {
                     return Ok(0);
                 }
-                outcome => return outcome,
+                Ok(bytes) => {
+                    self.progressed(bytes);
+                    return Ok(bytes);
+                }
+                Err(error) => return Err(error),
             }
         }
     }
@@ -195,10 +213,14 @@ impl Write for Pipe {
         }
         loop {
             self.check()?;
-            match self.file.write(input) {
+            match self.file.write(&input[..input.len().min(WRITE_SLICE)]) {
                 Ok(0) => std::thread::sleep(POLL),
+                Ok(bytes) => {
+                    self.progressed(bytes);
+                    return Ok(bytes);
+                }
                 Err(e) if code(&e, ERROR_NO_DATA.0) => std::thread::sleep(POLL),
-                outcome => return outcome,
+                Err(error) => return Err(error),
             }
         }
     }

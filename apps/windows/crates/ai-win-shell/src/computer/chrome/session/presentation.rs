@@ -1,4 +1,8 @@
+mod preferences;
+pub(super) use preferences::Preferences;
+
 use super::{Channel, Inner, Profile, Store, hello};
+use crate::capabilities::shell_modules::ServiceConnectionChange;
 use serde_json::{Value, json};
 use std::process::Command;
 
@@ -20,27 +24,26 @@ impl Channel {
             .map_err(|e| e.to_string())
     }
 
-    pub fn connection_changed(&self) {
-        let state = self.inner.lock().unwrap();
+    pub fn connection_changed(&self, change: ServiceConnectionChange) {
+        let mut state = self.inner.lock().unwrap();
         for (install, profile) in &state.profiles {
             let _ = profile.tx.try_send(self.welcome(install, profile, &state));
         }
+        self.connection_asks(&mut state, change);
     }
 
     pub fn ready(&self) -> bool {
-        self.inner
-            .lock()
-            .unwrap()
-            .profiles
-            .values()
-            .any(|profile| profile.paired && profile.capture_supported)
+        let state = self.inner.lock().unwrap();
+        state.profiles.values().any(|profile| {
+            profile.paired && profile.capture_supported && state.permits_pairing(profile)
+        })
     }
 
     pub fn state(&self) -> Value {
         let state = self.inner.lock().unwrap();
         let connections: Vec<_> = state.store.as_ref().into_iter().flat_map(Store::entries)
             .take(32).map(|(id, record)| {
-                let profile = state.profiles.get(id).filter(|p| p.paired);
+                let profile = state.profiles.get(id).filter(|p| p.paired && state.permits_pairing(p));
                 let outdated = profile.is_some_and(|p| state.folder.build.as_ref()
                     .is_some_and(|expected| p.build.as_ref() != Some(expected)));
                 json!({"installationId":id,"label":record.browser,"browser":record.browser,
@@ -55,7 +58,7 @@ impl Channel {
         let app_version = env!("ATD_APP_VERSION");
         let mut value = json!({"v":1,"t":"welcome","paired":profile.paired,
             "installationId":install,"browser":profile.browser,"appVersion":app_version,
-            "prefs":{"language":"en","glowEffects":true},"sites":[],
+            "prefs":self.preferences.lock().unwrap().wire(),"sites":[],
             "hostState":if self.relay.endpoint().is_some() {"ready"} else {"serviceUnavailable"}});
         if let Some(build) = &state.folder.build {
             value["extensionBuild"] = json!(build);

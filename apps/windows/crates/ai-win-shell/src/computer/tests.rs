@@ -18,8 +18,14 @@ fn ctx() -> Context {
 #[test]
 fn production_provider_registers_and_shuts_down_when_storage_is_absent() {
     let c = ctx();
-    let modules =
-        ShellModules::register(&c, &[(Domain::Computer, &[|ctx| register_at(ctx, None)])]).unwrap();
+    let modules = ShellModules::register(
+        &c,
+        &[(
+            Domain::Computer,
+            &[|ctx| register_at(ctx, None, Box::new(chrome::reload_capture_recovery))],
+        )],
+    )
+    .unwrap();
     assert!(modules.has_computer());
     assert!(modules.has_call("computer.preview.show"));
     assert!(modules.announcements().computer_hello.is_none());
@@ -39,7 +45,11 @@ fn production_provider_hello_tracks_the_actual_host_lock_without_a_driver() {
         &c,
         &[(
             Domain::Computer,
-            &[|ctx| register_at(ctx, PATH.with(|p| p.borrow().clone()))],
+            &[|ctx| {
+                let path = PATH.with(|p| p.borrow().clone()).unwrap();
+                let recover = chrome::fixture_recovery(path.join("pending.json"), &ctx.devices)?;
+                register_at(ctx, Some(path), recover)
+            }],
         )],
     )
     .unwrap();

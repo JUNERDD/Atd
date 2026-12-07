@@ -159,9 +159,17 @@ fn communicate(
         host.ensure_live()?;
         browser.ensure_live()?;
         for frame in rx.try_iter().take(16) {
+            if !channel.link_current(link)
+                && !matches!(frame["t"].as_str(), Some("cdp.close" | "unpaired"))
+            {
+                continue;
+            }
             pipe.set_deadline(Some(IO_TIMEOUT));
             seq = seq.wrapping_add(1);
             framing::send(pipe, &frame, &format!("{}.{}", link.id, seq))?;
+        }
+        if !channel.link_current(link) && !channel.awaits_receipt(link) {
+            return Err(identity::denied());
         }
         pipe.set_deadline(None);
         if !pipe.bytes_available()? {

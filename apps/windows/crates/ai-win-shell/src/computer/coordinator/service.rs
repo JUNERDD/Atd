@@ -61,7 +61,7 @@ impl Worker {
                 || closed.load(Ordering::Acquire)
                 || Instant::now() >= parsed.end
         };
-        let result = if stop() {
+        let mut result = if stop() {
             Err(error("cancelled", "The request is no longer active."))
         } else if self.revoked.contains(request.frame().run_id())
             && !matches!(parsed.op["kind"].as_str(), Some("status" | "release"))
@@ -73,6 +73,14 @@ impl Worker {
         } else {
             self.dispatch(&parsed.op, &parsed.env, owner, &stop, &request)
         };
+        if matches!(
+            parsed.op["kind"].as_str(),
+            Some("screenContext" | "screenShare")
+        ) && let Ok(reply) = &mut result
+            && let Some(frames) = reply["sources"].as_array_mut()
+        {
+            self.sharing.validate_delivery(frames);
+        }
         if stop() && parsed.op["kind"] != "act" {
             request.complete(Err(error("cancelled", "The computer request ended.")));
         } else {

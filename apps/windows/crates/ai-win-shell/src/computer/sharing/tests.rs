@@ -1,8 +1,10 @@
 // Windows native runner (unlocked, visible interactive desktop with WGC):
-// cargo test -p ai-win-shell provider::sharing::tests
-// cargo test -p ai-win-shell provider::sharing::tests -- --ignored --nocapture --test-threads=1
+// cargo test -p ai-win-shell sharing::tests
+// cargo test -p ai-win-shell sharing::tests -- --ignored --nocapture --test-threads=1
 // Follow the console prompts and select only the named windows on the picker Windows tab.
 // On systems that show a system capture border, verify it stays visible around each selected sample.
+mod controls;
+mod epoch;
 mod fixture;
 
 use super::*;

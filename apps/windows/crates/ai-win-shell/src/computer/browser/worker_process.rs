@@ -2,7 +2,7 @@ use super::{
     addon_installs::Install,
     attestation::Payload,
     mcp_protocol::{INIT_PROTOCOL, read_line, valid_capabilities, valid_initial_response},
-    node_process::Node,
+    node_process::{Node, Transport},
     socket::Socket,
 };
 use serde_json::{Value, json};
@@ -78,8 +78,13 @@ impl Worker {
             .map_err(|_| Failure { ..unavailable })?;
         std::fs::create_dir(scratch.path().join("resources"))
             .map_err(|_| Failure { ..unavailable })?;
-        let (child, input, output) = Node::start(&install, &socket, scratch.path(), stopped)
-            .map_err(|_| Failure { ..unavailable })?;
+        let (child, input, output) = Node::start(
+            &install,
+            Transport::Managed(&socket.url),
+            scratch.path(),
+            stopped,
+        )
+        .map_err(|_| Failure { ..unavailable })?;
         let (send, outgoing) = mpsc::sync_channel::<Value>(1);
         let (incoming, replies) = mpsc::sync_channel(1);
         thread::spawn(move || {

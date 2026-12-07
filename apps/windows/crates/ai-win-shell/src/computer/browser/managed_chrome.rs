@@ -23,6 +23,7 @@ use windows::{
 pub(super) struct Browser {
     pub id: String,
     pub pid: u32,
+    publisher: super::super::chrome::BrowserIdentity,
     start: u64,
     image: PathBuf,
     process: OwnedHandle,
@@ -202,6 +203,7 @@ impl Browser {
         let result = Self {
             id,
             pid: info.dwProcessId,
+            publisher: identity,
             start,
             image,
             process,
@@ -222,6 +224,7 @@ impl Browser {
     pub(super) fn live(&self) -> bool {
         // SAFETY: Nonblocking wait on the held process handle, never a fresh PID lookup.
         (unsafe { WaitForSingleObject(handle(&self.process), 0) }) == WAIT_TIMEOUT
+            && super::super::chrome::publisher_current(&self.publisher)
             && creation_time(&self.process).ok() == Some(self.start)
             && image_path(&self.process).is_ok_and(|path| same_path(&path, &self.image))
     }

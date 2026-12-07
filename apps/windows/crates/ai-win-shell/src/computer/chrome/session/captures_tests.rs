@@ -23,12 +23,13 @@ fn journal(root: &std::path::Path) -> Journal {
 
 fn channel(journal: Journal) -> Channel {
     let devices = DeviceArbiter::default();
-    let captures = Captures::open(journal, &devices).unwrap();
+    let captures = Captures::open(journal, &devices);
     Channel {
         relay: ai_win_relay::RelayState::new().unwrap(),
         devices,
         api: None,
         wake: Arc::new(|| {}),
+        preferences: Default::default(),
         inner: Mutex::new(Inner {
             store: None,
             hosts: ("failed", Vec::new()),
@@ -267,4 +268,64 @@ fn absent_record_leaves_native_paths_available_and_corruption_is_fail_closed() {
             .claim(&[DeviceResource::ForegroundInput])
             .is_ok()
     );
+}
+
+#[test]
+fn pairing_rechecks_publisher_at_acceptance_and_after_rotation() {
+    let temp = tempfile::tempdir().unwrap();
+    let channel = Arc::new(channel(journal(temp.path())));
+    channel.inner.lock().unwrap().store =
+        Some(super::super::Store::at(temp.path().into()).unwrap());
+    channel.relay.set_endpoint(Some(
+        ai_win_relay::Endpoint::new(
+            "http://127.0.0.1:30999",
+            "fixture-token",
+            "fixture-service",
+            1,
+        )
+        .unwrap(),
+    ));
+    let process = Arc::new(local_process(std::process::id()).unwrap());
+    let (tx, _frames) = mpsc::sync_channel(20);
+    let original = fixture_profile("original", process.clone(), tx.clone()).publisher;
+    let mut replacement = original.clone();
+    replacement.fingerprint = "b".repeat(64);
+    let hello = json!({"v":1,"t":"hello","installationId":"fixture","flavor":super::super::hello::FLAVOR,"selectedCapture":8});
+    let first = channel
+        .connect(hello.clone(), original.clone(), process.clone(), tx.clone())
+        .unwrap();
+    channel
+        .receive(&first, json!({"t":"pair.request","code":"ABCD"}))
+        .unwrap();
+    channel.confirm("fixture", &first.id, "ABCD", Some(false));
+    assert!(!channel.trusted_browser(&original));
+    channel.closed(&first);
+    channel.inner.lock().unwrap().cooldown = None;
+    let second = channel
+        .connect(
+            hello.clone(),
+            replacement.clone(),
+            process.clone(),
+            tx.clone(),
+        )
+        .unwrap();
+    channel
+        .receive(&second, json!({"t":"pair.request","code":"ABCD"}))
+        .unwrap();
+    channel.confirm("fixture", &second.id, "ABCD", Some(true));
+    assert!(channel.trusted_browser(&replacement));
+    assert!(channel.ready());
+    assert!(channel.verify_publisher(&original).is_err());
+    let renewal = channel.inner.lock().unwrap().renewals[original.vendor].clone();
+    channel.confirm_renewal(&renewal).unwrap();
+    assert!(!channel.link_current(&second));
+    assert!(!channel.ready());
+    assert!(
+        channel
+            .receive(&second, json!({"t":"pair.request","code":"ABCD"}))
+            .is_err()
+    );
+    assert!(!channel.pair_alive("fixture", &second.id, "ABCD"));
+    channel.closed(&second);
+    assert!(channel.connect(hello, replacement, process, tx).is_err());
 }

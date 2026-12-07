@@ -1,3 +1,4 @@
+mod capture_epoch;
 pub(crate) mod desktop;
 pub(crate) mod picker;
 mod source;
@@ -17,6 +18,7 @@ pub(crate) struct Sharing {
     pub task: String,
     pub run: String,
     expires: Instant,
+    privacy: Option<capture_epoch::Watch>,
     lease: Option<Lease>,
     devices: DeviceArbiter,
     picker: mpsc::SyncSender<picker::Selection>,
@@ -33,6 +35,7 @@ impl Sharing {
             task: String::new(),
             run: String::new(),
             expires: Instant::now(),
+            privacy: None,
             lease: None,
             devices,
             picker,
@@ -41,6 +44,7 @@ impl Sharing {
     }
     pub fn clear(&mut self) {
         self.sources.clear();
+        self.privacy.take();
         self.lease.take();
         self.task.clear();
         self.run.clear();
@@ -67,7 +71,11 @@ impl Sharing {
                 None
             }
         };
-        let mut reason = blocked();
+        let epoch = self
+            .privacy
+            .as_mut()
+            .and_then(capture_epoch::Watch::start_sample);
+        let mut reason = blocked().or(epoch.is_none().then_some("permission"));
         let mut values: Vec<_> = self
             .sources
             .iter_mut()
@@ -77,7 +85,10 @@ impl Sharing {
                     reason
                 } else if s.closed() {
                     Some("disconnected")
-                } else if s.update().is_err() {
+                } else if s
+                    .update(epoch.map_or(i64::MAX, |(_, since)| since))
+                    .is_err()
+                {
                     Some("captureFailed")
                 } else {
                     None
@@ -112,13 +123,24 @@ impl Sharing {
             })
             .collect();
         reason = reason.or_else(blocked);
-        if let Some(reason) = reason {
+        let changed = epoch.is_none_or(|(generation, _)| {
+            self.privacy
+                .as_ref()
+                .is_none_or(|watch| !watch.current(generation))
+        });
+        if reason.is_some() || changed {
+            let unavailable = reason.unwrap_or("starting");
+            for source in self.sources.values_mut() {
+                source.frame = None;
+            }
             // Closing the session and pool discards every queued frame across a protection change.
             for v in &mut values {
                 *v = json!({"sourceId":v["sourceId"],"label":v["label"],"sequence":v["sequence"],
-                    "checkedAt":now(),"state":"unavailable","reason":reason});
+                    "checkedAt":now(),"state":"unavailable","reason":unavailable});
             }
-            self.clear();
+            if reason.is_some() {
+                self.clear();
+            }
         }
         values
     }
@@ -179,12 +201,25 @@ impl Sharing {
                         "Screen selection is no longer available.",
                     ));
                 }
+                let watcher = if self.privacy.is_none() {
+                    Some(capture_epoch::Watch::new().ok_or_else(|| {
+                        error(
+                            "needsPermission",
+                            "Windows could not monitor capture protection changes.",
+                        )
+                    })?)
+                } else {
+                    None
+                };
                 let source = Source::new(item).map_err(|_| {
                     error(
                         "needsPermission",
                         "Windows could not start capture for the selected source.",
                     )
                 })?;
+                if watcher.is_some() {
+                    self.privacy = watcher;
+                }
                 if let Some(lease) = first {
                     self.lease = Some(lease);
                     self.expires = Instant::now() + Duration::from_secs(3600);
@@ -246,6 +281,48 @@ impl Sharing {
             std::thread::sleep(Duration::from_millis(25));
         }
     }
+    pub fn contains_source(&self, id: &str) -> bool {
+        self.sources.contains_key(id)
+    }
+
+    pub fn frame_guard(&self) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
+        self.privacy.as_ref().map(capture_epoch::Watch::guard)
+    }
+
+    pub fn validate_delivery(&mut self, frames: &mut [Value]) {
+        let is_shared = |frame: &Value| {
+            frame["sourceId"]
+                .as_str()
+                .is_some_and(|id| self.sources.contains_key(id))
+        };
+        if !frames.iter().any(|frame| {
+            is_shared(frame) && matches!(frame["state"].as_str(), Some("frame" | "unchanged"))
+        }) {
+            return;
+        }
+        let reason = if !desktop::interactive() {
+            "locked"
+        } else if !desktop::capture_allowed() {
+            "permission"
+        } else if Instant::now() >= self.expires {
+            "disconnected"
+        } else if self.privacy.as_ref().is_none_or(|watch| !watch.unchanged()) {
+            "starting"
+        } else {
+            return;
+        };
+        for frame in frames.iter_mut().filter(|frame| is_shared(frame)) {
+            *frame = json!({"sourceId":frame["sourceId"],"label":frame["label"],"sequence":frame["sequence"],
+                "checkedAt":now(),"state":"unavailable","reason":reason});
+        }
+        for source in self.sources.values_mut() {
+            source.frame = None;
+        }
+        if reason != "starting" {
+            self.clear();
+        }
+    }
+
     pub fn monitor(&mut self) -> Vec<Value> {
         self.sample(&Value::Null)
     }

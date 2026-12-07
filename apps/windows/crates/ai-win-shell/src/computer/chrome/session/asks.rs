@@ -1,10 +1,12 @@
 use ai_win_relay::Endpoint;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::time::Instant;
+use std::{io, sync::Arc, time::Instant};
 
 use super::{
-    Channel, Link, now,
+    Channel, Link,
+    ask_view::{Asked, Owner},
+    hello, now,
     runs::{AUTHORIZATION, Run, Tab, public_url},
     send,
     stops::request,
@@ -12,7 +14,74 @@ use super::{
 };
 
 impl Channel {
-    pub(super) fn submit(&self, link: Link, ask: Ask, endpoint: Endpoint) {
+    pub(super) fn receive_ask(self: &Arc<Self>, link: &Link, frame: &Value) -> io::Result<()> {
+        let Some(request_id) = frame["requestId"].as_str().filter(|id| valid_id(id)) else {
+            return Ok(());
+        };
+        let mut state = self.inner.lock().unwrap();
+        let Some(profile) = state.profiles.get(&link.install).filter(|profile| {
+            profile.id == link.id && profile.paired && state.permits_pairing(profile)
+        }) else {
+            return Ok(());
+        };
+        let Some(endpoint) = self.relay.endpoint().filter(|_| self.api.is_some()) else {
+            return send(profile, ask_failed(request_id, "serviceUnavailable"));
+        };
+        if let Some(prior) = state
+            .runs
+            .asks
+            .request(&link.install, request_id, profile, &endpoint)
+        {
+            return send(profile, prior.acceptance());
+        }
+        let task = frame["taskId"].as_str();
+        if state.runs.pending.contains_key(&link.install)
+            || !state
+                .runs
+                .asks
+                .may_submit(&link.install, task, profile, &endpoint)
+        {
+            return send(profile, ask_failed(request_id, "failed"));
+        }
+        if frame["url"].as_str().is_some_and(|url| !url.is_empty())
+            && !state.runs.captures.allows_page()
+        {
+            return send(profile, ask_failed(request_id, "failed"));
+        }
+        let Some(ask) = Ask::parse(frame, &link.install, profile.capture_supported) else {
+            return send(profile, ask_failed(request_id, "failed"));
+        };
+        let owner = Owner::of(profile);
+        state
+            .runs
+            .pending
+            .insert(link.install.clone(), link.id.clone());
+        drop(state);
+        let channel = self.clone();
+        let link = Link {
+            id: link.id.clone(),
+            install: link.install.clone(),
+        };
+        std::thread::spawn(move || channel.submit(link, ask, endpoint, owner));
+        Ok(())
+    }
+
+    fn submit(&self, link: Link, ask: Ask, endpoint: Endpoint, owner: Owner) {
+        {
+            let mut state = self.inner.lock().unwrap();
+            if state.runs.pending.get(&link.install) != Some(&link.id) {
+                return;
+            }
+            if !state
+                .profiles
+                .get(&link.install)
+                .is_some_and(|p| p.id == link.id && owner.matches(p) && state.permits_pairing(p))
+                || self.relay.endpoint().as_ref() != Some(&endpoint)
+            {
+                state.runs.pending.remove(&link.install);
+                return;
+            }
+        }
         let result = self
             .api
             .as_ref()
@@ -22,69 +91,76 @@ impl Channel {
             return;
         }
         state.runs.pending.remove(&link.install);
-        let Some(profile) = state
+        if !owner.paired_with(state.store.as_ref(), &link.install)
+            || self.relay.endpoint().as_ref() != Some(&endpoint)
+            || !endpoint.owner_is_current()
+        {
+            return;
+        }
+
+        let profile = state
             .profiles
             .get(&link.install)
-            .filter(|profile| profile.paired && profile.id == link.id)
-        else {
+            .filter(|p| owner.matches(p) && state.permits_pairing(p));
+        let Some((task, run)) = result.as_ref().and_then(|result| ask.accepted_ids(result)) else {
+            if let Some(profile) = profile {
+                let _ = send(profile, ask_failed(&ask.id, "failed"));
+            }
             return;
         };
-        let result = result
-            .as_ref()
-            .and_then(|result| Some((result["taskId"].as_str()?, result["runId"].as_str()?)));
-        let Some((task, run)) = result.filter(|(task, run)| valid_id(task) && valid_id(run)) else {
-            let _ = send(profile, ask_failed(&ask.id, "failed"));
-            return;
-        };
-        if send(
-            profile,
-            json!({"v":1,"t":"ask.accepted","requestId":ask.id,"taskId":task,"runId":run}),
-        )
-        .is_err()
-        {
+        let row = Asked::accepted(
+            task,
+            run,
+            &ask.id,
+            ask.prompt(),
+            owner.clone(),
+            endpoint.clone(),
+        );
+        let acceptance = row.acceptance();
+        if !state.runs.asks.accept(&link.install, row) {
             return;
         }
-        let tab_id = ask.tab.as_ref().map(|tab| tab.id);
-        if let Some(id) = tab_id
-            && send(
-                profile,
-                json!({"v":1,"t":"tab.hand","runId":run,"tabId":id}),
-            )
-            .is_err()
-        {
-            return;
+        let profile = state
+            .profiles
+            .get(&link.install)
+            .filter(|p| owner.matches(p) && state.permits_pairing(p));
+        // A transport reconnect can restore the accepted task view, but never the page grant.
+        let allow_page = state.runs.captures.allows_page();
+        let grant = profile.is_some_and(|profile| {
+            profile.id == link.id
+                && send(profile, acceptance.clone()).is_ok()
+                && allow_page
+                && ask.tab.as_ref().is_some_and(|tab| {
+                    send(
+                        profile,
+                        json!({"v":1,"t":"tab.hand","runId":run,"tabId":tab.id}),
+                    )
+                    .is_ok()
+                })
+        });
+        if let Some(profile) = profile.filter(|profile| profile.id != link.id) {
+            let _ = send(profile, acceptance);
         }
-        let tabs: Vec<_> = tab_id.into_iter().collect();
-        let _ = send(
-            profile,
-            json!({"v":1,"t":"runs","runs":[{"taskId":task,"runId":run,
-            "title":"Atd for Chrome","status":"working","tabs":tabs,"requests":[],"fromExtension":true}]}),
-        );
-        state
-            .runs
-            .active
-            .retain(|_, run| run.installation != link.install);
-        state
-            .runs
-            .tasks
-            .insert(link.install.clone(), task.to_owned());
-        let auth_generation = state.authorization_generation;
-        state.runs.active.insert(
-            run.to_owned(),
-            Run {
-                installation: link.install,
-                connection: link.id,
-                task: task.to_owned(),
-                endpoint,
-                auth_generation,
-                tab: ask.tab,
-                until: Instant::now() + AUTHORIZATION,
-                binding: None,
-                target: None,
-                observations: Default::default(),
-                stopping: false,
-            },
-        );
+        if grant {
+            let auth_generation = state.authorization_generation;
+            state.runs.active.insert(
+                run.to_owned(),
+                Run {
+                    installation: link.install,
+                    connection: link.id,
+                    task: task.to_owned(),
+                    endpoint,
+                    auth_generation,
+                    tab: ask.tab,
+                    until: Instant::now() + AUTHORIZATION,
+                    binding: None,
+                    target: None,
+                    observations: Default::default(),
+                    stopping: false,
+                },
+            );
+        }
+        self.publish_asks(&mut state);
     }
 }
 
@@ -106,13 +182,16 @@ impl Ask {
             return None;
         }
         let mut digest = Sha256::new();
+        digest.update(hello::FLAVOR.as_bytes());
+        digest.update([0]);
         digest.update(install.as_bytes());
         digest.update([0]);
         digest.update(id.as_bytes());
         let op = format!("{:x}", digest.finalize());
         let mut body = json!({"operationId":op,"input":{"text":text,"source":"manual",
             "capturedAt":now(),"selection":"","clipboard":"","files":[],"arguments":{},"chips":[],"folders":[]}});
-        if let Some(task) = frame["taskId"].as_str().filter(|task| valid_id(task)) {
+        if let Some(task) = frame.get("taskId") {
+            let task = task.as_str().filter(|id| valid_id(id))?;
             body["taskId"] = json!(task);
         }
         let url = frame["url"].as_str()?;
@@ -140,5 +219,20 @@ impl Ask {
             }
         };
         Some(Self { id, body, tab })
+    }
+
+    fn prompt(&self) -> &str {
+        self.body["input"]["text"].as_str().unwrap_or_default()
+    }
+
+    fn accepted_ids<'a>(&self, result: &'a Value) -> Option<(&'a str, &'a str)> {
+        let task = result["taskId"].as_str().filter(|id| valid_id(id))?;
+        let run = result["runId"].as_str().filter(|id| valid_id(id))?;
+        // This is a new local association, never a historical operation replay.
+        (result["duplicate"] == false
+            && self.body["taskId"]
+                .as_str()
+                .is_none_or(|prior| prior == task))
+        .then_some((task, run))
     }
 }

@@ -27,19 +27,76 @@ pub(super) struct Payload {
     _directories: Vec<File>,
 }
 
-/// The M2 service discards the archive after verification and activation. The manifest in
-/// writable data cannot authenticate itself. The Atd build must embed the digest of the exact
-/// addon.json member of its pinned archive and the digest of the final signed Node executable.
-pub(super) fn verify(root: &Path, node: &Path, version: &str) -> Result<Payload, String> {
-    let node_pin = option_env!("ATD_WINDOWS_BROWSER_NODE_SHA256")
-        .filter(|value| valid_hash(value))
-        .ok_or("This Windows build does not attest its bundled browser worker Node executable")?;
-    let manifest_pin = option_env!("ATD_WINDOWS_BROWSER_MANIFEST_SHA256")
-        .filter(|value| valid_hash(value))
-        .ok_or("This Windows build does not attest its installed browser worker manifest")?;
+struct Pins {
+    node: String,
+    manifest: String,
+}
+
+#[cfg(debug_assertions)]
+fn pins(archive: &str) -> Result<Pins, String> {
+    let shell = std::env::current_exe().map_err(|_| "The Atd executable is unavailable")?;
+    let hashes = super::super::chrome::dev_program_hashes(&shell)
+        .map_err(|_| "The debug browser worker build receipt could not be authenticated")?;
+    debug_pins(&hashes, archive)
+}
+
+#[cfg(debug_assertions)]
+fn debug_pins(
+    hashes: &std::collections::BTreeMap<String, String>,
+    archive: &str,
+) -> Result<Pins, String> {
+    if !valid_hash(archive)
+        || hashes.get("computer-browser/archive").map(String::as_str) != Some(archive)
+    {
+        return Err("The installed browser add-on is not from this debug build".into());
+    }
+    let get = |key| {
+        hashes
+            .get(key)
+            .filter(|hash| valid_hash(hash))
+            .cloned()
+            .ok_or_else(|| "The debug browser worker build receipt is incomplete".to_owned())
+    };
+    Ok(Pins {
+        node: get("resources/node/node.exe")?,
+        manifest: get("computer-browser/addon.json")?,
+    })
+}
+
+#[cfg(not(debug_assertions))]
+fn pins(_archive: &str) -> Result<Pins, String> {
+    let issued = |value: Option<&str>, missing: &str| {
+        value
+            .filter(|value| valid_hash(value))
+            .map(str::to_owned)
+            .ok_or_else(|| missing.to_owned())
+    };
+    Ok(Pins {
+        node: issued(
+            option_env!("ATD_WINDOWS_BROWSER_NODE_SHA256"),
+            "This release does not attest its bundled browser worker Node executable",
+        )?,
+        manifest: issued(
+            option_env!("ATD_WINDOWS_BROWSER_MANIFEST_SHA256"),
+            "This release does not attest its installed browser worker manifest",
+        )?,
+    })
+}
+
+/// M2 verifies and activates the archive before discarding it. Its extracted manifest cannot
+/// authenticate itself, so use the archive's manifest hash and the signed Node hash from this build.
+pub(super) fn verify(
+    root: &Path,
+    node: &Path,
+    version: &str,
+    archive: &str,
+) -> Result<Payload, String> {
+    let pins = pins(archive)?;
     let node_path = node;
     let node = fixed_file(node).map_err(|_| "The bundled Node executable is unavailable")?;
-    if !signed_node(&node, node_path) || digest(&node, MAX_FILE).as_deref() != Some(node_pin) {
+    if !signed_node(&node, node_path)
+        || digest(&node, MAX_FILE).as_deref() != Some(pins.node.as_str())
+    {
         return Err("The bundled Node executable failed its build content check".into());
     }
     let mut manifest = fixed_file(&root.join("addon.json"))
@@ -49,7 +106,7 @@ pub(super) fn verify(root: &Path, node: &Path, version: &str) -> Result<Payload,
         .take(1024 * 1024 + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| "The browser worker manifest could not be read")?;
-    if bytes.len() > 1024 * 1024 || format!("{:x}", Sha256::digest(&bytes)) != manifest_pin {
+    if bytes.len() > 1024 * 1024 || format!("{:x}", Sha256::digest(&bytes)) != pins.manifest {
         return Err("The browser worker manifest did not match the build attestation".into());
     }
     let value: Value = serde_json::from_slice(&bytes)
@@ -158,5 +215,28 @@ fn digest(mut file: &File, limit: u64) -> Option<String> {
             return None;
         }
         hasher.update(&buffer[..length]);
+    }
+}
+
+#[cfg(all(test, debug_assertions))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_pins_bind_the_full_archive_and_both_payload_hashes() {
+        let archive = "a".repeat(64);
+        let mut hashes = [
+            ("computer-browser/archive".into(), archive.clone()),
+            ("resources/node/node.exe".into(), "b".repeat(64)),
+            ("computer-browser/addon.json".into(), "c".repeat(64)),
+        ]
+        .into_iter()
+        .collect();
+        let actual = debug_pins(&hashes, &archive).unwrap();
+        assert_eq!(actual.node, "b".repeat(64));
+        assert_eq!(actual.manifest, "c".repeat(64));
+        assert!(debug_pins(&hashes, &format!("{}d", &archive[..63])).is_err());
+        hashes.remove("resources/node/node.exe");
+        assert!(debug_pins(&hashes, &archive).is_err());
     }
 }

@@ -35,6 +35,7 @@ enum Action {
         reply: Sender<bool>,
     },
     ShowProtected(Sender<bool>),
+    AddSnapshotLabel(Sender<()>),
     RemoveMarker(Sender<bool>),
     ProtectOrdinaryAncestor(Sender<bool>),
     ReadOrdinary(Sender<String>),
@@ -154,6 +155,12 @@ impl Fixture {
         assert!(rx.recv_timeout(Duration::from_secs(3)).unwrap());
     }
 
+    pub fn add_snapshot_label(&self) {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Action::AddSnapshotLabel(tx)).unwrap();
+        rx.recv_timeout(Duration::from_secs(3)).unwrap();
+    }
+
     pub fn show_password(&self) {
         let (tx, rx) = mpsc::channel();
         self.tx.send(Action::ShowProtected(tx)).unwrap();
@@ -237,6 +244,16 @@ fn run(ready: mpsc::SyncSender<DriverTarget>, requests: Receiver<Action>) {
                     let _ = SetForegroundWindow(window);
                     let _ = SetFocus(Some(control));
                     let _ = reply.send(GetForegroundWindow() == window && GetFocus() == control);
+                }
+                Ok(Action::AddSnapshotLabel(reply)) => {
+                    control(
+                        window,
+                        w!("STATIC"),
+                        w!("Atd stable snapshot label"),
+                        WS_VISIBLE,
+                        80,
+                    );
+                    let _ = reply.send(());
                 }
                 Ok(Action::ShowProtected(reply)) => {
                     let _ = ShowWindow(password, SW_SHOW);

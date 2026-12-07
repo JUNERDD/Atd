@@ -1,6 +1,11 @@
-use super::{restoration::PreviousWindow, send_input as events};
+use super::{
+    edge::{Destination, Edge, cursor_position},
+    evidence::may_have_dispatched,
+    restoration::PreviousWindow,
+    send_input as events,
+};
 use crate::{
-    guard::{Operation, Stop, require_quiet},
+    guard::{Operation, require_quiet},
     uia::{PointerBinding, Uia},
 };
 use ai_win_driver_kit::{
@@ -9,14 +14,10 @@ use ai_win_driver_kit::{
 };
 use std::cell::Cell;
 use windows::Win32::{
-    Foundation::{HWND, POINT, RECT},
-    Graphics::Gdi::ScreenToClient,
+    Foundation::{HWND, POINT},
     UI::{
         Input::KeyboardAndMouse::*,
-        WindowsAndMessaging::{
-            GA_ROOT, GetAncestor, GetClientRect, GetCursorPos, GetForegroundWindow,
-            GetWindowThreadProcessId, IsWindow, WindowFromPoint,
-        },
+        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, IsWindow},
     },
 };
 
@@ -144,66 +145,28 @@ struct Action<'a, 'operation> {
 }
 
 impl Action<'_, '_> {
-    fn input_edge(&self) -> Result<()> {
-        self.operation.check()?;
-        if !self.operation.cancellation.can_restore() {
-            self.operation.cancellation.stop(Stop::UserFocus);
-            return Err(DriverFailure::new(
-                Code::Cancelled,
-                "The foreground changed during scoped input",
-            ));
-        }
-        // SAFETY: Observation only. Exact HWND, not just process, must still be active.
-        if unsafe { GetForegroundWindow() } != self.operation.target.hwnd {
-            return Err(DriverFailure::new(
-                Code::NoRoute,
-                "The granted window no longer owns foreground input",
-            ));
-        }
-        self.entered.set(true);
-        Ok(())
+    fn keyboard(&self) -> Result<Edge> {
+        Edge::prepare(self.operation, Destination::Keyboard, |native| {
+            self.uia.require_target_focus(self.operation, native)
+        })
     }
 
-    fn point(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
-        self.input_edge()?;
-        let target = self.operation.target.hwnd;
-        // SAFETY: Hit-test and client rectangle queries use local writable storage. The actual
-        // top-level hit must be the granted window; titlebars and overlapping windows are refused.
-        unsafe {
-            let mut client = point;
-            let mut rect = RECT::default();
-            if GetAncestor(WindowFromPoint(point), GA_ROOT) != target
-                || !ScreenToClient(target, &mut client).as_bool()
-                || GetClientRect(target, &mut rect).is_err()
-                || !(rect.left..rect.right).contains(&client.x)
-                || !(rect.top..rect.bottom).contains(&client.y)
-            {
-                return Err(DriverFailure::new(
-                    Code::NoRoute,
-                    "Pointer point is outside the visible granted client area",
-                ));
-            }
-        }
-        self.uia
-            .require_pointer_match(binding, point, self.operation)
-    }
-
-    fn current_pointer(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
-        self.point(binding, point)?;
-        if cursor_position()? != point {
-            return Err(DriverFailure::new(
-                Code::NoRoute,
-                "The pointer no longer matches the granted location",
-            ));
-        }
-        Ok(())
+    fn pointer(&self, binding: &PointerBinding<'_>, point: POINT, cursor: bool) -> Result<Edge> {
+        Edge::prepare(
+            self.operation,
+            Destination::Pointer { point, cursor },
+            |native| {
+                self.uia
+                    .require_pointer_match(binding, point, self.operation, native)
+            },
+        )
     }
 
     fn move_pointer(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
+        let edge = self.pointer(binding, point, false)?;
         let movement = events::move_cursor(point)?;
-        self.point(binding, point)?;
-        self.input_edge()?;
         let initial = cursor_position()?;
+        edge.check(self.operation)?;
         if events::send(&[movement]) != 1 {
             return Err(dispatch_denied(false));
         }
@@ -213,27 +176,31 @@ impl Action<'_, '_> {
     }
 
     fn run(&self, primitive: Prepared<'_>) -> Result<bool> {
-        self.input_edge()?;
+        if foreground().0 == self.operation.target.hwnd {
+            self.entered.set(true);
+        }
         match primitive {
             Prepared::Pointer(point, click_count, binding) => {
                 self.move_pointer(&binding, point)?;
                 for earlier_clicks in 0..click_count {
-                    self.button(&binding, point)
-                        .map_err(|error| error.dispatched(earlier_clicks != 0))?;
+                    self.button(&binding, point).map_err(|error| {
+                        let dispatched = may_have_dispatched(
+                            earlier_clicks != 0,
+                            usize::from(error.may_have_dispatched),
+                        );
+                        error.dispatched(dispatched)
+                    })?;
                 }
                 Ok(true)
             }
             Prepared::Keys(keys) => {
                 let inputs = events::key_events(&keys);
-                self.input_edge()?;
-                self.uia.require_target_focus(self.operation)?;
-                self.input_edge()?;
+                self.keyboard()?.check(self.operation)?;
                 let count = events::send(&inputs);
                 if count != inputs.len() {
                     events::release_partial_keys(&keys, count);
                     return Err(dispatch_denied(count != 0));
                 }
-                self.input_edge().map_err(|error| error.dispatched(true))?;
                 Ok(true)
             }
             Prepared::Text(text) => self.text(text),
@@ -243,8 +210,7 @@ impl Action<'_, '_> {
     fn button(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
         let down = events::mouse(MOUSEEVENTF_LEFTDOWN, 0, 0, 0);
         let up = events::mouse(MOUSEEVENTF_LEFTUP, 0, 0, 0);
-        self.current_pointer(binding, point)?;
-        self.input_edge()?;
+        self.pointer(binding, point, true)?.check(self.operation)?;
         let count = events::send(&[down, up]);
         if count == 1 {
             // Release a held synthetic button even if the attempted click was interrupted.
@@ -253,16 +219,18 @@ impl Action<'_, '_> {
         if count != 2 {
             return Err(dispatch_denied(count != 0));
         }
-        self.input_edge().map_err(|error| error.dispatched(true))
+        Ok(())
     }
 
     fn text(&self, text: &str) -> Result<bool> {
+        let mut edge = self.keyboard()?;
         for (index, ch) in text.chars().enumerate() {
-            self.input_edge()
-                .map_err(|error| error.dispatched(index != 0))?;
-            self.uia
-                .require_target_focus(self.operation)
-                .map_err(|error| error.dispatched(index != 0))?;
+            if index > 0 {
+                edge.refresh_keyboard(self.operation, |native| {
+                    self.uia.require_target_focus(self.operation, native)
+                })
+                .map_err(|error| error.dispatched(true))?;
+            }
             let mut buffer = [0_u16; 2];
             let inputs: Vec<_> = ch
                 .encode_utf16(&mut buffer)
@@ -274,20 +242,17 @@ impl Action<'_, '_> {
                     ]
                 })
                 .collect();
-            self.input_edge()
+            edge.check(self.operation)
                 .map_err(|error| error.dispatched(index != 0))?;
             let count = events::send(&inputs);
             if count != inputs.len() {
                 if count % 2 == 1 {
                     events::send(&[inputs[count]]);
                 }
-                return Err(dispatch_denied(index != 0 || count != 0));
+                return Err(dispatch_denied(may_have_dispatched(index != 0, count)));
             }
         }
-        let dispatched = !text.is_empty();
-        self.input_edge()
-            .map_err(|error| error.dispatched(dispatched))?;
-        Ok(dispatched)
+        Ok(!text.is_empty())
     }
 }
 
@@ -320,15 +285,6 @@ pub(super) fn window_pid(hwnd: HWND) -> Option<u32> {
     } else {
         None
     }
-}
-
-fn cursor_position() -> Result<POINT> {
-    let mut point = POINT::default();
-    // SAFETY: Win32 initializes the local point on success.
-    unsafe { GetCursorPos(&mut point) }.map_err(|_| {
-        DriverFailure::new(Code::NoRoute, "The pointer position could not be verified")
-    })?;
-    Ok(point)
 }
 
 fn dispatch_denied(dispatched: bool) -> DriverFailure {

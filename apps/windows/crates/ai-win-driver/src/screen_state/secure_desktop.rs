@@ -6,7 +6,7 @@ use windows::Win32::{
     },
 };
 
-pub(super) fn interactive() -> bool {
+pub(crate) fn interactive() -> bool {
     // SAFETY: The input desktop handle is owned, bounded name buffer is writable, and the handle
     // is closed on both query outcomes. A denied handle fails closed.
     unsafe {

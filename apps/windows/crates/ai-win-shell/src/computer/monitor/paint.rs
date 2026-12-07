@@ -118,9 +118,14 @@ fn draw_tiles(dc: HDC, bounds: RECT, tiles: &[Tile], admits: impl Fn(Instant) ->
         unsafe { FillRect(dc, &area, GetSysColorBrush(COLOR_BTNFACE)) };
         match &tile.preview {
             Preview::Status(reason) => status(dc, area, *reason),
-            Preview::Image { jpeg, expires } => {
+            Preview::Image {
+                jpeg,
+                expires,
+                guard,
+            } => {
                 if let Ok(img) = image(jpeg)
                     && admits(*expires)
+                    && guard.as_ref().is_none_or(|valid| valid())
                 {
                     if !stretch(dc, area, img) {
                         status(dc, area, PreviewStatus::Paused);

@@ -1,5 +1,4 @@
 use super::Uia;
-use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 use windows::Win32::UI::Accessibility::IUIAutomationElement;
 use windows::{
@@ -7,13 +6,13 @@ use windows::{
         Foundation::{ERROR_SUCCESS, GetLastError, HWND, LPARAM, SetLastError},
         UI::WindowsAndMessaging::{
             ES_PASSWORD, EnumChildWindows, GA_PARENT, GWL_STYLE, GetAncestor, GetClassNameW,
-            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible,
+            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible, RealGetWindowClassW,
         },
     },
     core::BOOL,
 };
 
-pub(super) fn native_input_blocked(hwnd: HWND) -> bool {
+pub(crate) fn native_input_blocked(hwnd: HWND) -> bool {
     if hwnd.is_invalid() {
         return true;
     }
@@ -27,7 +26,15 @@ pub(super) fn native_input_blocked(hwnd: HWND) -> bool {
         }
         let class = String::from_utf16_lossy(&class[..length as usize]).to_ascii_uppercase();
         if class != "EDIT" && !class.starts_with("RICHEDIT") {
-            return false;
+            let mut real = [0; 64];
+            let length = RealGetWindowClassW(hwnd, &mut real);
+            if length == 0 {
+                return true;
+            }
+            let class = String::from_utf16_lossy(&real[..length as usize]).to_ascii_uppercase();
+            if class != "EDIT" && !class.starts_with("RICHEDIT") {
+                return false;
+            }
         }
         SetLastError(ERROR_SUCCESS);
         let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
@@ -63,19 +70,42 @@ pub(super) struct Path {
 }
 
 impl Uia {
-    pub(super) fn require_target_ancestry(
+    pub(super) fn require_native_element(
         &self,
-        operation: &Operation<'_>,
-        element: &IUIAutomationElement,
-        code: Code,
+        path: &Path,
+        native: HWND,
+        observed: &IUIAutomationElement,
     ) -> Result<(), DriverFailure> {
-        self.unprotected_path(
-            operation.target.hwnd,
-            operation.target.wire.pid,
-            element,
-            code,
-        )
-        .map(|_| ())
+        let stale = || {
+            DriverFailure::new(
+                Code::StaleElement,
+                "The observed element does not own the exact native input control",
+            )
+        };
+        let (element, owners) = path.elements.first().ok_or_else(stale)?;
+        if owners.first() != Some(&native) {
+            return Err(stale());
+        }
+        // SAFETY: Match the live UIA leaf and its snapshot identity to the UIA element of
+        // the exact native child. A virtual leaf in a host window cannot use this route.
+        unsafe {
+            let canonical = self
+                .automation
+                .ElementFromHandle(native)
+                .map_err(|_| stale())?;
+            if !self
+                .automation
+                .CompareElements(element, &canonical)
+                .is_ok_and(|same| same.as_bool())
+                || !self
+                    .automation
+                    .CompareElements(element, observed)
+                    .is_ok_and(|same| same.as_bool())
+            {
+                return Err(stale());
+            }
+        }
+        Ok(())
     }
 
     pub(super) fn unprotected_path(

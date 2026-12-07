@@ -26,6 +26,8 @@ const build = spawnSync(
     'ai-win-driver',
     '--test',
     'stdio',
+    '--bin',
+    'atd-computer-driver',
     '--no-run',
     '--message-format=json',
   ],
@@ -46,7 +48,11 @@ for (const line of build.stdout.trim().split('\n').filter(Boolean)) {
     process.stderr.write(entry.message.rendered);
   }
   if (entry.reason === 'compiler-artifact' && entry.executable) {
-    programs.set(entry.target.name, entry.executable);
+    const name =
+      entry.target.name === 'atd-computer-driver' && entry.profile.test
+        ? 'native-edge-test'
+        : entry.target.name;
+    programs.set(name, entry.executable);
   }
 }
 if (build.status !== 0) process.exit(build.status ?? 1);
@@ -70,6 +76,10 @@ try {
     join(directory, 'atd-dev-programs.sig'),
     sign('sha256', receipt, { key: privateKey, dsaEncoding: 'ieee-p1363' }),
   );
+  const nativeTest =
+    'input::edge::tests::native_send_edge_rejects_same_window_focus_and_layout_changes';
+  const native = programs.get('native-edge-test');
+  if (!native) throw new Error('Cargo did not build the Windows native edge fixture.');
   const tests = [
     'scoped_uia_foreground_policy_and_password_refusal',
     'support::input_fixture::ordinary_edit_cannot_receive_input_under_a_protected_native_ancestor',
@@ -78,8 +88,9 @@ try {
     'support::input_fixture::foreground_failure_keeps_activation_and_verifies_previous_window_restoration',
     'support::grants::signed_grants_reject_stale_identity_and_cancel_only_active_request',
   ];
-  for (const test of tests) {
-    const fixture = spawnSync(join(directory, 'Atd.exe'), ['--ignored', '--exact', test], {
+  for (const test of [nativeTest, ...tests]) {
+    const runner = test === nativeTest ? native : join(directory, 'Atd.exe');
+    const fixture = spawnSync(runner, ['--ignored', '--exact', test], {
       cwd: directory,
       timeout: 90_000,
       encoding: 'utf8',
