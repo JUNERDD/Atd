@@ -1,4 +1,5 @@
-use super::{Channel, Inner, Link, Prompt, identity, pairing::pair_prompt};
+use super::{Channel, Inner, Link, Prompt, identity, pairing::pair_prompt, valid_id};
+use ai_win_chrome_host::k2::K2InboundFrame;
 use ai_win_relay::Endpoint;
 use serde_json::Value;
 use std::{
@@ -33,22 +34,23 @@ impl OpenTaskProof {
 }
 
 impl Channel {
-    pub fn receive(self: &Arc<Self>, link: &Link, frame: Value) -> io::Result<()> {
-        if matches!(frame["t"].as_str(), Some("cdp" | "cdp.settled")) {
+    pub fn receive(self: &Arc<Self>, link: &Link, frame: K2InboundFrame) -> io::Result<()> {
+        if matches!(
+            frame,
+            K2InboundFrame::Cdp { .. } | K2InboundFrame::CdpSettled { .. }
+        ) {
             self.capture_frame(link, frame);
             return Ok(());
         }
         if matches!(
-            frame["t"].as_str(),
-            Some(
-                "ask"
-                    | "tab.handed"
-                    | "tab.state"
-                    | "run.hold"
-                    | "tab.released"
-                    | "run.stop"
-                    | "run.dismiss"
-            )
+            frame,
+            K2InboundFrame::Ask(_)
+                | K2InboundFrame::TabHanded { .. }
+                | K2InboundFrame::TabState(_)
+                | K2InboundFrame::RunHold { .. }
+                | K2InboundFrame::TabReleased { .. }
+                | K2InboundFrame::RunStop { .. }
+                | K2InboundFrame::RunDismiss { .. }
         ) {
             return self.receive_run(link, frame);
         }
@@ -71,18 +73,18 @@ impl Channel {
         let Some(profile) = profiles.get_mut(&link.install).filter(|p| p.id == link.id) else {
             return Err(identity::denied());
         };
-        let prompt = match frame["t"].as_str() {
-            Some("pair.cancel") => {
+        let prompt = match frame {
+            K2InboundFrame::PairCancel => {
                 profile.confirmation = None;
                 None
             }
-            Some("pair.request") => {
-                pair_prompt(profile, link, &frame, cooling, self.relay.endpoint())?
+            K2InboundFrame::PairRequest { code } => {
+                pair_prompt(profile, link, &code, cooling, self.relay.endpoint())?
             }
-            Some("settings.open") if profile.paired => Some(Prompt::Settings),
-            Some("app.open") if profile.paired => {
+            K2InboundFrame::SettingsOpen if profile.paired => Some(Prompt::Settings),
+            K2InboundFrame::AppOpen { task_id } if profile.paired => {
                 let selected = self.relay.endpoint().and_then(|endpoint| {
-                    let task = frame["taskId"].as_str()?;
+                    let task = task_id.as_deref()?;
                     runs.asks
                         .shows_task(&link.install, task, profile, &endpoint)
                         .then(|| OpenTaskProof::new(task, link, endpoint, generation))
@@ -120,4 +122,71 @@ impl Channel {
                     )
             })
     }
+
+    pub(super) fn capture_frame(&self, link: &Link, frame: K2InboundFrame) {
+        let mut state = self.inner.lock().unwrap();
+        let Inner {
+            profiles,
+            runs,
+            store,
+            ..
+        } = &mut *state;
+        let Some(profile) = profiles
+            .get(&link.install)
+            .filter(|profile| profile.id == link.id && profile.selected_capture)
+        else {
+            return;
+        };
+        match frame {
+            K2InboundFrame::CdpSettled { conn, proof } => {
+                runs.captures
+                    .terminal_receipt(conn.as_str(), &link.install, profile, &proof);
+                drop(state);
+                self.reap_captures();
+                (self.wake)();
+            }
+            K2InboundFrame::Cdp { conn, msg } => {
+                // On a reconnect only a terminal receipt can be replayed. A screenshot is delivered
+                // only on the original channel and while the exact run still owns its visible tab.
+                if !profile.paired
+                    || profile.process.has_exited()
+                    || store
+                        .as_ref()
+                        .is_none_or(|s| !s.trusted(&profile.publisher))
+                {
+                    return;
+                }
+                let id = conn.as_str();
+                let Some((run_id, scroll)) = runs.captures.matching_live(id, link, profile) else {
+                    return;
+                };
+                let visible = runs.active.get(run_id).is_some_and(|run| {
+                    run.connection == link.id && run.tab.as_ref().is_some_and(|tab| tab.visible)
+                });
+                let Some((response, completed)) = parse_cdp_reply(&msg, scroll) else {
+                    return;
+                };
+                runs.captures.deliver(id, visible, response, completed);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn parse_cdp_reply(msg: &str, scroll: bool) -> Option<(Value, bool)> {
+    let response = serde_json::from_str::<Value>(msg)
+        .ok()
+        .filter(|response| response["id"] == 1)?;
+    let completed = if scroll {
+        matches!(
+            response["result"]["scroll"].as_str(),
+            Some("moved" | "boundary" | "refused")
+        )
+    } else {
+        response["result"]["data"].as_str().is_some()
+            && response["result"]["document"]
+                .as_str()
+                .is_some_and(|value| value.len() == 36 && valid_id(value))
+    };
+    Some((response, completed))
 }

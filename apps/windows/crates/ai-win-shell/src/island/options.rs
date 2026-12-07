@@ -1,4 +1,5 @@
 use super::{Action, Current, Island, card::Presentation};
+use ai_win_core::localization::Locale;
 use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,13 +146,13 @@ impl Options {
 
     pub fn rows(&self, ui: &mut Presentation, page: Page, editing_review: bool) {
         let group = match page {
-            Page::All => ui.text("Options", "选项"),
+            Page::All => ui.text("commandReview.key.options").to_owned(),
             Page::Parameter(index) => Some(index)
                 .and_then(|index| self.parameters.get(index))
                 .and_then(|o| o["label"].as_str())
                 .unwrap_or_default()
                 .to_owned(),
-            Page::Output => ui.text("Output", "输出"),
+            Page::Output => ui.text("windows.island.options.output").to_owned(),
         };
         match page {
             Page::All => {
@@ -167,25 +168,26 @@ impl Options {
                         }
                         Some("toggle") => {
                             let value = if option["value"] == true {
-                                ui.text("On", "开启")
+                                ui.text("windows.common.on")
                             } else {
-                                ui.text("Off", "关闭")
+                                ui.text("windows.common.off")
                             };
-                            ui.row(&group, label, &value, Action::Pick(Pick::Toggle(index)));
+                            ui.row(&group, label, value, Action::Pick(Pick::Toggle(index)));
                         }
                         Some("input") if !editing_review => ui.row(
                             &group,
                             label,
-                            &ui.text("Fill in Atd", "在 Atd 填写"),
+                            ui.text("commandOptions.edit"),
                             Action::RunOptions(true),
                         ),
                         _ => {}
                     }
                 }
                 if let Some(output) = &self.output {
-                    let title = ui.text("Output", "输出");
-                    let choice = output_label(output["value"].as_str().unwrap_or_default(), ui.zh);
-                    ui.row(&group, &title, choice, Action::Browse(Page::Output));
+                    let title = ui.text("windows.island.options.output");
+                    let choice =
+                        output_label(output["value"].as_str().unwrap_or_default(), ui.locale);
+                    ui.row(&group, title, choice, Action::Browse(Page::Output));
                 }
             }
             Page::Parameter(index) => {
@@ -198,7 +200,7 @@ impl Options {
                         ui.row(
                             &group,
                             label,
-                            &selection_label(ui.zh, selected, false),
+                            selection_label(ui.locale, selected, false),
                             Action::Pick(Pick::Choice(index, item)),
                         );
                     }
@@ -208,14 +210,14 @@ impl Options {
                 if let Some(output) = &self.output {
                     for (index, value) in self.outputs.iter().enumerate() {
                         let status = selection_label(
-                            ui.zh,
+                            ui.locale,
                             output["value"] == *value,
                             output["saved"] == *value,
                         );
                         ui.row(
                             &group,
-                            output_label(value, ui.zh),
-                            &status,
+                            output_label(value, ui.locale),
+                            status,
                             Action::Pick(Pick::Output(index)),
                         );
                     }
@@ -233,35 +235,27 @@ fn choice_label(choice: &Value) -> &str {
         .unwrap_or_default()
 }
 
-fn output_label(value: &str, zh: bool) -> &'static str {
-    match (value, zh) {
-        ("panel", false) => "Open in Atd",
-        ("panel", true) => "在 Atd 打开",
-        ("card", false) => "Show on card",
-        ("card", true) => "在卡片显示",
-        ("replaceSelection", false) => "Replace selection",
-        ("replaceSelection", true) => "替换所选文本",
-        ("insertAfterSelection", false) => "Insert after selection",
-        ("insertAfterSelection", true) => "插入到所选文本之后",
-        ("insertAtCursor", false) => "Insert at cursor",
-        ("insertAtCursor", true) => "插入到光标处",
-        ("copy", false) => "Copy",
-        ("copy", true) => "复制",
-        _ => "",
-    }
+fn output_label(value: &str, locale: Locale) -> &'static str {
+    let key = match value {
+        "panel" => "commandOptions.output.panel",
+        "card" => "commandOptions.output.card",
+        "replaceSelection" => "commandOptions.output.replaceSelection",
+        "insertAfterSelection" => "commandOptions.output.insertAfterSelection",
+        "insertAtCursor" => "commandOptions.output.insertAtCursor",
+        "copy" => "commandOptions.output.copy",
+        _ => return "",
+    };
+    locale.text(key).unwrap_or_default()
 }
 
-fn selection_label(zh: bool, selected: bool, saved: bool) -> String {
-    match (selected, saved, zh) {
-        (true, true, false) => "Selected · Default",
-        (true, true, true) => "已选择 · 默认",
-        (true, false, false) => "Selected",
-        (true, false, true) => "已选择",
-        (false, true, false) => "Default",
-        (false, true, true) => "默认",
-        _ => "",
-    }
-    .into()
+fn selection_label(locale: Locale, selected: bool, saved: bool) -> &'static str {
+    let key = match (selected, saved) {
+        (true, true) => "windows.island.options.selectedDefault",
+        (true, false) => "windows.island.options.selected",
+        (false, true) => "windows.island.options.default",
+        _ => return "",
+    };
+    locale.text(key).unwrap_or_default()
 }
 
 impl Island {

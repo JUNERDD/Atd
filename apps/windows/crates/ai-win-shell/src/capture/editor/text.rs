@@ -1,14 +1,15 @@
-use super::{
-    canvas::bitmap_info,
-    history::{Point, Region, Style},
-};
-use crate::capabilities::surfaces::capture::texture::Pixels;
-use windows::{
-    Win32::{
-        Foundation::{COLORREF, RECT},
-        Graphics::Gdi::*,
+use super::history::{Point, Region, Style};
+use crate::capture::texture::Pixels;
+#[cfg(windows)]
+use {
+    super::canvas::bitmap_info,
+    windows::{
+        Win32::{
+            Foundation::{COLORREF, RECT},
+            Graphics::Gdi::*,
+        },
+        core::{PCWSTR, w},
     },
-    core::{PCWSTR, w},
 };
 
 #[derive(Clone, Copy)]
@@ -26,6 +27,7 @@ impl Font {
             Self::Mono => "Consolas",
         }
     }
+    #[cfg(windows)]
     fn face(self) -> PCWSTR {
         match self {
             Self::Ui => w!("Segoe UI"),
@@ -35,6 +37,17 @@ impl Font {
     }
 }
 
+#[cfg(all(test, not(windows)))]
+pub(super) fn draw(_: &mut Pixels, _: Point, _: &str, _: Style) -> Result<(), String> {
+    panic!("native point text is outside the portable fixtures")
+}
+
+#[cfg(all(test, not(windows)))]
+pub(super) fn draw_in(_: &mut Pixels, _: Region, _: &str, _: Style) -> Result<(), String> {
+    panic!("native region text is outside the portable fixtures")
+}
+
+#[cfg(windows)]
 pub(super) fn draw(
     pixels: &mut Pixels,
     point: Point,
@@ -61,6 +74,7 @@ pub(super) fn draw(
     )
 }
 
+#[cfg(windows)]
 pub(super) fn draw_in(
     pixels: &mut Pixels,
     region: Region,
@@ -83,6 +97,7 @@ pub(super) fn draw_in(
     )
 }
 
+#[cfg(windows)]
 fn draw_units(
     pixels: &mut Pixels,
     region: Region,
@@ -141,6 +156,7 @@ fn draw_units(
     Ok(())
 }
 
+#[cfg(windows)]
 struct Surface {
     dc: HDC,
     bitmap: HBITMAP,
@@ -149,6 +165,7 @@ struct Surface {
     previous_font: HGDIOBJ,
     bits: *mut u8,
 }
+#[cfg(windows)]
 impl Surface {
     unsafe fn open(width: i32, height: i32, style: Style) -> Result<Self, String> {
         // SAFETY: GDI accepts a top-down DIB with a bounded positive width and a negative height.
@@ -204,6 +221,7 @@ impl Surface {
         }
     }
 }
+#[cfg(windows)]
 impl Drop for Surface {
     fn drop(&mut self) {
         // SAFETY: Restore the DC's aged objects before releasing only the objects we own.

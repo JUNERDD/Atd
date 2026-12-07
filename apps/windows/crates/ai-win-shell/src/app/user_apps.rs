@@ -1,5 +1,3 @@
-mod pin_open;
-
 use super::{
     app_loop::App,
     app_runtime::{Revision, Runtime, runtime},
@@ -20,7 +18,6 @@ use std::{
     sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 #[derive(Debug)]
@@ -102,6 +99,55 @@ impl UserApps {
 
     pub fn open(&self, window: &Rc<Window>, surface: Surface, reply: Responder) {
         self.enqueue_open(window, surface, Some(reply), None);
+    }
+
+    pub(in crate::app) fn open_from_pin(&self, panel: &Rc<Window>, app: &str, route: &str) {
+        self.enqueue_open(
+            panel,
+            Surface::UserApp(app.into()),
+            None,
+            Some(route.into()),
+        );
+    }
+
+    fn enqueue_open(
+        &self,
+        window: &Rc<Window>,
+        surface: Surface,
+        reply: Option<Responder>,
+        pin_route: Option<String>,
+    ) {
+        let problem = if self.pending.borrow().contains_key(&surface) {
+            "This window is already opening. Try again shortly."
+        } else {
+            let serial = self.serial.get().wrapping_add(1);
+            self.serial.set(serial);
+            if self
+                .jobs
+                .try_send(Job::Open {
+                    surface: surface.clone(),
+                    serial,
+                })
+                .is_ok()
+            {
+                let attempt = OpenAttempt {
+                    serial,
+                    requester: Requester::new(window),
+                    deadline: Instant::now() + OPEN_TIMEOUT,
+                    destination: None,
+                    failure: None,
+                    pin_route,
+                };
+                self.pending
+                    .borrow_mut()
+                    .insert(surface, PendingOpen { attempt, reply });
+                return;
+            }
+            "The Windows shell is busy. Try again shortly."
+        };
+        if let Some(reply) = reply {
+            reply.error(problem);
+        }
     }
 
     pub fn drain(&self, app: &Rc<App>) {
@@ -277,20 +323,9 @@ impl UserApps {
         }
     }
 
-    pub fn diagnostic(&self, surface: &Surface, event: Value) {
-        let (Surface::UserApp(id), Some(Revision::App(version))) =
-            (surface, self.revision(surface))
-        else {
+    pub(super) fn submit_diagnostic(&self, surface: &Surface, entry: Value) {
+        let Surface::UserApp(id) = surface else {
             return;
-        };
-        let (Some(kind), Some(message)) = (event["kind"].as_str(), event["message"].as_str())
-        else {
-            return;
-        };
-        let kind = match kind {
-            "error" | "console" | "unhandledrejection" => kind,
-            "rejection" => "unhandledrejection",
-            _ => return,
         };
         let mut limits = self.diagnostics_rate.borrow_mut();
         let now = Instant::now();
@@ -300,13 +335,6 @@ impl UserApps {
             return;
         }
         *accepted += 1;
-        let Ok(at) = OffsetDateTime::now_utc().format(&Rfc3339) else {
-            return;
-        };
-        let mut entry = json!({ "kind": kind, "message": message, "version": version, "at": at });
-        if let Some(stack) = event["stack"].as_str() {
-            entry["stack"] = json!(stack);
-        }
         let _ = self.jobs.try_send(Job::Diagnostic {
             id: id.clone(),
             event: json!({"entries":[entry]}),

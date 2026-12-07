@@ -1,6 +1,8 @@
-use super::super::super::{BrowserIdentity, local_process, store::Store};
+use super::super::super::store::Store;
 use super::super::{Profile, runs::Tab, scroll::Observed};
 use super::*;
+use crate::computer::process::local_process;
+use ai_win_chrome_host::identity::BrowserIdentity;
 use ai_win_relay::{Endpoint, RelayState};
 use serde_json::json;
 use std::{
@@ -66,8 +68,7 @@ pub(in super::super) fn fixture() -> (Arc<Channel>, Value, Value, tempfile::Temp
         process,
         build: None,
         paired: true,
-        capture_supported: true,
-        scroll_supported: false,
+        selected_capture: true,
         tx: mpsc::sync_channel(1).0,
         confirmation: None,
     };

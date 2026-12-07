@@ -1,6 +1,6 @@
 use super::super::{Failure, write_target::PressField};
 
-pub(in crate::capabilities::surfaces::selection) fn finish(
+pub(in crate::selection) fn finish(
     approved: bool,
     current: bool,
     field: Option<&PressField>,

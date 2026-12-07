@@ -1,10 +1,11 @@
-use ai_win_core::relay::{
-    csp,
-    headers::{Headers, api_response},
-    path::{NormalizedPath, RawUrl, encode_segment},
+use ai_win_core::{
+    capabilities::identifiers::{valid_runtime_id, valid_surface, valid_view_call_id},
+    relay::{
+        csp,
+        headers::{Headers, api_response},
+        path::{NormalizedPath, RawUrl, encode_segment},
+    },
 };
-
-use crate::request_gate::{valid_runtime_id, valid_surface};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ViewDocument {
@@ -25,8 +26,7 @@ impl ViewDocument {
                 || !task
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"_-".contains(&b))
-                || call.chars().count() > 256
-                || call.chars().any(char::is_control)
+                || !valid_view_call_id(call)
             {
                 return None;
             }

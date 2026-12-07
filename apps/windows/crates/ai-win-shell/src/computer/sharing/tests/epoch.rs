@@ -3,21 +3,16 @@ use super::{
     *,
 };
 use time::{OffsetDateTime, format_description::well_known::Rfc3339};
-
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn QueryPerformanceCounter(counter: *mut i64) -> i32;
-    fn QueryPerformanceFrequency(frequency: *mut i64) -> i32;
-}
+use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 
 #[test]
 fn wgc_timestamp_must_follow_the_qpc_cutoff() {
     let before = OffsetDateTime::now_utc();
     let (mut ticks, mut frequency) = (0, 0);
-    // SAFETY: Kernel32 initializes both local i64 values through the supplied pointers.
+    // SAFETY: Win32 initializes both local i64 values through the supplied pointers.
     unsafe {
-        assert_ne!(QueryPerformanceCounter(&mut ticks), 0);
-        assert_ne!(QueryPerformanceFrequency(&mut frequency), 0);
+        QueryPerformanceCounter(&mut ticks).unwrap();
+        QueryPerformanceFrequency(&mut frequency).unwrap();
     }
     assert!(frequency > 0);
     let qpc = i64::try_from(i128::from(ticks) * 10_000_000 / i128::from(frequency)).unwrap();
@@ -116,7 +111,7 @@ fn wait_for_focus_change(fixture: &Fixture, prior: u64, allowed: bool) {
     }
 }
 
-fn read(fixture: &mut Fixture, environment: &Value) -> Vec<Value> {
+fn read(fixture: &mut Fixture, environment: &Envelope) -> Vec<Value> {
     let reply = fixture
         .sharing
         .handle(
@@ -128,7 +123,7 @@ fn read(fixture: &mut Fixture, environment: &Value) -> Vec<Value> {
     reply["sources"].as_array().unwrap().clone()
 }
 
-fn next_jpeg(fixture: &mut Fixture, environment: &Value) -> Value {
+fn next_jpeg(fixture: &mut Fixture, environment: &Envelope) -> Value {
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut alternate = false;
     loop {

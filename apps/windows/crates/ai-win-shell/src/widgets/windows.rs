@@ -10,7 +10,6 @@ use crate::{
     capabilities::shell_modules::RendererCall,
     win32::windows::{monitor_at_cursor, monitor_of},
 };
-use ai_win_core::localization::Locale;
 use std::{
     cell::{Cell, RefCell},
     collections::{BTreeMap, VecDeque},
@@ -49,12 +48,7 @@ impl Windows {
                 .app(app)
                 .and_then(|info| info["name"].as_str())
                 .unwrap_or("Atd");
-            let html = presentation::html(
-                data,
-                app,
-                pin.widget.as_ref(),
-                locale == Locale::SimplifiedChinese,
-            );
+            let html = presentation::html(data, app, pin.widget.as_ref(), locale);
             let Some(frame) = onscreen(pin.bounds()) else {
                 continue;
             };
@@ -116,7 +110,7 @@ impl Windows {
             right: width,
             bottom: height,
         };
-        let page = presentation::html(data, app, Some(face), locale == Locale::SimplifiedChinese);
+        let page = presentation::html(data, app, Some(face), locale);
         let done = Rc::new(Cell::new(false));
         let caller = Rc::new(RefCell::new(Some(reply)));
         let completed = caller.clone();

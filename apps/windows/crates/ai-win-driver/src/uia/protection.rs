@@ -3,46 +3,18 @@ use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 use windows::Win32::UI::Accessibility::{IUIAutomationElement, UIA_IsPasswordPropertyId};
 use windows::{
     Win32::{
-        Foundation::{
-            ERROR_SUCCESS, GetLastError, HWND, LPARAM, SetLastError, VARIANT_FALSE, VARIANT_TRUE,
-        },
+        Foundation::{HWND, LPARAM, VARIANT_FALSE, VARIANT_TRUE},
         System::Variant::{VARIANT, VT_BOOL},
         UI::WindowsAndMessaging::{
-            ES_PASSWORD, EnumChildWindows, GA_PARENT, GWL_STYLE, GetAncestor, GetClassNameW,
-            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible, RealGetWindowClassW,
+            EnumChildWindows, GA_PARENT, GetAncestor, GetClassNameW, GetWindowThreadProcessId,
+            IsWindowVisible,
         },
     },
     core::BOOL,
 };
 
 pub(crate) fn native_input_blocked(hwnd: HWND) -> bool {
-    if hwnd.is_invalid() {
-        return true;
-    }
-    let mut class = [0; 64];
-    // SAFETY: These queries only read fixed-size metadata of an HWND. No control content is
-    // requested. The initialized array is writable for the whole call.
-    unsafe {
-        let length = GetClassNameW(hwnd, &mut class);
-        if length <= 0 {
-            return true;
-        }
-        let class = String::from_utf16_lossy(&class[..length as usize]).to_ascii_uppercase();
-        if class != "EDIT" && !class.starts_with("RICHEDIT") {
-            let mut real = [0; 64];
-            let length = RealGetWindowClassW(hwnd, &mut real);
-            if length == 0 {
-                return true;
-            }
-            let class = String::from_utf16_lossy(&real[..length as usize]).to_ascii_uppercase();
-            if class != "EDIT" && !class.starts_with("RICHEDIT") {
-                return false;
-            }
-        }
-        SetLastError(ERROR_SUCCESS);
-        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
-        (style == 0 && GetLastError() != ERROR_SUCCESS) || style & ES_PASSWORD as isize != 0
-    }
+    ai_win_platform::target_guard::native_input_blocked(hwnd)
 }
 
 pub(super) fn visible_password(window: HWND) -> bool {

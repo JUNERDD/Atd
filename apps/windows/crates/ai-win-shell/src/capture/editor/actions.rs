@@ -1,7 +1,25 @@
-use super::{Action, Data, EditOutcome, PREVIEW_PIXELS, PinnedWindow, Region, State, localized};
-use windows::Win32::Foundation::HWND;
+use super::{
+    Action, Controls, Data, EditOutcome, Mark, PREVIEW_PIXELS, PinnedWindow, Region, State,
+};
+use windows::Win32::{Foundation::HWND, Graphics::Gdi::InvalidateRect};
 
 impl State {
+    pub(super) fn enqueue(&self, action: Action) {
+        let mut events = self.actions.borrow_mut();
+        if events.len() < 16 {
+            events.push_back(action);
+        }
+    }
+
+    pub(super) fn invalidate(hwnd: HWND) {
+        // SAFETY: This only schedules the owned window for its next paint.
+        let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
+    }
+
+    pub(super) fn cancel_text(&self) {
+        self.text_session.borrow_mut().cancel();
+    }
+
     pub(super) fn action(&self, action: Action, hwnd: HWND) -> Result<Option<EditOutcome>, String> {
         if matches!(action, Action::Color | Action::Font | Action::Size) {
             self.choose_style(hwnd, action);
@@ -34,19 +52,12 @@ impl State {
                 Action::Save | Action::Pin | Action::RunCommand | Action::Long
             )
         {
-            controls.status(if data.history.review.known().is_empty() {
-                localized(
-                    self.locale,
-                    "Finish or cancel the scan.",
-                    "请先完成或取消识别。",
-                )
+            let key = if data.history.review.known().is_empty() {
+                "windows.capture.editor.status.finishOrCancelScan"
             } else {
-                localized(
-                    self.locale,
-                    "Apply mosaic to the marked areas.",
-                    "请对标记区域应用马赛克。",
-                )
-            });
+                "windows.capture.editor.status.applyMosaic"
+            };
+            controls.status(self.locale.text(key).unwrap_or_default());
             return Ok(None);
         }
         match action {
@@ -55,11 +66,11 @@ impl State {
                 if let Some(review) = data.history.scroll_review() {
                     return Ok(Some(EditOutcome::Long(review)));
                 }
-                controls.status(localized(
-                    self.locale,
-                    "Long capture would reveal areas hidden in this edit.",
-                    "长截图会重新显示本次编辑中已遮盖或裁去的区域。",
-                ));
+                controls.status(
+                    self.locale
+                        .text("windows.capture.editor.status.longRevealHidden")
+                        .unwrap_or_default(),
+                );
             }
             Action::RunCommand
                 if self.remote.get().1
@@ -85,11 +96,11 @@ impl State {
                     Ok(pin) => {
                         self.pin.replace(Some(pin));
                     }
-                    Err(_) => controls.status(localized(
-                        self.locale,
-                        "Windows could not pin the screenshot.",
-                        "Windows 无法贴图。",
-                    )),
+                    Err(_) => controls.status(
+                        self.locale
+                            .text("windows.capture.editor.status.pinFailed")
+                            .unwrap_or_default(),
+                    ),
                 }
             }
             Action::Tool(tool) => {
@@ -131,11 +142,11 @@ impl State {
                 data.history.review.cancel_scan();
                 data.selection.clear(controls);
                 if !data.history.review.known().is_empty() {
-                    controls.status(localized(
-                        self.locale,
-                        "Preview the marked areas and apply mosaic before continuing.",
-                        "请预览标记区域并应用马赛克。",
-                    ));
+                    controls.status(
+                        self.locale
+                            .text("windows.capture.editor.status.previewAndApply")
+                            .unwrap_or_default(),
+                    );
                 }
                 data.repaint = true;
             }
@@ -161,11 +172,11 @@ impl State {
                 }
             }
             Action::CancelText => {
-                controls.status(localized(
-                    self.locale,
-                    "Text action cancelled.",
-                    "已取消文字操作。",
-                ));
+                controls.status(
+                    self.locale
+                        .text("windows.capture.editor.status.textCancelled")
+                        .unwrap_or_default(),
+                );
             }
             Action::Language if data.selection.language => {
                 let _ = crate::win32::open_system_settings(hwnd, "system-language");
@@ -179,8 +190,32 @@ impl State {
     }
 }
 
+impl Data {
+    pub(super) fn save_text(&mut self, controls: &Controls) {
+        if let Some(point) = self.annotation.take() {
+            let value = controls.value();
+            if !value.trim().is_empty() {
+                self.add_mark(Mark::Text(point, value, self.style), controls);
+            }
+        }
+    }
+
+    pub(super) fn add_mark(&mut self, mark: Mark, controls: &Controls) {
+        self.selection.clear(controls);
+        if !self.history.push(mark) {
+            controls.status(
+                controls
+                    .locale
+                    .text("windows.capture.editor.status.undoBeforeAdding")
+                    .unwrap_or_default(),
+            );
+        }
+        self.repaint = true;
+    }
+}
+
 impl super::Editor {
-    pub(in crate::capabilities::surfaces::capture) fn open_scrolled(
+    pub(in crate::capture) fn open_scrolled(
         owner: HWND,
         pixels: super::Pixels,
         locale: ai_win_core::localization::Locale,

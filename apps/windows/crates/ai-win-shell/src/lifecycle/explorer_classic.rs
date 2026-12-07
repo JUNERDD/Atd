@@ -1,4 +1,5 @@
 use super::user_registry as registry;
+use ai_win_core::explorer_protocol::{KNOWN_MENU_LABELS, menu_label_for_chinese};
 use std::path::Path;
 use windows::{
     Win32::{
@@ -7,6 +8,12 @@ use windows::{
     },
     core::{PCWSTR, w},
 };
+
+fn menu_label() -> &'static str {
+    // SAFETY: This reads the calling user's UI language without retaining Win32 state.
+    let chinese = unsafe { GetUserDefaultUILanguage() } & 0x03ff == 4;
+    menu_label_for_chinese(chinese)
+}
 
 pub fn set(image: &Path, enabled: bool) -> Result<(), String> {
     let image = image
@@ -17,14 +24,7 @@ pub fn set(image: &Path, enabled: bool) -> Result<(), String> {
     } else {
         "Atd"
     };
-    // SAFETY: This reads the current user's UI locale.
-    let chinese = unsafe { GetUserDefaultUILanguage() } & 0x03ff == 4;
-    let label = match (chinese, cfg!(debug_assertions)) {
-        (true, true) => "添加到 Atd Dev",
-        (true, false) => "添加到 Atd",
-        (false, true) => "Add to Atd Dev",
-        (false, false) => "Add to Atd",
-    };
+    let label = menu_label();
     let command = format!("\"{image}\" --add-file \"%1\"");
     let icon = format!("\"{image}\",0");
     let keys = ["*", "Directory"].map(|target| format!(r"Software\Classes\{target}\shell\{verb}"));
@@ -60,16 +60,7 @@ pub fn set(image: &Path, enabled: bool) -> Result<(), String> {
         } else if owned(key)? {
             delete_matching(&operation, PCWSTR::null(), &[&command])?;
             registry::delete_empty(&operation)?;
-            delete_matching(
-                key,
-                PCWSTR::null(),
-                &[
-                    "添加到 Atd Dev",
-                    "添加到 Atd",
-                    "Add to Atd Dev",
-                    "Add to Atd",
-                ],
-            )?;
+            delete_matching(key, PCWSTR::null(), KNOWN_MENU_LABELS)?;
             delete_matching(key, w!("Icon"), &[&icon])?;
             delete_matching(key, w!("MultiSelectModel"), &["Player"])?;
             delete_matching(key, w!("AtdInstallImage"), &[image])?;

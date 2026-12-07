@@ -32,18 +32,19 @@ fn the_native_countdown_paints_without_activation_and_routes_cancel() {
         .unwrap()
     });
     let hud = Hud::open(owner.0, Locale::English, Frame::Countdown(3)).unwrap();
+    let hwnd = hud.window.hwnd();
     let mut rect = RECT::default();
     // SAFETY: The fixture owns this live HUD on the thread that created it.
     let (dpi, style, affinity) = unsafe {
-        let _ = UpdateWindow(hud.hwnd);
-        GetClientRect(hud.hwnd, &mut rect).unwrap();
+        let _ = UpdateWindow(hwnd);
+        GetClientRect(hwnd, &mut rect).unwrap();
         let mut affinity = 0;
-        let reported = GetWindowDisplayAffinity(hud.hwnd, &mut affinity)
+        let reported = GetWindowDisplayAffinity(hwnd, &mut affinity)
             .ok()
             .map(|()| affinity);
         (
-            GetDpiForWindow(hud.hwnd).max(96),
-            GetWindowLongPtrW(hud.hwnd, GWL_EXSTYLE),
+            GetDpiForWindow(hwnd).max(96),
+            GetWindowLongPtrW(hwnd, GWL_EXSTYLE),
             reported,
         )
     };
@@ -61,9 +62,9 @@ fn the_native_countdown_paints_without_activation_and_routes_cancel() {
     let at = LPARAM(((cancel.y + 1) as isize) << 16 | (cancel.x + 1) as isize);
     // SAFETY: Exercise the real mouse handler only for this synthetic countdown HWND.
     unsafe {
-        let _ = UpdateWindow(hud.hwnd);
-        let _ = SendMessageW(hud.hwnd, WM_LBUTTONDOWN, None, Some(at));
-        let _ = SendMessageW(hud.hwnd, WM_LBUTTONUP, None, Some(at));
+        let _ = UpdateWindow(hwnd);
+        let _ = SendMessageW(hwnd, WM_LBUTTONDOWN, None, Some(at));
+        let _ = SendMessageW(hwnd, WM_LBUTTONUP, None, Some(at));
     }
     assert_eq!(hud.take_action(), Some(1));
     assert_eq!(hud.take_action(), None);

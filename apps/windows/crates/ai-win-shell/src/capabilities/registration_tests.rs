@@ -293,3 +293,44 @@ fn accepted_workers_are_available_until_shutdown_and_stop_once_in_reverse_order(
     drop(modules);
     assert_stopped(&["computer owner", "route owner"]);
 }
+
+#[test]
+fn host_intercepted_app_and_update_routes_are_rejected_for_modules() {
+    struct Reserved(&'static [&'static str], &'static [&'static str]);
+    impl Extension for Reserved {
+        fn calls(&self) -> &[&'static str] {
+            self.0
+        }
+        fn posts(&self) -> &[&'static str] {
+            self.1
+        }
+    }
+    let (context, _) = test_context();
+    let cases: [(&str, Register); 5] = [
+        ("app.about", |_| {
+            Ok(Some(Box::new(Reserved(&["app.about"], &[]))))
+        }),
+        ("update.check", |_| {
+            Ok(Some(Box::new(Reserved(&[], &["update.check"]))))
+        }),
+        ("update.install", |_| {
+            Ok(Some(Box::new(Reserved(&[], &["update.install"]))))
+        }),
+        ("update.releaseNotesShown", |_| {
+            Ok(Some(Box::new(Reserved(&[], &["update.releaseNotesShown"]))))
+        }),
+        ("update.dismissReleaseNotes", |_| {
+            Ok(Some(Box::new(Reserved(
+                &[],
+                &["update.dismissReleaseNotes"],
+            ))))
+        }),
+    ];
+    for (route, factory) in cases {
+        let result = ShellModules::register(&context, &[(Domain::SystemIntegration, &[factory])]);
+        assert!(
+            matches!(result, Err(message) if message.contains(route)),
+            "{route}"
+        );
+    }
+}

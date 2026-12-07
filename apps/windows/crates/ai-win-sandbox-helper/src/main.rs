@@ -1,31 +1,17 @@
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod acl;
 #[cfg(windows)]
-mod acl_lock;
-#[cfg(windows)]
-mod acl_object;
-#[cfg(windows)]
 mod appcontainer;
-#[cfg(windows)]
-mod broker;
-#[cfg(windows)]
-mod broker_identity;
 #[cfg(any(windows, test))]
-mod broker_request;
-#[cfg(windows)]
-mod broker_wire;
+mod broker;
 #[cfg(windows)]
 mod capsule;
 #[cfg(windows)]
 mod ipc;
 #[cfg(windows)]
-mod ipc_auth;
-#[cfg(windows)]
 mod job;
 #[cfg(windows)]
 mod launch;
-#[cfg(windows)]
-mod launch_worker;
 #[cfg(windows)]
 mod native;
 #[cfg(windows)]
@@ -36,13 +22,15 @@ mod pipe;
 mod policy;
 #[cfg(windows)]
 mod process;
+#[cfg(any(windows, test))]
+mod process_metrics;
 #[cfg(windows)]
 mod runtime_paths;
 #[cfg(windows)]
 mod spool;
 #[cfg(windows)]
 mod stdio;
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod storage;
 #[cfg(windows)]
 mod token_diagnostic;
@@ -70,6 +58,10 @@ fn dispatch() -> Result<u32, Box<dyn std::error::Error>> {
                 return Err("service process has exited".into());
             }
             println!("{}", native::creation_time(process.as_raw_handle())?);
+            Ok(0)
+        }
+        (Some("process-metrics"), params) => {
+            process_metrics::run(params)?;
             Ok(0)
         }
         (Some("pdf-pages"), params) => {

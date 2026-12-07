@@ -7,7 +7,6 @@ mod authorization;
 mod desktop;
 mod dialog;
 mod endpoint_marker;
-mod job;
 mod listener;
 mod locators;
 mod managed_chrome;
@@ -20,7 +19,7 @@ mod paths;
 mod renderer;
 mod resolution;
 mod scope;
-pub(crate) mod selected_worker;
+mod selected_worker;
 mod socket;
 mod worker_process;
 
@@ -28,11 +27,10 @@ use self::{
     authorization::Authorization, managed_chrome::Browser, mcp_protocol::PLAYWRIGHT_VERSION,
     operations::Target, scope::Scope, worker_process::Worker,
 };
-use crate::capabilities::{
-    client::Service,
-    shell_modules::{Context, Extension},
-};
+use super::engines::BrowserPublisherTrust;
+use crate::capabilities::{client::Service, shell_modules::Context};
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
+use ai_win_driver_kit::computer::{admission::Envelope, validation::error};
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -45,12 +43,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-static OWNER: Mutex<Option<Arc<Owner>>> = Mutex::new(None);
+pub(super) use renderer::Bridge;
 
-struct Owner {
+pub(super) struct Owner {
     data: PathBuf,
     api: Service,
     devices: DeviceArbiter,
+    trust: Arc<dyn BrowserPublisherTrust>,
     generation: AtomicU64,
     state: Mutex<State>,
     availability: Mutex<Availability>,
@@ -141,100 +140,101 @@ impl State {
     }
 }
 
-pub(crate) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, String> {
-    let Ok(data) = crate::lifecycle::data_dir() else {
-        return Ok(None);
-    };
-    let Ok(api) = Service::new(context.relay.clone()) else {
-        return Ok(None);
-    };
-    let mut slot = OWNER
-        .lock()
-        .map_err(|_| "The managed browser registration is unavailable")?;
-    if slot.is_some() {
-        return Err("Conflicting managed browser registration".into());
-    }
+pub(super) fn build(
+    context: &Context,
+    trust: Arc<dyn BrowserPublisherTrust>,
+) -> Option<(Arc<Owner>, Bridge)> {
+    let data = crate::lifecycle::data_dir().ok()?;
+    let api = Service::new(context.relay.clone()).ok()?;
     let owner = Arc::new(Owner {
         data,
         api,
         devices: context.devices.clone(),
+        trust,
         generation: AtomicU64::new(1),
         state: Mutex::new(State::default()),
         availability: Mutex::new(Availability::default()),
         wake: context.wake.clone(),
     });
-    *slot = Some(owner.clone());
-    Ok(Some(Box::new(renderer::Bridge { owner })))
+    Some((owner.clone(), Bridge { owner }))
 }
 
-pub(crate) fn screen_unlocked() -> bool {
-    desktop::unlocked()
-}
-
-fn owner() -> Option<Arc<Owner>> {
-    OWNER.lock().ok()?.clone()
-}
-
-pub(super) fn profile() -> Option<Value> {
-    let owner = owner()?;
-    let ready = {
-        let mut availability = owner.availability.lock().ok()?;
-        let due = availability
-            .checked
-            .is_none_or(|at| at.elapsed() >= Duration::from_secs(10));
-        if due && !availability.probing {
-            availability.probing = true;
-            let probe = owner.clone();
-            let spawned = thread::Builder::new()
-                .name("managed-browser-probe".into())
-                .spawn(move || {
-                    let install = addon_installs::installed(&probe.api, &probe.data).ok();
-                    let ready = install.is_some() && managed_chrome::browser_installed();
-                    if let Ok(mut state) = probe.state.try_lock() {
-                        for session in state.browsers.values_mut() {
-                            if session.worker.as_ref().is_some_and(|worker| {
-                                install
-                                    .as_ref()
-                                    .is_none_or(|active| active.stamp != worker.stamp)
-                            }) {
-                                session.worker = None;
+impl Owner {
+    pub(super) fn profile(self: &Arc<Self>) -> Option<Value> {
+        let ready = {
+            let mut availability = self.availability.lock().ok()?;
+            let due = availability
+                .checked
+                .is_none_or(|at| at.elapsed() >= Duration::from_secs(10));
+            if due && !availability.probing {
+                availability.probing = true;
+                let probe = self.clone();
+                let spawned = thread::Builder::new()
+                    .name("managed-browser-probe".into())
+                    .spawn(move || {
+                        let install = addon_installs::installed(&probe.api, &probe.data).ok();
+                        let ready = install.is_some() && managed_chrome::browser_installed();
+                        if let Ok(mut state) = probe.state.try_lock() {
+                            for session in state.browsers.values_mut() {
+                                if session.worker.as_ref().is_some_and(|worker| {
+                                    install
+                                        .as_ref()
+                                        .is_none_or(|active| active.stamp != worker.stamp)
+                                }) {
+                                    session.worker = None;
+                                }
                             }
                         }
-                    }
-                    if let Ok(mut availability) = probe.availability.lock() {
-                        *availability = Availability {
-                            checked: Some(Instant::now()),
-                            probing: false,
-                            addon: install.is_some(),
-                            ready,
-                        };
-                    }
-                    (probe.wake)();
-                });
-            if spawned.is_err() {
-                availability.probing = false;
-                availability.checked = Some(Instant::now());
-                availability.ready = false;
-                availability.addon = false;
+                        if let Ok(mut availability) = probe.availability.lock() {
+                            *availability = Availability {
+                                checked: Some(Instant::now()),
+                                probing: false,
+                                addon: install.is_some(),
+                                ready,
+                            };
+                        }
+                        (probe.wake)();
+                    });
+                if spawned.is_err() {
+                    availability.probing = false;
+                    availability.checked = Some(Instant::now());
+                    availability.ready = false;
+                    availability.addon = false;
+                }
             }
-        }
-        availability.ready
-    };
-    ready.then(|| {
-        json!({
-            "engine":"playwright", "engineVersion":PLAYWRIGHT_VERSION,
-            "os":"Windows", "arch":if cfg!(target_arch = "aarch64") {"arm64"} else {"x86_64"},
-            "targetKinds":["browser"], "actions":actions::KINDS,
-            "effects":actions::EFFECTS, "delivery":["background"],
-            "affectsSystemInput":false, "qualification":"unqualified",
-            "evidence":"Attended, user-opened Atd browser profile on an unlocked desktop."
+            availability.ready
+        };
+        ready.then(|| {
+            json!({
+                "engine":"playwright", "engineVersion":PLAYWRIGHT_VERSION,
+                "os":"Windows", "arch":if cfg!(target_arch = "aarch64") {"arm64"} else {"x86_64"},
+                "targetKinds":["browser"], "actions":actions::KINDS,
+                "effects":actions::EFFECTS, "delivery":["background"],
+                "affectsSystemInput":false, "qualification":"unqualified",
+                "evidence":"Attended, user-opened Atd browser profile on an unlocked desktop."
+            })
         })
-    })
+    }
+
+    pub(super) fn disconnect(&self) {
+        self.generation.fetch_add(1, Ordering::AcqRel);
+        if let Ok(mut state) = self.state.lock() {
+            state.revoke_all(&self.data);
+        }
+    }
+
+    pub(super) fn cancel(&self, run_id: &str) {
+        self.generation.fetch_add(1, Ordering::AcqRel);
+        if let Ok(mut state) = self.state.lock() {
+            state.cancel(run_id, &self.data);
+        }
+    }
 }
 
-pub(super) fn request(
+pub(super) fn dispatch(
+    owner: Option<&Owner>,
     op: &Value,
-    envelope: &Value,
+    envelope: &Envelope,
     host_generation: u64,
     stopped: &dyn Fn() -> bool,
 ) -> Option<Result<Value, Value>> {
@@ -242,7 +242,7 @@ pub(super) fn request(
     if !operations::owns(op, kind) {
         return None;
     }
-    let Some(owner) = owner() else {
+    let Some(owner) = owner else {
         return Some(Err(error(
             "hostUnavailable",
             "The managed browser is unavailable",
@@ -257,28 +257,6 @@ pub(super) fn request(
         )));
     };
     Some(owner.serve(&mut state, kind, op, envelope, host_generation, &stopped))
-}
-
-pub(super) fn disconnect() {
-    if let Some(owner) = owner() {
-        owner.generation.fetch_add(1, Ordering::AcqRel);
-        if let Ok(mut state) = owner.state.lock() {
-            state.revoke_all(&owner.data);
-        }
-    }
-}
-
-pub(super) fn cancel(run_id: &str) {
-    if let Some(owner) = owner() {
-        owner.generation.fetch_add(1, Ordering::AcqRel);
-        if let Ok(mut state) = owner.state.lock() {
-            state.cancel(run_id, &owner.data);
-        }
-    }
-}
-
-fn error(code: &str, message: &str) -> Value {
-    json!({"code":code,"message":message})
 }
 
 fn opening_required() -> Value {

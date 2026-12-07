@@ -4,9 +4,11 @@ import { cp, mkdir, mkdtemp, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const shell = new URL('../../../', import.meta.url);
 const delivery = new URL('app/module_windows/capture_delivery/', shell);
+const core = new URL('../../ai-win-core/', shell);
 const repository = new URL('../../../../../', shell);
 const service = new URL('apps/agent-service/', repository);
 
@@ -41,17 +43,22 @@ test(
         '[lib]',
         'path = "tests.rs"',
         '[dependencies]',
+        `ai-win-core = { path = ${JSON.stringify(fileURLToPath(core))} }`,
         'tempfile = "=3.27.0"',
         'serde_json = "=1.0.154"',
         '',
       ].join('\n'),
     );
 
-    const result = spawnSync('cargo', ['test', '--offline', '--quiet'], {
-      cwd: directory,
-      encoding: 'utf8',
-      env: { ...process.env, CARGO_TARGET_DIR: join(directory, 'target') },
-    });
+    const result = spawnSync(
+      'cargo',
+      ['test', '--offline', '--quiet', '--manifest-path', join(directory, 'Cargo.toml')],
+      {
+        cwd: fileURLToPath(repository),
+        encoding: 'utf8',
+        env: { ...process.env, CARGO_TARGET_DIR: join(directory, 'target') },
+      },
+    );
     assert.ifError(result.error);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /12 passed; 0 failed/);

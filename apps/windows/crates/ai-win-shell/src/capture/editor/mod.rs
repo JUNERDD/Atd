@@ -1,49 +1,81 @@
+#[cfg(windows)]
 mod actions;
+#[cfg(windows)]
 mod apply_text;
+#[cfg(windows)]
 pub(super) mod canvas;
+#[cfg(windows)]
 mod controls;
+#[cfg(windows)]
 mod draft;
+#[cfg(windows)]
 mod glyph;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod history;
+#[cfg(windows)]
+mod labels;
+#[cfg(windows)]
+mod layout;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod raster;
+#[cfg(windows)]
 mod readback;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod recognition;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod render;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod review;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod sensitive;
+#[cfg(windows)]
 mod style_menu;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod text;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod text_intent;
+#[cfg(windows)]
+mod toolbar_paint;
+#[cfg(windows)]
 pub(super) mod window;
+#[cfg(windows)]
 mod wndproc;
 
-use self::{
-    canvas::Canvas,
-    controls::{Action, Context, Controls, localized},
-    draft::Draft,
-    history::{History, Mark, Point, Region, Style, Tool},
-    readback::Selection,
-    text_intent::TextSession,
-    window::{Kind, Window},
-};
-use super::{pinned_window::PinnedWindow, texture::Pixels};
-use crate::capabilities::surfaces::hotkeys::keyboard_handoff::on_input_desktop;
-use ai_win_core::localization::Locale;
-use std::{
-    cell::{Cell, RefCell},
-    collections::VecDeque,
-};
-use windows::{
-    Win32::{Foundation::HWND, Graphics::Gdi::InvalidateRect, UI::WindowsAndMessaging::*},
-    core::w,
+#[cfg(windows)]
+use {
+    self::{
+        canvas::Canvas,
+        controls::{Action, Controls},
+        draft::Draft,
+        history::{History, Mark, Point, Region, Style, Tool},
+        readback::Selection,
+        text_intent::TextSession,
+        window::{Kind, Window},
+    },
+    super::{pinned_window::PinnedWindow, texture::Pixels},
+    crate::hotkeys::keyboard_handoff::on_input_desktop,
+    ai_win_core::localization::Locale,
+    std::{
+        cell::{Cell, RefCell},
+        collections::VecDeque,
+    },
+    windows::{
+        Win32::{Foundation::HWND, UI::WindowsAndMessaging::*},
+        core::w,
+    },
 };
 
-pub(super) use history::HistorySnapshot;
-pub(super) use review::ScrollReview;
-pub(super) use text_intent::{TextIntent, TextStatus};
+#[cfg(windows)]
+pub(super) use {
+    history::HistorySnapshot,
+    review::ScrollReview,
+    text_intent::{TextIntent, TextStatus},
+};
 
+#[cfg(windows)]
 const PREVIEW_PIXELS: i32 = 1280;
 
+#[cfg(windows)]
 pub(super) enum EditOutcome {
     Saved(Pixels),
     Cancelled,
@@ -51,11 +83,13 @@ pub(super) enum EditOutcome {
     PickCaptureCommand,
 }
 
+#[cfg(windows)]
 pub(super) struct Editor {
     window: Window,
     state: Box<State>,
 }
 
+#[cfg(windows)]
 struct State {
     live: Cell<bool>,
     owner: HWND,
@@ -70,6 +104,7 @@ struct State {
     remote: Cell<(bool, bool)>,
 }
 
+#[cfg(windows)]
 struct Data {
     history: History,
     canvas: Canvas,
@@ -82,6 +117,7 @@ struct Data {
     repaint: bool,
 }
 
+#[cfg(windows)]
 impl Editor {
     pub fn open(
         owner: HWND,
@@ -141,7 +177,9 @@ impl Editor {
             width: 1040,
             height: 780,
         };
-        let title = localized(locale, "Screenshot editor", "截图标注");
+        let title = locale
+            .text("windows.capture.editor.title")
+            .unwrap_or("Screenshot editor");
         let window = Window::open(
             title,
             owner,
@@ -239,23 +277,13 @@ impl Editor {
             return false;
         }
         if let Some(controls) = self.state.controls.borrow().as_ref() {
-            let locale = self.state.locale;
-            controls.status(match status {
-                TextStatus::Running => {
-                    localized(locale, "Processing selected text…", "正在处理所选文字…")
-                }
-                TextStatus::Done => {
-                    localized(locale, "The text result is ready.", "文字处理结果已就绪。")
-                }
-                TextStatus::Failed => localized(
-                    locale,
-                    "The text action failed. Try again.",
-                    "文字操作失败。请重试。",
-                ),
-                TextStatus::Cancelled => {
-                    localized(locale, "Text action cancelled.", "已取消文字操作。")
-                }
-            });
+            let key = match status {
+                TextStatus::Running => "windows.capture.editor.status.processingText",
+                TextStatus::Done => "windows.capture.editor.status.textReady",
+                TextStatus::Failed => "windows.capture.editor.status.textFailed",
+                TextStatus::Cancelled => "windows.capture.editor.status.textCancelled",
+            };
+            controls.status(self.state.locale.text(key).unwrap_or_default());
         }
         self.state.layout(self.window.hwnd);
         true
@@ -271,79 +299,12 @@ impl Editor {
     }
 }
 
+#[cfg(windows)]
 impl Drop for Editor {
     fn drop(&mut self) {
         self.close();
     }
 }
 
-impl State {
-    fn layout(&self, hwnd: HWND) {
-        let data = self.data.borrow();
-        if let Some(controls) = self.controls.borrow_mut().as_mut() {
-            controls.layout(
-                hwnd,
-                data.style,
-                Context {
-                    tool: data.tool,
-                    undo: data.history.can_undo(),
-                    redo: data.history.can_redo(),
-                    text_pending: data.annotation.is_some(),
-                    reading: data.selection.active,
-                    language: data.selection.language,
-                    scanning: data.selection.busy(),
-                    output_blocked: data.history.review.blocks_output(),
-                    can_scroll: data.history.scroll_review().is_some(),
-                    scan_unresolved: data.history.review.unresolved(),
-                    sensitive_preview: data.selection.preview().is_some(),
-                    text_ready: self.remote.get().0
-                        && data.history.can_export()
-                        && data.selection.ready(),
-                    command_ready: self.remote.get().1
-                        && data.history.can_export()
-                        && data.selection.export_idle(),
-                    text_busy: self.text_session.borrow().busy(),
-                },
-            );
-        }
-        Self::invalidate(hwnd);
-    }
-
-    fn enqueue(&self, action: Action) {
-        let mut events = self.actions.borrow_mut();
-        if events.len() < 16 {
-            events.push_back(action);
-        }
-    }
-
-    fn invalidate(hwnd: HWND) {
-        // SAFETY: This only schedules the owned window for its next paint.
-        let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
-    }
-
-    fn cancel_text(&self) {
-        self.text_session.borrow_mut().cancel();
-    }
-}
-
-impl Data {
-    fn save_text(&mut self, controls: &Controls) {
-        if let Some(point) = self.annotation.take() {
-            let value = controls.value();
-            if !value.trim().is_empty() {
-                self.add_mark(Mark::Text(point, value, self.style), controls);
-            }
-        }
-    }
-
-    fn add_mark(&mut self, mark: Mark, controls: &Controls) {
-        self.selection.clear(controls);
-        if !self.history.push(mark) {
-            controls.status("Undo an edit before adding another annotation.");
-        }
-        self.repaint = true;
-    }
-}
-
-#[cfg(test)]
+#[cfg(all(windows, test))]
 mod tests;

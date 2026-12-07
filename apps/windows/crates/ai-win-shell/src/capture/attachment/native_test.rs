@@ -25,16 +25,11 @@ fn actual_system_tiff_codec_decodes_bounded_synthetic_pixel() {
     input.extend(0u32.to_le_bytes());
     assert_eq!(input.len(), 134);
     input.push(128);
-    // SAFETY: This test thread owns the MTA; all decoder objects drop before the apartment.
-    unsafe {
-        CoInitializeEx(None, COINIT_MULTITHREADED).ok().unwrap();
+    let pixel = {
+        let _apartment = ComMta::enter().unwrap();
+        decode(&input)
     }
-    let pixel = decode(&input);
-    // SAFETY: Balance the successful initialization above on this same thread.
-    unsafe {
-        CoUninitialize();
-    }
-    let pixel = pixel.unwrap();
+    .unwrap();
     assert_eq!((pixel.width, pixel.height), (1, 1));
     assert_eq!(pixel.bgra, [128, 128, 128, 255]);
 }

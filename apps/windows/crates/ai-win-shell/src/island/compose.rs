@@ -70,19 +70,15 @@ impl Draft {
 
     pub fn render(&self, ui: &mut Presentation, attach_available: bool) {
         if self.removing {
-            let group = ui.text("Attachments", "附件");
+            let group = ui.text("windows.island.compose.attachments");
+            let remove = ui.text("windows.common.remove");
             for (index, file) in self.files.iter().enumerate() {
                 let name = file["name"].as_str().unwrap_or_default();
-                ui.row(
-                    &group,
-                    name,
-                    &ui.text("Remove", "移除"),
-                    Action::RemoveFile(index),
-                );
+                ui.row(group, name, remove, Action::RemoveFile(index));
             }
             ui.height = (114 + 42 * self.files.len() as i32).clamp(166, 490);
             ui.button(
-                &ui.text("Back", "返回"),
+                ui.text("commandOptions.key.back"),
                 Action::ListFiles(false),
                 true,
                 true,
@@ -95,12 +91,17 @@ impl Draft {
         // remains in its owning WebView until the card is replaced.
         ui.input = Some(Input {
             submit_index: ui.actions.len(),
-            placeholder: ui.text("Command input", "指令输入"),
+            placeholder: ui.text("windows.island.compose.placeholder").into(),
         });
-        ui.button(&ui.text("Run", "运行"), Action::Compose(false), true, false);
+        ui.button(
+            ui.text("commandOptions.run"),
+            Action::Compose(false),
+            true,
+            false,
+        );
         let open = ui.actions.len();
         ui.button(
-            &ui.text("Open in Atd", "在 Atd 打开"),
+            ui.text("commandProgress.openInAtd"),
             Action::Compose(true),
             false,
             false,
@@ -110,16 +111,16 @@ impl Draft {
         };
         if attach_available && !self.busy() && self.room() {
             ui.button(
-                &ui.text("Attach files", "添加文件"),
+                ui.text("windows.island.compose.attachFiles"),
                 Action::Attach,
                 false,
                 false,
             );
         }
         if self.busy() {
-            ui.card.body = ui.text("Attaching files…", "正在添加文件…");
+            ui.card.body = ui.text("windows.island.compose.attaching").into();
         } else if self.failed {
-            ui.card.body = ui.text("Could not attach the selected files.", "无法添加所选文件。");
+            ui.card.body = ui.text("windows.island.compose.attachFailed").into();
         }
         if !self.files.is_empty() {
             let names = self
@@ -133,7 +134,7 @@ impl Draft {
             ui.card.body.push_str(&names.join("\n"));
             if !self.busy() {
                 ui.button(
-                    &ui.text("Manage attachments", "管理附件"),
+                    ui.text("windows.island.compose.manageAttachments"),
                     Action::ListFiles(true),
                     false,
                     false,

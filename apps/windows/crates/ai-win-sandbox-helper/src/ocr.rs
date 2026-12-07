@@ -3,6 +3,7 @@ use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
 use windows::Data::Pdf::{PdfDocument, PdfPage, PdfPageRenderOptions};
+use windows::Globalization::Language;
 use windows::Graphics::Imaging::{
     BitmapAlphaMode, BitmapDecoder, BitmapEncoder, BitmapPixelFormat, SoftwareBitmap,
 };
@@ -125,8 +126,17 @@ fn recognizer() -> Result<OcrEngine> {
     if languages.Size()? == 0 {
         return Err("ocr_language_missing: install a Windows OCR language pack".into());
     }
-    OcrEngine::TryCreateFromUserProfileLanguages()
-        .or_else(|_| OcrEngine::TryCreateFromLanguage(&languages.GetAt(0)?))
+    if let Ok(engine) = OcrEngine::TryCreateFromUserProfileLanguages() {
+        return Ok(engine);
+    }
+    for tag in ["zh-Hans", "en-US"] {
+        if let Ok(language) = Language::CreateLanguage(&HSTRING::from(tag))
+            && let Ok(engine) = OcrEngine::TryCreateFromLanguage(&language)
+        {
+            return Ok(engine);
+        }
+    }
+    OcrEngine::TryCreateFromLanguage(&languages.GetAt(0)?)
         .map_err(|error| format!("ocr_engine_failed: {error}").into())
 }
 

@@ -65,11 +65,13 @@ fn failure(error: io::Error) -> Failure {
 
 fn eligible(path: &Path, expected: &str) -> Result<(), Failure> {
     let name = path.file_name().ok_or(Failure::Destination)?;
-    if name.to_string_lossy().chars().any(|ch| {
-        ch.is_control() || matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*')
-    }) || path
-        .extension()
-        .is_none_or(|ext| !ext.eq_ignore_ascii_case(expected))
+    let Some(name_str) = name.to_str() else {
+        return Err(Failure::Extension);
+    };
+    if !ai_win_core::capabilities::files::is_valid_windows_filename_segment(name_str)
+        || path
+            .extension()
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case(expected))
     {
         return Err(Failure::Extension);
     }

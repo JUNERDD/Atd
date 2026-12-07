@@ -90,4 +90,29 @@ mod tests {
         assert_eq!(symbol(Some("unknown.not.a.symbol")), Symbol::Plugin);
         assert_eq!(symbol(None), Symbol::Plugin);
     }
+
+    #[test]
+    fn tray_dialogs_share_arbiter_with_screen_capture_and_release_after_prompt() {
+        use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
+
+        let arbiter = DeviceArbiter::default();
+        let run_dialog = |present: fn() -> bool| -> Result<bool, String> {
+            let _dialog = arbiter
+                .claim(&[DeviceResource::Dialog])
+                .map_err(str::to_owned)?;
+            assert!(arbiter.claim(&[DeviceResource::ScreenCapture]).is_err());
+            assert!(arbiter.claim(&[DeviceResource::Dialog]).is_err());
+            Ok(present())
+        };
+
+        for blocker in [DeviceResource::ScreenCapture, DeviceResource::Dialog] {
+            let held = arbiter.claim(&[blocker]).unwrap();
+            assert_eq!(run_dialog(|| true), Err("Device is busy".into()));
+            drop(held);
+        }
+
+        assert_eq!(run_dialog(|| false), Ok(false));
+        assert_eq!(run_dialog(|| true), Ok(true));
+        assert!(arbiter.claim(&[DeviceResource::ScreenCapture]).is_ok());
+    }
 }

@@ -2,24 +2,22 @@ use super::dpi_geometry::{self, PanelOffset, Placement, Rect, Size};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
-    fs::{self, File},
+    fs,
     io::Write,
     mem::size_of,
-    os::windows::ffi::OsStrExt,
     path::{Path, PathBuf},
 };
 use windows::{
     Win32::{
         Devices::Display::*,
-        Foundation::{ERROR_INSUFFICIENT_BUFFER, HWND, POINT, RECT},
+        Foundation::{ERROR_INSUFFICIENT_BUFFER, HWND, LPARAM, POINT, RECT},
         Graphics::Gdi::*,
-        Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW},
         UI::{
             HiDpi::{GetDpiForMonitor, GetDpiForWindow, MDT_EFFECTIVE_DPI},
             WindowsAndMessaging::{GetCursorPos, GetWindowRect},
         },
     },
-    core::PCWSTR,
+    core::BOOL,
 };
 
 #[derive(Debug)]
@@ -47,6 +45,64 @@ impl Monitor {
                 MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
                 Some(hwnd),
             )
+        }
+    }
+
+    pub(crate) fn at_point(point: POINT) -> Option<Self> {
+        // SAFETY: Win32 accepts signed physical coordinates on a mixed-DPI desktop.
+        Self::read(
+            unsafe { MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST) },
+            None,
+        )
+    }
+
+    pub(crate) fn key(&self) -> Option<String> {
+        self.id()
+            .or_else(|| (!self.device_name.is_empty()).then(|| self.device_name.clone()))
+    }
+
+    pub(crate) fn find_by_key(key: &str) -> Option<Self> {
+        struct Search<'a> {
+            key: &'a str,
+            found: Option<Monitor>,
+        }
+        let mut search = Search { key, found: None };
+        unsafe extern "system" fn visit(
+            handle: HMONITOR,
+            _: HDC,
+            _: *mut RECT,
+            data: LPARAM,
+        ) -> BOOL {
+            // SAFETY: EnumDisplayMonitors borrows Search synchronously for this call only.
+            let search = unsafe { &mut *(data.0 as *mut Search<'_>) };
+            if let Some(monitor) = Monitor::read(handle, None)
+                && (monitor.id().as_deref() == Some(search.key)
+                    || monitor.device_name.eq_ignore_ascii_case(search.key))
+            {
+                search.found = Some(monitor);
+                return BOOL(0);
+            }
+            BOOL(1)
+        }
+        // SAFETY: The callback borrows this writable stack slot only until enumeration returns.
+        unsafe {
+            let _ = EnumDisplayMonitors(
+                None,
+                None,
+                Some(visit),
+                LPARAM(std::ptr::from_mut(&mut search) as isize),
+            );
+        }
+        search.found
+    }
+
+    #[cfg(test)]
+    pub(crate) fn for_test(work: Rect, dpi: u32, device_name: String) -> Self {
+        Self {
+            work,
+            screen: work,
+            dpi,
+            device_name,
         }
     }
 
@@ -176,29 +232,19 @@ impl PanelPreferences {
 fn replace(target: &Path, contents: &[u8]) -> Result<(), String> {
     let directory = target.parent().ok_or("Invalid window preferences path.")?;
     fs::create_dir_all(directory).map_err(|error| error.to_string())?;
-    let temporary = target.with_extension(format!("{}.tmp", std::process::id()));
-    let result = (|| {
-        let mut file = File::create(&temporary).map_err(|error| error.to_string())?;
-        file.write_all(contents)
-            .map_err(|error| error.to_string())?;
-        file.sync_all().map_err(|error| error.to_string())?;
-        drop(file);
-        let from: Vec<u16> = temporary.as_os_str().encode_wide().chain([0]).collect();
-        let to: Vec<u16> = target.as_os_str().encode_wide().chain([0]).collect();
-        // SAFETY: Both paths are null-terminated and live through the call.
-        unsafe {
-            MoveFileExW(
-                PCWSTR(from.as_ptr()),
-                PCWSTR(to.as_ptr()),
-                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-            )
-        }
-        .map_err(|error| error.to_string())
-    })();
-    if result.is_err() {
-        let _ = fs::remove_file(temporary);
-    }
-    result
+    let mut temporary =
+        tempfile::NamedTempFile::new_in(directory).map_err(|error| error.to_string())?;
+    temporary
+        .write_all(contents)
+        .map_err(|error| error.to_string())?;
+    temporary
+        .as_file()
+        .sync_all()
+        .map_err(|error| error.to_string())?;
+    temporary
+        .persist(target)
+        .map_err(|error| error.error.to_string())?;
+    Ok(())
 }
 
 fn active_paths() -> Option<Vec<DISPLAYCONFIG_PATH_INFO>> {

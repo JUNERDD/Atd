@@ -19,6 +19,7 @@ use crate::{
     capabilities::client::Service,
     win32::{Surface, Window},
 };
+use ai_win_core::localization::Locale;
 use download::Download;
 use policy::Asset;
 use prepared::Prepared;
@@ -107,7 +108,7 @@ impl Updater {
             show_error(None, &format!("Cannot start Windows updater: {e}"));
         }
     }
-    pub fn post(&self, window: &Window, method: &str) -> bool {
+    pub fn post(&self, window: &Window, method: &str, locale: Locale) -> bool {
         if !matches!(method, "update.check" | "update.install")
             || !matches!(window.surface, Surface::Settings | Surface::Panel)
         {
@@ -121,12 +122,15 @@ impl Updater {
         }
         let owner = window.hwnd.get();
         if self.busy.get() {
+            let prompt = locale
+                .text("windows.updater.cancelPreparation")
+                .unwrap_or("Cancel update preparation?");
             if method == "update.check"
                 && matches!(
                     self.state.borrow()["phase"].as_str(),
                     Some("downloading" | "preparing")
                 )
-                && confirm(owner, "Cancel update preparation?")
+                && confirm(owner, prompt)
             {
                 self.cancelled.borrow().store(true, Ordering::Release);
             }
@@ -134,7 +138,7 @@ impl Updater {
         }
         let ready = self.ready.borrow().clone();
         if let Some(asset) = ready {
-            self.offer(owner, asset, client);
+            self.offer(owner, asset, client, locale);
         } else if method == "update.check" {
             self.download(client, true);
         }
@@ -148,14 +152,12 @@ impl Updater {
             let _ = tx.send(ResultEvent::Checked(result, interactive));
         });
     }
-    fn offer(&self, owner: HWND, asset: Asset, client: Client) -> bool {
-        if !confirm(
-            owner,
-            &format!(
-                "Restart Atd to install {}? Atd will defer while tasks are running.",
-                asset.version
-            ),
-        ) {
+    fn offer(&self, owner: HWND, asset: Asset, client: Client, locale: Locale) -> bool {
+        let prompt = locale
+            .text("windows.updater.restartToInstall")
+            .unwrap_or("Restart Atd to install %@? Atd will defer while tasks are running.")
+            .replace("%@", &asset.version);
+        if !confirm(owner, &prompt) {
             return false;
         }
         let maintenance = self.pending().is_some();
@@ -251,14 +253,14 @@ impl Updater {
                     self.ready.replace(ready);
                     self.publish(app, phase);
                     if interactive && up_to_date {
+                        let text = app
+                            .language
+                            .get()
+                            .text("windows.updater.upToDate")
+                            .unwrap_or("Atd is up to date.");
                         // SAFETY: The information dialog runs on the application's STA.
                         unsafe {
-                            MessageBoxW(
-                                None,
-                                w!("Atd is up to date."),
-                                w!("Atd"),
-                                MB_OK | MB_ICONINFORMATION,
-                            );
+                            MessageBoxW(None, &HSTRING::from(text), w!("Atd"), MB_OK | MB_ICONINFORMATION);
                         }
                     }
                 }

@@ -10,12 +10,16 @@ publish.workspace = true
 name = "atd-sandbox-helper"
 path = "src/main.rs"
 
+[build-dependencies]
+ai-win-build = { path = "../ai-win-build" }
+
 [dependencies]
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62.2", features = [
+ai-win-platform = { path = "../ai-win-platform" }
+windows = { version = "=0.62.2", features = [
   "Data_Pdf",
   "Foundation",
   "Foundation_Collections",
@@ -24,8 +28,18 @@ windows = { version = "0.62.2", features = [
   "Media_Ocr",
   "Storage",
   "Storage_Streams",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Storage_FileSystem",
   "Win32_Storage_Packaging_Appx",
+  "Win32_System_IO",
+  "Win32_System_Kernel",
+  "Win32_System_Pipes",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Threading",
   "Win32_System_WinRT",
+  "Win32_UI_Shell",
 ] }
 windows-sys = { version = "0.61.2", features = [
   "Wdk_Foundation",
@@ -53,4 +67,4 @@ windows-sys = { version = "0.61.2", features = [
 workspace = true
 
 [target.'cfg(windows)'.dev-dependencies]
-tempfile = "3.27.0"
+tempfile = "=3.27.0"

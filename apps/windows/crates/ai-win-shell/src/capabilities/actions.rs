@@ -1,5 +1,5 @@
 use super::{client::string, file_dialogs};
-use ai_win_core::capabilities::files::safe_name;
+use ai_win_core::{capabilities::files::safe_name, localization::Locale};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
 use std::{
@@ -47,7 +47,12 @@ pub fn shell_open(owner: HWND, target: &std::ffi::OsStr) -> Result<(), String> {
     }
 }
 
-pub fn link(owner: HWND, input: &str, requester: Option<&str>) -> Result<Value, String> {
+pub fn link(
+    owner: HWND,
+    input: &str,
+    requester: Option<&str>,
+    locale: Locale,
+) -> Result<Value, String> {
     let url = url::Url::parse(input).map_err(|_| "Invalid web address")?;
     if !matches!(url.scheme(), "https" | "http")
         || url.host().is_none()
@@ -59,7 +64,10 @@ pub fn link(owner: HWND, input: &str, requester: Option<&str>) -> Result<Value, 
     if !super::cancellation::still_active() {
         return Ok(json!({}));
     }
-    if requester.is_none_or(|who| confirm(owner, "Open link?", &format!("{who}\n{}", url.as_str())))
+    let title = locale
+        .text("windows.capabilities.openLink.title")
+        .unwrap_or("Open link?");
+    if requester.is_none_or(|who| confirm(owner, title, &format!("{who}\n{}", url.as_str())))
         && super::cancellation::still_active()
     {
         shell_open(owner, url.as_str().as_ref())?;

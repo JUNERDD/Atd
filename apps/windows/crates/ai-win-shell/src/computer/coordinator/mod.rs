@@ -1,24 +1,25 @@
 mod actions;
 mod context;
-mod delivery;
 mod dispatch;
-mod frame_proofs;
 mod journal;
 mod native;
-mod planner;
-mod policy;
+pub(super) mod policy;
 mod progress;
 mod select;
 mod service;
 mod visual_delivery;
 use super::{
-    apps, browser, chrome,
+    apps, browser,
     driver::Driver,
+    engines::ComputerHandles,
     monitor::Live,
     sharing::{Sharing, desktop, picker},
-    utils::{Reply, error},
 };
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
+use ai_win_driver_kit::computer::{
+    admission::Envelope,
+    validation::{Reply, error, now_rfc3339},
+};
 use ai_win_relay::control_inbox::{ComputerEvent, ComputerRequest};
 use journal::Journal;
 use native::{Admission, Targets};
@@ -35,17 +36,18 @@ use std::{
 };
 use windows::Win32::{Foundation::HWND, System::Com::*};
 
-pub(crate) enum Work {
+pub(super) enum Work {
     Event(ComputerEvent, usize, u64),
     Acknowledge(Value, super::RendererCall),
 }
-pub(crate) struct Worker {
+pub(super) struct Worker {
     targets: Targets,
     browsers: BTreeMap<String, context::BrowserSource>,
     sharing: Sharing,
     visual_watch: Option<super::sharing::Watch>,
     journal: Journal,
     devices: DeviceArbiter,
+    handles: ComputerHandles,
     board: Live,
     serial: Arc<AtomicU64>,
     closed: Arc<AtomicBool>,
@@ -57,11 +59,12 @@ pub(crate) struct Worker {
     next_preview: Instant,
 }
 
-pub(crate) struct Config {
+pub(super) struct Config {
     pub recover: Box<dyn Fn() -> Result<(), String> + Send>,
     pub dir: Option<PathBuf>,
     pub board: Live,
     pub devices: DeviceArbiter,
+    pub handles: ComputerHandles,
     pub serial: Arc<AtomicU64>,
     pub closed: Arc<AtomicBool>,
     pub wake: Arc<dyn Fn() + Send + Sync>,
@@ -112,6 +115,7 @@ impl Config {
                 visual_watch: None,
                 journal,
                 devices: self.devices,
+                handles: self.handles,
                 board: self.board,
                 serial: self.serial,
                 closed: self.closed,
@@ -181,8 +185,10 @@ impl Worker {
         self.browsers.clear();
         self.sharing.clear();
         self.visual_watch.take();
-        browser::disconnect();
-        chrome::disconnect();
+        if let Some(browser) = &self.handles.browser {
+            browser.disconnect();
+        }
+        self.handles.chrome.disconnect_all();
     }
     fn publish(&self) {
         let mut sources = self.sharing.previews();
@@ -231,8 +237,10 @@ impl Worker {
         for run in expired {
             self.browser_deadlines.remove(&run);
             self.revoked.insert(run.clone());
-            browser::cancel(&run);
-            chrome::cancel(&run, None);
+            if let Some(browser) = &self.handles.browser {
+                browser.cancel(&run);
+            }
+            self.handles.chrome.cancel(&run, None);
             self.browsers.retain(|_, b| b.preview["runId"] != run);
         }
         self.sharing.maintain();
@@ -266,7 +274,7 @@ impl Worker {
                         || self.closed.load(Ordering::Acquire)
                         || self.serial.load(Ordering::Acquire) != serial
                 };
-                frames.push(context::window_frame(t, id, &read, &stop));
+                frames.push(context::window_frame(t, id, &read, &self.handles, &stop));
                 if let Some(guard) = scopes.get_mut(id) {
                     *guard = read.guard(guard.clone());
                 }
@@ -277,7 +285,12 @@ impl Worker {
                         at.elapsed() < Duration::from_secs(2) && valid()
                     }) && Instant::now() < b.expires
                         && desktop::interactive()
-                        && chrome::preview_current(&b.preview, &b.reference);
+                        && b.preview["taskId"]
+                            .as_str()
+                            .zip(b.preview["runId"].as_str())
+                            .is_some_and(|(task, run)| {
+                                self.handles.chrome.preview_current(task, run, &b.reference)
+                            });
                 if !current {
                     b.last_frame = None;
                 }

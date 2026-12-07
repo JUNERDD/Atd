@@ -1,19 +1,12 @@
-use ai_win_core::capabilities::arbiter::DeviceResource;
+use ai_win_driver_kit::computer::{action_outcome::ActionResult, admission::Envelope};
 use serde_json::{Value, json};
-use std::{
-    io,
-    sync::atomic::{AtomicBool, Ordering},
-    time::{Duration, Instant},
-};
-use tokio::sync::oneshot;
+use std::time::{Duration, Instant};
 
-use super::super::{super::browser, cdp_relay};
+use super::super::super::{engines::SelectedWorkerProvider, sharing::desktop::interactive};
 use super::{
     Channel,
-    captures::Capture,
-    recovery::{Kind, Recorded},
-    store,
-    targets::{Reply, active, error, not_allowed, unavailable},
+    cdp_op::{LeaseMode, PreparedCommand, SelectedChrome, SelectedOp, deadline_passed},
+    targets::{Reply, active, error, not_allowed},
     valid_id,
 };
 
@@ -70,11 +63,17 @@ impl Channel {
             .unwrap()
             .profiles
             .values()
-            .any(|profile| profile.paired && profile.scroll_supported);
+            .any(|profile| profile.paired && profile.selected_capture);
         if available { vec!["scroll"] } else { vec![] }
     }
 
-    pub fn scroll(&self, op: &Value, envelope: &Value, stopped: &dyn Fn() -> bool) -> Reply {
+    pub(super) fn scroll(
+        &self,
+        op: &Value,
+        envelope: &Envelope,
+        stopped: &dyn Fn() -> bool,
+        worker: Option<&dyn SelectedWorkerProvider>,
+    ) -> Reply {
         let action = &op["action"];
         let direction = scroll_direction(action).ok_or_else(|| {
             error(
@@ -82,157 +81,98 @@ impl Channel {
                 "A selected Chrome tab accepts one unmeasured viewport scroll.",
             )
         })?;
-        if stopped() || !browser::screen_unlocked() {
+        if stopped() || !interactive() {
             return Err(error(
                 "cancelled",
                 "The visible Chrome operation was stopped.",
             ));
         }
-        let run_id = envelope["runId"].as_str().ok_or_else(not_allowed)?;
-        let operation = envelope["operationId"].as_str().ok_or_else(not_allowed)?;
-        let conn = store::random_hex()
-            .map_err(|_| error("engineFailed", "Cannot identify the scroll operation."))?;
-        let proof = store::random_hex()
-            .map_err(|_| error("engineFailed", "Cannot seal the selected Chrome operation."))?;
-        let worker = browser::selected_worker::prepare()
-            .map_err(|reason| error("targetUnavailable", &reason))?;
-        let (sender, receiver) = oneshot::channel();
-        let (tx, selection, document, deadline, record) = {
-            let mut state = self.inner.lock().unwrap();
-            let run = active(&mut state, envelope)
-                .filter(|run| {
-                    run.target
-                        .as_ref()
-                        .is_some_and(|target| target["id"] == action["targetRefId"])
-                })
-                .ok_or_else(not_allowed)?;
-            let tab = run
-                .tab
-                .as_ref()
-                .filter(|tab| tab.visible)
-                .ok_or_else(not_allowed)?;
-            let target = tab.target.as_ref().ok_or_else(not_allowed)?;
-            let observation = run
-                .observations
-                .iter()
-                .position(|seen| {
-                    seen.at.elapsed() < OBSERVATION_LIFE && action["observationRefId"] == seen.id
-                })
-                .and_then(|at| run.observations.remove(at))
-                .ok_or_else(|| {
-                    error(
-                        "staleObservation",
-                        "Take a fresh screenshot of the selected Chrome tab.",
-                    )
-                })?;
-            run.observations.clear();
-            let until = run.until.min(observation.at + OBSERVATION_LIFE);
-            let deadline = super::deadline::for_selection(envelope, until)?;
-            let selection = json!({"runId":run_id,"tabId":tab.id,"targetId":target,"url":tab.url,"proof":proof,"deadline":deadline});
-            let (install, connection) = (run.installation.clone(), run.connection.clone());
-            let profile = state
-                .profiles
-                .get(&install)
-                .filter(|p| p.paired && p.scroll_supported && p.id == connection)
-                .ok_or_else(unavailable)?;
-            let tx = profile.tx.clone();
-            let process = profile.process.clone();
-            let lease = self
-                .devices
-                .claim(&[DeviceResource::ScreenCapture])
-                .map_err(|_| error("busy", "Another screen operation is running or stopping."))?;
-            let record = Recorded::new(&conn, &install, operation, &proof, Kind::Scroll, profile);
-            state.runs.captures.insert(
-                conn.clone(),
-                Capture::new(
-                    run_id.to_owned(),
-                    operation.to_owned(),
-                    install,
-                    connection,
-                    process,
-                    lease,
-                    sender,
-                )
-                .scrolling(),
-            );
-            (tx, selection, observation.document, deadline, record)
-        };
-        let dispatched = AtomicBool::new(false);
-        let unsupported_now =
-            || stopped() || !browser::screen_unlocked() || self.relay.endpoint().is_none();
-        let result = cdp_relay::exchange(
-            worker,
-            &conn,
-            cdp_relay::Command::Scroll {
-                direction,
-                document: &document,
-                deadline,
+        let outcome = self.run_selected_cdp_op(
+            SelectedOp {
+                envelope,
+                operation: envelope.operation_id.clone(),
+                lease: LeaseMode::Exclusive("Another screen operation is running or stopping."),
             },
-            receiver,
-            |command| {
-                if unsupported_now() {
-                    return Err(io::ErrorKind::Interrupted.into());
-                }
-                let frames = [
-                    json!({"v":1,"t":"cdp.open","conn":conn,"selection":selection}),
-                    json!({"v":1,"t":"cdp","conn":conn,"msg":serde_json::to_string(&command)?}),
-                ];
-                let mut state = self.inner.lock().unwrap();
-                if active(&mut state, envelope)
-                    .is_none_or(|run| !run.tab.as_ref().is_some_and(|tab| tab.visible))
+            &SelectedChrome { provider: worker },
+            stopped,
+            &|_| true,
+            |run| {
+                if !run
+                    .target
+                    .as_ref()
+                    .is_some_and(|target| target["id"] == action["targetRefId"])
                 {
-                    return Err(io::ErrorKind::Interrupted.into());
+                    return Err(not_allowed());
                 }
-                state.runs.captures.dispatch(&conn, &tx, frames, record)?;
-                dispatched.store(true, Ordering::Release);
-                Ok(())
+                let observation = run
+                    .observations
+                    .iter()
+                    .position(|seen| {
+                        seen.at.elapsed() < OBSERVATION_LIFE
+                            && action["observationRefId"] == seen.id
+                    })
+                    .and_then(|at| run.observations.remove(at))
+                    .ok_or_else(|| {
+                        error(
+                            "staleObservation",
+                            "Take a fresh screenshot of the selected Chrome tab.",
+                        )
+                    })?;
+                run.observations.clear();
+                let until = run.until.min(observation.at + OBSERVATION_LIFE);
+                Ok((
+                    until,
+                    PreparedCommand::Scroll {
+                        direction,
+                        document: observation.document,
+                    },
+                ))
             },
-            &unsupported_now,
-        );
-        self.stop_capture(&conn);
+        )?;
 
-        let live = !unsupported_now()
-            && active(&mut self.inner.lock().unwrap(), envelope)
-                .is_some_and(|run| run.tab.as_ref().is_some_and(|tab| tab.visible));
-        let response = result
+        let live = !stopped()
+            && !deadline_passed(outcome.deadline)
+            && interactive()
+            && self.relay.endpoint().is_some()
+            && active(&mut self.inner.lock().unwrap(), envelope).is_some_and(|run| {
+                run.tab
+                    .as_ref()
+                    .is_some_and(|tab| tab.visible && tab.url == outcome.url)
+            });
+        let response = outcome
+            .response
             .as_ref()
             .ok()
             .filter(|_| live)
             .and_then(|frame| frame["result"]["scroll"].as_str());
+        let action_id = action["actionId"].as_str().unwrap_or_default();
         match response {
-            Some("moved") => Ok(action_result(action, true)),
-            Some("boundary") => Ok(action_result(action, false)),
+            Some("moved") => {
+                Ok(ActionResult::chrome_scroll_settled(action_id, true).into_reply_value())
+            }
+            Some("boundary") => {
+                Ok(ActionResult::chrome_scroll_settled(action_id, false).into_reply_value())
+            }
             Some("refused") => Err(error(
                 "targetChanged",
                 "The selected page, focused control, or input state did not allow a scroll.",
             )),
-            _ if !dispatched.load(Ordering::Acquire) => {
+            _ if !outcome.dispatched => {
                 Err(error("cancelled", "The selected scroll did not start."))
             }
-            _ => Ok(
-                json!({"kind":"actionResult","result":{"actionId":action["actionId"],
-                "dispatch":"dispatched","effect":"unknown","completedSteps":0,"stoppedAt":0,
-                "error":error("cancelled","Chrome did not confirm the scroll before work stopped."),
-                "evidence":[],"retry":"after_review","delivery":"background","route":"script","invalidated":"observation"}}),
-            ),
+            _ => Ok(ActionResult::chrome_scroll_unconfirmed(
+                action_id,
+                error(
+                    "cancelled",
+                    "Chrome did not confirm the scroll before work stopped.",
+                ),
+            )
+            .into_reply_value()),
         }
     }
 }
 
-fn action_result(action: &Value, moved: bool) -> Value {
-    let summary = if moved {
-        "Scrolled the selected Chrome page."
-    } else {
-        "The selected Chrome page is at its scroll boundary."
-    };
-    json!({"kind":"actionResult","result":{"actionId":action["actionId"],
-        "dispatch":"settled","effect":if moved {"partial"} else {"none"},"completedSteps":1,
-        "evidence":[{"kind":"text","summary":summary}],
-        "retry":if moved {"after_review"} else {"safe"},
-        "delivery":"background","route":"script","invalidated":"observation"}})
-}
-
-fn scroll_direction(action: &Value) -> Option<&str> {
+fn scroll_direction(action: &Value) -> Option<&'static str> {
     if action.get("surfaceRefId").is_some()
         || action.get("postcondition").is_some()
         || action.get("recipeStepId").is_some()
@@ -251,9 +191,13 @@ fn scroll_direction(action: &Value) -> Option<&str> {
     {
         return None;
     }
-    step["direction"]
-        .as_str()
-        .filter(|direction| matches!(*direction, "up" | "down" | "left" | "right"))
+    match step["direction"].as_str() {
+        Some("up") => Some("up"),
+        Some("down") => Some("down"),
+        Some("left") => Some("left"),
+        Some("right") => Some("right"),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

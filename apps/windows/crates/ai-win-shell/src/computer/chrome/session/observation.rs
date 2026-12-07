@@ -1,48 +1,51 @@
-use super::super::super::read_capture::{Current, ReadScope};
+use super::super::super::engines::SelectedWorkerProvider;
 use super::{
     Channel, Inner,
-    captures::Capture,
+    cdp_op::{CdpIo, LeaseMode, PreparedCommand, SelectedChrome, SelectedOp, deadline_passed},
     now,
     preview::Preview,
-    recovery::{Kind, Recorded},
     runs::public_url,
-    store,
-    targets::{Reply, active, error, not_allowed, unavailable},
+    targets::{Reply, active, error, not_allowed},
     valid_id,
 };
-use ai_win_core::capabilities::arbiter::DeviceResource;
+use ai_win_driver_kit::computer::{
+    admission::Envelope,
+    read_capture::{Current, ReadScope},
+};
 #[path = "jpeg_observation.rs"]
 mod jpeg_observation;
-#[path = "observation_io.rs"]
-mod observation_io;
-use observation_io::{CaptureIo, SelectedChrome};
 use serde_json::{Value, json};
 use std::sync::Arc;
-use time::OffsetDateTime;
-use tokio::sync::oneshot;
 struct ContextRead<'a> {
     scope: &'a ReadScope,
     previous: Preview,
 }
 
 impl Channel {
-    pub(in super::super) fn context_observation(
+    pub(in super::super::super) fn context_observation(
         self: &Arc<Self>,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         stopped: &dyn Fn() -> bool,
         scope: &ReadScope,
+        worker: Option<&dyn SelectedWorkerProvider>,
     ) -> Result<(Value, Current), Value> {
-        self.context_observation_with(op, envelope, stopped, scope, &SelectedChrome)
+        self.context_observation_with(
+            op,
+            envelope,
+            stopped,
+            scope,
+            &SelectedChrome { provider: worker },
+        )
     }
 
     fn context_observation_with(
         self: &Arc<Self>,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         stopped: &dyn Fn() -> bool,
         scope: &ReadScope,
-        io: &impl CaptureIo,
+        io: &impl CdpIo,
     ) -> Result<(Value, Current), Value> {
         context_request(op, envelope)?;
         if stopped() || !scope.current() {
@@ -80,19 +83,26 @@ impl Channel {
     pub(super) fn observe(
         &self,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         stopped: &dyn Fn() -> bool,
+        worker: Option<&dyn SelectedWorkerProvider>,
     ) -> Reply {
-        self.observe_read(op, envelope, stopped, None, &SelectedChrome)
+        self.observe_read(
+            op,
+            envelope,
+            stopped,
+            None,
+            &SelectedChrome { provider: worker },
+        )
     }
 
     fn observe_read(
         &self,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         stopped: &dyn Fn() -> bool,
         context: Option<&ContextRead<'_>>,
-        io: &impl CaptureIo,
+        io: &impl CdpIo,
     ) -> Reply {
         let stopped = || stopped() || context.is_some_and(|read| !read.scope.current());
         let current = |state: &Inner| {
@@ -113,123 +123,44 @@ impl Channel {
         if !io.unlocked() {
             return Err(error("locked", "The Windows session is locked."));
         }
-        let conn = store::random_hex()
-            .map_err(|_| error("engineFailed", "Cannot identify the selection."))?;
-        let run_id = envelope["runId"].as_str().ok_or_else(not_allowed)?;
-        let proof = store::random_hex()
-            .map_err(|_| error("engineFailed", "Cannot seal the selected Chrome operation."))?;
-        let worker = io.prepare()?;
-        let (sender, receiver) = oneshot::channel();
-        let (tx, url, selection, deadline, record) = {
-            let mut state = self.inner.lock().unwrap();
-            if stopped() || !current(&state) {
-                return Err(not_allowed());
-            }
-            if context.is_some() && !state.runs.captures.allows_context_read() {
-                return Err(busy());
-            }
-            let run = active(&mut state, envelope).ok_or_else(not_allowed)?;
-            let tab = run
-                .tab
-                .as_ref()
-                .filter(|tab| tab.visible)
-                .ok_or_else(not_allowed)?;
-            if run.target.as_ref() != Some(&op["targetRef"]) {
-                return Err(not_allowed());
-            }
-            let target = tab.target.as_ref().ok_or_else(not_allowed)?;
-            let until = context.map_or(run.until, |read| {
-                run.until.min(read.previous.observation().2)
-            });
-            let deadline = super::deadline::for_selection(envelope, until)?;
-            let selection = json!({"runId":run_id,"tabId":tab.id,"targetId":target,"url":tab.url,"proof":proof,"deadline":deadline});
-            let (install, connection, url) = (
-                run.installation.clone(),
-                run.connection.clone(),
-                tab.url.clone(),
-            );
-            let profile = state
-                .profiles
-                .get(&install)
-                .filter(|p| p.paired && p.capture_supported && p.id == connection)
-                .ok_or_else(unavailable)?;
-            let tx = profile.tx.clone();
-            let process = profile.process.clone();
-            let lease = match context {
-                Some(read) => read
-                    .scope
-                    .claim(envelope["taskId"].as_str().ok_or_else(not_allowed)?, run_id),
-                None => self
-                    .devices
-                    .claim(&[DeviceResource::ScreenCapture])
-                    .map(Into::into),
-            }
-            .map_err(|_| busy())?;
-            let operation = envelope["operationId"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned();
-            let record = Recorded::new(&conn, &install, &operation, &proof, Kind::Capture, profile);
-            state.runs.captures.insert(
-                conn.clone(),
-                Capture::new(
-                    run_id.to_owned(),
-                    operation,
-                    install,
-                    connection,
-                    process,
-                    lease,
-                    sender,
-                ),
-            );
-            (tx, url, selection, deadline, record)
+        let lease = match context {
+            Some(read) => LeaseMode::Context(read.scope),
+            None => LeaseMode::Exclusive("Another screen capture is running or stopping."),
         };
-        let response = io.exchange(
-            worker,
-            &conn,
-            receiver,
-            |command| {
-                let frames = [
-                    json!({"v":1,"t":"cdp.open","conn":conn,"selection":selection}),
-                    json!({"v":1,"t":"cdp","conn":conn,"msg":serde_json::to_string(&command)?}),
-                ];
-                let mut state = self.inner.lock().unwrap();
-                if stopped()
-                    || deadline_passed(deadline)
-                    || !current(&state)
-                    || !io.unlocked()
-                    || active(&mut state, envelope).is_none_or(|run| {
-                        !run.tab
-                            .as_ref()
-                            .is_some_and(|tab| tab.visible && tab.url == url)
-                    })
-                {
-                    return Err(std::io::ErrorKind::Interrupted.into());
+        let operation = envelope.operation_id.clone();
+        let outcome = self.run_selected_cdp_op(
+            SelectedOp {
+                envelope,
+                operation,
+                lease,
+            },
+            io,
+            &stopped,
+            &current,
+            |run| {
+                if run.target.as_ref() != Some(&op["targetRef"]) {
+                    return Err(not_allowed());
                 }
-                state.runs.captures.dispatch(&conn, &tx, frames, record)
+                let until = context.map_or(run.until, |read| {
+                    run.until.min(read.previous.observation().2)
+                });
+                Ok((until, PreparedCommand::Screenshot))
             },
-            &|| {
-                stopped()
-                    || deadline_passed(deadline)
-                    || !io.unlocked()
-                    || self.relay.endpoint().is_none()
-            },
-        );
-        self.stop_capture(&conn);
+        )?;
         let mut state = self.inner.lock().unwrap();
         if stopped()
-            || deadline_passed(deadline)
+            || deadline_passed(outcome.deadline)
             || !current(&state)
             || active(&mut state, envelope)
                 .and_then(|run| run.tab.as_ref())
-                .is_none_or(|tab| !tab.visible || tab.url != url)
+                .is_none_or(|tab| !tab.visible || tab.url != outcome.url)
         {
             return Err(not_allowed());
         }
         if !io.unlocked() {
             return Err(error("locked", "The Windows session is locked."));
         }
-        let frame = response?;
+        let frame = outcome.response?;
         let data = frame["result"]["data"].as_str().ok_or_else(|| {
             error(
                 "targetUnavailable",
@@ -242,25 +173,25 @@ impl Channel {
         }
         let observed = jpeg_observation::result(
             op,
-            &conn,
-            &public_url(&url).ok_or_else(not_allowed)?,
+            &outcome.conn,
+            &public_url(&outcome.url).ok_or_else(not_allowed)?,
             data,
             &now(),
         )
         .ok_or_else(not_allowed)?;
-        if stopped() || deadline_passed(deadline) || !current(&state) {
+        if stopped() || deadline_passed(outcome.deadline) || !current(&state) {
             return Err(not_allowed());
         }
         if context.is_none()
             && let Some(run) = active(&mut state, envelope)
         {
-            super::scroll::Observed::remember(run, &conn, &frame["result"]["document"]);
+            super::scroll::Observed::remember(run, &outcome.conn, &frame["result"]["document"]);
         }
         Ok(observed)
     }
 }
 
-fn context_request(op: &Value, envelope: &Value) -> Result<(), Value> {
+fn context_request(op: &Value, envelope: &Envelope) -> Result<(), Value> {
     if op["kind"] != "observe"
         || op["targetRef"]["engine"] != "chrome"
         || op.as_object().is_none_or(|fields| fields.len() != 3)
@@ -271,20 +202,7 @@ fn context_request(op: &Value, envelope: &Value) -> Result<(), Value> {
             "Screen context can read only a selected Chrome screenshot.",
         ));
     }
-    let run = envelope["runId"]
-        .as_str()
-        .filter(|id| valid_id(id))
-        .ok_or_else(not_allowed)?;
-    if envelope["taskId"].as_str().is_none_or(|id| !valid_id(id))
-        || envelope["operationId"]
-            .as_str()
-            .is_none_or(|id| !valid_id(id))
-        || envelope["executionId"] != format!("root:{run}")
-        || envelope["toolCallId"] != "service:screen-context"
-        || envelope["unattended"] != false
-        || envelope["foregroundAllowed"] != false
-        || envelope.get("grantRef").is_some()
-    {
+    if envelope.tool_call_id != "service:screen-context" || !valid_id(&envelope.operation_id) {
         return Err(error(
             "notQualified",
             "Screen context requires an attended read of this task's selected page.",
@@ -302,10 +220,6 @@ fn cancelled() -> Value {
 
 fn busy() -> Value {
     error("busy", "Another screen capture is running or stopping.")
-}
-
-fn deadline_passed(deadline: i64) -> bool {
-    OffsetDateTime::now_utc().unix_timestamp_nanos() / 1_000_000 >= i128::from(deadline)
 }
 
 #[cfg(test)]

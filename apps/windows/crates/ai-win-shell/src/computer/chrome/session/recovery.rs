@@ -2,18 +2,17 @@ mod journal;
 #[cfg(test)]
 mod tests;
 
+use ai_win_chrome_host::k2::{ConnId, K2OutboundFrame};
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource, Lease};
-use serde_json::json;
 use std::{
     collections::BTreeMap,
     os::windows::io::AsRawHandle,
     time::{Duration, Instant},
 };
 use windows::Win32::{
-    Foundation::{ERROR_INVALID_PARAMETER, FILETIME, HANDLE, WAIT_OBJECT_0},
+    Foundation::{ERROR_INVALID_PARAMETER, HANDLE, WAIT_OBJECT_0},
     System::Threading::{
-        GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-        WaitForSingleObject,
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
     },
 };
 
@@ -150,11 +149,11 @@ impl Pending {
                 .is_none_or(|prior| prior.elapsed() >= CLOSE_RETRY)
             && let Some(profile) = profiles
                 .get(&self.record.installation)
-                .filter(|p| p.capture_supported && p.paired && self.record.same_browser(p))
+                .filter(|p| p.selected_capture && p.paired && self.record.same_browser(p))
         {
-            let _ = profile
-                .tx
-                .try_send(json!({"v":1,"t":"cdp.close","conn":self.record.conn}));
+            if let Some(conn) = ConnId::new(&self.record.conn) {
+                let _ = profile.tx.try_send(K2OutboundFrame::CdpClose { conn });
+            }
             self.close_at = Some(Instant::now());
         }
         false
@@ -177,14 +176,9 @@ fn confirmed_exit(record: &Recorded) -> bool {
             Err(e) => return e.code() == ERROR_INVALID_PARAMETER.to_hresult(),
         };
         let handle = HANDLE(process.as_raw_handle());
-        let mut created = FILETIME::default();
-        let mut exited = FILETIME::default();
-        let mut kernel = FILETIME::default();
-        let mut user = FILETIME::default();
-        if GetProcessTimes(handle, &mut created, &mut exited, &mut kernel, &mut user).is_err() {
+        let Ok(start) = identity::creation_time(handle) else {
             return false;
-        }
-        let start = (u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime);
+        };
         start != 0 && (start != record.created || WaitForSingleObject(handle, 0) == WAIT_OBJECT_0)
     }
 }

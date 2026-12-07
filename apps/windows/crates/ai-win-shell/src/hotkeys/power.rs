@@ -1,8 +1,8 @@
-use std::ptr::null;
+use crate::win32::native_window::{NativeWindow, Spec};
 use windows::{
     Win32::{
-        Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
-        System::{LibraryLoader::GetModuleHandleW, Threading::GetCurrentThreadId},
+        Foundation::{HWND, LPARAM, LRESULT, WPARAM},
+        System::Threading::GetCurrentThreadId,
         UI::WindowsAndMessaging::*,
     },
     core::{PCWSTR, w},
@@ -14,57 +14,33 @@ const CLASS: PCWSTR = w!("AtdShortcutWorker");
 /// A hidden top-level window receives broadcast power transitions on the hook thread.
 /// Message-only windows do not receive these broadcasts.
 pub(super) struct Monitor {
-    hwnd: HWND,
-    instance: HINSTANCE,
+    _window: NativeWindow,
 }
 
 impl Monitor {
     pub fn open() -> Option<Self> {
-        // SAFETY: Both strings are static. No window-specific pointer is retained.
+        // SAFETY: Class name and WNDPROC are static; no window-specific pointer is passed.
         unsafe {
-            let instance = HINSTANCE(GetModuleHandleW(None).ok()?.0);
-            let class = WNDCLASSW {
-                hInstance: instance,
-                lpszClassName: CLASS,
-                lpfnWndProc: Some(receive),
-                ..Default::default()
-            };
-            if RegisterClassW(&class) == 0 {
-                return None;
-            }
-            let mut monitor = Self {
-                hwnd: HWND::default(),
-                instance,
-            };
-            monitor.hwnd = CreateWindowExW(
-                WINDOW_EX_STYLE::default(),
-                CLASS,
-                w!(""),
-                WS_POPUP,
-                0,
-                0,
-                0,
-                0,
-                None,
-                None,
-                Some(instance),
-                Some(null()),
-            )
-            .ok()?;
-            Some(monitor)
+            NativeWindow::create(Spec {
+                class: CLASS,
+                class_style: WNDCLASS_STYLES::default(),
+                procedure: Some(receive),
+                cursor: false,
+                black_background: false,
+                extended: WINDOW_EX_STYLE::default(),
+                style: WS_POPUP,
+                title: "",
+                x: 0,
+                y: 0,
+                width: 0,
+                height: 0,
+                parent: None,
+                param: None,
+                exclude_from_capture: false,
+            })
         }
-    }
-}
-
-impl Drop for Monitor {
-    fn drop(&mut self) {
-        // SAFETY: The window and class were created and are destroyed by the same thread.
-        unsafe {
-            if !self.hwnd.is_invalid() {
-                let _ = DestroyWindow(self.hwnd);
-            }
-            let _ = UnregisterClassW(CLASS, Some(self.instance));
-        }
+        .ok()
+        .map(|_window| Self { _window })
     }
 }
 

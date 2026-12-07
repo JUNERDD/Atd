@@ -1,4 +1,7 @@
-use super::{Asked, Asks, Duration, Endpoint, Instant, Phase, Value, clip, json, valid_id};
+use super::{
+    Asked, Asks, Duration, Endpoint, Instant, Phase, RunResult, RunResultState, Value, clip,
+    valid_id,
+};
 
 pub(super) const READ_AGAIN: Duration = Duration::from_secs(3);
 
@@ -97,9 +100,9 @@ impl Asked {
             .filter(|text| !text.is_empty())
         {
             let style = if matches!(step, None | Some("responding")) {
-                "writing"
+                RunResultState::Writing
             } else {
-                "paused"
+                RunResultState::Paused
             };
             self.set_reply(text, row["reply"]["clipped"] == true, Some(style));
         }
@@ -118,19 +121,24 @@ impl Asked {
             self.next_read = Instant::now();
             if phase != Phase::Done {
                 self.reply = None;
-            } else if let Some(reply) = self.reply.as_mut().and_then(Value::as_object_mut) {
-                reply.remove("state");
+            } else if let Some(reply) = self.reply.as_mut() {
+                reply.state = None;
             }
         }
     }
 
-    pub(super) fn set_reply(&mut self, message: &str, clipped: bool, state: Option<&str>) {
+    pub(super) fn set_reply(
+        &mut self,
+        message: &str,
+        clipped: bool,
+        state: Option<RunResultState>,
+    ) {
         let (text, cut) = clip(message);
-        let mut result = json!({"text":text,"clipped":clipped || cut});
-        if let Some(style) = state {
-            result["state"] = json!(style);
-        }
-        self.reply = Some(result);
+        self.reply = Some(RunResult {
+            text,
+            clipped: clipped || cut,
+            state,
+        });
     }
 }
 

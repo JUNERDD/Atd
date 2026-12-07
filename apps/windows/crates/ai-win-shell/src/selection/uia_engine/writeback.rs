@@ -1,9 +1,9 @@
 use super::{Engine, Failure, Recorded, Request, focused, reject_non_edit_et, selection};
-use crate::capabilities::surfaces::selection::write_target::{Check, Mode, PressField, Progress};
+use crate::selection::write_target::{Check, Mode, PressField, Progress};
 use std::sync::Arc;
 
 impl Engine {
-    pub(in crate::capabilities::surfaces::selection) fn prepare_write(
+    pub(in crate::selection) fn prepare_write(
         &mut self,
         request: &Request,
         token: &str,
@@ -14,7 +14,7 @@ impl Engine {
         record.prepare(&self.automation, request, token, mode, focused)
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn prepare_focused_write(
+    pub(in crate::selection) fn prepare_focused_write(
         &mut self,
         request: &Request,
         mode: Mode,
@@ -33,7 +33,7 @@ impl Engine {
         Ok(token)
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn revalidate_write(
+    pub(in crate::selection) fn revalidate_write(
         &mut self,
         request: &Request,
         token: &str,

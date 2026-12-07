@@ -151,7 +151,8 @@ fn handle(app: &Rc<App>, window: &Rc<Window>, message: RendererMessage, reply: R
             "update.releaseNotesShown" | "update.dismissReleaseNotes" => {
                 app.updater.note_post(app, window, &method, &params)
             }
-            "update.check" | "update.install" if app.updater.post(window, &method) => {}
+            "update.check" | "update.install"
+                if app.updater.post(window, &method, app.language.get()) => {}
             "onboarding.surface" => window.guide_surface(params),
             "window.dragRegions" => {
                 window.update_drag(&params);
@@ -222,9 +223,6 @@ pub(super) fn replay(app: &App, window: &Window) {
             json!({"version":app.updater.notes.pending()}),
             true,
         );
-    }
-    for (key, value) in app.states.borrow().iter() {
-        app.send(surface, key, value.clone(), true);
     }
     if *surface == Surface::Onboarding || matches!(surface, Surface::View { .. }) {
         window.mark_ready();

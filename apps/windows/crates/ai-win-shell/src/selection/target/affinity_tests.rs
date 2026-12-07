@@ -3,9 +3,9 @@ use windows::{
     Win32::{
         Foundation::COLORREF,
         UI::WindowsAndMessaging::{
-            CreateWindowExW, DestroyWindow, LWA_ALPHA, SetLayeredWindowAttributes,
-            SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WINDOW_EX_STYLE, WS_EX_LAYERED,
-            WS_OVERLAPPEDWINDOW,
+            CreateWindowExW, DestroyWindow, GetWindowDisplayAffinity, LWA_ALPHA,
+            SetLayeredWindowAttributes, SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE, WDA_NONE,
+            WINDOW_EX_STYLE, WS_EX_LAYERED, WS_OVERLAPPEDWINDOW,
         },
     },
     core::w,

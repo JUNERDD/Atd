@@ -11,7 +11,7 @@ test('real selection service stages and worker with synthetic blocking dependenc
   const root = path.resolve(local, '../../../../../../..');
   const dir = await mkdtemp(path.join(tmpdir(), 'atd-async-selection-'));
   try {
-    const modules = path.join(dir, 'src/capabilities/surfaces');
+    const modules = path.join(dir, 'src');
     await mkdir(modules, { recursive: true });
     await cp(path.join(local, 'async-service/lib.rs'), path.join(dir, 'src/lib.rs'));
     await cp(path.join(local, 'async-service/selection.rs'), path.join(modules, 'selection.rs'));

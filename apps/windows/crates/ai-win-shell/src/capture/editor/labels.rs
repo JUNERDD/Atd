@@ -1,40 +1,88 @@
-use super::{Action, Locale, Tool, localized};
+use super::history::{Color, Tool};
+use ai_win_core::localization::Locale;
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Action {
+    Tool(Tool),
+    Undo,
+    Redo,
+    Ocr,
+    Long,
+    Cancel,
+    Pin,
+    Save,
+    Color,
+    Font,
+    Size,
+    AddText,
+    Language,
+    PreviewSensitive,
+    CancelSensitive,
+    ApplySensitive,
+    UseText,
+    CancelText,
+    RunCommand,
+}
+
+pub(super) const TOOLS: [Tool; 11] = [
+    Tool::Crop,
+    Tool::Rectangle,
+    Tool::Ellipse,
+    Tool::Arrow,
+    Tool::Line,
+    Tool::Pen,
+    Tool::Highlight,
+    Tool::Text,
+    Tool::Mosaic,
+    Tool::Spotlight,
+    Tool::Number,
+];
+
+pub(super) const COLORS: [Color; 7] = [
+    [66, 62, 242],
+    [250, 120, 28],
+    [90, 176, 41],
+    [24, 206, 248],
+    [251; 3],
+    [20; 3],
+    [222, 96, 165],
+];
 
 pub(super) fn label(locale: Locale, action: Action) -> &'static str {
-    let (en, zh) = match action {
+    let key = match action {
         Action::Tool(tool) => match tool {
-            Tool::Crop => ("Crop", "裁切"),
-            Tool::Rectangle => ("Rectangle", "矩形"),
-            Tool::Ellipse => ("Ellipse", "椭圆"),
-            Tool::Arrow => ("Arrow", "箭头"),
-            Tool::Line => ("Line", "直线"),
-            Tool::Pen => ("Pen", "画笔"),
-            Tool::Highlight => ("Highlighter", "高亮"),
-            Tool::Text => ("Text", "文字"),
-            Tool::Mosaic => ("Mosaic", "马赛克"),
-            Tool::Spotlight => ("Spotlight", "聚光"),
-            Tool::Number => ("Step number", "步骤编号"),
+            Tool::Crop => "windows.capture.tool.crop",
+            Tool::Rectangle => "capture.tool.rectangle",
+            Tool::Ellipse => "capture.tool.ellipse",
+            Tool::Arrow => "capture.tool.arrow",
+            Tool::Line => "capture.tool.line",
+            Tool::Pen => "capture.tool.pen",
+            Tool::Highlight => "capture.tool.highlighter",
+            Tool::Text => "capture.tool.text",
+            Tool::Mosaic => "capture.tool.mosaic",
+            Tool::Spotlight => "capture.tool.spotlight",
+            Tool::Number => "capture.tool.step",
         },
-        Action::Undo => ("Undo", "撤销"),
-        Action::Redo => ("Redo", "重做"),
-        Action::Ocr => ("Scan text", "识别文字"),
-        Action::Long => ("Long screenshot", "长截图"),
-        Action::Cancel => ("Cancel", "取消"),
-        Action::Pin => ("Pin", "贴图"),
-        Action::Save => ("Done", "完成"),
-        Action::Color => ("Color", "颜色"),
-        Action::Font => ("Font", "字体"),
-        Action::Size => ("Size", "大小"),
-        Action::AddText => ("Add text", "添加文字"),
-        Action::PreviewSensitive => ("Preview sensitive areas", "预览敏感区域"),
-        Action::CancelSensitive => ("Cancel sensitive-area check", "取消敏感区域检查"),
-        Action::ApplySensitive => ("Apply mosaic", "应用马赛克"),
-        Action::UseText => ("Use selected text", "使用选中文字"),
-        Action::RunCommand => ("Run command", "运行命令"),
-        Action::CancelText => ("Cancel text action", "取消文字操作"),
-        Action::Language => ("Install language", "安装语言"),
+        Action::Undo => "capture.undo",
+        Action::Redo => "capture.redo",
+        Action::Ocr => "windows.capture.editor.scanText",
+        Action::Long => "longScreenshot.capture.name",
+        Action::Cancel => "common.cancel",
+        Action::Pin => "capture.pin.label",
+        Action::Save => "capture.confirm",
+        Action::Color => "windows.capture.editor.color",
+        Action::Font => "windows.capture.editor.font",
+        Action::Size => "capture.size",
+        Action::AddText => "windows.capture.editor.addText",
+        Action::PreviewSensitive => "windows.capture.editor.previewSensitive",
+        Action::CancelSensitive => "windows.capture.editor.cancelSensitive",
+        Action::ApplySensitive => "windows.capture.editor.applySensitive",
+        Action::UseText => "windows.capture.editor.useText",
+        Action::RunCommand => "windows.capture.editor.runCommand",
+        Action::CancelText => "windows.capture.editor.cancelText",
+        Action::Language => "windows.capture.editor.installLanguage",
     };
-    localized(locale, en, zh)
+    locale.text(key).unwrap_or_default()
 }
 
 pub(super) const STYLE: [Action; 11] = [

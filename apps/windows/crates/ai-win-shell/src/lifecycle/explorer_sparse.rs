@@ -1,8 +1,12 @@
+#[path = "explorer_sparse/cli.rs"]
+mod cli;
 #[path = "explorer_sparse/manifest.rs"]
 mod manifest;
 
+pub use cli::{command_line, command_line_for};
 #[cfg(feature = "win11-widgets-board")]
 pub use manifest::board_provider_declared;
+pub use manifest::{absolute_selection, normalize_selection};
 
 use super::{
     explorer_classic,
@@ -10,7 +14,6 @@ use super::{
     startup,
 };
 use std::{
-    ffi::OsString,
     fs::{File, OpenOptions, TryLockError},
     path::{Path, PathBuf},
     time::{Duration, Instant},
@@ -26,7 +29,7 @@ use windows::{
         },
         UI::Shell::IExplorerCommand,
     },
-    core::{GUID, HSTRING},
+    core::HSTRING,
 };
 
 fn package_name() -> &'static str {
@@ -66,13 +69,9 @@ fn registration_lock() -> Result<File, String> {
 }
 
 fn activate_modern() -> Result<(), String> {
-    const EXPLORER: GUID = GUID::from_u128(if cfg!(debug_assertions) {
-        0x872d9514_14d4_417b_9cdf_32a319d16892
-    } else {
-        0x3083fff9_d106_4869_85c7_1b93269c07a8
-    });
+    let class = windows::core::GUID::from_u128(ai_win_core::explorer_protocol::CLASS_U128);
     // SAFETY: Use COM's registered packaged surrogate to verify the actual command interface.
-    unsafe { CoCreateInstance::<_, IExplorerCommand>(&EXPLORER, None, CLSCTX_LOCAL_SERVER) }
+    unsafe { CoCreateInstance::<_, IExplorerCommand>(&class, None, CLSCTX_LOCAL_SERVER) }
         .map(|_| ())
         .map_err(|e| format!("Could not activate the registered Atd Explorer command: {e}"))
 }
@@ -94,72 +93,61 @@ fn refresh_at(image: &Path, root: &Path) -> Result<bool, String> {
     Ok(!classic)
 }
 
-pub fn command_line(args: &[OsString]) -> Option<Result<(), String>> {
-    command_line_for(args, image())
+pub fn register(
+    root: &Path,
+    shell: &Path,
+    base: &Path,
+    modern: Option<&Path>,
+) -> Result<(), String> {
+    let _apartment = DeploymentApartment::open()?;
+    let _lock = registration_lock()?;
+    let deployed = deploy_packages(root, base, modern);
+    let menu = refresh_at(shell, root).map(|_| ());
+    match (deployed, menu) {
+        (Err(deploy), Err(menu)) => Err(format!("{deploy} Menu reconciliation: {menu}")),
+        (result, menu) => result.and(menu),
+    }
 }
 
-pub fn command_line_for(
-    args: &[OsString],
-    image: Result<PathBuf, String>,
-) -> Option<Result<(), String>> {
-    let command = args.first()?.to_str()?;
-    if !matches!(
-        command,
-        "--register-system-integration"
-            | "--unregister-system-integration"
-            | "--probe-system-integration"
-    ) {
-        return None;
-    }
-    Some((|| {
-        let _apartment = DeploymentApartment::open()?;
-        let image = image?;
-        let root = image.parent().ok_or("Missing Atd install directory.")?;
-        let _lock = registration_lock()?;
-        match (command, &args[1..]) {
-            ("--register-system-integration", [base, tail @ ..]) if tail.len() <= 1 => {
-                let deployed = register(root, Path::new(base), tail.first().map(Path::new));
-                let menu = refresh_at(&image, root).map(|_| ());
-                match (deployed, menu) {
-                    (Err(deploy), Err(menu)) => {
-                        Err(format!("{deploy} Menu reconciliation: {menu}"))
-                    }
-                    (result, menu) => result.and(menu),
-                }
-            }
-            ("--register-system-integration", []) => refresh_at(&image, root).map(|_| ()),
-            ("--unregister-system-integration", []) => {
-                let manager = package_manager()?;
-                if let Some(package) = installed_at(&manager, root)? {
-                    let full = HSTRING::from(package.identity.full_name.as_str());
-                    deployment(manager.RemovePackageAsync(&full).and_then(|op| op.join()))?;
-                    if installed_at(&manager, root)?.is_some() {
-                        return Err("Windows still reports a registered Atd package.".into());
-                    }
-                }
-                explorer_classic::set(&image, false)?;
-                startup::remove_owned(&image)
-            }
-            ("--probe-system-integration", []) => {
-                let package = installed_at(&package_manager()?, root)?;
-                let classic = explorer_policy::classic_menu(
-                    Ok(package.as_ref().map(|package| package.identity.kind)),
-                    activate_modern,
-                )?;
-                println!(
-                    "{}",
-                    serde_json::json!({
-                        "baseRegistered": package.is_some(),
-                        "packageFullName": package.as_ref().map(|p| &p.identity.full_name),
-                        "externalRoot": package.as_ref().map(|p| &p.root),
-                        "modernExplorer": !classic,
-                    })
-                );
-                Ok(())
-            }
-            _ => Err("Invalid system integration command arguments.".into()),
+pub fn unregister(root: &Path, shell: &Path) -> Result<(), String> {
+    let _apartment = DeploymentApartment::open()?;
+    let _lock = registration_lock()?;
+    let manager = package_manager()?;
+    if let Some(package) = installed_at(&manager, root)? {
+        let full = HSTRING::from(package.identity.full_name.as_str());
+        deployment(manager.RemovePackageAsync(&full).and_then(|op| op.join()))?;
+        if installed_at(&manager, root)?.is_some() {
+            return Err("Windows still reports a registered Atd package.".into());
         }
-    })())
+    }
+    explorer_classic::set(shell, false)?;
+    startup::remove_owned(shell)
+}
+
+pub fn probe(root: &Path) -> Result<(), String> {
+    let _apartment = DeploymentApartment::open()?;
+    let _lock = registration_lock()?;
+    let package = installed_at(&package_manager()?, root)?;
+    let classic = explorer_policy::classic_menu(
+        Ok(package.as_ref().map(|package| package.identity.kind)),
+        activate_modern,
+    )?;
+    println!(
+        "{}",
+        serde_json::json!({
+            "baseRegistered": package.is_some(),
+            "packageFullName": package.as_ref().map(|p| &p.identity.full_name),
+            "externalRoot": package.as_ref().map(|p| &p.root),
+            "modernExplorer": !classic,
+        })
+    );
+    Ok(())
+}
+
+pub(crate) fn refresh_for(root: &Path, shell: &Path) -> Result<(), String> {
+    let _apartment = DeploymentApartment::open()?;
+    let _lock = registration_lock()?;
+    refresh_at(shell, root).map(|_| ())
 }
 
 #[path = "../updater/observed.rs"]
@@ -260,7 +248,7 @@ fn observe(manager: &PackageManager, path: &Path) -> Result<Option<Installed>, S
     Ok(installed)
 }
 
-fn register(path: &Path, base: &Path, modern: Option<&Path>) -> Result<(), String> {
+fn deploy_packages(path: &Path, base: &Path, modern: Option<&Path>) -> Result<(), String> {
     let (_held_base, base_identity) = manifest::archive(base, Kind::Base)?;
     let manager = package_manager()?;
     let mut prior = installed_at(&manager, path)?;

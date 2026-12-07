@@ -4,7 +4,12 @@ use ai_win_relay::Endpoint;
 fn queued_open(fixture: &Fixture, link: &Link) -> super::super::super::OpenTaskProof {
     fixture
         .channel
-        .receive(link, json!({"t":"app.open","taskId":TASK}))
+        .receive(
+            link,
+            K2InboundFrame::AppOpen {
+                task_id: Some(TASK.into()),
+            },
+        )
         .unwrap();
     match fixture.channel.next_prompt().unwrap() {
         Prompt::OpenTask(proof) => proof,
@@ -24,7 +29,12 @@ fn opening_an_asked_task_requires_the_same_pairing_service_and_generation() {
 
     fixture
         .channel
-        .receive(&link, json!({"t":"app.open","taskId":"unrelated-task"}))
+        .receive(
+            &link,
+            K2InboundFrame::AppOpen {
+                task_id: Some("unrelated-task".into()),
+            },
+        )
         .unwrap();
     assert!(matches!(fixture.channel.next_prompt(), Some(Prompt::App)));
 

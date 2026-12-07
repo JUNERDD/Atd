@@ -5,6 +5,7 @@ mod tests;
 
 use crate::win32::{
     SystemAppearance, dpi_geometry,
+    native_window::{NativeWindow, Spec, clear_userdata, store_create_param, userdata},
     windows::{monitor_at_cursor, monitor_of},
 };
 use ai_win_core::localization::Locale;
@@ -14,16 +15,15 @@ use std::{
 };
 use windows::{
     Win32::{
-        Foundation::{ERROR_CLASS_ALREADY_EXISTS, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM},
+        Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
         Graphics::Gdi::{BeginPaint, EndPaint, InvalidateRect, PAINTSTRUCT},
-        System::LibraryLoader::GetModuleHandleW,
         UI::{
             HiDpi::GetDpiForWindow,
             Input::KeyboardAndMouse::{GetCapture, ReleaseCapture, SetCapture},
             WindowsAndMessaging::*,
         },
     },
-    core::{HRESULT, HSTRING, w},
+    core::w,
 };
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -33,7 +33,8 @@ pub(super) enum Frame {
 }
 
 pub(super) struct Hud {
-    hwnd: HWND,
+    // Declared before `state` so DestroyWindow runs while `state` is still allocated.
+    window: NativeWindow,
     state: Box<State>,
 }
 
@@ -53,11 +54,9 @@ impl Hud {
         if owner.is_invalid() {
             return Err("The recording window is unavailable.".into());
         }
-        let title = if locale == Locale::SimplifiedChinese {
-            "录制屏幕"
-        } else {
-            "Record screen"
-        };
+        let title = locale
+            .text("windows.recording.title")
+            .unwrap_or("Record screen");
         let state = Box::new(State {
             frame: RefCell::new(frame),
             locale,
@@ -68,16 +67,29 @@ impl Hud {
             appearance: RefCell::new(SystemAppearance::read()),
             live: Cell::new(true),
         });
-        let hwnd = create(owner, title, &state).map_err(|e| e.to_string())?;
-        let hud = Self { hwnd, state };
-        // SAFETY: WDA_EXCLUDEFROMCAPTURE applies only to our new top-level HWND.
-        unsafe { SetWindowDisplayAffinity(hud.hwnd, WDA_EXCLUDEFROMCAPTURE) }
-            .map_err(|_| "Windows could not exclude the recording controls from capture.")?;
+        // SAFETY: `window` is stored before `state` so DestroyWindow completes before `state` drops.
+        let window = unsafe {
+            NativeWindow::create(Spec {
+                class: w!("AtdNativeRecordingHud"),
+                class_style: WNDCLASS_STYLES::default(),
+                procedure: Some(receive),
+                cursor: true,
+                black_background: false,
+                extended: WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
+                style: WS_POPUP,
+                title,
+                x: 0,
+                y: 0,
+                width: 1,
+                height: 1,
+                parent: Some(owner),
+                param: Some(ptr::from_ref(state.as_ref()).cast()),
+                exclude_from_capture: true,
+            })
+        }?;
+        let hud = Self { window, state };
         hud.place(true)?;
-        // SAFETY: Show the owned nonactivating HUD without moving foreground focus.
-        unsafe {
-            let _ = ShowWindow(hud.hwnd, SW_SHOWNOACTIVATE);
-        }
+        hud.window.show(false);
         Ok(hud)
     }
 
@@ -96,13 +108,13 @@ impl Hud {
             if size_changed {
                 self.place(false)?;
             }
-            invalidate(self.hwnd);
+            invalidate(self.window.hwnd());
         }
         Ok(())
     }
 
     fn place(&self, first: bool) -> Result<(), String> {
-        place(self.hwnd, &self.state, first)
+        place(self.window.hwnd(), &self.state, first)
     }
 
     pub(super) fn ready(&self) -> bool {
@@ -116,9 +128,8 @@ impl Hud {
 
 impl Drop for Hud {
     fn drop(&mut self) {
-        if self.state.live.get() {
-            // SAFETY: The owned box remains live until DestroyWindow completes on the STA.
-            let _ = unsafe { DestroyWindow(self.hwnd) };
+        if !self.state.live.get() {
+            self.window.forget_hwnd();
         }
     }
 }
@@ -145,49 +156,6 @@ fn place(hwnd: HWND, state: &State, first: bool) -> Result<(), String> {
         )
     }
     .map_err(|e| e.to_string())
-}
-
-fn create(owner: HWND, title: &str, state: &State) -> windows::core::Result<HWND> {
-    // SAFETY: The registered procedure and class name are process-static. The hidden HWND
-    // stores the state pointer only for the lifetime of its owning Rust box.
-    unsafe {
-        let module = HINSTANCE(GetModuleHandleW(None)?.0);
-        let name = w!("AtdNativeRecordingHud");
-        let class = WNDCLASSW {
-            lpfnWndProc: Some(receive),
-            hInstance: module,
-            lpszClassName: name,
-            hCursor: LoadCursorW(None, IDC_ARROW)?,
-            ..Default::default()
-        };
-        if RegisterClassW(&class) == 0 {
-            let error = windows::core::Error::from_thread();
-            let mut existing = WNDCLASSW::default();
-            if error.code() != HRESULT::from_win32(ERROR_CLASS_ALREADY_EXISTS.0)
-                || GetClassInfoW(Some(module), name, &mut existing).is_err()
-                || !existing
-                    .lpfnWndProc
-                    .zip(class.lpfnWndProc)
-                    .is_some_and(|(actual, intended)| std::ptr::fn_addr_eq(actual, intended))
-            {
-                return Err(error);
-            }
-        }
-        CreateWindowExW(
-            WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE,
-            name,
-            &HSTRING::from(title),
-            WS_POPUP,
-            0,
-            0,
-            1,
-            1,
-            Some(owner),
-            None,
-            Some(module),
-            Some(ptr::from_ref(state).cast()),
-        )
-    }
 }
 
 fn invalidate(hwnd: HWND) {
@@ -239,14 +207,12 @@ fn hit(hwnd: HWND, state: &State, position: LPARAM) -> Option<usize> {
 
 unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if msg == WM_NCCREATE {
-        // SAFETY: WM_NCCREATE points to the synchronous creation structure passed by create.
-        let create = unsafe { &*(l.0 as *const CREATESTRUCTW) };
-        // SAFETY: create() keeps this state alive through the final window message.
-        unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, create.lpCreateParams as isize) };
+        // SAFETY: WM_NCCREATE points to the synchronous CREATESTRUCTW supplied by Windows.
+        unsafe { store_create_param(hwnd, l) };
         return LRESULT(1);
     }
-    // SAFETY: The owning HUD keeps the state until this procedure releases the stored pointer.
-    let state = unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const State).as_ref() };
+    // SAFETY: The owning HUD keeps `state` alive until `clear_userdata` in WM_NCDESTROY.
+    let state = unsafe { userdata::<State>(hwnd) };
     if let Some(state) = state {
         match msg {
             WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
@@ -302,8 +268,7 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) ->
             }
             WM_NCDESTROY => {
                 state.live.set(false);
-                // SAFETY: Detach the HUD state from its own HWND during final destruction.
-                unsafe { SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0) };
+                clear_userdata(hwnd);
             }
             _ => {}
         }

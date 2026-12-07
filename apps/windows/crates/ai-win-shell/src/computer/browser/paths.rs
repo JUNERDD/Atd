@@ -28,7 +28,21 @@ pub(super) fn clean_local(path: &Path) -> bool {
 }
 
 pub(super) fn same_path(a: &Path, b: &Path) -> bool {
-    a == b
+    let mut left = a.components();
+    let mut right = b.components();
+    loop {
+        match (left.next(), right.next()) {
+            (Some(ca), Some(cb)) => {
+                if std::mem::discriminant(&ca) != std::mem::discriminant(&cb)
+                    || !ai_win_platform::identity::same_name(ca.as_os_str(), cb.as_os_str())
+                {
+                    return false;
+                }
+            }
+            (None, None) => return true,
+            _ => return false,
+        }
+    }
 }
 
 pub(super) fn fixed_root(path: &Path) -> io::Result<(PathBuf, File)> {

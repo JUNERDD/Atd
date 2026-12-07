@@ -11,13 +11,13 @@ pub(super) struct Presentation {
     pub input: Option<Input>,
     pub height: i32,
     pub content: Content,
-    pub zh: bool,
+    pub locale: Locale,
     pub groups: Vec<ActivityGroup>,
 }
 
 impl Presentation {
-    pub fn text(&self, en: &str, zh: &str) -> String {
-        if self.zh { zh } else { en }.into()
+    pub fn text(&self, key: &str) -> &'static str {
+        self.locale.text(key).unwrap_or_default()
     }
 
     pub fn button(&mut self, label: &str, action: Action, primary: bool, dismiss: bool) {
@@ -50,11 +50,11 @@ impl Presentation {
 }
 
 pub(super) fn action_error(owner: &Island) -> &'static str {
-    if owner.windows.locale() == Locale::SimplifiedChinese {
-        "此操作未能完成。"
-    } else {
-        "This action could not be completed."
-    }
+    owner
+        .windows
+        .locale()
+        .text("windows.common.actionFailed")
+        .unwrap_or("This action could not be completed.")
 }
 
 pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, String> {
@@ -67,15 +67,16 @@ pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, 
             body: String::new(),
             buttons: Vec::new(),
             compact: false,
+            working: phase == "working",
         },
         input: None,
         actions: Vec::new(),
         height: 120,
         content: Content::Plain,
-        zh: owner.windows.locale() == Locale::SimplifiedChinese,
+        locale: owner.windows.locale(),
         groups: Vec::new(),
     };
-    let close = ui.text("Close", "关闭");
+    let close = ui.text("commandProgress.close");
     match phase {
         "working" => {
             ui.card.compact = true;
@@ -84,7 +85,7 @@ pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, 
                 ui.button(summary, Action::event("change"), false, false);
             }
             ui.button(
-                &ui.text("Cancel", "取消"),
+                ui.text("common.cancel"),
                 Action::event("cancel"),
                 false,
                 true,
@@ -93,12 +94,12 @@ pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, 
         "notice" => {
             ui.card.body = state["message"].as_str().unwrap_or_default().into();
             ui.button(
-                &ui.text("Open in Atd", "在 Atd 打开"),
+                ui.text("commandProgress.openInAtd"),
                 Action::event("open"),
                 true,
                 false,
             );
-            ui.button(&close, Action::event("close"), false, true);
+            ui.button(close, Action::event("close"), false, true);
         }
         "answer" if current.option_page.is_none() => render_answer(current, &mut ui)?,
         "compose" => {
@@ -106,7 +107,7 @@ pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, 
                 state["attach"] == true && owner.windows.compose_files_available(current.token);
             current.compose.render(&mut ui, attach);
             if !current.compose.removing {
-                ui.button(&close, Action::event("cancel"), false, true);
+                ui.button(close, Action::event("cancel"), false, true);
             }
         }
         "choose" | "answer" => {
@@ -121,19 +122,24 @@ pub(super) fn render(owner: &Island, current: &Current) -> Result<Presentation, 
             ui.height = (116 + 44 * ui.actions.len() as i32).clamp(170, 510);
             if page == Page::All && !review {
                 ui.button(
-                    &ui.text("Run", "运行"),
+                    ui.text("commandOptions.run"),
                     Action::RunOptions(false),
                     true,
                     false,
                 );
-                ui.button(&close, Action::event("cancel"), false, true);
+                ui.button(close, Action::event("cancel"), false, true);
             } else {
                 let back = if page == Page::All {
                     None
                 } else {
                     Some(Page::All)
                 };
-                ui.button(&ui.text("Back", "返回"), Action::Back(back), true, true);
+                ui.button(
+                    ui.text("commandOptions.key.back"),
+                    Action::Back(back),
+                    true,
+                    true,
+                );
             }
             ui.content = Content::Activity(std::mem::take(&mut ui.groups));
         }
@@ -155,7 +161,7 @@ fn render_answer(current: &Current, ui: &mut Presentation) -> Result<(), String>
     if streaming {
         ui.content = Content::Markdown;
         ui.button(
-            &ui.text("Stop", "停止"),
+            ui.text("commandReview.stop"),
             Action::event("stop"),
             false,
             false,
@@ -172,7 +178,7 @@ fn render_answer(current: &Current, ui: &mut Presentation) -> Result<(), String>
         ui.card.body.push_str(note);
     }
     ui.button(
-        &ui.text("Open in Atd", "在 Atd 打开"),
+        ui.text("commandProgress.openInAtd"),
         Action::event("open"),
         false,
         false,
@@ -184,21 +190,21 @@ fn render_answer(current: &Current, ui: &mut Presentation) -> Result<(), String>
     {
         let writable = super::super::selection::write_availability(current.token, &current.target);
         ui.button(
-            &ui.text("Copy", "复制"),
+            ui.text("commandProgress.copy"),
             Action::Copy,
             writable.is_none(),
             false,
         );
         if let Some((_, replaces)) = writable {
             ui.button(
-                &ui.text("Insert", "插入"),
+                ui.text("commandProgress.insert"),
                 Action::Write(false),
                 !replaces,
                 false,
             );
             if replaces {
                 ui.button(
-                    &ui.text("Replace", "替换"),
+                    ui.text("commandProgress.replace"),
                     Action::Write(true),
                     true,
                     false,
@@ -207,7 +213,7 @@ fn render_answer(current: &Current, ui: &mut Presentation) -> Result<(), String>
         }
     }
     ui.button(
-        &ui.text("Close", "关闭"),
+        ui.text("commandProgress.close"),
         Action::event(if streaming { "cancel" } else { "close" }),
         false,
         true,

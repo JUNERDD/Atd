@@ -1,45 +1,61 @@
+#[cfg(windows)]
 mod activation;
+#[cfg(windows)]
 mod identity;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod invocation;
+#[cfg(windows)]
 mod model;
+#[cfg(windows)]
 mod preferences;
+#[cfg(windows)]
 mod service;
+#[cfg(windows)]
 mod store;
+#[cfg(windows)]
 mod toast;
 
-use crate::{
-    app::module_windows::{Caller, ModuleWindows},
-    capabilities::shell_modules::{Context, Extension, ServiceConnectionChange},
-};
-use ai_win_core::capabilities::surfaces::{RendererSurface, SurfaceChange, SurfaceEvent};
-use ai_win_relay::{Endpoint, RelayState, control_stream::ControlReply};
-use serde_json::Value;
-use std::{
-    cell::{Cell, RefCell},
-    collections::VecDeque,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-        mpsc::{Receiver, SyncSender, sync_channel},
+#[cfg(windows)]
+use {
+    crate::{
+        app::module_windows::{Caller, ModuleWindows},
+        capabilities::shell_modules::{Context, Extension, ServiceConnectionChange},
     },
-    time::{Duration, Instant},
+    activation::{Delivery, Registration},
+    ai_win_core::capabilities::surfaces::{RendererSurface, SurfaceChange, SurfaceEvent},
+    ai_win_relay::{Endpoint, RelayState, control_stream::ControlReply},
+    identity::Identity,
+    invocation::Activated,
+    model::{Feed, Target},
+    serde_json::Value,
+    service::Worker,
+    std::{
+        cell::{Cell, RefCell},
+        collections::VecDeque,
+        sync::{
+            Arc,
+            atomic::{AtomicU64, Ordering},
+            mpsc::{Receiver, SyncSender, sync_channel},
+        },
+        time::{Duration, Instant},
+    },
+    store::Store,
+    toast::Center,
+    windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow,
 };
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-use activation::{Delivery, Registration};
-use identity::Identity;
-use invocation::Activated;
-use model::{Feed, Target};
-use service::Worker;
-use store::Store;
-use toast::Center;
-
+#[cfg(windows)]
 const PANEL: RendererSurface = RendererSurface::Panel;
+#[cfg(windows)]
 const ACTIVE_QUEUE: usize = 16;
+#[cfg(windows)]
 const REFRESH: Duration = Duration::from_secs(30);
+#[cfg(windows)]
 const RETRY: Duration = Duration::from_secs(2);
+#[cfg(windows)]
 const COLD_READY: Duration = Duration::from_secs(30);
 
+#[cfg(windows)]
 pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     // A custom profile shares the process AUMID. It must never present or activate the normal
     // user's notifications or change the default installation's Start-menu/COM registration.
@@ -83,6 +99,7 @@ pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, 
     })))
 }
 
+#[cfg(windows)]
 struct Notifications {
     windows: ModuleWindows,
     relay: Arc<RelayState>,
@@ -105,11 +122,13 @@ struct Notifications {
     cold_until: Cell<Option<Instant>>,
 }
 
+#[cfg(windows)]
 struct Runtime {
     _registration: Registration,
     center: Center,
 }
 
+#[cfg(windows)]
 impl Notifications {
     fn initialize(&self) {
         if self.attempted.get() || self.windows.owner(PANEL).is_err() {
@@ -186,6 +205,7 @@ impl Notifications {
     }
 }
 
+#[cfg(windows)]
 impl Extension for Notifications {
     fn calls(&self) -> &[&'static str] {
         &[
@@ -279,4 +299,5 @@ impl Extension for Notifications {
     }
 }
 
+#[cfg(windows)]
 mod delivery;

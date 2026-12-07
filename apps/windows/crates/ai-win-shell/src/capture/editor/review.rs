@@ -92,7 +92,7 @@ impl Review {
 
 /// Review policy for new pixels sampled from the same source during this request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::capabilities::surfaces::capture) enum ScrollReview {
+pub(in crate::capture) enum ScrollReview {
     Unreviewed,
     LocallyCancelled,
     Rescan,

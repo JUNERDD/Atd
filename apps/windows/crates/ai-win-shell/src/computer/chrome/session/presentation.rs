@@ -3,6 +3,7 @@ pub(super) use preferences::Preferences;
 
 use super::{Channel, Inner, Profile, Store, hello};
 use crate::capabilities::shell_modules::ServiceConnectionChange;
+use ai_win_chrome_host::k2::{HostState, K2OutboundFrame, K2Welcome};
 use serde_json::{Value, json};
 use std::process::Command;
 
@@ -35,7 +36,7 @@ impl Channel {
     pub fn ready(&self) -> bool {
         let state = self.inner.lock().unwrap();
         state.profiles.values().any(|profile| {
-            profile.paired && profile.capture_supported && state.permits_pairing(profile)
+            profile.paired && profile.selected_capture && state.permits_pairing(profile)
         })
     }
 
@@ -54,20 +55,26 @@ impl Channel {
             "connections":connections})
     }
 
-    pub(super) fn welcome(&self, install: &str, profile: &Profile, state: &Inner) -> Value {
-        let app_version = env!("ATD_APP_VERSION");
-        let mut value = json!({"v":1,"t":"welcome","paired":profile.paired,
-            "installationId":install,"browser":profile.browser,"appVersion":app_version,
-            "prefs":self.preferences.lock().unwrap().wire(),"sites":[],
-            "hostState":if self.relay.endpoint().is_some() {"ready"} else {"serviceUnavailable"}});
-        if let Some(build) = &state.folder.build {
-            value["extensionBuild"] = json!(build);
-        }
-        value
+    pub(super) fn welcome(
+        &self,
+        install: &str,
+        profile: &Profile,
+        state: &Inner,
+    ) -> K2OutboundFrame {
+        K2OutboundFrame::Welcome(Box::new(K2Welcome {
+            paired: profile.paired,
+            installation_id: install.to_owned(),
+            label: None,
+            browser: Some(profile.browser.to_owned()),
+            app_version: env!("ATD_APP_VERSION").to_owned(),
+            extension_build: state.folder.build.clone(),
+            prefs: self.preferences.lock().unwrap().wire(),
+            sites: Vec::new(),
+            host_state: if self.relay.endpoint().is_some() {
+                HostState::Ready
+            } else {
+                HostState::ServiceUnavailable
+            },
+        }))
     }
-}
-
-pub fn unavailable() -> Value {
-    json!({"hostManifest":"failed","browsers":[],"extensionIds":{"expected":hello::EXTENSION_ID},
-        "extensionFolder":{"status":"unbundled"},"connections":[]})
 }

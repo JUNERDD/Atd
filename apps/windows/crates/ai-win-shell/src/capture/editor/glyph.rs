@@ -1,5 +1,6 @@
 use super::{
     canvas::{bitmap_info, rounded},
+    controls::Action,
     history::Tool,
 };
 use windows::Win32::{
@@ -10,7 +11,21 @@ use windows::Win32::{
 const EDGE: i32 = 48;
 
 // These masks rasterize the corresponding Lucide Capture assets already shipped by Atd.
-pub(super) fn tool(tool: Tool) -> &'static [u8; 2304] {
+pub(super) fn action(action: Action) -> Option<&'static [u8; 2304]> {
+    Some(match action {
+        Action::Tool(tool) => tool_mask(tool),
+        Action::Undo => include_bytes!("glyphs/undo-2.alpha"),
+        Action::Redo => include_bytes!("glyphs/redo-2.alpha"),
+        Action::Ocr => include_bytes!("glyphs/scan-text.alpha"),
+        Action::Long => include_bytes!("glyphs/list-ordered.alpha"),
+        Action::Cancel => include_bytes!("glyphs/x.alpha"),
+        Action::Pin => include_bytes!("glyphs/pin.alpha"),
+        Action::Save => include_bytes!("glyphs/check.alpha"),
+        _ => return None,
+    })
+}
+
+fn tool_mask(tool: Tool) -> &'static [u8; 2304] {
     match tool {
         Tool::Crop => include_bytes!("glyphs/mouse-pointer-2.alpha"),
         Tool::Rectangle => include_bytes!("glyphs/square.alpha"),

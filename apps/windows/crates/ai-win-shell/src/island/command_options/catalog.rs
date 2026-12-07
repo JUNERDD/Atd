@@ -20,7 +20,7 @@ struct Catalog {
 }
 
 #[derive(Clone)]
-pub(in crate::capabilities::surfaces) struct Entry {
+pub(crate) struct Entry {
     pub id: String,
     pub name: String,
     pub parameters: Value,
@@ -48,11 +48,7 @@ impl Entry {
     }
 }
 
-pub(in crate::capabilities::surfaces) fn entry(
-    windows: &ModuleWindows,
-    panel: DocumentToken,
-    id: &str,
-) -> Option<Entry> {
+pub(crate) fn entry(windows: &ModuleWindows, panel: DocumentToken, id: &str) -> Option<Entry> {
     if panel.surface() != Panel || windows.document(Panel) != Some(panel) {
         return None;
     }
@@ -62,7 +58,7 @@ pub(in crate::capabilities::surfaces) fn entry(
     })
 }
 
-pub(in crate::capabilities::surfaces::island) fn replace(
+pub(in crate::island) fn replace(
     windows: &ModuleWindows,
     caller: &Caller,
     input: &Value,

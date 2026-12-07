@@ -1,18 +1,15 @@
 use super::{Consent, approved};
-use crate::capabilities::{
-    shell_modules::ServiceOperation,
-    surfaces::selection::{
+use crate::{
+    capabilities::shell_modules::ServiceOperation,
+    selection::{
         Failure, SERVICE_TEXT_LIMIT, State, native_consent,
         target::{Target, desktop_ready, foreground},
         worker::{Action, Answer, Gate, Pending, TIMEOUT},
     },
 };
-use ai_win_core::{
-    capabilities::{
-        arbiter::DeviceResource,
-        surfaces::{DocumentToken, RendererSurface::Panel, SurfaceChange},
-    },
-    localization::Locale,
+use ai_win_core::capabilities::{
+    arbiter::DeviceResource,
+    surfaces::{DocumentToken, RendererSurface::Panel, SurfaceChange},
 };
 use serde_json::{Value, json};
 use std::{
@@ -38,7 +35,7 @@ enum Step {
     },
     Read(Pending),
 }
-pub(in crate::capabilities::surfaces::selection) struct Read {
+pub(in crate::selection) struct Read {
     owner: HWND,
     document: DocumentToken,
     visible: bool,
@@ -163,17 +160,15 @@ impl Read {
                 let (sender, answer) = mpsc::sync_channel(1);
                 let owner = self.owner.0 as usize;
                 let target = self.target;
-                let (title, message) = if state.windows.locale() == Locale::SimplifiedChinese {
-                    (
-                        "读取选中的文本？",
-                        format!("{requester} 请求读取 {app} 中选中的文本。"),
-                    )
-                } else {
-                    (
-                        "Read the selected text?",
-                        format!("{requester} wants to read the text selected in {app}."),
-                    )
-                };
+                let locale = state.windows.locale();
+                let title = locale
+                    .text("windows.selection.read.title")
+                    .unwrap_or("Read the selected text?");
+                let message = locale
+                    .text("windows.selection.read.body")
+                    .unwrap_or("%1 wants to read the text selected in %2.")
+                    .replace("%1", requester)
+                    .replace("%2", &app);
                 // A system dialog pumps its own thread. The shell STA keeps draining revocations;
                 // its navigation/visibility callback clears the same gate as the native timer.
                 std::thread::Builder::new()
@@ -256,10 +251,10 @@ impl Drop for Read {
     }
 }
 fn input_watch() -> Option<Gate> {
-    crate::capabilities::surfaces::hotkeys::input_watch().map(|watch| Arc::new(watch) as Gate)
+    crate::hotkeys::input_watch().map(|watch| Arc::new(watch) as Gate)
 }
 impl State {
-    pub(in crate::capabilities::surfaces::selection) fn begin_service_read(
+    pub(in crate::selection) fn begin_service_read(
         &self,
         owner: HWND,
         consumer: &Value,
@@ -277,7 +272,7 @@ impl State {
             Err(error) => reply.complete(Err(error.message())),
         }
     }
-    pub(in crate::capabilities::surfaces::selection) fn poll_service_read(&self) {
+    pub(in crate::selection) fn poll_service_read(&self) {
         let Some(mut read) = self.service.take() else {
             return;
         };
@@ -290,10 +285,7 @@ impl State {
         }
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn service_changed(
-        &self,
-        change: &SurfaceChange,
-    ) {
+    pub(in crate::selection) fn service_changed(&self, change: &SurfaceChange) {
         let cancel = self
             .service
             .borrow()
@@ -308,7 +300,7 @@ impl State {
             self.cancel_service_read();
         }
     }
-    pub(in crate::capabilities::surfaces::selection) fn cancel_service_read(&self) {
+    pub(in crate::selection) fn cancel_service_read(&self) {
         if let Some(read) = self.service.take() {
             read.finish(Err(Failure::Interrupted));
         }

@@ -1,28 +1,29 @@
-use super::texture::Pixels;
-use std::{
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, TryRecvError},
+#[cfg(windows)]
+use {
+    super::texture::Pixels,
+    crate::win32::{
+        apartment::WinrtMta,
+        winrt_async::{WaitError, wait_operation},
     },
-    thread,
-    time::{Duration, Instant},
-};
-use windows::{
-    Globalization::Language,
-    Graphics::Imaging::{
-        BitmapAlphaMode, BitmapBufferAccessMode, BitmapPixelFormat, SoftwareBitmap,
-    },
-    Media::Ocr::OcrEngine,
-    Win32::{
-        Foundation::E_INVALIDARG,
-        System::WinRT::{
-            IMemoryBufferByteAccess, RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize,
+    std::{
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+            mpsc::{self, Receiver, TryRecvError},
         },
+        thread,
+        time::Duration,
     },
-    core::{Error, HSTRING, Interface, Result as WinResult},
+    windows::{
+        Globalization::Language,
+        Graphics::Imaging::{
+            BitmapAlphaMode, BitmapBufferAccessMode, BitmapPixelFormat, SoftwareBitmap,
+        },
+        Media::Ocr::OcrEngine,
+        Win32::{Foundation::E_INVALIDARG, System::WinRT::IMemoryBufferByteAccess},
+        core::{Error, HSTRING, Interface, Result as WinResult},
+    },
 };
-use windows_future::AsyncStatus;
 
 pub(super) struct Word {
     pub text: String,
@@ -32,16 +33,19 @@ pub(super) struct Word {
     pub height: f32,
 }
 
+#[cfg(windows)]
 pub(super) struct Recognition {
     pub words: Vec<Word>,
     pub complete: bool,
 }
 
+#[cfg(windows)]
 pub(super) struct Readback {
     live: Arc<AtomicBool>,
     receive: Receiver<Result<Recognition, String>>,
 }
 
+#[cfg(windows)]
 impl Readback {
     pub fn start(pixels: &Pixels) -> Result<Self, String> {
         if pixels.width == 0
@@ -62,15 +66,9 @@ impl Readback {
         thread::Builder::new()
             .name("atd-ocr".into())
             .spawn(move || {
-                // SAFETY: This dedicated thread owns the WinRT apartment for the entire operation.
-                let result = unsafe { RoInitialize(RO_INIT_MULTITHREADED) }
+                let result = WinrtMta::enter()
                     .map_err(|e| e.to_string())
-                    .and_then(|()| {
-                        let result = recognize(source, &active);
-                        // SAFETY: All worker-local WinRT interfaces have already been released.
-                        unsafe { RoUninitialize() };
-                        result
-                    });
+                    .and_then(|_apartment| recognize(source, &active));
                 let _ = send.send(result);
             })
             .map_err(|e| e.to_string())?;
@@ -86,12 +84,14 @@ impl Readback {
     }
 }
 
+#[cfg(windows)]
 impl Drop for Readback {
     fn drop(&mut self) {
         self.live.store(false, Ordering::Release)
     }
 }
 
+#[cfg(windows)]
 fn recognize(source: Pixels, active: &AtomicBool) -> Result<Recognition, String> {
     let library_error = |e: Error| e.to_string();
     let langs = OcrEngine::AvailableRecognizerLanguages().map_err(library_error)?;
@@ -105,6 +105,10 @@ fn recognize(source: Pixels, active: &AtomicBool) -> Result<Recognition, String>
                 let lang = Language::CreateLanguage(&HSTRING::from(*tag)).ok()?;
                 OcrEngine::TryCreateFromLanguage(&lang).ok()
             })
+        })
+        .or_else(|| {
+            let first = langs.GetAt(0).ok()?;
+            OcrEngine::TryCreateFromLanguage(&first).ok()
         })
         .ok_or("OCR_LANGUAGE_MISSING")?;
     let limit = OcrEngine::MaxImageDimension()
@@ -122,17 +126,12 @@ fn recognize(source: Pixels, active: &AtomicBool) -> Result<Recognition, String>
         return Err("OCR cancelled.".into());
     }
     let op = engine.RecognizeAsync(&image).map_err(library_error)?;
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while op.Status().map_err(library_error)? == AsyncStatus::Started {
-        if !active.load(Ordering::Acquire) || Instant::now() >= deadline {
-            let _ = op.Cancel();
-            return Err("OCR cancelled or timed out.".into());
-        }
-        thread::sleep(Duration::from_millis(20));
-    }
-    let lines = op
-        .GetResults()
-        .and_then(|r| r.Lines())
+    let lines = wait_operation(&op, active, Duration::from_secs(30))
+        .map_err(|error| match error {
+            WaitError::Cancelled | WaitError::TimedOut => "OCR cancelled or timed out.".into(),
+            WaitError::Windows(err) => err.to_string(),
+        })?
+        .Lines()
         .map_err(library_error)?;
     let mut words = Vec::new();
     let mut count = 0;
@@ -166,6 +165,7 @@ fn recognize(source: Pixels, active: &AtomicBool) -> Result<Recognition, String>
     })
 }
 
+#[cfg(windows)]
 fn bitmap(source: &Pixels, width: u32, height: u32) -> WinResult<SoftwareBitmap> {
     let image = SoftwareBitmap::CreateWithAlpha(
         BitmapPixelFormat::Bgra8,

@@ -1,31 +1,35 @@
+#[cfg_attr(not(windows), allow(dead_code))]
 mod job;
+#[cfg(windows)]
 mod picker;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod store;
 
-use super::Capture;
-use crate::{app::module_windows::Caller, win32::Surface};
-use serde_json::Value;
-use std::path::PathBuf;
-use store::Kind;
+#[cfg(windows)]
+use {
+    super::Capture,
+    crate::{app::module_windows::Caller, win32::Surface},
+    serde_json::Value,
+    std::path::{Path, PathBuf},
+    store::Kind,
+};
 
-pub(super) use picker::Pending;
-pub(super) use store::{Action, Long, Store};
+#[cfg(windows)]
+pub(super) use {
+    picker::Pending,
+    store::{Action, Long, Store},
+};
 
-impl crate::app::module_windows::ModuleWindows {
-    pub(crate) fn selected_capture_folder(
-        &self,
-        kind: crate::app::module_windows::overlays::media::Kind,
-    ) -> Result<Option<PathBuf>, String> {
-        let path = self.capture_preferences()?;
-        let store = Store::load(Some(&path));
-        Ok(store.selected(if kind.image() {
-            Kind::Screenshot
-        } else {
-            Kind::Recording
-        }))
-    }
+#[cfg(windows)]
+pub(crate) fn selected_folder(path: &Path, image: bool) -> Option<PathBuf> {
+    Store::load(Some(path)).selected(if image {
+        Kind::Screenshot
+    } else {
+        Kind::Recording
+    })
 }
 
+#[cfg(windows)]
 impl Capture {
     pub(super) fn load_preferences(&self) {
         if self.preferences_loaded.get() {

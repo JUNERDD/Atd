@@ -1,4 +1,4 @@
-use crate::command::AddToAtd;
+use crate::{CLASS, command::AddToAtd};
 use std::{
     ffi::c_void,
     sync::atomic::{AtomicUsize, Ordering},
@@ -12,13 +12,6 @@ use windows::{
     core::{BOOL, GUID, HRESULT, IUnknown, Interface, Ref, Result, implement},
 };
 
-const RELEASE: GUID = GUID::from_u128(0x3083fff9_d106_4869_85c7_1b93269c07a8);
-const DEVELOPMENT: GUID = GUID::from_u128(0x872d9514_14d4_417b_9cdf_32a319d16892);
-pub const CLASS: GUID = if cfg!(debug_assertions) {
-    DEVELOPMENT
-} else {
-    RELEASE
-};
 static LIVE: AtomicUsize = AtomicUsize::new(0);
 static LOCKS: AtomicUsize = AtomicUsize::new(0);
 

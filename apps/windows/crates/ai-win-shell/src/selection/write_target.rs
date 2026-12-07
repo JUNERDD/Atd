@@ -1,34 +1,50 @@
+#[cfg(windows)]
 mod delivery;
+#[cfg(windows)]
 mod edit;
+#[cfg(windows)]
 mod edit_proof;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod position;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod press;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod progress;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod text;
 
-use super::{
-    Failure,
-    target::{Identity, Target},
-    uia_reader::{explicit_false, focused, same_element, selection, verify_focused, verify_range},
-    worker::Request,
-};
-use edit::Edit;
-use edit_proof::EditProof;
-use position::{Observation, Position};
-pub(super) use press::{EditSnapshot, PressField};
+use super::Failure;
+#[cfg_attr(not(windows), allow(unused_imports))]
+use position::Position;
+#[cfg(windows)]
+pub(super) use press::EditSnapshot;
+#[cfg_attr(not(windows), allow(unused_imports))]
+pub(super) use press::PressField;
+#[cfg_attr(not(windows), allow(unused_imports))]
 pub(super) use progress::{Check, Progress};
-use serde_json::{Value, json};
-use std::{sync::Arc, time::Instant};
-use text::{EditProfile, PreparedText};
-use windows::Win32::{
-    Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
-    UI::Accessibility::{
+#[cfg(windows)]
+use {
+    super::{
+        target::{Identity, Target},
+        uia_reader::{
+            explicit_false, focused, same_element, selection, verify_focused, verify_range,
+        },
+        worker::Request,
+    },
+    edit::Edit,
+    edit_proof::EditProof,
+    position::Observation,
+    serde_json::{Value, json},
+    std::{sync::Arc, time::Instant},
+    text::{EditProfile, PreparedText},
+    windows::Win32::UI::Accessibility::{
         IUIAutomation2, IUIAutomationElement, IUIAutomationTextRange, IUIAutomationTextRangeArray,
         TextPatternRangeEndpoint_End as End, TextPatternRangeEndpoint_Start as Start,
         UIA_IsReadOnlyAttributeId,
     },
 };
 
+#[cfg(windows)]
 #[derive(Clone, Debug)]
 pub(super) struct Offer {
     pub id: String,
@@ -38,6 +54,7 @@ pub(super) struct Offer {
     expires: Instant,
 }
 
+#[cfg(windows)]
 impl Offer {
     pub fn active(&self) -> bool {
         self.expires > Instant::now()
@@ -48,6 +65,7 @@ impl Offer {
     }
 }
 
+#[cfg(windows)]
 pub(super) struct Recorded {
     pub offer: Offer,
     element: IUIAutomationElement,
@@ -60,6 +78,7 @@ pub(super) struct Recorded {
     begun: bool,
 }
 
+#[cfg(windows)]
 struct Approved {
     range: IUIAutomationTextRange,
     position: Position,
@@ -67,6 +86,7 @@ struct Approved {
     profile: Option<EditProfile>,
 }
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Mode {
     Selection,
@@ -74,6 +94,7 @@ pub(super) enum Mode {
     Cursor,
 }
 
+#[cfg(windows)]
 impl Mode {
     pub fn parse(mode: &str) -> Option<Self> {
         match mode {
@@ -85,6 +106,7 @@ impl Mode {
     }
 }
 
+#[cfg(windows)]
 impl Recorded {
     pub(super) fn capture(
         automation: &IUIAutomation2,
@@ -246,10 +268,12 @@ impl Recorded {
     }
 }
 
+#[cfg(windows)]
 pub(super) fn focused_edit(target: Target) -> Result<EditSnapshot, Failure> {
     Edit::inspect_snapshot(target.identity, || target.verify(false))
 }
 
+#[cfg(windows)]
 pub(super) fn edit_behind_panel(
     identity: Identity,
     panel: windows::Win32::Foundation::HWND,
@@ -257,14 +281,12 @@ pub(super) fn edit_behind_panel(
     Edit::inspect_snapshot(identity, || identity.verify_behind_panel(panel))
 }
 
+#[cfg(windows)]
 pub(super) fn random_id() -> Result<String, Failure> {
-    let mut bytes = [0u8; 16];
-    // SAFETY: Uses Windows' preferred RNG and an initialized, writable 16-byte token buffer.
-    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG).ok() }
-        .map_err(|_| Failure::Unavailable)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    crate::win32::random_hex_16().map_err(|_| Failure::Unavailable)
 }
 
+#[cfg(windows)]
 fn exact_range(
     automation: &IUIAutomation2,
     ranges: &IUIAutomationTextRangeArray,
@@ -291,6 +313,7 @@ fn exact_range(
     Ok(range)
 }
 
+#[cfg(windows)]
 fn same_range(
     range: &IUIAutomationTextRange,
     expected: &IUIAutomationTextRange,
@@ -302,6 +325,7 @@ fn same_range(
     same.then_some(()).ok_or(Failure::TargetChanged)
 }
 
+#[cfg(windows)]
 fn has_selection(range: &IUIAutomationTextRange, request: &Request) -> Result<bool, Failure> {
     request.live()?;
     // SAFETY: Compare endpoints of this range without requesting its text.

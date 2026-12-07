@@ -1,5 +1,6 @@
 mod preferences;
 mod render;
+pub(crate) mod snap;
 use super::capture;
 use crate::{
     app::module_windows::{Caller, ModuleWindows, overlays::Overlay},
@@ -128,7 +129,7 @@ pub(super) fn tray_shown() -> Option<bool> {
             .map(|m| m.prefs.borrow().shown)
     })
 }
-pub(in crate::capabilities::surfaces) fn tray_toggle() -> Result<(), String> {
+pub(crate) fn tray_toggle() -> Result<(), String> {
     LIVE.with_borrow(|owner| {
         let m = owner.upgrade().ok_or("Mini panel is unavailable.")?;
         let old = m.prefs.borrow().clone();

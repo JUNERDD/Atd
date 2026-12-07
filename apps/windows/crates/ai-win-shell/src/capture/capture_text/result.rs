@@ -5,7 +5,7 @@ const MAX_ANSWER_UNITS: usize = 1_000_000;
 const MAX_MARK_TEXT: usize = 2000;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture) enum MarkKind {
+pub(in crate::capture) enum MarkKind {
     Replace,
     Step,
     Highlight,
@@ -17,7 +17,7 @@ pub(in crate::capabilities::surfaces::capture) enum MarkKind {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture) struct Mark {
+pub(in crate::capture) struct Mark {
     pub kind: MarkKind,
     pub coords: [u32; 4],
     pub text: String,

@@ -294,7 +294,12 @@ impl Host {
                     .or(consumer["taskId"].as_str())
                     .or(consumer["kind"].as_str())
                     .ok_or("Unknown caller")?;
-                actions::link(owner, string(input, "url")?, Some(label))
+                actions::link(
+                    owner,
+                    string(input, "url")?,
+                    Some(label),
+                    self.windows.locale(),
+                )
             }
             _ => Err("Shell capability is unavailable".into()),
         }

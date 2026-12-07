@@ -160,13 +160,3 @@ const CHUNK_15: &[(&str, Message)] = &[
     ("window.panel.loading", Message::Text("正在打开任务面板…")),
     ("window.panel.title", Message::Text("Atd")),
 ];
-
-const CHUNK_16: &[(&str, Message)] = &[
-    ("window.settings.loading", Message::Text("正在加载设置…")),
-    ("window.settings.title", Message::Text("Atd 设置")),
-];
-
-pub(in crate::localization) const CHUNKS: &[&[(&str, Message)]] = &[
-    CHUNK_1, CHUNK_2, CHUNK_3, CHUNK_4, CHUNK_5, CHUNK_6, CHUNK_7, CHUNK_8, CHUNK_9, CHUNK_10,
-    CHUNK_11, CHUNK_12, CHUNK_13, CHUNK_14, CHUNK_15, CHUNK_16,
-];

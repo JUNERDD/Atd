@@ -3,6 +3,7 @@ use super::{
     paths::{clean_local, fixed_root, same_path},
 };
 use crate::capabilities::client::{Service, decode};
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
 use reqwest::Method;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -28,12 +29,7 @@ pub(super) fn installed(api: &Service, data: &Path) -> Result<Install, String> {
     let item = browser_install(&response).ok_or("The computer-browser add-on is unavailable")?;
     let stamp = item["sha256"]
         .as_str()
-        .filter(|hash| {
-            hash.len() == 64
-                && hash
-                    .bytes()
-                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-        })
+        .filter(|hash| valid_sha256_hex(hash))
         .ok_or("The browser add-on signature identity is invalid")?;
     let (real_data, _data_lock) =
         fixed_root(data).map_err(|_| "The data directory is unavailable")?;

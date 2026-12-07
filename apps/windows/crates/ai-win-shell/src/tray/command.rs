@@ -1,5 +1,5 @@
 use super::{PANEL, Tray};
-use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
+use ai_win_core::capabilities::surfaces::DocumentToken;
 use ai_win_relay::Endpoint;
 use reqwest::Method;
 use serde_json::{Value, json};
@@ -83,15 +83,7 @@ fn binding(plugin: &Value, command: &Value, candidate: &Candidate) -> Option<Bin
 }
 
 fn shown_name(name: &str) -> Option<String> {
-    let clean: String = name
-        .chars()
-        .filter(|ch| {
-            !ch.is_control()
-                && !matches!(ch, '\u{061c}' | '\u{200e}' | '\u{200f}'
-            | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-        })
-        .take(256)
-        .collect();
+    let clean = ai_win_core::capabilities::identifiers::sanitize_display_text(name, 256);
     (!clean.trim().is_empty()).then_some(clean)
 }
 
@@ -194,22 +186,17 @@ impl Tray {
         let Ok(panel) = self.windows.owner(PANEL) else {
             return false;
         };
-        let (title, body) = match self.windows.locale() {
-            Locale::English => (
-                "Run plugin command?",
-                format!(
-                    "Plugin: {} ({})\nCommand: {} ({})",
-                    binding.plugin_name, candidate.plugin, binding.command_name, candidate.command,
-                ),
-            ),
-            Locale::SimplifiedChinese => (
-                "运行插件指令？",
-                format!(
-                    "插件：{}（{}）\n指令：{}（{}）",
-                    binding.plugin_name, candidate.plugin, binding.command_name, candidate.command,
-                ),
-            ),
-        };
+        let locale = self.windows.locale();
+        let title = locale
+            .text("windows.tray.pluginCommand.title")
+            .unwrap_or("Run plugin command?");
+        let body = locale
+            .text("windows.tray.pluginCommand.body")
+            .unwrap_or("Plugin: %1 (%2)\nCommand: %3 (%4)")
+            .replace("%1", &binding.plugin_name)
+            .replace("%2", &candidate.plugin)
+            .replace("%3", &binding.command_name)
+            .replace("%4", &candidate.command);
         self.windows
             .tray_dialog(|| {
                 // SAFETY: The panel HWND and both UTF-16 strings live through the native prompt.

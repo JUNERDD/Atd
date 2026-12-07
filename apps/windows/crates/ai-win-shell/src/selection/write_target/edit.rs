@@ -1,7 +1,7 @@
 use super::{
     EditSnapshot, Failure, Identity, PressField, Request, position::Position, text::EditProfile,
 };
-use crate::capabilities::surfaces::selection::target::window_style;
+use crate::selection::target::window_style;
 use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::{HWND, LPARAM, WPARAM},

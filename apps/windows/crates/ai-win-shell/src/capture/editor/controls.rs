@@ -1,82 +1,33 @@
-use self::labels::{FINISH, STYLE};
-use super::{
-    canvas::fill,
-    glyph,
-    history::{Color, Style, Tool},
-};
+pub(super) use super::labels::{Action, COLORS};
+use super::labels::{FINISH, STYLE, TOOLS, label};
 use ai_win_core::localization::Locale;
 use std::ffi::c_void;
 use windows::{
     Win32::{
-        Foundation::{COLORREF, HWND, LPARAM, RECT, WPARAM},
+        Foundation::{HWND, LPARAM, RECT, WPARAM},
         Graphics::Gdi::*,
         System::LibraryLoader::GetModuleHandleW,
-        UI::{Controls::DRAWITEMSTRUCT, WindowsAndMessaging::*},
+        UI::{Controls::EM_LIMITTEXT, WindowsAndMessaging::*},
     },
     core::{HSTRING, PCWSTR, w},
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Action {
-    Tool(Tool),
-    Undo,
-    Redo,
-    Ocr,
-    Long,
-    Cancel,
-    Pin,
-    Save,
-    Color,
-    Font,
-    Size,
-    AddText,
-    Language,
-    PreviewSensitive,
-    CancelSensitive,
-    ApplySensitive,
-    UseText,
-    CancelText,
-    RunCommand,
-}
-
-const TOOLS: [Tool; 11] = [
-    Tool::Crop,
-    Tool::Rectangle,
-    Tool::Ellipse,
-    Tool::Arrow,
-    Tool::Line,
-    Tool::Pen,
-    Tool::Highlight,
-    Tool::Text,
-    Tool::Mosaic,
-    Tool::Spotlight,
-    Tool::Number,
-];
-pub(super) const COLORS: [Color; 7] = [
-    [66, 62, 242],
-    [250, 120, 28],
-    [90, 176, 41],
-    [24, 206, 248],
-    [251; 3],
-    [20; 3],
-    [222, 96, 165],
-];
 pub(super) const BOTTOM: i32 = 112;
 const TEXT_INPUT: usize = 701;
 const STATUS: usize = 702;
-const BUTTON_START: usize = 100;
+pub(super) const BUTTON_START: usize = 100;
 
-struct Button {
-    hwnd: HWND,
-    action: Action,
-    icon: bool,
+pub(super) struct Button {
+    pub(super) hwnd: HWND,
+    pub(super) action: Action,
+    pub(super) icon: bool,
 }
 
 pub(super) struct Controls {
-    buttons: Vec<Button>,
-    text: HWND,
-    status: HWND,
-    locale: Locale,
+    pub(super) buttons: Vec<Button>,
+    pub(super) text: HWND,
+    pub(super) status: HWND,
+    pub(super) locale: Locale,
     font: HFONT,
     pub strip: RECT,
 }
@@ -140,9 +91,9 @@ impl Controls {
         controls.status = child(hwnd, w!("STATIC"), "", STATUS, WINDOW_STYLE::default())?;
         controls.set_font(controls.text);
         controls.set_font(controls.status);
-        // SAFETY: This fixed numeric control message limits the editor to 512 UTF-16 units.
+        // SAFETY: EM_LIMITTEXT bounds the editor's own native edit field to 512 UTF-16 units.
         unsafe {
-            SendMessageW(controls.text, 0x00c5, Some(WPARAM(512)), None);
+            SendMessageW(controls.text, EM_LIMITTEXT, Some(WPARAM(512)), None);
         }
         Ok(controls)
     }
@@ -200,87 +151,21 @@ impl Controls {
         (button.hwnd == source).then_some(button.action)
     }
 
-    pub fn owner_draw(&self, item: &DRAWITEMSTRUCT, tool: Tool, style: Style) -> bool {
-        let Some(index) = (item.CtlID as usize).checked_sub(BUTTON_START) else {
-            return false;
-        };
-        let Some(button) = self
-            .buttons
-            .get(index)
-            .filter(|button| button.hwnd == item.hwndItem && button.icon)
-        else {
-            return false;
-        };
-        let action = button.action;
-        let mask = match action {
-            Action::Tool(tool) => glyph::tool(tool),
-            Action::Undo => include_bytes!("glyphs/undo-2.alpha"),
-            Action::Redo => include_bytes!("glyphs/redo-2.alpha"),
-            Action::Ocr => include_bytes!("glyphs/scan-text.alpha"),
-            Action::Long => include_bytes!("glyphs/list-ordered.alpha"),
-            Action::Cancel => include_bytes!("glyphs/x.alpha"),
-            Action::Pin => include_bytes!("glyphs/pin.alpha"),
-            Action::Save => include_bytes!("glyphs/check.alpha"),
-            _ => return false,
-        };
-        let primary = action == Action::Save;
-        let active = action == Action::Tool(tool);
-        let background = if active {
-            [252, 129, 17]
-        } else if primary {
-            [224; 3]
-        } else {
-            [40; 3]
-        };
-        let foreground = if item.itemState.0 & 4 != 0 {
-            106
-        } else if primary {
-            32
-        } else {
-            234
-        };
-        // SAFETY: The native owner-draw event provides a live DC and client coordinates.
-        unsafe {
-            fill(item.hDC, item.rcItem, COLORREF(0x00282828));
-            glyph::Icon {
-                mask,
-                foreground,
-                background,
-            }
-            .draw(item.hDC, item.rcItem);
-            if item.itemState.0 & 16 != 0 {
-                let _ = DrawFocusRect(item.hDC, &item.rcItem);
-            }
-            if action == Action::Tool(Tool::Text) && active {
-                let [b, g, r] = style.color;
-                let inset = RECT {
-                    left: item.rcItem.left + 4,
-                    top: item.rcItem.bottom - 3,
-                    right: item.rcItem.right - 4,
-                    bottom: item.rcItem.bottom - 1,
-                };
-                fill(
-                    item.hDC,
-                    inset,
-                    COLORREF(u32::from(r) | (u32::from(g) << 8) | (u32::from(b) << 16)),
-                );
-            }
-        }
-        true
-    }
-
     pub fn status(&self, status: &str) {
         write(self.status, status);
     }
+
     pub fn result_text(&self, value: &str) {
         write(self.text, value);
     }
+
     pub fn focus_text(&self) {
         // SAFETY: This child belongs to the editor and is shown when editing text.
         unsafe {
             let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetFocus(Some(self.text));
         }
     }
+
     pub fn value(&self) -> String {
         let mut units = [0; 513];
         // SAFETY: Reading the editor's own native field uses a bounded, initialized buffer.
@@ -327,24 +212,8 @@ fn child(
     .map_err(|err| err.to_string())
 }
 
-fn write(hwnd: HWND, value: &str) {
+pub(super) fn write(hwnd: HWND, value: &str) {
     let value = HSTRING::from(value);
     // SAFETY: The local Win32 control copies the input during this call.
     let _ = unsafe { SetWindowTextW(hwnd, PCWSTR(value.as_ptr())) };
 }
-
-pub(super) fn localized(locale: Locale, en: &'static str, zh: &'static str) -> &'static str {
-    if locale == Locale::SimplifiedChinese {
-        zh
-    } else {
-        en
-    }
-}
-
-#[path = "layout.rs"]
-mod layout;
-pub(super) use layout::Context;
-
-#[path = "labels.rs"]
-mod labels;
-use labels::label;

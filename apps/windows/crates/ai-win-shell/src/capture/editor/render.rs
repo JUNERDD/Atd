@@ -2,7 +2,7 @@ use super::{
     history::{Mark, Point, Region, Style},
     raster, sensitive, text,
 };
-use crate::capabilities::surfaces::capture::texture::Pixels;
+use crate::capture::texture::Pixels;
 
 pub(super) fn render(
     source: &Pixels,

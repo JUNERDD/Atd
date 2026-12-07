@@ -6,6 +6,7 @@ use super::{
     qpc::Reference,
     wasapi_audio::{Audio, Endpoints, Failure, Options, State},
 };
+use crate::win32::apartment::ComMta;
 use ai_win_core::capabilities::arbiter::Lease;
 use std::{
     cell::Cell,
@@ -16,7 +17,6 @@ use std::{
     thread::{self, Thread},
     time::{Duration, Instant},
 };
-use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 
 const BLOCK: Duration = Duration::from_millis(10);
 const AUDIO_START: Duration = Duration::from_secs(2);
@@ -178,9 +178,8 @@ impl Drop for Driver {
 }
 
 fn run(shared: &Shared, options: Options) {
-    // SAFETY: The worker is dedicated to audio and initializes its own COM apartment.
-    let initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
-    let clock = initialized.then(Reference::open).flatten();
+    let _apartment = ComMta::enter().ok();
+    let clock = _apartment.as_ref().and_then(|_| Reference::open());
     let mut endpoints = Endpoints::default();
     let mut last = None;
     while !shared.quit.load(Ordering::Acquire) && shared.capture_life.load(Ordering::Acquire) {
@@ -203,10 +202,6 @@ fn run(shared: &Shared, options: Options) {
         } else {
             thread::park_timeout(BLOCK);
         }
-    }
-    if initialized {
-        // SAFETY: The MTA was initialized here and all audio interfaces have already dropped.
-        unsafe { CoUninitialize() };
     }
 }
 

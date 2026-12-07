@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+pub use win_path::{is_valid_windows_filename_segment, safe_name};
 
 /// The filter is a semicolon-separated COMDLG_FILTERSPEC pattern, never a path.
 pub fn filter(type_id: &str) -> Option<String> {
@@ -23,26 +24,6 @@ pub fn filter(type_id: &str) -> Option<String> {
         _ => return None,
     };
     Some(extensions.into())
-}
-
-pub fn safe_name(name: &str) -> Option<&str> {
-    if name.is_empty() || name.len()>255 || name.ends_with([' ','.'])
-        || name.chars().any(|c| c.is_control() || matches!(c,'/'|'\\'|':'|'<'|'>'|'"'|'|'|'?'|'*'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')) {
-        return None;
-    }
-    let stem = name.split('.').next()?.trim_end().to_ascii_uppercase();
-    let reserved = matches!(
-        stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$" | "CLOCK$"
-    ) || ["COM", "LPT"].iter().any(|p| {
-        stem.strip_prefix(p).is_some_and(|n| {
-            matches!(
-                n,
-                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
-            )
-        })
-    });
-    (!reserved).then_some(name)
 }
 
 pub fn open_without_confirmation(name: &str) -> bool {
@@ -124,6 +105,19 @@ mod tests {
         ] {
             assert!(!open_without_confirmation(n));
         }
+        for invalid in [
+            "COM0.txt",
+            "LPT0.png",
+            "CLOCK$.txt",
+            "CON .txt",
+            "COM\u{00B9}.txt",
+            "name\u{200e}.txt",
+            "name\u{061c}.txt",
+            "name\x7f.txt",
+        ] {
+            assert!(!is_valid_windows_filename_segment(invalid), "{invalid}");
+        }
+        assert!(is_valid_windows_filename_segment("com.zen.png"));
         assert_eq!(filter("com.adobe.pdf").as_deref(), Some("*.pdf"));
         assert!(filter("*.exe").is_none());
     }

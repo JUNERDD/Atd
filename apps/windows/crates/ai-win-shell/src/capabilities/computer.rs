@@ -1,13 +1,6 @@
-#[path = "../computer/mod.rs"]
-mod provider;
+use crate::computer as provider;
 pub(crate) use provider::browser::verify_browser_command;
 
 use super::shell_modules::Register;
 
-pub(super) const REGISTRATIONS: &[Register] = &[
-    // Restore an interrupted browser capture's device lease before starting the coordinator.
-    provider::chrome::register,
-    provider::register,
-    provider::apps::register,
-    provider::browser::register,
-];
+pub(super) const REGISTRATIONS: &[Register] = &[provider::register, provider::apps::register];

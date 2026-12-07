@@ -1,3 +1,10 @@
+use ai_win_platform::{
+    identity::io_error,
+    pipe::{
+        ServerPipeOptions, accept_nonblocking, create_owner_pipe, owner_sddl,
+        peer_pid as platform_peer_pid,
+    },
+};
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
@@ -9,23 +16,12 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use windows::{
-    Win32::{
-        Foundation::{
-            ERROR_BROKEN_PIPE, ERROR_NO_DATA, ERROR_PIPE_CONNECTED, ERROR_PIPE_LISTENING,
-            ERROR_PIPE_NOT_CONNECTED, HANDLE, HLOCAL, LocalFree,
-        },
-        Security::{Authorization::*, *},
-        Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX},
-        System::Pipes::*,
-    },
-    core::HSTRING,
+use windows::Win32::{
+    Foundation::{ERROR_BROKEN_PIPE, ERROR_NO_DATA, ERROR_PIPE_NOT_CONNECTED, HANDLE},
+    System::Pipes::PeekNamedPipe,
 };
 
-use super::{
-    hello::FLAVOR,
-    identity::{io_error, own},
-};
+use super::hello::FLAVOR;
 
 pub const MAX_PIPE_INSTANCES: u32 = 9;
 const POLL: Duration = Duration::from_millis(15);
@@ -37,75 +33,32 @@ pub fn name(sid: &str) -> String {
 }
 
 pub fn descriptor(sid: &str) -> String {
-    format!("D:P(A;;GA;;;{sid})")
+    owner_sddl(sid)
 }
 
 pub fn listen(name: &str, sid: &str, first: bool) -> io::Result<File> {
-    // SAFETY: The explicit protected DACL is valid throughout CreateNamedPipeW. The
-    // returned pipe is non-inheritable and its owner frees the LocalAlloc descriptor.
-    unsafe {
-        let mut descriptor_ptr = PSECURITY_DESCRIPTOR::default();
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            &HSTRING::from(descriptor(sid)),
-            SDDL_REVISION_1,
-            &mut descriptor_ptr,
-            None,
-        )
-        .map_err(io_error)?;
-        let attrs = SECURITY_ATTRIBUTES {
-            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: descriptor_ptr.0,
-            bInheritHandle: false.into(),
-        };
-        let options = if first {
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE
-        } else {
-            PIPE_ACCESS_DUPLEX
-        };
-        let raw = CreateNamedPipeW(
-            &HSTRING::from(name),
-            options,
-            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
-            MAX_PIPE_INSTANCES,
-            65_536,
-            65_536,
-            100,
-            Some(&attrs),
-        );
-        let owned = own(raw);
-        LocalFree(Some(HLOCAL(descriptor_ptr.0)));
-        Ok(File::from(owned?))
-    }
+    let handle = create_owner_pipe(
+        name,
+        sid,
+        ServerPipeOptions {
+            first_instance: first,
+            overlapped: false,
+            nonblocking: true,
+            max_instances: MAX_PIPE_INSTANCES,
+            out_buffer_size: 65_536,
+            in_buffer_size: 65_536,
+            default_timeout_ms: 100,
+        },
+    )?;
+    Ok(File::from(handle))
 }
 
 pub fn accept(file: &File) -> io::Result<bool> {
-    // SAFETY: This owner uses a nonblocking server handle and does not pass OVERLAPPED.
-    unsafe {
-        match ConnectNamedPipe(HANDLE(file.as_raw_handle()), None) {
-            Ok(()) => Ok(false), // In NOWAIT mode the server has entered the listening state.
-            Err(e) if e.code() == ERROR_PIPE_CONNECTED.to_hresult() => Ok(true),
-            Err(e) if e.code() == ERROR_PIPE_LISTENING.to_hresult() => Ok(false),
-            Err(e) if e.code() == ERROR_NO_DATA.to_hresult() => {
-                DisconnectNamedPipe(HANDLE(file.as_raw_handle())).map_err(io_error)?;
-                Ok(false)
-            }
-            Err(e) => Err(io_error(e)),
-        }
-    }
+    accept_nonblocking(HANDLE(file.as_raw_handle()))
 }
 
 pub fn peer_pid(file: &File, server: bool) -> io::Result<u32> {
-    let mut pid = 0;
-    // SAFETY: The handle is a connected named pipe and the PID output is writable.
-    unsafe {
-        if server {
-            GetNamedPipeServerProcessId(HANDLE(file.as_raw_handle()), &mut pid)
-        } else {
-            GetNamedPipeClientProcessId(HANDLE(file.as_raw_handle()), &mut pid)
-        }
-    }
-    .map_err(io_error)?;
-    Ok(pid)
+    platform_peer_pid(file, server)
 }
 
 #[derive(Debug)]

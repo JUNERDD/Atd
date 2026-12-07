@@ -1,8 +1,9 @@
 use crate::capabilities::client::{Service, decode};
+use ai_win_chrome_host::k2::{ChromeLanguage, ChromePrefs};
 use ai_win_core::localization::Locale;
 use ai_win_relay::Endpoint;
 use reqwest::Method;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) struct Display {
@@ -30,14 +31,21 @@ impl Display {
         })
     }
 
-    pub(super) fn wire(self) -> Value {
-        json!({"language":self.language.renderer_language(),"glowEffects":self.glow})
+    pub(super) fn wire(self) -> ChromePrefs {
+        ChromePrefs {
+            language: match self.language {
+                Locale::English => ChromeLanguage::En,
+                Locale::SimplifiedChinese => ChromeLanguage::ZhCn,
+            },
+            glow_effects: self.glow,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn prefs_follow_service_settings_and_resolve_null_against_windows() {
@@ -52,7 +60,7 @@ mod tests {
         ] {
             let prefs = Display::from_settings(&settings(language, glow), system).unwrap();
             assert_eq!(
-                prefs.wire(),
+                serde_json::to_value(prefs.wire()).unwrap(),
                 json!({"language":expected,"glowEffects":glow})
             );
         }

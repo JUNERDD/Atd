@@ -1,5 +1,5 @@
-use ai_win_chrome_host::identity::{HeldProcess, current_sid, io_error, same_name, verify_atd};
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode};
+use ai_win_platform::identity::{HeldProcess, current_sid, io_error, same_name, verify_atd};
 use std::{ffi::OsStr, io};
 use windows::Win32::{
     Foundation::{CompareObjectHandles, HANDLE},

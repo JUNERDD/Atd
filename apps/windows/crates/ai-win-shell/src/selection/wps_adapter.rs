@@ -2,8 +2,9 @@ use super::{
     worker::Request,
     wps_sample::{Sample, parse_sample},
 };
-use ai_win_relay::{Endpoint, RelayState};
-use reqwest::blocking::Client;
+use crate::capabilities::client::Service;
+use ai_win_relay::RelayState;
+use reqwest::Method;
 use std::{
     io::Read,
     sync::Arc,
@@ -14,19 +15,14 @@ const SAMPLE_TIMEOUT: Duration = Duration::from_millis(150);
 const SAMPLE_BYTES: u64 = 8192;
 
 pub(super) struct Wps {
-    client: Client,
-    relay: Arc<RelayState>,
+    service: Service,
 }
 
 impl Wps {
     pub(super) fn open(relay: Arc<RelayState>) -> Option<Self> {
-        let client = Client::builder()
-            .timeout(SAMPLE_TIMEOUT)
-            .no_proxy()
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .ok()?;
-        Some(Self { client, relay })
+        Some(Self {
+            service: Service::new(relay).ok()?,
+        })
     }
 
     pub(super) fn is_spreadsheet(request: &Request) -> bool {
@@ -42,35 +38,17 @@ impl Wps {
     /// request ID before marking it sampled. Older and cached events have no authority.
     pub(super) fn observe(&self, request: &Request, since: u64) -> Option<Sample> {
         request.live().ok()?;
-        let endpoint = self.relay.endpoint()?;
-        if !self.current(&endpoint) {
-            return None;
-        }
-        let url = format!(
-            "{}/v1/integrations/wps-selection?since={since}",
-            endpoint.base_url().trim_end_matches('/')
-        );
+        let endpoint = self.service.endpoint().ok()?;
         let remaining = request.remaining().min(SAMPLE_TIMEOUT);
         if remaining.is_zero() {
             return None;
         }
+        let path = format!("/v1/integrations/wps-selection?since={since}");
         let response = self
-            .client
-            .get(url)
-            .timeout(remaining)
-            .bearer_auth(endpoint.token())
-            .send()
+            .service
+            .request_with_timeout(&endpoint, Method::GET, &path, None, remaining)
             .ok()?;
-        if !response.status().is_success()
-            || response
-                .headers()
-                .get("x-service-id")
-                .is_none_or(|id| id != endpoint.service_id())
-            || response
-                .headers()
-                .get("x-protocol-version")
-                .is_none_or(|version| version != "1")
-        {
+        if !response.status().is_success() {
             return None;
         }
         let mut data = Vec::new();
@@ -78,17 +56,16 @@ impl Wps {
             .take(SAMPLE_BYTES + 1)
             .read_to_end(&mut data)
             .ok()?;
-        if data.len() as u64 > SAMPLE_BYTES || !self.current(&endpoint) {
+        if data.len() as u64 > SAMPLE_BYTES
+            || !endpoint.owner_is_current()
+            || self.service.endpoint().as_ref() != Ok(&endpoint)
+        {
             return None;
         }
         request.live().ok()?;
         let json = serde_json::from_slice(&data).ok()?;
         let window = request.target.identity.wps_window_handle()?;
         parse_sample(&json, window, since, unix_millis()?)
-    }
-
-    fn current(&self, endpoint: &Endpoint) -> bool {
-        endpoint.owner_is_current() && self.relay.endpoint().as_ref() == Some(endpoint)
     }
 }
 

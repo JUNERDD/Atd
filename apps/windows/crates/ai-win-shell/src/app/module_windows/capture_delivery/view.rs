@@ -1,14 +1,97 @@
 use super::{
-    ModuleWindows, Overlay,
+    Binding, Delivery, Media, ModuleWindows, Next, Overlay, Phase, ResultAttachment,
     file::Failure,
     model::{Action, Issue, Paint},
 };
-use crate::app::module_windows::overlays::{Button, Card, Position};
+use crate::app::{
+    app_loop::App,
+    module_windows::overlays::{Button, Card, Position},
+};
 use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
+use serde_json::Value;
 use std::{
+    path::PathBuf,
     rc::Rc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::SyncSender,
+    },
     time::{Duration, Instant},
 };
+use tempfile::TempPath;
+
+pub(in crate::app) struct ImportCapture {
+    pub(super) file: Arc<TempPath>,
+    pub(super) binding: Arc<Binding>,
+    pub(super) live: Arc<AtomicBool>,
+    pub(super) result: SyncSender<Result<Value, Issue>>,
+}
+
+impl ImportCapture {
+    pub(in crate::app) fn run(
+        self,
+        importer: impl FnOnce(&ai_win_relay::Endpoint, &[PathBuf]) -> Result<Value, String>,
+    ) {
+        let current = || {
+            self.live.load(Ordering::Acquire)
+                && self.binding.active()
+                && ModuleWindows::capture_desktop_active()
+        };
+        if current() {
+            let value = importer(&self.binding.endpoint, &[self.file.to_path_buf()])
+                .map_err(|_| Issue::Import);
+            if current() {
+                let _ = self.result.send(value);
+            }
+        }
+    }
+}
+
+pub(super) struct PreviewSource {
+    batch: Value,
+    file: Value,
+    frames: Arc<Vec<TempPath>>,
+}
+
+impl PreviewSource {
+    pub(super) fn new(batch: Value, file: Value, frames: Vec<TempPath>) -> Self {
+        Self {
+            batch,
+            file,
+            frames: Arc::new(frames),
+        }
+    }
+}
+
+impl Delivery {
+    pub(super) fn present_imported(&mut self, app: &App, windows: &ModuleWindows) -> Next {
+        if !self.authorized(app) {
+            return Next::expired();
+        }
+        let Some(source) = &self.preview else {
+            return self.prompt(windows, Issue::Preview);
+        };
+        let card = Media::link(&self.file, self.kind).and_then(|media| {
+            let attachment = ResultAttachment::new(self.binding.clone(), source.batch.clone())?;
+            if !self.authorized(app) {
+                return Err("Capture delivery expired.".into());
+            }
+            media.show_imported(
+                windows,
+                self.binding.token,
+                &self.binding.endpoint,
+                source.file.clone(),
+                attachment,
+                source.frames.clone(),
+            )
+        });
+        match card {
+            Ok(first) => Next::Continue(Phase::Presenting(first, source.file.clone())),
+            Err(_) => self.prompt(windows, Issue::Preview),
+        }
+    }
+}
 
 const WAIT_FOR_PAINT: Duration = Duration::from_secs(3);
 
@@ -50,6 +133,7 @@ impl View {
                         body: copy.body.into(),
                         buttons,
                         compact: false,
+                        working: false,
                     },
                     480,
                     156,
@@ -109,17 +193,6 @@ impl View {
     }
 }
 
-struct Language(bool);
-
-impl Language {
-    fn new(locale: Locale) -> Self {
-        Self(locale == Locale::SimplifiedChinese)
-    }
-    fn text<'a>(&self, english: &'a str, chinese: &'a str) -> &'a str {
-        if self.0 { chinese } else { english }
-    }
-}
-
 pub(super) struct Copy {
     pub(super) title: &'static str,
     pub(super) body: &'static str,
@@ -128,46 +201,30 @@ pub(super) struct Copy {
 
 impl Copy {
     pub(super) fn new(locale: Locale, issue: Issue) -> Self {
-        let language = Language::new(locale);
-        let t = |en, zh| language.text(en, zh);
+        let t = |key| locale.text(key).unwrap_or_default();
         let body = match issue {
-            Issue::TooLarge => t(
-                "This capture exceeds the 64 MiB attachment limit. Save a local copy or discard it.",
-                "此文件超过 64 MiB 附件上限。可另存到本机或丢弃。",
-            ),
-            Issue::Import => t(
-                "The capture could not be attached. Save a local copy or retry.",
-                "未能附加此文件。可另存到本机或重试。",
-            ),
-            Issue::Copy => t(
-                "The clipboard changed or is busy. Save a local copy or discard it.",
-                "剪贴板已更改或正忙。可另存到本机或丢弃。",
-            ),
-            Issue::Preview => t(
-                "The capture was imported. A local preview could not open. Save a local copy or retry the preview.",
-                "文件已导入，但无法打开本机预览。可另存副本或重试预览。",
-            ),
-            Issue::Cancelled(_) => t(
-                "The local copy was canceled. Save a local copy or discard the capture.",
-                "已取消保存。可另存到本机或丢弃。",
-            ),
-            Issue::Saving => t("Saving the local copy…", "正在保存本机副本…"),
+            Issue::TooLarge => t("windows.captureDelivery.issue.tooLarge"),
+            Issue::Import => t("windows.captureDelivery.issue.import"),
+            Issue::Copy => t("windows.captureDelivery.issue.copy"),
+            Issue::Preview => t("windows.captureDelivery.issue.preview"),
+            Issue::Cancelled(_) => t("windows.captureDelivery.issue.cancelled"),
+            Issue::Saving => t("windows.captureDelivery.issue.saving"),
             Issue::Save(failure, _) => save_error(locale, failure),
         };
         let buttons = Action::for_issue(issue)
             .iter()
             .map(|&action| {
-                let label = match action {
-                    Action::Cancel => t("Cancel", "取消"),
-                    Action::Discard => t("Discard", "丢弃"),
-                    Action::Save => t("Save as…", "另存为…"),
-                    Action::Retry => t("Retry", "重试"),
+                let key = match action {
+                    Action::Cancel => "common.cancel",
+                    Action::Discard => "windows.common.discard",
+                    Action::Save => "windows.common.saveAs",
+                    Action::Retry => "windows.common.retry",
                 };
-                (action, label)
+                (action, t(key))
             })
             .collect();
         Self {
-            title: t("Save capture", "保存截图或录屏"),
+            title: t("windows.captureDelivery.title"),
             body,
             buttons,
         }
@@ -175,28 +232,13 @@ impl Copy {
 }
 
 pub(super) fn save_error(locale: Locale, failure: Failure) -> &'static str {
-    let language = Language::new(locale);
-    match failure {
-        Failure::Busy => language.text(
-            "A previous copy is still stopping. Try again in a moment.",
-            "上一次复制仍在停止。请稍后重试。",
-        ),
-        Failure::Cancelled => language.text("The local copy was canceled.", "已取消保存。"),
-        Failure::Conflict => language.text(
-            "A file with that name already exists. Choose a different name.",
-            "同名文件已存在。请选择其他文件名。",
-        ),
-        Failure::Destination => language.text(
-            "Choose an accessible folder on a fixed local drive.",
-            "请选择本机固定磁盘上可访问的文件夹。",
-        ),
-        Failure::Extension => language.text(
-            "Keep the .png or .mp4 extension for this capture.",
-            "请保留此截图或录屏的 .png 或 .mp4 扩展名。",
-        ),
-        Failure::Io => language.text(
-            "The local copy could not be saved. Choose another location.",
-            "未能保存本机副本。请选择其他位置。",
-        ),
-    }
+    let key = match failure {
+        Failure::Busy => "windows.captureDelivery.saveError.busy",
+        Failure::Cancelled => "windows.captureDelivery.saveError.cancelled",
+        Failure::Conflict => "windows.captureDelivery.saveError.conflict",
+        Failure::Destination => "windows.captureDelivery.saveError.destination",
+        Failure::Extension => "windows.captureDelivery.saveError.extension",
+        Failure::Io => "windows.captureDelivery.saveError.io",
+    };
+    locale.text(key).unwrap_or_default()
 }

@@ -1,4 +1,4 @@
-use crate::capabilities::surfaces::hotkeys::keyboard_handoff::ATD_INPUT_TAG;
+use crate::hotkeys::keyboard_handoff::ATD_INPUT_TAG;
 use std::{
     mem::size_of,
     thread,

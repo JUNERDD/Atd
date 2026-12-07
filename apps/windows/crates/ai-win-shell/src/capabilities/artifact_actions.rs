@@ -3,7 +3,10 @@ use super::{
     client::{Service, string},
     clipboard,
 };
-use ai_win_core::capabilities::files::{open_without_confirmation, safe_name};
+use ai_win_core::{
+    capabilities::files::{open_without_confirmation, safe_name},
+    localization::Locale,
+};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::{fs, io::Read, path::Path};
@@ -16,7 +19,13 @@ use windows::{
     core::HSTRING,
 };
 
-pub fn perform(owner: HWND, api: &Service, dir: &Path, params: &Value) -> Result<Value, String> {
+pub fn perform(
+    owner: HWND,
+    api: &Service,
+    dir: &Path,
+    params: &Value,
+    locale: Locale,
+) -> Result<Value, String> {
     let id = string(params, "artifactId")?;
     if id.is_empty()
         || id.len() > 128
@@ -79,13 +88,14 @@ pub fn perform(owner: HWND, api: &Service, dir: &Path, params: &Value) -> Result
     actions::write_download(&target, &bytes)?;
     match string(params, "operation")? {
         "open" => {
-            if open_without_confirmation(&name)
-                || actions::confirm(
-                    owner,
-                    "Open downloaded file?",
-                    &format!("Windows will open {name}. It may execute code on your computer."),
-                )
-            {
+            let title = locale
+                .text("windows.capabilities.openFile.title")
+                .unwrap_or("Open downloaded file?");
+            let body = locale
+                .text("windows.capabilities.openFile.body")
+                .unwrap_or("Windows will open %@. It may execute code on your computer.")
+                .replace("%@", &name);
+            if open_without_confirmation(&name) || actions::confirm(owner, title, &body) {
                 actions::shell_open(owner, target.as_os_str())?;
             }
         }

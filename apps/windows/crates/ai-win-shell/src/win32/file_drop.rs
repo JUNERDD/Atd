@@ -1,44 +1,49 @@
-use super::clipboard_image::{MAX_IMAGE_BYTES, bitmap_file};
-use std::{cell::Cell, os::windows::ffi::OsStringExt, path::PathBuf, rc::Rc};
-use windows::{
-    Win32::{
-        Foundation::{HWND, POINTL, S_OK},
-        System::{
-            Com::{IDataObject, TYMED_HGLOBAL},
-            DataExchange::{
-                GetClipboardSequenceNumber, IsClipboardFormatAvailable, RegisterClipboardFormatW,
-            },
-            Ole::*,
-            SystemServices::MODIFIERKEYS_FLAGS,
-        },
-        UI::Shell::{DragQueryFileW, HDROP},
-    },
-    core::{Interface, Ref, Result, implement, w},
-};
-
-#[path = "../selection/promised_drop.rs"]
+#[cfg(windows)]
+mod medium;
 mod promised_drop;
 
-#[path = "../selection/promised_drop/medium.rs"]
-mod medium;
+#[cfg(windows)]
+use {
+    super::clipboard_image::{MAX_IMAGE_BYTES, bitmap_file},
+    medium::{Medium, format_etc},
+    promised_drop::{Formats, ImportedPaths, queue},
+    std::{cell::Cell, os::windows::ffi::OsStringExt, path::PathBuf, rc::Rc},
+    windows::{
+        Win32::{
+            Foundation::{HWND, POINTL, S_OK},
+            System::{
+                Com::{IDataObject, TYMED_HGLOBAL},
+                DataExchange::{
+                    GetClipboardSequenceNumber, IsClipboardFormatAvailable,
+                    RegisterClipboardFormatW,
+                },
+                Ole::*,
+                SystemServices::MODIFIERKEYS_FLAGS,
+            },
+            UI::Shell::{DragQueryFileW, HDROP},
+        },
+        core::{Interface, Ref, Result, implement, w},
+    },
+};
 
-use medium::{Medium, format_etc};
-use promised_drop::{Formats, ImportedPaths, queue};
-
+#[cfg(windows)]
 const MAX_FILES: u32 = 1024;
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ImageFormat {
     Png,
     Bitmap,
 }
 
+#[cfg(windows)]
 #[derive(Debug)]
 pub enum DropContent {
     Paths(ImportedPaths),
     Image { bytes: Vec<u8>, format: ImageFormat },
 }
 
+#[cfg(windows)]
 #[derive(Debug)]
 pub enum DropEvent {
     Over {
@@ -63,12 +68,14 @@ pub enum DropEvent {
     },
 }
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug)]
 pub enum DropAdmission {
     Offer { document: u64, drag: u64 },
     Continue { document: u64, drag: u64 },
 }
 
+#[cfg(windows)]
 pub struct DropRegistration {
     hwnd: HWND,
     queue: Rc<queue::Queue>,
@@ -77,6 +84,7 @@ pub struct DropRegistration {
     promised: Formats,
 }
 
+#[cfg(windows)]
 impl DropRegistration {
     pub fn attach(
         hwnd: HWND,
@@ -138,6 +146,7 @@ impl DropRegistration {
     }
 }
 
+#[cfg(windows)]
 impl Drop for DropRegistration {
     fn drop(&mut self) {
         // SAFETY: Release the target on the registering apartment before the HWND is destroyed.
@@ -148,6 +157,7 @@ impl Drop for DropRegistration {
     }
 }
 
+#[cfg(windows)]
 #[implement(IDropTarget)]
 struct DropTarget {
     document: Rc<dyn Fn() -> Option<u64>>,
@@ -157,6 +167,7 @@ struct DropTarget {
     promised: Formats,
 }
 
+#[cfg(windows)]
 impl IDropTarget_Impl for DropTarget_Impl {
     fn DragEnter(
         &self,
@@ -224,6 +235,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
     }
 }
 
+#[cfg(windows)]
 pub fn clipboard_file_sequence() -> Option<usize> {
     // SAFETY: All queries read clipboard formats without acquiring OLE data or pumping messages.
     unsafe {
@@ -236,6 +248,7 @@ pub fn clipboard_file_sequence() -> Option<usize> {
     }
 }
 
+#[cfg(windows)]
 fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     // SAFETY: IDropTarget passes a writable drop effect for this synchronous callback.
     let Some(effect) = (unsafe { effect.as_mut() }) else {
@@ -250,17 +263,20 @@ fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     copy
 }
 
+#[cfg(windows)]
 fn supports(data: &IDataObject, format: u16) -> bool {
     // SAFETY: OLE reads the initialized FORMATETC synchronously.
     format != 0 && unsafe { data.QueryGetData(&format_etc(format, -1, TYMED_HGLOBAL)) } == S_OK
 }
 
+#[cfg(windows)]
 fn offered_format(data: &IDataObject, png: u16, active: impl Fn() -> bool) -> Option<u16> {
     [CF_HDROP.0, png, CF_DIB.0]
         .into_iter()
         .find(|&format| active() && supports(data, format))
 }
 
+#[cfg(windows)]
 fn read_data(
     data: &IDataObject,
     format: u16,
@@ -290,6 +306,7 @@ fn read_data(
     }
 }
 
+#[cfg(windows)]
 fn paths(drop: HDROP) -> Vec<PathBuf> {
     // SAFETY: The caller keeps the medium that owns HDROP alive for the whole iteration.
     unsafe {

@@ -27,19 +27,18 @@ impl Drop for Menu {
 }
 
 pub fn pick(owner: HWND, point: POINT, data: &Data, app: &str, locale: Locale) -> Option<Choice> {
-    let chinese = locale == Locale::SimplifiedChinese;
-    let copy = |en: &'static str, zh: &'static str| if chinese { zh } else { en };
+    let copy = |key| locale.text(key).unwrap_or_default();
     let mut rows = vec![
-        (copy("Open", "打开").to_owned(), Choice::Open),
-        (copy("App Icon", "应用图标").to_owned(), Choice::Tile),
+        (copy("commandProgress.open").to_owned(), Choice::Open),
+        (copy("pin.menu.appIcon").to_owned(), Choice::Tile),
     ];
     if let Some(declared) = catalog(data, app) {
         for widget in &declared.widgets.0 {
             for &family in &widget.families.0 {
                 let label = match family {
-                    WidgetFamily::SystemSmall => copy("Small", "小"),
-                    WidgetFamily::SystemMedium => copy("Medium", "中"),
-                    WidgetFamily::SystemLarge => copy("Large", "大"),
+                    WidgetFamily::SystemSmall => copy("pin.size.small"),
+                    WidgetFamily::SystemMedium => copy("pin.size.medium"),
+                    WidgetFamily::SystemLarge => copy("pin.size.large"),
                 };
                 rows.push((
                     format!("{} · {label}", widget.title.0),
@@ -51,10 +50,7 @@ pub fn pick(owner: HWND, point: POINT, data: &Data, app: &str, locale: Locale) -
             }
         }
     }
-    rows.push((
-        copy("Remove from Desktop", "从桌面移除").to_owned(),
-        Choice::Remove,
-    ));
+    rows.push((copy("pin.menu.remove").to_owned(), Choice::Remove));
     // SAFETY: The HWND belongs to our live desktop card and all menu strings are copied by Win32.
     let index = unsafe {
         if !IsWindow(Some(owner)).as_bool() {

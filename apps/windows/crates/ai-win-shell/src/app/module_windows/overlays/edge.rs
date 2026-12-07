@@ -1,6 +1,9 @@
 use super::Overlay;
+pub(crate) use crate::mini_panel::snap;
 use crate::win32::dpi_geometry::pixels;
 use serde::Serialize;
+pub(crate) use snap::{Anchor, Side};
+use snap::{Monitor, Placement, dimensions, find_display, layout, monitor_at, snap};
 use std::cell::{Cell, RefCell};
 use windows::Win32::{
     Foundation::{POINT, RECT},
@@ -9,10 +12,6 @@ use windows::Win32::{
         WindowsAndMessaging::*,
     },
 };
-#[path = "../../../mini_panel/snap.rs"]
-mod snap;
-pub(crate) use snap::{Anchor, Side};
-use snap::{Monitor, Placement, dimensions, find_display, layout, monitor_at, snap};
 
 const TIMER: usize = 0x4154_0e41;
 const FRAME_MS: u32 = 16;

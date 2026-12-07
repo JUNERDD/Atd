@@ -3,7 +3,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetKeyNameTextW, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW,
 };
 
-pub(in crate::capabilities::surfaces) fn label(accelerator: Accelerator) -> Option<String> {
+pub(crate) fn label(accelerator: Accelerator) -> Option<String> {
     let modifier = |key| match key {
         Modifier::Alt => "Alt",
         Modifier::Control => "Ctrl",

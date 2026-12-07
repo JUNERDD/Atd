@@ -1,5 +1,5 @@
 use super::{PendingWrite, apply::apply};
-use crate::capabilities::surfaces::selection::{
+use crate::selection::{
     Failure,
     target::{Target, foreground},
     worker::{Action, Answer},

@@ -19,71 +19,7 @@ pub(crate) fn canonicalize(path: &Path) -> std::io::Result<PathBuf> {
 
 /// Converts a resolved Windows file path to ordinary drive or UNC spelling, including long
 /// paths. A name that ordinary Win32 path parsing could reinterpret has no safe display path.
-pub fn windows_display_path(path: &Path) -> Option<PathBuf> {
-    let mut components = path.components();
-    let Component::Prefix(prefix) = components.next()? else {
-        return None;
-    };
-    let mut display = match prefix.kind() {
-        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
-            if components.next()? != Component::RootDir {
-                return None;
-            }
-            PathBuf::from(format!("{}:\\", char::from(letter)))
-        }
-        Prefix::UNC(server, share) | Prefix::VerbatimUNC(server, share) => {
-            let (server, share) = (server.to_str()?, share.to_str()?);
-            if !ordinary_component(server) || !ordinary_component(share) {
-                return None;
-            }
-            PathBuf::from(format!(r"\\{server}\{share}"))
-        }
-        _ => return None,
-    };
-    for component in components {
-        match component {
-            Component::RootDir => {}
-            Component::Normal(name) => {
-                let name = name.to_str()?;
-                if !ordinary_component(name) || dos_device_name(name) {
-                    return None;
-                }
-                display.push(name);
-            }
-            _ => return None,
-        }
-    }
-    Some(display)
-}
-
-fn ordinary_component(name: &str) -> bool {
-    !name.is_empty()
-        && !name.starts_with(' ')
-        && !name.ends_with([' ', '.'])
-        && !name.bytes().any(|byte| {
-            matches!(
-                byte,
-                0..=31 | b'<' | b'>' | b':' | b'"' | b'/' | b'\\' | b'|' | b'?' | b'*'
-            )
-        })
-}
-
-fn dos_device_name(name: &str) -> bool {
-    let stem = name
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .trim_end_matches(' ');
-    ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]
-        .iter()
-        .any(|device| stem.eq_ignore_ascii_case(device))
-        || (stem.get(..3).is_some_and(|prefix| {
-            prefix.eq_ignore_ascii_case("COM") || prefix.eq_ignore_ascii_case("LPT")
-        }) && matches!(
-            stem.get(3..),
-            Some("1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³")
-        ))
-}
+pub use win_path::windows_display_path;
 
 pub(crate) fn same_path(path: &Path, other: &Path) -> bool {
     relative_to(path, other).is_some_and(|below| below.as_os_str().is_empty())
@@ -242,7 +178,12 @@ mod tests {
             r"\\?\C:\files\CON .txt",
             r"\\?\C:\files\NUL\report.md",
             r"\\?\C:\files\CONOUT$.md",
+            r"\\?\C:\files\CLOCK$.md",
+            r"\\?\C:\files\COM0.md",
+            r"\\?\C:\files\LPT0.md",
             r"\\?\C:\files\lPt¹.md",
+            r"\\?\C:\files\COM².md",
+            r"\\?\C:\files\lpt³.md",
             r"\\?\UNC\Server\Share\report.md ",
             r"\\?\UNC\Server\Share\..\report.md",
             r"\\?\UNC\Server\Share\notes/other.md",

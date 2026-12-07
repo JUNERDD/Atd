@@ -8,6 +8,7 @@ use ai_win_core::relay::{
     dev_rules::{self, LoopbackOrigin},
     headers::Headers,
 };
+use win_path::is_valid_windows_filename_segment;
 
 use crate::{
     endpoint::RelayState,
@@ -86,7 +87,7 @@ async fn resolve(root: &Path, asset: &AssetTarget) -> Option<PathBuf> {
         candidate.push("index.html");
     } else {
         for segment in asset.path.segments() {
-            if !windows_file_segment(segment) {
+            if !is_valid_windows_filename_segment(segment) {
                 return None;
             }
             candidate.push(segment);
@@ -94,29 +95,6 @@ async fn resolve(root: &Path, asset: &AssetTarget) -> Option<PathBuf> {
     }
     let file = tokio::fs::canonicalize(candidate).await.ok()?;
     file.starts_with(root).then_some(file)
-}
-
-fn windows_file_segment(segment: &str) -> bool {
-    if segment.ends_with(['.', ' ']) || segment.bytes().any(|byte| b"<>:\"|?*".contains(&byte)) {
-        return false;
-    }
-    let stem = segment
-        .split('.')
-        .next()
-        .unwrap_or_default()
-        .trim_end()
-        .to_ascii_uppercase();
-    !matches!(
-        stem.as_str(),
-        "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
-    ) && !["COM", "LPT"].iter().any(|prefix| {
-        stem.strip_prefix(prefix).is_some_and(|number| {
-            matches!(
-                number,
-                "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
-            )
-        })
-    })
 }
 
 async fn proxy_asset(
@@ -229,11 +207,12 @@ mod tests {
             "aux.png",
             "COM¹.txt",
             "LPT1",
+            "CLOCK$.txt",
             "logo.",
             "file ",
         ] {
-            assert!(!windows_file_segment(invalid), "{invalid}");
+            assert!(!is_valid_windows_filename_segment(invalid), "{invalid}");
         }
-        assert!(windows_file_segment("com.zen.png"));
+        assert!(is_valid_windows_filename_segment("com.zen.png"));
     }
 }

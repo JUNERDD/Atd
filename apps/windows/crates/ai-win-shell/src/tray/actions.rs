@@ -1,7 +1,8 @@
 use super::{
-    PANEL, Tray,
+    MAIN_ID, PANEL, Tray,
     menu::{self, MenuAction},
     plugin_status_items::Item,
+    window::Event,
 };
 use ai_win_relay::Endpoint;
 
@@ -118,14 +119,69 @@ impl Tray {
 
     pub(super) fn report_error(&self) {
         let owner = self.windows.owner(PANEL).ok().map(|panel| panel.hwnd);
-        let message = match self.windows.locale() {
-            ai_win_core::localization::Locale::English => {
-                "The selected action could not be completed."
-            }
-            ai_win_core::localization::Locale::SimplifiedChinese => "无法完成所选操作。",
-        };
+        let message = self
+            .windows
+            .locale()
+            .text("windows.tray.actionFailed")
+            .unwrap_or("The selected action could not be completed.");
         let _ = self
             .windows
             .tray_dialog(|| crate::app::platform::show_error(owner, message));
+    }
+
+    pub(super) fn tooltip(&self, available: bool, running: u64, attention: u64) -> String {
+        let locale = self.windows.locale();
+        let title = if cfg!(debug_assertions) {
+            "Atd Dev"
+        } else {
+            "Atd"
+        };
+        if !available {
+            return format!(
+                "{title} · {}",
+                locale.text("status.unavailable").unwrap_or_default()
+            );
+        }
+        let running = locale
+            .text("status.running")
+            .unwrap_or_default()
+            .replace("%lld", &running.to_string());
+        let attention = locale
+            .text("status.attention")
+            .unwrap_or_default()
+            .replace("%lld", &attention.to_string());
+        format!("{title} · {running} · {attention}")
+    }
+
+    pub(super) fn event(&self, event: Event) {
+        match event {
+            Event::Select(MAIN_ID) => {
+                if let Ok(panel) = self.windows.owner(PANEL) {
+                    let _ = if panel.visible {
+                        self.windows.hide(PANEL)
+                    } else {
+                        self.windows.show(PANEL, true)
+                    };
+                }
+            }
+            Event::Context(MAIN_ID) => {
+                if let Some((action, connection)) = self.menu() {
+                    self.dispatch(action, connection);
+                }
+            }
+            Event::Select(id) => {
+                let item = self.session.borrow().as_ref().and_then(|state| {
+                    state
+                        .plugins
+                        .iter()
+                        .find(|(_, icon)| icon.id() == id)
+                        .map(|(item, _)| item.clone())
+                });
+                if let Some(item) = item {
+                    self.click_plugin(item);
+                }
+            }
+            Event::Context(_) => {}
+        }
     }
 }

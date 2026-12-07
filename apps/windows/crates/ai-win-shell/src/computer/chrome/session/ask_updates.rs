@@ -1,4 +1,5 @@
-use serde_json::{Value, json};
+use ai_win_chrome_host::k2::K2OutboundFrame;
+use serde_json::Value;
 use std::{sync::Arc, time::Instant};
 
 use super::{
@@ -104,7 +105,13 @@ impl Channel {
                     .and_then(|run| run.tab.as_ref().map(|tab| tab.id))
             });
             if runs.asks.changed(install, &profile.id, &views)
-                && send(profile, json!({"v":1,"t":"runs","runs":views})).is_ok()
+                && send(
+                    profile,
+                    K2OutboundFrame::Runs {
+                        runs: views.clone(),
+                    },
+                )
+                .is_ok()
             {
                 runs.asks.delivered(install, profile.id.clone(), views);
             }

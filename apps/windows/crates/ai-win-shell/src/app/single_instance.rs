@@ -1,10 +1,12 @@
+mod pipe;
+
 use super::activation_inbox::{Control, Inbox, Sender};
-use atd_explorer_ext::{
-    handoff::{Identity, Peer, Transport, client_peer, send},
-    protocol::{Command, Frame, Ticket},
-};
+use ai_win_core::explorer_protocol::{Command, Frame, Ticket};
+use ai_win_platform::pipe::{OwnerSecurityAttributes, ServerPipeOptions, create_owner_pipe};
+use atd_install::transition::InstanceIdentity;
+use pipe::{Peer, Transport, client_peer, send};
 use std::{
-    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    os::windows::io::{AsRawHandle, OwnedHandle},
     path::PathBuf,
     sync::{
         Arc,
@@ -16,12 +18,9 @@ use windows::{
     Win32::{
         Foundation::{
             CloseHandle, ERROR_ALREADY_EXISTS, ERROR_NO_DATA, ERROR_PIPE_CONNECTED,
-            ERROR_PIPE_LISTENING, GetLastError, HANDLE, HLOCAL, LocalFree,
+            ERROR_PIPE_LISTENING, GetLastError, HANDLE,
         },
-        Security::{Authorization::*, *},
-        Storage::FileSystem::{
-            FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX, ReadFile, WriteFile,
-        },
+        Storage::FileSystem::{ReadFile, WriteFile},
         System::{Pipes::*, Threading::*},
     },
     core::HSTRING,
@@ -32,14 +31,6 @@ impl Drop for Owned {
     fn drop(&mut self) {
         // SAFETY: Only valid, owned kernel handles are wrapped.
         let _ = unsafe { CloseHandle(self.0) };
-    }
-}
-
-struct LocalAllocation(HLOCAL);
-impl Drop for LocalAllocation {
-    fn drop(&mut self) {
-        // SAFETY: The security conversion APIs allocate with LocalAlloc.
-        unsafe { LocalFree(Some(self.0)) };
     }
 }
 
@@ -56,54 +47,46 @@ impl Drop for Instance {
 }
 
 pub fn claim(activation: Option<&Command>) -> Result<Option<Instance>, String> {
-    let Identity { sid, pipe, mutex } = Identity::current()?;
+    let identity = InstanceIdentity::current()?;
     let image = std::env::current_exe()
         .and_then(|path| path.canonicalize())
         .map_err(|e| e.to_string())?;
-    // SAFETY: DACL and UTF-16 strings live through both object creation calls.
-    unsafe {
-        let mut descriptor = PSECURITY_DESCRIPTOR::default();
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            &HSTRING::from(format!("D:P(A;;GA;;;{sid})")),
-            SDDL_REVISION_1,
-            &mut descriptor,
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-        let _allocation = LocalAllocation(HLOCAL(descriptor.0));
-        let attrs = SECURITY_ATTRIBUTES {
-            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: descriptor.0,
-            bInheritHandle: false.into(),
-        };
+    let security = OwnerSecurityAttributes::for_sid(&identity.sid).map_err(|e| e.to_string())?;
+    // SAFETY: DACL and UTF-16 mutex name remain live across CreateMutexW.
+    let (guard, exists) = unsafe {
         let guard = Owned(
-            CreateMutexW(Some(&attrs), false, &HSTRING::from(mutex)).map_err(|e| e.to_string())?,
+            CreateMutexW(
+                Some(security.attributes()),
+                false,
+                &HSTRING::from(identity.mutex),
+            )
+            .map_err(|e| e.to_string())?,
         );
-        if GetLastError() == ERROR_ALREADY_EXISTS {
-            if let Some(command) = activation {
-                let identity = Identity { sid, pipe, mutex };
-                if send(&identity, &image, command, Duration::from_secs(3))? == Transport::Absent {
-                    return Err("The first Atd instance did not accept the activation.".into());
-                }
-            }
-            return Ok(None);
+        (guard, GetLastError() == ERROR_ALREADY_EXISTS)
+    };
+    if exists {
+        if let Some(command) = activation
+            && send(&identity, &image, command, Duration::from_secs(3))? == Transport::Absent
+        {
+            return Err("The first Atd instance did not accept the activation.".into());
         }
-        let listener = CreateNamedPipeW(
-            &HSTRING::from(pipe),
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_FIRST_PIPE_INSTANCE,
-            PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_NOWAIT | PIPE_REJECT_REMOTE_CLIENTS,
-            1,
-            4096,
-            4096,
-            250,
-            Some(&attrs),
-        );
-        if listener.is_invalid() {
-            return Err(windows::core::Error::from_thread().to_string());
-        }
-        let handle = OwnedHandle::from_raw_handle(listener.0);
-        Instance::start(guard, handle, image).map(Some)
+        return Ok(None);
     }
+    let handle = create_owner_pipe(
+        &identity.pipe,
+        &identity.sid,
+        ServerPipeOptions {
+            first_instance: true,
+            overlapped: false,
+            nonblocking: true,
+            max_instances: 1,
+            out_buffer_size: 4096,
+            in_buffer_size: 4096,
+            default_timeout_ms: 250,
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    Instance::start(guard, handle, image).map(Some)
 }
 
 impl Instance {

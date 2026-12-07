@@ -43,20 +43,16 @@ pub(super) fn wheel_steps(remainder: &mut i32, delta: i16) -> i32 {
 }
 
 pub(super) fn title(locale: Locale, percent: u8) -> String {
-    let name = if locale == Locale::SimplifiedChinese {
-        "截图贴图"
-    } else {
-        "Pinned screenshot"
-    };
+    let name = locale
+        .text("windows.capture.pinned.title")
+        .unwrap_or("Pinned screenshot");
     format!("{name} · {percent}%")
 }
 
 pub(super) fn instructions(locale: Locale) -> &'static str {
-    if locale == Locale::SimplifiedChinese {
-        "滚轮缩放 · Ctrl+滚轮调透明度"
-    } else {
-        "Wheel to zoom · Ctrl+wheel to adjust opacity"
-    }
+    locale
+        .text("windows.capture.pinned.instructions")
+        .unwrap_or("Wheel to zoom · Ctrl+wheel to adjust opacity")
 }
 
 pub(super) fn alpha(percent: u8) -> u8 {

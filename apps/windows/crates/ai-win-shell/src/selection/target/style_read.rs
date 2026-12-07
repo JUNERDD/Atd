@@ -1,6 +1,6 @@
 use super::Failure;
 
-pub(in crate::capabilities::surfaces::selection) fn read_style(
+pub(in crate::selection) fn read_style(
     clear_error: impl FnOnce(),
     read: impl FnOnce() -> isize,
     has_error: impl FnOnce() -> bool,

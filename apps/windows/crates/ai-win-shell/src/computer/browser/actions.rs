@@ -6,6 +6,7 @@ use super::{
     scope::checked_url,
     worker_process::{Tool, Worker},
 };
+use ai_win_driver_kit::computer::action_outcome::{ActionOutcome, DeliveryChannel, Verification};
 use serde_json::{Value, json};
 
 pub(super) const KINDS: [&str; 5] = ["navigate", "press", "scroll", "wait", "select"];
@@ -131,7 +132,7 @@ pub(super) fn act(
         let mut args = base;
         args["condition"] = condition;
         args["timeoutMs"] = json!(3500);
-        let previous = result.completed;
+        let previous = result.outcome.completed_steps();
         let confirmed = result.step(
             worker,
             &Step {
@@ -142,10 +143,10 @@ pub(super) fn act(
             },
             stopped,
         );
-        result.completed = previous;
+        result.outcome.set_completed_steps(previous);
         result.verified = confirmed;
     }
-    if result.wrote {
+    if result.outcome.has_writes_or_uncertainty() {
         target.observation = None;
     }
     Ok(result.reply(id))
@@ -153,10 +154,7 @@ pub(super) fn act(
 
 #[derive(Default)]
 struct Outcome {
-    completed: usize,
-    wrote: bool,
-    uncertain: bool,
-    business: bool,
+    outcome: ActionOutcome,
     verified: bool,
     problem: Option<Value>,
     last: Value,
@@ -171,8 +169,9 @@ impl Outcome {
         let raw = match worker.call(step.tool, step.args.clone(), stopped) {
             Ok(raw) => raw,
             Err(failure) => {
-                self.uncertain |= step.writes && failure.uncertain;
-                self.business |= step.business && failure.uncertain;
+                if failure.uncertain && (step.writes || step.business) {
+                    self.outcome.record_step(step.business, step.writes, false);
+                }
                 self.problem = Some(error(
                     if stopped() {
                         "cancelled"
@@ -184,58 +183,46 @@ impl Outcome {
                 return false;
             }
         };
-        self.wrote |= raw["dispatched"] == true;
-        self.business |= step.business && raw["dispatched"] == true;
+        let previous = self.outcome.completed_steps();
+        let dispatched = raw["dispatched"] == true;
+        if dispatched {
+            self.outcome.record_step(step.business, true, true);
+        }
         if let Err(problem) = checked(&raw) {
+            self.outcome.set_completed_steps(previous);
             self.problem = Some(problem);
             return false;
         }
         if matches!(step.tool, Tool::Wait) && raw["satisfied"] != true {
+            self.outcome.set_completed_steps(previous);
             self.problem = Some(error("timeout", "The browser condition did not hold"));
             return false;
         }
+        if !dispatched {
+            self.outcome.record_completed_read();
+        }
         self.last = raw;
-        self.completed += 1;
         true
     }
 
     fn reply(&self, id: &str) -> Value {
-        let dispatch = if self.uncertain {
-            "dispatched"
-        } else if self.wrote {
-            "settled"
+        let verification = if self.verified {
+            Verification::Held
         } else {
-            "not_dispatched"
+            Verification::UncheckedPartial
         };
-        let effect = if self.uncertain {
-            "unknown"
-        } else if self.verified {
-            "verified"
-        } else if self.wrote {
-            "partial"
-        } else {
-            "none"
-        };
-        let retry = if self.business {
-            "never"
-        } else if self.wrote || self.uncertain {
-            "after_review"
-        } else {
-            "safe"
-        };
-        let mut result = json!({"actionId":id,"dispatch":dispatch,"effect":effect,"completedSteps":self.completed,
-            "evidence":[],"retry":retry});
+        let mut result = self.outcome.build(id, verification, self.problem.is_some());
         if let Some(problem) = &self.problem {
-            result["error"] = problem.clone();
-            if self.completed < 12 {
-                result["stoppedAt"] = json!(self.completed);
+            result.error = Some(problem.clone());
+            if result.completed_steps < 12 {
+                result.stopped_at = Some(result.completed_steps);
             }
         }
-        if self.wrote || self.uncertain {
-            result["delivery"] = json!("background");
-            result["invalidated"] = json!("observation");
+        if self.outcome.has_writes_or_uncertainty() {
+            result.delivery = Some(DeliveryChannel::Background);
+            result.invalidated = Some("observation".into());
         }
-        json!({"kind":"actionResult","result":result})
+        result.into_reply_value()
     }
 }
 

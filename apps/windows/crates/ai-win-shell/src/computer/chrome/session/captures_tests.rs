@@ -1,7 +1,12 @@
 use super::super::recovery::Kind;
 use super::*;
-use crate::capabilities::computer::provider::chrome::{BrowserIdentity, local_process};
+use crate::computer::process::local_process;
+use ai_win_chrome_host::{
+    identity::BrowserIdentity,
+    k2::{ConnId, K2InboundFrame, K2OutboundFrame},
+};
 use ai_win_core::capabilities::arbiter::DeviceResource;
+use serde_json::json;
 use std::{
     path::PathBuf,
     process::{Command, Stdio},
@@ -48,7 +53,11 @@ fn channel(journal: Journal) -> Channel {
     }
 }
 
-fn fixture_profile(id: &str, process: Arc<HeldProcess>, tx: mpsc::SyncSender<Value>) -> Profile {
+fn fixture_profile(
+    id: &str,
+    process: Arc<HeldProcess>,
+    tx: mpsc::SyncSender<K2OutboundFrame>,
+) -> Profile {
     Profile {
         id: id.into(),
         browser: "Fixture Chrome",
@@ -60,8 +69,7 @@ fn fixture_profile(id: &str, process: Arc<HeldProcess>, tx: mpsc::SyncSender<Val
             vendor: "fixture",
             fingerprint: "a".repeat(64),
         },
-        capture_supported: true,
-        scroll_supported: false,
+        selected_capture: true,
         tx,
         confirmation: None,
     }
@@ -94,27 +102,41 @@ fn stage(channel: &Channel, profile: Profile) {
             sender,
         ),
     );
+    let conn = ConnId::new(CONN).unwrap();
+    let frames = [
+        K2OutboundFrame::CdpOpen {
+            conn: conn.clone(),
+            selection: None,
+        },
+        K2OutboundFrame::Cdp {
+            conn,
+            msg: "{}".into(),
+        },
+    ];
     state
         .runs
         .captures
-        .dispatch(
-            CONN,
-            &profile.tx,
-            [json!({"t":"cdp.open"}), json!({"t":"cdp"})],
-            record,
-        )
+        .dispatch(CONN, &profile.tx, frames, record)
         .unwrap();
     state.profiles.insert("fixture".into(), profile);
 }
 
+fn link(id: &str, install: &str) -> Link {
+    Link {
+        id: id.into(),
+        install: install.into(),
+    }
+}
+
+fn settled(proof: &str) -> K2InboundFrame {
+    K2InboundFrame::CdpSettled {
+        conn: ConnId::new(CONN).unwrap(),
+        proof: proof.into(),
+    }
+}
+
 fn receipt(channel: &Channel, connection: &str, install: &str) {
-    channel.capture_frame(
-        &Link {
-            id: connection.into(),
-            install: install.into(),
-        },
-        json!({"v":1,"t":"cdp.settled","conn":CONN,"proof":PROOF}),
-    );
+    channel.capture_frame(&link(connection, install), settled(PROOF));
     channel.reap_captures();
 }
 
@@ -132,13 +154,10 @@ fn cancelled_capture_retains_lease_across_disconnect_until_trusted_browser_recei
     assert!(journal.read().unwrap().is_some());
     channel.stop_capture(CONN);
     for expected in ["cdp.open", "cdp", "cdp.close"] {
-        assert_eq!(rx.try_recv().unwrap()["t"], expected);
+        assert_eq!(rx.try_recv().unwrap().frame_type(), expected);
     }
     assert!(busy(&channel));
-    channel.closed(&Link {
-        id: "original".into(),
-        install: "fixture".into(),
-    });
+    channel.closed(&link("original", "fixture"));
     channel.reap_captures();
     assert!(busy(&channel));
     channel.inner.lock().unwrap().profiles.insert(
@@ -208,13 +227,7 @@ fn shell_restart_recovers_before_native_capture_and_requires_matching_terminal_r
     receipt(&resumed, "new-shell", "different-installation");
     assert!(busy(&resumed));
 
-    resumed.capture_frame(
-        &Link {
-            id: "new-shell".into(),
-            install: "fixture".into(),
-        },
-        json!({"v":1,"t":"cdp.settled","conn":CONN,"proof":"0".repeat(64)}),
-    );
+    resumed.capture_frame(&link("new-shell", "fixture"), settled(&"0".repeat(64)));
     resumed.reap_captures();
     assert!(busy(&resumed));
     receipt(&resumed, "new-shell", "fixture");
@@ -290,13 +303,19 @@ fn pairing_rechecks_publisher_at_acceptance_and_after_rotation() {
     let original = fixture_profile("original", process.clone(), tx.clone()).publisher;
     let mut replacement = original.clone();
     replacement.fingerprint = "b".repeat(64);
-    let hello = json!({"v":1,"t":"hello","installationId":"fixture","flavor":super::super::hello::FLAVOR,"selectedCapture":8});
+    let hello: K2InboundFrame = serde_json::from_value(json!({
+        "v":1,"t":"hello","installationId":"fixture","extensionVersion":"0.1.0",
+        "flavor":super::super::hello::FLAVOR,"chromeVersion":"134.0","fileAccess":false,
+        "selectedCapture":1,"profile":{"label":"Fixture"}
+    }))
+    .unwrap();
+    let pair = || K2InboundFrame::PairRequest {
+        code: "ABCD".into(),
+    };
     let first = channel
         .connect(hello.clone(), original.clone(), process.clone(), tx.clone())
         .unwrap();
-    channel
-        .receive(&first, json!({"t":"pair.request","code":"ABCD"}))
-        .unwrap();
+    channel.receive(&first, pair()).unwrap();
     channel.confirm("fixture", &first.id, "ABCD", Some(false));
     assert!(!channel.trusted_browser(&original));
     channel.closed(&first);
@@ -309,9 +328,7 @@ fn pairing_rechecks_publisher_at_acceptance_and_after_rotation() {
             tx.clone(),
         )
         .unwrap();
-    channel
-        .receive(&second, json!({"t":"pair.request","code":"ABCD"}))
-        .unwrap();
+    channel.receive(&second, pair()).unwrap();
     channel.confirm("fixture", &second.id, "ABCD", Some(true));
     assert!(channel.trusted_browser(&replacement));
     assert!(channel.ready());
@@ -320,11 +337,7 @@ fn pairing_rechecks_publisher_at_acceptance_and_after_rotation() {
     channel.confirm_renewal(&renewal).unwrap();
     assert!(!channel.link_current(&second));
     assert!(!channel.ready());
-    assert!(
-        channel
-            .receive(&second, json!({"t":"pair.request","code":"ABCD"}))
-            .is_err()
-    );
+    assert!(channel.receive(&second, pair()).is_err());
     assert!(!channel.pair_alive("fixture", &second.id, "ABCD"));
     channel.closed(&second);
     assert!(channel.connect(hello, replacement, process, tx).is_err());

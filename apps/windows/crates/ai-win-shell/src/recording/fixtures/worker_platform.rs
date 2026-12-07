@@ -65,11 +65,25 @@ pub mod win32 {
             pub use initialize as CoInitializeEx;
             pub use uninitialize as CoUninitialize;
         }
+        pub mod winrt {
+            pub const RO_INIT_MULTITHREADED: u32 = 0;
+            pub unsafe fn initialize(_: u32) -> Result<(), ()> {
+                Ok(())
+            }
+            pub unsafe fn uninitialize() {}
+            pub use initialize as RoInitialize;
+            pub use uninitialize as RoUninitialize;
+        }
         pub use com as Com;
+        pub use winrt as WinRT;
     }
     pub use system as System;
 }
 pub use win32 as Win32;
+
+pub mod core {
+    pub type Result<T> = std::result::Result<T, ()>;
+}
 
 pub struct Device;
 impl Device {

@@ -28,7 +28,7 @@ use ai_win_relay::{RelayState, RendererSource, environment};
 use serde_json::Value;
 use std::{
     cell::{Cell, RefCell},
-    collections::{BTreeMap, HashMap, VecDeque},
+    collections::{HashMap, VecDeque},
     path::PathBuf,
     rc::Rc,
     sync::Arc,
@@ -57,7 +57,10 @@ pub fn run() -> Result<(), String> {
     let _session = atd_install::transition::claim_shell()?;
     if !cfg!(debug_assertions) {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-        atd_install::webview::ensure(exe.parent().ok_or("Missing Atd install directory.")?)?;
+        atd_install::webview::ensure(
+            exe.parent().ok_or("Missing Atd install directory.")?,
+            system_locale(),
+        )?;
     }
     let _apartment = Apartment::open()?;
     wndproc::register().map_err(|error| error.to_string())?;
@@ -121,7 +124,6 @@ pub fn run() -> Result<(), String> {
         override_dark: Cell::new(None),
         language: Cell::new(system_locale()),
         startup_resolved: Cell::new(false),
-        states: RefCell::default(),
         settings_presentations: RefCell::default(),
         quitting: Cell::new(false),
         startup_error: RefCell::default(),
@@ -166,7 +168,6 @@ pub struct App {
     explorer_imports: Imports,
     pub(super) background: bool,
     pub user_apps: UserApps,
-    pub states: RefCell<BTreeMap<String, Value>>,
     pub settings_presentations: RefCell<VecDeque<(&'static str, Value)>>,
     pub quitting: Cell<bool>,
     startup_error: RefCell<Option<String>>,

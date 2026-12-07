@@ -1,5 +1,5 @@
-use super::{Editor, Mark, Point, Region, Style, localized};
-use crate::capabilities::surfaces::{
+use super::{Editor, Mark, Point, Region, Style};
+use crate::{
     capture::capture_text::{Mark as TextMark, MarkKind},
     hotkeys::keyboard_handoff::on_input_desktop,
 };
@@ -46,11 +46,12 @@ impl Editor {
         data.repaint = true;
         if let Some(controls) = state.controls.borrow().as_ref() {
             data.selection.clear(controls);
-            controls.status(localized(
-                state.locale,
-                "Applied to this image.",
-                "已应用到此图片。",
-            ));
+            controls.status(
+                state
+                    .locale
+                    .text("windows.capture.editor.status.applied")
+                    .unwrap_or_default(),
+            );
         }
         drop(data);
         state.layout(self.window.hwnd);

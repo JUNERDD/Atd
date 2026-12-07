@@ -26,7 +26,7 @@ enum Request {
     Set(PathBuf),
 }
 
-pub(in crate::capabilities::surfaces::capture) struct Pending {
+pub(in crate::capture) struct Pending {
     caller: Caller,
     owner: FolderOwner,
     kind: Kind,
@@ -45,7 +45,7 @@ impl Pending {
 }
 
 impl Capture {
-    pub(in crate::capabilities::surfaces::capture) fn save_location(
+    pub(in crate::capture) fn save_location(
         &self,
         caller: &Caller,
         method: &str,
@@ -163,7 +163,7 @@ impl Capture {
         Ok(response)
     }
 
-    pub(in crate::capabilities::surfaces::capture) fn advance_location(&self) {
+    pub(in crate::capture) fn advance_location(&self) {
         let Some(pending) = self.location_pick.take() else {
             return;
         };
@@ -208,7 +208,7 @@ impl Capture {
         pending.retire(result);
     }
 
-    pub(in crate::capabilities::surfaces::capture) fn cancel_location(&self) {
+    pub(in crate::capture) fn cancel_location(&self) {
         if let Some(pending) = self.location_pick.take() {
             pending.retire(Err(EXPIRED.into()));
         }

@@ -6,7 +6,7 @@ use super::{
     result::{State, Update},
 };
 use crate::app::module_windows::{ModuleWindows, overlays::Overlay};
-use crate::capabilities::surfaces::capture::{
+use crate::capture::{
     Capture, Request,
     editor::{Editor, TextStatus},
     save,
@@ -23,7 +23,6 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
 
 const OPEN_LIMIT: Duration = Duration::from_secs(5);
 const RUN_LIMIT: Duration = Duration::from_secs(600);
@@ -66,7 +65,7 @@ struct Run {
     awaits_update: bool,
 }
 
-pub(in crate::capabilities::surfaces::capture) struct Session {
+pub(in crate::capture) struct Session {
     overlay: Rc<Overlay>,
     id: String,
     editor_id: u64,
@@ -274,9 +273,6 @@ impl Drop for Session {
 }
 
 fn run_id() -> Result<String, String> {
-    let mut bytes = [0u8; 16];
-    // SAFETY: A system RNG fills the initialized, fixed-size buffer with a fresh run identity.
-    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG).ok() }
-        .map_err(|_| "Could not create screenshot task identity.".to_owned())?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    crate::win32::random_hex_16()
+        .map_err(|_| "Could not create screenshot task identity.".to_owned())
 }

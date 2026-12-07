@@ -13,8 +13,11 @@ path = "src/main.rs"
 [lints]
 workspace = true
 
+[build-dependencies]
+ai-win-build = { path = "../ai-win-build" }
+
 [target.'cfg(windows)'.dependencies]
-ai-win-chrome-host = { path = "../ai-win-chrome-host" }
+ai-win-platform = { path = "../ai-win-platform" }
 ai-win-driver-kit = { path = "../ai-win-driver-kit" }
 base64 = "=0.22.1"
 windows-core = "=0.62.2"

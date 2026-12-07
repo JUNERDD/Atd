@@ -1,27 +1,63 @@
-mod lifecycle;
-mod panel_read;
-mod surfaces;
-pub(super) use surfaces::fixed;
 pub(crate) mod capture_delivery;
+#[cfg(windows)]
 mod compose_files;
+#[cfg(windows)]
 pub(super) mod drop_content;
+#[cfg(windows)]
 pub(super) mod import_binding;
+#[cfg(windows)]
+mod lifecycle;
+#[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+#[path = "module_windows/overlays/media/range.rs"]
+mod media_range_portable_tests;
+#[cfg(windows)]
 pub(crate) mod overlays;
+#[cfg(windows)]
+mod panel_read;
+#[cfg(windows)]
 mod tray;
+#[cfg(windows)]
 mod widgets;
-use super::{app_loop::App, renderer::Session};
-use crate::win32::{Surface, SystemAppearance, Window};
-use ai_win_core::capabilities::surfaces::{
-    DocumentToken, NativeSurface, RendererSurface, SurfaceChange, SurfaceLifecycle, SurfaceRole,
-    SurfaceStates, document_event, valid_settings_section,
+#[cfg(windows)]
+use {
+    super::{app_loop::App, renderer::Session},
+    crate::win32::{Surface, SystemAppearance, Window},
+    ai_win_core::capabilities::surfaces::{
+        DocumentToken, NativeSurface, RendererSurface, SurfaceChange, SurfaceLifecycle,
+        SurfaceRole, SurfaceStates, document_event, valid_settings_section,
+    },
+    serde_json::{Value, json},
+    std::{
+        cell::RefCell,
+        path::PathBuf,
+        rc::{Rc, Weak},
+    },
+    windows::Win32::{Foundation::HWND, UI::HiDpi::GetDpiForWindow},
 };
-use serde_json::{Value, json};
-use std::{
-    cell::RefCell,
-    rc::{Rc, Weak},
-};
-use windows::Win32::{Foundation::HWND, UI::HiDpi::GetDpiForWindow};
 
+#[cfg(windows)]
+pub(in crate::app) fn fixed(surface: &Surface) -> Option<RendererSurface> {
+    match surface {
+        Surface::Panel => Some(RendererSurface::Panel),
+        Surface::Settings => Some(RendererSurface::Settings),
+        Surface::Onboarding => Some(RendererSurface::Onboarding),
+        _ => None,
+    }
+}
+
+#[cfg(windows)]
+impl From<RendererSurface> for Surface {
+    fn from(value: RendererSurface) -> Self {
+        match value {
+            RendererSurface::Panel => Self::Panel,
+            RendererSurface::Settings => Self::Settings,
+            RendererSurface::Onboarding => Self::Onboarding,
+        }
+    }
+}
+
+#[cfg(windows)]
 #[derive(Debug)]
 pub(crate) struct Caller {
     pub owner: HWND,
@@ -30,6 +66,7 @@ pub(crate) struct Caller {
     pub token: Option<DocumentToken>,
 }
 
+#[cfg(windows)]
 #[derive(Default)]
 struct Windows {
     rendering: overlays::ResultStyle,
@@ -41,12 +78,14 @@ struct Windows {
 
 /// Scoped STA access to fixed renderer surfaces. Holding the façade does not keep the application
 /// alive. Workers post results to their module's inbox and wake the STA before using it.
+#[cfg(windows)]
 #[derive(Clone, Default)]
 pub(crate) struct ModuleWindows {
     shared: Rc<RefCell<Windows>>,
     role: SurfaceRole,
 }
 
+#[cfg(windows)]
 impl ModuleWindows {
     fn scoped(&self, role: SurfaceRole) -> Self {
         Self {
@@ -235,8 +274,45 @@ impl ModuleWindows {
         }
         Ok(())
     }
+
+    pub(in crate::app) fn broadcast_state(
+        &self,
+        app: &App,
+        name: &str,
+        payload: Value,
+    ) -> Result<(), String> {
+        let updated = self
+            .shared
+            .borrow_mut()
+            .states
+            .update_broadcast(self.role, name, payload)?;
+        if let Some(event) = updated {
+            for window in app.windows.all() {
+                if let Some(session) = renderer_session(app, &window.surface) {
+                    session.state(event.clone());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn capture_desktop_active() -> bool {
+        crate::hotkeys::keyboard_handoff::on_input_desktop()
+    }
+
+    pub(crate) fn selected_capture_folder(
+        &self,
+        kind: overlays::media::Kind,
+    ) -> Result<Option<PathBuf>, String> {
+        let path = self.capture_preferences()?;
+        Ok(crate::capture::preferences::selected_folder(
+            &path,
+            kind.image(),
+        ))
+    }
 }
 
+#[cfg(windows)]
 impl App {
     pub(super) fn owns_window(&self, window: &Window) -> bool {
         !window.hwnd.get().is_invalid()
@@ -256,6 +332,7 @@ impl App {
     }
 }
 
+#[cfg(windows)]
 fn renderer_session(app: &App, surface: &Surface) -> Option<Rc<ai_win_relay::RendererSession>> {
     match app.sessions.borrow().get(surface)? {
         Session::Renderer(session) => Some(session.clone()),

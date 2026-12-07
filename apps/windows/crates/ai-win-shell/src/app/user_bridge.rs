@@ -1,9 +1,10 @@
-use super::app_loop::App;
+use super::{app_loop::App, app_runtime::Revision};
 use crate::win32::{Surface, Window};
 use ai_win_core::bridge::coding::UserAppMessage;
 use ai_win_relay::{Responder, UserAppCallbacks};
 use serde_json::{Value, json};
 use std::rc::Rc;
+use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 pub fn callbacks(app: &Rc<App>, window: &Rc<Window>, id: String) -> UserAppCallbacks {
     let weak = Rc::downgrade(app);
@@ -46,7 +47,7 @@ pub fn callbacks(app: &Rc<App>, window: &Rc<Window>, id: String) -> UserAppCallb
             match kind {
                 "dragRegions" => window.update_drag(&value),
                 "colorScheme" => app.user_apps.send_theme(&app, &window.surface),
-                "errorCapture" => app.user_apps.diagnostic(&window.surface, value),
+                "errorCapture" => record_diagnostic(&app, &window.surface, value),
                 _ => {}
             }
         }),
@@ -100,7 +101,7 @@ fn user_message(
                 reply.result(Value::Null);
             }
             "app.error" => {
-                app.user_apps.diagnostic(&window.surface, params);
+                record_diagnostic(app, &window.surface, params);
                 reply.result(Value::Null);
             }
             "surface.close" if matches!(window.surface, Surface::Plugin { .. }) => {
@@ -112,4 +113,26 @@ fn user_message(
             }
         },
     }
+}
+
+fn record_diagnostic(app: &App, surface: &Surface, event: Value) {
+    let Some(Revision::App(version)) = app.user_apps.revision(surface) else {
+        return;
+    };
+    let (Some(kind), Some(message)) = (event["kind"].as_str(), event["message"].as_str()) else {
+        return;
+    };
+    let kind = match kind {
+        "error" | "console" | "unhandledrejection" => kind,
+        "rejection" => "unhandledrejection",
+        _ => return,
+    };
+    let Ok(at) = OffsetDateTime::now_utc().format(&Rfc3339) else {
+        return;
+    };
+    let mut entry = json!({ "kind": kind, "message": message, "version": version, "at": at });
+    if let Some(stack) = event["stack"].as_str() {
+        entry["stack"] = json!(stack);
+    }
+    app.user_apps.submit_diagnostic(surface, entry);
 }

@@ -8,6 +8,7 @@ use super::{
     scope::{Scope, checked_url},
     worker_process::{Tool, Worker},
 };
+use ai_win_driver_kit::computer::{admission::Envelope, validation::valid_id};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
@@ -48,7 +49,7 @@ impl Owner {
         &self,
         state: &mut State,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         operation: &str,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Value, Value> {
@@ -131,7 +132,7 @@ impl Owner {
         &self,
         state: &mut State,
         binding: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         operation: &str,
         host_generation: u64,
         stopped: &dyn Fn() -> bool,
@@ -211,15 +212,7 @@ fn find_page(
                 .as_str()
                 .and_then(checked_url)
                 .is_some_and(|url| scope.matches(&url))
-                && page["pageId"].as_str().is_some_and(valid_page_id)
+                && page["pageId"].as_str().is_some_and(valid_id)
         })
         .and_then(|page| page["pageId"].as_str().map(str::to_owned)))
-}
-
-fn valid_page_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.len() <= 128
-        && id
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
 }

@@ -14,6 +14,7 @@ pub const BUILT_IN_OPERATIONS: &[&str] = &[
 // These routes are dispatched before extensions in App, Host and the transport. Claiming one
 // would register an unreachable handler.
 const HOST_CALLS: &[&str] = &[
+    "app.about",
     "app.startup",
     "app.state",
     "window.show",
@@ -58,6 +59,10 @@ const HOST_POSTS: &[&str] = &[
     "socket.close",
     "onboarding.surface",
     "task.shown",
+    "update.check",
+    "update.install",
+    "update.releaseNotesShown",
+    "update.dismissReleaseNotes",
 ];
 
 #[derive(Debug, Default)]
@@ -149,7 +154,6 @@ pub fn permits_module_source(
     match name {
         "onboarding.selection" => surface == Some(Onboarding),
         "task.shown"
-        | "update.releaseNotesShown"
         | "toolbar.set"
         | "miniPanel.setCommands"
         | "statusItems.set"
@@ -233,6 +237,18 @@ mod tests {
         assert!(registry.register(5, &["toolbar.set"], &[], &[]).is_err());
         assert!(registry.register(5, &[], &[], &["files.save"]).is_err());
         assert!(registry.register(5, &["not.registered"], &[], &[]).is_err());
+        assert!(registry.register(5, &["app.about"], &[], &[]).is_err());
+        for reserved_post in [
+            "update.check",
+            "update.install",
+            "update.releaseNotesShown",
+            "update.dismissReleaseNotes",
+        ] {
+            assert!(
+                registry.register(5, &[], &[reserved_post], &[]).is_err(),
+                "{reserved_post}"
+            );
+        }
     }
     #[test]
     fn hidden_task_reads_require_visible_panel() {

@@ -16,7 +16,6 @@ const SCRIPT: &str = "https://atd-overlay.invalid/surface.js";
 const STYLE: &str = "https://atd-overlay.invalid/surface.css";
 const CSP: &str = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self'; media-src 'self'; frame-src 'none'; frame-ancestors 'none'; object-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'";
 const HTML: &[u8] = include_bytes!("../../../../../../../desktop/windows-overlay.html");
-const JS: &[u8] = include_bytes!("../../../../../../../desktop/src/windows-surfaces/surface.js");
 const CSS: &[u8] = include_bytes!("../../../../../../../desktop/src/windows-surfaces/surface.css");
 
 fn string(get: impl FnOnce(*mut PWSTR) -> Result<()>) -> Result<String> {
@@ -30,6 +29,7 @@ fn string(get: impl FnOnce(*mut PWSTR) -> Result<()>) -> Result<String> {
 pub(super) fn attach(
     env: &ICoreWebView2Environment,
     web: &ICoreWebView2,
+    surface: Option<&'static [u8]>,
     markdown: Option<&'static [u8]>,
     owner: Weak<Overlay>,
     message: Rc<dyn Fn(String)>,
@@ -151,7 +151,10 @@ pub(super) fn attach(
             }
             let (bytes, mime) = match url.as_str() {
                 ENTRY => (HTML, "text/html; charset=utf-8"),
-                SCRIPT => (JS, "application/javascript; charset=utf-8"),
+                SCRIPT => {
+                    let Some(bytes) = surface else { return Ok(()) };
+                    (bytes, "application/javascript; charset=utf-8")
+                }
                 STYLE => (CSS, "text/css; charset=utf-8"),
                 "https://atd-overlay.invalid/markdown.js" => {
                     let Some(bytes) = markdown else { return Ok(()) };

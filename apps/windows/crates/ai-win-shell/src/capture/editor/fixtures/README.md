@@ -3,16 +3,10 @@
 Run from the repository root with the pinned Rust toolchain and Node.
 
 ```sh
-node apps/windows/crates/ai-win-shell/src/capture/editor/fixtures/portable.mjs
+cargo test --locked -p ai-win-shell
 ```
 
-The portable suite executes the production modules for key-release timing, audio activation
-cancellation and retry, OCR geometry, sensitive-area recognition and coverage, image history,
-the expiry of text actions, tray status, notification actions, media byte ranges, bounded OLE
-reads, clipboard privacy, and post-frame control evidence. On non-Windows hosts it also runs
-the long screenshot stitcher. On Windows, Cargo runs that module with its native UIA integration. It creates one temporary Rust harness outside the repository and
-removes it on exit. WinRT OCR, physical input hooks, WASAPI and Media Foundation are exercised on
-Windows through separate checks.
+The portable suite runs under Cargo on macOS, Linux, and Windows and exercises the production modules for key-release timing, audio activation cancellation and retry, OCR geometry, sensitive-area recognition and coverage, image history, the expiry of text actions, tray status, notification actions, media byte ranges, bounded OLE reads, clipboard privacy, long screenshot stitching, and post-frame control evidence. WinRT OCR, physical input hooks, WASAPI, and Media Foundation are exercised on Windows through separate checks.
 
 Use PowerShell 7 on each native Windows 10 21H2+ or Windows 11 22H2+ x64 and arm64 test machine
 with an unlocked desktop, the pinned Rust toolchain for that CPU, local offline Cargo

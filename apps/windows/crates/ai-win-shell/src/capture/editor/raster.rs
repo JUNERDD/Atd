@@ -1,5 +1,5 @@
 use super::history::{Color, Point, Region, Style};
-use crate::capabilities::surfaces::capture::texture::Pixels;
+use crate::capture::texture::Pixels;
 use std::f64::consts::TAU;
 
 fn bounds(pixels: &Pixels) -> Region {

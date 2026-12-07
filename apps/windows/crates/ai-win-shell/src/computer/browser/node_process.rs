@@ -1,24 +1,23 @@
+use super::super::process::{
+    Launch, command_line, handle, inherit, resume_thread, spawn_suspended,
+};
 use super::{
     addon_installs::Install,
-    job::{Attributes, command_line, handle, own, owned_job},
     managed_chrome::{creation_time, image_path},
 };
 use std::{
     ffi::{OsStr, OsString},
     fs::File,
     io::{self, PipeReader, PipeWriter},
-    os::windows::{
-        ffi::OsStrExt,
-        io::{AsRawHandle, OwnedHandle},
-    },
+    os::windows::{ffi::OsStrExt, io::OwnedHandle},
     path::{Path, PathBuf},
 };
-use windows::{
-    Win32::{
-        Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE, WAIT_TIMEOUT},
-        System::{JobObjects::TerminateJobObject, Threading::*},
+use windows::Win32::{
+    Foundation::WAIT_TIMEOUT,
+    System::{
+        JobObjects::TerminateJobObject,
+        Threading::{GetProcessId, WaitForSingleObject},
     },
-    core::{HSTRING, PWSTR},
 };
 
 #[derive(Clone, Copy)]
@@ -44,13 +43,10 @@ impl Node {
         let (input, write) = io::pipe()?;
         let (read, output) = io::pipe()?;
         let output_error = File::options().write(true).open("NUL")?;
-        let input = inherit(input.as_raw_handle())?;
-        let output = inherit(output.as_raw_handle())?;
-        let output_error = inherit(output_error.as_raw_handle())?;
+        let input = inherit(&input, 0)?;
+        let output = inherit(&output, 0)?;
+        let output_error = inherit(&output_error, 0)?;
         let handles = [handle(&input), handle(&output), handle(&output_error)];
-        let job = owned_job()?;
-        let jobs = [handle(&job)];
-        let attrs = Attributes::with_handles(&jobs, &handles)?;
         let mut args = vec![
             install.node.as_os_str().to_owned(),
             "--permission".into(),
@@ -69,54 +65,27 @@ impl Node {
         args.push(install.worker.as_os_str().to_owned());
         let mut cmdline = command_line(&args.iter().map(OsString::as_os_str).collect::<Vec<_>>());
         let env = environment(channel, scratch);
-        let app = HSTRING::from(install.node.as_os_str());
-        let cwd = HSTRING::from(
-            install
-                .worker
-                .parent()
-                .ok_or_else(|| io::Error::other("Missing worker root"))?
-                .as_os_str(),
-        );
-        let startup = STARTUPINFOEXW {
-            StartupInfo: STARTUPINFOW {
-                cb: size_of::<STARTUPINFOEXW>() as u32,
-                dwFlags: STARTF_USESTDHANDLES,
-                hStdInput: handles[0],
-                hStdOutput: handles[1],
-                hStdError: handles[2],
-                ..Default::default()
-            },
-            lpAttributeList: attrs.list,
-        };
-        let mut child = PROCESS_INFORMATION::default();
+        let working_dir = install
+            .worker
+            .parent()
+            .ok_or_else(|| io::Error::other("Missing worker root"))?;
         if stopped() {
             return Err(io::Error::other("Browser worker activation expired"));
         }
-        // SAFETY: The attested executable and all script/dependency handles remain held.
-        // The child starts suspended with the explicit stdio handle list and Job already attached.
-        unsafe {
-            CreateProcessW(
-                &app,
-                Some(PWSTR(cmdline.as_mut_ptr())),
-                None,
-                None,
-                true,
-                EXTENDED_STARTUPINFO_PRESENT
-                    | CREATE_UNICODE_ENVIRONMENT
-                    | CREATE_NO_WINDOW
-                    | CREATE_SUSPENDED,
-                Some(env.as_ptr().cast()),
-                &cwd,
-                &startup.StartupInfo,
-                &mut child,
-            )?;
-        }
-        let process = own(child.hProcess);
-        let primary = own(child.hThread);
-        let started = creation_time(&process)?;
+        let launched = spawn_suspended(Launch {
+            executable: &install.node,
+            command_line: &mut cmdline,
+            environment: &env,
+            working_dir,
+            active_process_limit: None,
+            no_window: true,
+            stdio: Some(handles),
+            inherited_handles: &handles,
+        })?;
+        let started = creation_time(&launched.process)?;
         let node = Self {
-            process,
-            job,
+            process: launched.process,
+            job: launched.job,
             started,
             image: install.node.clone(),
         };
@@ -125,10 +94,8 @@ impl Node {
                 "Browser worker activation expired or image did not match",
             ));
         }
-        // SAFETY: The primary thread belongs to the held process in the sealed child Job.
-        if unsafe { ResumeThread(handle(&primary)) } != 1 {
-            return Err(io::Error::other("Browser worker could not resume"));
-        }
+        resume_thread(&launched.thread)
+            .map_err(|_| io::Error::other("Browser worker could not resume"))?;
         Ok((node, write, read))
     }
 
@@ -157,23 +124,6 @@ impl Drop for Node {
     fn drop(&mut self) {
         self.stop();
     }
-}
-
-fn inherit(raw: std::os::windows::io::RawHandle) -> io::Result<OwnedHandle> {
-    let mut duplicate = HANDLE::default();
-    // SAFETY: The original remains open in the caller. The duplicate is listed for inheritance.
-    unsafe {
-        DuplicateHandle(
-            GetCurrentProcess(),
-            HANDLE(raw),
-            GetCurrentProcess(),
-            &mut duplicate,
-            0,
-            true,
-            DUPLICATE_SAME_ACCESS,
-        )?;
-    }
-    Ok(own(duplicate))
 }
 
 fn argument(prefix: &str, path: &Path) -> OsString {

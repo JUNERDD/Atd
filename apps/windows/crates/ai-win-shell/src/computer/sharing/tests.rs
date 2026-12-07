@@ -12,8 +12,18 @@ use super::*;
 use fixture::Fixture;
 use std::thread;
 
-fn envelope() -> Value {
-    json!({"taskId":"fixture-task","runId":"fixture-run","executionId":"root:fixture-run","unattended":false})
+fn envelope() -> Envelope {
+    Envelope {
+        task_id: "fixture-task".into(),
+        run_id: "fixture-run".into(),
+        execution_id: "root:fixture-run".into(),
+        tool_call_id: "fixture-call".into(),
+        operation_id: "fixture-op".into(),
+        unattended: false,
+        foreground_allowed: false,
+        deadline_at: "2099-01-01T00:00:00Z".into(),
+        grant_ref: None,
+    }
 }
 
 fn start() -> Value {
@@ -22,6 +32,8 @@ fn start() -> Value {
 
 #[test]
 fn unauthorized_start_never_requests_capture() {
+    use ai_win_driver_kit::computer::admission::admit;
+
     let (sender, receiver) = mpsc::sync_channel(1);
     let devices = DeviceArbiter::default();
     let mut sharing = Sharing::new(
@@ -29,26 +41,35 @@ fn unauthorized_start_never_requests_capture() {
         sender,
         Arc::new(|| panic!("picker requested")),
     );
-    for (operation, environment) in [
+    let base = envelope();
+    let mut unattended = base.clone();
+    unattended.unattended = true;
+    let mut branch = base.clone();
+    branch.execution_id = "branch:fixture-run".into();
+    let mut granted = base.clone();
+    granted.grant_ref = Some(json!("fixture"));
+    for (operation, environment, expected_code) in [
         (
             json!({"kind":"screenShare","mode":"start","path":"arbitrary"}),
-            envelope(),
+            base.clone(),
+            "unsupported",
         ),
-        (start(), json!({"unattended":true})),
-        (
-            start(),
-            json!({"unattended":false,"executionId":"branch:fixture-run","runId":"fixture-run"}),
-        ),
-        (
-            start(),
-            json!({"unattended":false,"executionId":"root:fixture-run","runId":"fixture-run","grantRef":"fixture"}),
-        ),
+        (start(), unattended, "notQualified"),
+        (start(), branch, "needsConsent"),
+        (start(), granted, "notQualified"),
     ] {
+        let frame = json!({
+            "requestId": "req-1",
+            "hostId": "host-1",
+            "hostGeneration": 1,
+            "serviceEpoch": "epoch-1",
+            "envelope": environment,
+            "op": operation,
+        })
+        .to_string();
         assert_eq!(
-            sharing
-                .handle(&operation, &environment, &|| false)
-                .unwrap_err()["code"],
-            "needsConsent"
+            admit(&frame, "host-1", 1).unwrap_err()["code"],
+            expected_code
         );
     }
     assert!(receiver.try_recv().is_err());
@@ -58,7 +79,7 @@ fn unauthorized_start_never_requests_capture() {
         sharing
             .handle(
                 &json!({"kind":"screenShare","mode":"read","timeoutMs":0}),
-                &envelope(),
+                &base,
                 &|| false
             )
             .unwrap()["reason"],
@@ -135,15 +156,11 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
     budget::check(&mut fixture, &env, &ids);
 
     let mut other = env.clone();
-    other["taskId"] = json!("other-task");
-    let foreign = fixture
-        .sharing
-        .handle(
-            &json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":4}),
-            &other,
-            &|| false,
-        )
-        .unwrap();
+    other.task_id = "other-task".into();
+    let foreign = fixture.sharing.context(
+        &json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":4}),
+        &other,
+    );
     assert_eq!(foreign["sources"], json!([]));
     assert_eq!(foreign["sharedSources"], json!([]));
     assert_eq!(
@@ -274,7 +291,7 @@ fn assert_selection_ack(reply: &Value, count: usize) -> Vec<Value> {
         .collect()
 }
 
-fn assert_cancelled_selection(fixture: &mut Fixture, env: &Value) {
+fn assert_cancelled_selection(fixture: &mut Fixture, env: &Envelope) {
     assert_eq!(
         fixture
             .sharing

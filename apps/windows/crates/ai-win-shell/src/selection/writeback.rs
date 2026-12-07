@@ -1,32 +1,39 @@
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) mod apply;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) mod consent_gate;
+#[cfg(windows)]
 mod dispatch;
+#[cfg(windows)]
 mod focus;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod job_gate;
 
-use super::{
-    Failure, State, native_consent,
-    target::{Target, desktop_ready, foreground},
-    worker::{Action, Answer, Gate, Pending, Worker},
-    write_reply::{Completion, Reply, active, complete},
-    write_target::{Mode, Offer, focused_edit},
-};
-use crate::{
-    app::module_windows::Caller,
-    capabilities::{shell_modules::RendererCall, surfaces::hotkeys},
-};
-use ai_win_core::{
-    capabilities::{
-        arbiter::DeviceResource,
-        surfaces::{DocumentToken, RendererSurface::Panel},
+#[cfg(windows)]
+use {
+    super::{
+        Failure, State, native_consent,
+        target::{Target, desktop_ready, foreground},
+        worker::{Action, Answer, Gate, Pending, Worker},
+        write_reply::{Completion, Reply, active, complete},
+        write_target::{Mode, Offer, focused_edit},
     },
-    localization::Locale,
+    crate::{app::module_windows::Caller, capabilities::shell_modules::RendererCall, hotkeys},
+    ai_win_core::{
+        capabilities::{
+            arbiter::DeviceResource,
+            surfaces::{DocumentToken, RendererSurface::Panel},
+        },
+        localization::Locale,
+    },
+    serde_json::{Value, json},
+    std::sync::{Arc, atomic::Ordering},
 };
-use serde_json::{Value, json};
-use std::sync::{Arc, atomic::Ordering};
 
+#[cfg(windows)]
 const MAX_WRITE_UNITS: usize = 1_000_000;
 
+#[cfg(windows)]
 pub(super) struct WriteRequest<'a> {
     pub panel: DocumentToken,
     pub owner: windows::Win32::Foundation::HWND,
@@ -36,6 +43,7 @@ pub(super) struct WriteRequest<'a> {
     pub exact_offer: Option<&'a str>,
 }
 
+#[cfg(windows)]
 pub(super) struct PendingWrite {
     panel: DocumentToken,
     pending: Pending,
@@ -48,6 +56,7 @@ pub(super) struct PendingWrite {
     typing: bool,
 }
 
+#[cfg(windows)]
 impl State {
     pub(super) fn show_offer(&self) {
         let visible = self.windows.owner(Panel).ok();
@@ -276,23 +285,16 @@ impl State {
     }
 }
 
+#[cfg(windows)]
 fn prompt(locale: Locale, app: &str, exact: bool) -> (&'static str, String) {
-    match (locale == Locale::SimplifiedChinese, exact) {
-        (true, true) => (
-            "写入文本？",
-            format!("允许 Atd 写入 {app} 中先前选定的文本位置？"),
-        ),
-        (true, false) => (
-            "写入文本？",
-            format!("允许 Atd 写入 {app} 中最近获得焦点的输入框？"),
-        ),
-        (false, true) => (
-            "Write text?",
-            format!("Allow Atd to write into the selected field in {app}?"),
-        ),
-        (false, false) => (
-            "Write text?",
-            format!("Allow Atd to write into the field most recently focused in {app}?"),
-        ),
-    }
+    let title = locale
+        .text("windows.selection.write.title")
+        .unwrap_or("Write text?");
+    let body_key = if exact {
+        "windows.selection.write.selectedBody"
+    } else {
+        "windows.selection.write.focusedBody"
+    };
+    let body = locale.text(body_key).unwrap_or_default().replace("%@", app);
+    (title, body)
 }

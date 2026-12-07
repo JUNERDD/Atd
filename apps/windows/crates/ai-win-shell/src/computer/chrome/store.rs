@@ -6,9 +6,9 @@ use std::{
     io::{self, Read},
     path::{Path, PathBuf},
 };
-use windows::Win32::Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom};
 
-use super::{BrowserIdentity, extension_mirror::replace_file, identity};
+use super::extension_mirror::replace_file;
+use ai_win_chrome_host::identity::{self, BrowserIdentity};
 
 pub struct Store {
     root: PathBuf,
@@ -179,12 +179,7 @@ fn read(path: &Path) -> io::Result<Contents> {
 }
 
 pub fn random_hex() -> io::Result<String> {
-    let mut bytes = [0u8; 32];
-    // SAFETY: The API fills the fixed-size writable array using the system RNG.
-    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }
-        .ok()
-        .map_err(identity::io_error)?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+    crate::win32::random_hex::<32>().map_err(identity::io_error)
 }
 
 #[cfg(test)]

@@ -58,12 +58,12 @@ impl State {
                 }
             }
             let dpi = windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd).max(96);
-            let hint = match (self.targets.is_empty(), self.zh) {
-                (true, true) => "拖动框选 · 双击使用整张图片 · Esc 取消",
-                (true, false) => "Drag to select · Double-click for the full image · Esc to cancel",
-                (false, true) => "点击高亮控件 · 拖动框选 · Esc 取消",
-                (false, false) => "Click the highlighted control · Drag to select · Esc to cancel",
+            let hint_key = if self.targets.is_empty() {
+                "windows.capture.picker.hintRegion"
+            } else {
+                "windows.capture.picker.hintControl"
             };
+            let hint = self.locale.text(hint_key).unwrap_or_default();
             let mut text: Vec<u16> = hint.encode_utf16().collect();
             let height = 38 * dpi as i32 / 96;
             let width = (600 * dpi as i32 / 96).min(client.right);

@@ -1,6 +1,8 @@
 #![cfg(windows)]
 
-use ai_win_chrome_host::identity::{HeldProcess, current_sid, hold_image, verified_browser};
+use ai_win_chrome_host::identity::{
+    HeldProcess, VerifiedBrowserExt, current_sid, hold_image, verified_browser,
+};
 use std::{fs, io, path::PathBuf};
 
 fn fixture(name: &str) -> PathBuf {

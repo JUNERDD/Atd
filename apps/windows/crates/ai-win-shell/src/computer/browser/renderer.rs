@@ -1,6 +1,7 @@
+use super::super::sharing::desktop::interactive;
 use super::dialog::{Apartment, Dialog};
 use super::{
-    OWNER, Owner, Session, State, desktop,
+    Owner, Session, State, desktop,
     managed_chrome::{self, Browser},
     scope::Scope,
 };
@@ -12,6 +13,7 @@ use crate::{
     },
 };
 use ai_win_core::capabilities::arbiter::DeviceResource;
+use ai_win_driver_kit::computer::validation::valid_id;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::{
@@ -23,8 +25,8 @@ use std::{
 };
 use windows::Win32::Foundation::HWND;
 
-pub(super) struct Bridge {
-    pub owner: Arc<Owner>,
+pub(in crate::computer) struct Bridge {
+    pub(super) owner: Arc<Owner>,
 }
 
 impl Extension for Bridge {
@@ -88,13 +90,6 @@ impl Extension for Bridge {
 
     fn shutdown(&self) {
         self.owner.generation.fetch_add(1, Ordering::AcqRel);
-        if let Ok(mut slot) = OWNER.lock()
-            && slot
-                .as_ref()
-                .is_some_and(|owner| Arc::ptr_eq(owner, &self.owner))
-        {
-            slot.take();
-        }
         if let Ok(mut state) = self.owner.state.lock() {
             state.revoke_all(&self.owner.data);
             state.browsers.clear();
@@ -121,7 +116,7 @@ impl Owner {
         let Ok(endpoint) = self.api.endpoint() else {
             return denied("unavailable");
         };
-        if !desktop::unlocked() || !managed_chrome::browser_installed() {
+        if !interactive() || !managed_chrome::browser_installed() {
             return denied("unavailable");
         }
         if !dialog.confirm(&scope) {
@@ -136,7 +131,8 @@ impl Owner {
             profile,
             scope.profile.clone(),
             &scope.start,
-            &|| !(dialog.active)() || !desktop::unlocked(),
+            self.trust.clone(),
+            &|| !(dialog.active)() || !interactive(),
         ) else {
             remove_temporary(&self.data, &scope.profile);
             return denied("unavailable");
@@ -197,15 +193,10 @@ impl Owner {
     }
 
     fn open_profile(&self, dialog: &Dialog, id: &str) -> Result<(), String> {
-        if id.is_empty()
-            || id.len() > 128
-            || !id
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
-        {
+        if !valid_id(id) {
             return Err("Invalid browser binding".into());
         }
-        if !desktop::unlocked() {
+        if !interactive() {
             return Err("The Windows desktop is locked".into());
         }
         let permission = self.scope_for(id)?;
@@ -251,7 +242,8 @@ impl Owner {
             profile,
             scope.profile.clone(),
             &scope.start,
-            &|| !(dialog.active)() || !desktop::unlocked(),
+            self.trust.clone(),
+            &|| !(dialog.active)() || !interactive(),
         )?;
         state.browsers.insert(
             scope.profile.clone(),

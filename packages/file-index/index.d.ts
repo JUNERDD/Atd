@@ -90,8 +90,11 @@ export interface QueryHit {
 }
 
 /**
- * Reads a previously authorized Windows attachment only if the opened handle resolves to
- * `expectedPath`. The byte limit is enforced on that same handle.
+ * Reads a Windows file only if the opened handle resolves to `expectedPath`, enforcing `limit`
+ * on that same handle. Co-located in the single `@atd/file-index` `.node` addon so Windows does
+ * not ship a second native binary; rejects with domain-neutral `verifiedRead*` error reasons
+ * (`verifiedReadPathChanged`, `verifiedReadMissing`, `verifiedReadUnsupported`,
+ * `verifiedReadTooLarge`, `verifiedReadUnreadable`).
  */
 export declare function readVerifiedAttachment(
   expectedPath: string,

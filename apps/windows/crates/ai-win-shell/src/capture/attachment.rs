@@ -1,27 +1,38 @@
+#[cfg_attr(not(windows), allow(dead_code))]
 mod format;
-use super::texture::Pixels;
-use crate::capabilities::client::Service;
-use ai_win_relay::{Endpoint, RelayState};
-use std::{
-    io::Read,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, TryRecvError},
+#[cfg(windows)]
+use {
+    super::texture::Pixels,
+    crate::{capabilities::client::Service, win32::apartment::ComMta},
+    ai_win_relay::{Endpoint, RelayState},
+    std::{
+        io::Read,
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+            mpsc::{self, Receiver, TryRecvError},
+        },
+    },
+    windows::{
+        Win32::{
+            Foundation::E_INVALIDARG,
+            Graphics::Imaging::*,
+            System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
+        },
+        core::{Error, Result as WinResult},
     },
 };
-use windows::{
-    Win32::{Foundation::E_INVALIDARG, Graphics::Imaging::*, System::Com::*},
-    core::{Error, Result as WinResult},
-};
 
+#[cfg(windows)]
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
+#[cfg(windows)]
 pub(super) struct Loading {
     live: Arc<AtomicBool>,
     receive: Receiver<Result<Pixels, String>>,
 }
 
+#[cfg(windows)]
 impl Loading {
     pub fn start(
         relay: &Arc<RelayState>,
@@ -62,13 +73,10 @@ impl Loading {
                 if !active() || bytes.len() as u64 > MAX_BYTES {
                     return Err("Image edit cancelled or attachment too large.".into());
                 }
-                // SAFETY: The worker balances successful MTA initialization after all WIC objects
-                // are dropped, before returning to the pool.
-                unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }
-                    .map_err(|e| e.to_string())?;
-                let result = decode(&bytes);
-                // SAFETY: Matches the successful call on this worker above.
-                unsafe { CoUninitialize() };
+                let result = {
+                    let _apartment = ComMta::enter().map_err(|e| e.to_string())?;
+                    decode(&bytes)
+                };
                 result.map_err(|e| {
                     use windows::Win32::Foundation::{
                         REGDB_E_CLASSNOTREG, WINCODEC_ERR_COMPONENTNOTFOUND,
@@ -97,12 +105,14 @@ impl Loading {
     }
 }
 
+#[cfg(windows)]
 impl Drop for Loading {
     fn drop(&mut self) {
         self.live.store(false, Ordering::Release);
     }
 }
 
+#[cfg(windows)]
 fn decode(bytes: &[u8]) -> WinResult<Pixels> {
     let decoder_id = match format::identify(bytes).ok_or(Error::from(E_INVALIDARG))? {
         format::Format::Png => CLSID_WICPngDecoder,
@@ -148,5 +158,5 @@ fn decode(bytes: &[u8]) -> WinResult<Pixels> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(windows, test))]
 mod native_test;

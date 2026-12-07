@@ -1,9 +1,11 @@
-use super::{
-    delivery::{Attention, Delivery, Verification},
-    planner,
-    postcondition::{self, Check, prepare},
+use ai_win_driver_kit::{
+    computer::{
+        delivery::{Attention, Delivery, Verification},
+        planner,
+        postcondition::{self, Check, prepare},
+    },
+    *,
 };
-use ai_win_driver_kit::*;
 use serde_json::{Value, json};
 
 fn snapshot(id: &str, label: &str) -> DriverSnapshotResult {

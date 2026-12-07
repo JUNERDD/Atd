@@ -7,6 +7,7 @@ use std::{
 
 use super::super::captures::Captures;
 use super::*;
+use serde_json::json;
 
 const INSTALL: &str = "synthetic-install";
 const CONN: &str = "a38ff2178edb404e8a90e958d33d6e127710711c31125d73512389965dd661ed";
@@ -16,7 +17,12 @@ fn edition(root: &Path, id: &str) -> PathBuf {
     root.join(id).join("ChromeCapture").join("pending.json")
 }
 
-fn profile(pid: u32) -> (Profile, mpsc::Receiver<serde_json::Value>) {
+fn profile(
+    pid: u32,
+) -> (
+    Profile,
+    mpsc::Receiver<ai_win_chrome_host::k2::K2OutboundFrame>,
+) {
     let (tx, rx) = mpsc::sync_channel(4);
     let process = identity::HeldProcess::open(pid, &identity::current_sid().unwrap()).unwrap();
     (
@@ -31,8 +37,7 @@ fn profile(pid: u32) -> (Profile, mpsc::Receiver<serde_json::Value>) {
             process: Arc::new(process),
             build: None,
             paired: true,
-            capture_supported: true,
-            scroll_supported: false,
+            selected_capture: true,
             tx,
             confirmation: None,
         },
@@ -101,7 +106,7 @@ fn mixed_legacy_records_only_accept_a_receipt_in_the_originating_edition() {
     assert!(other_rx.try_recv().is_err());
     assert!(!recovered.poll(&both, &BTreeMap::from([(INSTALL.to_owned(), local)])));
     assert_eq!(
-        own_rx.try_recv().unwrap(),
+        own_rx.try_recv().unwrap().to_value(),
         json!({"v":1,"t":"cdp.close","conn":CONN})
     );
 

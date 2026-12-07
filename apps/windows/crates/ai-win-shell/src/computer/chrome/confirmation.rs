@@ -12,7 +12,7 @@ use std::{
 };
 use windows::Win32::Foundation::HWND;
 
-use super::super::{browser, choice};
+use super::super::{choice, sharing::desktop::interactive};
 use super::{
     Chrome,
     session::{Channel, Prompt},
@@ -130,7 +130,7 @@ impl Confirmations {
             let _lease = lease;
             let stop = || {
                 worker_cancelled.load(Ordering::Acquire)
-                    || !browser::screen_unlocked()
+                    || !interactive()
                     || !worker_consent.alive(&channel)
             };
             let buttons = ["Cancel".into(), "Connect".into()];
@@ -169,7 +169,7 @@ impl Confirmations {
             Err(mpsc::TryRecvError::Disconnected) => None,
         };
         let job = self.0.take().expect("job was checked");
-        if !job.cancelled.load(Ordering::Acquire) && browser::screen_unlocked() {
+        if !job.cancelled.load(Ordering::Acquire) && interactive() {
             job.consent.finish(&chrome.channel, Some(result == Some(1)));
         }
     }

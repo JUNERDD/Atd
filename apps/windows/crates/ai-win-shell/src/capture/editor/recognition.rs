@@ -1,5 +1,5 @@
 use super::history::{Point, Region};
-use crate::capabilities::surfaces::capture::ocr::Word;
+use crate::capture::ocr::Word;
 use std::ops::Range;
 
 const MAX_BOXES: usize = 8_000;

@@ -1,18 +1,21 @@
-mod admission;
-use super::super::utils::{error, remaining};
+use ai_win_driver_kit::computer::{
+    admission::{self, Envelope},
+    validation::{error, remaining_until},
+};
 use serde_json::Value;
 use std::time::{Duration, Instant};
 
 pub(crate) struct Request {
-    pub env: Value,
+    pub env: Envelope,
     pub op: Value,
     pub epoch: String,
     pub end: Instant,
 }
+
 pub(crate) fn parse(raw: &str, host: &str, generation: u64) -> Result<Request, Value> {
     let v = admission::admit(raw, host, generation)?;
-    let ttl =
-        remaining(&v.deadline).ok_or_else(|| error("timeout", "The operation deadline passed."))?;
+    let ttl = remaining_until(&v.deadline)
+        .ok_or_else(|| error("timeout", "The operation deadline passed."))?;
     Ok(Request {
         env: v.env,
         op: v.op,

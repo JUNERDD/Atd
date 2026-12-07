@@ -4,7 +4,7 @@ use crate::{
         Button, Card,
         media::{AttachmentStatus, Kind},
     },
-    capabilities::surfaces::recording::asr::Unavailable,
+    recording::asr::Unavailable,
 };
 use ai_win_core::localization::Locale;
 
@@ -23,28 +23,28 @@ pub(super) enum Action {
 
 impl Action {
     fn button(self, locale: Locale, export: Status<'_>, attachment: AttachmentStatus) -> Button {
-        let text = match self {
-            Self::Close => ("Close preview", "关闭预览"),
-            Self::Ask => ("Ask a question", "提问"),
-            Self::Open => ("Open preview", "打开预览"),
-            Self::Transcription => ("Local transcription", "本地转写"),
-            Self::ZoomOut => ("Zoom out", "缩小"),
-            Self::ResetZoom => ("Reset zoom", "重置缩放"),
-            Self::ZoomIn => ("Zoom in", "放大"),
+        let key = match self {
+            Self::Close => "windows.island.lightbox.closePreview",
+            Self::Ask => "windows.island.lightbox.askQuestion",
+            Self::Open => "windows.island.lightbox.openPreview",
+            Self::Transcription => "windows.island.lightbox.localTranscription",
+            Self::ZoomOut => "windows.island.lightbox.zoomOut",
+            Self::ResetZoom => "windows.island.lightbox.resetZoom",
+            Self::ZoomIn => "windows.island.lightbox.zoomIn",
             Self::Attach if attachment == AttachmentStatus::Failed => {
-                ("Retry attachment", "重试附加")
+                "windows.island.lightbox.retryAttachment"
             }
-            Self::Attach => ("Add to conversation", "附加到对话"),
+            Self::Attach => "windows.island.lightbox.addToConversation",
             Self::Save => match export {
-                Status::Saving => ("Cancel save", "取消保存"),
+                Status::Saving => "windows.island.lightbox.cancelSave",
                 Status::Saved | Status::Failed(_) | Status::Cancelled { choose_path: true } => {
-                    ("Save as…", "另存为…")
+                    "windows.common.saveAs"
                 }
-                Status::Ready | Status::Cancelled { choose_path: false } => ("Save", "保存"),
+                Status::Ready | Status::Cancelled { choose_path: false } => "island.recording.save",
             },
         };
         Button {
-            label: localized(locale, text).into(),
+            label: locale.text(key).unwrap_or_default().into(),
             dismiss: self == Self::Close,
             primary: self == Self::Open,
         }
@@ -69,47 +69,30 @@ pub(super) fn result_card(
     attachment: AttachmentStatus,
     locale: Locale,
 ) -> Card {
+    let t = |key| locale.text(key).unwrap_or_default();
     let title = if kind.image() {
-        localized(locale, ("Long Screenshot", "长截图"))
+        t("longScreenshot.card.title")
     } else {
-        localized(locale, ("Screen Recording", "屏幕录制"))
+        t("island.recording.title")
     };
     let transcription = match (kind.image(), transcript) {
-        (false, Some(Unavailable::NoSupportedLocalProvider)) => localized(
-            locale,
-            (
-                "Local transcription is unavailable in this build.",
-                "当前版本没有可用的本地转写引擎。",
-            ),
-        ),
+        (false, Some(Unavailable::NoSupportedLocalProvider)) => {
+            t("windows.island.lightbox.transcriptionUnavailable")
+        }
         _ => "",
     };
     let feedback = match export {
         Status::Ready => "",
-        Status::Saving => localized(locale, ("Saving the local copy…", "正在保存本机副本…")),
-        Status::Saved => localized(locale, ("Saved the local copy.", "已保存本机副本。")),
-        Status::Cancelled { .. } => localized(locale, ("Save cancelled.", "已取消保存。")),
+        Status::Saving => t("windows.captureDelivery.issue.saving"),
+        Status::Saved => t("windows.island.lightbox.savedLocalCopy"),
+        Status::Cancelled { .. } => t("windows.island.lightbox.saveCancelled"),
         Status::Failed(Some(error)) => error,
-        Status::Failed(None) => localized(
-            locale,
-            (
-                "Could not save the local copy. Choose another location.",
-                "未能保存本机副本。请选择其他位置。",
-            ),
-        ),
+        Status::Failed(None) => t("windows.island.lightbox.saveFailed"),
     };
     let attachment_feedback = match attachment {
         AttachmentStatus::Available => "",
-        AttachmentStatus::Added => {
-            localized(locale, ("Attached to conversation.", "已附加到对话。"))
-        }
-        AttachmentStatus::Failed => localized(
-            locale,
-            (
-                "Could not attach the capture. Try again.",
-                "未能附加此文件。请重试。",
-            ),
-        ),
+        AttachmentStatus::Added => t("windows.island.lightbox.attached"),
+        AttachmentStatus::Failed => t("windows.island.lightbox.attachFailed"),
     };
     Card {
         identity: if full {
@@ -130,21 +113,14 @@ pub(super) fn result_card(
             .map(|action| action.button(locale, export, attachment))
             .collect(),
         compact: false,
-    }
-}
-
-fn localized(locale: Locale, text: (&'static str, &'static str)) -> &'static str {
-    if locale == Locale::SimplifiedChinese {
-        text.1
-    } else {
-        text.0
+        working: false,
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::capabilities::surfaces::recording::asr::local_transcription;
+    use crate::recording::asr::local_transcription;
 
     #[test]
     fn video_preview_and_lightbox_expose_the_same_local_transcription_state() {

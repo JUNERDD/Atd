@@ -1,5 +1,6 @@
 use super::*;
 use ai_win_relay::RelayState;
+use serde_json::json;
 use std::{
     io::{BufRead, BufReader, Write},
     net::{Ipv4Addr, TcpListener},
@@ -37,9 +38,12 @@ fn welcome_and_pref_updates_read_only_the_current_service_settings() {
         }
     });
     for language in ["en", "zh-CN"] {
-        let result = Display::read(&api, &endpoint, Locale::English)
-            .unwrap()
-            .wire();
+        let result = serde_json::to_value(
+            Display::read(&api, &endpoint, Locale::English)
+                .unwrap()
+                .wire(),
+        )
+        .unwrap();
         assert_eq!(result, json!({"language":language,"glowEffects":false}));
     }
     assert!(Display::read(&api, &endpoint, Locale::English).is_none());

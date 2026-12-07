@@ -1,4 +1,7 @@
-use super::{super::keyboard_handoff::ATD_INPUT_TAG, INPUT};
+use super::{
+    super::keyboard_handoff::{ATD_INPUT_TAG, is_physical_mouse_input},
+    INPUT,
+};
 use windows::Win32::{
     Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     UI::{Accessibility::HWINEVENTHOOK, WindowsAndMessaging::*},
@@ -66,9 +69,7 @@ pub(super) unsafe extern "system" fn mouse(code: i32, msg: WPARAM, data: LPARAM)
             }
             // SAFETY: HC_ACTION guarantees this MSLLHOOKSTRUCT for the callback's lifetime.
             let event = unsafe { &*(data.0 as *const MSLLHOOKSTRUCT) };
-            if event.flags & (LLMHF_INJECTED | LLMHF_LOWER_IL_INJECTED) == 0
-                && event.dwExtraInfo != ATD_INPUT_TAG
-            {
+            if is_physical_mouse_input(event) {
                 input.physical_input();
                 if cancels_tap && input.active {
                     input.cancel_press();

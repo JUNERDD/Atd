@@ -1,4 +1,4 @@
-use crate::capabilities::surfaces::selection::{
+use crate::selection::{
     Failure,
     target::{Identity, Target, desktop_ready, foreground},
     write_target::{EditSnapshot, PressField, edit_behind_panel, focused_edit},

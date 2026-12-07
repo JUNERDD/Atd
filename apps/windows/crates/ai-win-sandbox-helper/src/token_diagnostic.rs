@@ -9,19 +9,25 @@ use serde::Serialize;
 use windows_sys::Win32::{
     Foundation::HANDLE,
     Security::{
-        CreateRestrictedToken, CreateWellKnownSid, DISABLE_MAX_PRIVILEGE, EqualSid,
-        GetTokenInformation, IsTokenRestricted, SECURITY_MAX_SID_SIZE, SID_AND_ATTRIBUTES,
-        SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_DUPLICATE, TOKEN_MANDATORY_LABEL,
-        TOKEN_QUERY, TokenIntegrityLevel, WELL_KNOWN_SID_TYPE, WinLowLabelSid,
-        WinRestrictedCodeSid,
+        CreateRestrictedToken, CreateWellKnownSid, DISABLE_MAX_PRIVILEGE, EqualSid, FreeSid,
+        GetTokenInformation, IsTokenRestricted, IsValidSid,
+        Isolation::DeriveAppContainerSidFromAppContainerName, SECURITY_MAX_SID_SIZE,
+        SID_AND_ATTRIBUTES, SetTokenInformation, TOKEN_ADJUST_DEFAULT, TOKEN_DUPLICATE,
+        TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TokenIntegrityLevel, WELL_KNOWN_SID_TYPE,
+        WinCapabilityInternetClientSid, WinLowLabelSid, WinRestrictedCodeSid,
     },
     System::{
+        JobObjects::{
+            CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+            JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+            SetInformationJobObject,
+        },
         SystemServices::SE_GROUP_INTEGRITY,
         Threading::{GetCurrentProcess, OpenProcessToken},
     },
 };
 
-use crate::native::{check, owned, stage};
+use crate::native::{check, owned, stage, wide};
 
 const SID_WORDS: usize = SECURITY_MAX_SID_SIZE as usize / size_of::<u32>();
 
@@ -35,6 +41,7 @@ struct IntegrityBuffer {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct TokenReport {
+    app_container: bool,
     low_integrity: bool,
     restricted: bool,
 }
@@ -65,10 +72,49 @@ fn probe() -> io::Result<TokenReport> {
     let low_integrity = stage("verify token integrity", set_and_query_low_integrity(token))?;
     // SAFETY: token is live and was opened with TOKEN_QUERY. Zero cannot count as evidence.
     let restricted = unsafe { IsTokenRestricted(token) } != 0;
+    let app_container = probe_app_container().is_ok_and(|ready| ready);
     Ok(TokenReport {
+        app_container,
         low_integrity,
         restricted,
     })
+}
+
+fn probe_app_container() -> io::Result<bool> {
+    let name = wide("Atd.Sandbox.Diagnostic");
+    let mut sid = ptr::null_mut();
+    // SAFETY: name is NUL-terminated; Windows allocates the derived AppContainer SID on success.
+    let code = unsafe { DeriveAppContainerSidFromAppContainerName(name.as_ptr(), &mut sid) };
+    if code != 0 || sid.is_null() {
+        return Ok(false);
+    }
+    // SAFETY: DeriveAppContainerSidFromAppContainerName succeeded and returned a non-null SID.
+    let valid_sid = unsafe { IsValidSid(sid) } != 0;
+    // SAFETY: DeriveAppContainerSidFromAppContainerName allocated sid, which FreeSid releases.
+    unsafe { FreeSid(sid) };
+    if !valid_sid {
+        return Ok(false);
+    }
+
+    let mut capability_sid = [0u32; SID_WORDS];
+    write_sid(WinCapabilityInternetClientSid, &mut capability_sid)?;
+
+    // SAFETY: NULL arguments create an anonymous, non-inheritable job object without side effects.
+    let job = owned(unsafe { CreateJobObjectW(ptr::null(), ptr::null()) })?;
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags =
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_PROCESS_MEMORY;
+    limits.ProcessMemoryLimit = 4 * 1024 * 1024 * 1024;
+    // SAFETY: job is a live handle and limits matches JobObjectExtendedLimitInformation.
+    check(unsafe {
+        SetInformationJobObject(
+            job.as_raw_handle(),
+            JobObjectExtendedLimitInformation,
+            ptr::from_ref(&limits).cast(),
+            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    })?;
+    Ok(true)
 }
 
 fn restrict(current: HANDLE) -> io::Result<OwnedHandle> {
@@ -153,8 +199,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn probe_creates_a_low_integrity_token_with_restricting_sids() {
+    fn probe_verifies_appcontainer_and_low_integrity_restricted_token() {
         let result = probe().expect("query the isolated diagnostic token");
+        assert!(result.app_container);
         assert!(result.low_integrity);
         assert!(result.restricted);
     }

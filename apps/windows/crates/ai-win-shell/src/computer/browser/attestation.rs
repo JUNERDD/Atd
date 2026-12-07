@@ -1,23 +1,16 @@
 use super::{
-    manifest_contract::{MAX_FILE, manifest_files, valid_hash},
+    manifest_contract::{MAX_FILE, manifest_files},
     paths::{fixed_file, fixed_root, same_path},
 };
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
+use ai_win_platform::authenticode::verify_signed_file;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
     fs::File,
     io::{Read, Seek, SeekFrom},
-    os::windows::io::AsRawHandle,
     path::{Path, PathBuf},
-};
-
-use windows::{
-    Win32::{
-        Foundation::{HANDLE, HWND},
-        Security::WinTrust::*,
-    },
-    core::{HSTRING, PCWSTR},
 };
 
 pub(super) struct Payload {
@@ -35,7 +28,7 @@ struct Pins {
 #[cfg(debug_assertions)]
 fn pins(archive: &str) -> Result<Pins, String> {
     let shell = std::env::current_exe().map_err(|_| "The Atd executable is unavailable")?;
-    let hashes = super::super::chrome::dev_program_hashes(&shell)
+    let hashes = ai_win_platform::identity::dev_receipt::hashes(&shell)
         .map_err(|_| "The debug browser worker build receipt could not be authenticated")?;
     debug_pins(&hashes, archive)
 }
@@ -45,7 +38,7 @@ fn debug_pins(
     hashes: &std::collections::BTreeMap<String, String>,
     archive: &str,
 ) -> Result<Pins, String> {
-    if !valid_hash(archive)
+    if !valid_sha256_hex(archive)
         || hashes.get("computer-browser/archive").map(String::as_str) != Some(archive)
     {
         return Err("The installed browser add-on is not from this debug build".into());
@@ -53,7 +46,7 @@ fn debug_pins(
     let get = |key| {
         hashes
             .get(key)
-            .filter(|hash| valid_hash(hash))
+            .filter(|hash| valid_sha256_hex(hash))
             .cloned()
             .ok_or_else(|| "The debug browser worker build receipt is incomplete".to_owned())
     };
@@ -67,7 +60,7 @@ fn debug_pins(
 fn pins(_archive: &str) -> Result<Pins, String> {
     let issued = |value: Option<&str>, missing: &str| {
         value
-            .filter(|value| valid_hash(value))
+            .filter(|value| valid_sha256_hex(value))
             .map(str::to_owned)
             .ok_or_else(|| missing.to_owned())
     };
@@ -94,7 +87,7 @@ pub(super) fn verify(
     let pins = pins(archive)?;
     let node_path = node;
     let node = fixed_file(node).map_err(|_| "The bundled Node executable is unavailable")?;
-    if !signed_node(&node, node_path)
+    if !verify_signed_file(&node, node_path)
         || digest(&node, MAX_FILE).as_deref() != Some(pins.node.as_str())
     {
         return Err("The bundled Node executable failed its build content check".into());
@@ -168,35 +161,6 @@ fn pin_directory(
         held.push(directory);
     }
     Ok(())
-}
-
-fn signed_node(file: &File, path: &Path) -> bool {
-    let path = HSTRING::from(path.as_os_str());
-    let mut file_info = WINTRUST_FILE_INFO {
-        cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32,
-        pcwszFilePath: PCWSTR(path.as_ptr()),
-        hFile: HANDLE(file.as_raw_handle()),
-        ..Default::default()
-    };
-    let mut info = WINTRUST_DATA {
-        cbStruct: size_of::<WINTRUST_DATA>() as u32,
-        dwUnionChoice: WTD_CHOICE_FILE,
-        dwUIChoice: WTD_UI_NONE,
-        Anonymous: WINTRUST_DATA_0 {
-            pFile: &mut file_info,
-        },
-        dwStateAction: WTD_STATEACTION_VERIFY,
-        dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL | WTD_DISABLE_MD2_MD4,
-        ..Default::default()
-    };
-    let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
-    // SAFETY: Verification and closing share the same live path, file and provider state.
-    unsafe {
-        let result = WinVerifyTrust(HWND::default(), &mut action, (&raw mut info).cast());
-        info.dwStateAction = WTD_STATEACTION_CLOSE;
-        WinVerifyTrust(HWND::default(), &mut action, (&raw mut info).cast());
-        result == 0
-    }
 }
 
 fn digest(mut file: &File, limit: u64) -> Option<String> {

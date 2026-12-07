@@ -18,3 +18,6 @@ include!("strings_zh_hans_entries_13.rs");
 include!("strings_zh_hans_entries_14.rs");
 include!("strings_zh_hans_entries_15.rs");
 include!("strings_zh_hans_entries_16.rs");
+include!("strings_zh_hans_entries_17.rs");
+include!("strings_zh_hans_entries_18.rs");
+include!("strings_zh_hans_entries_19.rs");

@@ -158,8 +158,11 @@ where
     }
 }
 
-/// Reads a previously authorized Windows attachment only if the opened handle resolves to
-/// `expectedPath`. The byte limit is enforced on that same handle.
+/// Reads a Windows file only if the opened handle resolves to `expectedPath`, enforcing `limit`
+/// on that same handle. Co-located in the single `@atd/file-index` `.node` addon so Windows does
+/// not ship a second native binary; rejects with domain-neutral `verifiedRead*` error reasons
+/// (`verifiedReadPathChanged`, `verifiedReadMissing`, `verifiedReadUnsupported`,
+/// `verifiedReadTooLarge`, `verifiedReadUnreadable`).
 #[napi(ts_return_type = "Promise<Buffer>")]
 pub fn read_verified_attachment(
     expected_path: String,

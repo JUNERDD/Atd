@@ -87,8 +87,7 @@ try {
     path.join(stage, 'atd-dev-programs.sig'),
     sign('sha256', receipt, { key: privateKey, dsaEncoding: 'ieee-p1363' }),
   );
-  const test =
-    'capabilities::computer::provider::driver::tests::blocked_print_keeps_lease_until_worker_exit';
+  const test = 'computer::driver::tests::blocked_print_keeps_lease_until_worker_exit';
   const output = run(path.join(stage, 'Atd.exe'), ['--ignored', '--exact', test], stage);
   process.stdout.write(output);
   if (!output.includes(`test ${test} ... ok`)) throw new Error('Supervisor fixture did not run.');

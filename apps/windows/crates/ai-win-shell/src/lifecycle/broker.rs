@@ -9,10 +9,7 @@ use std::{
 
 use ai_win_core::supervisor::broker::{BROKER_ENV, BROKER_EXE, broker_args, pipe_name};
 use windows::{
-    Win32::{
-        Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
-        System::{Pipes::WaitNamedPipeW, Threading::CREATE_NO_WINDOW},
-    },
+    Win32::System::{Pipes::WaitNamedPipeW, Threading::CREATE_NO_WINDOW},
     core::HSTRING,
 };
 
@@ -21,10 +18,7 @@ use super::process::{Process, fixed_member};
 pub(super) struct Broker(Child);
 
 pub(super) fn fresh_pipe() -> io::Result<String> {
-    let mut random = [0; 16];
-    // SAFETY: Uses the system RNG and supplies an initialized, writable output buffer.
-    unsafe { BCryptGenRandom(None, &mut random, BCRYPT_USE_SYSTEM_PREFERRED_RNG).ok()? };
-    Ok(pipe_name(random))
+    Ok(pipe_name(crate::win32::random_bytes::<16>()?))
 }
 
 impl Broker {

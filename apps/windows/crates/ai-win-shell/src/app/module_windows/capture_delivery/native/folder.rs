@@ -1,15 +1,10 @@
-use crate::app::module_windows::overlays::media::fixed_drive;
+use crate::win32::fs::{is_fixed_drive, is_regular_directory, open_pinned_dir};
 use std::{
-    fs::{File, OpenOptions},
-    os::windows::fs::{MetadataExt, OpenOptionsExt},
+    fs::File,
     path::{Component, Path, PathBuf},
 };
 use windows::Win32::{
     Foundation::HWND,
-    Storage::FileSystem::{
-        FILE_ADD_FILE, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS,
-        FILE_FLAG_OPEN_REPARSE_POINT, FILE_READ_ATTRIBUTES, FILE_SHARE_READ,
-    },
     System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
     UI::{
         Shell::{
@@ -72,7 +67,7 @@ pub(crate) struct WritableFolder {
 impl WritableFolder {
     pub(crate) fn open(path: PathBuf) -> Result<Self, String> {
         const REQUIRED: &str = "Choose a writable folder on a fixed local drive.";
-        if !fixed_drive(&path) || path.components().any(|part| part == Component::ParentDir) {
+        if !is_fixed_drive(&path) || path.components().any(|part| part == Component::ParentDir) {
             return Err(REQUIRED.into());
         }
         if path
@@ -81,47 +76,17 @@ impl WritableFolder {
         {
             return Err("The folder path is too long or cannot be displayed.".into());
         }
-        let mut chain: Vec<_> = path
-            .ancestors()
-            .filter(|parent| parent.has_root())
-            .collect();
-        chain.reverse();
-        let mut pinned = Vec::with_capacity(chain.len());
-        for component in chain {
-            let access = if component == path {
-                FILE_READ_ATTRIBUTES.0 | FILE_ADD_FILE.0
-            } else {
-                FILE_READ_ATTRIBUTES.0
-            };
-            // Keeping each component open without delete/write sharing protects the validated
-            // local path from a rename or reparse-point replacement before the preference commit.
-            let directory = OpenOptions::new()
-                .access_mode(access)
-                .share_mode(FILE_SHARE_READ.0)
-                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
-                .open(component)
-                .map_err(|_| REQUIRED)?;
-            if !is_directory(&directory) {
-                return Err(REQUIRED.into());
-            }
-            pinned.push(directory);
-        }
+        let pinned = open_pinned_dir(&path, true).map_err(|_| REQUIRED)?;
         Ok(Self { path, pinned })
     }
 
     pub(crate) fn current(&self) -> bool {
-        self.pinned.last().is_some_and(is_directory)
+        self.pinned.last().is_some_and(is_regular_directory)
     }
 
     pub(crate) fn path(&self) -> &Path {
         &self.path
     }
-}
-
-fn is_directory(file: &File) -> bool {
-    file.metadata().is_ok_and(|meta| {
-        meta.is_dir() && meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 == 0
-    })
 }
 
 pub(crate) fn choose_folder(

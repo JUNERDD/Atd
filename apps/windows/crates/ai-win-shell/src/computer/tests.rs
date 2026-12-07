@@ -22,7 +22,7 @@ fn production_provider_registers_and_shuts_down_when_storage_is_absent() {
         &c,
         &[(
             Domain::Computer,
-            &[|ctx| register_at(ctx, None, Box::new(chrome::reload_capture_recovery))],
+            &[|ctx| register_at(ctx, None, Box::new(|| Ok(())))],
         )],
     )
     .unwrap();

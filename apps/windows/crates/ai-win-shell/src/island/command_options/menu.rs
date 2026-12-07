@@ -10,23 +10,23 @@ use crate::app::module_windows::{
     ModuleWindows,
     overlays::{Card, Content, Overlay},
 };
-use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
+use ai_win_core::capabilities::surfaces::DocumentToken;
 use serde_json::{Value, json};
 
 #[derive(Clone)]
-pub(in crate::capabilities::surfaces) struct Launch {
+pub(crate) struct Launch {
     pub id: String,
     pub arguments: Value,
     pub intent: &'static str,
 }
 
-pub(in crate::capabilities::surfaces) enum Outcome {
+pub(crate) enum Outcome {
     Waiting,
     Cancel,
     Launch(Launch),
 }
 
-pub(in crate::capabilities::surfaces) struct Menu {
+pub(crate) struct Menu {
     panel: DocumentToken,
     command: Entry,
     options: Options,
@@ -65,32 +65,33 @@ impl Menu {
                 body: String::new(),
                 buttons: Vec::new(),
                 compact: false,
+                working: false,
             },
             actions: Vec::new(),
             input: None,
             height: 160,
             content: Content::Plain,
-            zh: windows.locale() == Locale::SimplifiedChinese,
+            locale: windows.locale(),
             groups: Vec::new(),
         };
         self.options.rows(&mut ui, self.page, false);
         if self.page == Page::All {
             ui.button(
-                &ui.text("Run", "运行"),
+                ui.text("commandOptions.run"),
                 Action::RunOptions(false),
                 true,
                 false,
             );
         } else if !self.options.parameters_empty() {
             ui.button(
-                &ui.text("Back", "返回"),
+                ui.text("commandOptions.key.back"),
                 Action::Browse(Page::All),
                 false,
                 false,
             );
         }
         ui.button(
-            &ui.text("Cancel", "取消"),
+            ui.text("common.cancel"),
             Action::event("close"),
             false,
             true,

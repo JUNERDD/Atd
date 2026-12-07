@@ -5,7 +5,7 @@ use crate::win32::{
     open_system_settings,
     windows::{WindowSpec, choose_placement, set_topmost},
 };
-use ai_win_core::capabilities::surfaces::RendererSurface;
+use ai_win_core::capabilities::{identifiers::valid_view_call_id, surfaces::RendererSurface};
 use ai_win_relay::Responder;
 use serde_json::{Value, json};
 use std::rc::Rc;
@@ -268,7 +268,7 @@ impl App {
     fn open_view(self: &Rc<Self>, params: &Value) -> Result<(), String> {
         let task = params["taskId"].as_str().ok_or("Missing task id.")?;
         let call = params["callId"].as_str().ok_or("Missing view id.")?;
-        if !valid_call_id(call) {
+        if !valid_view_call_id(call) {
             return Err("Invalid view id.".into());
         }
         let surface = Surface::View {
@@ -320,13 +320,4 @@ fn renderer_route<'a>(kind: &str, pairs: impl IntoIterator<Item = (&'a str, &'a 
     } else {
         format!("ai-app://renderer/#{kind}?{query}")
     }
-}
-
-fn valid_call_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.chars().count() <= 256
-        && id.bytes().all(|b| !b"/\\%".contains(&b))
-        && !id.chars().any(char::is_control)
-        && id != "."
-        && id != ".."
 }

@@ -3,9 +3,9 @@ mod menu;
 
 use super::{Action, Island};
 use ai_win_core::capabilities::surfaces::DocumentToken;
-pub(in crate::capabilities::surfaces) use catalog::entry;
+pub(crate) use catalog::entry;
 pub(super) use catalog::replace;
-pub(in crate::capabilities::surfaces) use menu::{Launch, Menu, Outcome};
+pub(crate) use menu::{Launch, Menu, Outcome};
 use serde_json::json;
 
 impl Action {

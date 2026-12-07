@@ -3,7 +3,7 @@
 Run the host fixture from the workspace root.
 
 ```sh
-node apps/windows/crates/ai-win-shell/src/recording/fixtures/timeline.mjs
+cargo test --locked -p ai-win-shell recording::
 node apps/windows/crates/ai-win-shell/src/recording/fixtures/worker_timeline.mjs
 ```
 

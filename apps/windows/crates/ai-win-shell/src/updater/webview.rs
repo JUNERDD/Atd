@@ -1,9 +1,10 @@
 use super::authenticode;
+use ai_win_core::localization::Locale;
 use std::{path::Path, process::Command};
 use webview2_com::Microsoft::Web::WebView2::Win32::GetAvailableCoreWebView2BrowserVersionString;
 use windows::{
     Win32::{System::Com::CoTaskMemFree, UI::WindowsAndMessaging::*},
-    core::{PCWSTR, PWSTR, w},
+    core::{HSTRING, PCWSTR, PWSTR, w},
 };
 
 fn installed() -> bool {
@@ -20,7 +21,7 @@ fn installed() -> bool {
     }
 }
 
-pub fn ensure(root: &Path) -> Result<(), String> {
+pub fn ensure(root: &Path, locale: Locale) -> Result<(), String> {
     if installed() {
         return Ok(());
     }
@@ -35,11 +36,14 @@ pub fn ensure(root: &Path) -> Result<(), String> {
     {
         return Err("Unverified Microsoft WebView2 bootstrapper.".into());
     }
+    let prompt = locale
+        .text("windows.updater.webview2Install")
+        .unwrap_or("Atd needs Microsoft Edge WebView2. Install the runtime for this user?");
     // SAFETY: The modal belongs to this interactive launch and Cancel is the default.
     if unsafe {
         MessageBoxW(
             None,
-            w!("Atd needs Microsoft Edge WebView2. Install the runtime for this user?"),
+            &HSTRING::from(prompt),
             w!("Atd"),
             MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONINFORMATION,
         )

@@ -2,7 +2,7 @@ use ai_win_chrome_host::{
     browser_stdio::{BrowserStdio, ClientOpener},
     framing::{self, FROM_CHROME, TO_CHROME},
     hello::{self, HostHello},
-    identity::{self, HeldProcess},
+    identity::{self, HeldProcess, VerifiedBrowserExt},
     pipe::{self, Pipe},
     pipe_connect, relay,
 };

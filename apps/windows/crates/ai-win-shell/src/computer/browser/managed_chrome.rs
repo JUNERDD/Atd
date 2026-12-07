@@ -1,29 +1,34 @@
-use super::super::chrome::BrowserIdentity;
-use super::scope::valid_id;
-use super::{
-    job::{Attributes, command_line, handle, own, owned_job, system_environment},
-    paths::{fixed_file, fixed_root, same_path},
+use super::super::{
+    engines::BrowserPublisherTrust,
+    process::{Launch, command_line, handle, resume_thread, spawn_suspended, system_environment},
 };
+use super::{
+    paths::{fixed_file, fixed_root, same_path},
+    scope::valid_id,
+};
+use ai_win_chrome_host::identity::{BrowserIdentity, verified_browser};
 use std::{
     ffi::{OsStr, OsString},
     fs::{self, File, OpenOptions},
     io,
     os::windows::{ffi::OsStringExt, fs::OpenOptionsExt, io::OwnedHandle},
     path::{Path, PathBuf},
+    sync::Arc,
 };
 use url::Url;
 use windows::{
     Win32::{
-        Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SHARING_VIOLATION, FILETIME, WAIT_TIMEOUT},
+        Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SHARING_VIOLATION, WAIT_TIMEOUT},
         System::{Com::CoCreateGuid, JobObjects::TerminateJobObject, Threading::*},
     },
-    core::{HSTRING, PWSTR},
+    core::PWSTR,
 };
 
 pub(super) struct Browser {
     pub id: String,
     pub pid: u32,
-    publisher: super::super::chrome::BrowserIdentity,
+    publisher: BrowserIdentity,
+    trust: Arc<dyn BrowserPublisherTrust>,
     start: u64,
     image: PathBuf,
     process: OwnedHandle,
@@ -87,7 +92,7 @@ fn browser_image() -> Option<(PathBuf, File, BrowserIdentity)> {
             let Ok(file) = fixed_file(&path) else {
                 continue;
             };
-            if let Ok(identity) = super::super::chrome::verified_browser(&file, &path) {
+            if let Ok(identity) = verified_browser(&file, &path) {
                 return Some((path, file, identity));
             }
         }
@@ -125,6 +130,7 @@ impl Browser {
         pinned: File,
         id: String,
         url: &Url,
+        trust: Arc<dyn BrowserPublisherTrust>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Self, String> {
         if stopped() {
@@ -140,7 +146,8 @@ impl Browser {
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(_) => return Err("The old managed browser endpoint could not be cleared".into()),
         }
-        super::super::chrome::pin_browser_publisher(&identity)
+        trust
+            .pin_browser_publisher(&identity)
             .map_err(|_| "The signed browser publisher changed")?;
         let mut user_dir = OsString::from("--user-data-dir=");
         user_dir.push(profile.as_os_str());
@@ -156,75 +163,50 @@ impl Browser {
             OsStr::new("--new-window"),
             OsStr::new(url.as_str()),
         ]);
-        let job = owned_job().map_err(|_| "The managed browser job is unavailable")?;
-        let jobs = [handle(&job)];
-        let attrs =
-            Attributes::with_job(&jobs).map_err(|_| "The browser job could not be prepared")?;
-        let mut info = PROCESS_INFORMATION::default();
-        let exe = HSTRING::from(image.as_os_str());
-        let current = HSTRING::from(
-            image
-                .parent()
-                .ok_or("The browser install path is invalid")?
-                .as_os_str(),
-        );
+        let working_dir = image
+            .parent()
+            .ok_or("The browser install path is invalid")?;
         let environment = system_environment();
-        let startup = STARTUPINFOEXW {
-            StartupInfo: STARTUPINFOW {
-                cb: size_of::<STARTUPINFOEXW>() as u32,
-                ..Default::default()
-            },
-            lpAttributeList: attrs.list,
-        };
         if stopped() {
             return Err("The managed browser approval expired".into());
         }
-        // SAFETY: The signed image, profile, OS handles, command line and attribute list are
-        // still held and the child inherits no shell handles. The job is bound before it runs.
-        unsafe {
-            CreateProcessW(
-                &exe,
-                Some(PWSTR(options.as_mut_ptr())),
-                None,
-                None,
-                false,
-                EXTENDED_STARTUPINFO_PRESENT | CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT,
-                Some(environment.as_ptr().cast()),
-                &current,
-                &startup.StartupInfo,
-                &mut info,
-            )
-            .map_err(|_| "The managed browser could not start")?;
-        }
-        let process = own(info.hProcess);
-        let primary = own(info.hThread);
-        let start = creation_time(&process)
+        let launched = spawn_suspended(Launch {
+            executable: &image,
+            command_line: &mut options,
+            environment: &environment,
+            working_dir,
+            active_process_limit: None,
+            no_window: false,
+            stdio: None,
+            inherited_handles: &[],
+        })
+        .map_err(|_| "The managed browser could not start")?;
+        let start = creation_time(&launched.process)
             .map_err(|_| "The managed browser start could not be verified")?;
         let result = Self {
             id,
-            pid: info.dwProcessId,
+            pid: launched.pid,
             publisher: identity,
+            trust,
             start,
             image,
-            process,
-            _job: job,
+            process: launched.process,
+            _job: launched.job,
             _profile: pinned,
             _image: file,
         };
         if stopped() || !result.live() {
             return Err("The launched browser image does not match its signed executable".into());
         }
-        // SAFETY: The owned primary thread is suspended by CreateProcessW on this job.
-        if unsafe { ResumeThread(handle(&primary)) } != 1 {
-            return Err("The managed browser thread could not start".into());
-        }
+        resume_thread(&launched.thread)
+            .map_err(|_| "The managed browser thread could not start")?;
         Ok(result)
     }
 
     pub(super) fn live(&self) -> bool {
         // SAFETY: Nonblocking wait on the held process handle, never a fresh PID lookup.
         (unsafe { WaitForSingleObject(handle(&self.process), 0) }) == WAIT_TIMEOUT
-            && super::super::chrome::publisher_current(&self.publisher)
+            && self.trust.publisher_current(&self.publisher)
             && creation_time(&self.process).ok() == Some(self.start)
             && image_path(&self.process).is_ok_and(|path| same_path(&path, &self.image))
     }
@@ -245,18 +227,7 @@ impl Drop for Browser {
 }
 
 pub(super) fn creation_time(process: &OwnedHandle) -> io::Result<u64> {
-    let [mut created, mut exited, mut kernel, mut user] = [FILETIME::default(); 4];
-    // SAFETY: The process and four writable times live through the Win32 call.
-    unsafe {
-        GetProcessTimes(
-            handle(process),
-            &mut created,
-            &mut exited,
-            &mut kernel,
-            &mut user,
-        )?
-    };
-    Ok(u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime))
+    ai_win_platform::identity::creation_time(handle(process))
 }
 
 pub(super) fn image_path(process: &OwnedHandle) -> io::Result<PathBuf> {

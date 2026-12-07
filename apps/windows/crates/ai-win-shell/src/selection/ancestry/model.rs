@@ -30,7 +30,7 @@ pub(super) fn trace<N>(
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(in crate::capabilities::surfaces::selection) enum TextKind {
+pub(in crate::selection) enum TextKind {
     StandardEdit,
     ProviderEdit,
     Other,
@@ -50,11 +50,11 @@ pub(super) fn classify_edit(edit_type: bool, native_plain_edit: Option<bool>) ->
 }
 
 impl TextKind {
-    pub(in crate::capabilities::surfaces::selection) fn permits_uia(self, et: bool) -> bool {
+    pub(in crate::selection) fn permits_uia(self, et: bool) -> bool {
         !et || self != Self::Other
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn permits_copy(self) -> bool {
+    pub(in crate::selection) fn permits_copy(self) -> bool {
         self == Self::StandardEdit
     }
 }

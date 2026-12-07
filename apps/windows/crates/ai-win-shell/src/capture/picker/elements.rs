@@ -1,47 +1,61 @@
+#[cfg(windows)]
 mod access;
+#[cfg(windows)]
 mod authority;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod evidence;
+#[cfg(windows)]
 mod geometry;
+#[cfg(windows)]
 mod recheck;
+#[cfg(windows)]
 mod uia;
 
-use crate::capabilities::surfaces::selection::{ForegroundIdentity, capture_foreground};
+#[cfg(windows)]
 pub(super) use access::{Consent, Unavailable};
-pub(in crate::capabilities::surfaces::capture) use evidence::{Bounds, Verification};
-use geometry::Geometry;
-use std::{
-    sync::{
-        Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, SyncSender},
+use ai_win_core::capabilities::identifiers::sanitize_display_text;
+#[cfg(windows)]
+pub(in crate::capture) use evidence::{Bounds, Verification};
+#[cfg(windows)]
+use {
+    crate::{
+        selection::{ForegroundIdentity, capture_foreground},
+        win32::apartment::WinrtMta,
     },
-    thread,
-    time::{Duration, Instant},
-};
-use windows::{
-    Graphics::Capture::GraphicsCaptureItem,
-    Win32::{
-        Foundation::HWND,
-        System::WinRT::{
-            Graphics::Capture::IGraphicsCaptureItemInterop, RO_INIT_MULTITHREADED, RoInitialize,
-            RoUninitialize,
+    geometry::Geometry,
+    std::{
+        sync::{
+            Arc, Mutex,
+            atomic::{AtomicBool, Ordering},
+            mpsc::{self, Receiver, SyncSender},
         },
-        UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW},
+        thread,
+        time::{Duration, Instant},
     },
-    core::factory,
+    windows::{
+        Graphics::Capture::GraphicsCaptureItem,
+        Win32::{
+            Foundation::HWND,
+            System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop,
+            UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW},
+        },
+        core::factory,
+    },
 };
 
 const CHANGED: &str = "The selected foreground window changed.";
 const UNSUPPORTED: &str = "Windows cannot verify controls on this capture source.";
+#[cfg(windows)]
 const FRESHNESS: Duration = Duration::from_secs(1);
-static COLLECTING: AtomicBool = AtomicBool::new(false);
 
+#[cfg(windows)]
 pub(super) struct Candidate {
     target: Target,
     label: String,
     consent: Consent,
 }
 
+#[cfg(windows)]
 #[derive(Clone, Copy)]
 struct Target {
     hwnd: usize,
@@ -49,6 +63,7 @@ struct Target {
     geometry: Geometry,
 }
 
+#[cfg(windows)]
 impl Target {
     fn current(self) -> bool {
         // Check before and after reading geometry so a failed handle or a target changing during
@@ -59,35 +74,42 @@ impl Target {
     }
 }
 
+#[cfg(windows)]
 pub(super) type Reply = Receiver<Result<Source, Failure>>;
 
+#[cfg(windows)]
 pub(super) enum Failure {
     Access(Unavailable),
     Target(String),
 }
 
+#[cfg(windows)]
 impl From<Unavailable> for Failure {
     fn from(reason: Unavailable) -> Self {
         Self::Access(reason)
     }
 }
 
+#[cfg(windows)]
 impl From<String> for Failure {
     fn from(reason: String) -> Self {
         Self::Target(reason)
     }
 }
 
+#[cfg(windows)]
 impl From<&str> for Failure {
     fn from(reason: &str) -> Self {
         Self::Target(reason.into())
     }
 }
 
+#[cfg(windows)]
 pub(super) fn programmatic_access() -> Result<Consent, Unavailable> {
     access::exposure()
 }
 
+#[cfg(windows)]
 impl Candidate {
     /// Invoked only from the user-chosen control capture mode, before the confirmation card.
     pub fn offer() -> Result<Self, Failure> {
@@ -132,7 +154,7 @@ impl Candidate {
         if !active(self.target, &live) {
             return Err(CHANGED.into());
         }
-        let reservation = Reservation::begin()?;
+        let reservation = authority::Reservation::begin()?;
         let target = self.target;
         let consent = self.consent;
         let (tx, rx) = mpsc::sync_channel(1);
@@ -140,14 +162,13 @@ impl Candidate {
             .name("atd-capture-elements".into())
             .spawn(move || {
                 let _reservation = reservation;
-                let apartment = match Apartment::open() {
+                let _apartment = match WinrtMta::enter() {
                     Ok(apartment) => apartment,
-                    Err(error) => {
-                        let _ = tx.send(Err(error.into()));
+                    Err(_) => {
+                        let _ = tx.send(Err(UNSUPPORTED.into()));
                         return;
                     }
                 };
-                let _apartment = apartment;
                 let (source, worker) = match prepare(target, consent, live) {
                     Ok(result) => result,
                     Err(error) => {
@@ -164,7 +185,8 @@ impl Candidate {
     }
 }
 
-pub(in crate::capabilities::surfaces::capture) struct Source {
+#[cfg(windows)]
+pub(in crate::capture) struct Source {
     pub item: GraphicsCaptureItem,
     target: Target,
     live: Arc<AtomicBool>,
@@ -173,6 +195,7 @@ pub(in crate::capabilities::surfaces::capture) struct Source {
     _closed: authority::ItemClosed,
 }
 
+#[cfg(windows)]
 impl Source {
     pub fn current(&self) -> bool {
         let current = self.window_current()
@@ -208,16 +231,19 @@ impl Source {
     }
 }
 
+#[cfg(windows)]
 impl Drop for Source {
     fn drop(&mut self) {
         self.live.store(false, Ordering::Release);
     }
 }
 
+#[cfg(windows)]
 fn active(target: Target, live: &AtomicBool) -> bool {
     live.load(Ordering::Acquire) && target.current()
 }
 
+#[cfg(windows)]
 fn prepare(
     target: Target,
     consent: Consent,
@@ -289,52 +315,17 @@ fn prepare(
     ))
 }
 
+#[cfg(windows)]
 fn hwnd(value: usize) -> HWND {
     HWND(value as *mut _)
 }
 
 fn label(app: &str, caption: &str) -> String {
-    let title: String = caption
-        .chars()
-        .filter(|ch| {
-            !ch.is_control() && !matches!(*ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-        })
-        .take(120)
-        .collect();
+    let title = sanitize_display_text(caption, 120);
     if title.trim().is_empty() {
         app.into()
     } else {
         format!("{app} — {}", title.trim())
-    }
-}
-
-struct Reservation;
-impl Reservation {
-    fn begin() -> Result<Self, String> {
-        COLLECTING
-            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .map(|_| Self)
-            .map_err(|_| UNSUPPORTED.into())
-    }
-}
-impl Drop for Reservation {
-    fn drop(&mut self) {
-        COLLECTING.store(false, Ordering::Release);
-    }
-}
-
-struct Apartment;
-impl Apartment {
-    fn open() -> Result<Self, String> {
-        // SAFETY: Initializes WinRT and COM on the dedicated fresh MTA thread.
-        unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(|_| UNSUPPORTED)?;
-        Ok(Self)
-    }
-}
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        // SAFETY: Matches this thread's successful RoInitialize.
-        unsafe { RoUninitialize() };
     }
 }
 

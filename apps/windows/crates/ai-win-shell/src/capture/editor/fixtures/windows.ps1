@@ -23,8 +23,8 @@ Write-Host "Windows $($os.Version) build $build, target $target"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../../../../../..')).Path
 Push-Location $repo
 try {
-    node (Join-Path $PSScriptRoot 'portable.mjs')
-    if ($LASTEXITCODE -ne 0) { throw "Portable fixtures failed (exit $LASTEXITCODE)." }
+    & cargo test --locked --offline -p ai-win-shell --target $target
+    if ($LASTEXITCODE -ne 0) { throw "Unit tests failed (exit $LASTEXITCODE)." }
 
     $fixtures = @(
         'revoking_a_live_yes_no_prompt_closes_it_without_user_input',

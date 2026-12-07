@@ -6,6 +6,7 @@ use crate::win32::{
     Surface, Window,
     windows::{WindowComposition, WindowSpec},
 };
+use ai_win_core::capabilities::identifiers::{valid_runtime_id, valid_surface};
 use ai_win_relay::{Responder, UserAppSession, environment};
 use serde_json::{Value, json};
 use std::{
@@ -314,17 +315,7 @@ fn valid_app_id(id: &str) -> bool {
 fn plugin_surface(params: &Value) -> Option<Surface> {
     let id = params["pluginId"].as_str()?;
     let name = params["surface"].as_str()?;
-    if !(1..=64).contains(&id.len())
-        || id.contains("..")
-        || id.contains("--")
-        || !id
-            .bytes()
-            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"-.".contains(&byte))
-        || !(1..=128).contains(&name.len())
-        || !name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
-    {
+    if !valid_runtime_id(id) || !valid_surface(name) {
         return None;
     }
     Some(Surface::Plugin {

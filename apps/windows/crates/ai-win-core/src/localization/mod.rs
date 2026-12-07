@@ -92,13 +92,25 @@ mod tests {
 
     #[test]
     fn preserves_both_catalogs_and_the_renderer_language_mapping() {
+        assert_eq!(
+            Locale::English.catalog_entry_count(),
+            Locale::SimplifiedChinese.catalog_entry_count()
+        );
         for locale in [Locale::English, Locale::SimplifiedChinese] {
-            assert_eq!(locale.catalog_entry_count(), 977);
+            assert!(locale.catalog_entry_count() >= 978);
             assert_eq!(
                 Locale::from_renderer_language(locale.renderer_language()),
                 Some(locale)
             );
         }
+        assert_eq!(
+            Locale::English.text("windows.miniPanel.move"),
+            Some("Move mini panel")
+        );
+        assert_eq!(
+            Locale::SimplifiedChinese.text("windows.miniPanel.move"),
+            Some("拖动迷你面板")
+        );
         assert_eq!(
             Locale::from_preferred_languages(["fr-FR", "zh-Hans", "en-US"]),
             Locale::SimplifiedChinese

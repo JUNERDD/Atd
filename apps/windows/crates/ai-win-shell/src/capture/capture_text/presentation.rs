@@ -48,7 +48,7 @@ pub(super) fn render(
     locale: Locale,
     view: View<'_>,
 ) -> Result<Vec<Action>, String> {
-    let scoped = |en: &'static str, zh: &'static str| localized(locale, en, zh);
+    let t = |key| locale.text(key).unwrap_or_default();
     let mut buttons = Vec::new();
     let mut actions = Vec::new();
     let mut button = |label: &str, action: Action, primary| {
@@ -59,65 +59,57 @@ pub(super) fn render(
         });
         actions.push(action);
     };
+    let working = matches!(view, View::Answer { update, .. } if update.state == State::Working);
     let (title, body, height, input, content) = match view {
         View::Compose {
             reading,
             commands,
             page,
         } => {
-            button(scoped("Ask Atd", "问 Atd"), Action::Ask, true);
+            button(t("selectionToolbar.ask"), Action::Ask, true);
             if reading.bounds.is_some() {
                 for command in commands.iter().skip(page * 8).take(8) {
                     button(&command.name, Action::Run(command.id.clone()), false);
                 }
                 if page > 0 {
                     button(
-                        scoped("Previous", "上一页"),
+                        t("windows.common.previousPage"),
                         Action::CommandPage(page - 1),
                         false,
                     );
                 }
                 if (page + 1) * 8 < commands.len() {
                     button(
-                        scoped("Next", "下一页"),
+                        t("windows.common.nextPage"),
                         Action::CommandPage(page + 1),
                         false,
                     );
                 }
             }
-            button(scoped("Cancel", "取消"), Action::Cancel, false);
+            button(t("common.cancel"), Action::Cancel, false);
             let body = if reading.bounds.is_some() {
                 let excerpt: String = reading.text.chars().take(180).collect();
-                let units = reading.text.chars().count();
-                if locale == Locale::SimplifiedChinese {
-                    format!("发送所选的 {units} 个字符，以及编辑和遮挡后的整张截图。\n\n{excerpt}")
-                } else {
-                    format!(
-                        "Sends {units} selected characters and the whole edited screenshot, including its redactions.\n\n{excerpt}"
-                    )
-                }
+                let units = reading.text.chars().count().to_string();
+                let intro = t("windows.capture.text.sendsWithSelection").replace("%@", &units);
+                format!("{intro}\n\n{excerpt}")
             } else {
-                scoped(
-                    "Sends the whole edited screenshot, including its redactions.",
-                    "发送编辑和遮挡后的整张截图。",
-                )
-                .into()
+                t("windows.capture.text.sendsWhole").into()
             };
             (
-                scoped("Ask about this screenshot", "询问这张截图"),
+                t("windows.capture.text.askTitle"),
                 body,
                 if commands.len() > 4 { 370 } else { 300 },
                 Some(Input {
                     submit_index: 0,
-                    placeholder: scoped("Ask a question", "输入问题").into(),
+                    placeholder: t("windows.capture.text.askPlaceholder").into(),
                 }),
                 Content::Plain,
             )
         }
         View::Importing => {
-            button(scoped("Cancel", "取消"), Action::Cancel, false);
+            button(t("common.cancel"), Action::Cancel, false);
             (
-                scoped("Preparing screenshot…", "正在准备截图…"),
+                t("windows.capture.text.preparing"),
                 String::new(),
                 150,
                 None,
@@ -126,18 +118,14 @@ pub(super) fn render(
         }
         View::Answer { update, stopping } => {
             if update.state == State::Working && !stopping {
-                button(scoped("Stop", "停止"), Action::Stop, true);
+                button(t("commandReview.stop"), Action::Stop, true);
             }
             if update.state == State::Done {
                 if !update.marks.is_empty() {
-                    button(
-                        scoped("Apply to screenshot", "应用到截图"),
-                        Action::Apply,
-                        true,
-                    );
+                    button(t("captureText.action.apply"), Action::Apply, true);
                 }
                 if update.output == "copy" && !update.text.is_empty() {
-                    button(scoped("Copy answer", "复制回答"), Action::Copy, true);
+                    button(t("windows.capture.text.copyAnswer"), Action::Copy, true);
                 }
             }
             if update.state != State::Working
@@ -145,29 +133,29 @@ pub(super) fn render(
             {
                 if version > 1 {
                     button(
-                        scoped("Previous", "上一版"),
+                        t("windows.common.previousVersion"),
                         Action::Version(version - 1),
                         false,
                     );
                 }
                 if version < count {
                     button(
-                        scoped("Next", "下一版"),
+                        t("windows.common.nextVersion"),
                         Action::Version(version + 1),
                         false,
                     );
                 }
-                button(scoped("Regenerate", "重新生成"), Action::Regenerate, false);
-                button(scoped("Adjust", "调整"), Action::Adjust, false);
+                button(t("commandReview.regenerate"), Action::Regenerate, false);
+                button(t("windows.island.review.adjust"), Action::Adjust, false);
             }
-            button(scoped("Open in Atd", "在 Atd 中打开"), Action::Open, false);
-            button(scoped("Close", "关闭"), Action::Cancel, false);
+            button(t("commandProgress.openInAtd"), Action::Open, false);
+            button(t("commandProgress.close"), Action::Cancel, false);
             let title = match update.state {
-                State::Working if stopping => scoped("Stopping…", "正在停止…"),
-                State::Working => scoped("Reading the screenshot…", "正在读取截图…"),
-                State::Done => scoped("Screenshot answer", "截图回答"),
-                State::Stopped => scoped("Stopped", "已停止"),
-                State::Failed => scoped("The screenshot task failed", "截图任务失败"),
+                State::Working if stopping => t("pluginRuntime.menu.stopping"),
+                State::Working => t("windows.capture.text.reading"),
+                State::Done => t("windows.capture.text.answerTitle"),
+                State::Stopped => t("captureText.note.stopped"),
+                State::Failed => t("windows.capture.text.failedTitle"),
             };
             let body = update.text.clone();
             let height = if body.is_empty() { 165 } else { 390 };
@@ -175,26 +163,26 @@ pub(super) fn render(
         }
         View::Adjust(update) => {
             button(
-                scoped("Send adjustment", "发送调整"),
+                t("windows.capture.text.sendAdjustment"),
                 Action::SendAdjust,
                 true,
             );
-            button(scoped("Close", "关闭"), Action::Cancel, false);
+            button(t("commandProgress.close"), Action::Cancel, false);
             (
-                scoped("Adjust the screenshot answer", "调整截图回答"),
+                t("windows.capture.text.adjustTitle"),
                 update.text.clone(),
                 350,
                 Some(Input {
                     submit_index: 0,
-                    placeholder: scoped("What should change?", "想修改什么？").into(),
+                    placeholder: t("windows.capture.text.adjustPlaceholder").into(),
                 }),
                 Content::Markdown,
             )
         }
         View::Failure(message) => {
-            button(scoped("Close", "关闭"), Action::Cancel, false);
+            button(t("commandProgress.close"), Action::Cancel, false);
             (
-                scoped("Screenshot task unavailable", "截图任务不可用"),
+                t("windows.capture.text.unavailableTitle"),
                 message.chars().take(400).collect(),
                 185,
                 None,
@@ -208,6 +196,7 @@ pub(super) fn render(
             title: title.to_owned(),
             body,
             compact: false,
+            working,
             buttons,
         },
         520,
@@ -216,12 +205,4 @@ pub(super) fn render(
         content,
     )?;
     Ok(actions)
-}
-
-fn localized<'a>(locale: Locale, en: &'a str, zh: &'a str) -> &'a str {
-    if locale == Locale::SimplifiedChinese {
-        zh
-    } else {
-        en
-    }
 }

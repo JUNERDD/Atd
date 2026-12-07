@@ -16,13 +16,15 @@ type Reply = Result<Value, String>;
 // COM responders stay on the UI thread. Only scrubbed file I/O and ZIP work use the blocking pool.
 pub struct Jobs {
     worker: Arc<RelayState>,
+    wake: Arc<dyn Fn() + Send + Sync>,
     pending: RefCell<Vec<(mpsc::Receiver<Reply>, Responder)>>,
 }
 
 impl Jobs {
-    pub fn new(worker: Arc<RelayState>) -> Self {
+    pub fn new(worker: Arc<RelayState>, wake: Arc<dyn Fn() + Send + Sync>) -> Self {
         Self {
             worker,
+            wake,
             pending: RefCell::default(),
         }
     }
@@ -53,9 +55,11 @@ impl Jobs {
         let breadcrumbs = params["rendererBreadcrumbs"].clone();
         let (send, receive) = mpsc::channel();
         self.pending.borrow_mut().push((receive, reply));
+        let wake = self.wake.clone();
         self.worker.spawn_blocking(move || {
             let result = package(destination, dir, report, breadcrumbs);
             let _ = send.send(result);
+            wake();
         });
     }
     pub fn drain(&self) {

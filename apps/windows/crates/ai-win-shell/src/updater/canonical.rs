@@ -161,32 +161,8 @@ fn inspect<R: Read + Seek + Clone>(input: R) -> io::Result<(ZipArchive<R>, Entri
     Ok((zip, entries))
 }
 fn validate_component(part: &str) -> io::Result<()> {
-    let base = part
-        .split('.')
-        .next()
-        .unwrap_or("")
-        .trim_end_matches(' ')
-        .to_uppercase();
-    let numbered = base
-        .strip_prefix("COM")
-        .or_else(|| base.strip_prefix("LPT"))
-        .is_some_and(|s| {
-            matches!(
-                s,
-                "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "¹" | "²" | "³"
-            )
-        });
-    if part.is_empty()
-        || part.ends_with([' ', '.'])
-        || part.encode_utf16().count() > 255
-        || part
-            .chars()
-            .any(|c| c.is_control() || r#"\:*?"<>|"#.contains(c))
-        || matches!(
-            base.as_str(),
-            "CON" | "PRN" | "AUX" | "NUL" | "CONIN$" | "CONOUT$"
-        )
-        || numbered
+    if part.encode_utf16().count() > 255
+        || !ai_win_core::win_path::is_valid_windows_path_component(part)
     {
         return Err(invalid("Unsafe Windows ZIP path."));
     }
@@ -242,6 +218,13 @@ mod tests {
         for path in [
             "../escape",
             "lib/app/CON.txt",
+            "lib/app/CON .txt",
+            "lib/app/CLOCK$",
+            "lib/app/CONIN$",
+            "lib/app/CONOUT$",
+            "lib/app/COM0.txt",
+            "lib/app/LPT0",
+            "lib/app/COM¹.txt",
             "lib/app/x:stream",
             "a/b. ",
             "A/b",

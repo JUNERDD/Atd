@@ -48,7 +48,7 @@ impl Overlay {
         {
             let _ = content::post(
                 &web,
-                &json!({"generation":self.generation.get(),"preferences":{"glow":state.glow,"formatAnswer":state.markdown}}),
+                &json!({"kind":"preferences","generation":self.generation.get(),"preferences":{"glow":state.glow,"formatAnswer":state.markdown}}),
             );
         }
     }

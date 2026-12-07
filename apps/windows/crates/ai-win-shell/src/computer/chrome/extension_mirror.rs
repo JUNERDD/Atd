@@ -14,7 +14,9 @@ use windows::Win32::Storage::FileSystem::{
 #[path = "extension_inventory.rs"]
 mod inventory;
 
-use super::{manifest::local_app_data, native_host::hello};
+use super::manifest::local_app_data;
+use ai_win_chrome_host::hello;
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
 
 const STAMP: &str = "build.json";
 const MANIFEST: &str = "manifest.json";
@@ -72,12 +74,9 @@ pub fn prepare() -> Folder {
     let source = executable
         .with_file_name("resources")
         .join("chrome-extension");
-    let Some(pin) = option_env!("ATD_WINDOWS_CHROME_TREE_SHA256").filter(|pin| {
-        pin.len() == 64
-            && pin
-                .bytes()
-                .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-    }) else {
+    let Some(pin) =
+        option_env!("ATD_WINDOWS_CHROME_TREE_SHA256").filter(|pin| valid_sha256_hex(pin))
+    else {
         return ordinary("unbundled");
     };
     let Some(local) = local_app_data() else {

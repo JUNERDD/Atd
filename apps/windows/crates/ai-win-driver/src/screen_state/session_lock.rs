@@ -2,48 +2,16 @@ use windows::{
     Win32::{
         Foundation::HWND,
         System::RemoteDesktop::{
-            NOTIFY_FOR_THIS_SESSION, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_UNLOCK, WTSActive,
-            WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSRegisterSessionNotification,
-            WTSSessionInfoEx, WTSUnRegisterSessionNotification,
+            NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification,
+            WTSUnRegisterSessionNotification,
         },
         UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WINDOW_STYLE},
     },
-    core::{PWSTR, w},
+    core::w,
 };
 
 pub(super) fn unlocked() -> bool {
-    // SAFETY: WTS returns a process-owned buffer. Read the documented level only after validating
-    // its size and discriminator, then free the buffer exactly once.
-    unsafe {
-        let mut info = PWSTR::null();
-        let mut bytes = 0;
-        if WTSQuerySessionInformationW(
-            None,
-            WTS_CURRENT_SESSION,
-            WTSSessionInfoEx,
-            &mut info,
-            &mut bytes,
-        )
-        .is_err()
-            || info.is_null()
-        {
-            return false;
-        }
-        let valid = if bytes as usize >= size_of::<WTSINFOEXW>() {
-            let data = info.0.cast::<WTSINFOEXW>().read_unaligned();
-            if data.Level == 1 {
-                let session = data.Data.WTSInfoExLevel1;
-                session.SessionState == WTSActive
-                    && session.SessionFlags as u32 == WTS_SESSIONSTATE_UNLOCK
-            } else {
-                false
-            }
-        } else {
-            false
-        };
-        WTSFreeMemory(info.0.cast());
-        valid
-    }
+    ai_win_platform::target_guard::session_unlocked()
 }
 
 pub(crate) struct Notifications(HWND);

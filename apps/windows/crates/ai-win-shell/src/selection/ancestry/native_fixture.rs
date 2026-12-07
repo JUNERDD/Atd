@@ -1,5 +1,5 @@
 use super::*;
-use crate::capabilities::surfaces::selection::uia_reader::Mta;
+use crate::selection::uia_reader::Mta;
 use windows::{
     Win32::{
         System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},

@@ -110,7 +110,7 @@ pub trait Extension {
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
-pub(super) enum Domain {
+pub(crate) enum Domain {
     Surfaces,
     Computer,
     SystemIntegration,
@@ -143,7 +143,7 @@ pub struct ShellModules {
 }
 
 impl ShellModules {
-    pub(super) fn register(
+    pub(crate) fn register(
         context: &Context,
         groups: &[(Domain, &[Register])],
     ) -> Result<Self, String> {

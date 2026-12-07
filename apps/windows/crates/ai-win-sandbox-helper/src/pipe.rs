@@ -1,71 +1,49 @@
 use std::{
     io,
-    mem::size_of,
     os::windows::io::{AsRawHandle, OwnedHandle},
     ptr,
 };
 
+use ai_win_platform::{
+    identity::current_sid,
+    pipe::{self as platform_pipe, ServerPipeOptions, create_owner_pipe},
+};
+use windows::Win32::Foundation::HANDLE as WinHandle;
 use windows_sys::Win32::{
     Foundation::{
         ERROR_IO_PENDING, ERROR_PIPE_CONNECTED, GENERIC_READ, GENERIC_WRITE, HANDLE, WAIT_OBJECT_0,
     },
-    Security::{
-        Authorization::{ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1},
-        SECURITY_ATTRIBUTES,
-    },
     Storage::FileSystem::{
-        CreateFileW, FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, OPEN_EXISTING,
-        PIPE_ACCESS_DUPLEX, ReadFile, SECURITY_ANONYMOUS, SECURITY_SQOS_PRESENT, WriteFile,
+        CreateFileW, FILE_FLAG_OVERLAPPED, OPEN_EXISTING, ReadFile, SECURITY_ANONYMOUS,
+        SECURITY_SQOS_PRESENT, WriteFile,
     },
     System::{
         IO::{CancelIoEx, GetOverlappedResult, OVERLAPPED},
-        Pipes::{
-            ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeClientProcessId,
-            GetNamedPipeServerProcessId, PIPE_REJECT_REMOTE_CLIENTS,
-        },
+        Pipes::{ConnectNamedPipe, DisconnectNamedPipe},
         Threading::{CreateEventW, WaitForMultipleObjects},
     },
 };
 
-use crate::{
-    native::{Local, check, owned, wide},
-    storage::current_user_sid,
-};
+use crate::native::{check, owned, wide};
 
 pub(crate) const BUFFER_BYTES: usize = 64 * 1024;
 pub(crate) const HANDSHAKE_MS: u32 = 5_000;
 
 pub(crate) fn server(name: &str) -> io::Result<OwnedHandle> {
-    let path = wide(name);
-    let sddl = wide(format!("D:P(A;;GA;;;{})", current_user_sid()?));
-    let mut sd = Local(ptr::null_mut());
-    // SAFETY: The string is NUL-terminated and sd is a valid LocalFree slot for the output.
-    check(unsafe {
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            sddl.as_ptr(),
-            SDDL_REVISION_1,
-            &mut sd.0,
-            ptr::null_mut(),
-        )
-    })?;
-    let security = SECURITY_ATTRIBUTES {
-        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-        lpSecurityDescriptor: sd.0,
-        bInheritHandle: 0,
-    };
-    // SAFETY: The path and descriptor remain valid throughout the call.
-    owned(unsafe {
-        CreateNamedPipeW(
-            path.as_ptr(),
-            PIPE_ACCESS_DUPLEX | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
-            PIPE_REJECT_REMOTE_CLIENTS,
-            1,
-            BUFFER_BYTES as u32,
-            BUFFER_BYTES as u32,
-            0,
-            &security,
-        )
-    })
+    let sid = current_sid()?;
+    create_owner_pipe(
+        name,
+        &sid,
+        ServerPipeOptions {
+            first_instance: true,
+            overlapped: true,
+            nonblocking: false,
+            max_instances: 1,
+            out_buffer_size: BUFFER_BYTES as u32,
+            in_buffer_size: BUFFER_BYTES as u32,
+            default_timeout_ms: 0,
+        },
+    )
 }
 
 pub(crate) fn client(name: &str) -> io::Result<OwnedHandle> {
@@ -85,17 +63,11 @@ pub(crate) fn client(name: &str) -> io::Result<OwnedHandle> {
 }
 
 pub(crate) fn client_pid(pipe: &OwnedHandle) -> io::Result<u32> {
-    let mut pid = 0;
-    // SAFETY: pipe is the connected server end; pid points to a writable slot.
-    check(unsafe { GetNamedPipeClientProcessId(pipe.as_raw_handle(), &mut pid) })?;
-    Ok(pid)
+    platform_pipe::client_pid(WinHandle(pipe.as_raw_handle()))
 }
 
 pub(crate) fn server_pid(pipe: &OwnedHandle) -> io::Result<u32> {
-    let mut pid = 0;
-    // SAFETY: pipe is the connected client end; pid points to a writable slot.
-    check(unsafe { GetNamedPipeServerProcessId(pipe.as_raw_handle(), &mut pid) })?;
-    Ok(pid)
+    platform_pipe::server_pid(WinHandle(pipe.as_raw_handle()))
 }
 
 pub(crate) fn connect(pipe: &OwnedHandle, cancel: &[HANDLE], timeout: u32) -> io::Result<()> {

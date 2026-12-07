@@ -4,8 +4,9 @@ mod fetch;
 #[cfg(test)]
 mod tests;
 
+use ai_win_chrome_host::k2::{K2OutboundFrame, RunResult, RunResultState, RunStatus, RunView};
 use ai_win_relay::Endpoint;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, VecDeque},
     time::{Duration, Instant},
@@ -52,7 +53,7 @@ pub(super) struct Asks {
     last_generation: Option<u64>,
     cursor: Option<(Endpoint, u64, u64)>,
     in_flight: Option<Fetch>,
-    sent: BTreeMap<String, (String, Vec<Value>)>,
+    sent: BTreeMap<String, (String, Vec<RunView>)>,
 }
 
 #[derive(Debug)]
@@ -65,7 +66,7 @@ pub(super) struct Asked {
     prompt: String,
     title: String,
     phase: Phase,
-    reply: Option<Value>,
+    reply: Option<RunResult>,
     terminal_at: Option<Instant>,
     hidden: bool,
     revision: u64,
@@ -102,14 +103,14 @@ impl Phase {
         matches!(self, Self::Done | Self::Stopped | Self::Failed)
     }
 
-    fn label(self) -> &'static str {
+    fn status(self) -> RunStatus {
         match self {
-            Self::Working => "working",
-            Self::Attention => "attention",
-            Self::Stopping => "stopping",
-            Self::Done => "done",
-            Self::Stopped => "stopped",
-            Self::Failed => "failed",
+            Self::Working => RunStatus::Working,
+            Self::Attention => RunStatus::Attention,
+            Self::Stopping => RunStatus::Stopping,
+            Self::Done => RunStatus::Done,
+            Self::Stopped => RunStatus::Stopped,
+            Self::Failed => RunStatus::Failed,
         }
     }
 }
@@ -143,8 +144,12 @@ impl Asked {
         }
     }
 
-    pub fn acceptance(&self) -> Value {
-        json!({"v":1,"t":"ask.accepted","requestId":self.request,"taskId":self.task,"runId":self.run})
+    pub fn acceptance(&self) -> K2OutboundFrame {
+        K2OutboundFrame::AskAccepted {
+            request_id: self.request.clone(),
+            task_id: self.task.clone(),
+            run_id: self.run.clone(),
+        }
     }
 
     pub fn terminal(&self) -> bool {
@@ -158,21 +163,26 @@ impl Asked {
                 .is_none_or(|at| at.elapsed() < KEEP_TERMINAL)
     }
 
-    fn display(&self, connected: bool, tab: Option<u64>) -> Value {
+    fn display(&self, connected: bool, tab: Option<u64>) -> RunView {
         let status = if connected || self.terminal() {
-            self.phase.label()
+            self.phase.status()
         } else {
-            "disconnected"
+            RunStatus::Disconnected
         };
-        let mut value = json!({
-            "taskId":self.task,"runId":self.run,"title":self.title,"prompt":self.prompt,
-            "status":status,"tabs":tab.into_iter().collect::<Vec<_>>(),"requests":[],
-            "fromExtension":true
-        });
-        if let Some(reply) = &self.reply {
-            value["result"] = reply.clone();
+        RunView {
+            task_id: self.task.clone(),
+            run_id: self.run.clone(),
+            title: self.title.clone(),
+            prompt: Some(self.prompt.clone()),
+            status,
+            step: None,
+            tabs: tab.into_iter().collect(),
+            focus_tab_id: None,
+            requests: Vec::new(),
+            result: self.reply.clone(),
+            problem: None,
+            from_extension: true,
         }
-        value
     }
 }
 
@@ -271,13 +281,13 @@ impl Asks {
         }
     }
 
-    pub fn changed(&self, install: &str, connection: &str, views: &[Value]) -> bool {
+    pub fn changed(&self, install: &str, connection: &str, views: &[RunView]) -> bool {
         self.sent
             .get(install)
             .is_none_or(|(prior, rows)| prior != connection || rows != views)
     }
 
-    pub fn delivered(&mut self, install: &str, connection: String, views: Vec<Value>) {
+    pub fn delivered(&mut self, install: &str, connection: String, views: Vec<RunView>) {
         self.sent.insert(install.into(), (connection, views));
     }
 
@@ -287,7 +297,7 @@ impl Asks {
         profile: &Profile,
         endpoint: Option<&Endpoint>,
         tab: impl Fn(&str) -> Option<u64>,
-    ) -> Vec<Value> {
+    ) -> Vec<RunView> {
         self.rows
             .get(install)
             .into_iter()

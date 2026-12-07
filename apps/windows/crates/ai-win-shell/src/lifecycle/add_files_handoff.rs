@@ -1,9 +1,12 @@
+mod mailbox;
+
+use super::explorer_sparse::normalize_selection;
 use crate::{app::app_loop::App, capabilities::client::Service, win32::Surface};
-use ai_win_core::capabilities::surfaces::RendererSurface;
-use atd_explorer_ext::{
-    handoff::{consume, normalize_selection, publish},
-    protocol::{Burst, Command, Ticket},
+use ai_win_core::{
+    capabilities::surfaces::RendererSurface,
+    explorer_protocol::{Burst, Command, Ticket},
 };
+use mailbox::{consume, publish};
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,

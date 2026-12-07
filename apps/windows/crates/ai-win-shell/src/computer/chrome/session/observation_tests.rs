@@ -1,12 +1,20 @@
-use super::super::super::super::read_capture::SharedCapture;
+use super::super::super::cdp_relay;
 use super::super::{Link, preview::fixture};
 use super::*;
+use ai_win_chrome_host::k2::{ConnId, K2InboundFrame, K2OutboundFrame};
+use ai_win_core::capabilities::arbiter::DeviceResource;
+use ai_win_driver_kit::computer::{
+    admission::{Envelope, admit},
+    read_capture::SharedCapture,
+};
 use std::{
     cell::Cell,
     io,
     sync::mpsc::{self, Receiver},
     time::{Duration, Instant},
 };
+use time::OffsetDateTime;
+use tokio::sync::oneshot;
 
 // An ordinary single-color 1x1 JPEG. No browser session or user document supplies fixture pixels.
 const JPEG: &str = concat!(
@@ -25,13 +33,13 @@ enum Outcome {
 
 struct Synthetic {
     channel: Arc<Channel>,
-    frames: Receiver<Value>,
+    frames: Receiver<K2OutboundFrame>,
     outcome: Outcome,
     prepared: Cell<u32>,
 }
 
 impl Synthetic {
-    fn complete(&self, frame: Value) {
+    fn complete(&self, frame: K2InboundFrame) {
         self.channel.capture_frame(
             &Link {
                 id: "channel".into(),
@@ -42,7 +50,7 @@ impl Synthetic {
     }
 }
 
-impl CaptureIo for Synthetic {
+impl CdpIo for Synthetic {
     type Worker = ();
 
     fn unlocked(&self) -> bool {
@@ -58,6 +66,7 @@ impl CaptureIo for Synthetic {
         &self,
         _: Self::Worker,
         conn: &str,
+        _command: cdp_relay::Command<'_>,
         receiver: oneshot::Receiver<Value>,
         dispatch: impl FnOnce(Value) -> io::Result<()>,
         stopped: &dyn Fn() -> bool,
@@ -67,7 +76,10 @@ impl CaptureIo for Synthetic {
             .map_err(|error| super::error("transport", &error.to_string()))?;
         if let Outcome::Image(document) = self.outcome {
             let command = json!({"id":1,"result":{"data":JPEG,"document":document}});
-            self.complete(json!({"t":"cdp","conn":conn,"msg":command.to_string()}));
+            self.complete(K2InboundFrame::Cdp {
+                conn: ConnId::new(conn).unwrap(),
+                msg: command.to_string(),
+            });
             return receiver
                 .blocking_recv()
                 .map_err(|error| super::error("transport", &error.to_string()));
@@ -81,7 +93,7 @@ impl CaptureIo for Synthetic {
 
 struct Selected {
     transport: Synthetic,
-    envelope: Value,
+    envelope: Envelope,
     op: Value,
     dir: tempfile::TempDir,
 }
@@ -99,10 +111,19 @@ impl Selected {
             .unwrap()
             .tx = tx;
         let at = OffsetDateTime::now_utc() + Duration::from_secs(5);
-        let envelope = json!({"taskId":"task","runId":"run","executionId":"root:run",
-            "toolCallId":"service:screen-context","operationId":"capture-operation",
-            "deadlineAt":at.format(&time::format_description::well_known::Rfc3339).unwrap(),
-            "unattended":false,"foregroundAllowed":false});
+        let envelope = Envelope {
+            task_id: "task".into(),
+            run_id: "run".into(),
+            execution_id: "root:run".into(),
+            tool_call_id: "service:screen-context".into(),
+            operation_id: "capture-operation".into(),
+            deadline_at: at
+                .format(&time::format_description::well_known::Rfc3339)
+                .unwrap(),
+            unattended: false,
+            foreground_allowed: false,
+            grant_ref: None,
+        };
         let op = json!({"kind":"observe","targetRef":reference,
             "include":{"screenshot":true,"text":false,"tree":false}});
         Self {
@@ -153,7 +174,7 @@ fn matching_context_reads_a_new_jpeg_without_minting_an_action_observation() {
     assert_eq!(reply["kind"], "observation");
     assert_eq!(reply["observation"]["capture"]["width"], 1);
     assert_eq!(reply["observation"]["screenshot"]["base64"], JPEG);
-    let open = fixture.transport.frames.try_recv().unwrap();
+    let open = fixture.transport.frames.try_recv().unwrap().to_value();
     assert_eq!(open["t"], "cdp.open");
     let capture = &reply["observation"]["ref"]["id"];
     assert_eq!(capture, &open["conn"]);
@@ -184,10 +205,18 @@ fn context_refuses_wrong_owner_and_broad_or_unattended_requests_without_queueing
     fixture.op["include"]["tree"] = json!(true);
     assert_eq!(fixture.read(&scope).err().unwrap()["code"], "unsupported");
     fixture.op["include"]["tree"] = json!(false);
-    fixture.envelope["unattended"] = json!(true);
-    assert_eq!(fixture.read(&scope).err().unwrap()["code"], "notQualified");
-    fixture.envelope["unattended"] = json!(false);
-    fixture.envelope["toolCallId"] = json!("ordinary-action");
+    let mut unattended = fixture.envelope.clone();
+    unattended.unattended = true;
+    let raw = json!({
+        "requestId":"req-1","hostId":"host-1","hostGeneration":1,"serviceEpoch":"epoch-1",
+        "envelope":unattended,
+        "op":{"kind":"screenContext","targetRefIds":["target"],"includeShared":false,"limit":1}
+    });
+    assert_eq!(
+        admit(&raw.to_string(), "host-1", 1).unwrap_err()["code"],
+        "notQualified"
+    );
+    fixture.envelope.tool_call_id = "ordinary-action".into();
     assert_eq!(fixture.read(&scope).err().unwrap()["code"], "notQualified");
     assert!(fixture.transport.frames.try_recv().is_err());
     assert!(!owner.reading());
@@ -218,14 +247,19 @@ fn timed_out_context_keeps_the_shared_device_until_its_exact_terminal_receipt() 
     assert!(scope.claim("task", "run").is_err());
     assert_eq!(fixture.read(&scope).err().unwrap()["code"], "busy");
     assert_eq!(fixture.transport.prepared.get(), 1);
-    let open = fixture.transport.frames.try_recv().unwrap();
+    let open = fixture.transport.frames.try_recv().unwrap().to_value();
     assert_eq!(open["t"], "cdp.open");
     for expected in ["cdp", "cdp.close"] {
-        assert_eq!(fixture.transport.frames.try_recv().unwrap()["t"], expected);
+        assert_eq!(
+            fixture.transport.frames.try_recv().unwrap().frame_type(),
+            expected
+        );
     }
-    fixture.transport.complete(json!({
-        "t":"cdp.settled","conn":open["conn"],"proof":"0".repeat(64),
-    }));
+    let conn = ConnId::new(open["conn"].as_str().unwrap()).unwrap();
+    fixture.transport.complete(K2InboundFrame::CdpSettled {
+        conn: conn.clone(),
+        proof: "0".repeat(64),
+    });
     assert!(owner.reading());
     drop(owner);
     assert!(!scope.current());
@@ -237,9 +271,10 @@ fn timed_out_context_keeps_the_shared_device_until_its_exact_terminal_receipt() 
             .claim(&[DeviceResource::ScreenCapture])
             .is_err()
     );
-    fixture.transport.complete(json!({
-        "t":"cdp.settled","conn":open["conn"],"proof":open["selection"]["proof"],
-    }));
+    fixture.transport.complete(K2InboundFrame::CdpSettled {
+        conn,
+        proof: open["selection"]["proof"].as_str().unwrap().into(),
+    });
     assert!(
         fixture
             .transport

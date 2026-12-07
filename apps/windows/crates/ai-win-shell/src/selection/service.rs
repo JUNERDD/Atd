@@ -14,15 +14,13 @@ enum Consent<'a> {
 
 impl<'a> Consent<'a> {
     fn for_caller(consumer: &'a Value) -> Option<Self> {
-        let id =
-            |field: &str| {
-                consumer[field].as_str().filter(|text| {
-                    !text.is_empty() && text.len() <= 128 && text.chars().all(|unit| {
-                        !unit.is_control()
-                            && !matches!(unit, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-                    })
-                })
-            };
+        let id = |field: &str| {
+            consumer[field].as_str().filter(|text| {
+                !text.is_empty()
+                    && text.len() <= 128
+                    && !ai_win_core::capabilities::identifiers::has_unsafe_display_chars(text)
+            })
+        };
         match consumer["kind"].as_str()? {
             // The authenticated task broker requires per-invocation sensitive-read consent.
             "task" if id("taskId").is_some() && id("runId").is_some() => Some(Self::Task),

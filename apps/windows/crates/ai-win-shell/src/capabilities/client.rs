@@ -39,7 +39,17 @@ impl Service {
         path: &str,
         body: Option<&Value>,
     ) -> Result<Response, String> {
-        self.request_at_epoch(ep, method, path, body, None)
+        self.send_request(ep, method, path, body, None, None)
+    }
+    pub fn request_with_timeout(
+        &self,
+        ep: &Endpoint,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+        timeout: Duration,
+    ) -> Result<Response, String> {
+        self.send_request(ep, method, path, body, None, Some(timeout))
     }
     pub fn request_at_epoch(
         &self,
@@ -49,8 +59,22 @@ impl Service {
         body: Option<&Value>,
         epoch: Option<u64>,
     ) -> Result<Response, String> {
+        self.send_request(ep, method, path, body, epoch, None)
+    }
+    fn send_request(
+        &self,
+        ep: &Endpoint,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+        epoch: Option<u64>,
+        timeout: Option<Duration>,
+    ) -> Result<Response, String> {
         let url = format!("{}{path}", ep.base_url().trim_end_matches('/'));
         let mut request = self.http.request(method, url).bearer_auth(ep.token());
+        if let Some(timeout) = timeout {
+            request = request.timeout(timeout);
+        }
         if let Some(epoch) = epoch {
             // The endpoint equality check binds the supplied generation to the one the
             // native supervisor authenticated, including service restarts on a reused port.

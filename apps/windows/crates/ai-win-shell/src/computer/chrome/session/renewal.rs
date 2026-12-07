@@ -1,11 +1,14 @@
-use serde_json::json;
+use ai_win_chrome_host::k2::K2OutboundFrame;
 use std::{
     io,
     time::{Duration, Instant},
 };
 
-use super::super::BrowserIdentity;
-use super::{Channel, Prompt, identity, send};
+use super::{
+    Channel, Prompt,
+    identity::{self, BrowserIdentity},
+    send,
+};
 
 pub const REVERIFY: &str = "The verified browser certificate changed. In Atd, go to Settings → Computer use → Atd for Chrome and choose Refresh to review it.";
 
@@ -132,7 +135,7 @@ impl super::Inner {
             {
                 profile.paired = false;
                 profile.confirmation = None;
-                let _ = send(profile, json!({"v":1,"t":"unpaired"}));
+                let _ = send(profile, K2OutboundFrame::Unpaired);
                 changed.push(install.clone());
             }
         }

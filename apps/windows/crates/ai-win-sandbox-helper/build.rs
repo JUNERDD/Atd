@@ -1,5 +1,4 @@
-#[path = "../../packaging/sparse-msix/pe-identity.rs"]
-mod pe_identity;
+use ai_win_build::pe_identity;
 
 fn main() {
     println!("cargo:rerun-if-changed=../../packaging/sparse-msix/Process.manifest");

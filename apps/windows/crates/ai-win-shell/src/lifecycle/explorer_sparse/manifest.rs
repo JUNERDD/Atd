@@ -1,5 +1,9 @@
 use super::{Identity, Kind, package_name};
-use std::{io::Read, path::Path};
+use ai_win_core::{explorer_protocol::CLASS_ID, win_path::is_valid_windows_path_component};
+use std::{
+    io::Read,
+    path::{Component, Path, PathBuf, Prefix},
+};
 use windows::{
     Data::Xml::Dom::{XmlDocument, XmlLoadSettings},
     Win32::{
@@ -12,12 +16,6 @@ use windows::{
 
 const LIMIT: usize = 256 * 1024;
 const SHELL: &str = "/*[local-name()='Package']/*[local-name()='Applications']/*[local-name()='Application'][@Id='Atd'][@Executable='Atd.exe']";
-
-pub(super) const CLASS: &str = if cfg!(debug_assertions) {
-    "872D9514-14D4-417B-9CDF-32A319D16892"
-} else {
-    "3083FFF9-D106-4869-85C7-1B93269C07A8"
-};
 
 fn installed_bytes(package_path: &Path) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
@@ -93,8 +91,9 @@ fn kind(bytes: &[u8]) -> Result<Kind, String> {
         return Err("The Atd Explorer declaration could not be verified.".into());
     }
     for item in ["*", "Directory"] {
+        let class = CLASS_ID;
         let verb = format!(
-            "{menu}/*[local-name()='ItemType'][@Type='{item}'][namespace-uri()='http://schemas.microsoft.com/appx/manifest/desktop/windows10/10']/*[local-name()='Verb'][@Id='AtdAddTo'][translate(@Clsid,'abcdef','ABCDEF')='{CLASS}']"
+            "{menu}/*[local-name()='ItemType'][@Type='{item}'][namespace-uri()='http://schemas.microsoft.com/appx/manifest/desktop/windows10/10']/*[local-name()='Verb'][@Id='AtdAddTo'][translate(@Clsid,'abcdef','ABCDEF')='{class}']"
         );
         if matches(&doc, &verb)? != 1 {
             return Err(format!(
@@ -119,8 +118,37 @@ pub(super) fn archive(
     Ok((file, identity))
 }
 
+pub fn normalize_selection(path: &Path) -> Option<PathBuf> {
+    let text = path.to_str()?;
+    let candidate = if let Some(unc) = text
+        .get(..8)
+        .filter(|prefix| prefix.eq_ignore_ascii_case(r"\\?\UNC\"))
+    {
+        PathBuf::from(format!(r"\\{}", &text[unc.len()..]))
+    } else {
+        PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(text))
+    };
+    absolute_selection(&candidate).then_some(candidate)
+}
+
+pub fn absolute_selection(path: &Path) -> bool {
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
+    path.is_absolute()
+        && matches!(prefix.kind(), Prefix::Disk(_) | Prefix::UNC(..))
+        && path
+            .to_str()
+            .is_some_and(|text| !text.chars().any(char::is_control) && !text.ends_with([' ', '.']))
+        && path.components().skip(1).all(|part| match part {
+            Component::RootDir => true,
+            Component::Normal(name) => name.to_str().is_some_and(is_valid_windows_path_component),
+            _ => false,
+        })
+}
+
 fn read_archive(archive: &Path, requested: Kind) -> Result<Identity, String> {
-    if !atd_explorer_ext::handoff::absolute_selection(archive)
+    if !absolute_selection(archive)
         || !archive
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("msix"))

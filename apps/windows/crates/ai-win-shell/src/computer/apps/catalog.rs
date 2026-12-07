@@ -8,6 +8,18 @@ use windows::{
     core::{GUID, Interface, PWSTR, w},
 };
 
+/// `System.Link.TargetParsingPath` (`PKEY_Link_TargetParsingPath`).
+pub(super) const LINK_TARGET_PARSING_PATH_KEY: PROPERTYKEY = PROPERTYKEY {
+    fmtid: GUID::from_u128(0xb9b4b3fc_2b51_4a42_b5d8_324146afcf25),
+    pid: 2,
+};
+
+/// `System.AppUserModel.ID` (`PKEY_AppUserModel_ID`).
+const APP_USER_MODEL_ID_KEY: PROPERTYKEY = PROPERTYKEY {
+    fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3),
+    pid: 5,
+};
+
 #[derive(Clone)]
 pub(in super::super) struct Application {
     pub id: String,
@@ -80,24 +92,15 @@ pub(in super::super) fn catalog() -> Vec<Application> {
                 let Ok(props) = item.cast::<IShellItem2>() else {
                     continue;
                 };
-                // System.Link.TargetParsingPath, System.AppUserModel.ID.
-                let target = PROPERTYKEY {
-                    fmtid: GUID::from_u128(0xb9b4b3fc_2b51_4a42_b5d8_324146afcf25),
-                    pid: 2,
-                };
-                let aumid = PROPERTYKEY {
-                    fmtid: GUID::from_u128(0x9f4c2855_9f79_4b39_a8d0_e1d42de1d5f3),
-                    pid: 5,
-                };
                 let entry = if let Some(path) = props
-                    .GetString(&target)
+                    .GetString(&LINK_TARGET_PARSING_PATH_KEY)
                     .ok()
                     .and_then(string)
                     .and_then(|s| executable(Path::new(&s)))
                 {
                     app(path, name)
                 } else if let Some(id) = props
-                    .GetString(&aumid)
+                    .GetString(&APP_USER_MODEL_ID_KEY)
                     .ok()
                     .and_then(string)
                     .filter(|s| s.contains('!') && s.len() <= 255 && !s.contains(['/', '\\']))

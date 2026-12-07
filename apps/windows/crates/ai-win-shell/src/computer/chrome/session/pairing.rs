@@ -1,6 +1,6 @@
 use super::{Channel, Link, Profile, Prompt, identity, now, send};
+use ai_win_chrome_host::k2::{K2OutboundFrame, K2PairState, PairState};
 use ai_win_relay::Endpoint;
-use serde_json::{Value, json};
 use std::{
     io,
     time::{Duration, Instant},
@@ -42,31 +42,40 @@ impl Channel {
         };
         let browser = profile.browser;
         let publisher = profile.publisher.clone();
-        let result = match allowed {
+        let pair_state = match allowed {
             Some(true) => state
                 .store
                 .as_mut()
                 .ok_or_else(identity::denied)
                 .and_then(|store| store.pair(install, &publisher, now()))
-                .map(|secret| json!({"state":"paired","secret":secret,"label":browser})),
+                .map(|secret| K2PairState {
+                    state: PairState::Paired,
+                    code: Some(code.into()),
+                    secret: Some(secret),
+                    label: Some(browser.into()),
+                    reason: None,
+                })
+                .unwrap_or_else(|_| pair_error(code, "failed")),
             Some(false) => {
                 state.cooldown = Some(Instant::now() + Duration::from_secs(10));
-                Ok(json!({"state":"denied"}))
+                K2PairState {
+                    state: PairState::Denied,
+                    code: Some(code.into()),
+                    secret: None,
+                    label: None,
+                    reason: None,
+                }
             }
-            None => Ok(json!({"state":"error", "reason":"busy"})),
+            None => pair_error(code, "busy"),
         };
-        let mut frame = result.unwrap_or_else(|_| json!({"state":"error","reason":"failed"}));
+        let paired = pair_state.state == PairState::Paired;
         let profile = state
             .profiles
             .get_mut(install)
             .expect("profile retained by state lock");
         profile.confirmation = None;
-        profile.paired = frame["state"] == "paired";
-        let paired = profile.paired;
-        frame["v"] = json!(1);
-        frame["t"] = json!("pair.state");
-        frame["code"] = json!(code);
-        let _ = send(profile, frame);
+        profile.paired = paired;
+        let _ = send(profile, K2OutboundFrame::PairState(pair_state));
         if paired {
             state.runs.remove_install(install);
         }
@@ -79,32 +88,31 @@ impl Channel {
 pub(super) fn pair_prompt(
     profile: &mut Profile,
     link: &Link,
-    frame: &Value,
+    code: &str,
     cooling: bool,
     endpoint: Option<Endpoint>,
 ) -> io::Result<Option<Prompt>> {
-    let Some(code) = frame["code"].as_str().filter(|code| {
-        code.len() == 4
-            && code
-                .bytes()
-                .all(|byte| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains(&byte))
-    }) else {
+    if code.len() != 4
+        || !code
+            .bytes()
+            .all(|byte| b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789".contains(&byte))
+    {
         return Ok(None);
-    };
+    }
     if profile.paired {
         return Ok(None);
     }
     let Some(endpoint) = endpoint else {
         send(
             profile,
-            json!({"v":1,"t":"pair.state","state":"error","code":code,"reason":"serviceUnavailable"}),
+            K2OutboundFrame::PairState(pair_error(code, "serviceUnavailable")),
         )?;
         return Ok(None);
     };
     if cooling {
         send(
             profile,
-            json!({"v":1,"t":"pair.state","state":"error","code":code,"reason":"cooldown"}),
+            K2OutboundFrame::PairState(pair_error(code, "cooldown")),
         )?;
         return Ok(None);
     }
@@ -118,7 +126,13 @@ pub(super) fn pair_prompt(
     profile.confirmation = Some((code.into(), Instant::now(), endpoint));
     send(
         profile,
-        json!({"v":1,"t":"pair.state","state":"pending","code":code}),
+        K2OutboundFrame::PairState(K2PairState {
+            state: PairState::Pending,
+            code: Some(code.into()),
+            secret: None,
+            label: None,
+            reason: None,
+        }),
     )?;
     Ok(Some(Prompt::Pair {
         install: link.install.clone(),
@@ -126,6 +140,16 @@ pub(super) fn pair_prompt(
         browser: profile.browser,
         code: code.into(),
     }))
+}
+
+fn pair_error(code: &str, reason: &str) -> K2PairState {
+    K2PairState {
+        state: PairState::Error,
+        code: Some(code.into()),
+        secret: None,
+        label: None,
+        reason: Some(reason.into()),
+    }
 }
 
 fn pending(profile: &Profile, id: &str, code: &str, endpoint: Option<&Endpoint>) -> bool {

@@ -1,14 +1,20 @@
-use super::super::native_capabilities::capabilities;
 use super::{
     super::{
         apps::{self, target::Window},
         driver::{Driver, Grant},
-        utils::{Reply, error, id, now},
+        engines::guid as id,
     },
     select,
 };
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
-use ai_win_driver_kit::*;
+use ai_win_driver_kit::{
+    computer::{
+        admission::Envelope,
+        native_capabilities::capabilities,
+        validation::{Reply, error, now_rfc3339 as now},
+    },
+    *,
+};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -35,16 +41,16 @@ pub(super) type Targets = BTreeMap<String, Target>;
 pub(super) struct Admission<'a> {
     pub generation: u64,
     pub owner: HWND,
-    pub env: &'a Value,
+    pub env: &'a Envelope,
     pub devices: &'a DeviceArbiter,
     pub stop: &'a dyn Fn() -> bool,
 }
 impl Admission<'_> {
     pub fn target(&self, targets: &mut Targets, binding: &Value) -> Reply {
         let env = self.env;
-        let foreground = env["foregroundAllowed"] == true && env["unattended"] == false;
+        let foreground = env.foreground_allowed && !env.unattended;
         let existing = targets.iter_mut().find(|(_, t)| {
-            t.binding == *binding && t.run == env["runId"] && t.task == env["taskId"] && t.live()
+            t.binding == *binding && t.run == env.run_id && t.task == env.task_id && t.live()
         });
         let replace = if let Some((id, t)) = existing {
             if !foreground || t.foreground {
@@ -125,7 +131,7 @@ impl Admission<'_> {
             return Err(error("targetChanged", "The selected window changed."));
         }
         let token = id();
-        let reference = json!({"id":token,"bindingId":binding["bindingId"],"bindingRevision":binding["revision"], "capabilities":capabilities(&probe.routes,env["foregroundAllowed"]==true),
+        let reference = json!({"id":token,"bindingId":binding["bindingId"],"bindingRevision":binding["revision"], "capabilities":capabilities(&probe.routes,env.foreground_allowed),
             "hostGeneration":generation,"engine":"atd","engineGeneration":generation,"native":{"pid":window.target.pid,"processStart":window.start.to_string(),"windowId":window.target.window_id}});
         if let Some(previous) = replace {
             targets.remove(&previous);
@@ -140,8 +146,8 @@ impl Admission<'_> {
                 routes: probe.routes,
                 foreground,
                 observed: false,
-                task: env["taskId"].as_str().unwrap_or("").into(),
-                run: env["runId"].as_str().unwrap_or("").into(),
+                task: env.task_id.clone(),
+                run: env.run_id.clone(),
                 observation: None,
                 expires,
                 last: Instant::now(),

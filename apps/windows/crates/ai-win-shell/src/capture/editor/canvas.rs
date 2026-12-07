@@ -1,5 +1,5 @@
 use super::history::{Point, Region};
-use crate::capabilities::surfaces::capture::texture::Pixels;
+use crate::{capture::texture::Pixels, win32::d2d_target::HwndRenderTarget};
 use std::mem::size_of;
 use windows::Win32::{
     Foundation::{COLORREF, HWND, RECT},
@@ -15,17 +15,13 @@ const SURFACE: COLORREF = COLORREF(0x00202020);
 const CAPSULE: COLORREF = COLORREF(0x00282828);
 
 #[derive(Default)]
-pub(in crate::capabilities::surfaces::capture) struct Canvas {
-    drawing: Option<ID2D1HwndRenderTarget>,
+pub(in crate::capture) struct Canvas {
+    drawing: HwndRenderTarget,
     view: RECT,
 }
 
 impl Canvas {
-    pub(in crate::capabilities::surfaces::capture) fn paint_image(
-        &mut self,
-        hwnd: HWND,
-        pixels: &Pixels,
-    ) {
+    pub(in crate::capture) fn paint_image(&mut self, hwnd: HWND, pixels: &Pixels) {
         self.paint(hwnd, Some(pixels), 0, None, None);
     }
 
@@ -46,7 +42,7 @@ impl Canvas {
         unsafe {
             let dc = BeginPaint(hwnd, &mut ps);
             if d2d.is_err() {
-                self.drawing.take();
+                self.drawing.reset();
                 fill(dc, client, SURFACE);
                 if let Some(photo) = pixels {
                     blit(dc, photo, self.view);
@@ -78,32 +74,10 @@ impl Canvas {
         client: RECT,
         pixels: Option<&Pixels>,
     ) -> windows::core::Result<()> {
-        let size = D2D_SIZE_U {
-            width: client.right.max(1) as u32,
-            height: client.bottom.max(1) as u32,
-        };
         // SAFETY: The STA owns this HWND and render target. The synchronous bitmap creation copies
         // a validated, packed BGRA raster. Target DPI is 96 so all coordinates are client pixels.
         unsafe {
-            if self.drawing.is_none() {
-                let factory: ID2D1Factory =
-                    D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-                let props = D2D1_RENDER_TARGET_PROPERTIES {
-                    dpiX: 96.0,
-                    dpiY: 96.0,
-                    ..Default::default()
-                };
-                let hwnd_props = D2D1_HWND_RENDER_TARGET_PROPERTIES {
-                    hwnd,
-                    pixelSize: size,
-                    presentOptions: D2D1_PRESENT_OPTIONS_NONE,
-                };
-                self.drawing = Some(factory.CreateHwndRenderTarget(&props, &hwnd_props)?);
-            }
-            let target = self.drawing.as_ref().expect("Direct2D target");
-            if target.GetPixelSize() != size {
-                target.Resize(&size)?;
-            }
+            let target = self.drawing.ensure(hwnd, client.right, client.bottom)?;
             let bitmap = pixels
                 .map(|p| {
                     let props = D2D1_BITMAP_PROPERTIES {

@@ -3,7 +3,7 @@ use crate::app::module_windows::{
     ModuleWindows,
     overlays::{Button, Card, Overlay, Position},
 };
-use crate::capabilities::surfaces::island::command_options::{self, Launch, Menu, Outcome};
+use crate::island::command_options::{self, Launch, Menu, Outcome};
 use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
 use std::{
     rc::Rc,
@@ -12,7 +12,7 @@ use std::{
 
 const PAGE_SIZE: usize = 12;
 
-pub(in crate::capabilities::surfaces::capture) struct CommandPicker {
+pub(in crate::capture) struct CommandPicker {
     overlay: Rc<Overlay>,
     windows: ModuleWindows,
     document: DocumentToken,
@@ -20,7 +20,7 @@ pub(in crate::capabilities::surfaces::capture) struct CommandPicker {
     commands: Vec<Command>,
     actions: Vec<Action>,
     page: usize,
-    zh: bool,
+    locale: Locale,
     created: Instant,
 }
 
@@ -51,7 +51,7 @@ impl CommandPicker {
             commands: commands.to_vec(),
             actions: Vec::new(),
             page: 0,
-            zh: windows.locale() == Locale::SimplifiedChinese,
+            locale: windows.locale(),
             created: Instant::now(),
         };
         picker.render()?;
@@ -59,7 +59,7 @@ impl CommandPicker {
     }
 
     fn render(&mut self) -> Result<(), String> {
-        let label = |en, zh| if self.zh { zh } else { en };
+        let label = |key| self.locale.text(key).unwrap_or_default();
         let mut buttons = Vec::new();
         let mut actions = Vec::new();
         let mut button = |name: &str, action, primary| {
@@ -78,37 +78,34 @@ impl CommandPicker {
         {
             button(&command.name, Action::Run(command.id.clone()), true);
             if command_options::entry(&self.windows, self.document, &command.id).is_some() {
-                let shown = if self.zh {
-                    format!("{}的选项", command.name)
-                } else {
-                    format!("Options for {}", command.name)
-                };
+                let shown = label("commandOptions.menu").replace("%@", &command.name);
                 button(&shown, Action::Options(command.id.clone()), false);
             }
         }
         if self.page > 0 {
             button(
-                label("Previous", "上一页"),
+                label("windows.common.previousPage"),
                 Action::Page(self.page - 1),
                 false,
             );
         }
         if (self.page + 1) * PAGE_SIZE < self.commands.len() {
-            button(label("Next", "下一页"), Action::Page(self.page + 1), false);
+            button(
+                label("windows.common.nextPage"),
+                Action::Page(self.page + 1),
+                false,
+            );
         }
-        button(label("Cancel", "取消"), Action::Close, false);
+        button(label("common.cancel"), Action::Close, false);
         let height = (150 + buttons.len().div_ceil(3) as i32 * 45).clamp(220, 420);
         self.overlay.present(
             Card {
                 identity: "capture-command-picker".into(),
-                title: label("Run a screenshot command", "选择截图指令").into(),
-                body: label(
-                    "The command receives the edited screenshot, including its redactions.",
-                    "指令将收到编辑和遮挡后的截图。",
-                )
-                .into(),
+                title: label("windows.capture.commandPicker.title").into(),
+                body: label("windows.capture.commandPicker.body").into(),
                 buttons,
                 compact: false,
+                working: false,
             },
             500,
             height,

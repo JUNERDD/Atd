@@ -1,37 +1,49 @@
+#[cfg(windows)]
 mod actions;
+#[cfg(windows)]
 mod command;
+#[cfg(windows)]
 mod icon;
+#[cfg(windows)]
 mod indicator;
+#[cfg(windows)]
 mod menu;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod model;
+#[cfg(windows)]
 mod plugin_status_items;
+#[cfg(windows)]
 mod runtimes;
+#[cfg(windows)]
 mod window;
 
-use crate::{
-    app::module_windows::{Caller, ModuleWindows},
-    capabilities::shell_modules::{Context, Extension, ServiceConnectionChange},
-};
-use ai_win_core::{
-    bridge::generated::native::StatusItemsSetParams,
-    capabilities::surfaces::{DocumentToken, RendererSurface, SurfaceChange, SurfaceEvent},
-};
-use ai_win_relay::{RelayState, control_stream::ControlReply};
-use serde_json::{Value, json};
-use std::{
-    cell::{Cell, RefCell},
-    sync::Arc,
-    time::{Duration, Instant},
+#[cfg(windows)]
+use {
+    crate::{
+        app::module_windows::{Caller, ModuleWindows},
+        capabilities::shell_modules::{Context, Extension, ServiceConnectionChange},
+    },
+    ai_win_core::{
+        bridge::generated::native::StatusItemsSetParams,
+        capabilities::surfaces::{DocumentToken, RendererSurface, SurfaceChange, SurfaceEvent},
+    },
+    ai_win_relay::{RelayState, control_stream::ControlReply},
+    icon::{Appearance, Mark},
+    indicator::{Indicator, MAIN_ID},
+    plugin_status_items::Item,
+    serde_json::{Value, json},
+    std::{
+        cell::{Cell, RefCell},
+        sync::Arc,
+        time::{Duration, Instant},
+    },
+    window::Receiver,
 };
 
-use icon::{Appearance, Mark};
-use indicator::{Indicator, MAIN_ID};
-use plugin_status_items::Item;
-use window::{Event, Receiver};
-
+#[cfg(windows)]
 const PANEL: RendererSurface = RendererSurface::Panel;
-const THEME_POLL: Duration = Duration::from_secs(1);
 
+#[cfg(windows)]
 pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     let worker = runtimes::Worker::start(context.relay.clone(), context.wake.clone()).ok();
     Ok(Some(Box::new(Tray {
@@ -45,7 +57,7 @@ pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, 
         counts: Cell::default(),
         connection: Cell::default(),
         service_id: RefCell::default(),
-        next_sync: Cell::new(Instant::now()),
+        dirty: Cell::new(true),
         next_list: Cell::new(Instant::now()),
         worker,
         pending_command: RefCell::default(),
@@ -53,6 +65,7 @@ pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, 
     })))
 }
 
+#[cfg(windows)]
 struct Tray {
     relay: Arc<RelayState>,
     windows: ModuleWindows,
@@ -64,13 +77,14 @@ struct Tray {
     counts: Cell<(u64, u64)>,
     connection: Cell<Option<u64>>,
     service_id: RefCell<Option<String>>,
-    next_sync: Cell<Instant>,
+    dirty: Cell<bool>,
     next_list: Cell<Instant>,
     worker: Option<runtimes::Worker>,
     pending_command: RefCell<Option<command::Pending>>,
     runtimes: RefCell<Vec<runtimes::Runtime>>,
 }
 
+#[cfg(windows)]
 struct Session {
     main: Indicator,
     plugins: Vec<(Item, Indicator)>,
@@ -79,6 +93,7 @@ struct Session {
     next_icon: u16,
 }
 
+#[cfg(windows)]
 impl Session {
     fn create(wake: Arc<dyn Fn() + Send + Sync>) -> Result<Self, String> {
         let receiver = Receiver::create(wake)?;
@@ -112,6 +127,7 @@ impl Session {
     }
 }
 
+#[cfg(windows)]
 impl Extension for Tray {
     fn calls(&self) -> &[&'static str] {
         &["statusItems.set", "panelModal.setAvailable"]
@@ -136,7 +152,7 @@ impl Extension for Tray {
                 .set(params["available"].as_bool().unwrap_or(false)),
             _ => return Err("Unknown notification area call.".into()),
         }
-        self.next_sync.set(Instant::now());
+        self.dirty.set(true);
         (self.wake)();
         Ok(json!({}))
     }
@@ -154,7 +170,7 @@ impl Extension for Tray {
         }
         self.counts.set((0, 0));
         self.runtimes.borrow_mut().clear();
-        self.next_sync.set(Instant::now());
+        self.dirty.set(true);
         self.next_list.set(Instant::now());
         self.observe_endpoint();
     }
@@ -171,7 +187,7 @@ impl Extension for Tray {
                 return;
             };
             self.counts.set((running, attention));
-            self.next_sync.set(Instant::now());
+            self.dirty.set(true);
         }
         if frame["type"] == "invalidate" && frame["scope"] == "extensions" {
             self.next_list.set(Instant::now());
@@ -182,13 +198,23 @@ impl Extension for Tray {
         if event.surface != PANEL {
             return;
         }
-        if matches!(event.change, SurfaceChange::Closed)
-            || matches!(event.change, SurfaceChange::Invalidated(token) if Some(token) == self.who.get())
-        {
-            self.who.set(None);
-            self.desired.borrow_mut().clear();
-            self.tips.set(false);
-            self.next_sync.set(Instant::now());
+        match event.change {
+            SurfaceChange::Closed => {
+                self.who.set(None);
+                self.desired.borrow_mut().clear();
+                self.tips.set(false);
+                self.dirty.set(true);
+            }
+            SurfaceChange::Invalidated(token) if Some(token) == self.who.get() => {
+                self.who.set(None);
+                self.desired.borrow_mut().clear();
+                self.tips.set(false);
+                self.dirty.set(true);
+            }
+            SurfaceChange::AppearanceChanged | SurfaceChange::DisplayChanged => {
+                self.dirty.set(true);
+            }
+            _ => {}
         }
     }
 
@@ -197,17 +223,19 @@ impl Extension for Tray {
         if self.windows.owner(PANEL).is_err() {
             return;
         }
-        let now = Instant::now();
-        let repaint = now >= self.next_sync.get();
-        if repaint {
-            self.next_sync.set(now + THEME_POLL);
-            if self.session.borrow().is_none()
-                && let Ok(session) = Session::create(self.wake.clone())
-            {
-                self.session.replace(Some(session));
+        let repaint = self.dirty.replace(false);
+        if self.session.borrow().is_none() && repaint {
+            match Session::create(self.wake.clone()) {
+                Ok(session) => {
+                    self.session.replace(Some(session));
+                }
+                Err(_) => {
+                    self.dirty.set(true);
+                    return;
+                }
             }
         }
-        let Some((rebuild, events)) = self
+        let Some((rebuild, theme_changed, events)) = self
             .session
             .borrow()
             .as_ref()
@@ -215,7 +243,7 @@ impl Extension for Tray {
         else {
             return;
         };
-        if repaint || rebuild {
+        if repaint || rebuild || theme_changed {
             self.refresh(rebuild);
         }
         for event in events {
@@ -228,6 +256,7 @@ impl Extension for Tray {
     }
 }
 
+#[cfg(windows)]
 impl Tray {
     fn observe_endpoint(&self) {
         let endpoint = self.connection.get().and_then(|_| self.relay.endpoint());
@@ -236,7 +265,7 @@ impl Tray {
             self.service_id.replace(identity);
             self.counts.set((0, 0));
             self.runtimes.borrow_mut().clear();
-            self.next_sync.set(Instant::now());
+            self.dirty.set(true);
             self.next_list.set(Instant::now());
         }
     }
@@ -271,61 +300,5 @@ impl Tray {
         // Disconnecting also invalidates plugin commands that can no longer be routed.
         let desired = self.desired.borrow();
         session.update_plugins(if available { &desired } else { &[] }, theme, force);
-    }
-
-    fn tooltip(&self, available: bool, running: u64, attention: u64) -> String {
-        let locale = self.windows.locale();
-        let title = if cfg!(debug_assertions) {
-            "Atd Dev"
-        } else {
-            "Atd"
-        };
-        if !available {
-            return format!(
-                "{title} · {}",
-                locale.text("status.unavailable").unwrap_or_default()
-            );
-        }
-        let running = locale
-            .text("status.running")
-            .unwrap_or_default()
-            .replace("%lld", &running.to_string());
-        let attention = locale
-            .text("status.attention")
-            .unwrap_or_default()
-            .replace("%lld", &attention.to_string());
-        format!("{title} · {running} · {attention}")
-    }
-
-    fn event(&self, event: Event) {
-        match event {
-            Event::Select(MAIN_ID) => {
-                if let Ok(panel) = self.windows.owner(PANEL) {
-                    let _ = if panel.visible {
-                        self.windows.hide(PANEL)
-                    } else {
-                        self.windows.show(PANEL, true)
-                    };
-                }
-            }
-            Event::Context(MAIN_ID) => {
-                if let Some((action, connection)) = self.menu() {
-                    self.dispatch(action, connection);
-                }
-            }
-            Event::Select(id) => {
-                let item = self.session.borrow().as_ref().and_then(|state| {
-                    state
-                        .plugins
-                        .iter()
-                        .find(|(_, icon)| icon.id() == id)
-                        .map(|(item, _)| item.clone())
-                });
-                if let Some(item) = item {
-                    self.click_plugin(item);
-                }
-            }
-            Event::Context(_) => {}
-        }
     }
 }

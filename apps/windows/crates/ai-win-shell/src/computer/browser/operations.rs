@@ -1,3 +1,4 @@
+use super::super::sharing::desktop::interactive;
 use super::{
     Owner, Session, State, actions, addon_installs,
     authorization::Authorization,
@@ -7,6 +8,7 @@ use super::{
     scope::valid_id,
     worker_process::Worker,
 };
+use ai_win_driver_kit::computer::admission::Envelope;
 use serde_json::{Value, json};
 
 pub(super) struct Target {
@@ -49,29 +51,17 @@ impl Owner {
         state: &mut State,
         kind: &str,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         host_generation: u64,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Value, Value> {
-        let run = envelope["runId"]
-            .as_str()
-            .ok_or_else(|| error("unsupported", "Missing browser run identity"))?;
-        let task = envelope["taskId"]
-            .as_str()
-            .ok_or_else(|| error("unsupported", "Missing browser task identity"))?;
-        let operation = envelope["operationId"]
-            .as_str()
-            .ok_or_else(|| error("unsupported", "Missing browser operation identity"))?;
-        if envelope["unattended"] != false {
-            return Err(error(
-                "unsupported",
-                "Managed browser use on Windows requires an attended run",
-            ));
-        }
+        let run = envelope.run_id.as_str();
+        let task = envelope.task_id.as_str();
+        let operation = envelope.operation_id.as_str();
         if stopped() {
             return Err(error("cancelled", "The browser operation was cancelled"));
         }
-        let stop = || stopped() || !desktop::unlocked();
+        let stop = || stopped() || !interactive();
         if stop() {
             return Err(error(
                 "needsPermission",
@@ -279,7 +269,17 @@ mod tests {
                 "bindingId":"binding","revision":1,"hash":"0".repeat(64)
             }),
             scope,
-            &json!({"runId":"run","taskId":"task"}),
+            &Envelope {
+                task_id: "task".into(),
+                run_id: "run".into(),
+                execution_id: "root:run".into(),
+                tool_call_id: "call".into(),
+                operation_id: "op".into(),
+                unattended: false,
+                foreground_allowed: false,
+                deadline_at: "2099-01-01T00:00:00Z".into(),
+                grant_ref: None,
+            },
         )
         .unwrap();
         let reference = json!({"id":id,"engine":"playwright","browser":{"navigationGeneration":1}});

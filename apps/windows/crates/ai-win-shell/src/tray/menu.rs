@@ -201,11 +201,13 @@ fn fill(menu: &Menu, options: Options<'_>) -> windows::core::Result<Vec<MenuActi
         RestartService,
         !cfg!(debug_assertions),
     )?;
-    let diagnostics = match options.locale {
-        Locale::English => "Diagnostics Settings…",
-        Locale::SimplifiedChinese => "诊断设置…",
-    };
-    add(menu, &mut actions, diagnostics, Diagnostics, true)?;
+    add(
+        menu,
+        &mut actions,
+        label("windows.tray.diagnosticsSettings"),
+        Diagnostics,
+        true,
+    )?;
     menu.append(MF_SEPARATOR, 0, "")?;
     add(menu, &mut actions, label("menu.quit"), Quit, true)?;
     Ok(actions)

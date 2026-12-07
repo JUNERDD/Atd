@@ -1,13 +1,14 @@
+use ai_win_driver_kit::computer::admission::Envelope;
+pub(super) use ai_win_driver_kit::computer::validation::{Reply, error};
 use serde_json::{Value, json};
 use std::time::Instant;
 
+use super::super::super::engines::SelectedWorkerProvider;
 use super::{
     Channel, Inner,
     runs::{Run, public_url, web_url},
     store, valid_id,
 };
-
-pub(super) type Reply = Result<Value, Value>;
 
 pub fn handles(op: &Value) -> bool {
     match op["kind"].as_str() {
@@ -29,21 +30,18 @@ pub(super) fn not_allowed() -> Value {
     json!({"code":"targetUnavailable","message":"The selected Chrome tab is hidden, changed, expired, or released."})
 }
 
-pub(super) fn error(code: &str, message: &str) -> Value {
-    json!({"code":code,"message":message})
-}
-
 impl Channel {
-    pub fn preview_current(&self, env: &Value, reference: &Value) -> bool {
+    pub fn preview_current(&self, task_id: &str, run_id: &str, reference: &Value) -> bool {
         let mut state = self.inner.lock().unwrap();
-        active(&mut state, env).is_some_and(|r| {
+        active_ids(&mut state, task_id, run_id).is_some_and(|r| {
             r.target.as_ref() == Some(reference)
                 && r.tab.as_ref().is_some_and(|t| {
                     t.visible && t.target.as_deref() == reference["browser"]["pageId"].as_str()
                 })
         })
     }
-    pub fn owns_action(&self, op: &Value, envelope: &Value) -> bool {
+
+    pub fn owns_action(&self, op: &Value, envelope: &Envelope) -> bool {
         if op["kind"] != "act" {
             return false;
         }
@@ -52,20 +50,27 @@ impl Channel {
             .is_some_and(|target| target["id"] == op["action"]["targetRefId"])
     }
 
-    pub fn request(
+    pub(in super::super::super) fn dispatch_request(
         &self,
         op: &Value,
-        envelope: &Value,
+        envelope: &Envelope,
         host_generation: u64,
         stopped: &dyn Fn() -> bool,
+        worker: Option<&dyn SelectedWorkerProvider>,
+    ) -> Option<Reply> {
+        (handles(op) || self.owns_action(op, envelope))
+            .then(|| self.request(op, envelope, host_generation, stopped, worker))
+    }
+
+    pub(in super::super::super) fn request(
+        &self,
+        op: &Value,
+        envelope: &Envelope,
+        host_generation: u64,
+        stopped: &dyn Fn() -> bool,
+        worker: Option<&dyn SelectedWorkerProvider>,
     ) -> Reply {
-        let run_id = envelope["runId"].as_str().ok_or_else(not_allowed)?;
-        if envelope["unattended"] != false {
-            return Err(error(
-                "notQualified",
-                "Atd for Chrome serves attended requests only.",
-            ));
-        }
+        let run_id = envelope.run_id.as_str();
         if stopped() {
             return Err(error(
                 "cancelled",
@@ -73,10 +78,10 @@ impl Channel {
             ));
         }
         if op["kind"] == "observe" {
-            return self.observe(op, envelope, stopped);
+            return self.observe(op, envelope, stopped, worker);
         }
         if op["kind"] == "act" {
-            return self.scroll(op, envelope, stopped);
+            return self.scroll(op, envelope, stopped, worker);
         }
         let mut state = self.inner.lock().unwrap();
         let can_scroll = state
@@ -84,7 +89,7 @@ impl Channel {
             .active
             .get(run_id)
             .and_then(|run| state.profiles.get(&run.installation))
-            .is_some_and(|profile| profile.scroll_supported);
+            .is_some_and(|profile| profile.selected_capture);
         let Some(run) = active(&mut state, envelope) else {
             return if op["kind"] == "targets" {
                 Ok(refs(op, None))
@@ -176,11 +181,15 @@ impl Channel {
     }
 }
 
-pub(super) fn active<'a>(state: &'a mut Inner, envelope: &Value) -> Option<&'a mut Run> {
-    let run = state.runs.active.get_mut(envelope["runId"].as_str()?)?;
+pub(super) fn active<'a>(state: &'a mut Inner, envelope: &Envelope) -> Option<&'a mut Run> {
+    active_ids(state, &envelope.task_id, &envelope.run_id)
+}
+
+fn active_ids<'a>(state: &'a mut Inner, task_id: &str, run_id: &str) -> Option<&'a mut Run> {
+    let run = state.runs.active.get_mut(run_id)?;
     let live = Instant::now() < run.until
         && !run.stopping
-        && run.task == envelope["taskId"]
+        && run.task == task_id
         && state.profiles.get(&run.installation).is_some_and(|p| {
             p.paired
                 && p.id == run.connection

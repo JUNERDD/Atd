@@ -7,8 +7,8 @@ use super::{
     frames::{Live, Selected},
     mf_writer::Writer,
     wasapi_audio::{Options, State as AudioState},
-    worker_apartment::Mta,
 };
+use crate::win32::apartment::ComMta;
 use ai_win_core::capabilities::arbiter::Lease;
 use std::{
     sync::{
@@ -231,7 +231,7 @@ fn run(
     microphone: Option<Lease>,
     control: &Control,
 ) -> Outcome {
-    let _mta = Mta::open()?;
+    let _mta = ComMta::enter().map_err(|_| Failure::Encoder)?;
     if !control.capture_permitted() || control.command() >= STOP {
         return Ok(None);
     }

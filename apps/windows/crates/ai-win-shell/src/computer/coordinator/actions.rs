@@ -1,21 +1,23 @@
-use super::{
-    super::utils::{Reply, error, remaining},
-    delivery::{Delivery, Verification},
-    native::{Target, failure},
-    planner::{locate, plan},
-};
+use super::native::{Target, failure};
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
-use ai_win_driver_kit::*;
+use ai_win_driver_kit::{
+    computer::{
+        action_outcome::{DeliveryChannel, DispatchStatus},
+        admission::Envelope,
+        delivery::{Attention, Delivery, Verification},
+        planner::{is_business, locate, plan},
+        postcondition,
+        validation::{Reply, error, remaining_until},
+    },
+    *,
+};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
-
-#[path = "postcondition.rs"]
-mod postcondition;
 
 pub(super) fn act(
     target: &mut Target,
     action: &Value,
-    env: &Value,
+    env: &Envelope,
     devices: &DeviceArbiter,
     stop: &dyn Fn() -> bool,
     progress: &super::progress::Progress<'_>,
@@ -35,14 +37,13 @@ pub(super) fn act(
         .as_array()
         .filter(|steps| !steps.is_empty() && steps.len() <= 12)
         .ok_or_else(|| error("unsupported", "Invalid action steps."))?;
-    let business = steps.iter().any(super::planner::is_business);
+    let business = steps.iter().any(is_business);
     let verification = postcondition::prepare(action, steps, &snapshot, business)
         .map_err(|message| error("unsupported", message))?;
-    let deadline = remaining(env["deadlineAt"].as_str().unwrap_or(""))
+    let deadline = remaining_until(&env.deadline_at)
         .map(|duration| (Instant::now() + duration).min(target.expires))
         .ok_or_else(|| error("timeout", "The action deadline passed."))?;
-    let foreground =
-        target.foreground && env["foregroundAllowed"] == true && env["unattended"] == false;
+    let foreground = target.foreground && env.foreground_allowed && !env.unattended;
     let planned = verification
         .input_steps
         .iter()
@@ -64,7 +65,7 @@ pub(super) fn act(
         None
     };
     let mut record = Delivery::default();
-    let mut attention = super::delivery::Attention::default();
+    let mut attention = Attention::default();
     let mut stopped_at = None;
     let mut problem = None;
     for (index, (primitive, route, foreground)) in planned.into_iter().enumerate() {
@@ -102,7 +103,7 @@ pub(super) fn act(
                 if receipt.dispatched {
                     record.record(step, true);
                     attention.used_foreground |= foreground;
-                } else if !super::planner::is_business(step) {
+                } else if !is_business(step) {
                     record.completed_read();
                 }
                 let restored = receipt
@@ -120,7 +121,7 @@ pub(super) fn act(
                         "disturbed",
                         "The foreground changed. Review the selected window before continuing.",
                     ))
-                } else if !receipt.dispatched && super::planner::is_business(step) {
+                } else if !receipt.dispatched && is_business(step) {
                     Some(error(
                         "noBackgroundRoute",
                         "The driver confirmed that it did not dispatch this step.",
@@ -208,24 +209,21 @@ pub(super) fn act(
         &Value::Null,
         None,
     );
-    let mut result = record.result(action, verified, problem.is_some());
-    result["evidence"] = json!(attention.evidence);
-    result["disturbances"] = json!(attention.disturbances);
-    result["invalidated"] = json!(observation);
-    if result["dispatch"] != "not_dispatched" || attention.used_foreground {
-        result["delivery"] = json!(if attention.used_foreground {
-            "foreground"
+    let action_id = action["actionId"].as_str().unwrap_or_default();
+    let mut result = record.action_result(action_id, verified, problem.is_some());
+    result.evidence = attention.evidence;
+    result.disturbances = Some(attention.disturbances);
+    result.invalidated = Some(observation);
+    if result.dispatch != DispatchStatus::NotDispatched || attention.used_foreground {
+        result.delivery = Some(if attention.used_foreground {
+            DeliveryChannel::Foreground
         } else {
-            "background"
+            DeliveryChannel::Background
         });
     }
-    if let Some(index) = stopped_at {
-        result["stoppedAt"] = json!(index);
-    }
-    if let Some(error) = problem {
-        result["error"] = error;
-    }
-    Ok(json!({"kind":"actionResult","result":result}))
+    result.stopped_at = stopped_at;
+    result.error = problem;
+    Ok(result.into_reply_value())
 }
 
 fn inspect(

@@ -25,7 +25,7 @@ use windows::{
     core::w,
 };
 
-pub(in crate::capabilities::surfaces::capture) struct RegionPick {
+pub(in crate::capture) struct RegionPick {
     window: Window,
     state: Box<State>,
 }
@@ -39,7 +39,7 @@ struct State {
     cancelled: Cell<bool>,
     destroyed: Cell<bool>,
     display: Cell<RECT>,
-    zh: bool,
+    locale: Locale,
     targets: Vec<Area>,
     highlight: Cell<Option<Area>>,
     tracking: Cell<bool>,
@@ -68,7 +68,7 @@ impl RegionPick {
             cancelled: Cell::new(false),
             destroyed: Cell::new(false),
             display: Cell::default(),
-            zh: locale == Locale::SimplifiedChinese,
+            locale,
             targets,
             highlight: Cell::default(),
             tracking: Cell::default(),
@@ -82,11 +82,9 @@ impl RegionPick {
             height: screen.height,
         };
         let window = Window::open(
-            if state.zh {
-                "已选来源"
-            } else {
-                "Chosen source"
-            },
+            locale
+                .text("windows.capture.picker.chosenSource")
+                .unwrap_or("Chosen source"),
             owner,
             std::ptr::from_ref(state.as_ref()).cast(),
             kind,

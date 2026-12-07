@@ -3,6 +3,7 @@ mod picks;
 mod recovery_gate;
 mod service;
 
+use ai_win_chrome_host::k2::{K2Ask, K2InboundFrame, K2OutboundFrame};
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource, Lease};
 use ai_win_relay::RelayState;
 use serde_json::{Value, json};
@@ -97,20 +98,20 @@ impl Fixture {
         )
     }
 
-    fn connect(&self, secret: &str) -> (Link, mpsc::Receiver<Value>) {
+    fn connect(&self, secret: &str) -> (Link, mpsc::Receiver<K2OutboundFrame>) {
         let (tx, rx) = mpsc::sync_channel(64);
         let held =
             identity::HeldProcess::open(std::process::id(), &identity::current_sid().unwrap())
                 .unwrap();
+        let hello: K2InboundFrame = serde_json::from_value(json!({
+            "v":1,"t":"hello","installationId":INSTALL,"extensionVersion":"0.1.0",
+            "flavor":hello::FLAVOR,"chromeVersion":"134.0","fileAccess":false,
+            "secret":secret,"selectedCapture":1,"profile":{"label":"Fixture"}
+        }))
+        .unwrap();
         let link = self
             .channel
-            .connect(
-                json!({"v":1,"t":"hello","installationId":INSTALL,"flavor":hello::FLAVOR,
-                "secret":secret,"selectedCapture":8}),
-                self.browser.clone(),
-                Arc::new(held),
-                tx,
-            )
+            .connect(hello, self.browser.clone(), Arc::new(held), tx)
             .unwrap();
         (link, rx)
     }
@@ -126,28 +127,37 @@ impl Fixture {
     }
 }
 
-fn take(rx: &mpsc::Receiver<Value>, matches: impl Fn(&Value) -> bool) -> Value {
+fn take(rx: &mpsc::Receiver<K2OutboundFrame>, matches: impl Fn(&Value) -> bool) -> Value {
     let until = Instant::now() + Duration::from_secs(3);
     loop {
         let next = rx
             .recv_timeout(until.saturating_duration_since(Instant::now()))
-            .unwrap();
+            .unwrap()
+            .to_value();
         if matches(&next) {
             return next;
         }
     }
 }
 
-fn ask(id: &str, task: Option<&str>, page: &str) -> Value {
-    let mut ask = json!({"v":1,"t":"ask","requestId":id,"text":"A selected question",
-        "url":page,"title":"Selected page","tabId":1});
-    if let Some(task) = task {
-        ask["taskId"] = json!(task);
+fn ask_payload(id: &str, task: Option<&str>, page: &str) -> K2Ask {
+    K2Ask {
+        request_id: id.into(),
+        tab_id: 1,
+        url: page.into(),
+        title: "Selected page".into(),
+        text: "A selected question".into(),
+        task_id: task.map(str::to_owned),
+        elements: None,
+        own_input: None,
     }
-    ask
 }
 
-fn view(rx: &mpsc::Receiver<Value>, run: &str, status: &str) -> Value {
+fn ask(id: &str, task: Option<&str>, page: &str) -> K2InboundFrame {
+    K2InboundFrame::Ask(Box::new(ask_payload(id, task, page)))
+}
+
+fn view(rx: &mpsc::Receiver<K2OutboundFrame>, run: &str, status: &str) -> Value {
     take(rx, |frame| {
         frame["t"] == "runs"
             && frame["runs"].as_array().is_some_and(|rows| {
@@ -173,7 +183,12 @@ fn selected_ask_uses_real_http_ledger_and_activity_without_computer_frames() {
     assert_eq!(attention["runs"][0]["result"]["text"], "A live reply");
     fixture
         .channel
-        .receive(&link, json!({"t":"app.open","taskId":TASK}))
+        .receive(
+            &link,
+            K2InboundFrame::AppOpen {
+                task_id: Some(TASK.into()),
+            },
+        )
         .unwrap();
     assert!(matches!(
         fixture.channel.next_prompt(),

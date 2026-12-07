@@ -1,5 +1,5 @@
 use super::ModuleWindows;
-use crate::capabilities::file_dialogs;
+use crate::{capabilities::file_dialogs, win32::fs::is_fixed_drive};
 use ai_win_core::capabilities::{
     files::safe_name,
     surfaces::{DocumentToken, RendererSurface::Panel},
@@ -9,19 +9,16 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     os::windows::fs::{MetadataExt, OpenOptionsExt},
-    path::{Component, Path, PathBuf, Prefix},
+    path::{Path, PathBuf},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver},
     },
 };
-use windows::{
-    Win32::Storage::FileSystem::{
-        FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT,
-        FILE_SHARE_READ, GetDriveTypeW,
-    },
-    core::HSTRING,
+use windows::Win32::Storage::FileSystem::{
+    FILE_ATTRIBUTE_OFFLINE, FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT,
+    FILE_SHARE_READ,
 };
 
 const LIMIT: u64 = 64 * 1024 * 1024;
@@ -128,7 +125,7 @@ fn attach(
         .prefix("atd-compose-")
         .tempdir()
         .map_err(|_| FAILED)?;
-    if !local(staging.path()) {
+    if !is_fixed_drive(staging.path()) {
         return Err(FAILED.into());
     }
     let mut staged = Vec::with_capacity(paths.len());
@@ -164,11 +161,11 @@ fn attach(
 }
 
 fn selected_file(path: &Path) -> Result<File, String> {
-    if !local(path) {
+    if !is_fixed_drive(path) {
         return Err(FAILED.into());
     }
     let actual = path.canonicalize().map_err(|_| FAILED)?;
-    if !local(&actual) {
+    if !is_fixed_drive(&actual) {
         return Err(FAILED.into());
     }
     let metadata = fs::symlink_metadata(path).map_err(|_| FAILED)?;
@@ -189,19 +186,6 @@ fn selected_file(path: &Path) -> Result<File, String> {
     } else {
         Err(FAILED.into())
     }
-}
-
-fn local(path: &Path) -> bool {
-    let Some(Component::Prefix(prefix)) = path.components().next() else {
-        return false;
-    };
-    let disk = match prefix.kind() {
-        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) if path.is_absolute() => letter,
-        _ => return false,
-    };
-    let root = HSTRING::from(format!("{}:\\", char::from(disk)));
-    // SAFETY: Windows reads the fixed, NUL-terminated drive root.
-    unsafe { GetDriveTypeW(&root) == 3 }
 }
 
 fn copy_selected(

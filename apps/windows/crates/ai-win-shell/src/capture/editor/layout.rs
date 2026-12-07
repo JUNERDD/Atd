@@ -1,9 +1,127 @@
-use super::super::canvas::area;
-use super::{Action, Controls, Style, Tool, label, localized, write};
+use super::{
+    State,
+    canvas::area,
+    controls::{Action, Controls, write},
+    history::{Style, Tool},
+    labels::label,
+    style_menu,
+};
 use windows::Win32::{
     Foundation::{HWND, RECT, WPARAM},
-    UI::WindowsAndMessaging::*,
+    UI::{Controls::EM_SETREADONLY, Input::KeyboardAndMouse::EnableWindow, WindowsAndMessaging::*},
 };
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum SensitiveScanState {
+    Clear,
+    Blocked,
+    Unresolved,
+    Scanning,
+    Preview,
+}
+
+impl SensitiveScanState {
+    pub(super) fn resolve(
+        preview: bool,
+        scanning: bool,
+        unresolved: bool,
+        output_blocked: bool,
+    ) -> Self {
+        if preview {
+            Self::Preview
+        } else if scanning {
+            Self::Scanning
+        } else if unresolved {
+            Self::Unresolved
+        } else if output_blocked {
+            Self::Blocked
+        } else {
+            Self::Clear
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum TextBarMode {
+    Hidden,
+    Annotating,
+    Reading,
+    ReadingReady,
+    ReadingBusy,
+}
+
+impl TextBarMode {
+    pub(super) fn resolve(
+        annotating: bool,
+        reading: bool,
+        text_ready: bool,
+        text_busy: bool,
+    ) -> Self {
+        if annotating {
+            Self::Annotating
+        } else if text_busy {
+            Self::ReadingBusy
+        } else if reading {
+            if text_ready {
+                Self::ReadingReady
+            } else {
+                Self::Reading
+            }
+        } else {
+            Self::Hidden
+        }
+    }
+
+    fn is_reading(self) -> bool {
+        matches!(self, Self::Reading | Self::ReadingReady | Self::ReadingBusy)
+    }
+}
+
+impl State {
+    pub(super) fn layout(&self, hwnd: HWND) {
+        let data = self.data.borrow();
+        if let Some(controls) = self.controls.borrow_mut().as_mut() {
+            let (remote_text, remote_commands) = self.remote.get();
+            let exportable = data.history.can_export();
+            controls.layout(
+                hwnd,
+                data.style,
+                Context {
+                    tool: data.tool,
+                    can_undo: data.history.can_undo(),
+                    can_redo: data.history.can_redo(),
+                    can_scroll: data.history.scroll_review().is_some(),
+                    has_language_picker: data.selection.language,
+                    command_ready: remote_commands && exportable && data.selection.export_idle(),
+                    sensitive: SensitiveScanState::resolve(
+                        data.selection.preview().is_some(),
+                        data.selection.busy(),
+                        data.history.review.unresolved(),
+                        data.history.review.blocks_output(),
+                    ),
+                    text_bar: TextBarMode::resolve(
+                        data.annotation.is_some(),
+                        data.selection.active,
+                        remote_text && exportable && data.selection.ready(),
+                        self.text_session.borrow().busy(),
+                    ),
+                },
+            );
+        }
+        Self::invalidate(hwnd);
+    }
+}
+
+pub(super) struct Context {
+    pub tool: Tool,
+    pub can_undo: bool,
+    pub can_redo: bool,
+    pub can_scroll: bool,
+    pub has_language_picker: bool,
+    pub command_ready: bool,
+    pub sensitive: SensitiveScanState,
+    pub text_bar: TextBarMode,
+}
 
 impl Controls {
     pub fn layout(&mut self, hwnd: HWND, style: Style, context: Context) {
@@ -22,71 +140,86 @@ impl Controls {
         let mut next = x + 6;
         let style_y = y + width + 17;
         let mut style_x = 10;
+        let reading = context.text_bar.is_reading();
         for button in &self.buttons {
             if button.icon {
                 place(button.hwnd, next, y + 6, width, width, true);
                 next += width + 2;
                 let enabled = match button.action {
                     Action::Long => context.can_scroll,
-                    Action::Undo => context.undo,
-                    Action::Redo => context.redo,
-                    Action::Save | Action::Pin => !context.output_blocked,
+                    Action::Undo => context.can_undo,
+                    Action::Redo => context.can_redo,
+                    Action::Save | Action::Pin => context.sensitive == SensitiveScanState::Clear,
                     _ => true,
                 };
                 // SAFETY: Each child is a live control belonging to the current editor.
                 unsafe {
-                    let _ = windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow(
-                        button.hwnd,
-                        enabled,
-                    );
+                    let _ = EnableWindow(button.hwnd, enabled);
                 }
             } else {
                 let (show, w) = match button.action {
-                    Action::Color | Action::Size => (!context.reading, 74),
-                    Action::Font => (context.tool == Tool::Text && !context.reading, 95),
-                    Action::AddText => (context.text_pending, 92),
+                    Action::Color | Action::Size => (!reading, 74),
+                    Action::Font => (context.tool == Tool::Text && !reading, 95),
+                    Action::AddText => (context.text_bar == TextBarMode::Annotating, 92),
                     Action::PreviewSensitive => (
-                        !context.text_pending
-                            && !context.scanning
-                            && !context.sensitive_preview
-                            && !context.language,
+                        context.text_bar != TextBarMode::Annotating
+                            && matches!(
+                                context.sensitive,
+                                SensitiveScanState::Clear
+                                    | SensitiveScanState::Blocked
+                                    | SensitiveScanState::Unresolved
+                            )
+                            && !context.has_language_picker,
                         182,
                     ),
-                    Action::CancelSensitive => {
-                        (context.scan_unresolved || context.sensitive_preview, 172)
+                    Action::CancelSensitive => (
+                        matches!(
+                            context.sensitive,
+                            SensitiveScanState::Scanning
+                                | SensitiveScanState::Unresolved
+                                | SensitiveScanState::Preview
+                        ),
+                        172,
+                    ),
+                    Action::ApplySensitive => {
+                        (context.sensitive == SensitiveScanState::Preview, 106)
                     }
-                    Action::ApplySensitive => (context.sensitive_preview, 106),
-                    Action::UseText => (context.text_ready && !context.text_busy, 132),
+                    Action::UseText => (context.text_bar == TextBarMode::ReadingReady, 132),
                     Action::RunCommand => (
-                        context.command_ready && !context.text_busy && !context.text_pending,
+                        context.command_ready
+                            && !matches!(
+                                context.text_bar,
+                                TextBarMode::Annotating | TextBarMode::ReadingBusy
+                            ),
                         108,
                     ),
-                    Action::CancelText => (context.text_busy, 132),
-                    Action::Language => (context.language, 170),
+                    Action::CancelText => (context.text_bar == TextBarMode::ReadingBusy, 132),
+                    Action::Language => (context.has_language_picker, 170),
                     _ => (false, 0),
                 };
                 if show {
                     let label = match button.action {
                         Action::Color => {
-                            super::super::style_menu::color_name(self.locale, style.color)
-                                .to_owned()
+                            style_menu::color_name(self.locale, style.color).to_owned()
                         }
                         Action::Font => style.font.name().to_owned(),
                         Action::Size => format!(
                             "{} {}",
-                            localized(self.locale, "Size", "大小"),
+                            self.locale.text("capture.size").unwrap_or("Size"),
                             if context.tool == Tool::Text {
                                 style.text_size
                             } else {
                                 style.width
                             }
                         ),
-                        Action::PreviewSensitive if context.scan_unresolved => localized(
-                            self.locale,
-                            "Retry sensitive-area check",
-                            "重试敏感区域检查",
-                        )
-                        .to_owned(),
+                        Action::PreviewSensitive
+                            if context.sensitive == SensitiveScanState::Unresolved =>
+                        {
+                            self.locale
+                                .text("windows.capture.editor.retrySensitive")
+                                .unwrap_or_default()
+                                .to_owned()
+                        }
                         _ => label(self.locale, button.action).to_owned(),
                     };
                     write(button.hwnd, &label);
@@ -103,14 +236,14 @@ impl Controls {
             style_y,
             (client.right - style_x - 14).clamp(60, 370),
             24,
-            context.text_pending || context.reading,
+            context.text_bar != TextBarMode::Hidden,
         );
         // SAFETY: Only this local native field is adjusted. OCR results are display-only.
         unsafe {
             SendMessageW(
                 self.text,
-                0x00cf,
-                Some(WPARAM(usize::from(context.reading))),
+                EM_SETREADONLY,
+                Some(WPARAM(usize::from(reading))),
                 None,
             );
         }
@@ -144,21 +277,4 @@ fn place(hwnd: HWND, x: i32, y: i32, w: i32, h: i32, visible: bool) {
                 },
         );
     }
-}
-
-pub(in crate::capabilities::surfaces::capture::editor) struct Context {
-    pub tool: Tool,
-    pub undo: bool,
-    pub can_scroll: bool,
-    pub redo: bool,
-    pub text_pending: bool,
-    pub reading: bool,
-    pub language: bool,
-    pub scanning: bool,
-    pub sensitive_preview: bool,
-    pub output_blocked: bool,
-    pub scan_unresolved: bool,
-    pub text_ready: bool,
-    pub command_ready: bool,
-    pub text_busy: bool,
 }

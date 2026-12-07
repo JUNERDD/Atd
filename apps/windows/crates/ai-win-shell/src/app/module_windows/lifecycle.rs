@@ -69,6 +69,13 @@ impl ModuleWindows {
 
     pub(in crate::app) fn ready(&self, app: &App, window: &Window) {
         let Some(surface) = fixed(&window.surface) else {
+            if matches!(window.surface, Surface::View { .. })
+                && let Some(session) = renderer_session(app, &window.surface)
+            {
+                for event in self.shared.borrow().states.replay_dynamic() {
+                    session.state(event.clone());
+                }
+            }
             return;
         };
         self.shared.borrow_mut().lifecycle.ready(surface);

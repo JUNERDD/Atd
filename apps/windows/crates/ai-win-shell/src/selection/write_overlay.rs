@@ -11,16 +11,13 @@ use std::sync::{
     mpsc::{Receiver, sync_channel},
 };
 
-pub(in crate::capabilities::surfaces) fn write_availability(
-    panel: DocumentToken,
-    target: &str,
-) -> Option<(String, bool)> {
+pub(crate) fn write_availability(panel: DocumentToken, target: &str) -> Option<(String, bool)> {
     let provider = PROVIDER.with_borrow(|provider| provider.upgrade())?;
     let offer = provider.current_offer(panel, Some(target))?;
     Some((offer.app, offer.replaces))
 }
 
-pub(in crate::capabilities::surfaces) fn write_from_overlay(
+pub(crate) fn write_from_overlay(
     panel: DocumentToken,
     target: &str,
     replace: bool,

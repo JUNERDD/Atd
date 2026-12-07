@@ -241,7 +241,7 @@ impl Worker {
                     }
                     | Action::CaptureToolbar(_)
             )
-            .then(crate::capabilities::surfaces::hotkeys::input_watch)
+            .then(crate::hotkeys::input_watch)
             .flatten()
             .map(|watch| Arc::new(watch) as Gate),
             copying: Cell::new(false),

@@ -1,5 +1,5 @@
-use super::super::choice;
-use super::{desktop, scope::Scope};
+use super::super::{choice, sharing::desktop::interactive};
+use super::scope::Scope;
 use windows::Win32::{
     Foundation::HWND,
     System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize},
@@ -27,7 +27,7 @@ impl Dialog<'_> {
 
     pub fn choose(&self, title: &str, details: &str, primary: &str) -> bool {
         let buttons = [primary.into(), "Cancel".into()];
-        let stopped = || !(self.active)() || !desktop::unlocked();
+        let stopped = || !(self.active)() || !interactive();
         !stopped()
             && choice::choose(self.owner, title, details, &buttons, &stopped) == Some(0)
             && !stopped()

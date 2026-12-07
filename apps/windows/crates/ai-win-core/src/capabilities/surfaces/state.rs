@@ -1,4 +1,4 @@
-use super::{DocumentToken, RendererSurface, SurfaceLifecycle, SurfaceRole};
+use super::{DocumentToken, RendererSurface, SurfaceLifecycle, SurfaceRole, replayable_event};
 use crate::bridge::coding;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -6,7 +6,10 @@ use std::collections::BTreeMap;
 /// Fixed renderer state survives a reload or a closed Settings window. Only validated, changed
 /// values are emitted, and each new document replays only the state for its own target.
 #[derive(Debug, Default)]
-pub struct SurfaceStates(BTreeMap<RendererSurface, BTreeMap<String, Value>>);
+pub struct SurfaceStates {
+    surfaces: BTreeMap<RendererSurface, BTreeMap<String, Value>>,
+    dynamic: BTreeMap<String, Value>,
+}
 
 impl SurfaceStates {
     pub fn update(
@@ -20,7 +23,7 @@ impl SurfaceStates {
             return Err("This module cannot publish that window state.".into());
         }
         let message = coding::event(name, payload).map_err(|error| error.to_string())?;
-        let states = self.0.entry(surface).or_default();
+        let states = self.surfaces.entry(surface).or_default();
         if states.get(name) == Some(&message) {
             return Ok(None);
         }
@@ -28,11 +31,43 @@ impl SurfaceStates {
         Ok(Some(message))
     }
 
+    pub fn update_broadcast(
+        &mut self,
+        role: SurfaceRole,
+        name: &str,
+        payload: Value,
+    ) -> Result<Option<Value>, String> {
+        if role != SurfaceRole::Shell || !replayable_event(name) || name == "text.writeOffer" {
+            return Err("This module cannot broadcast that window state.".into());
+        }
+        let message = coding::event(name, payload).map_err(|error| error.to_string())?;
+        let mut changed = self.dynamic.get(name) != Some(&message);
+        if changed {
+            self.dynamic.insert(name.to_owned(), message.clone());
+        }
+        for surface in [
+            RendererSurface::Panel,
+            RendererSurface::Settings,
+            RendererSurface::Onboarding,
+        ] {
+            let states = self.surfaces.entry(surface).or_default();
+            if states.get(name) != Some(&message) {
+                states.insert(name.to_owned(), message.clone());
+                changed = true;
+            }
+        }
+        Ok(changed.then_some(message))
+    }
+
     pub fn replay(&self, surface: RendererSurface) -> impl Iterator<Item = &Value> {
-        self.0
+        self.surfaces
             .get(&surface)
             .into_iter()
             .flat_map(|states| states.values())
+    }
+
+    pub fn replay_dynamic(&self) -> impl Iterator<Item = &Value> {
+        self.dynamic.values()
     }
 }
 
@@ -253,6 +288,36 @@ mod tests {
             replay
                 .iter()
                 .all(|event| event["payload"]["trusted"] == true)
+        );
+    }
+
+    #[test]
+    fn shell_broadcast_updates_fixed_and_dynamic_replay_once() {
+        let mut states = SurfaceStates::default();
+        let speech = json!({"speaking": true});
+        let event = states
+            .update_broadcast(Shell, "speech.state", speech.clone())
+            .unwrap()
+            .unwrap();
+        assert!(
+            states
+                .update_broadcast(Shell, "speech.state", speech)
+                .unwrap()
+                .is_none()
+        );
+        for surface in [Panel, Settings, Onboarding] {
+            assert_eq!(states.replay(surface).collect::<Vec<_>>(), [&event]);
+        }
+        assert_eq!(states.replay_dynamic().collect::<Vec<_>>(), [&event]);
+        assert!(
+            states
+                .update_broadcast(Surfaces, "speech.state", json!({"speaking": false}))
+                .is_err()
+        );
+        assert!(
+            states
+                .update_broadcast(Shell, "text.writeOffer", json!({}))
+                .is_err()
         );
     }
 }

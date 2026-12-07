@@ -70,7 +70,7 @@ impl Pending {
             .get(&Surface::Panel)
             .ok_or("Missing Atd panel.")?;
         self.asked.set(true);
-        if !updater.offer(panel.hwnd.get(), target, client) {
+        if !updater.offer(panel.hwnd.get(), target, client, app.language.get()) {
             return Err("Update cancelled.".into());
         }
         Ok(())

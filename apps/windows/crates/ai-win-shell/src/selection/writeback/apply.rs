@@ -10,7 +10,7 @@ use std::{
 const MAX_TRANSACTION: Duration = Duration::from_secs(3);
 const APPLY_WAIT: Duration = Duration::from_millis(650);
 
-pub(in crate::capabilities::surfaces::selection) fn apply(
+pub(in crate::selection) fn apply(
     text: String,
     typing: bool,
     check: impl Fn(Check, Duration) -> Result<Progress, Failure>,

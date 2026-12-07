@@ -1,7 +1,7 @@
-mod completion;
 mod process;
 #[cfg(test)]
 mod tests;
+use ai_win_driver_kit::computer::completion;
 use ai_win_driver_kit::*;
 use process::Child;
 use std::{

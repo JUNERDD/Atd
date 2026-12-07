@@ -1,6 +1,7 @@
 use super::{Frame, layout};
 use crate::win32::{
     SystemAppearance,
+    d2d_target::HwndRenderTarget,
     dpi_geometry::{Rect, pixels},
 };
 use ai_win_core::localization::Locale;
@@ -20,7 +21,7 @@ use windows::{
 
 #[derive(Default)]
 pub(super) struct Renderer {
-    drawings: Option<ID2D1HwndRenderTarget>,
+    drawings: HwndRenderTarget,
 }
 
 impl Renderer {
@@ -34,40 +35,15 @@ impl Renderer {
         if self.draw(hwnd, scene, colors).is_ok() {
             return true;
         }
-        self.drawings.take();
+        self.drawings.reset();
         self.draw(hwnd, scene, colors).is_ok()
     }
 
     fn draw(&mut self, hwnd: HWND, scene: &Scene<'_>, colors: Palette) -> Result<()> {
         let client = scene.client;
-        let size = D2D_SIZE_U {
-            width: client.width.max(1) as u32,
-            height: client.height.max(1) as u32,
-        };
         // SAFETY: The target and formats only refer to this painting HWND on its own STA.
         unsafe {
-            if self.drawings.is_none() {
-                let factory: ID2D1Factory =
-                    D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
-                let props = D2D1_RENDER_TARGET_PROPERTIES {
-                    dpiX: 96.0,
-                    dpiY: 96.0,
-                    ..Default::default()
-                };
-                let hwnd_props = D2D1_HWND_RENDER_TARGET_PROPERTIES {
-                    hwnd,
-                    pixelSize: size,
-                    presentOptions: D2D1_PRESENT_OPTIONS_NONE,
-                };
-                self.drawings = Some(factory.CreateHwndRenderTarget(&props, &hwnd_props)?);
-            }
-            let target = self
-                .drawings
-                .as_ref()
-                .expect("Created Direct2D recording target");
-            if target.GetPixelSize() != size {
-                target.Resize(&size)?;
-            }
+            let target = self.drawings.ensure(hwnd, client.width, client.height)?;
             let write: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let labels = text_format(&write, pixels(13.0, scene.dpi) as f32)?;
             let digits = text_format(&write, pixels(40.0, scene.dpi) as f32)?;
@@ -78,7 +54,10 @@ impl Renderer {
             target.Clear(Some(&color(colors.panel)));
             match scene.frame {
                 Frame::Countdown(seconds) => {
-                    let heading = translate(scene.locale, "Recording starts in", "录屏即将开始");
+                    let heading = scene
+                        .locale
+                        .text("windows.recording.startsIn")
+                        .unwrap_or_default();
                     write_text(
                         target,
                         &labels,
@@ -95,8 +74,14 @@ impl Renderer {
                     );
                     let [back, stop] = layout::buttons(client, scene.dpi);
                     for (index, (rect, labels_text)) in [
-                        (back, translate(scene.locale, "Back", "返回")),
-                        (stop, translate(scene.locale, "Cancel", "取消")),
+                        (
+                            back,
+                            scene
+                                .locale
+                                .text("commandOptions.key.back")
+                                .unwrap_or_default(),
+                        ),
+                        (stop, scene.locale.text("common.cancel").unwrap_or_default()),
                     ]
                     .into_iter()
                     .enumerate()
@@ -190,14 +175,6 @@ fn color(native: u32) -> D2D1_COLOR_F {
         g: ((native >> 8) & 255) as f32 / 255.0,
         b: ((native >> 16) & 255) as f32 / 255.0,
         a: 1.0,
-    }
-}
-
-fn translate(locale: Locale, en: &'static str, zh: &'static str) -> &'static str {
-    if locale == Locale::SimplifiedChinese {
-        zh
-    } else {
-        en
     }
 }
 

@@ -69,7 +69,7 @@ fn control_reconnection_during_task_submission_keeps_the_answer_without_a_page_g
         FIRST
     );
     loop {
-        let frame = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        let frame = rx.recv_timeout(Duration::from_secs(2)).unwrap().to_value();
         assert_ne!(frame["t"], "tab.hand");
         if frame["runs"][0]["runId"] == FIRST {
             assert_eq!(frame["runs"][0]["tabs"], json!([]));

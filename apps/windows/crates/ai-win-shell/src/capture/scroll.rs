@@ -5,9 +5,12 @@ use super::{
     long_screenshot::{Progress, Stitch},
     texture::Pixels,
 };
-use crate::app::module_windows::{
-    ModuleWindows,
-    overlays::{Button, Card, Overlay, Position},
+use crate::{
+    app::module_windows::{
+        ModuleWindows,
+        overlays::{Button, Card, Overlay, Position},
+    },
+    win32::apartment::WinrtMta,
 };
 use ai_win_core::{
     capabilities::{arbiter::DeviceArbiter, surfaces::DocumentToken},
@@ -23,10 +26,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use windows::{
-    Graphics::Capture::GraphicsCaptureItem,
-    Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize},
-};
+use windows::Graphics::Capture::GraphicsCaptureItem;
 
 #[derive(Clone, Copy, Eq, PartialEq)]
 enum Status {
@@ -47,7 +47,7 @@ pub(super) struct Scroll {
     devices: DeviceArbiter,
     next_step: Instant,
     feedback: String,
-    zh: bool,
+    locale: Locale,
     painted: Instant,
 }
 
@@ -71,33 +71,26 @@ impl Scroll {
             overlay,
             worker: None,
             status: Status::Starting,
-            zh: windows.locale() == Locale::SimplifiedChinese,
+            locale: windows.locale(),
             painted: Instant::now(),
         };
         view.show()?;
         Ok(view)
     }
     fn show(&self) -> Result<(), String> {
-        let label = |en, cn| if self.zh { cn } else { en };
+        let label = |key| self.locale.text(key).unwrap_or_default();
         let status = match self.status {
-            Status::Starting => label("Preparing capture…", "正在准备…"),
-            Status::Scrolling => label("Scroll the chosen source slowly", "请缓慢滚动已选来源"),
-            Status::Changed => label(
-                "No overlap. Scroll back to reconnect.",
-                "画面没有重叠。请向回滚动以继续。",
-            ),
-            Status::Full => label("Image limit reached", "已达到图像大小上限"),
+            Status::Starting => label("windows.capture.scroll.preparing"),
+            Status::Scrolling => label("windows.capture.scroll.scrolling"),
+            Status::Changed => label("windows.capture.scroll.noOverlap"),
+            Status::Full => label("windows.capture.scroll.limitReached"),
         };
         let action = match (&self.auto, self.automatic) {
             (Some(auto), false) => {
-                if self.zh {
-                    format!("允许滚动 {}", auto.label())
-                } else {
-                    format!("Allow scrolling {}", auto.label())
-                }
+                label("windows.capture.scroll.allowAuto").replace("%@", auto.label())
             }
-            (_, true) => label("Stop scrolling", "停止自动滚动").into(),
-            _ => label("Auto-scroll…", "自动滚动…").into(),
+            (_, true) => label("windows.capture.scroll.stopAuto").into(),
+            _ => label("windows.capture.scroll.autoEllipsis").into(),
         };
         let title = if self.feedback.is_empty() {
             status
@@ -110,14 +103,15 @@ impl Scroll {
                 title: title.into(),
                 body: String::new(),
                 compact: true,
+                working: false,
                 buttons: vec![
                     Button {
-                        label: label("Cancel", "取消").into(),
+                        label: label("common.cancel").into(),
                         primary: false,
                         dismiss: true,
                     },
                     Button {
-                        label: label("Review", "预览").into(),
+                        label: label("windows.capture.scroll.review").into(),
                         primary: true,
                         dismiss: false,
                     },
@@ -134,12 +128,11 @@ impl Scroll {
     }
 
     fn manual(&mut self) {
-        self.feedback = if self.zh {
-            "请手动滚动已选来源。"
-        } else {
-            "Scroll the chosen source manually."
-        }
-        .into();
+        self.feedback = self
+            .locale
+            .text("windows.capture.scroll.manual")
+            .unwrap_or_default()
+            .into();
     }
     pub fn poll(&mut self) -> Result<Outcome, String> {
         if !self.overlay.available() {
@@ -242,15 +235,9 @@ impl Sampler {
         thread::Builder::new()
             .name("atd-scrolling-capture".into())
             .spawn(move || {
-                // SAFETY: This one worker owns the free-threaded WGC pool and balances WinRT.
-                let result = unsafe { RoInitialize(RO_INIT_MULTITHREADED) }
+                let result = WinrtMta::enter()
                     .map_err(|e| e.to_string())
-                    .and_then(|()| {
-                        let result = run(item, crop, &active, &save, &state);
-                        // SAFETY: All native capture objects from run have been released.
-                        unsafe { RoUninitialize() };
-                        result
-                    });
+                    .and_then(|_apartment| run(item, crop, &active, &save, &state));
                 let _ = send.send(result);
             })
             .map_err(|e| e.to_string())?;

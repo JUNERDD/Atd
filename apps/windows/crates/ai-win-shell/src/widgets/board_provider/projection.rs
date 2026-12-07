@@ -1,7 +1,7 @@
-use ai_win_core::bridge::generated::widgets::WidgetNode;
+use ai_win_core::{bridge::generated::widgets::WidgetNode, localization::Locale};
 use serde_json::{Value, json};
 
-pub fn card(header: &str, view: Option<&WidgetNode>, chinese: bool) -> (String, String) {
+pub fn card(header: &str, view: Option<&WidgetNode>, locale: Locale) -> (String, String) {
     let mut lines = Vec::new();
     if let Some(tree) = view.and_then(|view| serde_json::to_value(view).ok()) {
         project(&tree, &mut lines);
@@ -11,7 +11,7 @@ pub fn card(header: &str, view: Option<&WidgetNode>, chinese: bool) -> (String, 
     for index in 0..lines.len() {
         body.push(json!({"type":"TextBlock","text":format!("${{line{index}}}"),"wrap":true}));
     }
-    let label = if chinese { "打开 Atd" } else { "Open Atd" };
+    let label = locale.text("miniPanel.open").unwrap_or("Open Atd");
     let template = json!({
         "type":"AdaptiveCard","$schema":"http://adaptivecards.io/schemas/adaptive-card.json","version":"1.5",
         "body":body,"actions":[{"type":"Action.Execute","title":label,"verb":"atd.open"}],
@@ -64,7 +64,7 @@ mod tests {
             {"type":"chart","kind":"line","points":[{"x":"x","y":1}]}
         ]}))
         .unwrap();
-        let (template, data) = card("App", Some(&view), false);
+        let (template, data) = card("App", Some(&view), Locale::English);
         assert!(!template.contains("executable"));
         assert!(!template.contains("/delete"));
         assert!(!data.contains("hidden"));

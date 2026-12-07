@@ -10,8 +10,7 @@ use windows::{
     Win32::{
         Foundation::{HLOCAL, LocalFree},
         Security::Cryptography::{
-            BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom, CRYPT_INTEGER_BLOB,
-            CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
+            CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
         },
     },
     core::PCWSTR,
@@ -229,12 +228,8 @@ pub(super) fn now() -> u64 {
 }
 
 pub(super) fn random_token() -> Result<String, String> {
-    let mut bytes = [0u8; 16];
-    // SAFETY: Use Windows' system-preferred cryptographic RNG with a live output buffer.
-    unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }
-        .ok()
-        .map_err(|_| "Windows could not generate a notification activation token.")?;
-    Ok(format!("{:032x}", u128::from_be_bytes(bytes)))
+    crate::win32::random_hex_16()
+        .map_err(|_| "Windows could not generate a notification activation token.".into())
 }
 
 #[cfg(test)]

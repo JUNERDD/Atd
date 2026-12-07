@@ -1,3 +1,4 @@
+use ai_win_chrome_host::k2::{K2InboundFrame, TabReleaseReason};
 use ai_win_relay::Endpoint;
 use serde_json::Value;
 use std::{
@@ -70,132 +71,156 @@ impl Runs {
 }
 
 impl Channel {
-    pub(super) fn receive_run(self: &Arc<Self>, link: &Link, frame: Value) -> io::Result<()> {
+    pub(super) fn receive_run(
+        self: &Arc<Self>,
+        link: &Link,
+        frame: K2InboundFrame,
+    ) -> io::Result<()> {
         let mut state = self.inner.lock().unwrap();
         let Some(profile) = state.profiles.get(&link.install).filter(|profile| {
             profile.id == link.id && profile.paired && state.permits_pairing(profile)
         }) else {
             return Ok(());
         };
-        let kind = frame["t"].as_str().unwrap_or_default();
-        if kind == "ask" {
+        if let K2InboundFrame::Ask(ask) = frame {
             drop(state);
-            return self.receive_ask(link, &frame);
+            return self.receive_ask(link, &ask);
         }
-        if kind == "run.dismiss" || kind == "run.stop" {
-            let (Some(task), Some(run)) = (frame["taskId"].as_str(), frame["runId"].as_str())
-            else {
-                return Ok(());
-            };
-            if kind == "run.dismiss" {
+        match frame {
+            K2InboundFrame::RunDismiss { task_id, run_id } => {
                 let endpoint = self.relay.endpoint();
                 if endpoint.as_ref().is_some_and(|ep| {
                     state
                         .runs
                         .asks
-                        .run(&link.install, run, profile, ep)
-                        .is_some_and(|row| row.task == task)
+                        .run(&link.install, &run_id, profile, ep)
+                        .is_some_and(|row| row.task == task_id)
                 }) {
                     let owner = super::ask_view::Owner::of(profile);
-                    state.runs.asks.dismiss(&link.install, task, run, &owner);
+                    state
+                        .runs
+                        .asks
+                        .dismiss(&link.install, &task_id, &run_id, &owner);
                     self.publish_asks(&mut state);
                 }
-            } else if let Some(ep) = self.relay.endpoint()
-                && state
-                    .runs
-                    .asks
-                    .run(&link.install, run, profile, &ep)
-                    .is_some_and(|row| row.task == task && !row.terminal())
-            {
-                let proof = StopProof::new(task, run, link, ep, state.authorization_generation);
-                state.runs.revoke_device_run(run);
-                state
-                    .runs
-                    .stops
-                    .entry(run.into())
-                    .or_insert_with(|| StopIntent::new(proof));
-                self.publish_asks(&mut state);
-                drop(state);
-                self.retry_stops();
+                Ok(())
             }
-            return Ok(());
-        }
-        let run_id = frame["runId"].as_str().filter(|id| valid_id(id));
-        let run = state.runs.active.iter_mut().find(|(id, run)| {
-            run.connection == link.id
-                && Instant::now() < run.until
-                && (run_id == Some(id.as_str()) || (kind == "tab.released" && run_id.is_none()))
-        });
-        let Some((run_id, run)) = run else {
-            return Ok(());
-        };
-        let approved = run.binding.is_some();
-        let may_stop = if let Some(tab) = run.tab.as_mut().filter(|tab| frame["tabId"] == tab.id) {
-            match kind {
-                "tab.handed" => {
-                    let target = frame["targetId"].as_str().filter(|id| valid_id(id));
-                    if tab.target.is_some() && tab.target.as_deref() != target {
-                        run.tab = None;
-                    } else {
-                        tab.target = target.map(str::to_owned);
-                    }
-                    false
+            K2InboundFrame::RunStop { task_id, run_id } => {
+                if let Some(ep) = self.relay.endpoint()
+                    && state
+                        .runs
+                        .asks
+                        .run(&link.install, &run_id, profile, &ep)
+                        .is_some_and(|row| row.task == task_id && !row.terminal())
+                {
+                    let proof =
+                        StopProof::new(&task_id, &run_id, link, ep, state.authorization_generation);
+                    state.runs.revoke_device_run(&run_id);
+                    state
+                        .runs
+                        .stops
+                        .entry(run_id)
+                        .or_insert_with(|| StopIntent::new(proof));
+                    self.publish_asks(&mut state);
+                    drop(state);
+                    self.retry_stops();
                 }
-                "tab.state" => {
-                    let visible = frame["active"] == true && frame["focused"] == true;
-                    if frame["url"] != tab.url || (approved && tab.visible && !visible) {
-                        run.tab = None;
-                    } else if let Some(target) = &tab.target {
-                        if frame["targetId"].as_str() == Some(target) {
-                            tab.visible = visible;
-                        } else if frame.get("targetId").is_some() {
-                            run.tab = None;
+                Ok(())
+            }
+            other => {
+                let (run_id, tab_id, is_released) = match &other {
+                    K2InboundFrame::TabHanded { run_id, tab_id, .. }
+                    | K2InboundFrame::RunHold { run_id, tab_id, .. } => {
+                        (valid_id(run_id).then_some(run_id.as_str()), *tab_id, false)
+                    }
+                    K2InboundFrame::TabState(tab_state) => (
+                        tab_state.run_id.as_deref().filter(|id| valid_id(id)),
+                        tab_state.tab_id,
+                        false,
+                    ),
+                    K2InboundFrame::TabReleased { tab_id, .. } => (None, *tab_id, true),
+                    _ => return Ok(()),
+                };
+                let run = state.runs.active.iter_mut().find(|(id, run)| {
+                    run.connection == link.id
+                        && Instant::now() < run.until
+                        && (run_id == Some(id.as_str()) || (is_released && run_id.is_none()))
+                });
+                let Some((run_id, run)) = run else {
+                    return Ok(());
+                };
+                let approved = run.binding.is_some();
+                let may_stop = if let Some(tab) = run.tab.as_mut().filter(|tab| tab.id == tab_id) {
+                    match other {
+                        K2InboundFrame::TabHanded { target_id, .. } => {
+                            let target = valid_id(&target_id).then_some(target_id.as_str());
+                            if tab.target.is_some() && tab.target.as_deref() != target {
+                                run.tab = None;
+                            } else {
+                                tab.target = target.map(str::to_owned);
+                            }
+                            false
                         }
+                        K2InboundFrame::TabState(tab_state) => {
+                            let visible = tab_state.active && tab_state.focused;
+                            if tab_state.url != tab.url || (approved && tab.visible && !visible) {
+                                run.tab = None;
+                            } else if let Some(target) = &tab.target {
+                                if tab_state.target_id.as_deref() == Some(target.as_str()) {
+                                    tab.visible = visible;
+                                } else if tab_state.target_id.is_some() {
+                                    run.tab = None;
+                                }
+                            }
+                            false
+                        }
+                        K2InboundFrame::RunHold { .. } => {
+                            run.tab = None;
+                            false
+                        }
+                        K2InboundFrame::TabReleased { reason, .. } => {
+                            run.tab = None;
+                            reason == TabReleaseReason::CanceledByUser
+                        }
+                        _ => false,
                     }
+                } else {
                     false
-                }
-                "run.hold" | "tab.released" => {
+                };
+                let revoke = run.tab.as_ref().is_none_or(|tab| !tab.visible);
+                let run_id = run_id.clone();
+                let stop = (may_stop && !run.stopping).then(|| {
+                    run.stopping = true;
                     run.tab = None;
-                    frame["reason"] == "canceledByUser"
+                    StopProof::new(
+                        &run.task,
+                        &run_id,
+                        link,
+                        run.endpoint.clone(),
+                        run.auth_generation,
+                    )
+                });
+                if revoke || stop.is_some() {
+                    state
+                        .runs
+                        .captures
+                        .cancel_where(|capture| capture.run == run_id);
                 }
-                _ => false,
+                if let Some(proof) = stop {
+                    state
+                        .runs
+                        .stops
+                        .entry(run_id)
+                        .or_insert_with(|| StopIntent::new(proof));
+                    self.publish_asks(&mut state);
+                    drop(state);
+                    self.retry_stops();
+                } else if revoke {
+                    self.publish_asks(&mut state);
+                }
+                Ok(())
             }
-        } else {
-            false
-        };
-        let revoke = run.tab.as_ref().is_none_or(|tab| !tab.visible);
-        let run_id = run_id.clone();
-        let stop = (may_stop && !run.stopping).then(|| {
-            run.stopping = true;
-            run.tab = None;
-            StopProof::new(
-                &run.task,
-                &run_id,
-                link,
-                run.endpoint.clone(),
-                run.auth_generation,
-            )
-        });
-        if revoke || stop.is_some() {
-            state
-                .runs
-                .captures
-                .cancel_where(|capture| capture.run == run_id);
         }
-        if let Some(proof) = stop {
-            state
-                .runs
-                .stops
-                .entry(run_id)
-                .or_insert_with(|| StopIntent::new(proof));
-            self.publish_asks(&mut state);
-            drop(state);
-            self.retry_stops();
-        } else if revoke {
-            self.publish_asks(&mut state);
-        }
-
-        Ok(())
     }
 
     pub fn expire(&self) {

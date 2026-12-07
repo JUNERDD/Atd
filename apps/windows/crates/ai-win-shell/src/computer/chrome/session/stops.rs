@@ -231,7 +231,7 @@ mod tests {
         let endpoint = Endpoint::new("http://127.0.0.1:31", "fixture", "service-a", 1).unwrap();
         let other = Endpoint::new("http://127.0.0.1:31", "fixture", "service-a", 2).unwrap();
         let (tx, _) = std::sync::mpsc::sync_channel(1);
-        let publisher = super::super::super::BrowserIdentity {
+        let publisher = ai_win_chrome_host::identity::BrowserIdentity {
             label: "Test browser",
             vendor: "fixture",
             fingerprint: "a".repeat(64),
@@ -252,12 +252,11 @@ mod tests {
                     browser: "Test browser",
                     publisher,
                     process: Arc::new(
-                        super::super::super::local_process(std::process::id()).unwrap(),
+                        crate::computer::process::local_process(std::process::id()).unwrap(),
                     ),
                     build: None,
                     paired: true,
-                    capture_supported: true,
-                    scroll_supported: false,
+                    selected_capture: true,
                     tx,
                     confirmation: None,
                 },

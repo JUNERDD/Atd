@@ -9,7 +9,7 @@ use std::{
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture) struct Bounds {
+pub(in crate::capture) struct Bounds {
     pub left: u32,
     pub top: u32,
     pub right: u32,
@@ -24,7 +24,7 @@ pub(super) struct Request {
     pub(super) deadline: Instant,
 }
 
-pub(in crate::capabilities::surfaces::capture) struct Verification {
+pub(in crate::capture) struct Verification {
     receive: Receiver<Result<Vec<Bounds>, String>>,
     cancel: Arc<AtomicBool>,
     deadline: Instant,

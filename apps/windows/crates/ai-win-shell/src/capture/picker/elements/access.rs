@@ -1,7 +1,7 @@
+use crate::win32::winrt_async::{WaitError, wait_operation};
 use std::{
     sync::atomic::{AtomicBool, Ordering},
-    thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 use windows::{
     Foundation::Metadata::ApiInformation,
@@ -10,16 +10,15 @@ use windows::{
     Win32::Foundation::APPMODEL_ERROR_NO_PACKAGE,
     core::HSTRING,
 };
-use windows_future::AsyncStatus;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture::picker) enum Consent {
+pub(in crate::capture::picker) enum Consent {
     Allowed,
     Ask,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture::picker) enum Unavailable {
+pub(in crate::capture::picker) enum Unavailable {
     Unsupported,
     MissingDeclaration,
     UserDenied,
@@ -112,25 +111,14 @@ fn request_programmatic(live: &AtomicBool) -> Result<(), Unavailable> {
     let request =
         GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Programmatic)
             .map_err(|_| Unavailable::Unverified)?;
-    let deadline = Instant::now() + Duration::from_secs(45);
-    while live.load(Ordering::Acquire) && Instant::now() < deadline {
-        match request.Status() {
-            Ok(AsyncStatus::Started) => thread::sleep(Duration::from_millis(20)),
-            Ok(AsyncStatus::Canceled) => return Err(Unavailable::Cancelled),
-            Ok(AsyncStatus::Completed) => {
-                return match status(request.GetResults().ok())? {
-                    Consent::Allowed => Ok(()),
-                    Consent::Ask => Err(Unavailable::Unverified),
-                };
-            }
-            _ => return Err(Unavailable::Unverified),
-        }
-    }
-    let _ = request.Cancel();
-    if live.load(Ordering::Acquire) {
-        Err(Unavailable::Unverified)
-    } else {
-        Err(Unavailable::Cancelled)
+    let access =
+        wait_operation(&request, live, Duration::from_secs(45)).map_err(|error| match error {
+            WaitError::Cancelled => Unavailable::Cancelled,
+            WaitError::TimedOut | WaitError::Windows(_) => Unavailable::Unverified,
+        })?;
+    match status(Some(access))? {
+        Consent::Allowed => Ok(()),
+        Consent::Ask => Err(Unavailable::Unverified),
     }
 }
 

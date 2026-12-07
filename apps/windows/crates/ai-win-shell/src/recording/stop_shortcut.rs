@@ -33,10 +33,7 @@ impl StopShortcut {
 
 /// The caller has already proved a physical, active registered Record shortcut. This entry
 /// consumes only that typed operation, only for the same document, and never holds a hook.
-pub(in crate::capabilities::surfaces) fn request(
-    token: DocumentToken,
-    shortcut: Accelerator,
-) -> bool {
+pub(crate) fn request(token: DocumentToken, shortcut: Accelerator) -> bool {
     ACTIVE.with_borrow(|active| {
         active.upgrade().is_some_and(|state| {
             if state.token != token {

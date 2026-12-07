@@ -3,7 +3,7 @@ use super::{
     review::{Review, ScrollReview},
     text,
 };
-use crate::capabilities::surfaces::capture::texture::Pixels;
+use crate::capture::texture::Pixels;
 use std::rc::Rc;
 
 const MAX_PIXELS: u64 = 32_000_000;
@@ -117,7 +117,7 @@ pub(super) struct History {
 }
 
 #[derive(Clone)]
-pub(in crate::capabilities::surfaces::capture) struct HistorySnapshot(History);
+pub(in crate::capture) struct HistorySnapshot(History);
 
 impl HistorySnapshot {
     pub fn retained_pixels(&self) -> usize {

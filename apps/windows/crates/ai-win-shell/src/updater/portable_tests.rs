@@ -11,9 +11,6 @@ mod policy;
 #[path = "guard_policy.rs"]
 mod guard_policy;
 
-#[path = "authenticode/profile.rs"]
-mod profile;
-
 #[path = "member.rs"]
 mod member;
 

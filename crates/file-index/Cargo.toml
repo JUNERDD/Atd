@@ -41,6 +41,7 @@ objc2-core-services = { version = "0.3.2", default-features = false, features = 
 
 [target.'cfg(windows)'.dependencies]
 dunce = "1.0.5"
+win-path = { path = "../win-path" }
 windows-sys = { version = "0.61.2", features = [
   "Win32_Foundation",
   "Win32_Globalization",

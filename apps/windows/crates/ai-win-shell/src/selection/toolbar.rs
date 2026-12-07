@@ -1,4 +1,3 @@
-#[path = "toolbar/command_options.rs"]
 mod command_options;
 
 use super::{
@@ -12,13 +11,10 @@ use crate::app::module_windows::{
     Caller, ModuleWindows,
     overlays::{Button, Card, Overlay, Position},
 };
-use crate::capabilities::surfaces::island::command_options::{Launch, Menu};
-use ai_win_core::{
-    capabilities::{
-        arbiter::{DeviceResource, Lease},
-        surfaces::{DocumentToken, RendererSurface::Panel},
-    },
-    localization::Locale,
+use crate::island::command_options::{Launch, Menu};
+use ai_win_core::capabilities::{
+    arbiter::{DeviceResource, Lease},
+    surfaces::{DocumentToken, RendererSurface::Panel},
 };
 use serde_json::{Value, json};
 use std::{
@@ -223,11 +219,8 @@ impl Toolbar {
             })) if check.target.is_foreground() => (proof, cell_deadline),
             _ => return None,
         };
-        let label = if self.windows.locale() == Locale::SimplifiedChinese {
-            "问 Atd"
-        } else {
-            "Ask Atd"
-        };
+        let locale = self.windows.locale();
+        let label = locale.text("selectionToolbar.ask").unwrap_or("Ask Atd");
         let mut choices = Vec::new();
         let mut buttons = Vec::new();
         if cell_deadline.is_none() {
@@ -242,11 +235,7 @@ impl Toolbar {
         if choices.is_empty() {
             return None;
         }
-        let close = if self.windows.locale() == Locale::SimplifiedChinese {
-            "关闭"
-        } else {
-            "Close"
-        };
+        let close = locale.text("commandProgress.close").unwrap_or("Close");
         buttons.push(Button {
             label: close.into(),
             dismiss: true,
@@ -267,6 +256,7 @@ impl Toolbar {
                     title: String::new(),
                     body: String::new(),
                     compact: true,
+                    working: false,
                     buttons,
                 },
                 width,
@@ -311,7 +301,7 @@ impl Toolbar {
             .devices
             .claim(&[DeviceResource::ForegroundInput])
             .ok()?;
-        let watch = crate::capabilities::surfaces::hotkeys::input_watch()?;
+        let watch = crate::hotkeys::input_watch()?;
         let active: Gate = Arc::new(watch);
         let pending = provider
             .worker

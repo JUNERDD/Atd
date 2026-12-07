@@ -3,11 +3,10 @@ use super::{
     ancestry::{Ancestry, TextKind},
     worker::Request,
 };
+pub(super) use crate::win32::apartment::WinrtMta as Mta;
+use crate::win32::uia::read_variant_bool;
 use windows::Win32::{
-    System::{
-        Variant::{VARIANT, VT_BOOL, VariantClear},
-        WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize},
-    },
+    System::Variant::VARIANT,
     UI::Accessibility::{
         IUIAutomation2, IUIAutomationElement, IUIAutomationTextPattern, IUIAutomationTextPattern2,
         IUIAutomationTextRange, IUIAutomationTextRangeArray, UIA_TextPattern2Id, UIA_TextPatternId,
@@ -15,23 +14,6 @@ use windows::Win32::{
 };
 
 const MAX_EMBEDDED_NODES: i32 = 20;
-
-pub(super) struct Mta;
-
-impl Mta {
-    pub(super) fn enter() -> Result<Self, Failure> {
-        // SAFETY: The dedicated thread initializes both COM and WinRT in its MTA.
-        unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(|_| Failure::Unavailable)?;
-        Ok(Self)
-    }
-}
-
-impl Drop for Mta {
-    fn drop(&mut self) {
-        // SAFETY: The owning MTA drops all UIA references before balancing RoInitialize.
-        unsafe { RoUninitialize() };
-    }
-}
 
 pub(super) fn focused(
     automation: &IUIAutomation2,
@@ -152,15 +134,8 @@ pub(super) fn verify_range_for(
     proof.fresh()
 }
 
-pub(super) fn explicit_false(mut value: VARIANT) -> bool {
-    // SAFETY: The COM result is initialized. Only read the BOOL union member when its tag
-    // identifies VT_BOOL. VariantClear also releases an unknown/interface-valued result.
-    unsafe {
-        let inner = &*value.Anonymous.Anonymous;
-        let result = inner.vt == VT_BOOL && inner.Anonymous.boolVal.0 == 0;
-        let _ = VariantClear(&mut value);
-        result
-    }
+pub(super) fn explicit_false(value: VARIANT) -> bool {
+    read_variant_bool(value) == Some(false)
 }
 
 #[cfg(test)]
@@ -169,7 +144,7 @@ mod tests {
     use std::mem::ManuallyDrop;
     use windows::Win32::{
         Foundation::VARIANT_BOOL,
-        System::Variant::{VARIANT_0, VARIANT_0_0, VARIANT_0_0_0},
+        System::Variant::{VARIANT_0, VARIANT_0_0, VARIANT_0_0_0, VT_BOOL},
     };
 
     fn protected(value: i16) -> VARIANT {

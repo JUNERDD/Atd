@@ -1,24 +1,7 @@
 use super::shell_modules::{Context, Extension, Register};
-
-#[path = "../capture/mod.rs"]
-mod capture;
-#[path = "../hotkeys/mod.rs"]
-mod hotkeys;
-#[path = "../island/mod.rs"]
-mod island;
-#[path = "../recording/mod.rs"]
-mod recording;
-
-#[path = "../mini_panel/mod.rs"]
-mod mini_panel;
-#[path = "../notifications/mod.rs"]
-mod notifications;
-#[path = "../selection/mod.rs"]
-mod selection;
-#[path = "../task_activity/mod.rs"]
-mod task_activity;
-#[path = "../tray/mod.rs"]
-mod tray;
+use crate::{
+    capture, hotkeys, island, mini_panel, notifications, recording, selection, task_activity, tray,
+};
 
 fn register_hotkeys(ctx: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     hotkeys::register_with_capture(
@@ -39,28 +22,6 @@ pub(super) const REGISTRATIONS: &[Register] = &[
     tray::register,
     notifications::register,
 ];
-
-use crate::app::module_windows::{capture_delivery::first_paint, overlays::Overlay};
-
-impl crate::app::module_windows::overlays::media::Media {
-    pub(crate) fn show_imported(
-        self,
-        windows: &crate::app::module_windows::ModuleWindows,
-        token: ai_win_core::capabilities::surfaces::DocumentToken,
-        endpoint: &ai_win_relay::Endpoint,
-        file: serde_json::Value,
-        attachment: crate::app::module_windows::overlays::media::ResultAttachment,
-        keyframes: std::sync::Arc<Vec<tempfile::TempPath>>,
-    ) -> Result<first_paint::Receipt<Overlay>, String> {
-        island::lightbox::offer(windows, token, endpoint, self, file, attachment, keyframes)
-    }
-}
-
-impl crate::app::module_windows::ModuleWindows {
-    pub(crate) fn capture_desktop_active() -> bool {
-        hotkeys::keyboard_handoff::on_input_desktop()
-    }
-}
 
 #[cfg(test)]
 mod tests {

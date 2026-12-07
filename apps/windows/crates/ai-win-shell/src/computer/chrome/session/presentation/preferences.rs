@@ -2,9 +2,9 @@ use super::Channel;
 use crate::app::platform::system_locale;
 #[path = "display.rs"]
 mod display;
+use ai_win_chrome_host::k2::{ChromePrefs, K2OutboundFrame};
 use ai_win_relay::Endpoint;
 use display::Display;
-use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     sync::Arc,
@@ -35,7 +35,7 @@ impl Default for Preferences {
 }
 
 impl Preferences {
-    pub(super) fn wire(&self) -> Value {
+    pub(super) fn wire(&self) -> ChromePrefs {
         self.display.wire()
     }
 
@@ -100,7 +100,7 @@ impl Channel {
             if prefs.sent.get(&profile.id) == Some(&value) || !state.permits_pairing(profile) {
                 continue;
             }
-            let update = json!({"v":1,"t":"prefs","language":value.language.renderer_language(),"glowEffects":value.glow});
+            let update = K2OutboundFrame::Prefs(value.wire());
             if profile.tx.try_send(update).is_ok() {
                 prefs.sent.insert(profile.id.clone(), value);
             }

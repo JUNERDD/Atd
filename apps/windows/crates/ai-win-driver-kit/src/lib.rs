@@ -1,8 +1,10 @@
-//! Windows computer driver wire models shared with the shell. Swift's AIComputerDriverKit owns
-//! the version 2 JSON shape. The protocol describes effects, and grants stay outside the wire.
+//! Windows computer driver wire models and portable Computer Use admission, planning,
+//! postcondition, delivery, and screen-context rules shared with `ai-win-shell`.
 
 mod capabilities;
+pub mod computer;
 mod failure;
+pub mod framing;
 mod primitives;
 mod protocol;
 mod receipt;

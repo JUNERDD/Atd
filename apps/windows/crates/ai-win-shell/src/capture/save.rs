@@ -1,5 +1,5 @@
 use super::{encode, texture::Pixels};
-use crate::capabilities::client::Service;
+use crate::{capabilities::client::Service, win32::apartment::ComMta};
 use ai_win_relay::{Endpoint, RelayState};
 use serde_json::Value;
 use std::sync::{
@@ -7,7 +7,6 @@ use std::sync::{
     atomic::{AtomicBool, Ordering},
     mpsc::{Receiver, sync_channel},
 };
-use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 
 fn import_image(
     api: &Service,
@@ -73,19 +72,8 @@ pub(super) fn encode_long(relay: &Arc<RelayState>, pixels: Pixels) -> Encoded {
     result
 }
 
-pub(in crate::capabilities::surfaces) fn stage(
-    pixels: Pixels,
-) -> Result<tempfile::TempPath, String> {
-    // SAFETY: Balance this worker's successful COM initialization on the same thread.
-    unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }.map_err(|e| e.to_string())?;
-    struct Apartment;
-    impl Drop for Apartment {
-        fn drop(&mut self) {
-            // SAFETY: The guard stays on its initializing thread.
-            unsafe { CoUninitialize() }
-        }
-    }
-    let _apartment = Apartment;
+pub(crate) fn stage(pixels: Pixels) -> Result<tempfile::TempPath, String> {
+    let _apartment = ComMta::enter().map_err(|e| e.to_string())?;
     let path = tempfile::Builder::new()
         .prefix("Screenshot-")
         .suffix(".png")

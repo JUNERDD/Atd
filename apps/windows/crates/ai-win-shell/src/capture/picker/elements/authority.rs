@@ -15,6 +15,23 @@ use windows::{
     core::IInspectable,
 };
 
+static COLLECTING: AtomicBool = AtomicBool::new(false);
+
+pub(super) struct Reservation;
+impl Reservation {
+    pub(super) fn begin() -> Result<Self, String> {
+        COLLECTING
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .map(|_| Self)
+            .map_err(|_| UNSUPPORTED.into())
+    }
+}
+impl Drop for Reservation {
+    fn drop(&mut self) {
+        COLLECTING.store(false, Ordering::Release);
+    }
+}
+
 pub(super) struct Access {
     capability: AppCapability,
     changed: i64,

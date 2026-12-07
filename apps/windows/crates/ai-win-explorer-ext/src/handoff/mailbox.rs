@@ -60,23 +60,9 @@ pub fn absolute_selection(path: &Path) -> bool {
             .is_some_and(|text| !text.chars().any(char::is_control) && !text.ends_with([' ', '.']))
         && path.components().skip(1).all(|part| match part {
             Component::RootDir => true,
-            Component::Normal(name) => name.to_str().is_some_and(|name| {
-                !name.ends_with([' ', '.'])
-                    && !name.contains([':', '*', '?', '"', '<', '>', '|'])
-                    && ![
-                        "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6",
-                        "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6",
-                        "LPT7", "LPT8", "LPT9",
-                    ]
-                    .contains(
-                        &name
-                            .split('.')
-                            .next()
-                            .unwrap_or("")
-                            .to_ascii_uppercase()
-                            .as_str(),
-                    )
-            }),
+            Component::Normal(name) => name
+                .to_str()
+                .is_some_and(win_path::is_valid_windows_path_component),
             _ => false,
         })
 }
@@ -196,6 +182,13 @@ mod tests {
             r"C:\path\..\outside",
             r"C:\path\file.txt:alternate",
             r"C:\path\NUL.txt",
+            r"C:\path\CON .txt",
+            r"C:\path\CLOCK$",
+            r"C:\path\CONIN$",
+            r"C:\path\CONOUT$",
+            r"C:\path\COM0.txt",
+            r"C:\path\LPT0",
+            r"C:\path\COM¹.txt",
             r"C:relative.txt",
         ] {
             assert!(

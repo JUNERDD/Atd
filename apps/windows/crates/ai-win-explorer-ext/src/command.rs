@@ -1,6 +1,8 @@
 use crate::{
-    factory::{CLASS, Lifetime},
+    CLASS,
+    factory::Lifetime,
     handoff::{deliver, normalize_selection},
+    menu_label,
     protocol::MAX_PATHS,
 };
 use std::{
@@ -11,7 +13,6 @@ use std::{
 use windows::{
     Win32::{
         Foundation::{E_FAIL, E_INVALIDARG, E_NOTIMPL, E_OUTOFMEMORY, HMODULE},
-        Globalization::GetUserDefaultUILanguage,
         System::{
             Com::{CoTaskMemAlloc, CoTaskMemFree, IBindCtx},
             LibraryLoader::{
@@ -44,15 +45,7 @@ impl AddToAtd {
 
 impl IExplorerCommand_Impl for AddToAtd_Impl {
     fn GetTitle(&self, _: Ref<IShellItemArray>) -> Result<PWSTR> {
-        // SAFETY: This reads the calling user's UI language, without retaining Win32 state.
-        let chinese = unsafe { GetUserDefaultUILanguage() } & 0x03ff == 4;
-        let title = match (chinese, cfg!(debug_assertions)) {
-            (true, true) => "添加到 Atd Dev",
-            (true, false) => "添加到 Atd",
-            (false, true) => "Add to Atd Dev",
-            (false, false) => "Add to Atd",
-        };
-        allocate(title.encode_utf16())
+        allocate(menu_label().encode_utf16())
     }
 
     fn GetIcon(&self, _: Ref<IShellItemArray>) -> Result<PWSTR> {

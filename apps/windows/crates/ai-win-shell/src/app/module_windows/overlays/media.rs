@@ -6,6 +6,7 @@ pub(crate) use attachment::{AttachmentStatus, ResultAttachment};
 mod range;
 mod stream;
 
+use crate::win32::fs::is_fixed_drive;
 use ai_win_relay::{Endpoint, RelayState};
 use std::{
     fs::{File, OpenOptions},
@@ -15,7 +16,7 @@ use std::{
         fs::{MetadataExt, OpenOptionsExt},
         io::AsRawHandle,
     },
-    path::{Component, Path, Prefix},
+    path::Path,
     sync::{
         Arc, Mutex, Weak,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -29,8 +30,7 @@ use windows::{
         Foundation::HANDLE,
         Storage::FileSystem::{
             FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_OPEN_REPARSE_POINT, FILE_ID_INFO,
-            FILE_SHARE_DELETE, FILE_SHARE_READ, FileIdInfo, GetDriveTypeW,
-            GetFileInformationByHandleEx,
+            FILE_SHARE_DELETE, FILE_SHARE_READ, FileIdInfo, GetFileInformationByHandleEx,
         },
     },
     core::{HSTRING, Result},
@@ -82,12 +82,12 @@ impl Media {
     pub(crate) fn link(path: &tempfile::TempPath, kind: Kind) -> std::result::Result<Self, String> {
         let folder = path
             .parent()
-            .filter(|folder| fixed_drive(folder))
+            .filter(|folder| is_fixed_drive(folder))
             .ok_or("The encoded capture is unavailable for local preview.")?;
         let base = folder
             .canonicalize()
             .map_err(|_| "The encoded capture folder is unavailable.")?;
-        if !fixed_drive(&base) {
+        if !is_fixed_drive(&base) {
             return Err("The encoded capture folder is unavailable.".into());
         }
         let input = base.join(
@@ -127,6 +127,21 @@ impl Media {
     pub(crate) fn kind(&self) -> Kind {
         self.0.kind
     }
+
+    pub(crate) fn show_imported(
+        self,
+        windows: &crate::app::module_windows::ModuleWindows,
+        token: ai_win_core::capabilities::surfaces::DocumentToken,
+        endpoint: &ai_win_relay::Endpoint,
+        file: serde_json::Value,
+        attachment: ResultAttachment,
+        keyframes: Arc<Vec<tempfile::TempPath>>,
+    ) -> std::result::Result<
+        crate::app::module_windows::capture_delivery::first_paint::Receipt<super::Overlay>,
+        String,
+    > {
+        crate::island::lightbox::offer(windows, token, endpoint, self, file, attachment, keyframes)
+    }
 }
 
 fn open_read(path: &Path) -> std::result::Result<File, String> {
@@ -151,20 +166,6 @@ fn regular_length(file: &File, kind: Kind) -> std::result::Result<u64, String> {
         return Err("The encoded capture is outside the local preview limits.".into());
     }
     Ok(meta.len())
-}
-
-pub(in crate::app) fn fixed_drive(path: &Path) -> bool {
-    let Some(Component::Prefix(prefix)) = path.components().next() else {
-        return false;
-    };
-    let letter = match prefix.kind() {
-        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) if path.is_absolute() => letter,
-        _ => return false,
-    };
-    const DRIVE_FIXED: u32 = 3;
-    let root = HSTRING::from(format!("{}:\\", char::from(letter)));
-    // SAFETY: The query accepts a terminated local drive root, filtered above.
-    unsafe { GetDriveTypeW(&root) == DRIVE_FIXED }
 }
 
 fn same_file(expected: FILE_ID_INFO, retained: &File) -> bool {

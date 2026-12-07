@@ -1,4 +1,8 @@
-use super::super::utils::{Reply, error, id, now};
+use super::super::engines::guid as id;
+use ai_win_driver_kit::computer::{
+    admission::Envelope,
+    validation::{Reply, error, now_rfc3339 as now, valid_uuid},
+};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -111,14 +115,14 @@ impl Journal {
         self.records.insert(key.into(), record);
         Ok(())
     }
-    pub fn begin(&mut self, action: &Value, env: &Value) -> Result<Option<Value>, Value> {
+    pub fn begin(&mut self, action: &Value, env: &Envelope) -> Result<Option<Value>, Value> {
         let key = action["actionId"]
             .as_str()
-            .filter(|s| valid_action(s))
+            .filter(|s| valid_uuid(s))
             .ok_or_else(|| error("unsupported", "Invalid action ID."))?;
         if let Some(v) = self.records.get(key) {
-            if v["runId"] == env["runId"]
-                && v["operationId"] == env["operationId"]
+            if v["runId"] == env.run_id
+                && v["operationId"] == env.operation_id
                 && v["phase"] == "settled"
             {
                 return Ok(Some(json!({"kind":"actionResult","result":v["result"]})));
@@ -134,7 +138,7 @@ impl Journal {
                 "Review the previous unsettled action before continuing.",
             ));
         }
-        self.write(key,json!({"actionId":key,"runId":env["runId"],"operationId":env["operationId"],"hostGeneration":self.generation,"phase":"intent","at":now()}))?;
+        self.write(key,json!({"actionId":key,"runId":env.run_id,"operationId":env.operation_id,"hostGeneration":self.generation,"phase":"intent","at":now()}))?;
         Ok(None)
     }
     pub fn finish(&mut self, action: &Value, reply: Reply) -> Reply {
@@ -177,14 +181,4 @@ impl Journal {
         }
         Ok(())
     }
-}
-fn valid_action(s: &str) -> bool {
-    s.len() == 36
-        && s.bytes().enumerate().all(|(i, c)| {
-            if [8, 13, 18, 23].contains(&i) {
-                c == b'-'
-            } else {
-                c.is_ascii_hexdigit()
-            }
-        })
 }

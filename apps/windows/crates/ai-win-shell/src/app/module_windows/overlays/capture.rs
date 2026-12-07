@@ -17,7 +17,7 @@ impl ModuleWindows {
         Ok(self.surfaces_app()?.data.join("capture-preferences.json"))
     }
     pub(crate) fn capture_folder_allowed(&self, path: &std::path::Path) -> bool {
-        self.surfaces_app().is_ok() && media::fixed_drive(path) && path.is_dir()
+        self.surfaces_app().is_ok() && crate::win32::fs::is_fixed_drive(path) && path.is_dir()
     }
     pub(crate) fn import_screenshot(
         &self,

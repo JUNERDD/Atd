@@ -4,8 +4,8 @@ use super::{
     scope::{Scope, checked_url, protected_element, safe_url},
     worker_process::{Tool, Worker},
 };
+use ai_win_driver_kit::computer::validation::now_rfc3339 as now;
 use serde_json::{Value, json};
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 
 pub(super) fn admit_tree_request(op: &Value) -> Result<(), Value> {
     if !op["surfaceRefId"].is_null() || !op["region"].is_null() {
@@ -43,12 +43,7 @@ pub(super) fn observe(
         .ok_or_else(stale)?;
     let id = managed_chrome::new_id()
         .map_err(|_| error("engineFailed", "The browser observation ID is unavailable"))?;
-    let at = OffsetDateTime::now_utc().format(&Rfc3339).map_err(|_| {
-        error(
-            "engineFailed",
-            "The browser observation time is unavailable",
-        )
-    })?;
+    let at = now();
     let elements = raw["elements"]
         .as_array()
         .into_iter()

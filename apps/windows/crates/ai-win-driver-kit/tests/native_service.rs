@@ -1,7 +1,4 @@
-#[path = "../../ai-win-shell/src/computer/native_capabilities.rs"]
-mod native_capabilities;
-
-use ai_win_driver_kit::DriverRoute;
+use ai_win_driver_kit::{DriverRoute, computer::native_capabilities};
 use serde_json::json;
 use std::{
     io::Write,
@@ -18,9 +15,9 @@ fn service_admits_native_click_and_submit_with_a_final_read_only_wait() {
     let root = protocol.join("../../../..");
     let routes = [DriverRoute::AxAction, DriverRoute::Pointer];
     let data = json!({
-        "profile":native_capabilities::native_profile(),
-        "foreground":native_capabilities::capabilities(&routes,true),
-        "background":native_capabilities::capabilities(&routes,false),
+        "profile": native_capabilities::native_profile(),
+        "foreground": native_capabilities::capabilities(&routes, true),
+        "background": native_capabilities::capabilities(&routes, false),
     });
     let mut child = Command::new("node")
         .current_dir(root)

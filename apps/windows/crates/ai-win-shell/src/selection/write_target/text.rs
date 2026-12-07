@@ -6,7 +6,7 @@ pub(super) struct EditProfile {
     pub limit: u32,
 }
 
-pub(in crate::capabilities::surfaces::selection) struct PreparedText {
+pub(in crate::selection) struct PreparedText {
     text: String,
     units: u32,
 }
@@ -50,7 +50,7 @@ impl PreparedText {
         Ok(Self { text, units })
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn chunks(&self, typing: bool) -> Vec<&str> {
+    pub(in crate::selection) fn chunks(&self, typing: bool) -> Vec<&str> {
         if !typing {
             return vec![&self.text];
         }
@@ -153,7 +153,7 @@ mod tests {
     #[test]
     fn no_block_is_sent_when_full_preflight_rejects_a_late_control() {
         use super::super::{Check, Progress};
-        use crate::capabilities::surfaces::selection::writeback::apply::apply;
+        use crate::selection::writeback::apply::apply;
         let invalid = format!("{}\n{}", "a".repeat(40), "b".repeat(120));
         let outcome = apply(invalid, true, |check, _| match check {
             Check::Preflight(text) => prepare(&text, false).map(Progress::Prepared),
@@ -165,7 +165,7 @@ mod tests {
     #[test]
     fn a_lost_delivery_reply_never_retries_or_sends_the_rest() {
         use super::super::{Check, Progress};
-        use crate::capabilities::surfaces::selection::writeback::apply::apply;
+        use crate::selection::writeback::apply::apply;
         let dispatched = std::cell::Cell::new(0);
         let outcome = apply("safe sample".repeat(20), true, |check, _| match check {
             Check::Preflight(text) => prepare(&text, false).map(Progress::Prepared),
@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn each_subsequent_block_waits_for_exact_application() {
         use super::super::{Check, Progress};
-        use crate::capabilities::surfaces::selection::writeback::apply::apply;
+        use crate::selection::writeback::apply::apply;
         let pending = std::cell::Cell::new(false);
         let sent = std::cell::Cell::new(0);
         let observed = std::cell::Cell::new(false);
@@ -208,7 +208,7 @@ mod tests {
     #[test]
     fn preserves_first_refusal_and_marks_later_refusal_as_interrupted() {
         use super::super::{Check, Progress};
-        use crate::capabilities::surfaces::selection::writeback::apply::apply;
+        use crate::selection::writeback::apply::apply;
         for (stop_at, expected) in [(1, Failure::Protected), (2, Failure::Interrupted)] {
             let sent = std::cell::Cell::new(0);
             let outcome = apply("safe sample".repeat(20), true, |check, _| match check {
@@ -231,9 +231,7 @@ mod tests {
     #[test]
     fn failed_style_lookup_never_delivers_and_a_valid_zero_style_does() {
         use super::super::{Check, Progress};
-        use crate::capabilities::surfaces::selection::{
-            target::style_read::read_style, writeback::apply::apply,
-        };
+        use crate::selection::{target::style_read::read_style, writeback::apply::apply};
         use std::cell::Cell;
 
         for (preflight_error, delivery_error, sent, expected) in [

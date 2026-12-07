@@ -39,11 +39,14 @@ pub(crate) enum Content {
     },
 }
 
-/// The same build emits the panel assets and this self-contained display-only script. The
+/// The same build emits the panel assets and these self-contained display-only scripts. The
 /// host never accepts an asset path from a WebView or probes a network origin for overlay JS.
-pub(super) fn markdown_asset(source: &RendererSource) -> Option<&'static [u8]> {
-    static JS: OnceLock<Vec<u8>> = OnceLock::new();
-    if let Some(js) = JS.get() {
+fn load_asset(
+    slot: &'static OnceLock<Vec<u8>>,
+    source: &RendererSource,
+    relative: &str,
+) -> Option<&'static [u8]> {
+    if let Some(js) = slot.get() {
         return Some(js);
     }
     let root = match source {
@@ -54,10 +57,7 @@ pub(super) fn markdown_asset(source: &RendererSource) -> Option<&'static [u8]> {
         _ => return None,
     };
     let root = root.canonicalize().ok()?;
-    let path = root
-        .join("windows-surfaces/markdown.js")
-        .canonicalize()
-        .ok()?;
+    let path = root.join(relative).canonicalize().ok()?;
     if !path.starts_with(&root) {
         return None;
     }
@@ -72,7 +72,17 @@ pub(super) fn markdown_asset(source: &RendererSource) -> Option<&'static [u8]> {
     if bytes.is_empty() || bytes.len() as u64 > MAX {
         return None;
     }
-    Some(JS.get_or_init(|| bytes))
+    Some(slot.get_or_init(|| bytes))
+}
+
+pub(super) fn surface_asset(source: &RendererSource) -> Option<&'static [u8]> {
+    static JS: OnceLock<Vec<u8>> = OnceLock::new();
+    load_asset(&JS, source, "windows-surfaces/surface.js")
+}
+
+pub(super) fn markdown_asset(source: &RendererSource) -> Option<&'static [u8]> {
+    static JS: OnceLock<Vec<u8>> = OnceLock::new();
+    load_asset(&JS, source, "windows-surfaces/markdown.js")
 }
 
 #[derive(Default)]
@@ -106,7 +116,7 @@ impl MarkdownStream {
             let (chunk, tail) = rest.split_at(length);
             post(
                 web,
-                &json!({"chunk":chunk,"generation":generation,"end":tail.is_empty()}),
+                &json!({"kind":"chunk","chunk":chunk,"generation":generation,"end":tail.is_empty()}),
             )?;
             if tail.is_empty() {
                 break;

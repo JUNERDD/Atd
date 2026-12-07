@@ -1,6 +1,5 @@
 use super::{DocumentToken, Island};
-use crate::capabilities::surfaces::selection;
-use ai_win_core::localization::Locale;
+use crate::selection;
 use serde_json::json;
 use std::sync::{
     Arc,
@@ -62,10 +61,10 @@ impl Island {
     }
 
     fn write_failure(&self) -> &'static str {
-        match self.windows.locale() {
-            Locale::SimplifiedChinese => "写入已停止。请检查原输入框，也可以复制回答。",
-            _ => "Writing stopped. Check the original field, or copy the answer.",
-        }
+        self.windows
+            .locale()
+            .text("windows.island.write.stopped")
+            .unwrap_or("Writing stopped. Check the original field, or copy the answer.")
     }
 
     pub(super) fn invalidate(&self, token: DocumentToken) {

@@ -1,5 +1,6 @@
 use super::{Action, card::Presentation, options::Options};
 use crate::app::module_windows::overlays::{Content, Input, ReviewSegment};
+use ai_win_core::localization::Locale;
 use serde_json::{Value, json};
 
 const MAX_VERSIONS: u64 = 20;
@@ -96,9 +97,9 @@ pub(super) fn render(
     let review = &state["review"];
     let (version, count, last) = versions(review).ok_or("Invalid review version.")?;
     let preview = version > count;
-    let phase = seeking(review, ui.zh);
+    let phase = seeking(review, ui.locale);
     let title = if preview {
-        phase
+        phase.to_owned()
     } else if count > 1 || pending(review) {
         format!("{version} / {last}")
     } else {
@@ -110,7 +111,7 @@ pub(super) fn render(
     }
     if version > 1 {
         ui.button(
-            &ui.text("Previous", "上一版"),
+            ui.text("windows.common.previousVersion"),
             Action::Event(json!({"action":"version","version":version-1})),
             false,
             false,
@@ -118,7 +119,7 @@ pub(super) fn render(
     }
     if version < last {
         ui.button(
-            &ui.text("Next", "下一版"),
+            ui.text("windows.common.nextVersion"),
             Action::Event(json!({"action":"version","version":version+1})),
             false,
             false,
@@ -126,7 +127,7 @@ pub(super) fn render(
     }
     if pending(review) {
         ui.button(
-            &ui.text("Stop", "停止"),
+            ui.text("commandReview.stop"),
             Action::event("stop"),
             false,
             false,
@@ -135,10 +136,9 @@ pub(super) fn render(
         if !draft.options.is_empty() {
             let options = review["summary"]
                 .as_str()
-                .map(str::to_owned)
-                .unwrap_or_else(|| ui.text("Options", "选项"));
+                .unwrap_or_else(|| ui.text("commandReview.key.options"));
             ui.button(
-                &options,
+                options,
                 Action::Browse(super::options::Page::All),
                 false,
                 false,
@@ -154,17 +154,17 @@ pub(super) fn render(
             }
         }
         ui.button(
-            &ui.text("Regenerate", "重新生成"),
+            ui.text("commandReview.regenerate"),
             Action::event("regenerate"),
             false,
             false,
         );
         ui.input = Some(Input {
             submit_index: ui.actions.len(),
-            placeholder: ui.text("Request a change", "提出修改要求"),
+            placeholder: ui.text("windows.island.review.requestChange").into(),
         });
         ui.button(
-            &ui.text("Adjust", "修改"),
+            ui.text("windows.island.review.adjust"),
             Action::SubmitAdjustment,
             true,
             false,
@@ -188,17 +188,14 @@ pub(super) fn render(
     Ok(())
 }
 
-fn seeking(state: &Value, zh: bool) -> String {
-    match (state["pending"].as_str(), zh) {
-        (Some("regenerate"), false) => "Regenerating…",
-        (Some("regenerate"), true) => "正在重新生成…",
-        (Some("adjust"), false) => "Adjusting…",
-        (Some("adjust"), true) => "正在修改…",
-        (Some("options"), false) => "Applying options…",
-        (Some("options"), true) => "正在应用选项…",
-        _ => "",
-    }
-    .into()
+fn seeking(state: &Value, locale: Locale) -> &'static str {
+    let key = match state["pending"].as_str() {
+        Some("regenerate") => "commandReview.pending.regenerate",
+        Some("adjust") => "commandReview.pending.adjust",
+        Some("options") => "commandReview.pending.options",
+        _ => return "",
+    };
+    locale.text(key).unwrap_or_default()
 }
 
 fn segments(changes: &Value, answer: &str) -> Vec<ReviewSegment> {

@@ -1,17 +1,16 @@
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    ffi::OsString,
     fs::{self, File},
     io::{self, Read, Write},
-    os::windows::{ffi::OsStringExt, fs::MetadataExt},
+    os::windows::fs::MetadataExt,
     path::{Path, PathBuf},
 };
 use windows::{
     Win32::{
         Storage::FileSystem::{FILE_ATTRIBUTE_REPARSE_POINT, MOVEFILE_WRITE_THROUGH, MoveFileExW},
-        System::Com::CoTaskMemFree,
-        UI::Shell::{FOLDERID_LocalAppData, KF_FLAG_DEFAULT, SHGetKnownFolderPath},
+        UI::Shell::FOLDERID_LocalAppData,
     },
     core::HSTRING,
 };
@@ -69,20 +68,20 @@ impl Recorded {
 
     fn valid(&self) -> bool {
         self.version == 1
-            && valid_hex(&self.conn)
+            && valid_sha256_hex(&self.conn)
             && valid_id(&self.installation)
             && self.pid != 0
             && self.created != 0
             && self.image.is_absolute()
             && (1..=32).contains(&self.vendor.len())
-            && valid_hex(&self.publisher)
-            && valid_hex(&self.stop_commitment)
+            && valid_sha256_hex(&self.publisher)
+            && valid_sha256_hex(&self.stop_commitment)
             && (1..=128).contains(&self.operation.len())
             && !self.operation.chars().any(char::is_control)
     }
 
     pub fn confirms(&self, proof: &str) -> bool {
-        valid_hex(proof)
+        valid_sha256_hex(proof)
             && self.stop_commitment == format!("{:x}", Sha256::digest(proof.as_bytes()))
     }
 
@@ -93,10 +92,6 @@ impl Recorded {
             && self.vendor == profile.publisher.vendor
             && self.publisher == profile.publisher.fingerprint
     }
-}
-
-fn valid_hex(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 #[derive(Clone, Default)]
@@ -242,18 +237,9 @@ fn plain(metadata: &fs::Metadata) -> bool {
 }
 
 fn known_local_app_data() -> io::Result<PathBuf> {
-    // SAFETY: The shell allocates a terminated Unicode path valid until CoTaskMemFree.
-    unsafe {
-        let path = SHGetKnownFolderPath(&FOLDERID_LocalAppData, KF_FLAG_DEFAULT, None)
-            .map_err(identity::io_error)?;
-        if path.is_null() {
-            return Err(identity::denied());
-        }
-        let value = PathBuf::from(OsString::from_wide(path.as_wide()));
-        CoTaskMemFree(Some(path.as_ptr().cast()));
-        if !value.is_absolute() {
-            return Err(identity::denied());
-        }
-        Ok(value)
+    let value = ai_win_platform::identity::known_folder(&FOLDERID_LocalAppData)?;
+    if !value.is_absolute() {
+        return Err(identity::denied());
     }
+    Ok(value)
 }

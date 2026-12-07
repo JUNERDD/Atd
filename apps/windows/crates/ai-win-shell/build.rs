@@ -1,9 +1,5 @@
+use ai_win_build::{pe_icon, pe_identity};
 use std::env;
-
-#[path = "../../packaging/sparse-msix/pe-icon.rs"]
-mod pe_icon;
-#[path = "../../packaging/sparse-msix/pe-identity.rs"]
-mod pe_identity;
 
 const BUILD_NUMBER: &str = "ATD_WINDOWS_BUILD_NUMBER";
 
@@ -51,11 +47,6 @@ fn main() {
     );
     println!("cargo:rustc-env=ATD_APP_VERSION={version}");
     println!("cargo:rustc-env=ATD_APP_BUILD_NUMBER={build}");
-    for set in ["AppIcon", "AppIconDev"] {
-        println!(
-            "cargo:rerun-if-changed=../../../macos/App/Assets.xcassets/{set}.appiconset/icon_256x256.png"
-        );
-    }
     pe_icon::link();
     let identity = pe_identity::attributes("Atd");
     let name = if env::var("PROFILE").as_deref() == Ok("debug") {

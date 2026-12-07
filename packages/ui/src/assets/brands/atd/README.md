@@ -15,6 +15,9 @@ every size.
   stretch it or use a cover crop.
 - `app-icon.png`: 1024 × 1024 transparent. The off-white (`#f5f5f4`) tile is 864 × 864 with a 190px
   radius and an 80px outer margin; the mark is 400px, centered.
+- `app-icon-256.png`: 256 × 256 transparent export of the same Release app icon tile, embedded into
+  Windows PE `.res` `RT_ICON` / `RT_GROUP_ICON` (`width = 0, height = 0`, which Windows interprets
+  strictly as 256 × 256) by `apps/windows/crates/ai-win-build`.
 
 - Atd for Chrome: Chrome has no template images, so a bare `#111` mark would vanish on a dark
   toolbar. The toolbar icons (`toolbar-16`, `toolbar-32`) are the app icon's off-white tile, filling
@@ -58,6 +61,8 @@ cut clear of both drops; unavailable dims the mark to 40%.
 - `app-icon-dev.png` adds an amber `DEV` badge for Debug builds: 288 × 160, inset 56px from the
   tile's right and bottom edges, its bottom-right corner concentric with the tile's. It clears the
   mark by 16px. `AppIconDev.appiconset` holds its native sizes; Release uses `AppIcon.appiconset`.
+  `app-icon-dev-256.png` is the exact 256 × 256 export embedded into Debug Windows PE `.res`
+  `RT_GROUP_ICON` (`width = 0, height = 0`) resources by `apps/windows/crates/ai-win-build`.
 - `symbol-dev.png` is 108 × 52, displayed at 54 × 26 inside a 68 × 28 panel button when
   `import.meta.env.DEV` is true: the 26px symbol footprint, then an outlined `DEV` label (24 × 14).
 - Debug menu images are 44 × 18 at 1x and 88 × 36 at 2x: each state's 18px image followed by the

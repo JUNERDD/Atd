@@ -1,5 +1,5 @@
 use super::{CHANNELS, RATE, abort};
-use crate::capabilities::surfaces::recording::{
+use crate::recording::{
     endpoint_permit::Permit,
     pcm::{FRAME_BYTES, MAX_PACKET_FRAMES, Packet},
     qpc::Reference,

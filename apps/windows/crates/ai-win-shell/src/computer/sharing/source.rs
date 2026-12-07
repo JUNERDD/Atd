@@ -1,5 +1,5 @@
 use super::super::imaging;
-use super::delivery::SourceLifetime;
+use ai_win_driver_kit::computer::sharing_delivery::SourceLifetime;
 use windows::{
     Graphics::{
         Capture::*,

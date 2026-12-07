@@ -1,8 +1,10 @@
-mod dialog;
 use super::ModuleWindows;
 use crate::{app::app_loop::App, win32::Surface};
 use ai_win_core::{
-    capabilities::surfaces::{RendererSurface, SurfaceRole},
+    capabilities::{
+        arbiter::DeviceResource,
+        surfaces::{RendererSurface, SurfaceRole},
+    },
     localization::Locale,
 };
 use serde_json::{Value, json};
@@ -23,9 +25,14 @@ impl ModuleWindows {
     }
 
     pub(crate) fn locale(&self) -> Locale {
-        self.surfaces_app()
-            .map(|app| app.language.get())
-            .unwrap_or_default()
+        self.app().map(|app| app.language.get()).unwrap_or_default()
+    }
+
+    /// A native prompt pumps STA messages. Keep the shared dialog claim through its return.
+    pub(crate) fn tray_dialog<T>(&self, present: impl FnOnce() -> T) -> Result<T, String> {
+        let app = self.surfaces_app()?;
+        let _dialog = app.host.claim(DeviceResource::Dialog)?;
+        Ok(present())
     }
 
     pub(crate) fn open_onboarding(&self) -> Result<(), String> {
@@ -65,10 +72,9 @@ impl ModuleWindows {
         let panel = app.windows.get(&Surface::Panel).ok_or("Panel is closed.")?;
         let locale = app.language.get();
         let title = locale.text("quit.title").unwrap_or("Quit Atd?");
-        let body = match locale {
-            Locale::English => "Quitting closes the app and interrupts its active operations.",
-            Locale::SimplifiedChinese => "退出将关闭应用并中断正在进行的操作。",
-        };
+        let body = locale
+            .text("windows.tray.quit.body")
+            .unwrap_or("Quitting closes the app and interrupts its active operations.");
         let confirmed = self.tray_dialog(|| {
             let _lowered = panel.lower_for_system_panel();
             // SAFETY: Both strings and the panel live until the synchronous modal returns.

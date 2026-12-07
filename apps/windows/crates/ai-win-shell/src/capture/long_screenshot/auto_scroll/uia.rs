@@ -1,17 +1,14 @@
 use super::{CHANGED, END, Target, UNAVAILABLE};
+use crate::win32::{
+    apartment::ComMta,
+    uia::{create_automation, read_bool_property},
+};
 use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::HWND,
-    System::{
-        Com::{
-            CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx,
-            CoUninitialize,
-        },
-        Variant::{VT_BOOL, VariantClear},
-    },
     UI::Accessibility::{
-        CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationScrollPattern,
-        ScrollAmount_NoAmount, ScrollAmount_SmallIncrement, UIA_IsPasswordPropertyId,
+        IUIAutomation2, IUIAutomationElement, IUIAutomationScrollPattern, ScrollAmount_NoAmount,
+        ScrollAmount_SmallIncrement, UIA_IsPasswordPropertyId,
         UIA_IsScrollPatternAvailablePropertyId, UIA_PROPERTY_ID, UIA_ScrollPatternId,
     },
 };
@@ -25,8 +22,8 @@ pub(super) fn run(
     publish: impl Fn() -> bool,
 ) -> Result<(), String> {
     active(current)?;
-    let _apartment = Apartment::open()?;
-    let automation = connect()?;
+    let _apartment = ComMta::enter().map_err(|_| UNAVAILABLE)?;
+    let automation = create_automation(200, 400).map_err(|_| UNAVAILABLE)?;
     let authorized = bind(&automation, target, current)?;
     if !publish() {
         return Ok(());
@@ -161,21 +158,9 @@ fn bool_property(
     element: &IUIAutomationElement,
     property: UIA_PROPERTY_ID,
 ) -> Result<bool, String> {
-    // SAFETY: Read a provider-supplied structural BOOL, never text or control values, and clear
-    // the initialized result even when the provider omitted the property.
-    unsafe {
-        let mut value = element
-            .GetCurrentPropertyValueEx(property, true)
-            .map_err(|_| UNAVAILABLE)?;
-        let inner = &*value.Anonymous.Anonymous;
-        let result = if inner.vt == VT_BOOL {
-            Some(inner.Anonymous.boolVal.0 != 0)
-        } else {
-            None
-        };
-        let _ = VariantClear(&mut value);
-        result.ok_or(UNAVAILABLE.into())
-    }
+    read_bool_property(element, property)
+        .map_err(|_| UNAVAILABLE)?
+        .ok_or_else(|| UNAVAILABLE.into())
 }
 
 fn same(
@@ -191,40 +176,4 @@ fn same(
 
 fn active(current: &impl Fn() -> bool) -> Result<(), String> {
     current().then_some(()).ok_or_else(|| CHANGED.into())
-}
-
-fn connect() -> Result<IUIAutomation2, String> {
-    // SAFETY: Connect to the system UIA client on this dedicated initialized MTA. A stalled
-    // external provider has a bounded connection/transaction time and never blocks the UI STA.
-    unsafe {
-        let automation: IUIAutomation2 =
-            CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)
-                .map_err(|_| UNAVAILABLE)?;
-        automation
-            .SetConnectionTimeout(200)
-            .map_err(|_| UNAVAILABLE)?;
-        automation
-            .SetTransactionTimeout(400)
-            .map_err(|_| UNAVAILABLE)?;
-        Ok(automation)
-    }
-}
-
-struct Apartment;
-
-impl Apartment {
-    fn open() -> Result<Self, String> {
-        // SAFETY: The worker owns an independent dedicated COM apartment.
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }
-            .ok()
-            .map_err(|_| UNAVAILABLE)?;
-        Ok(Self)
-    }
-}
-
-impl Drop for Apartment {
-    fn drop(&mut self) {
-        // SAFETY: The COM client and its objects dropped before balancing initialization.
-        unsafe { CoUninitialize() };
-    }
 }

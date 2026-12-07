@@ -1,12 +1,10 @@
 use super::{Choice, Phase, Presented, Settings, Toolbar};
 use crate::{
     app::module_windows::overlays::Button,
-    capabilities::surfaces::{
-        island::command_options::{self, Menu, Outcome},
-        selection,
-    },
+    island::command_options::{self, Menu, Outcome},
+    selection,
 };
-use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
+use ai_win_core::capabilities::surfaces::DocumentToken;
 use serde_json::json;
 
 pub(super) enum Route {
@@ -32,11 +30,12 @@ impl Toolbar {
             });
             if command_options::entry(&self.windows, panel, &command.id).is_some() {
                 choices.push(Choice::Options(command.id.clone()));
-                let label = if self.windows.locale() == Locale::SimplifiedChinese {
-                    format!("{}的选项", command.label)
-                } else {
-                    format!("Options for {}", command.label)
-                };
+                let label = self
+                    .windows
+                    .locale()
+                    .text("commandOptions.menu")
+                    .unwrap_or("%@ options")
+                    .replace("%@", &command.label);
                 buttons.push(Button {
                     label,
                     dismiss: false,

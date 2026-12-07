@@ -1,28 +1,20 @@
 mod signature;
 
-use std::{
-    ffi::OsString,
-    mem::size_of,
-    os::windows::ffi::OsStringExt,
-    path::{Component, Path, Prefix},
-};
+use crate::win32::fs::is_fixed_drive;
+use std::{ffi::OsString, mem::size_of, os::windows::ffi::OsStringExt, path::Path};
 use windows::{
     Win32::{
         Foundation::{ERROR_INSUFFICIENT_BUFFER, WIN32_ERROR},
-        Storage::{
-            FileSystem::GetDriveTypeW,
-            Packaging::Appx::{
-                GetCurrentApplicationUserModelId, GetCurrentPackageFamilyName, GetCurrentPackageId,
-                GetCurrentPackagePath2, PACKAGE_ID, PackagePathType_EffectiveExternal,
-            },
+        Storage::Packaging::Appx::{
+            GetCurrentApplicationUserModelId, GetCurrentPackageFamilyName, GetCurrentPackageId,
+            GetCurrentPackagePath2, PACKAGE_ID, PackagePathType_EffectiveExternal,
         },
     },
-    core::{GUID, HSTRING, PWSTR},
+    core::{GUID, PWSTR},
 };
 
 // The trusted installer declares this class against the shell's executable. The shell only
 // registers a transient factory in its process, never an HKCU class or a Start menu shortcut.
-const FIXED_DRIVE: u32 = 3;
 const RELEASE: GUID = GUID::from_u128(0xfeb6a73f_7947_4097_be7f_4733d934ac88);
 
 pub(super) struct Identity {
@@ -78,13 +70,13 @@ impl Identity {
 }
 
 fn verify_path(root: &Path, running_image: &Path) -> Option<std::path::PathBuf> {
-    if !installed_drive(root) || !installed_drive(running_image) {
+    if !is_fixed_drive(root) || !is_fixed_drive(running_image) {
         return None;
     }
     let root = root.canonicalize().ok()?;
     let expected = root.join("Atd.exe");
     let canonical = expected.canonicalize().ok()?;
-    if !installed_drive(&canonical) {
+    if !is_fixed_drive(&canonical) {
         return None;
     }
     // A junction or symlink named Atd.exe must not authorize a different managed image.
@@ -92,20 +84,6 @@ fn verify_path(root: &Path, running_image: &Path) -> Option<std::path::PathBuf> 
         return None;
     }
     Some(canonical)
-}
-
-fn installed_drive(path: &Path) -> bool {
-    let Some(Component::Prefix(prefix)) = path.components().next() else {
-        return false;
-    };
-    let disk = match prefix.kind() {
-        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) if path.is_absolute() => letter,
-        _ => return false,
-    };
-    let root = HSTRING::from(format!("{}:\\", char::from(disk)));
-    // SAFETY: This query receives a NUL-terminated local drive-root string. The fixed drive
-    // type is 3 (DRIVE_FIXED); UNC roots, mappings to remote shares, and removable media fail.
-    unsafe { GetDriveTypeW(&root) == FIXED_DRIVE }
 }
 
 fn process_package() -> Option<(String, String)> {
@@ -189,7 +167,7 @@ mod tests {
         assert!(verify_path(managed.path(), &foreign).is_none());
         assert!(verify_path(managed.path(), &developer).is_none());
         assert!(verify_path(managed.path(), Path::new("Atd.exe")).is_none());
-        assert!(!installed_drive(Path::new(
+        assert!(!is_fixed_drive(Path::new(
             r"\\fixture.invalid\share\Atd.exe"
         )));
     }

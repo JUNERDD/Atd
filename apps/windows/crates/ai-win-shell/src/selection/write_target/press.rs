@@ -2,18 +2,18 @@ use super::{Failure, Position};
 use std::sync::atomic::{AtomicU8, Ordering};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::selection) struct EditSnapshot {
+pub(in crate::selection) struct EditSnapshot {
     pub(super) child: usize,
     pub(super) thread: u32,
     pub(super) position: Position,
 }
 
 impl EditSnapshot {
-    pub(in crate::capabilities::surfaces::selection) fn replaces(self) -> bool {
+    pub(in crate::selection) fn replaces(self) -> bool {
         self.position.start != self.position.end
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn handle(self) -> usize {
+    pub(in crate::selection) fn handle(self) -> usize {
         self.child
     }
 }
@@ -22,43 +22,40 @@ const PENDING: u8 = 0;
 const STARTED: u8 = 1;
 const CHANGED: u8 = 2;
 
-pub(in crate::capabilities::surfaces::selection) struct PressField {
+pub(in crate::selection) struct PressField {
     snapshot: EditSnapshot,
     state: AtomicU8,
 }
 
 impl PressField {
-    pub(in crate::capabilities::surfaces::selection) fn new(snapshot: EditSnapshot) -> Self {
+    pub(in crate::selection) fn new(snapshot: EditSnapshot) -> Self {
         Self {
             snapshot,
             state: AtomicU8::new(PENDING),
         }
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn handle(&self) -> usize {
+    pub(in crate::selection) fn handle(&self) -> usize {
         self.snapshot.handle()
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn changed(&self) {
+    pub(in crate::selection) fn changed(&self) {
         self.state.store(CHANGED, Ordering::Release);
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn selection_changed(&self) {
+    pub(in crate::selection) fn selection_changed(&self) {
         let _ = self
             .state
             .compare_exchange(PENDING, CHANGED, Ordering::AcqRel, Ordering::Acquire);
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn live(&self) -> Result<(), Failure> {
+    pub(in crate::selection) fn live(&self) -> Result<(), Failure> {
         (self.state.load(Ordering::Acquire) != CHANGED)
             .then_some(())
             .ok_or(Failure::TargetChanged)
     }
 
-    pub(in crate::capabilities::surfaces::selection) fn verify(
-        &self,
-        current: EditSnapshot,
-    ) -> Result<(), Failure> {
+    pub(in crate::selection) fn verify(&self, current: EditSnapshot) -> Result<(), Failure> {
         if current != self.snapshot {
             self.changed();
         }

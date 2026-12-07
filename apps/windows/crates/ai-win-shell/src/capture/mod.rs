@@ -1,54 +1,75 @@
 mod attachment;
+#[cfg(windows)]
 mod capture_text;
+#[cfg(windows)]
 mod clipboard_image;
+#[cfg(windows)]
 mod display_freeze;
+#[cfg(windows)]
 mod edit_cache;
 mod editor;
+#[cfg(windows)]
 mod editor_stages;
+#[cfg(windows)]
 mod encode;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod long_screenshot;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod ocr;
 mod picker;
+#[cfg(windows)]
 mod pinned_window;
-mod preferences;
+pub(crate) mod preferences;
+#[cfg(windows)]
 mod save;
+#[cfg(windows)]
 pub(super) use save::stage as stage_image;
+#[cfg(windows)]
 mod scroll;
+#[cfg(windows)]
 mod stages;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) mod texture;
 
-use super::hotkeys::keyboard_handoff::on_input_desktop as interactive;
-use super::recording::{self, Recorder};
-use crate::{
-    app::module_windows::{Caller, ModuleWindows},
-    capabilities::{
-        client::Service,
-        shell_modules::{Context, Extension, RendererCall},
+#[cfg(windows)]
+use {
+    super::{
+        hotkeys::keyboard_handoff::on_input_desktop as interactive,
+        recording::{self, Recorder},
     },
-    win32::Surface,
+    crate::{
+        app::module_windows::{Caller, ModuleWindows},
+        capabilities::{
+            client::Service,
+            shell_modules::{Context, Extension, RendererCall},
+        },
+        win32::Surface,
+    },
+    ai_win_core::capabilities::{
+        arbiter::{DeviceArbiter, DeviceResource, Lease},
+        surfaces::{DocumentToken, RendererSurface::Panel},
+    },
+    ai_win_relay::{Endpoint, RelayState},
+    display_freeze::Freeze,
+    serde_json::{Value, json},
+    std::{
+        cell::RefCell,
+        sync::Arc,
+        time::{Duration, Instant},
+    },
+    windows::{
+        Graphics::Capture::{GraphicsCaptureItem, GraphicsCaptureSession},
+        Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus,
+        Win32::Foundation::{E_ABORT, E_ACCESSDENIED, E_POINTER},
+    },
+    windows_future::{AsyncStatus, IAsyncOperation},
 };
-use ai_win_core::capabilities::{
-    arbiter::{DeviceArbiter, DeviceResource, Lease},
-    surfaces::{DocumentToken, RendererSurface::Panel},
-};
-use ai_win_relay::{Endpoint, RelayState};
-use display_freeze::Freeze;
-use serde_json::{Value, json};
-use std::{
-    cell::RefCell,
-    sync::Arc,
-    time::{Duration, Instant},
-};
-use windows::{
-    Graphics::Capture::{GraphicsCaptureItem, GraphicsCaptureSession},
-    Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus,
-    Win32::Foundation::{E_ABORT, E_ACCESSDENIED, E_POINTER},
-};
-use windows_future::{AsyncStatus, IAsyncOperation};
 
+#[cfg(windows)]
 pub(super) fn supported() -> bool {
     GraphicsCaptureSession::IsSupported().unwrap_or(false)
 }
+#[cfg(windows)]
 pub(super) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     let Ok(api) = Service::new(ctx.relay.clone()) else {
         return Ok(None);
@@ -69,13 +90,16 @@ pub(super) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, Stri
         pin: RefCell::default(),
     })))
 }
+#[cfg(windows)]
 fn cancelled() -> Value {
     json!({"ok":false,"reason":"cancelled"})
 }
+#[cfg(windows)]
 fn refused() -> Value {
     json!({"ok":false,"reason":"notPermitted"})
 }
 
+#[cfg(windows)]
 enum Stage {
     BeginChoosing,
     SourceChoice(picker::start::Choice),
@@ -102,6 +126,7 @@ enum Stage {
     Encoding(save::Encoded),
     Delivering(crate::app::module_windows::capture_delivery::Receipt),
 }
+#[cfg(windows)]
 impl Stage {
     fn cancel(&self) {
         match self {
@@ -126,6 +151,7 @@ impl Stage {
         }
     }
 }
+#[cfg(windows)]
 struct Request {
     record: bool,
     can_scroll: bool,
@@ -150,6 +176,7 @@ struct Request {
     stage: Stage,
     text: Option<capture_text::Session>,
 }
+#[cfg(windows)]
 struct Capture {
     preferences_loaded: std::cell::Cell<bool>,
     preferences: RefCell<preferences::Store>,
@@ -165,6 +192,7 @@ struct Capture {
     request: RefCell<Option<Request>>,
     pin: RefCell<Option<(DocumentToken, pinned_window::PinnedWindow)>>,
 }
+#[cfg(windows)]
 impl Extension for Capture {
     fn posts(&self) -> &[&'static str] {
         &[

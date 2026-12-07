@@ -1,5 +1,9 @@
 use super::{State, error, scope::Scope};
 use crate::capabilities::client::{Service, decode};
+use ai_win_driver_kit::computer::{
+    admission::Envelope,
+    validation::{valid_id, valid_sha256_hex},
+};
 use reqwest::Method;
 use serde_json::Value;
 
@@ -14,7 +18,7 @@ pub(super) struct Authorization {
 }
 
 impl Authorization {
-    pub(super) fn read(binding: &Value, scope: Scope, envelope: &Value) -> Option<Self> {
+    pub(super) fn read(binding: &Value, scope: Scope, envelope: &Envelope) -> Option<Self> {
         Some(Self {
             binding: identifier(&binding["bindingId"])?.into(),
             revision: binding["revision"]
@@ -22,16 +26,11 @@ impl Authorization {
                 .filter(|revision| *revision > 0)?,
             hash: binding["hash"]
                 .as_str()
-                .filter(|hash| {
-                    hash.len() == 64
-                        && hash
-                            .bytes()
-                            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
-                })?
+                .filter(|hash| valid_sha256_hex(hash))?
                 .into(),
             scope,
-            task: identifier(&envelope["taskId"])?.into(),
-            run: identifier(&envelope["runId"])?.into(),
+            task: envelope.task_id.clone(),
+            run: envelope.run_id.clone(),
         })
     }
 
@@ -69,13 +68,7 @@ impl Authorization {
 }
 
 pub(super) fn identifier(value: &Value) -> Option<&str> {
-    value.as_str().filter(|id| {
-        !id.is_empty()
-            && id.len() <= 128
-            && id
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
-    })
+    value.as_str().filter(|id| valid_id(id))
 }
 
 fn unavailable() -> Value {

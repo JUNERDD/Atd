@@ -2,7 +2,7 @@ mod ask_updates;
 mod ask_view;
 mod asks;
 mod captures;
-mod deadline;
+mod cdp_op;
 mod inbound;
 mod observation;
 mod pairing;
@@ -15,26 +15,28 @@ mod scroll;
 pub(super) mod stops;
 pub(super) mod targets;
 pub(super) use inbound::OpenTaskProof;
-pub use presentation::unavailable;
 
+use super::{
+    extension_mirror::{self, Folder},
+    manifest,
+    store::{self, Store},
+};
+use crate::capabilities::shell_modules::Context;
+use ai_win_chrome_host::{
+    hello,
+    identity::{self, BrowserIdentity, HeldProcess},
+    k2::{ChromeFlavor, K2InboundFrame, K2OutboundFrame},
+};
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
+use ai_win_driver_kit::computer::validation::{now_rfc3339 as now, valid_id};
 use ai_win_relay::{Endpoint, RelayState};
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{
     collections::{BTreeMap, VecDeque},
     io,
     sync::{Arc, Mutex, mpsc},
     time::Instant,
 };
-use time::{OffsetDateTime, format_description::well_known::Rfc3339};
-
-use super::{
-    extension_mirror::{self, Folder},
-    identity, manifest,
-    native_host::hello,
-    store::{self, Store},
-};
-use crate::capabilities::shell_modules::Context;
 
 pub struct Channel {
     relay: Arc<RelayState>,
@@ -66,13 +68,12 @@ pub struct Link {
 struct Profile {
     id: String,
     browser: &'static str,
-    publisher: super::BrowserIdentity,
-    process: Arc<identity::HeldProcess>,
+    publisher: BrowserIdentity,
+    process: Arc<HeldProcess>,
     build: Option<String>,
     paired: bool,
-    capture_supported: bool,
-    scroll_supported: bool,
-    tx: mpsc::SyncSender<Value>,
+    selected_capture: bool,
+    tx: mpsc::SyncSender<K2OutboundFrame>,
     confirmation: Option<(String, Instant, Endpoint)>,
 }
 
@@ -121,6 +122,29 @@ impl Channel {
         }
     }
 
+    #[cfg(test)]
+    pub fn disconnected_for_test(ctx: &Context) -> Self {
+        Self {
+            relay: ctx.relay.clone(),
+            devices: ctx.devices.clone(),
+            api: None,
+            wake: ctx.wake.clone(),
+            preferences: Default::default(),
+            inner: Mutex::new(Inner {
+                store: None,
+                hosts: ("failed", Vec::new()),
+                folder: Folder::default(),
+                profiles: BTreeMap::new(),
+                prompts: VecDeque::new(),
+                cooldown: None,
+                refresh_generation: 0,
+                runs: runs::Runs::default(),
+                renewals: BTreeMap::new(),
+                authorization_generation: 0,
+            }),
+        }
+    }
+
     pub fn refresh(self: &Arc<Self>, available: bool) {
         let generation = {
             let mut state = self.inner.lock().unwrap();
@@ -161,20 +185,26 @@ impl Channel {
 
     pub fn connect(
         &self,
-        hello_frame: Value,
-        publisher: super::BrowserIdentity,
-        process: Arc<identity::HeldProcess>,
-        tx: mpsc::SyncSender<Value>,
+        frame: K2InboundFrame,
+        publisher: BrowserIdentity,
+        process: Arc<HeldProcess>,
+        tx: mpsc::SyncSender<K2OutboundFrame>,
     ) -> io::Result<Link> {
-        let install = hello_frame["installationId"]
-            .as_str()
-            .filter(|value| valid_id(value))
-            .ok_or_else(identity::denied)?;
-        if hello_frame["t"] != "hello" || hello_frame["flavor"] != hello::FLAVOR {
+        let K2InboundFrame::Hello(hello_frame) = frame else {
+            return Err(identity::denied());
+        };
+        let expected_flavor = if cfg!(debug_assertions) {
+            ChromeFlavor::Dev
+        } else {
+            ChromeFlavor::Release
+        };
+        if !valid_id(&hello_frame.installation_id) || hello_frame.flavor != expected_flavor {
             return Err(identity::denied());
         }
-        let build = hello_frame["build"]
-            .as_str()
+        let install = hello_frame.installation_id.as_str();
+        let build = hello_frame
+            .build
+            .as_deref()
             .filter(|value| (1..=64).contains(&value.len()));
         self.initial_preferences();
         let mut state = self.inner.lock().unwrap();
@@ -194,7 +224,7 @@ impl Channel {
                 && store.entries().get(install).is_some_and(|record| {
                     record.accepts(
                         publisher.label,
-                        hello_frame["secret"].as_str().unwrap_or_default(),
+                        hello_frame.secret.as_deref().unwrap_or_default(),
                     )
                 })
             {
@@ -214,8 +244,7 @@ impl Channel {
             process,
             build: build.map(str::to_owned),
             paired,
-            capture_supported: hello_frame["selectedCapture"] == 8,
-            scroll_supported: hello_frame["selectedCapture"] == 8,
+            selected_capture: hello_frame.supports_selected_capture(),
             tx,
             confirmation: None,
         };
@@ -241,7 +270,7 @@ impl Channel {
         if let Some(profile) = state.profiles.get_mut(install) {
             profile.paired = false;
             profile.confirmation = None;
-            let _ = send(profile, json!({"v":1,"t":"unpaired"}));
+            let _ = send(profile, K2OutboundFrame::Unpaired);
         }
         state.runs.remove_install(install);
         drop(state);
@@ -277,22 +306,9 @@ pub(crate) fn fixture_recovery(
     }))
 }
 
-fn valid_id(value: &str) -> bool {
-    (1..=128).contains(&value.len())
-        && value
-            .bytes()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
-}
-
-fn send(profile: &Profile, frame: Value) -> io::Result<()> {
+fn send(profile: &Profile, frame: K2OutboundFrame) -> io::Result<()> {
     profile
         .tx
         .try_send(frame)
         .map_err(|_| io::ErrorKind::ConnectionAborted.into())
-}
-
-fn now() -> String {
-    OffsetDateTime::now_utc()
-        .format(&Rfc3339)
-        .expect("UTC time formats as RFC3339")
 }

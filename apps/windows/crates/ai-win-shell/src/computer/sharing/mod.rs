@@ -1,13 +1,17 @@
 mod capture_epoch;
 mod context;
-mod delivery;
 pub(crate) mod desktop;
 mod output;
 pub(crate) mod picker;
 mod source;
-use super::read_capture::{ReadScope, SharedCapture};
-use super::utils::{Reply, error, id, now};
+use super::engines::guid as id;
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
+use ai_win_driver_kit::computer::{
+    admission::Envelope,
+    read_capture::{ReadScope, SharedCapture},
+    sharing_delivery as delivery,
+    validation::{Reply, error, now_rfc3339 as now},
+};
 use base64::{Engine, engine::general_purpose::STANDARD};
 pub(crate) use capture_epoch::Watch;
 pub(crate) use delivery::WatchGuard;
@@ -158,15 +162,11 @@ impl Sharing {
         self.maintain();
         values
     }
-    pub fn handle(&mut self, op: &Value, env: &Value, stop: &dyn Fn() -> bool) -> Reply {
-        if op["kind"] == "screenContext" {
-            return Ok(self.context(op, env));
-        }
+    pub fn handle(&mut self, op: &Value, env: &Envelope, stop: &dyn Fn() -> bool) -> Reply {
         self.maintain();
-        let same = self.run == env["runId"].as_str().unwrap_or("")
-            && self.task == env["taskId"].as_str().unwrap_or("");
+        let same = self.run == env.run_id && self.task == env.task_id;
         match op["mode"].as_str() {
-            Some("start") => return self.start(op, env, stop, same),
+            Some("start") => return self.start(env, stop, same),
             Some("stop") => {
                 if same {
                     if let Some(id) = op["sourceId"].as_str() {
@@ -209,17 +209,7 @@ impl Sharing {
             std::thread::sleep(Duration::from_millis(25));
         }
     }
-    fn start(&mut self, op: &Value, env: &Value, stop: &dyn Fn() -> bool, same: bool) -> Reply {
-        if op.as_object().is_none_or(|v| v.len() != 2)
-            || env["unattended"] != false
-            || env.get("grantRef").is_some()
-            || env["executionId"] != format!("root:{}", env["runId"].as_str().unwrap_or(""))
-        {
-            return Err(error(
-                "needsConsent",
-                "Screen sharing requires an attended task and a system selection.",
-            ));
-        }
+    fn start(&mut self, env: &Envelope, stop: &dyn Fn() -> bool, same: bool) -> Reply {
         if !desktop::interactive() {
             return Err(error("locked", "Unlock the session to choose a source."));
         }
@@ -288,8 +278,8 @@ impl Sharing {
         if watcher.is_some() {
             self.privacy = watcher;
         }
-        self.task = env["taskId"].as_str().unwrap_or("").into();
-        self.run = env["runId"].as_str().unwrap_or("").into();
+        self.task = env.task_id.clone();
+        self.run = env.run_id.clone();
         if let Some(lease) = first {
             self.expires = Instant::now() + Duration::from_secs(3600);
             self.lease = Some(SharedCapture::new(

@@ -1,5 +1,5 @@
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(in crate::capabilities::surfaces::capture) struct Area {
+pub(in crate::capture) struct Area {
     pub source: (u32, u32),
     pub left: u32,
     pub top: u32,

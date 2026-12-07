@@ -1,6 +1,7 @@
 #[path = "picked_elements.rs"]
 mod picked_elements;
 
+use ai_win_chrome_host::k2::{K2Ask, K2OutboundFrame};
 use ai_win_relay::Endpoint;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -17,10 +18,11 @@ use super::{
 };
 
 impl Channel {
-    pub(super) fn receive_ask(self: &Arc<Self>, link: &Link, frame: &Value) -> io::Result<()> {
-        let Some(request_id) = frame["requestId"].as_str().filter(|id| valid_id(id)) else {
+    pub(super) fn receive_ask(self: &Arc<Self>, link: &Link, frame: &K2Ask) -> io::Result<()> {
+        if !valid_id(&frame.request_id) {
             return Ok(());
-        };
+        }
+        let request_id = frame.request_id.as_str();
         let mut state = self.inner.lock().unwrap();
         let Some(profile) = state.profiles.get(&link.install).filter(|profile| {
             profile.id == link.id && profile.paired && state.permits_pairing(profile)
@@ -39,13 +41,10 @@ impl Channel {
         }
         // K2, the composer and the service allow 100,000 UTF-16 code units for the
         // prompt itself. The selected page and element descriptions are separate fields.
-        if frame["text"]
-            .as_str()
-            .is_some_and(|text| text.encode_utf16().nth(100_000).is_some())
-        {
+        if frame.text.encode_utf16().nth(100_000).is_some() {
             return send(profile, ask_failed(request_id, "tooLong"));
         }
-        let task = frame["taskId"].as_str();
+        let task = frame.task_id.as_deref();
         if state.runs.pending.contains_key(&link.install)
             || !state
                 .runs
@@ -54,12 +53,10 @@ impl Channel {
         {
             return send(profile, ask_failed(request_id, "failed"));
         }
-        if frame["url"].as_str().is_some_and(|url| !url.is_empty())
-            && !state.runs.captures.allows_page()
-        {
+        if !frame.url.is_empty() && !state.runs.captures.allows_page() {
             return send(profile, ask_failed(request_id, "failed"));
         }
-        let Some(ask) = Ask::parse(frame, &link.install, profile.capture_supported) else {
+        let Some(ask) = Ask::parse(frame, &link.install, profile.selected_capture) else {
             return send(profile, ask_failed(request_id, "failed"));
         };
         let page = if ask.body.get("page").is_some() {
@@ -173,7 +170,10 @@ impl Channel {
                 && ask.tab.as_ref().is_some_and(|tab| {
                     send(
                         profile,
-                        json!({"v":1,"t":"tab.hand","runId":run,"tabId":tab.id}),
+                        K2OutboundFrame::TabHand {
+                            run_id: run.to_owned(),
+                            tab_id: tab.id,
+                        },
                     )
                     .is_ok()
                 })
@@ -218,8 +218,11 @@ impl PageConsent {
     }
 }
 
-pub(super) fn ask_failed(id: &str, reason: &str) -> Value {
-    json!({"v":1,"t":"ask.failed","requestId":id,"reason":reason})
+pub(super) fn ask_failed(id: &str, reason: &str) -> K2OutboundFrame {
+    K2OutboundFrame::AskFailed {
+        request_id: id.to_owned(),
+        reason: reason.to_owned(),
+    }
 }
 
 pub(super) struct Ask {
@@ -229,9 +232,9 @@ pub(super) struct Ask {
 }
 
 impl Ask {
-    pub(super) fn parse(frame: &Value, install: &str, capture_supported: bool) -> Option<Self> {
-        let id = frame["requestId"].as_str()?.to_owned();
-        let text = frame["text"].as_str()?.trim();
+    pub(super) fn parse(frame: &K2Ask, install: &str, selected_capture: bool) -> Option<Self> {
+        let id = frame.request_id.clone();
+        let text = frame.text.trim();
         if text.is_empty() {
             return None;
         }
@@ -244,30 +247,28 @@ impl Ask {
         let op = format!("{:x}", digest.finalize());
         let mut body = json!({"operationId":op,"input":{"text":text,"source":"manual",
             "capturedAt":now(),"selection":"","clipboard":"","files":[],"arguments":{},"chips":[],"folders":[]}});
-        if let Some(task) = frame.get("taskId") {
-            let task = task.as_str().filter(|id| valid_id(id))?;
+        if let Some(task) = frame.task_id.as_deref() {
+            if !valid_id(task) {
+                return None;
+            }
             body["taskId"] = json!(task);
         }
-        let url = frame["url"].as_str()?;
+        let url = frame.url.as_str();
         let tab = if url.is_empty() {
-            if frame.get("elements").is_some() {
+            if frame.elements.is_some() {
                 return None;
             }
             None
         } else {
             let public = public_url(url)?;
-            let id = frame["tabId"].as_u64()?;
-            let title = frame["title"]
-                .as_str()?
-                .chars()
-                .take(2000)
-                .collect::<String>();
-            let elements = picked_elements::read(frame.get("elements"))?;
+            let tab_id = frame.tab_id;
+            let title = frame.title.chars().take(2000).collect::<String>();
+            let elements = picked_elements::read(frame.elements.as_deref())?;
             body["page"] = json!({"url":public,"title":title,"elements":elements});
-            if capture_supported {
+            if selected_capture {
                 body["computer"] = json!({"bindingIds":[],"browser":"chrome"});
                 Some(Tab {
-                    id,
+                    id: tab_id,
                     url: url.to_owned(),
                     target: None,
                     visible: false,

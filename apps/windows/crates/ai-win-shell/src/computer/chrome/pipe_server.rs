@@ -1,4 +1,11 @@
-use serde_json::{Value, json};
+use ai_win_chrome_host::{
+    framing,
+    hello::{self, HostHello},
+    identity::{self, HeldProcess, VerifiedBrowserExt},
+    k2::K2OutboundFrame,
+    pipe::{self, Pipe},
+};
+use serde_json::json;
 use std::{
     fs::File,
     io,
@@ -12,13 +19,7 @@ use std::{
 };
 
 use super::{
-    native_host::{
-        framing,
-        hello::{self, HostHello},
-        identity::{self, HeldProcess},
-        pipe::{self, Pipe},
-    },
-    pinned_sibling,
+    super::process::pinned_sibling,
     session::{Channel, Link},
 };
 
@@ -140,7 +141,12 @@ fn serve(channel: &Arc<Channel>, stop: Arc<AtomicBool>, sid: &str, file: File) -
     }
     let first = framing::read(&mut pipe, 16_384)?.ok_or_else(identity::denied)?;
     let (tx, rx) = mpsc::sync_channel(32);
-    let link = channel.connect(framing::decode(&first)?, publisher, browser.clone(), tx)?;
+    let link = channel.connect(
+        framing::decode_inbound(&first)?,
+        publisher,
+        browser.clone(),
+        tx,
+    )?;
     let result = communicate(channel, &mut pipe, &link, rx, &host, &browser);
     channel.closed(&link);
     result
@@ -150,7 +156,7 @@ fn communicate(
     channel: &Arc<Channel>,
     pipe: &mut Pipe,
     link: &Link,
-    rx: mpsc::Receiver<Value>,
+    rx: mpsc::Receiver<K2OutboundFrame>,
     host: &HeldProcess,
     browser: &HeldProcess,
 ) -> io::Result<()> {
@@ -160,13 +166,16 @@ fn communicate(
         browser.ensure_live()?;
         for frame in rx.try_iter().take(16) {
             if !channel.link_current(link)
-                && !matches!(frame["t"].as_str(), Some("cdp.close" | "unpaired"))
+                && !matches!(
+                    frame,
+                    K2OutboundFrame::CdpClose { .. } | K2OutboundFrame::Unpaired
+                )
             {
                 continue;
             }
             pipe.set_deadline(Some(IO_TIMEOUT));
             seq = seq.wrapping_add(1);
-            framing::send(pipe, &frame, &format!("{}.{}", link.id, seq))?;
+            framing::send_outbound(pipe, &frame, &format!("{}.{}", link.id, seq))?;
         }
         if !channel.link_current(link) && !channel.awaits_receipt(link) {
             return Err(identity::denied());
@@ -180,6 +189,6 @@ fn communicate(
         let Some(body) = framing::read(pipe, framing::FROM_CHROME)? else {
             return Ok(());
         };
-        channel.receive(link, framing::decode(&body)?)?;
+        channel.receive(link, framing::decode_inbound(&body)?)?;
     }
 }

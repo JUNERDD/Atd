@@ -18,9 +18,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-win-build"
+version = "0.1.0"
+
+[[package]]
 name = "ai-win-chrome-host"
 version = "0.1.0"
 dependencies = [
+ "ai-win-core",
+ "ai-win-platform",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -35,6 +41,7 @@ dependencies = [
  "serde",
  "serde_json",
  "time",
+ "win-path",
  "zip 4.6.1",
 ]
 
@@ -42,8 +49,9 @@ dependencies = [
 name = "ai-win-driver"
 version = "0.1.0"
 dependencies = [
- "ai-win-chrome-host",
+ "ai-win-build",
  "ai-win-driver-kit",
+ "ai-win-platform",
  "base64 0.22.1",
  "windows",
  "windows-core",
@@ -57,16 +65,20 @@ dependencies = [
  "ai-win-core",
  "serde",
  "serde_json",
+ "time",
 ]
 
 [[package]]
 name = "ai-win-explorer-ext"
 version = "0.1.0"
 dependencies = [
+ "ai-win-core",
+ "ai-win-platform",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "tempfile",
+ "win-path",
  "windows",
  "windows-core",
 ]
@@ -74,6 +86,16 @@ dependencies = [
 [[package]]
 name = "ai-win-launcher"
 version = "0.1.0"
+
+[[package]]
+name = "ai-win-platform"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+ "sha2 0.10.9",
+ "windows",
+ "windows-core",
+]
 
 [[package]]
 name = "ai-win-relay"
@@ -88,6 +110,7 @@ dependencies = [
  "tokio-tungstenite",
  "url",
  "webview2-com",
+ "win-path",
  "windows",
  "windows-core",
 ]
@@ -96,6 +119,8 @@ dependencies = [
 name = "ai-win-sandbox-helper"
 version = "0.1.0"
 dependencies = [
+ "ai-win-build",
+ "ai-win-platform",
  "serde",
  "serde_json",
  "tempfile",
@@ -107,9 +132,11 @@ dependencies = [
 name = "ai-win-shell"
 version = "0.1.0"
 dependencies = [
+ "ai-win-build",
+ "ai-win-chrome-host",
  "ai-win-core",
  "ai-win-driver-kit",
- "ai-win-explorer-ext",
+ "ai-win-platform",
  "ai-win-relay",
  "base64 0.22.1",
  "futures-util",
@@ -508,6 +535,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "unicode-normalization",
+ "win-path",
  "windows-sys 0.61.2",
 ]
 
@@ -2255,6 +2283,10 @@ dependencies = [
  "windows",
  "windows-core",
 ]
+
+[[package]]
+name = "win-path"
+version = "0.1.0"
 
 [[package]]
 name = "winapi-util"

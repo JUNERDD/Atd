@@ -1,76 +1,102 @@
+#[cfg_attr(not(windows), allow(dead_code))]
 mod activation_wait;
+#[cfg(windows)]
 pub(super) mod asr;
+#[cfg(windows)]
 mod audio_driver;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod clock;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod commands;
+#[cfg(windows)]
 mod controls;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod countdown;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod encoding;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod endpoint_permit;
+#[cfg(windows)]
 mod frames;
+#[cfg(windows)]
 mod keyframes;
+#[cfg(windows)]
 mod media_foundation;
+#[cfg(windows)]
 mod mf_writer;
+#[cfg(windows)]
 mod native_hud;
+#[cfg(windows)]
 mod overlays;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod pcm;
+#[cfg(windows)]
 mod process_loopback;
+#[cfg(windows)]
 mod qpc;
+#[cfg(windows)]
 mod session_actions;
+#[cfg(windows)]
 mod session_view;
+#[cfg(windows)]
 mod stop_shortcut;
+#[cfg(all(test, not(windows)))]
+mod timeline_tests;
+#[cfg(windows)]
 mod wasapi_audio;
+#[cfg(windows)]
 mod worker;
-mod worker_apartment;
+#[cfg(windows)]
 mod worker_errors;
 
-use self::{
-    countdown::Countdown,
-    overlays::View,
-    session_actions::active_action,
-    wasapi_audio::Options,
-    worker::{Failure, State, Worker},
-};
-use super::hotkeys::keyboard_handoff::on_input_desktop;
-use crate::{
-    app::module_windows::{
-        ModuleWindows,
-        capture_delivery::CaptureReservation,
-        overlays::{Overlay, Position},
-    },
-    capabilities::shell_modules::{Context, RendererCall},
-    win32::open_system_settings,
-};
-use ai_win_core::{
-    capabilities::{
-        arbiter::{DeviceArbiter, DeviceResource, Lease},
-        surfaces::DocumentToken,
-    },
-    hotkeys::Accelerator,
-};
-use ai_win_relay::{Endpoint, RelayState};
-use serde_json::{Value, json};
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    sync::{Arc, OnceLock, mpsc::TryRecvError},
-    time::{Duration, Instant},
-};
-use windows::Graphics::Capture::GraphicsCaptureItem;
+#[cfg(all(test, not(windows)))]
+use timeline_tests::{audio_driver, frames, keyframes, mf_writer, wasapi_audio, worker};
 
+#[cfg(windows)]
+use {
+    self::{
+        countdown::Countdown,
+        overlays::View,
+        session_actions::{active_action, outcome},
+        wasapi_audio::Options,
+        worker::{Failure, State, Worker},
+    },
+    super::hotkeys::keyboard_handoff::on_input_desktop,
+    crate::{
+        app::module_windows::{
+            ModuleWindows,
+            capture_delivery::CaptureReservation,
+            overlays::{Overlay, Position},
+        },
+        capabilities::shell_modules::{Context, RendererCall},
+        win32::open_system_settings,
+    },
+    ai_win_core::{
+        capabilities::{
+            arbiter::{DeviceArbiter, DeviceResource, Lease},
+            surfaces::DocumentToken,
+        },
+        hotkeys::Accelerator,
+    },
+    ai_win_relay::{Endpoint, RelayState},
+    std::{
+        cell::RefCell,
+        rc::Rc,
+        sync::{Arc, mpsc::TryRecvError},
+        time::{Duration, Instant},
+    },
+    windows::Graphics::Capture::GraphicsCaptureItem,
+};
+
+#[cfg(windows)]
+pub(crate) use session_actions::supported;
+#[cfg(windows)]
 pub(super) use stop_shortcut::request as request_shortcut_stop;
 
+#[cfg(windows)]
 const OVERLAY_TIMEOUT: Duration = Duration::from_secs(5);
 
-pub(super) fn supported() -> bool {
-    static AVAILABLE: OnceLock<bool> = OnceLock::new();
-    *AVAILABLE.get_or_init(|| {
-        media_foundation::Runtime::load()
-            .and_then(|runtime| runtime.supports_h264())
-            .unwrap_or(false)
-    })
-}
-
+#[cfg(windows)]
 pub(super) struct Recorder {
     devices: DeviceArbiter,
     relay: Arc<RelayState>,
@@ -78,6 +104,7 @@ pub(super) struct Recorder {
     session: RefCell<Option<Session>>,
 }
 
+#[cfg(windows)]
 impl Recorder {
     pub fn new(context: &Context) -> Self {
         Self {
@@ -166,12 +193,14 @@ impl Recorder {
     }
 }
 
+#[cfg(windows)]
 struct Source {
     item: GraphicsCaptureItem,
     screen: Lease,
     options: Options,
 }
 
+#[cfg(windows)]
 struct Active {
     worker: Worker,
     options: Options,
@@ -180,6 +209,7 @@ struct Active {
     badge: Option<(Accelerator, Instant)>,
 }
 
+#[cfg(windows)]
 enum Phase {
     Choice(Source),
     Countdown(Source, Countdown),
@@ -188,6 +218,7 @@ enum Phase {
     Failed(Failure),
 }
 
+#[cfg(windows)]
 struct Session {
     windows: ModuleWindows,
     token: DocumentToken,
@@ -201,6 +232,7 @@ struct Session {
     phase: Phase,
 }
 
+#[cfg(windows)]
 impl Session {
     fn step(&mut self, owner: &Recorder) -> bool {
         if !self.presentation_ready() {
@@ -311,24 +343,4 @@ impl Session {
         }
         true
     }
-
-    fn replace_phase(&mut self) -> Phase {
-        std::mem::replace(&mut self.phase, Phase::Failed(Failure::Encoder))
-    }
-}
-
-impl Drop for Session {
-    fn drop(&mut self) {
-        if let Phase::Active(active) = &self.phase {
-            active.worker.cancel();
-        }
-        if let Some(reply) = self.reply.take() {
-            reply.complete(Ok(outcome("cancelled")));
-        }
-        self.overlay.hide();
-    }
-}
-
-fn outcome(reason: &'static str) -> Value {
-    json!({"ok":false,"reason":reason})
 }

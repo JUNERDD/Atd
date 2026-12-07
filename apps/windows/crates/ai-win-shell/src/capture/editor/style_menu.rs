@@ -1,9 +1,4 @@
-use super::{
-    Action, State,
-    controls::{COLORS, localized},
-    history::Tool,
-    text::Font,
-};
+use super::{Action, State, controls::COLORS, history::Tool, text::Font};
 use ai_win_core::localization::Locale;
 use windows::{
     Win32::{
@@ -14,20 +9,20 @@ use windows::{
 };
 
 pub(super) fn color_name(locale: Locale, color: [u8; 3]) -> &'static str {
-    let labels = [
-        ("Red", "红色"),
-        ("Blue", "蓝色"),
-        ("Green", "绿色"),
-        ("Yellow", "黄色"),
-        ("White", "白色"),
-        ("Black", "黑色"),
-        ("Pink", "粉色"),
+    let keys = [
+        "capture.color.red",
+        "capture.color.blue",
+        "capture.color.green",
+        "capture.color.yellow",
+        "capture.color.white",
+        "capture.color.black",
+        "windows.capture.color.pink",
     ];
     let index = COLORS
         .iter()
         .position(|&entry| entry == color)
         .unwrap_or_default();
-    localized(locale, labels[index].0, labels[index].1)
+    locale.text(keys[index]).unwrap_or_default()
 }
 
 impl State {

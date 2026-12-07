@@ -1,7 +1,7 @@
 mod card;
-pub(super) mod command_options;
+pub(crate) mod command_options;
 mod compose;
-pub(super) mod lightbox;
+pub(crate) mod lightbox;
 mod options;
 mod review;
 mod write;

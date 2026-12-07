@@ -2,7 +2,7 @@ use super::{
     Capture, Request, Stage, editor,
     launch::{CommandPicker, Pick},
 };
-use crate::capabilities::surfaces::capture::{
+use crate::capture::{
     cancelled, clipboard_image,
     preferences::{Action, Long},
     save, scroll,
@@ -12,7 +12,7 @@ use ai_win_core::capabilities::{arbiter::DeviceResource, surfaces::RendererSurfa
 use std::time::{Duration, Instant};
 
 impl Capture {
-    pub(in crate::capabilities::surfaces::capture) fn advance_editor(&self, mut request: Request) {
+    pub(in crate::capture) fn advance_editor(&self, mut request: Request) {
         let Stage::Editing(editor) = &mut request.stage else {
             return;
         };

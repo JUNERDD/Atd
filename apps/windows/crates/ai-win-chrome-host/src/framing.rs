@@ -1,3 +1,5 @@
+use crate::k2::{K2InboundFrame, K2OutboundFrame};
+use ai_win_core::framing::Framing;
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
 
@@ -7,28 +9,24 @@ const CHUNK_THRESHOLD: usize = 900_000;
 const CHUNK_SIZE: usize = 400_000;
 const CHUNK_GROUP_UNITS: usize = 32 * 1024 * 1024;
 
+fn k2_framing(max: usize) -> io::Result<Framing> {
+    let limit = u32::try_from(max)
+        .ok()
+        .filter(|&n| n > 0)
+        .ok_or_else(|| invalid("invalid K2 frame length"))?;
+    Ok(Framing::LittleEndian { limit })
+}
+
 pub fn read(stream: &mut impl Read, max: usize) -> io::Result<Option<Vec<u8>>> {
-    let mut header = [0; 4];
-    if stream.read(&mut header[..1])? == 0 {
+    let Some(body) = k2_framing(max)?.read(stream)? else {
         return Ok(None);
-    }
-    stream.read_exact(&mut header[1..])?;
-    let length = u32::from_le_bytes(header) as usize;
-    if !(1..=max).contains(&length) {
-        return Err(invalid("invalid K2 frame length"));
-    }
-    let mut body = vec![0; length];
-    stream.read_exact(&mut body)?;
+    };
     std::str::from_utf8(&body).map_err(|_| invalid("invalid K2 UTF-8"))?;
     Ok(Some(body))
 }
 
 pub fn write(stream: &mut impl Write, body: &[u8], max: usize) -> io::Result<()> {
-    if !(1..=max).contains(&body.len()) {
-        return Err(invalid("invalid K2 frame length"));
-    }
-    stream.write_all(&(body.len() as u32).to_le_bytes())?;
-    stream.write_all(body)
+    k2_framing(max)?.write(stream, body)
 }
 
 pub fn decode(body: &[u8]) -> io::Result<Value> {
@@ -37,6 +35,18 @@ pub fn decode(body: &[u8]) -> io::Result<Value> {
         return Err(invalid("invalid K2 envelope"));
     }
     Ok(frame)
+}
+
+pub fn decode_inbound(body: &[u8]) -> io::Result<K2InboundFrame> {
+    serde_json::from_slice(body).map_err(|_| invalid("invalid K2 inbound frame"))
+}
+
+pub fn send_outbound(
+    stream: &mut impl Write,
+    frame: &K2OutboundFrame,
+    key: &str,
+) -> io::Result<()> {
+    send(stream, &frame.to_value(), key)
 }
 
 pub fn send(stream: &mut impl Write, frame: &Value, key: &str) -> io::Result<()> {
@@ -120,6 +130,7 @@ mod tests {
         }
         assert_eq!(decode(joined.as_bytes()).unwrap(), frame);
     }
+
     #[test]
     fn chunk_group_accepts_exact_utf16_boundary_and_refuses_one_more_before_writing() {
         let overhead = serde_json::to_string(&json!({"v":1,"t":"data","value":""}))

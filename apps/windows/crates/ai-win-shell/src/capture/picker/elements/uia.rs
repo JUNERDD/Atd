@@ -1,13 +1,10 @@
 use super::{Bounds, CHANGED, Target, UNSUPPORTED, hwnd};
+use crate::win32::uia::{create_automation, read_bool_property};
 use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::E_POINTER,
-    System::{
-        Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
-        Variant::{VT_BOOL, VariantClear},
-    },
     UI::Accessibility::{
-        CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTreeWalker,
+        IUIAutomation2, IUIAutomationElement, IUIAutomationTreeWalker,
         UIA_IsControlElementPropertyId, UIA_IsOffscreenPropertyId, UIA_IsPasswordPropertyId,
         UIA_PROPERTY_ID,
     },
@@ -30,18 +27,10 @@ pub(super) struct Root {
 impl Root {
     pub(super) fn bind(target: Target, active: &impl Fn() -> bool) -> Result<Self, String> {
         check(active)?;
+        let automation = create_automation(200, 400).map_err(|_| UNSUPPORTED)?;
+        check(active)?;
         // SAFETY: Called on the WinRT-initialized MTA. Remote UIA transactions are bounded.
-        let (automation, walker, window, focus) = unsafe {
-            let automation: IUIAutomation2 =
-                CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER)
-                    .map_err(|_| UNSUPPORTED)?;
-            automation
-                .SetConnectionTimeout(200)
-                .map_err(|_| UNSUPPORTED)?;
-            automation
-                .SetTransactionTimeout(400)
-                .map_err(|_| UNSUPPORTED)?;
-            check(active)?;
+        let (walker, window, focus) = unsafe {
             let walker = automation.RawViewWalker().map_err(|_| UNSUPPORTED)?;
             let window = automation
                 .ElementFromHandle(hwnd(target.hwnd))
@@ -54,7 +43,7 @@ impl Root {
                 return Err(CHANGED.into());
             }
             let focus = automation.GetFocusedElement().map_err(|_| UNSUPPORTED)?;
-            (automation, walker, window, focus)
+            (walker, window, focus)
         };
         let root = Self {
             automation,
@@ -244,25 +233,7 @@ fn bool_property(
     element: &IUIAutomationElement,
     property: UIA_PROPERTY_ID,
 ) -> Result<Option<bool>, String> {
-    // SAFETY: Explicit boolean metadata only. Read the union arm only for VT_BOOL and clear
-    // the provider's initialized VARIANT regardless of its type.
-    unsafe {
-        let mut value = element
-            .GetCurrentPropertyValueEx(property, true)
-            .map_err(|_| UNSUPPORTED)?;
-        let inner = &*value.Anonymous.Anonymous;
-        let value_if_explicit = if inner.vt == VT_BOOL {
-            match inner.Anonymous.boolVal.0 {
-                0 => Some(false),
-                -1 => Some(true),
-                _ => None,
-            }
-        } else {
-            None
-        };
-        let _ = VariantClear(&mut value);
-        Ok(value_if_explicit)
-    }
+    read_bool_property(element, property).map_err(|_| UNSUPPORTED.into())
 }
 
 #[cfg(test)]

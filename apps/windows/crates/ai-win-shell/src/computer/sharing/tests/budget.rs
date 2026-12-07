@@ -1,8 +1,8 @@
 use super::*;
 
-pub(super) fn check(fixture: &mut Fixture, env: &Value, ids: &[Value]) {
+pub(super) fn check(fixture: &mut Fixture, env: &Envelope, ids: &[Value]) {
     let context = json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":2});
-    let shared = fixture.sharing.handle(&context, env, &|| false).unwrap();
+    let shared = fixture.sharing.context(&context, env);
     let sources = shared["sources"].as_array().unwrap();
     let cursor = shared["sharedSources"].as_array().unwrap();
     assert_eq!(sources.len(), 2);

@@ -1,4 +1,5 @@
-use atd_explorer_ext::handoff::Identity;
+use ai_win_platform::{identity::current_sid, pipe::OwnerSecurityAttributes};
+use sha2::{Digest, Sha256};
 use std::{
     os::windows::io::{FromRawHandle, OwnedHandle},
     thread,
@@ -6,20 +7,35 @@ use std::{
 };
 use windows::{
     Win32::{
-        Foundation::{ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HLOCAL, LocalFree},
-        Security::{
-            Authorization::{
-                ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-            },
-            PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
-        },
+        Foundation::{ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError},
         System::Threading::{CreateMutexW, OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE},
     },
     core::HSTRING,
 };
 
+#[derive(Debug)]
+pub struct InstanceIdentity {
+    pub sid: String,
+    pub pipe: String,
+    pub mutex: &'static str,
+}
+
+impl InstanceIdentity {
+    pub fn current() -> Result<Self, String> {
+        let sid = current_sid().map_err(|e| e.to_string())?;
+        let hash = format!("{:x}", Sha256::digest(sid.as_bytes()));
+        let (flavor, mutex) = if cfg!(debug_assertions) {
+            ("dev", r"Local\com.junerdd.ai.dev.instance")
+        } else {
+            ("release", r"Local\com.junerdd.ai.instance")
+        };
+        let pipe = format!(r"\\.\pipe\atd-shell-{flavor}-{}", &hash[..24]);
+        Ok(Self { sid, pipe, mutex })
+    }
+}
+
 fn identity() -> Result<(String, String), String> {
-    let sid = Identity::current()?.sid;
+    let sid = InstanceIdentity::current()?.sid;
     let flavor = if cfg!(debug_assertions) {
         "Debug"
     } else {
@@ -43,7 +59,7 @@ pub fn claim_shell() -> Result<OwnedHandle, String> {
     Ok(session)
 }
 pub fn require_shell_exit() -> Result<(), String> {
-    let identity = Identity::current()?;
+    let identity = InstanceIdentity::current()?;
     if active(identity.mutex)? || active(&presence_name(&identity.sid))? {
         return Err("Quit Atd before running the installer.".into());
     }
@@ -55,27 +71,13 @@ pub fn begin() -> Result<OwnedHandle, String> {
     create(&name, &sid)
 }
 fn create(name: &str, sid: &str) -> Result<OwnedHandle, String> {
-    let sddl = HSTRING::from(format!("D:P(A;;GA;;;{sid})"));
+    let security = OwnerSecurityAttributes::for_sid(sid).map_err(|e| e.to_string())?;
     let name = HSTRING::from(name);
     // SAFETY: The DACL applies only to this user's newly created object, whose lifetime
     // is the union of the explicit handles held by the shell and actual SDK consumer.
     unsafe {
-        let mut descriptor = PSECURITY_DESCRIPTOR::default();
-        ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            &sddl,
-            SDDL_REVISION_1,
-            &mut descriptor,
-            None,
-        )
-        .map_err(|e| e.to_string())?;
-        let attr = SECURITY_ATTRIBUTES {
-            nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-            lpSecurityDescriptor: descriptor.0,
-            bInheritHandle: false.into(),
-        };
-        let result = CreateMutexW(Some(&attr), false, &name);
+        let result = CreateMutexW(Some(security.attributes()), false, &name);
         let exists = GetLastError() == ERROR_ALREADY_EXISTS;
-        LocalFree(Some(HLOCAL(descriptor.0)));
         let handle = OwnedHandle::from_raw_handle(result.map_err(|e| e.to_string())?.0);
         if exists {
             return Err("An Atd installation change is already in progress.".into());
@@ -120,7 +122,7 @@ mod tests {
     use super::*;
     #[test]
     fn transition_blocks_startup_until_last_holder_exits_and_abort_releases_admission() {
-        let sid = Identity::current().unwrap().sid;
+        let sid = InstanceIdentity::current().unwrap().sid;
         let name = format!(
             r"Local\Atd.TransitionFixture.{}.{:?}",
             std::process::id(),

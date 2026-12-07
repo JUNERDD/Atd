@@ -1,4 +1,5 @@
-use super::{addon_installs, attestation, manifest_contract::valid_hash, paths};
+use super::{addon_installs, attestation, paths};
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
 use std::{ffi::OsString, path::Path, process::ExitCode};
 
 /// Inspect a staged installation before distribution. Use the normal shell's pinned Node and
@@ -24,7 +25,7 @@ fn inspect(args: &[OsString]) -> Result<(), String> {
     };
     let archive = archive
         .to_str()
-        .filter(|s| valid_hash(s))
+        .filter(|s| valid_sha256_hex(s))
         .ok_or("Invalid archive SHA-256")?;
     let version = version.to_str().ok_or("Invalid add-on version")?;
     let path = Path::new(directory);

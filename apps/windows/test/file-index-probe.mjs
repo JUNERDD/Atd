@@ -76,7 +76,7 @@ async function reopen() {
   if (process.platform === 'win32') {
     const retained = await realpath(path.join(home, '保留.md'));
     assert.deepEqual(await readVerifiedAttachment(retained, 1024), Buffer.from('saved'));
-    await assert.rejects(readVerifiedAttachment(retained, 1), /attachmentTooLarge/);
+    await assert.rejects(readVerifiedAttachment(retained, 1), /verifiedReadTooLarge/);
     assert.equal(await has('system-only.md'), false);
     assert.equal(await has('desktop.ini'), false);
     assert.ok(

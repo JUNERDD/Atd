@@ -63,15 +63,15 @@ pub mod capabilities {
             }
         }
     }
-    pub mod surfaces {
-        pub mod hotkeys {
-            pub fn input_watch() -> Option<impl Fn() -> bool + Send + Sync> {
-                Some(|| true)
-            }
-        }
-        pub mod selection;
+}
+
+pub mod hotkeys {
+    pub fn input_watch() -> Option<impl Fn() -> bool + Send + Sync> {
+        Some(|| true)
     }
 }
+
+pub mod selection;
 
 type Dialog = Arc<dyn Fn() -> bool + Send + Sync>;
 static DIALOG: Mutex<Option<Dialog>> = Mutex::new(None);

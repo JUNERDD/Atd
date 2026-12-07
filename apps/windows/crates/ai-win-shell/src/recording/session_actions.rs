@@ -1,6 +1,23 @@
-use super::{Active, controls::Effect, overlays::View, worker::State};
+use super::{Active, controls::Effect, media_foundation, overlays::View, worker::State};
 use super::{DeviceResource, Failure, Phase, Recorder, Session, Source, Worker, stop_shortcut};
-use std::time::{Duration, Instant};
+use serde_json::{Value, json};
+use std::{
+    sync::OnceLock,
+    time::{Duration, Instant},
+};
+
+pub(crate) fn supported() -> bool {
+    static AVAILABLE: OnceLock<bool> = OnceLock::new();
+    *AVAILABLE.get_or_init(|| {
+        media_foundation::Runtime::load()
+            .and_then(|runtime| runtime.supports_h264())
+            .unwrap_or(false)
+    })
+}
+
+pub(super) fn outcome(reason: &'static str) -> Value {
+    json!({"ok":false,"reason":reason})
+}
 
 pub(super) fn active_action(
     active: &mut Active,
@@ -67,5 +84,21 @@ impl Session {
             }),
             Err(_) => Phase::Failed(Failure::Encoder),
         };
+    }
+
+    pub(super) fn replace_phase(&mut self) -> Phase {
+        std::mem::replace(&mut self.phase, Phase::Failed(Failure::Encoder))
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        if let Phase::Active(active) = &self.phase {
+            active.worker.cancel();
+        }
+        if let Some(reply) = self.reply.take() {
+            reply.complete(Ok(outcome("cancelled")));
+        }
+        self.overlay.hide();
     }
 }

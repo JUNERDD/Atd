@@ -1,12 +1,12 @@
 use ai_win_core::diagnostics::readiness::{OcrLanguages, microphone_check};
+use ai_win_platform::authenticode::verify_signed_file;
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::GetAvailableCoreWebView2BrowserVersionString;
 use windows::{
     Devices::Enumeration::{DeviceAccessInformation, DeviceAccessStatus, DeviceClass},
     Graphics::Capture::GraphicsCaptureSession,
     Win32::{
-        Foundation::HWND,
-        Security::{Cryptography::*, WinTrust::*},
+        Security::Cryptography::*,
         System::{
             Com::*,
             Registry::*,
@@ -48,29 +48,9 @@ fn runtime() -> Option<String> {
 }
 
 fn signed() -> Option<bool> {
-    let exe = HSTRING::from(std::env::current_exe().ok()?.as_os_str());
-    let mut file = WINTRUST_FILE_INFO {
-        cbStruct: size_of::<WINTRUST_FILE_INFO>() as u32,
-        pcwszFilePath: PCWSTR(exe.as_ptr()),
-        ..Default::default()
-    };
-    let mut data = WINTRUST_DATA {
-        cbStruct: size_of::<WINTRUST_DATA>() as u32,
-        dwUnionChoice: WTD_CHOICE_FILE,
-        dwUIChoice: WTD_UI_NONE,
-        Anonymous: WINTRUST_DATA_0 { pFile: &mut file },
-        dwStateAction: WTD_STATEACTION_VERIFY,
-        dwProvFlags: WTD_CACHE_ONLY_URL_RETRIEVAL,
-        ..Default::default()
-    };
-    let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
-    // SAFETY: The file, path, and policy structures live through both verify and close.
-    unsafe {
-        let result = WinVerifyTrust(HWND::default(), &mut action, (&raw mut data).cast());
-        data.dwStateAction = WTD_STATEACTION_CLOSE;
-        WinVerifyTrust(HWND::default(), &mut action, (&raw mut data).cast());
-        Some(result == 0)
-    }
+    let exe = std::env::current_exe().ok()?;
+    let file = std::fs::File::open(&exe).ok()?;
+    Some(verify_signed_file(&file, &exe))
 }
 
 fn registry(sub: &str, name: PCWSTR) -> Option<bool> {

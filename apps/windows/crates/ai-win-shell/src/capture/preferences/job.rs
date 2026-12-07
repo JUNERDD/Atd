@@ -57,7 +57,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::capabilities::surfaces::capture::preferences::store::{Kind, Store, Update};
+    use crate::capture::preferences::store::{Kind, Store, Update};
     use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
     use std::time::Duration;
 

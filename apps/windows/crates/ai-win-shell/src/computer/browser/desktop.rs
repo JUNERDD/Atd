@@ -12,8 +12,6 @@ use windows::{
     core::BOOL,
 };
 
-pub(super) use super::super::sharing::desktop::interactive as unlocked;
-
 pub(super) fn escape() -> bool {
     // SAFETY: This query samples only the Escape key and retains no state across calls.
     unsafe { GetAsyncKeyState(i32::from(VK_ESCAPE.0)) < 0 }

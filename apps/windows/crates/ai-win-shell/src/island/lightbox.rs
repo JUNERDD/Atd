@@ -13,10 +13,8 @@ use crate::{
             media::{Media, Preview, ResultAttachment},
         },
     },
-    capabilities::{
-        shell_modules::{Context, Extension, ServiceConnectionChange},
-        surfaces::recording::asr,
-    },
+    capabilities::shell_modules::{Context, Extension, ServiceConnectionChange},
+    recording::asr,
 };
 use ai_win_core::capabilities::surfaces::{
     DocumentToken, RendererSurface::Panel, SurfaceChange, SurfaceEvent,
@@ -35,9 +33,7 @@ thread_local! {
     static LIVE: RefCell<Weak<Controller>> = const { RefCell::new(Weak::new()) };
 }
 
-pub(in crate::capabilities::surfaces) fn register(
-    ctx: &Context,
-) -> Result<Option<Box<dyn Extension>>, String> {
+pub(crate) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     let controller = Rc::new(Controller {
         windows: ctx.windows.clone(),
         relay: ctx.relay.clone(),
@@ -48,7 +44,7 @@ pub(in crate::capabilities::surfaces) fn register(
 }
 
 /// Called after successful import of an internally encoded long screenshot or recording.
-pub(in crate::capabilities::surfaces) fn offer(
+pub(crate) fn offer(
     windows: &ModuleWindows,
     token: DocumentToken,
     endpoint: &Endpoint,

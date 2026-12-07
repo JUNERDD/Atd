@@ -3,7 +3,6 @@ mod picker_watch;
 mod registry;
 pub(crate) mod target;
 mod window_marker;
-use super::utils::error;
 use crate::{
     app::module_windows::Caller,
     capabilities::{
@@ -12,6 +11,7 @@ use crate::{
     },
 };
 use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
+use ai_win_driver_kit::computer::validation::error;
 use catalog::Application;
 use catalog::catalog;
 use serde_json::{Value, json};
@@ -115,13 +115,9 @@ fn pick(owner: HWND, stop: std::rc::Rc<dyn Fn() -> bool>) -> windows::core::Resu
                 .ok()
                 .and_then(catalog::string);
             let props: IShellItem2 = item.cast()?;
-            let key = windows::Win32::Foundation::PROPERTYKEY {
-                fmtid: windows::core::GUID::from_u128(0xb9b4b3fc_2b51_4a42_b5d8_324146afcf25),
-                pid: 2,
-            };
             let path = path.or_else(|| {
                 props
-                    .GetString(&key)
+                    .GetString(&catalog::LINK_TARGET_PARSING_PATH_KEY)
                     .ok()
                     .and_then(catalog::string)
                     .and_then(|p| catalog::executable(std::path::Path::new(&p)))

@@ -1,23 +1,19 @@
+use ai_win_chrome_host::k2::PickedElement;
 use serde_json::{Value, json};
 
 // These are quoted descriptions of explicit picks. No selector from this request is executed.
-pub(super) fn read(elements: Option<&Value>) -> Option<Vec<Value>> {
-    let Some(value) = elements else {
+pub(super) fn read(elements: Option<&[PickedElement]>) -> Option<Vec<Value>> {
+    let Some(rows) = elements else {
         return Some(Vec::new());
     };
-    let rows = value.as_array()?;
     if !(1..=5).contains(&rows.len()) {
         return None;
     }
     rows.iter()
         .map(|row| {
-            let fields = row.as_object()?;
-            if fields.len() != 3 {
-                return None;
-            }
-            let label = field(row, "label", 1, 300)?;
-            let text = field(row, "text", 0, 1000)?;
-            let selector = field(row, "selector", 1, 1000)?;
+            let label = field(&row.label, 1, 300)?;
+            let text = field(&row.text, 0, 1000)?;
+            let selector = field(&row.selector, 1, 1000)?;
             selector
                 .split('>')
                 .all(|step| structural_step(step.trim()))
@@ -26,8 +22,7 @@ pub(super) fn read(elements: Option<&Value>) -> Option<Vec<Value>> {
         .collect()
 }
 
-fn field<'a>(row: &'a Value, name: &str, min: usize, max: usize) -> Option<&'a str> {
-    let value = row.get(name)?.as_str()?;
+fn field(value: &str, min: usize, max: usize) -> Option<&str> {
     ((min..=max).contains(&value.encode_utf16().count()) && !value.chars().any(char::is_control))
         .then_some(value)
 }

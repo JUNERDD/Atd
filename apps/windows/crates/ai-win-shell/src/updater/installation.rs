@@ -159,23 +159,17 @@ pub fn launch(args: Vec<OsString>) -> Result<(), String> {
 }
 
 pub(super) fn integrate(root: &Path, shell: &Path, remove: bool) -> Result<(), String> {
-    let args = if remove {
-        vec!["--unregister-system-integration".into()]
-    } else {
-        let modern = root.join("Atd.Explorer.msix");
-        let mut args = vec![
-            "--register-system-integration".into(),
-            root.join("Atd.Base.msix").into_os_string(),
-        ];
-        if modern.try_exists().map_err(|e| e.to_string())? {
-            args.push(modern.into_os_string());
-        }
-        args
-    };
-    explorer_sparse::command_line_for(&args, Ok(shell.to_owned()))
-        .ok_or("Unknown integration command.")??;
     if remove {
+        explorer_sparse::unregister(root, shell)?;
         registrations::remove_owned(root)?;
+    } else {
+        let base = root.join("Atd.Base.msix");
+        let modern = root.join("Atd.Explorer.msix");
+        let modern = modern
+            .try_exists()
+            .map_err(|e| e.to_string())?
+            .then_some(modern);
+        explorer_sparse::register(root, shell, &base, modern.as_deref())?;
     }
     Ok(())
 }

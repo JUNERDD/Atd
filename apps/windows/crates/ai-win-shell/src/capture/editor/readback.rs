@@ -1,10 +1,10 @@
 use super::{
-    controls::{Controls, localized},
+    controls::Controls,
     history::{History, Point, Region},
     recognition::Recognition,
     sensitive,
 };
-use crate::capabilities::surfaces::capture::{ocr::Readback, texture::Pixels};
+use crate::capture::{ocr::Readback, texture::Pixels};
 use ai_win_core::localization::Locale;
 
 const OCR_LANGUAGE_MISSING: &str = "OCR_LANGUAGE_MISSING";
@@ -51,7 +51,11 @@ impl Selection {
             Ok((pixels, readback)) => {
                 self.pending = Some((version, readback));
                 self.snapshot = Some(pixels);
-                controls.status(localized(locale, "Reading text…", "正在识别文字…"));
+                controls.status(
+                    locale
+                        .text("windows.capture.editor.status.readingText")
+                        .unwrap_or_default(),
+                );
             }
             Err(error) => self.failed(&error, controls, locale),
         }
@@ -91,56 +95,29 @@ impl Selection {
     fn failed(&mut self, error: &str, controls: &Controls, locale: Locale) {
         self.snapshot = None;
         self.language = error == OCR_LANGUAGE_MISSING;
-        controls.status(if self.language {
-            localized(
-                locale,
-                "Install a Windows recognition language to scan text.",
-                "安装 Windows 识别语言后再识别文字。",
-            )
+        let key = if self.language {
+            "windows.capture.editor.status.installLanguageHint"
         } else {
-            localized(
-                locale,
-                "Windows could not read text in this image.",
-                "Windows 无法识别此图片的文字。",
-            )
-        });
+            "windows.capture.editor.status.ocrFailed"
+        };
+        controls.status(locale.text(key).unwrap_or_default());
     }
 
     fn show_status(&self, controls: &Controls, locale: Locale) {
-        let message = if self.preview && !self.findings.is_empty() {
-            localized(
-                locale,
-                "Preview only. Apply mosaic to cover the marked areas.",
-                "仅为预览。应用马赛克后才会遮盖这些区域。",
-            )
+        let key = if self.preview && !self.findings.is_empty() {
+            "windows.capture.editor.status.previewOnly"
         } else if self.scan.truncated {
-            localized(
-                locale,
-                "The scan is incomplete. Crop the image and try again.",
-                "识别未完成。请裁切图像后重试。",
-            )
+            "windows.capture.editor.status.scanIncomplete"
         } else if self.preview {
-            localized(
-                locale,
-                "No sensitive patterns were found. Review the image before sharing.",
-                "未发现已知的敏感格式。分享前请检查图像。",
-            )
+            "windows.capture.editor.status.noSensitiveFound"
         } else if !self.findings.is_empty() {
-            localized(
-                locale,
-                "Potentially sensitive text found. Preview and apply mosaic before continuing.",
-                "发现可能敏感的文字。请先预览并应用马赛克。",
-            )
+            "windows.capture.editor.status.sensitiveFound"
         } else if self.scan.words.is_empty() {
-            localized(locale, "No text was found.", "没有识别到文字。")
+            "windows.capture.editor.status.noTextFound"
         } else {
-            localized(
-                locale,
-                "Drag to select text. Review the image before using it.",
-                "拖动选择文字。使用前请检查图像。",
-            )
+            "windows.capture.editor.status.dragToSelect"
         };
-        controls.status(message);
+        controls.status(locale.text(key).unwrap_or_default());
     }
 
     pub fn show_sensitive(&mut self, known: &[Region], controls: &Controls, locale: Locale) {

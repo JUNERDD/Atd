@@ -137,7 +137,7 @@ fn escaped(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::capabilities::surfaces::notifications::model::{Change, Feed, Preferences, notice};
+    use crate::notifications::model::{Change, Feed, Preferences, notice};
     use serde_json::json;
 
     fn xml(choices: usize, previews: bool, locale: Locale) -> String {
@@ -184,7 +184,7 @@ mod tests {
 #[cfg(test)]
 mod native_tests {
     use super::*;
-    use crate::capabilities::surfaces::notifications::model::{Change, Feed, Preferences, notice};
+    use crate::notifications::model::{Change, Feed, Preferences, notice};
     use serde_json::json;
 
     #[test]

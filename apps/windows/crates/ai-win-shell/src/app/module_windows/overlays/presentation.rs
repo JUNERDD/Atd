@@ -114,11 +114,18 @@ impl Overlay {
             value["edgeSide"] = json!(side);
         }
         self.requested_size.set(Some((width, height)));
+        let locale = self.windows.locale();
+        value["kind"] = json!("card");
         value["edge"] = json!(value["identity"] == "mini-panel");
         value["generation"] = json!(generation);
         value["dark"] = json!(appearance.dark);
         value["opaque"] = json!(appearance.reduce_transparency || appearance.high_contrast);
-        value["language"] = json!(self.windows.locale().renderer_language());
+        value["language"] = json!(locale.renderer_language());
+        value["labels"] = json!({
+            "moreActions": locale.text("taskActivity.rowMore").unwrap_or("More actions"),
+            "moveMiniPanel": locale.text("windows.miniPanel.move").unwrap_or("Move mini panel"),
+            "original": locale.text("commandReview.original").unwrap_or("Original"),
+        });
         self.payload.replace(Some(value));
         self.publish()
     }
@@ -263,6 +270,7 @@ impl Overlay {
             payload["edgeSide"] = json!(side);
         }
         Some(json!({
+            "kind":"appearance",
             "generation":self.generation.get(),
             "appearance":{"dark":dark,"opaque":opaque,"edgeSide":payload["edgeSide"]}
         }))

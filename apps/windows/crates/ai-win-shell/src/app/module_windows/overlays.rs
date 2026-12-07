@@ -78,6 +78,7 @@ pub(crate) struct Card {
     pub body: String,
     pub buttons: Vec<Button>,
     pub compact: bool,
+    pub working: bool,
 }
 
 /// A controller and HWND owned together on the UI apartment. Only this module can allocate
@@ -124,6 +125,7 @@ impl ModuleWindows {
             .borrow()
             .clone()
             .ok_or("WebView2 is starting.")?;
+        let surface = content::surface_asset(&app.source);
         let markdown = content::markdown_asset(&app.source);
         let hwnd = window::create().map_err(|e| e.to_string())?;
         let overlay = Rc::new(Overlay {
@@ -173,6 +175,7 @@ impl ModuleWindows {
                 resources::attach(
                     &environment,
                     &web,
+                    surface,
                     markdown,
                     asset_owner,
                     Rc::new(move |message| {

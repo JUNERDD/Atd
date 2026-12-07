@@ -1,30 +1,35 @@
+#[cfg(windows)]
 mod style;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(super) mod style_read;
 
 use super::Failure;
-pub(super) use crate::capabilities::surfaces::hotkeys::keyboard_handoff::on_input_desktop as desktop_ready;
-use std::{ffi::c_void, mem::size_of};
-pub(super) use style::window_style;
-use windows::Win32::{
-    Foundation::{CloseHandle, FILETIME, HANDLE, HWND},
-    Security::{
-        GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TOKEN_MANDATORY_LABEL,
-        TOKEN_QUERY, TokenIntegrityLevel,
+#[cfg(windows)]
+pub(super) use {
+    crate::hotkeys::keyboard_handoff::on_input_desktop as desktop_ready, style::window_style,
+};
+#[cfg(windows)]
+use {
+    crate::win32::target_guard::{
+        DisplayProtection, display_affinity_allowed, is_password_control, process_allowed_handle,
     },
-    System::Threading::{
-        GetCurrentProcess, GetCurrentProcessId, GetProcessTimes, OpenProcess, OpenProcessToken,
-        PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
-    },
-    UI::{
-        Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
-        WindowsAndMessaging::{
-            ES_PASSWORD, GA_ROOT, GUITHREADINFO, GetAncestor, GetClassNameW, GetForegroundWindow,
-            GetGUIThreadInfo, GetWindowDisplayAffinity, GetWindowThreadProcessId,
-            SetForegroundWindow, WDA_NONE,
+    ai_win_core::capabilities::identifiers::has_unsafe_display_chars,
+    ai_win_platform::identity::{creation_time, process_image_path},
+    std::{ffi::c_void, mem::size_of},
+    windows::Win32::{
+        Foundation::{CloseHandle, HANDLE, HWND},
+        System::Threading::{GetCurrentProcessId, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+        UI::{
+            Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+            WindowsAndMessaging::{
+                GA_ROOT, GUITHREADINFO, GetAncestor, GetForegroundWindow, GetGUIThreadInfo,
+                GetWindowThreadProcessId, SetForegroundWindow,
+            },
         },
     },
 };
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) struct Identity {
     hwnd: usize,
@@ -34,12 +39,14 @@ pub(super) struct Identity {
     process_created: u64,
 }
 
+#[cfg(windows)]
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Target {
     pub identity: Identity,
     last_input: u32,
 }
 
+#[cfg(windows)]
 impl Target {
     pub(super) fn capture(expected: usize) -> Result<Self, Failure> {
         if !desktop_ready() {
@@ -72,6 +79,7 @@ impl Target {
     }
 }
 
+#[cfg(windows)]
 impl Identity {
     pub(super) fn window_handle(self) -> usize {
         self.hwnd
@@ -155,26 +163,9 @@ impl Identity {
         let handle = Owned(
             unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, self.process) }.ok()?,
         );
-        let mut wide = [0u16; 1024];
-        let mut len = wide.len() as u32;
-        // SAFETY: The live process handle and writable UTF-16 buffer match the Win32 query.
-        unsafe {
-            QueryFullProcessImageNameW(
-                handle.0,
-                PROCESS_NAME_WIN32,
-                windows::core::PWSTR(wide.as_mut_ptr()),
-                &mut len,
-            )
-        }
-        .ok()?;
-        let path = String::from_utf16(wide.get(..len as usize)?).ok()?;
-        let name = std::path::Path::new(&path).file_stem()?.to_str()?;
-        if name.is_empty()
-            || name.len() > 255
-            || name.chars().any(|ch| {
-                ch.is_control() || matches!(ch, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
-            })
-        {
+        let path = process_image_path(handle.0).ok()?;
+        let name = path.file_stem()?.to_str()?;
+        if name.is_empty() || name.len() > 255 || has_unsafe_display_chars(name) {
             return None;
         }
         Some(name.to_owned())
@@ -186,15 +177,18 @@ impl Identity {
     }
 }
 
+#[cfg(windows)]
 pub(super) fn foreground() -> usize {
     // SAFETY: Win32 returns an opaque HWND with no borrowed memory.
     unsafe { GetForegroundWindow() }.0 as usize
 }
 
+#[cfg(windows)]
 fn hwnd(value: usize) -> HWND {
     HWND(value as *mut c_void)
 }
 
+#[cfg(windows)]
 fn identify(expected: usize) -> Result<Identity, Failure> {
     if expected == 0 || foreground() != expected {
         return Err(Failure::TargetChanged);
@@ -202,6 +196,7 @@ fn identify(expected: usize) -> Result<Identity, Failure> {
     inspect_identity(expected)
 }
 
+#[cfg(windows)]
 fn inspect_identity(expected: usize) -> Result<Identity, Failure> {
     let (thread, process) = window_ids(hwnd(expected)).ok_or(Failure::TargetChanged)?;
     display_protection(hwnd(expected))?;
@@ -222,18 +217,12 @@ fn inspect_identity(expected: usize) -> Result<Identity, Failure> {
     {
         return Err(Failure::TargetChanged);
     }
-    // SAFETY: These are read-only queries about the GUI thread's focused HWND.
-    unsafe {
-        if GetAncestor(focus, GA_ROOT) != hwnd(expected) {
-            return Err(Failure::TargetChanged);
-        }
-        let mut class = [0u16; 16];
-        if GetClassNameW(focus, &mut class) == 4
-            && class[..4] == [b'E' as u16, b'd' as u16, b'i' as u16, b't' as u16]
-            && window_style(focus)? & ES_PASSWORD != 0
-        {
-            return Err(Failure::Protected);
-        }
+    // SAFETY: GetAncestor is a read-only query about the GUI thread's focused HWND.
+    if unsafe { GetAncestor(focus, GA_ROOT) } != hwnd(expected) {
+        return Err(Failure::TargetChanged);
+    }
+    if is_password_control(focus) != Some(false) {
+        return Err(Failure::Protected);
     }
     let process_created = process_evidence(process)?;
     Ok(Identity {
@@ -245,19 +234,18 @@ fn inspect_identity(expected: usize) -> Result<Identity, Failure> {
     })
 }
 
+#[cfg(windows)]
 fn display_protection(window: HWND) -> Result<(), Failure> {
-    let mut affinity = u32::MAX;
-    // SAFETY: Query only. The output is meaningful only when the call succeeds.
-    unsafe { GetWindowDisplayAffinity(window, &mut affinity) }
-        .map_err(|_| Failure::DisplayProtectionUnavailable)?;
-    super::clipboard_version::allow_affinity(Some(affinity), WDA_NONE.0)
-        .then_some(())
-        .ok_or(Failure::Protected)
+    display_affinity_allowed(window).map_err(|error| match error {
+        DisplayProtection::Unavailable => Failure::DisplayProtectionUnavailable,
+        DisplayProtection::Protected => Failure::Protected,
+    })
 }
 
-#[cfg(test)]
+#[cfg(all(windows, test))]
 mod affinity_tests;
 
+#[cfg(windows)]
 fn window_ids(window: HWND) -> Option<(u32, u32)> {
     let mut process = 0;
     // SAFETY: The synchronous call writes to this local PID slot, if the HWND still exists.
@@ -265,65 +253,20 @@ fn window_ids(window: HWND) -> Option<(u32, u32)> {
     (thread != 0 && process != 0).then_some((thread, process))
 }
 
+#[cfg(windows)]
 fn process_evidence(pid: u32) -> Result<u64, Failure> {
     // SAFETY: Query-only process rights, without handle inheritance.
     let process = Owned(
         unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) }
             .map_err(|_| Failure::Protected)?,
     );
-    let mut created = FILETIME::default();
-    // SAFETY: Pseudo handle belongs to this process. Both opened tokens are query-only.
-    let own = unsafe { GetCurrentProcess() };
-    if integrity(process.0)
-        .zip(integrity(own))
-        .is_none_or(|(target, own)| target > own)
-    {
+    if !process_allowed_handle(process.0) {
         return Err(Failure::Protected);
     }
-    // SAFETY: The owned process handle and four writable time buffers live through the call.
-    unsafe {
-        GetProcessTimes(
-            process.0,
-            &mut created,
-            &mut FILETIME::default(),
-            &mut FILETIME::default(),
-            &mut FILETIME::default(),
-        )
-    }
-    .map_err(|_| Failure::TargetChanged)?;
-    Ok(u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime))
+    creation_time(process.0).map_err(|_| Failure::TargetChanged)
 }
 
-fn integrity(process: HANDLE) -> Option<u32> {
-    let mut token = HANDLE::default();
-    // SAFETY: Query-only access to a live process token and a writable handle output.
-    unsafe { OpenProcessToken(process, TOKEN_QUERY, &mut token) }.ok()?;
-    let token = Owned(token);
-    // TOKEN_MANDATORY_LABEL and its bounded SID fit in this aligned buffer.
-    let mut buffer = [0usize; 32];
-    let mut used = 0;
-    // SAFETY: On success Windows initializes the label and its SID inside the aligned buffer.
-    unsafe {
-        GetTokenInformation(
-            token.0,
-            TokenIntegrityLevel,
-            Some(buffer.as_mut_ptr().cast()),
-            size_of::<[usize; 32]>() as u32,
-            &mut used,
-        )
-        .ok()?;
-        if used < size_of::<TOKEN_MANDATORY_LABEL>() as u32 {
-            return None;
-        }
-        let sid = (*buffer.as_ptr().cast::<TOKEN_MANDATORY_LABEL>()).Label.Sid;
-        if sid.is_invalid() {
-            return None;
-        }
-        let count = *GetSidSubAuthorityCount(sid);
-        (count > 0).then(|| *GetSidSubAuthority(sid, u32::from(count - 1)))
-    }
-}
-
+#[cfg(windows)]
 fn last_input() -> Option<u32> {
     let mut info = LASTINPUTINFO {
         cbSize: size_of::<LASTINPUTINFO>() as u32,
@@ -335,8 +278,10 @@ fn last_input() -> Option<u32> {
         .then_some(info.dwTime)
 }
 
+#[cfg(windows)]
 struct Owned(HANDLE);
 
+#[cfg(windows)]
 impl Drop for Owned {
     fn drop(&mut self) {
         // SAFETY: This guard owns an opened process or token handle, never a pseudo handle.

@@ -1,73 +1,13 @@
-use super::super::chrome;
+use super::super::process::{
+    Launch, command_line, handle as h, inherit, own, pinned_sibling, resume_thread,
+    spawn_suspended, verify_launched,
+};
 use super::Grant;
-use std::{
-    ffi::OsStr,
-    fs::OpenOptions,
-    io,
-    os::windows::{
-        ffi::OsStrExt,
-        io::{AsRawHandle, FromRawHandle, OwnedHandle},
-    },
-    sync::Arc,
+use std::{fs::OpenOptions, io, os::windows::io::OwnedHandle, sync::Arc};
+use windows::Win32::{
+    Foundation::*,
+    System::{JobObjects::*, SystemInformation::GetSystemTimePreciseAsFileTime, Threading::*},
 };
-use windows::{
-    Win32::{
-        Foundation::*,
-        System::{JobObjects::*, SystemInformation::GetSystemTimePreciseAsFileTime, Threading::*},
-    },
-    core::{HSTRING, PWSTR},
-};
-
-fn h(v: &impl AsRawHandle) -> HANDLE {
-    HANDLE(v.as_raw_handle())
-}
-fn own(v: HANDLE) -> OwnedHandle {
-    // SAFETY: Win32 transferred this handle, and no other owner closes it.
-    unsafe { OwnedHandle::from_raw_handle(v.0) }
-}
-struct Attributes {
-    list: LPPROC_THREAD_ATTRIBUTE_LIST,
-    _mem: Vec<usize>,
-}
-impl Attributes {
-    fn new() -> io::Result<Self> {
-        let mut n = 0;
-        // SAFETY: first call sizes the list, the second uses aligned storage of at least that size.
-        unsafe {
-            let _ = InitializeProcThreadAttributeList(None, 2, None, &mut n);
-            let mut mem = vec![0usize; n.div_ceil(size_of::<usize>())];
-            let list = LPPROC_THREAD_ATTRIBUTE_LIST(mem.as_mut_ptr().cast());
-            InitializeProcThreadAttributeList(Some(list), 2, None, &mut n)?;
-            Ok(Self { list, _mem: mem })
-        }
-    }
-}
-impl Drop for Attributes {
-    fn drop(&mut self) {
-        // SAFETY: exactly one initialized list, on its original allocation.
-        unsafe { DeleteProcThreadAttributeList(self.list) }
-    }
-}
-fn inherit(v: &impl AsRawHandle, access: u32) -> io::Result<OwnedHandle> {
-    let mut result = HANDLE::default();
-    // SAFETY: only the specific duplicated pipe or NUL handle is made inheritable.
-    unsafe {
-        DuplicateHandle(
-            GetCurrentProcess(),
-            h(v),
-            GetCurrentProcess(),
-            &mut result,
-            access,
-            true,
-            if access == 0 {
-                DUPLICATE_SAME_ACCESS
-            } else {
-                DUPLICATE_HANDLE_OPTIONS(0)
-            },
-        )?
-    }
-    Ok(own(result))
-}
 struct Revocation {
     event: OwnedHandle,
     until: u64,
@@ -94,8 +34,7 @@ impl Child {
         generation: u64,
         grant: Option<Grant<'_>>,
     ) -> io::Result<(Self, io::PipeWriter, io::PipeReader)> {
-        let (path, _pin) =
-            chrome::pinned_sibling("atd-computer-driver.exe").map_err(io::Error::other)?;
+        let (path, _pin) = pinned_sibling("atd-computer-driver.exe").map_err(io::Error::other)?;
         let mut vars = std::collections::BTreeMap::new();
         vars.insert("AI_COMPUTER_DRIVER_GENERATION", generation.to_string());
         let mut revoked = None;
@@ -159,80 +98,28 @@ impl Child {
         ];
         inherited.extend(notification);
         let handles = inherited.iter().map(h).collect::<Vec<_>>();
-        let mut cmd: Vec<_> = OsStr::new("\"")
-            .encode_wide()
-            .chain(path.as_os_str().encode_wide())
-            .chain([34, 0])
-            .collect();
-        // SAFETY: pointers to job/handles/attribute list/environment outlive creation. The job
-        // and inheritance lists take effect atomically before any child code can run.
-        unsafe {
-            let job = own(CreateJobObjectW(None, None)?);
-            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-            limits.BasicLimitInformation.LimitFlags =
-                JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE | JOB_OBJECT_LIMIT_ACTIVE_PROCESS;
-            limits.BasicLimitInformation.ActiveProcessLimit = 1;
-            SetInformationJobObject(
-                h(&job),
-                JobObjectExtendedLimitInformation,
-                (&raw const limits).cast(),
-                size_of_val(&limits) as u32,
-            )?;
-            let attrs = Attributes::new()?;
-            let jobs = [h(&job)];
-            for (key, values) in [
-                (PROC_THREAD_ATTRIBUTE_JOB_LIST, jobs.as_slice()),
-                (PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles.as_slice()),
-            ] {
-                UpdateProcThreadAttribute(
-                    attrs.list,
-                    0,
-                    key as usize,
-                    Some(values.as_ptr().cast()),
-                    size_of_val(values),
-                    None,
-                    None,
-                )?;
-            }
-            let start = STARTUPINFOEXW {
-                StartupInfo: STARTUPINFOW {
-                    cb: size_of::<STARTUPINFOEXW>() as u32,
-                    dwFlags: STARTF_USESTDHANDLES,
-                    hStdInput: handles[0],
-                    hStdOutput: handles[1],
-                    hStdError: handles[2],
-                    ..Default::default()
-                },
-                lpAttributeList: attrs.list,
-            };
-            let mut pi = PROCESS_INFORMATION::default();
-            CreateProcessW(
-                &HSTRING::from(path.as_os_str()),
-                Some(PWSTR(cmd.as_mut_ptr())),
-                None,
-                None,
-                true,
-                EXTENDED_STARTUPINFO_PRESENT
-                    | CREATE_UNICODE_ENVIRONMENT
-                    | CREATE_NO_WINDOW
-                    | CREATE_SUSPENDED,
-                Some(env.as_ptr().cast()),
-                &HSTRING::from(path.parent().unwrap().as_os_str()),
-                &start.StartupInfo,
-                &mut pi,
-            )?;
-            let child = Self {
-                process: Arc::new(own(pi.hProcess)),
-                job,
-                revoked,
-            };
-            let thread = own(pi.hThread);
-            chrome::verify_launched(pi.dwProcessId, &path).map_err(io::Error::other)?;
-            if ResumeThread(h(&thread)) != 1 {
-                return Err(io::Error::other("Driver did not resume"));
-            }
-            Ok((child, input, output))
-        }
+        let mut cmd = command_line(&[path.as_os_str()]);
+        let working_dir = path
+            .parent()
+            .ok_or_else(|| io::Error::other("Missing driver directory"))?;
+        let launched = spawn_suspended(Launch {
+            executable: &path,
+            command_line: &mut cmd,
+            environment: &env,
+            working_dir,
+            active_process_limit: Some(1),
+            no_window: true,
+            stdio: Some([handles[0], handles[1], handles[2]]),
+            inherited_handles: &handles,
+        })?;
+        let child = Self {
+            process: Arc::new(launched.process),
+            job: launched.job,
+            revoked,
+        };
+        verify_launched(launched.pid, &path).map_err(io::Error::other)?;
+        resume_thread(&launched.thread).map_err(|_| io::Error::other("Driver did not resume"))?;
+        Ok((child, input, output))
     }
     pub fn preview_guard(&self) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
         // Retain only the waitable kernel objects. The private Job remains owned by Child.

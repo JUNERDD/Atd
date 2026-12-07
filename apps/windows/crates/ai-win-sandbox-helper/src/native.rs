@@ -8,16 +8,16 @@ use std::{
     },
 };
 
+use windows::Win32::Foundation::HANDLE as WinHandle;
 use windows_sys::Win32::{
-    Foundation::{FILETIME, HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree},
+    Foundation::{HANDLE, HLOCAL, INVALID_HANDLE_VALUE, LocalFree},
     System::{
         Diagnostics::ToolHelp::{
             CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
             TH32CS_SNAPPROCESS,
         },
         Threading::{
-            GetCurrentProcess, GetProcessId, GetProcessTimes, OpenProcess,
-            PROCESS_QUERY_LIMITED_INFORMATION,
+            GetCurrentProcess, GetProcessId, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
         },
     },
 };
@@ -64,13 +64,7 @@ impl Drop for Local {
 }
 
 pub(crate) fn creation_time(process: HANDLE) -> io::Result<u64> {
-    let mut created = FILETIME::default();
-    let mut exited = FILETIME::default();
-    let mut kernel = FILETIME::default();
-    let mut user = FILETIME::default();
-    // SAFETY: process is live or retained by a handle. All output pointers are valid and distinct.
-    check(unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user) })?;
-    Ok((u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
+    ai_win_platform::identity::creation_time(WinHandle(process))
 }
 
 pub(crate) fn parent_with_access(access: u32) -> io::Result<OwnedHandle> {
@@ -154,22 +148,6 @@ pub(crate) fn open_process(pid: u32, access: u32) -> io::Result<OwnedHandle> {
     owned(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | access, 0, pid) })
 }
 
-pub(crate) fn process_image(process: HANDLE) -> io::Result<std::path::PathBuf> {
-    use std::{ffi::OsString, os::windows::ffi::OsStringExt, path::PathBuf};
-    use windows_sys::Win32::System::Threading::QueryFullProcessImageNameW;
-
-    let mut path = vec![0; 32_767];
-    let mut len = path.len() as u32;
-    // SAFETY: process is a queryable process handle; the path buffer has len writable units.
-    check(unsafe { QueryFullProcessImageNameW(process, 0, path.as_mut_ptr(), &mut len) })?;
-    std::fs::canonicalize(PathBuf::from(OsString::from_wide(&path[..len as usize])))
-}
-
 pub(crate) fn equal_path(left: &OsStr, right: &OsStr) -> bool {
-    use windows_sys::Win32::Globalization::{CSTR_EQUAL, CompareStringOrdinal};
-
-    let left = wide(left);
-    let right = wide(right);
-    // SAFETY: Both buffers are NUL-terminated UTF-16 and survive the call.
-    unsafe { CompareStringOrdinal(left.as_ptr(), -1, right.as_ptr(), -1, 1) == CSTR_EQUAL }
+    ai_win_platform::identity::same_name(left, right)
 }

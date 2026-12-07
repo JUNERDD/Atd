@@ -1,65 +1,104 @@
 mod ancestry;
+#[cfg(windows)]
 mod clipboard_copy;
+#[cfg(windows)]
 mod clipboard_data;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod clipboard_version;
+#[cfg(windows)]
 mod copy_input;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod failure;
+#[cfg(windows)]
 mod foreground_identity;
+#[cfg(windows)]
 mod monitor;
+#[cfg(windows)]
 mod native_consent;
+#[cfg(windows)]
 mod permission;
+#[cfg(windows)]
 mod provider;
+#[cfg(windows)]
 mod service;
 mod target;
+#[cfg(windows)]
 mod toolbar;
+#[cfg(windows)]
 mod toolbar_probe;
+#[cfg(windows)]
 mod toolbar_settings;
+#[cfg(windows)]
 mod uia_engine;
+#[cfg(windows)]
 mod uia_read_text;
+#[cfg(windows)]
 mod uia_reader;
+#[cfg(windows)]
 mod worker;
+#[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+mod worker {
+    pub(super) type Gate = std::sync::Arc<dyn Fn() -> bool + Send + Sync>;
+    pub(super) const TIMEOUT: std::time::Duration = std::time::Duration::from_millis(750);
+}
+#[cfg(windows)]
 mod wps_adapter;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod wps_sample;
+#[cfg(windows)]
 mod write_overlay;
+#[cfg(windows)]
 mod write_reply;
 mod write_target;
 mod writeback;
 
-use crate::{
-    app::module_windows::{Caller, ModuleWindows},
-    capabilities::shell_modules::{Context, Extension},
-};
-use ai_win_core::capabilities::{
-    arbiter::DeviceArbiter,
-    surfaces::{DocumentToken, RendererSurface::Panel},
-};
 use failure::Failure;
-pub(super) use foreground_identity::{ForegroundIdentity, capture_foreground};
-use serde_json::{Value, json};
-use std::{
-    cell::RefCell,
-    rc::{Rc, Weak},
-    sync::{
-        Arc,
-        atomic::AtomicBool,
-        mpsc::{Receiver, SyncSender, sync_channel},
+#[cfg(windows)]
+use {
+    crate::{
+        app::module_windows::{Caller, ModuleWindows},
+        capabilities::shell_modules::{Context, Extension},
     },
-    time::{Duration, Instant},
+    ai_win_core::capabilities::{
+        arbiter::DeviceArbiter,
+        surfaces::{DocumentToken, RendererSurface::Panel},
+    },
+    serde_json::{Value, json},
+    std::{
+        cell::RefCell,
+        rc::{Rc, Weak},
+        sync::{
+            Arc,
+            atomic::AtomicBool,
+            mpsc::{Receiver, SyncSender, sync_channel},
+        },
+        time::{Duration, Instant},
+    },
+    target::Target,
+    worker::{Action, Answer, Gate, Pending, Worker},
+    write_target::Offer,
+    writeback::PendingWrite,
 };
-use target::Target;
-use worker::{Action, Answer, Gate, Pending, Worker};
-pub(super) use write_overlay::{write_availability, write_from_overlay};
-use write_target::Offer;
-use writeback::PendingWrite;
+#[cfg(windows)]
+pub(super) use {
+    foreground_identity::{ForegroundIdentity, capture_foreground},
+    write_overlay::{write_availability, write_from_overlay},
+};
 
+#[cfg(windows)]
 const NATIVE_TEXT_LIMIT: usize = 100_000;
+#[cfg(windows)]
 const SERVICE_TEXT_LIMIT: usize = 1_000_000;
+#[cfg(windows)]
 const CONSENT_AGE: Duration = Duration::from_secs(120);
 
+#[cfg(windows)]
 thread_local! {
     static PROVIDER: RefCell<Weak<State>> = const { RefCell::new(Weak::new()) };
 }
 
+#[cfg(windows)]
 pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     let Some(worker) = Worker::start(
         context.wake.clone(),
@@ -85,6 +124,7 @@ pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, 
     Ok(Some(Box::new(Selection(state))))
 }
 
+#[cfg(windows)]
 pub(super) fn prepare_summon(
     panel: DocumentToken,
     hwnd: usize,
@@ -96,12 +136,14 @@ pub(super) fn prepare_summon(
         .prepare(panel, hwnd, selection_wanted, Arc::new(still_current))
 }
 
+#[cfg(windows)]
 pub(super) fn clear_summon(panel: DocumentToken) {
     if let Some(provider) = PROVIDER.with(|provider| provider.borrow().upgrade()) {
         provider.clear(panel);
     }
 }
 
+#[cfg(windows)]
 pub(super) fn write_target(panel: DocumentToken) -> Option<Value> {
     let provider = PROVIDER.with(|provider| provider.borrow().upgrade())?;
     if provider.windows.document(Panel) != Some(panel) || !target::desktop_ready() {
@@ -123,8 +165,10 @@ pub(super) fn write_target(panel: DocumentToken) -> Option<Value> {
         })
 }
 
+#[cfg(windows)]
 struct Selection(Rc<State>);
 
+#[cfg(windows)]
 struct State {
     worker: Worker,
     toolbar: toolbar::Toolbar,
@@ -139,12 +183,14 @@ struct State {
     write_lifecycle: Arc<AtomicBool>,
 }
 
+#[cfg(windows)]
 struct Summon {
     panel: DocumentToken,
     pending: Pending,
     done: SyncSender<()>,
 }
 
+#[cfg(windows)]
 struct Stash {
     panel: DocumentToken,
     expires: Instant,
@@ -152,6 +198,7 @@ struct Stash {
     cell_id: Option<String>,
 }
 
+#[cfg(windows)]
 impl State {
     fn clear(&self, panel: DocumentToken) {
         if self

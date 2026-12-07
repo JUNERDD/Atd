@@ -11,7 +11,11 @@ use windows::{
     core::{HSTRING, PCWSTR, w},
 };
 
-use super::{extension_mirror::replace_file, native_host::hello, pinned_sibling};
+use super::{super::process::pinned_sibling, extension_mirror::replace_file};
+use ai_win_chrome_host::{
+    hello,
+    identity::{self, verified_browser},
+};
 
 struct Browser {
     label: &'static str,
@@ -150,7 +154,7 @@ fn register(browser: &Browser, path: &Path) -> io::Result<()> {
                 None,
             )
             .ok()
-            .map_err(super::identity::io_error)?;
+            .map_err(identity::io_error)?;
             let result = RegSetKeyValueW(
                 key,
                 PCWSTR::null(),
@@ -160,7 +164,7 @@ fn register(browser: &Browser, path: &Path) -> io::Result<()> {
                 (value.len() * 2) as u32,
             );
             let _ = RegCloseKey(key);
-            result.ok().map_err(super::identity::io_error)?;
+            result.ok().map_err(identity::io_error)?;
         }
     }
     Ok(())
@@ -215,12 +219,10 @@ pub fn open_extensions(active: impl Fn() -> bool) -> Result<(), String> {
     for setup in BROWSERS.iter().filter_map(|browser| browser.setup.as_ref()) {
         for root in &roots {
             let exe = root.join(setup.executable);
-            let Ok(held) = super::identity::hold_image(&exe) else {
+            let Ok(held) = identity::hold_image(&exe) else {
                 continue;
             };
-            if super::verified_browser(&held, &exe)
-                .is_ok_and(|identity| identity.vendor == setup.vendor)
-            {
+            if verified_browser(&held, &exe).is_ok_and(|identity| identity.vendor == setup.vendor) {
                 if !active() {
                     return Err("The Atd document closed".into());
                 }

@@ -1,34 +1,57 @@
-use super::{ReadScope, Sharing};
-use serde_json::{Value, json};
+#[cfg(test)]
+use super::Envelope;
+use super::{ReadScope, SharedCapture, Sharing};
+use ai_win_core::capabilities::arbiter::DeviceArbiter;
+use ai_win_driver_kit::computer::{read_capture::Current, screen_context::SharingSession};
+use serde_json::Value;
 use std::sync::Arc;
+
+impl SharingSession for Sharing {
+    fn devices(&self) -> &DeviceArbiter {
+        &self.devices
+    }
+
+    fn lease(&self) -> Option<&SharedCapture> {
+        self.lease.as_ref()
+    }
+
+    fn task_id(&self) -> &str {
+        &self.task
+    }
+
+    fn run_id(&self) -> &str {
+        &self.run
+    }
+
+    fn any_source_live(&self) -> Current {
+        let sources: Vec<_> = self
+            .sources
+            .values()
+            .map(|source| source.lifetime())
+            .collect();
+        Arc::new(move || sources.iter().any(|s| !s.closed()))
+    }
+
+    fn maintain(&mut self) {
+        Sharing::maintain(self);
+    }
+
+    fn sample(&mut self, after: &Value) -> Vec<Value> {
+        Sharing::sample(self, after)
+    }
+
+    fn shared_cursors(&self) -> Vec<Value> {
+        Sharing::shared_cursors(self)
+    }
+}
 
 impl Sharing {
     pub fn read_scope(&self, include_shared: bool) -> ReadScope {
-        if include_shared && let Some(owner) = &self.lease {
-            let sources: Vec<_> = self
-                .sources
-                .values()
-                .map(|source| source.lifetime())
-                .collect();
-            return owner.scope(Arc::new(move || sources.iter().any(|s| !s.closed())));
-        }
-        ReadScope::independent(&self.devices)
+        SharingSession::read_scope(self, include_shared)
     }
 
-    pub fn context(&mut self, op: &Value, env: &Value) -> Value {
-        self.maintain();
-        let same = env["runId"].as_str() == Some(self.run.as_str())
-            && env["taskId"].as_str() == Some(self.task.as_str());
-        let (sources, cursor) = if same && op["includeShared"] == true {
-            let sources = self
-                .sample(&Value::Null)
-                .into_iter()
-                .take(op["limit"].as_u64().unwrap_or(0).min(4) as usize)
-                .collect::<Vec<_>>();
-            (sources, self.shared_cursors())
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        json!({"kind":"screenContext","sources":sources,"sharedSources":cursor})
+    #[cfg(test)]
+    pub fn context(&mut self, op: &Value, env: &Envelope) -> Value {
+        SharingSession::context(self, op, &env.task_id, &env.run_id)
     }
 }

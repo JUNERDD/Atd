@@ -311,6 +311,7 @@ impl Presentation {
                 body: String::new(),
                 buttons: Vec::new(),
                 compact: false,
+                working: false,
             },
             actions: Vec::new(),
             groups: Vec::new(),

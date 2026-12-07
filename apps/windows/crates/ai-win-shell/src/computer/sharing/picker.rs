@@ -1,3 +1,4 @@
+use ai_win_driver_kit::computer::validation::error;
 use std::{
     sync::{
         Arc,
@@ -84,9 +85,7 @@ pub(crate) fn select(
             cancelled: signal.clone(),
             reply: tx,
         })
-        .map_err(|_| {
-            super::super::utils::error("busy", "The screen picker is busy or unavailable.")
-        })?;
+        .map_err(|_| error("busy", "The screen picker is busy or unavailable."))?;
     wake();
     loop {
         if stop() {
@@ -97,7 +96,7 @@ pub(crate) fn select(
             Ok(item) => return Ok(if stop() { None } else { item }),
             Err(mpsc::RecvTimeoutError::Disconnected) if stop() => return Ok(None),
             Err(mpsc::RecvTimeoutError::Disconnected) => {
-                return Err(super::super::utils::error(
+                return Err(error(
                     "targetUnavailable",
                     "The Windows screen picker or its owner is unavailable.",
                 ));

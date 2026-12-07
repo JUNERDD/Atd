@@ -139,12 +139,7 @@ impl Controller {
             right: start.x - width / 2 + width,
             bottom: start.y - height / 2 + height,
         };
-        let html = super::super::presentation::html(
-            data,
-            id,
-            face,
-            locale == ai_win_core::localization::Locale::SimplifiedChinese,
-        );
+        let html = super::super::presentation::html(data, id, face, locale);
         Card::create(
             &env,
             "Atd",

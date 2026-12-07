@@ -159,7 +159,7 @@ fn native_edit_fixture_refuses_whole_single_line_without_mutating_selection() {
 #[test]
 #[ignore = "requires a native Windows window station"]
 fn native_edit_fixture_press_binds_child_selection_and_checked_style() {
-    use crate::capabilities::surfaces::selection::writeback::consent_gate;
+    use crate::selection::writeback::consent_gate;
 
     let host = Fixture::open(false);
     let first = Fixture::create(false, Some(host.0));

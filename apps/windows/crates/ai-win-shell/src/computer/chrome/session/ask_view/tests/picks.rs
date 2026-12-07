@@ -1,27 +1,45 @@
 use super::*;
+use ai_win_chrome_host::k2::PickedElement;
 use std::{
     io::Write,
     path::PathBuf,
     process::{Command, Stdio},
 };
 
+fn pick(selector: &str, label: &str, text: &str) -> PickedElement {
+    PickedElement {
+        selector: selector.into(),
+        label: label.into(),
+        text: text.into(),
+    }
+}
+
 fn submitted_picks() -> Vec<Value> {
     let fixture = Fixture::new();
     let (link, rx) = fixture.connect(&fixture.secret);
-    let button = json!({"selector":"body > main > button:nth-of-type(2)","label":"button Save draft","text":"Save draft"});
-    let paragraph =
-        json!({"selector":"body > main > p","label":"paragraph","text":"Fixture notes"});
+    let button = pick(
+        "body > main > button:nth-of-type(2)",
+        "button Save draft",
+        "Save draft",
+    );
+    let paragraph = pick("body > main > p", "paragraph", "Fixture notes");
     for (request, task, run, picks) in [
-        ("first-pick", None, FIRST, json!([button, paragraph])),
-        ("reply-pick", Some(TASK), SECOND, json!([paragraph])),
+        ("first-pick", None, FIRST, vec![button, paragraph.clone()]),
+        ("reply-pick", Some(TASK), SECOND, vec![paragraph]),
     ] {
-        let mut frame = ask(request, task, "https://example.invalid/fixture");
-        frame["elements"] = picks.clone();
-        fixture.channel.receive(&link, frame).unwrap();
+        let mut payload = ask_payload(request, task, "https://example.invalid/fixture");
+        payload.elements = Some(picks.clone());
+        fixture
+            .channel
+            .receive(&link, K2InboundFrame::Ask(Box::new(payload)))
+            .unwrap();
         assert_eq!(take(&rx, |v| v["t"] == "ask.accepted")["runId"], run);
         let bodies = fixture.backend.submitted();
         let body = bodies.last().unwrap();
-        assert_eq!(body["page"]["elements"], picks);
+        assert_eq!(
+            body["page"]["elements"],
+            serde_json::to_value(&picks).unwrap()
+        );
         assert_eq!(body["input"]["text"], "A selected question");
         assert_eq!(body["taskId"].as_str(), task);
         fixture.activity(1, bodies.len() as u64, run, "completed");
@@ -39,31 +57,42 @@ fn picked_descriptions_reach_both_the_new_task_and_the_reply_in_order() {
 fn malformed_or_unattached_descriptions_do_not_reach_http() {
     let fixture = Fixture::new();
     let (link, rx) = fixture.connect(&fixture.secret);
-    let valid = json!({"selector":"p","label":"paragraph","text":"Fixture"});
+    let valid = pick("p", "paragraph", "Fixture");
     for (url, picks) in [
-        ("", json!([valid])),
+        ("", vec![valid.clone()]),
+        ("https://example.invalid/", Vec::new()),
         (
             "https://example.invalid/",
-            json!([{"selector":"input[value=x]","label":"entry","text":""}]),
+            vec![pick("input[value=x]", "entry", "")],
         ),
+        ("https://example.invalid/", vec![valid; 6]),
         (
             "https://example.invalid/",
-            json!([{"selector":"button","label":"Save","text":"","value":"fixture"}]),
-        ),
-        ("https://example.invalid/", json!(vec![valid.clone(); 6])),
-        (
-            "https://example.invalid/",
-            json!([{"selector":"p","label":"x".repeat(301),"text":""}]),
+            vec![pick("p", &"x".repeat(301), "")],
         ),
     ] {
-        let mut frame = ask("invalid-pick", None, url);
-        frame["elements"] = picks;
-        fixture.channel.receive(&link, frame).unwrap();
+        let mut payload = ask_payload("invalid-pick", None, url);
+        payload.elements = Some(picks);
+        fixture
+            .channel
+            .receive(&link, K2InboundFrame::Ask(Box::new(payload)))
+            .unwrap();
         take(&rx, |v| {
             v["t"] == "ask.failed" && v["requestId"] == "invalid-pick"
         });
     }
     assert!(fixture.backend.submitted().is_empty());
+    // Extra wire fields such as form values are dropped at deserialization and never reach HTTP.
+    let decoded: PickedElement = serde_json::from_value(
+        json!({"selector":"button","label":"Save","text":"","value":"fixture"}),
+    )
+    .unwrap();
+    assert!(
+        serde_json::to_value(&decoded)
+            .unwrap()
+            .get("value")
+            .is_none()
+    );
 }
 
 #[test]
@@ -102,15 +131,21 @@ fn prompts_use_the_service_utf16_limit_and_report_too_long_to_the_asking_surface
         let fixture = Fixture::new();
         let (link, rx) = fixture.connect(&fixture.secret);
         let boundary = scalar.repeat(100_000 / scalar.encode_utf16().count());
-        let mut frame = ask("over-limit", None, "");
-        frame["text"] = json!(format!("{boundary}x"));
-        fixture.channel.receive(&link, frame).unwrap();
+        let mut over = ask_payload("over-limit", None, "");
+        over.text = format!("{boundary}x");
+        fixture
+            .channel
+            .receive(&link, K2InboundFrame::Ask(Box::new(over)))
+            .unwrap();
         assert_eq!(take(&rx, |v| v["t"] == "ask.failed")["reason"], "tooLong");
         assert!(fixture.backend.submitted().is_empty());
 
-        let mut frame = ask("at-limit", None, "");
-        frame["text"] = json!(boundary);
-        fixture.channel.receive(&link, frame).unwrap();
+        let mut at_limit = ask_payload("at-limit", None, "");
+        at_limit.text = boundary.clone();
+        fixture
+            .channel
+            .receive(&link, K2InboundFrame::Ask(Box::new(at_limit)))
+            .unwrap();
         assert_eq!(take(&rx, |v| v["t"] == "ask.accepted")["runId"], FIRST);
         assert_eq!(fixture.backend.submitted()[0]["input"]["text"], boundary);
     }

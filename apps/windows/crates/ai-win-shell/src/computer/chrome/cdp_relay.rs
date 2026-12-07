@@ -1,4 +1,4 @@
-use super::super::browser::selected_worker::Prepared;
+use super::super::engines::PreparedSelectedWorker;
 use super::cdp_listener;
 use serde_json::{Value, json};
 use std::{io, time::Duration};
@@ -34,8 +34,8 @@ impl Command<'_> {
     }
 }
 
-pub fn exchange(
-    worker: Prepared,
+pub(super) fn exchange(
+    worker: Box<dyn PreparedSelectedWorker>,
     nonce: &str,
     command: Command<'_>,
     response: oneshot::Receiver<Value>,

@@ -17,37 +17,10 @@ impl Directory {
         }
         #[cfg(windows)]
         {
-            use std::os::windows::fs::OpenOptionsExt;
-            use windows::Win32::Storage::FileSystem::{
-                FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_SHARE_READ,
-            };
-
-            if !crate::app::module_windows::overlays::media::fixed_drive(path) {
-                return Err(Failure::Destination);
-            }
-            let mut prefixes: Vec<_> = path
-                .ancestors()
-                .filter(|ancestor| ancestor.has_root())
-                .collect();
-            prefixes.reverse();
-            let mut ancestors = Vec::with_capacity(prefixes.len());
-            for folder in prefixes {
-                // Inspect each component without traversing it as a junction or symlink.
-                // Holding the handles without FILE_SHARE_DELETE prevents replacing a
-                // verified directory during staging or the final same-volume rename.
-                let directory = OpenOptions::new()
-                    .read(true)
-                    .share_mode(FILE_SHARE_READ.0)
-                    .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
-                    .open(folder)
-                    .map_err(|_| Failure::Destination)?;
-                if !regular(&directory, true) {
-                    return Err(Failure::Destination);
-                }
-                ancestors.push(directory);
-            }
+            let ancestors =
+                crate::win32::fs::open_pinned_dir(path, false).map_err(|_| Failure::Destination)?;
             let canonical = path.canonicalize().map_err(|_| Failure::Destination)?;
-            if !crate::app::module_windows::overlays::media::fixed_drive(&canonical) {
+            if !crate::win32::fs::is_fixed_drive(&canonical) {
                 return Err(Failure::Destination);
             }
             Ok(Self {

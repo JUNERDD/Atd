@@ -1,3 +1,7 @@
+//! Handle-verified file read co-located in the `@atd/file-index` N-API addon so Windows ships
+//! one native `.node` binary alongside the file index rather than a separate host-fs addon.
+//! Error reasons stay domain-neutral (`verifiedRead*`) so callers own service-level mapping.
+
 #[cfg(any(windows, test))]
 use std::io::Read;
 #[cfg(any(windows, test))]
@@ -10,23 +14,23 @@ pub fn read(expected: &str, limit: u32) -> Result<Vec<u8>> {
     use std::fs::File;
 
     let expected = Path::new(expected);
-    let display = file_index::windows_display_path(expected).ok_or("attachmentPathChanged")?;
+    let display = file_index::windows_display_path(expected).ok_or("verifiedReadPathChanged")?;
     let file = File::open(expected).map_err(io_failure)?;
     let resolved = final_path(&file)?;
     verify_path(&display, &resolved)?;
     let info = file.metadata().map_err(io_failure)?;
     if !info.is_file() {
-        return Err("attachmentUnsupported");
+        return Err("verifiedReadUnsupported");
     }
     if info.len() > u64::from(limit) {
-        return Err("attachmentTooLarge");
+        return Err("verifiedReadTooLarge");
     }
     read_limited(file, limit)
 }
 
 #[cfg(not(windows))]
 pub fn read(_expected: &str, _limit: u32) -> Result<Vec<u8>> {
-    Err("attachmentUnsupported")
+    Err("verifiedReadUnsupported")
 }
 
 #[cfg(windows)]
@@ -52,10 +56,10 @@ fn final_path(file: &std::fs::File) -> Result<std::path::PathBuf> {
         return Err(io_failure(std::io::Error::last_os_error()));
     }
     if written >= CAPACITY {
-        return Err("attachmentPathChanged");
+        return Err("verifiedReadPathChanged");
     }
     let actual = OsString::from_wide(&path[..written as usize]);
-    file_index::windows_display_path(Path::new(&actual)).ok_or("attachmentPathChanged")
+    file_index::windows_display_path(Path::new(&actual)).ok_or("verifiedReadPathChanged")
 }
 
 #[cfg(any(windows, test))]
@@ -65,7 +69,7 @@ fn verify_path(expected: &Path, actual: &Path) -> Result<()> {
     if expected.is_absolute() && expected == actual {
         Ok(())
     } else {
-        Err("attachmentPathChanged")
+        Err("verifiedReadPathChanged")
     }
 }
 
@@ -76,7 +80,7 @@ fn read_limited(file: impl Read, limit: u32) -> Result<Vec<u8>> {
         .read_to_end(&mut bytes)
         .map_err(io_failure)?;
     if bytes.len() > limit as usize {
-        return Err("attachmentTooLarge");
+        return Err("verifiedReadTooLarge");
     }
     Ok(bytes)
 }
@@ -85,8 +89,8 @@ fn read_limited(file: impl Read, limit: u32) -> Result<Vec<u8>> {
 fn io_failure(error: std::io::Error) -> &'static str {
     use std::io::ErrorKind;
     match error.kind() {
-        ErrorKind::NotFound | ErrorKind::NotADirectory => "attachmentMissing",
-        _ => "attachmentUnreadable",
+        ErrorKind::NotFound | ErrorKind::NotADirectory => "verifiedReadMissing",
+        _ => "verifiedReadUnreadable",
     }
 }
 
@@ -103,12 +107,12 @@ mod tests {
         assert!(verify_path(Path::new("relative"), Path::new("relative")).is_err());
         assert_eq!(
             verify_path(&expected, &changed).unwrap_err(),
-            "attachmentPathChanged"
+            "verifiedReadPathChanged"
         );
         assert_eq!(read_limited(&b"notes"[..], 5).unwrap(), b"notes");
         assert_eq!(
             read_limited(&b"longer"[..], 5).unwrap_err(),
-            "attachmentTooLarge"
+            "verifiedReadTooLarge"
         );
     }
 }

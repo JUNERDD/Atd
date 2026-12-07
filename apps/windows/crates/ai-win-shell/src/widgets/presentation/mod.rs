@@ -7,8 +7,9 @@ use super::{
     sync_controller::{Data, image_mime},
     widget_files::{find_snapshot, read_bytes, timeline_entry},
 };
-use ai_win_core::bridge::generated::widgets::{
-    IMAGE_MAX_BYTES, WidgetCatalogAppAppId, WidgetEntry,
+use ai_win_core::{
+    bridge::generated::widgets::{IMAGE_MAX_BYTES, WidgetCatalogAppAppId, WidgetEntry},
+    localization::Locale,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::Value;
@@ -19,7 +20,7 @@ use format::{escape, link};
 const STYLE: &str = include_str!("widget.css");
 const IMAGE_BUDGET: usize = 1150 * 1024;
 
-pub fn html(data: &Data, app: &str, face: Option<&Face>, chinese: bool) -> String {
+pub fn html(data: &Data, app: &str, face: Option<&Face>, locale: Locale) -> String {
     let info = data.app(app).unwrap_or(&Value::Null);
     let name = info["name"].as_str().unwrap_or("Atd");
     let accent = catalog(data, app)
@@ -37,9 +38,9 @@ pub fn html(data: &Data, app: &str, face: Option<&Face>, chinese: bool) -> Strin
     let route = current
         .and_then(|entry| entry.route.as_ref())
         .map_or("/", |route| route.0.as_str());
-    let locale = if chinese { "zh-CN" } else { "en" };
+    let lang = locale.renderer_language();
     let mut result = format!(
-        r#"<!DOCTYPE html><html lang="{locale}"><meta charset="utf-8">
+        r#"<!DOCTYPE html><html lang="{lang}"><meta charset="utf-8">
         <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-src 'none'">
         <style>{STYLE}</style><body><main style="--accent:{accent}" aria-label="{}">
         <a class="card-link" aria-label="{}" href="{}"></a>"#,
@@ -51,11 +52,10 @@ pub fn html(data: &Data, app: &str, face: Option<&Face>, chinese: bool) -> Strin
         (None, _) => tile(&mut result, data, app, name, info["description"].as_str()),
         (Some(_), Some(entry)) => {
             if append_tree(&mut result, data, app, entry).is_err() {
-                result.push_str(if chinese {
-                    "<p>无法显示这个小组件。</p>"
-                } else {
-                    "<p>This widget can’t be shown.</p>"
-                });
+                let fallback = locale
+                    .text("pin.unreadable")
+                    .unwrap_or("This widget can’t be shown.");
+                let _ = write!(result, "<p>{}</p>", escape(fallback));
             }
         }
         (Some(face), None) => {

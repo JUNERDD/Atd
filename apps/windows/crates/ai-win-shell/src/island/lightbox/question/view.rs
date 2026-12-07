@@ -3,25 +3,19 @@ use crate::app::module_windows::overlays::{Button, Card, Content, Input, Overlay
 use ai_win_core::localization::Locale;
 
 impl Questions {
-    pub(in crate::capabilities::surfaces::island::lightbox) fn draw(
+    pub(in crate::island::lightbox) fn draw(
         &self,
         overlay: &Overlay,
         locale: Locale,
     ) -> Result<(), String> {
-        let t = |en, zh| {
-            if locale == Locale::SimplifiedChinese {
-                zh
-            } else {
-                en
-            }
-        };
+        let t = |key| locale.text(key).unwrap_or_default();
         let button = |label: &str, primary| Button {
             label: label.into(),
             primary,
             dismiss: false,
         };
         let mut buttons = vec![Button {
-            label: t("Back", "返回").into(),
+            label: t("commandOptions.key.back").into(),
             primary: false,
             dismiss: true,
         }];
@@ -31,49 +25,42 @@ impl Questions {
             Mode::Closed => return Ok(()),
             Mode::Compose => {
                 input = Some(Input {
-                    placeholder: t(
-                        "Enter a question about this result",
-                        "输入有关这个结果的问题",
-                    )
-                    .into(),
+                    placeholder: t("windows.island.question.placeholder").into(),
                     submit_index: 1,
                 });
-                buttons.push(button(t("Ask", "提问"), true));
-                (t("Ask about capture", "询问截图或录屏"), "")
+                buttons.push(button(t("windows.island.question.ask"), true));
+                (t("windows.island.question.title"), "")
             }
             Mode::PreparationFailed => {
-                buttons.push(button(t("Retry", "重试"), true));
+                buttons.push(button(t("windows.common.retry"), true));
                 (
-                    t("Could not prepare the question", "未能准备问题"),
-                    t(
-                        "Check that the capture and local service are available.",
-                        "请检查截图或录屏以及本地服务是否可用。",
-                    ),
+                    t("windows.island.question.prepareFailedTitle"),
+                    t("windows.island.question.prepareFailedBody"),
                 )
             }
-            Mode::Preparing => (t("Preparing keyframes…", "正在准备关键帧…"), ""),
+            Mode::Preparing => (t("windows.island.question.preparingKeyframes"), ""),
             Mode::Running | Mode::Stopping => {
                 if self.mode == Mode::Running {
-                    buttons.push(button(t("Stop", "停止"), true));
+                    buttons.push(button(t("commandReview.stop"), true));
                 }
                 content = Content::Markdown;
                 (
                     if self.mode == Mode::Stopping {
-                        t("Stopping…", "正在停止…")
+                        t("pluginRuntime.menu.stopping")
                     } else {
-                        t("Answering…", "正在回答…")
+                        t("island.recording.answering")
                     },
                     self.answer.as_str(),
                 )
             }
             Mode::Finished => {
-                buttons.push(button(t("Open in Atd", "在 Atd 中打开"), true));
-                buttons.push(button(t("Ask again", "再次提问"), false));
+                buttons.push(button(t("commandProgress.openInAtd"), true));
+                buttons.push(button(t("windows.island.question.askAgain"), false));
                 content = Content::Markdown;
                 let title = match self.status.as_str() {
-                    "failed" => t("Question failed", "提问失败"),
-                    "stopped" => t("Stopped", "已停止"),
-                    _ => t("Answer", "回答"),
+                    "failed" => t("windows.island.question.failed"),
+                    "stopped" => t("island.recording.stopped"),
+                    _ => t("windows.island.question.answer"),
                 };
                 (title, self.answer.as_str())
             }
@@ -90,6 +77,7 @@ impl Questions {
                 body: body.into(),
                 buttons,
                 compact: false,
+                working: matches!(self.mode, Mode::Preparing | Mode::Running | Mode::Stopping),
             },
             460,
             240,

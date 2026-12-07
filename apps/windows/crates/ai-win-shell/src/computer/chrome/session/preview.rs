@@ -1,3 +1,4 @@
+use ai_win_driver_kit::computer::admission::Envelope;
 use ai_win_relay::Endpoint;
 use serde_json::Value;
 use std::{
@@ -31,8 +32,10 @@ impl Channel {
         reference: &Value,
     ) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
         let state = self.inner.try_lock().ok()?;
+        let task = env["taskId"].as_str()?;
+        let id = env["runId"].as_str()?;
         let observation = env["observationRefId"].as_str()?;
-        let preview = self.observed_preview(&state, env, reference, Some(observation))?;
+        let preview = self.observed_preview(&state, task, id, reference, Some(observation))?;
         let channel = Arc::downgrade(self);
         Some(Arc::new(move || {
             channel.upgrade().is_some_and(|channel| {
@@ -47,22 +50,21 @@ impl Channel {
     pub(super) fn context_preview(
         &self,
         state: &Inner,
-        env: &Value,
+        envelope: &Envelope,
         reference: &Value,
     ) -> Option<Preview> {
-        self.observed_preview(state, env, reference, None)
+        self.observed_preview(state, &envelope.task_id, &envelope.run_id, reference, None)
     }
 
     fn observed_preview(
         &self,
         state: &Inner,
-        env: &Value,
+        task: &str,
+        id: &str,
         reference: &Value,
         expected_observation: Option<&str>,
     ) -> Option<Preview> {
         let endpoint = self.relay.endpoint()?;
-        let task = env["taskId"].as_str()?;
-        let id = env["runId"].as_str()?;
         let run = state.runs.active.get(id)?;
         let tab = run.tab.as_ref()?;
         let seen = run.observations.back()?.preview();
@@ -122,7 +124,7 @@ impl Preview {
                 .get(&self.installation)
                 .is_some_and(|profile| {
                     profile.paired
-                        && profile.capture_supported
+                        && profile.selected_capture
                         && profile.id == self.connection
                         && Weak::ptr_eq(&self.process, &Arc::downgrade(&profile.process))
                         && profile.process.ensure_live().is_ok()

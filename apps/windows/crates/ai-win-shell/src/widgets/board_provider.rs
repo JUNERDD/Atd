@@ -227,11 +227,7 @@ impl Board {
                 selection: widget.selected.clone(),
                 route: route.to_owned(),
             };
-            let (template, data) = projection::card(
-                title,
-                entry.map(|entry| &entry.view),
-                locale == Locale::SimplifiedChinese,
-            );
+            let (template, data) = projection::card(title, entry.map(|entry| &entry.view), locale);
             let state = serde_json::to_string(&published).unwrap_or_else(|_| "null".into());
             let material = (template, data, state);
             if widget.delivered.as_ref() != Some(&material) {

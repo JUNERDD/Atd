@@ -1,21 +1,20 @@
 use ai_win_core::supervisor::broker::BROKER_ENV;
+use ai_win_platform::identity::{creation_time, process_image_path};
 use std::{
     collections::BTreeMap,
     env,
-    ffi::{OsStr, OsString},
+    ffi::OsStr,
     fs::File,
     io,
     os::windows::{
-        ffi::{OsStrExt, OsStringExt},
+        ffi::OsStrExt,
         io::{AsRawHandle, FromRawHandle, OwnedHandle},
     },
     path::{Path, PathBuf},
 };
 use windows::{
     Win32::{
-        Foundation::{
-            DUPLICATE_SAME_ACCESS, DuplicateHandle, FILETIME, HANDLE, STILL_ACTIVE, WAIT_TIMEOUT,
-        },
+        Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE, STILL_ACTIVE, WAIT_TIMEOUT},
         System::{JobObjects::*, Threading::*},
     },
     core::{HSTRING, PCWSTR, PWSTR},
@@ -90,19 +89,8 @@ impl Process {
         Ok(member.as_bool())
     }
     pub fn image(&self) -> io::Result<PathBuf> {
-        let mut buf = vec![0; 32768];
-        let mut n = buf.len() as u32;
-        // SAFETY: buf is a writable UTF-16 buffer of n elements.
-        unsafe {
-            QueryFullProcessImageNameW(
-                handle(&self.handle),
-                PROCESS_NAME_WIN32,
-                PWSTR(buf.as_mut_ptr()),
-                &mut n,
-            )
-        }?;
         // On Windows canonicalize uses GetFinalPathNameByHandleW, resolving junctions.
-        std::fs::canonicalize(OsString::from_wide(&buf[..n as usize]))
+        std::fs::canonicalize(process_image_path(handle(&self.handle))?)
     }
     pub fn terminate(&self) -> io::Result<()> {
         if self.job.is_none() {
@@ -114,13 +102,6 @@ impl Process {
         unsafe { TerminateProcess(handle(&self.handle), 1)? };
         Ok(())
     }
-}
-
-fn creation_time(process: HANDLE) -> io::Result<u64> {
-    let [mut created, mut exited, mut kernel, mut user] = [FILETIME::default(); 4];
-    // SAFETY: The process handle is open and each FILETIME points to distinct writable storage.
-    unsafe { GetProcessTimes(process, &mut created, &mut exited, &mut kernel, &mut user)? };
-    Ok(u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime))
 }
 
 pub(super) fn fixed_member(root: &Path, relative: &Path) -> io::Result<PathBuf> {

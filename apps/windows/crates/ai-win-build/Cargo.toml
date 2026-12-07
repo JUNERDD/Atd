@@ -1,0 +1,10 @@
+[package]
+name = "ai-win-build"
+version = "0.1.0"
+description = "Shared Windows PE sparse-MSIX identity manifest and icon resource builders"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

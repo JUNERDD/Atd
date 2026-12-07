@@ -1,3 +1,4 @@
+#[cfg(test)]
 pub(super) fn allow_affinity(affinity: Option<u32>, none: u32) -> bool {
     affinity == Some(none)
 }

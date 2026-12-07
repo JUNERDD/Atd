@@ -1,9 +1,9 @@
-mod actions;
+pub(crate) mod actions;
 pub(crate) use actions::write_download;
 mod artifact_actions;
 mod cancellation;
 pub(crate) mod client;
-mod clipboard;
+pub(crate) mod clipboard;
 mod computer;
 pub(crate) use computer::verify_browser_command;
 mod control;
@@ -50,6 +50,7 @@ pub struct Host {
     diagnostics: diagnostics::jobs::Jobs,
     api: Service,
     health: crate::lifecycle::ServiceHealth,
+    windows: ModuleWindows,
     devices: DeviceArbiter,
     dir: PathBuf,
     voice: Speech,
@@ -77,7 +78,7 @@ impl Host {
         let ctx = Context {
             devices: DeviceArbiter::default(),
             relay: relay.clone(),
-            windows,
+            windows: windows.clone(),
             wake: wake.clone(),
         };
         let api = Service::new(ctx.relay.clone())?;
@@ -97,9 +98,10 @@ impl Host {
         let (inbox, receive) = control::Inbox::new(calls.clone(), modules.has_computer(), ctx.wake);
         let control = ControlStreamClient::start(&relay, announcement.clone(), receive);
         Ok(Self {
-            diagnostics: diagnostics::jobs::Jobs::new(relay),
+            diagnostics: diagnostics::jobs::Jobs::new(relay, wake.clone()),
             api,
             health,
+            windows,
             devices,
             dir: data_dir,
             voice: Speech::default(),
@@ -184,7 +186,9 @@ impl Host {
                 self.voice.stop()?;
                 Ok(json!({}))
             }
-            "link.open" => actions::link(owner, string(params, "url")?, None),
+            "link.open" => {
+                actions::link(owner, string(params, "url")?, None, self.windows.locale())
+            }
             "approval.request" => self.approval(owner, params, || true),
             "artifact" => {
                 let mut resources = vec![DeviceResource::Dialog];
@@ -192,7 +196,13 @@ impl Host {
                     resources.push(DeviceResource::Clipboard);
                 }
                 let _lease = self.devices.claim(&resources)?;
-                artifact_actions::perform(owner, &self.api, &self.dir, params)
+                artifact_actions::perform(
+                    owner,
+                    &self.api,
+                    &self.dir,
+                    params,
+                    self.windows.locale(),
+                )
             }
             "files.pick" | "files.pickFolder" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;
@@ -222,7 +232,8 @@ impl Host {
         let Ok(_lease) = self.claim(DeviceResource::Dialog) else {
             return Ok(json!({"approved":false,"reason":"busy"}));
         };
-        self.approvals.request(owner, &self.api, params, active)
+        self.approvals
+            .request(owner, &self.api, params, self.windows.locale(), active)
     }
 
     pub fn user_call(
@@ -236,7 +247,12 @@ impl Host {
             "clipboard.write" => self.call(owner, false, method, params),
             "link.open" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;
-                actions::link(owner, string(params, "url")?, Some(app_id))
+                actions::link(
+                    owner,
+                    string(params, "url")?,
+                    Some(app_id),
+                    self.windows.locale(),
+                )
             }
             "files.pick" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;

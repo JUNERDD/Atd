@@ -1,30 +1,28 @@
-pub(super) mod apps;
-pub(super) mod browser;
+pub(crate) mod apps;
+pub(crate) mod browser;
 mod choice;
-pub(super) mod chrome;
+mod chrome;
 mod coordinator;
 mod driver;
+mod engines;
+mod extension;
 mod imaging;
 mod monitor;
-mod native_capabilities;
-mod read_capture;
+pub(crate) mod process;
 mod sharing;
 #[cfg(test)]
 mod tests;
-mod utils;
 
 use crate::{
-    app::module_windows::{Caller, ModuleWindows},
+    app::module_windows::ModuleWindows,
     capabilities::shell_modules::{ComputerModule, Context, Extension, RendererCall},
-    win32::Surface,
 };
-use ai_win_core::capabilities::surfaces::{
-    DocumentToken, RendererSurface, SurfaceChange, SurfaceEvent,
-};
+use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface};
+use ai_win_driver_kit::computer::{native_capabilities::native_profile, validation::error};
 use ai_win_relay::control_inbox::ComputerEvent;
 use coordinator::{Config, Work};
+use engines::ComputerHandles;
 use monitor::{Live, Monitor};
-use native_capabilities::native_profile;
 use serde_json::{Value, json};
 use sharing::picker::{Picker, Selection};
 use std::{
@@ -39,6 +37,9 @@ use std::{
 
 struct Computer {
     windows: ModuleWindows,
+    handles: ComputerHandles,
+    chrome_ext: Option<chrome::Chrome>,
+    browser_ext: Option<browser::Bridge>,
     live: Live,
     monitor: Monitor,
     serial: Arc<AtomicU64>,
@@ -51,6 +52,7 @@ struct Computer {
     connected: Cell<bool>,
     last: RefCell<Value>,
 }
+
 pub(crate) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, String> {
     let dir = std::env::var_os("AI_COMPUTER_HOST_DIR")
         .map(std::path::PathBuf::from)
@@ -58,12 +60,48 @@ pub(crate) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, Stri
             std::env::var_os("LOCALAPPDATA")
                 .map(|p| std::path::PathBuf::from(p).join("Atd Computer Host"))
         });
-    register_at(ctx, dir, Box::new(chrome::reload_capture_recovery))
+    // Construct Chrome before the coordinator worker so pending capture recovery leases are
+    // claimed before any device operation is admitted, then wire explicit peer handles.
+    let (chrome_channel, chrome_ext) = chrome::build(ctx);
+    let (browser_owner, browser_ext) = match browser::build(ctx, chrome_channel.clone()) {
+        Some((owner, ext)) => (Some(owner), Some(ext)),
+        None => (None, None),
+    };
+    let handles = ComputerHandles {
+        chrome: chrome_channel,
+        browser: browser_owner,
+    };
+    let recover_chrome = handles.chrome.clone();
+    register_with(
+        ctx,
+        dir,
+        handles,
+        Box::new(move || recover_chrome.reload_capture_recovery()),
+        Some(chrome_ext),
+        browser_ext,
+    )
 }
+
+#[cfg(test)]
 fn register_at(
     ctx: &Context,
     dir: Option<std::path::PathBuf>,
     recover: Box<dyn Fn() -> Result<(), String> + Send>,
+) -> Result<Option<Box<dyn Extension>>, String> {
+    let handles = ComputerHandles {
+        chrome: Arc::new(chrome::Channel::disconnected_for_test(ctx)),
+        browser: None,
+    };
+    register_with(ctx, dir, handles, recover, None, None)
+}
+
+fn register_with(
+    ctx: &Context,
+    dir: Option<std::path::PathBuf>,
+    handles: ComputerHandles,
+    recover: Box<dyn Fn() -> Result<(), String> + Send>,
+    chrome_ext: Option<chrome::Chrome>,
+    browser_ext: Option<browser::Bridge>,
 ) -> Result<Option<Box<dyn Extension>>, String> {
     let live = Live::default();
     let serial = Arc::new(AtomicU64::new(1));
@@ -75,6 +113,7 @@ fn register_at(
         recover,
         board: live.clone(),
         devices: ctx.devices.clone(),
+        handles: handles.clone(),
         serial: serial.clone(),
         closed: closed.clone(),
         wake: ctx.wake.clone(),
@@ -87,6 +126,9 @@ fn register_at(
     let monitor = Monitor::new(live.clone(), serial.clone());
     Ok(Some(Box::new(Computer {
         windows: ctx.windows.clone(),
+        handles,
+        chrome_ext,
+        browser_ext,
         live,
         monitor,
         serial,
@@ -110,8 +152,11 @@ impl ComputerModule for Computer {
             .native_ready
             .then(native_profile)
             .into_iter()
-            .chain(browser::profile())
-            .chain(chrome::profile())
+            .chain(self.handles.browser.as_ref().and_then(|o| o.profile()))
+            .chain(chrome::profile(
+                &self.handles.chrome,
+                self.handles.addon_available(),
+            ))
             .collect();
         Some(
             json!({"type":"computer.hello","host":{"hostId":b.host,"hostGeneration":b.generation,"protocol":12,"lockHeld":true,"profiles":profiles,"unsettled":b.open_actions.iter().take(100).collect::<Vec<_>>()}}),
@@ -152,144 +197,13 @@ impl ComputerModule for Computer {
                 mpsc::TrySendError::Disconnected(w) | mpsc::TrySendError::Full(w) => w,
             };
             if let Work::Event(ComputerEvent::Request(r), _, _) = work {
-                r.complete(Err(utils::error(
+                r.complete(Err(error(
                     "busy",
                     "The computer host is unavailable or busy.",
                 )));
             } else {
                 self.serial.fetch_add(1, Ordering::AcqRel);
             }
-        }
-    }
-}
-impl Extension for Computer {
-    fn computer(&self) -> Option<&dyn ComputerModule> {
-        Some(self)
-    }
-    fn calls(&self) -> &[&'static str] {
-        &[
-            "computer.preview.show",
-            "computer.acknowledgeUnsettled",
-            "computer.setPointerVisible",
-        ]
-    }
-    fn call(&self, caller: &Caller, name: &str, args: &Value) -> Result<Value, String> {
-        match name {
-            "computer.setPointerVisible" => {
-                self.live.lock().map_err(|_| "Monitor unavailable")?.pointer = args["visible"]
-                    .as_bool()
-                    .ok_or("Invalid pointer visibility")?;
-                Ok(json!({}))
-            }
-            "computer.preview.show" => {
-                let task = args["taskId"].as_str().unwrap_or("");
-                let eligible = matches!(caller.surface, Surface::Panel)
-                    && self.windows.admits(caller)
-                    && self.shown.borrow().as_ref().is_some_and(|(token, shown)| {
-                        Some(*token) == caller.token && shown == task
-                    })
-                    && self
-                        .windows
-                        .owner(RendererSurface::Panel)
-                        .is_ok_and(|w| w.visible && w.hwnd == caller.owner);
-                Ok(json!({"shown":eligible && self.monitor.show(task,true)}))
-            }
-            _ => Err("Unknown computer call".into()),
-        }
-    }
-    fn start_call(&self, caller: &Caller, name: &str, args: &Value, reply: RendererCall) {
-        if name != "computer.acknowledgeUnsettled" {
-            reply.complete(self.call(caller, name, args));
-            return;
-        }
-        if !matches!(caller.surface, Surface::Settings) || !self.windows.admits(caller) {
-            reply.complete(Err(
-                "Open Computer settings to acknowledge an unsettled action.".into(),
-            ));
-            return;
-        }
-        if let Err(err) = self
-            .work
-            .try_send(Work::Acknowledge(args["actionIds"].clone(), reply))
-        {
-            let work = match err {
-                mpsc::TrySendError::Full(w) | mpsc::TrySendError::Disconnected(w) => w,
-            };
-            if let Work::Acknowledge(_, reply) = work {
-                reply.complete(Err("The computer host is busy or unavailable.".into()));
-            }
-        }
-    }
-    fn shown_task(&self, caller: &Caller, task: Option<&str>) {
-        if matches!(caller.surface, Surface::Panel) {
-            self.shown
-                .replace(caller.token.zip(task.map(str::to_owned)));
-        }
-    }
-    fn surface_event(&self, event: &SurfaceEvent) {
-        if event.surface == RendererSurface::Panel
-            && matches!(
-                event.change,
-                SurfaceChange::Closed | SurfaceChange::Invalidated(_)
-            )
-        {
-            self.shown.take();
-            self.serial.fetch_add(1, Ordering::AcqRel);
-        }
-    }
-    fn tick(&self) {
-        if let Some(rx) = self.picks.borrow().as_ref()
-            && let Ok(selection) = rx.try_recv()
-            && self.picker.borrow().is_none()
-            && let Ok(w) = self.windows.owner(RendererSurface::Panel)
-            && w.visible
-        {
-            self.picker.replace(Picker::start(w.hwnd, selection));
-        }
-        if self.picker.borrow().as_ref().is_some_and(Picker::tick) {
-            self.picker.take();
-        }
-        self.monitor.update();
-        let chrome = chrome::state();
-        let managed = browser::profile().is_some();
-        let state = {
-            let Ok(b) = self.live.lock() else { return };
-            json!({"host":if b.locked{"locked"}else if b.generation>0 && self.connected.get(){"ready"}else{"unavailable"},
-                "pointerVisible":b.pointer,"typing":false,"typingAnimation":false,"previews":b.sources,
-                "engines":[{"engine":"atd","state":if b.native_ready{"unqualified"}else{"unavailable"},"detail":if b.native_ready{"Attended windows only."}else{"The verified computer driver or Windows accessibility is unavailable."}},
-                    {"engine":"playwright","state":if managed{"unqualified"}else{"unavailable"},"detail":if managed{"Attended managed browser."}else{"The browser worker or its managed browser is unavailable."}}],
-                "unsettled":{"count":b.open_actions.len(),"actionIds":b.open_actions.iter().take(50).collect::<Vec<_>>()},"captureConsent":null,
-                "postEventAccess":b.native_ready && sharing::desktop::interactive(),"chrome":chrome})
-        };
-        if *self.last.borrow() == state {
-            return;
-        }
-        let panel =
-            self.windows
-                .publish_state(RendererSurface::Panel, "computer.state", state.clone());
-        let settings =
-            self.windows
-                .publish_state(RendererSurface::Settings, "computer.state", state.clone());
-        if panel.is_ok() && settings.is_ok() {
-            self.last.replace(state);
-        }
-    }
-    fn shutdown(&self) {
-        self.closed.store(true, Ordering::Release);
-        self.picker.take();
-        self.picks.take();
-        if let Some(thread) = self.thread.take() {
-            // The worker may be dismissing a modal selector owned by the STA. Service synchronous
-            // window messages so its owner can be re-enabled before the worker returns.
-            use windows::Win32::UI::WindowsAndMessaging::*;
-            while !thread.is_finished() {
-                // SAFETY: dispatch sent messages on this STA. Posted shell work stays in its queue.
-                unsafe {
-                    MsgWaitForMultipleObjectsEx(None, 20, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE);
-                    let _ = PeekMessageW(&mut MSG::default(), None, WM_NULL, WM_NULL, PM_NOREMOVE);
-                }
-            }
-            let _ = thread.join();
         }
     }
 }

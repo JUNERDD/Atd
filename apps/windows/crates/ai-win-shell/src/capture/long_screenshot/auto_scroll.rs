@@ -3,7 +3,7 @@
 
 mod uia;
 
-use crate::capabilities::surfaces::{
+use crate::{
     hotkeys::{self, keyboard_handoff::on_input_desktop},
     selection::{ForegroundIdentity, capture_foreground},
 };
@@ -16,16 +16,13 @@ use std::{
     },
     thread,
 };
-use windows::Win32::{
-    Foundation::HWND,
-    UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowDisplayAffinity, WDA_NONE},
-};
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 const UNAVAILABLE: &str = "Auto-scroll is unavailable for this window. Scroll manually.";
 const CHANGED: &str = "Auto-scroll stopped after input or a change to the approved window.";
 const END: &str = "The approved window cannot scroll farther.";
 
-pub(in crate::capabilities::surfaces::capture) struct Auto {
+pub(in crate::capture) struct Auto {
     target: Target,
     label: String,
     run: Option<Run>,
@@ -39,14 +36,7 @@ struct Target {
 
 impl Target {
     fn current(self) -> bool {
-        if !on_input_desktop() || !self.identity.is_foreground() {
-            return false;
-        }
-        let mut affinity = u32::MAX;
-        // SAFETY: The identity read verified this foreground HWND and PID immediately above.
-        // Unknown affinity is not interpreted as permission to automate a protected window.
-        unsafe { GetWindowDisplayAffinity(HWND(self.hwnd as *mut _), &mut affinity) }.is_ok()
-            && affinity == WDA_NONE.0
+        on_input_desktop() && self.identity.is_foreground()
     }
 }
 
@@ -60,7 +50,7 @@ struct Run {
 
 impl Auto {
     /// Snapshot the foreground app after a person's click on the nonactivating capture UI.
-    pub(in crate::capabilities::surfaces::capture) fn offer() -> Result<Self, String> {
+    pub(in crate::capture) fn offer() -> Result<Self, String> {
         // SAFETY: This only reads which window currently owns foreground input.
         let hwnd = unsafe { GetForegroundWindow() }.0 as usize;
         let identity = capture_foreground(hwnd).ok_or(UNAVAILABLE)?;
@@ -76,16 +66,13 @@ impl Auto {
         })
     }
 
-    pub(in crate::capabilities::surfaces::capture) fn label(&self) -> &str {
+    pub(in crate::capture) fn label(&self) -> &str {
         &self.label
     }
 
     /// Only the caller's explicit confirmation for this label may enter this method. The
     /// low-level hook has already seen the button release that produced that confirmation.
-    pub(in crate::capabilities::surfaces::capture) fn start(
-        &mut self,
-        devices: &DeviceArbiter,
-    ) -> Result<(), String> {
+    pub(in crate::capture) fn start(&mut self, devices: &DeviceArbiter) -> Result<(), String> {
         if self.run.is_some() || !self.target.current() {
             return Err(CHANGED.into());
         }
@@ -128,7 +115,7 @@ impl Auto {
     }
 
     /// Queue a single verified increment. An outstanding probe or increment consumes this tick.
-    pub(in crate::capabilities::surfaces::capture) fn step(&mut self) -> Result<(), String> {
+    pub(in crate::capture) fn step(&mut self) -> Result<(), String> {
         if !self.target.current() {
             self.run.take();
             return Err(CHANGED.into());

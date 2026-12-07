@@ -12,7 +12,11 @@ use time::{OffsetDateTime, format_description::well_known::Rfc3339};
 use windows::{
     Win32::{
         Foundation::{E_FAIL, HWND},
-        System::{Com::*, Variant::VARIANT},
+        System::{
+            Com::*,
+            Performance::{QueryPerformanceCounter, QueryPerformanceFrequency},
+            Variant::VARIANT,
+        },
         UI::{Accessibility::*, WindowsAndMessaging::*},
     },
     core::{Ref, Result, implement},
@@ -241,18 +245,12 @@ fn watch_events(stop: &AtomicBool, ready: mpsc::SyncSender<()>) -> Result<()> {
     Ok(())
 }
 
-#[link(name = "kernel32")]
-unsafe extern "system" {
-    fn QueryPerformanceCounter(counter: *mut i64) -> i32;
-    fn QueryPerformanceFrequency(frequency: *mut i64) -> i32;
-}
-
 // WGC SystemRelativeTime is QPC expressed in 100 ns units.
 pub(super) fn qpc_time() -> Option<i64> {
     let (mut ticks, mut hz) = (0i64, 0i64);
-    // SAFETY: Kernel32 writes the performance clock and its positive, fixed frequency to these locals.
+    // SAFETY: Win32 writes the performance clock and its positive, fixed frequency to these locals.
     if unsafe {
-        QueryPerformanceCounter(&mut ticks) == 0 || QueryPerformanceFrequency(&mut hz) == 0
+        QueryPerformanceCounter(&mut ticks).is_err() || QueryPerformanceFrequency(&mut hz).is_err()
     } || hz <= 0
     {
         return None;

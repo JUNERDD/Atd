@@ -1,8 +1,9 @@
-#[path = "../../ai-win-shell/src/computer/sharing/delivery.rs"]
-mod delivery;
-
-use delivery::{
-    SourceLifetime, WatchGuard, cursors, guard, redact, selection_status, shared_frame, source_id,
+use ai_win_driver_kit::computer::{
+    frame_proofs,
+    sharing_delivery::{
+        SourceLifetime, WatchGuard, cursors, guard, redact, selection_status, shared_frame,
+        source_id,
+    },
 };
 use serde_json::{Value, json};
 use std::{
@@ -234,9 +235,6 @@ fn a_control_acknowledgement_has_no_pixels_or_consumed_sequence() {
     assert!(guard(&[status], until(), None, |_, _| panic!()).is_none());
 }
 
-#[path = "../../ai-win-shell/src/computer/coordinator/frame_proofs.rs"]
-mod frame_proofs;
-
 #[test]
 fn mixed_reply_and_individual_tiles_retain_the_proof_from_each_capture() {
     let native = Arc::new(AtomicBool::new(true));
@@ -255,8 +253,8 @@ fn mixed_reply_and_individual_tiles_retain_the_proof_from_each_capture() {
     let selected = SourceLifetime::new(10);
     let frames = [
         frame("first", "frame"),
-        json!({"sourceId":"page", "state":"frame"}),
-        json!({"sourceId":"window", "state":"frame"}),
+        json!({"sourceId": "page", "state": "frame"}),
+        json!({"sourceId": "window", "state": "frame"}),
     ];
     let proofs = frame_proofs::bind(&frames, &scopes, |f| {
         guard(
@@ -276,7 +274,7 @@ fn mixed_reply_and_individual_tiles_retain_the_proof_from_each_capture() {
     native.store(false, Ordering::Release);
     assert!(!proofs["window"]());
     let unknown = frame_proofs::bind(
-        &[json!({"state":"frame","sourceId":"superseded"})],
+        &[json!({"state": "frame", "sourceId": "superseded"})],
         &scopes,
         |_| None,
     );
@@ -290,7 +288,6 @@ fn full_membership_never_consumes_undelivered_frames_at_a_smaller_visual_budget(
     let positions = cursors(ids.iter().map(String::as_str));
     assert_eq!(positions.len(), 4);
     assert!(positions.iter().all(|entry| entry["sequence"] == 0));
-    // ScreenShareBoard::read substitutes the delivered sequence only when a frame is present.
     let next: Vec<_> = positions
         .iter()
         .map(|cursor| {

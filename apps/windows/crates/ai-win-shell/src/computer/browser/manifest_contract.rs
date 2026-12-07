@@ -1,3 +1,4 @@
+use ai_win_driver_kit::computer::validation::valid_sha256_hex;
 use serde_json::Value;
 use std::collections::HashSet;
 
@@ -28,7 +29,7 @@ pub(super) fn manifest_files<'a>(value: &'a Value, version: &str) -> Option<&'a 
     for entry in files {
         let name = entry["path"].as_str().filter(|name| relative_asset(name))?;
         if !names.insert(name.to_ascii_lowercase())
-            || !entry["sha256"].as_str().is_some_and(valid_hash)
+            || !entry["sha256"].as_str().is_some_and(valid_sha256_hex)
         {
             return None;
         }
@@ -38,13 +39,6 @@ pub(super) fn manifest_files<'a>(value: &'a Value, version: &str) -> Option<&'a 
         && names.contains("worker.mjs")
         && names.contains("node_modules/playwright-core/package.json"))
     .then_some(files)
-}
-
-pub(super) fn valid_hash(value: &str) -> bool {
-    value.len() == 64
-        && value
-            .bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn relative_asset(path: &str) -> bool {

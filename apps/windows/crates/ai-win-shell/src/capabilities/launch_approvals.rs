@@ -2,6 +2,7 @@ use super::{
     actions::confirm,
     client::{Service, decode, string},
 };
+use ai_win_core::localization::Locale;
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::{
@@ -22,23 +23,25 @@ impl Approvals {
         owner: HWND,
         api: &Service,
         input: &Value,
+        locale: Locale,
         active: impl Fn() -> bool,
     ) -> Result<Value, String> {
-        let (route, id_key, proof_key, title) = match string(input, "kind")? {
+        let (route, id_key, proof_key, title_key) = match string(input, "kind")? {
             "mcpServer" => (
                 "mcp",
                 "serverId",
                 "fingerprint",
-                "Allow this MCP server to run?",
+                "windows.capabilities.approval.mcpServer",
             ),
             "pluginTrust" => (
                 "plugin-trust",
                 "pluginId",
                 "runtimeContentHash",
-                "Allow this plugin to run outside its sandbox?",
+                "windows.capabilities.approval.pluginTrust",
             ),
             _ => return Err("Unknown approval request".into()),
         };
+        let title = locale.text(title_key).unwrap_or_default();
         let id = string(input, id_key)?;
         if id.is_empty()
             || id.len() > 193

@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(in crate::capabilities::surfaces::capture) enum Outcome {
+pub(in crate::capture) enum Outcome {
     Waiting,
     Cancel,
     System,
@@ -25,10 +25,10 @@ enum Phase {
     Confirm(Candidate),
     Await(Reply),
 }
-pub(in crate::capabilities::surfaces::capture) struct Choice {
+pub(in crate::capture) struct Choice {
     overlay: Rc<Overlay>,
     phase: Phase,
-    zh: bool,
+    locale: Locale,
     controls: Result<Consent, Unavailable>,
     presented: Instant,
     live: Option<Arc<AtomicBool>>,
@@ -39,7 +39,7 @@ impl Choice {
         let choice = Self {
             overlay: windows.overlay(token, Position::Top)?,
             phase: Phase::Choose,
-            zh: windows.locale() == Locale::SimplifiedChinese,
+            locale: windows.locale(),
             controls: elements::programmatic_access(),
             presented: Instant::now(),
             live: None,
@@ -49,62 +49,55 @@ impl Choice {
     }
 
     fn show(&self, message: &str) -> Result<(), String> {
-        let t = |en, zh| if self.zh { zh } else { en };
+        let t = |key| self.locale.text(key).unwrap_or_default();
         let button = |text: &str, dismiss, primary| Button {
             label: text.into(),
             dismiss,
             primary,
         };
-        let mut buttons = vec![button(t("Cancel", "取消"), true, false)];
+        let mut buttons = vec![button(t("common.cancel"), true, false)];
         let (title, body) = match &self.phase {
             Phase::Choose => {
-                buttons.push(button(t("System picker", "系统选源"), false, true));
+                buttons.push(button(
+                    t("windows.capture.picker.systemPicker"),
+                    false,
+                    true,
+                ));
                 if self.controls.is_ok() {
-                    buttons.push(button(t("Select a control…", "选择控件…"), false, false));
+                    buttons.push(button(
+                        t("windows.capture.picker.selectControlEllipsis"),
+                        false,
+                        false,
+                    ));
                 }
                 let hint = if !message.is_empty() {
                     message
                 } else if let Err(reason) = self.controls {
-                    access_notice(reason, self.zh)
+                    access_notice(reason, self.locale)
                 } else {
-                    t(
-                        "Use the system picker, or focus a window to select one of its controls.",
-                        "使用系统选源器，或先聚焦窗口，再选择其中的控件。",
-                    )
+                    t("windows.capture.picker.chooseHint")
                 };
-                (
-                    t("Choose a capture source", "选择截图来源"),
-                    hint.to_owned(),
-                )
+                (t("windows.capture.picker.chooseTitle"), hint.to_owned())
             }
             Phase::Confirm(candidate) => {
                 buttons.push(button(
-                    t("Capture confirmed window", "截取已确认的窗口"),
+                    t("windows.capture.picker.captureConfirmedWindow"),
                     false,
                     true,
                 ));
                 (
-                    t("Select a control", "选择控件"),
+                    t("windows.capture.picker.selectControlTitle"),
                     format!(
                         "{}\n{}",
                         candidate.label(),
                         match candidate.consent() {
-                            Consent::Allowed => t(
-                                "Select controls in the confirmed window only.",
-                                "仅在已确认的窗口内选择控件。",
-                            ),
-                            Consent::Ask => t(
-                                "After you confirm this window, Windows will ask for programmatic capture permission.",
-                                "确认此窗口后，Windows 会询问是否允许程序化截图。",
-                            ),
+                            Consent::Allowed => t("windows.capture.picker.confirmedOnly"),
+                            Consent::Ask => t("windows.capture.picker.consentAsk"),
                         }
                     ),
                 )
             }
-            Phase::Await(_) => (
-                t("Checking window access…", "正在检查窗口访问权限…"),
-                String::new(),
-            ),
+            Phase::Await(_) => (t("windows.capture.picker.checkingAccess"), String::new()),
         };
         self.overlay.present(
             Card {
@@ -113,6 +106,7 @@ impl Choice {
                 body,
                 buttons,
                 compact: false,
+                working: false,
             },
             480,
             144,
@@ -135,7 +129,7 @@ impl Choice {
                     self.live.take();
                     Ok(Outcome::Controls(source))
                 }
-                Ok(Err(error)) => outcome(error, self.zh),
+                Ok(Err(error)) => outcome(error, self.locale),
                 Err(TryRecvError::Empty) => Ok(Outcome::Waiting),
                 Err(TryRecvError::Disconnected) => Err("Window capture stopped.".into()),
             };
@@ -151,11 +145,11 @@ impl Choice {
                     self.controls = Err(reason);
                     self.show("")?;
                 }
-                Err(Failure::Target(_)) => self.show(if self.zh {
-                    "请聚焦自己要选的未受保护窗口后重试。"
-                } else {
-                    "Focus the unprotected window you want to select, then try again."
-                })?,
+                Err(Failure::Target(_)) => self.show(
+                    self.locale
+                        .text("windows.capture.picker.focusWindowRetry")
+                        .unwrap_or_default(),
+                )?,
             },
             (Phase::Confirm(_), Some(1)) => {
                 let Phase::Confirm(candidate) = std::mem::replace(&mut self.phase, Phase::Choose)
@@ -166,7 +160,7 @@ impl Choice {
                 self.live = Some(live.clone());
                 match candidate.start(live) {
                     Ok(reply) => self.phase = Phase::Await(reply),
-                    Err(error) => return outcome(error, self.zh),
+                    Err(error) => return outcome(error, self.locale),
                 }
                 self.show("")?;
             }
@@ -184,36 +178,23 @@ impl Drop for Choice {
     }
 }
 
-fn outcome(error: Failure, zh: bool) -> Result<Outcome, String> {
+fn outcome(error: Failure, locale: Locale) -> Result<Outcome, String> {
     match error {
         Failure::Access(Unavailable::Cancelled) => Ok(Outcome::Cancel),
-        Failure::Access(reason) => Err(access_notice(reason, zh).into()),
+        Failure::Access(reason) => Err(access_notice(reason, locale).into()),
         Failure::Target(message) => Err(message),
     }
 }
 
-fn access_notice(reason: Unavailable, zh: bool) -> &'static str {
-    let (en, cn) = match reason {
-        Unavailable::Unsupported => (
-            "This Windows version does not support capturing controls. Use the system picker.",
-            "此 Windows 版本不支持按控件截图。请使用系统选源。",
-        ),
-        Unavailable::MissingDeclaration => (
-            "This installation does not declare programmatic capture. Use the system picker.",
-            "此安装未声明程序化截图权限。请使用系统选源。",
-        ),
-        Unavailable::UserDenied => (
-            "You declined programmatic capture. Use the system picker.",
-            "你已拒绝程序化截图权限。请使用系统选源。",
-        ),
-        Unavailable::SystemDenied => (
-            "Windows has blocked programmatic capture. Use the system picker.",
-            "Windows 已阻止程序化截图。请使用系统选源。",
-        ),
-        Unavailable::Unverified | Unavailable::PromptNotConfirmed | Unavailable::Cancelled => (
-            "Programmatic capture permission could not be verified. Use the system picker.",
-            "无法确认程序化截图权限。请使用系统选源。",
-        ),
+fn access_notice(reason: Unavailable, locale: Locale) -> &'static str {
+    let key = match reason {
+        Unavailable::Unsupported => "windows.capture.picker.access.unsupported",
+        Unavailable::MissingDeclaration => "windows.capture.picker.access.missingDeclaration",
+        Unavailable::UserDenied => "windows.capture.picker.access.userDenied",
+        Unavailable::SystemDenied => "windows.capture.picker.access.systemDenied",
+        Unavailable::Unverified | Unavailable::PromptNotConfirmed | Unavailable::Cancelled => {
+            "windows.capture.picker.access.unverified"
+        }
     };
-    if zh { cn } else { en }
+    locale.text(key).unwrap_or_default()
 }

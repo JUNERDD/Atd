@@ -1,3 +1,4 @@
+#[cfg(windows)]
 use windows::{
     Graphics::DirectX::Direct3D11::{IDirect3DDevice, IDirect3DSurface},
     Win32::{
@@ -14,18 +15,23 @@ use windows::{
     core::{Error, Interface, Result},
 };
 
-pub(in crate::capabilities::surfaces) struct Device {
+#[cfg(windows)]
+pub(crate) struct Device {
     pub winrt: IDirect3DDevice,
     device: ID3D11Device,
     context: ID3D11DeviceContext,
 }
 
-pub(in crate::capabilities::surfaces) struct Pixels {
+#[cfg(all(test, not(windows)))]
+pub(crate) struct Device;
+
+pub(crate) struct Pixels {
     pub width: u32,
     pub height: u32,
     pub bgra: Vec<u8>,
 }
 
+#[cfg(windows)]
 impl Device {
     pub fn new() -> Result<Self> {
         let (mut device, mut context) = (None, None);

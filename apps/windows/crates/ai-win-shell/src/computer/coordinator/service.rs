@@ -9,11 +9,15 @@ impl Worker {
                 self.epoch.clear();
             }
             ComputerEvent::Cancelled { cancel, .. } => {
-                chrome::cancel(&cancel.run_id, cancel.operation_id.as_deref());
+                self.handles
+                    .chrome
+                    .cancel(&cancel.run_id, cancel.operation_id.as_deref());
                 if cancel.operation_id.is_none() {
                     self.revoked.insert(cancel.run_id.clone());
                     self.browser_deadlines.remove(&cancel.run_id);
-                    browser::cancel(&cancel.run_id);
+                    if let Some(browser) = &self.handles.browser {
+                        browser.cancel(&cancel.run_id);
+                    }
                     self.targets.retain(|_, t| t.run != cancel.run_id);
                     self.browsers
                         .retain(|_, v| v.preview["runId"] != cancel.run_id);
@@ -88,9 +92,20 @@ impl Worker {
                 let id = target["id"].as_str().unwrap_or_default();
                 let scope = scopes.remove(id);
                 let proof = if target["engine"] == "chrome" {
+                    let chrome = &self.handles.chrome;
                     self.browsers.get_mut(id).and_then(|b| {
-                        let proof = b.frame_guard(&reply, scope.as_ref())?;
-                        b.cache_frame(b.image(&reply), Some(proof.clone()), stop.clone());
+                        let proof = b.frame_guard(&reply, scope.as_ref(), |env, reference| {
+                            chrome.preview_guard(env, reference)
+                        })?;
+                        b.cache_frame(
+                            b.image(
+                                &reply,
+                                |data| super::super::imaging::preview_jpeg(data).ok(),
+                                now_rfc3339,
+                            ),
+                            Some(proof.clone()),
+                            stop.clone(),
+                        );
                         Some(proof)
                     })
                 } else {
@@ -105,8 +120,10 @@ impl Worker {
                         let Some(id) = frame["sourceId"].as_str() else {
                             continue;
                         };
-                        if let Some(browser) =
-                            self.browsers.get_mut(id).filter(|b| b.owns(&parsed.env))
+                        if let Some(browser) = self
+                            .browsers
+                            .get_mut(id)
+                            .filter(|b| b.owns_envelope(&parsed.env))
                         {
                             let image = (frame["state"] == "frame").then(|| frame.clone());
                             browser.cache_frame(image, proofs.get(id).cloned(), stop.clone());

@@ -3,7 +3,7 @@
 Run the production preference store, worker cancellation, and lease models on the host with temporary data.
 
 ```sh
-node apps/windows/crates/ai-win-shell/src/capture/preferences/verify.mjs
+cargo test --locked -p ai-win-shell capture::preferences
 ```
 
 The five tests cover the location store, rejected late selection, cancellation without a write, an accepted synthetic folder with writable output, and device lease retention until worker exit. Test dependencies come from the local Cargo cache.

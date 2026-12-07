@@ -1,8 +1,8 @@
-use super::super::{
-    monitor::{Live, pointer::Mark},
-    utils::now,
+use super::super::monitor::{Live, pointer::Mark};
+use ai_win_driver_kit::{
+    DriverRect,
+    computer::{admission::Envelope, validation::now_rfc3339 as now},
 };
-use ai_win_driver_kit::DriverRect;
 use ai_win_relay::control_inbox::ComputerRequest;
 use serde_json::{Value, json};
 use std::{
@@ -20,7 +20,7 @@ pub(super) struct Progress<'a> {
     pub request: &'a ComputerRequest,
     pub board: &'a Live,
     pub wake: &'a dyn Fn(),
-    pub env: &'a Value,
+    pub env: &'a Envelope,
     pub action: &'a Value,
     pub generation: u64,
 }
@@ -38,7 +38,7 @@ impl Progress<'_> {
         let expires = (OffsetDateTime::now_utc() + time::Duration::seconds(1))
             .format(&Rfc3339)
             .unwrap_or_else(|_| now());
-        let mut event = json!({"taskId":self.env["taskId"],"runId":self.env["runId"],"operationId":self.env["operationId"],
+        let mut event = json!({"taskId":self.env.task_id,"runId":self.env.run_id,"operationId":self.env.operation_id,
             "actionId":self.action["actionId"],"hostGeneration":self.generation,"seq":SEQUENCE.fetch_add(1,Ordering::Relaxed),
             "phase":phase,"validUntil":expires,"geometry":geom});
         if let Some(label) = label {
@@ -47,7 +47,7 @@ impl Progress<'_> {
         self.request.progress(event);
         if let Ok(mut b) = self.board.lock()
             && b.visible
-            && b.task == self.env["taskId"]
+            && b.task == self.env.task_id
         {
             b.mark = rect.zip(label).map(|(rect, label)| Mark {
                 rect,

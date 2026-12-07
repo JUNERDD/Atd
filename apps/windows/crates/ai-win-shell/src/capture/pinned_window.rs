@@ -8,7 +8,7 @@ use super::{
     },
     texture::Pixels,
 };
-use crate::capabilities::surfaces::hotkeys::keyboard_handoff::on_input_desktop;
+use crate::hotkeys::keyboard_handoff::on_input_desktop;
 use crate::win32::{
     SystemAppearance,
     dpi_geometry::{constrain, pixels},

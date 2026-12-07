@@ -1,7 +1,9 @@
+use super::super::engines::{
+    PreparedSelectedWorker, SelectedWorkerProvider, SelectedWorkerSession, StartedSelectedWorker,
+};
 use super::{
-    addon_installs, listener,
+    Owner, addon_installs, listener,
     node_process::{Node, Transport},
-    owner,
 };
 use serde_json::Value;
 use std::{
@@ -13,16 +15,7 @@ use tokio::sync::oneshot;
 
 const MAX_LINE: u64 = 1_700_001;
 
-pub(crate) fn available() -> bool {
-    owner().is_some_and(|owner| owner.availability.lock().is_ok_and(|status| status.addon))
-}
-
 pub(crate) struct Prepared(addon_installs::Install);
-
-pub(crate) fn prepare() -> Result<Prepared, String> {
-    let owner = owner().ok_or("The computer-browser add-on is unavailable")?;
-    addon_installs::installed(&owner.api, &owner.data).map(Prepared)
-}
 
 pub(crate) struct Session {
     node: Node,
@@ -31,8 +24,31 @@ pub(crate) struct Session {
     _scratch: tempfile::TempDir,
 }
 
+impl SelectedWorkerProvider for Owner {
+    fn available(&self) -> bool {
+        self.availability.lock().is_ok_and(|status| status.addon)
+    }
+
+    fn prepare(&self) -> Result<Box<dyn PreparedSelectedWorker>, String> {
+        addon_installs::installed(&self.api, &self.data)
+            .map(|install| Box::new(Prepared(install)) as Box<dyn PreparedSelectedWorker>)
+    }
+}
+
+impl PreparedSelectedWorker for Prepared {
+    fn start(
+        self: Box<Self>,
+        url: &str,
+        command: &Value,
+        stopped: &dyn Fn() -> bool,
+    ) -> io::Result<StartedSelectedWorker> {
+        let (session, rx) = (*self).start_session(url, command, stopped)?;
+        Ok((Box::new(session), rx))
+    }
+}
+
 impl Prepared {
-    pub(crate) fn start(
+    fn start_session(
         self,
         url: &str,
         command: &Value,
@@ -79,8 +95,8 @@ impl Prepared {
     }
 }
 
-impl Session {
-    pub(crate) fn owns(&self, client: SocketAddr, server: SocketAddr) -> bool {
+impl SelectedWorkerSession for Session {
+    fn owns(&self, client: SocketAddr, server: SocketAddr) -> bool {
         self.node.alive() && listener::connected(client, server, self.node.pid())
     }
 }

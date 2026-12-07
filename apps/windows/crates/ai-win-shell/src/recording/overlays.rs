@@ -35,15 +35,9 @@ impl View {
     }
 
     pub fn card(self, locale: Locale) -> Card {
-        let words = |en: &'static str, zh: &'static str| {
-            if locale == Locale::SimplifiedChinese {
-                zh
-            } else {
-                en
-            }
-        };
-        let button = |en, zh, primary| Button {
-            label: words(en, zh).into(),
+        let words = |key| locale.text(key).unwrap_or_default();
+        let button = |key, primary| Button {
+            label: words(key).into(),
             dismiss: false,
             primary,
         };
@@ -53,14 +47,15 @@ impl View {
                 .actions()
                 .iter()
                 .map(|action| match action {
-                    Action::Pause => button("Pause", "暂停", false),
-                    Action::Resume => button("Resume", "继续", false),
-                    Action::AskDiscard => button("Discard", "丢弃", false),
-                    Action::Stop => button("Stop", "停止", true),
-                    Action::KeepRecording => button("Keep recording", "保留录屏", false),
-                    Action::Discard => {
-                        button("Discard", "丢弃", visible == Controls::ConfirmDiscard)
-                    }
+                    Action::Pause => button("island.recording.pause", false),
+                    Action::Resume => button("island.recording.resume", false),
+                    Action::AskDiscard => button("windows.common.discard", false),
+                    Action::Stop => button("island.recording.stop", true),
+                    Action::KeepRecording => button("windows.recording.keepRecording", false),
+                    Action::Discard => button(
+                        "windows.common.discard",
+                        visible == Controls::ConfirmDiscard,
+                    ),
                 })
                 .collect()
         };
@@ -68,63 +63,63 @@ impl View {
         let (identity, title, body, buttons) = match self {
             Self::Choose(options) => (
                 "recording-setup",
-                words("Record screen", "录制屏幕"),
-                words(
-                    "Choose audio for this recording.",
-                    "为此次录屏选择声音来源。",
-                ),
+                words("windows.recording.title"),
+                words("windows.recording.chooseAudio"),
                 vec![
-                    if options.microphone {
-                        button("Microphone on", "麦克风：开启", false)
-                    } else {
-                        button("Microphone off", "麦克风：关闭", false)
-                    },
-                    if options.system {
-                        button("System audio on", "系统声音：开启", false)
-                    } else {
-                        button("System audio off", "系统声音：关闭", false)
-                    },
-                    button("Cancel", "取消", false),
-                    button("Start", "开始", true),
+                    button(
+                        if options.microphone {
+                            "windows.recording.micOn"
+                        } else {
+                            "windows.recording.micOff"
+                        },
+                        false,
+                    ),
+                    button(
+                        if options.system {
+                            "windows.recording.systemOn"
+                        } else {
+                            "windows.recording.systemOff"
+                        },
+                        false,
+                    ),
+                    button("common.cancel", false),
+                    button("windows.recording.start", true),
                 ],
             ),
             Self::Countdown(seconds) => (
                 "recording-countdown",
-                words("Recording starts in", "录屏即将开始"),
+                words("windows.recording.startsIn"),
                 match seconds {
                     1 => "1",
                     2 => "2",
                     _ => "3",
                 },
                 vec![
-                    button("Back", "返回", false),
-                    button("Cancel", "取消", true),
+                    button("commandOptions.key.back", false),
+                    button("common.cancel", true),
                 ],
             ),
             Self::Live(activity, requested, _) => {
                 let (title, body) = match activity.state {
-                    State::Starting => (words("Starting recording", "正在准备录屏"), ""),
-                    State::Paused => (words("Recording paused", "录屏已暂停"), ""),
-                    State::Finishing => (words("Saving recording", "正在保存录屏"), ""),
+                    State::Starting => (words("windows.recording.starting"), ""),
+                    State::Paused => (words("windows.recording.paused"), ""),
+                    State::Finishing => (words("windows.recording.finishing"), ""),
                     State::Recording(audio) => (
-                        words("Recording screen", "正在录屏"),
+                        words("windows.recording.live"),
                         if (requested.microphone && !audio.microphone)
                             || (requested.system && !audio.system)
                         {
-                            words("An audio source is disconnected.", "有声音来源已断开。")
+                            words("windows.recording.audio.disconnected")
                         } else if audio.includes_atd {
-                            words("System audio includes Atd.", "系统声音包含 Atd 的声音。")
+                            words("windows.recording.audio.includesAtd")
                         } else if audio.microphone && audio.system {
-                            words(
-                                "Microphone and system audio are on.",
-                                "麦克风和系统声音已开启。",
-                            )
+                            words("windows.recording.audio.bothOn")
                         } else if audio.microphone {
-                            words("Microphone is on.", "麦克风已开启。")
+                            words("windows.recording.audio.micOn")
                         } else if audio.system {
-                            words("System audio is on.", "系统声音已开启。")
+                            words("windows.recording.audio.systemOn")
                         } else {
-                            words("Audio is off.", "声音已关闭。")
+                            words("windows.recording.audio.off")
                         },
                     ),
                 };
@@ -132,48 +127,30 @@ impl View {
             }
             Self::Discard => (
                 "recording-discard",
-                words("Discard this recording?", "丢弃此次录屏？"),
-                words("The recording will be deleted.", "此次录屏将被删除。"),
+                words("windows.recording.discardTitle"),
+                words("windows.recording.discardBody"),
                 controls(Controls::ConfirmDiscard),
             ),
             Self::Failed(failure) => {
                 let body = match failure {
-                    Failure::SourceLost => words(
-                        "The selected source closed or changed size. Select it again to record.",
-                        "所选来源已关闭或改变尺寸。请重新选择来源。",
-                    ),
-                    Failure::ScreenPermission => words(
-                        "Windows no longer allows capture of this source.",
-                        "Windows 已阻止捕获此来源。",
-                    ),
-                    Failure::MicrophonePermission => words(
-                        "Windows denied microphone access.",
-                        "Windows 已拒绝麦克风访问。",
-                    ),
-                    Failure::SystemPermission => words(
-                        "Windows denied system audio access.",
-                        "Windows 已拒绝系统声音访问。",
-                    ),
-                    Failure::AudioUnavailable => words(
-                        "A selected audio source is unavailable.",
-                        "所选声音来源不可用。",
-                    ),
-                    Failure::Encoder => words(
-                        "Windows could not encode this recording.",
-                        "Windows 无法编码此次录屏。",
-                    ),
-                    Failure::Storage => {
-                        words("The recording could not be saved.", "无法保存此次录屏。")
+                    Failure::SourceLost => words("windows.recording.failed.sourceLost"),
+                    Failure::ScreenPermission => words("windows.recording.failed.screenPermission"),
+                    Failure::MicrophonePermission => {
+                        words("windows.recording.failed.micPermission")
                     }
+                    Failure::SystemPermission => words("windows.recording.failed.systemPermission"),
+                    Failure::AudioUnavailable => words("windows.recording.failed.audioUnavailable"),
+                    Failure::Encoder => words("windows.recording.failed.encoder"),
+                    Failure::Storage => words("windows.recording.failed.storage"),
                 };
                 let mut buttons = Vec::new();
                 if failure == Failure::MicrophonePermission {
-                    buttons.push(button("Microphone settings", "麦克风设置", false));
+                    buttons.push(button("windows.recording.micSettings", false));
                 }
-                buttons.push(button("Close", "关闭", true));
+                buttons.push(button("commandProgress.close", true));
                 (
                     "recording-error",
-                    words("Recording stopped", "录屏已停止"),
+                    words("windows.recording.stoppedTitle"),
                     body,
                     buttons,
                 )
@@ -185,7 +162,7 @@ impl View {
         };
         let body = badge.map_or_else(
             || body.to_owned(),
-            |key| format!("{body} {} {key}", words("Shortcut", "快捷键")),
+            |key| format!("{body} {} {key}", words("windows.recording.shortcut")),
         );
         Card {
             identity: identity.into(),
@@ -193,6 +170,7 @@ impl View {
             body,
             buttons,
             compact: true,
+            working: false,
         }
     }
 }

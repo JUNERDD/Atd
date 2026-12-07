@@ -1,13 +1,33 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
-#[cfg(windows)]
+#[cfg(any(windows, test))]
 mod app;
 #[cfg(windows)]
 mod capabilities;
+#[cfg(any(windows, test))]
+pub(crate) mod capture;
+#[cfg(windows)]
+pub(crate) mod computer;
 #[cfg(windows)]
 mod diagnostics;
 #[cfg(windows)]
+pub(crate) mod hotkeys;
+#[cfg(windows)]
+pub(crate) mod island;
+#[cfg(any(windows, test))]
 mod lifecycle;
+#[cfg(windows)]
+pub(crate) mod mini_panel;
+#[cfg(any(windows, test))]
+pub(crate) mod notifications;
+#[cfg(any(windows, test))]
+pub(crate) mod recording;
+#[cfg(any(windows, test))]
+pub(crate) mod selection;
+#[cfg(windows)]
+pub(crate) mod task_activity;
+#[cfg(any(windows, test))]
+pub(crate) mod tray;
 #[cfg(windows)]
 mod updater;
 #[cfg(windows)]
@@ -59,22 +79,8 @@ fn main() -> std::process::ExitCode {
 }
 
 #[cfg(all(test, not(windows)))]
-#[path = "lifecycle/explorer_policy.rs"]
-mod explorer_policy;
-#[cfg(all(test, not(windows)))]
-#[path = "lifecycle/idle_policy.rs"]
-mod idle_policy;
-#[cfg(all(test, not(windows)))]
-#[path = "lifecycle/startup_policy.rs"]
-mod startup_policy;
-
-#[cfg(all(test, not(windows)))]
 #[path = "widgets/portable_tests.rs"]
 mod widget_portable_tests;
-
-#[cfg(all(test, not(windows)))]
-#[path = "app/activation_inbox.rs"]
-mod activation_inbox;
 
 #[cfg(all(test, not(windows)))]
 #[path = "updater/portable_tests.rs"]

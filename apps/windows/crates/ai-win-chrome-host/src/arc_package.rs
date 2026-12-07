@@ -1,13 +1,13 @@
 use std::{
     ffi::{OsStr, OsString},
     io,
-    os::windows::{ffi::OsStringExt, io::AsRawHandle},
+    os::windows::ffi::OsStringExt,
     path::{Path, PathBuf},
 };
 
 use windows::{
     Win32::{
-        Foundation::{ERROR_INSUFFICIENT_BUFFER, HANDLE, RPC_E_CHANGED_MODE, WIN32_ERROR},
+        Foundation::{ERROR_INSUFFICIENT_BUFFER, RPC_E_CHANGED_MODE, WIN32_ERROR},
         Storage::Packaging::Appx::{
             AppxFactory, GetApplicationUserModelId, GetPackageFamilyName, GetPackageFullName,
             GetPackagePathByFullName, IAppxFactory, IAppxManifestReader,
@@ -32,25 +32,33 @@ const AUMID: &str = "TheBrowserCompany.Arc_ttt1ap7aakyb4!Arc";
 const EXE: &str = "Arc.exe";
 const PUBLISHER: &str = "THE BROWSER COMPANY OF NEW YORK INC.";
 
-impl HeldProcess {
-    pub fn verified_browser(&self) -> io::Result<BrowserIdentity> {
-        self.ensure_live()?;
-        let identity = if self
-            .path
-            .file_name()
-            .is_some_and(|name| same_name(name, OsStr::new(EXE)))
-        {
-            verified_arc(self)?
-        } else {
-            verified_browser(&self.file, &self.path)?
-        };
-        self.ensure_live()?;
-        Ok(identity)
+pub trait VerifiedBrowserExt {
+    fn verified_browser(&self) -> io::Result<BrowserIdentity>;
+}
+
+impl VerifiedBrowserExt for HeldProcess {
+    fn verified_browser(&self) -> io::Result<BrowserIdentity> {
+        verified_browser_process(self)
     }
 }
 
+pub fn verified_browser_process(process: &HeldProcess) -> io::Result<BrowserIdentity> {
+    process.ensure_live()?;
+    let identity = if process
+        .path
+        .file_name()
+        .is_some_and(|name| same_name(name, OsStr::new(EXE)))
+    {
+        verified_arc(process)?
+    } else {
+        verified_browser(&process.file, &process.path)?
+    };
+    process.ensure_live()?;
+    Ok(identity)
+}
+
 fn verified_arc(process: &HeldProcess) -> io::Result<BrowserIdentity> {
-    let handle = HANDLE(process.handle.as_raw_handle());
+    let handle = process.raw_handle();
     // SAFETY: All queries use the live retained process and bounded UTF-16 buffers.
     let (full_name, path) = unsafe {
         let family = text(|size, name| GetPackageFamilyName(handle, size, name))?;
@@ -186,6 +194,7 @@ fn stream(path: &Path) -> io::Result<IStream> {
     }
 }
 
+// SAFETY: Caller must pass null or a NUL-terminated CoTaskMem-allocated wide string to free.
 unsafe fn owned_string(ptr: PWSTR) -> OsString {
     // SAFETY: Callers supply a CoTaskMem-allocated string returned by Appx.
     unsafe {

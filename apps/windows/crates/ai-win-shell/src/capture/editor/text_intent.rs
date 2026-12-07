@@ -1,9 +1,9 @@
-use crate::capabilities::surfaces::capture::texture::Pixels;
+use crate::capture::texture::Pixels;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
-pub(in crate::capabilities::surfaces::capture) enum TextIntent {
+pub(in crate::capture) enum TextIntent {
     Run {
         id: u64,
         pixels: Pixels,
@@ -16,7 +16,7 @@ pub(in crate::capabilities::surfaces::capture) enum TextIntent {
 }
 
 #[derive(Clone, Copy)]
-pub(in crate::capabilities::surfaces::capture) enum TextStatus {
+pub(in crate::capture) enum TextStatus {
     Running,
     Done,
     Failed,

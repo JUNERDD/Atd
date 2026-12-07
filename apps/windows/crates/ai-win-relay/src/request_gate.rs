@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+pub(crate) use ai_win_core::capabilities::identifiers::{valid_runtime_id, valid_surface};
 use ai_win_core::relay::{
     headers::{Headers, request_is_marked},
     path::{NormalizedPath, RENDERER_ORIGIN, RawUrl, encode_segment},
@@ -68,30 +69,6 @@ impl UserAppContent {
 
 pub(crate) fn app_origin(id: &str) -> String {
     format!("ai-userapp://{id}")
-}
-
-pub(crate) fn valid_runtime_id(id: &str) -> bool {
-    (1..=64).contains(&id.len())
-        && id.as_bytes().first().is_some_and(ascii_lower_or_digit)
-        && id.as_bytes().last().is_some_and(ascii_lower_or_digit)
-        && !id.contains("--")
-        && !id.contains("..")
-        && id
-            .as_bytes()
-            .iter()
-            .all(|byte| ascii_lower_or_digit(byte) || b"-.".contains(byte))
-}
-
-fn ascii_lower_or_digit(byte: &u8) -> bool {
-    byte.is_ascii_lowercase() || byte.is_ascii_digit()
-}
-
-pub(crate) fn valid_surface(name: &str) -> bool {
-    (1..=128).contains(&name.len())
-        && name.as_bytes()[0].is_ascii_alphanumeric()
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || b"-_".contains(&byte))
 }
 
 fn valid_app_api(name: &str) -> bool {

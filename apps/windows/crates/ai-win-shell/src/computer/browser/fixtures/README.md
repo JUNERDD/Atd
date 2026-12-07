@@ -25,5 +25,5 @@ pwsh -NoProfile -File apps/windows/crates/ai-win-shell/src/computer/browser/fixt
 这条 runner 覆盖打包 worker 的真实入口。M6 壳额外的同源页面路径、run/task 归属、旧文档引用和回环监听校验由 Windows Rust 夹具覆盖。
 
 ```powershell
-cargo test -p ai-win-shell --bin atd-shell -- computer::provider::browser
+cargo test -p ai-win-shell --bin atd-shell -- computer::browser
 ```

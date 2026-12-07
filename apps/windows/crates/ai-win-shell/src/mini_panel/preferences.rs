@@ -1,4 +1,4 @@
-use crate::app::module_windows::overlays::edge::Anchor;
+use super::snap::Anchor;
 use serde::{Deserialize, Serialize};
 use std::{
     fs::File,

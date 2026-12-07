@@ -11,13 +11,11 @@ use super::{
     wps_sample::{RECENT_MS, Sample},
     write_target::{Recorded, random_id},
 };
+use crate::win32::uia::create_automation;
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use std::time::{Duration, Instant};
-use windows::Win32::{
-    System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
-    UI::Accessibility::{
-        CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTextRangeArray,
-    },
+use windows::Win32::UI::Accessibility::{
+    IUIAutomation2, IUIAutomationElement, IUIAutomationTextRangeArray,
 };
 
 const PROVIDER_TIMEOUT_MS: u32 = 250;
@@ -55,20 +53,8 @@ impl Engine {
         relay: std::sync::Arc<ai_win_relay::RelayState>,
         devices: DeviceArbiter,
     ) -> Result<Self, Failure> {
-        // SAFETY: This worker has initialized its MTA. The class and requested interface are
-        // Windows' signed in-process UI Automation implementation.
-        let automation: IUIAutomation2 =
-            unsafe { CoCreateInstance(&CUIAutomation8, None, CLSCTX_INPROC_SERVER) }
-                .map_err(|_| Failure::Unavailable)?;
-        // SAFETY: Provider timeouts are configured before this MTA uses the engine.
-        unsafe {
-            automation
-                .SetConnectionTimeout(PROVIDER_TIMEOUT_MS)
-                .map_err(|_| Failure::Unavailable)?;
-            automation
-                .SetTransactionTimeout(PROVIDER_TIMEOUT_MS)
-                .map_err(|_| Failure::Unavailable)?;
-        }
+        let automation = create_automation(PROVIDER_TIMEOUT_MS, PROVIDER_TIMEOUT_MS)
+            .map_err(|_| Failure::Unavailable)?;
         Ok(Self {
             automation,
             reserve: None,

@@ -1,26 +1,31 @@
-#[path = "ancestry/model.rs"]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod model;
-#[cfg(test)]
-#[path = "ancestry/native_fixture.rs"]
+#[cfg(all(windows, test))]
 mod native_fixture;
 
-use super::{Failure, uia_reader::explicit_false, worker::Request};
+use super::Failure;
+#[cfg(windows)]
 pub(super) use model::TextKind;
-use model::trace;
-use windows::Win32::{
-    Foundation::HWND,
-    UI::{
-        Accessibility::{
-            IUIAutomation2, IUIAutomationElement, IUIAutomationTreeWalker, UIA_EditControlTypeId,
-            UIA_IsPasswordPropertyId,
-        },
-        WindowsAndMessaging::{
-            ES_PASSWORD, GA_ROOT, GetAncestor, GetClassNameW, GetWindowThreadProcessId,
-            RealGetWindowClassW,
+#[cfg(windows)]
+use {
+    super::{uia_reader::explicit_false, worker::Request},
+    model::trace,
+    windows::Win32::{
+        Foundation::HWND,
+        UI::{
+            Accessibility::{
+                IUIAutomation2, IUIAutomationElement, IUIAutomationTreeWalker,
+                UIA_EditControlTypeId, UIA_IsPasswordPropertyId,
+            },
+            WindowsAndMessaging::{
+                ES_PASSWORD, GA_ROOT, GetAncestor, GetClassNameW, GetWindowThreadProcessId,
+                RealGetWindowClassW,
+            },
         },
     },
 };
 
+#[cfg(windows)]
 pub(super) struct Ancestry<'a> {
     ui: &'a IUIAutomation2,
     request: &'a Request,
@@ -31,6 +36,7 @@ pub(super) struct Ancestry<'a> {
     pid: u32,
 }
 
+#[cfg(windows)]
 impl<'a> Ancestry<'a> {
     pub(super) fn bind(ui: &'a IUIAutomation2, request: &'a Request) -> Result<Self, Failure> {
         request.live()?;
@@ -165,6 +171,7 @@ impl<'a> Ancestry<'a> {
     }
 }
 
+#[cfg(windows)]
 fn current_focus(ui: &IUIAutomation2, request: &Request) -> Result<IUIAutomationElement, Failure> {
     request.live()?;
     // SAFETY: This only obtains the UIA element and its focus metadata on the dedicated MTA.
@@ -177,6 +184,7 @@ fn current_focus(ui: &IUIAutomation2, request: &Request) -> Result<IUIAutomation
     Ok(focus)
 }
 
+#[cfg(windows)]
 fn classify_edit(native: HWND, edit_type: bool) -> TextKind {
     if native.is_invalid() {
         return model::classify_edit(edit_type, None);

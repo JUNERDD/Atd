@@ -1,24 +1,22 @@
 use super::super::sharing::{Watch, WatchGuard};
-pub(super) use super::frame_proofs::{Guard, Sources};
 use super::*;
+pub(super) use ai_win_driver_kit::computer::frame_proofs::{Guard, Sources};
 
 /// Evidence for exactly this capture, obtained before the provider reads any pixels. The callback
 /// may run after the worker has accepted another request and must not query UIA or wait for I/O.
 impl Worker {
-    pub(super) fn visual_sources(&mut self, ids: &[&str], env: Option<&Value>) -> Sources {
+    pub(super) fn visual_sources(&mut self, ids: &[&str], env: Option<&Envelope>) -> Sources {
         let mut scopes: Sources = BTreeMap::new();
         for &id in ids {
             let scope = if let Some(t) = self
                 .targets
                 .get(id)
-                .filter(|t| env.is_none_or(|e| t.task == e["taskId"] && t.run == e["runId"]))
+                .filter(|t| env.is_none_or(|e| t.task == e.task_id && t.run == e.run_id))
             {
                 t.visual_guard()
-            } else if let Some(b) = self
-                .browsers
-                .get(id)
-                .filter(|b| b.reference["engine"] == "chrome" && env.is_none_or(|e| b.owns(e)))
-            {
+            } else if let Some(b) = self.browsers.get(id).filter(|b| {
+                b.reference["engine"] == "chrome" && env.is_none_or(|e| b.owns_envelope(e))
+            }) {
                 // The specific document proof is attached by BrowserSource::frame_guard after
                 // the selected extension returns this observation ID.
                 let expires = b.expires;
@@ -51,7 +49,7 @@ impl Worker {
         scopes
     }
 
-    pub(super) fn request_sources(&mut self, op: &Value, env: &Value) -> Sources {
+    pub(super) fn request_sources(&mut self, op: &Value, env: &Envelope) -> Sources {
         match op["kind"].as_str() {
             Some("screenContext") => {
                 let ids = op["targetRefIds"]
@@ -72,7 +70,7 @@ impl Worker {
     }
 
     pub(super) fn frame_proofs(&self, frames: &[Value], scopes: &Sources) -> Sources {
-        super::frame_proofs::bind(frames, scopes, |frame| {
+        ai_win_driver_kit::computer::frame_proofs::bind(frames, scopes, |frame| {
             self.sharing.frame_guard(std::slice::from_ref(frame))
         })
     }

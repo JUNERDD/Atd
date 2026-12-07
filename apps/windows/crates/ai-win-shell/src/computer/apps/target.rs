@@ -1,6 +1,7 @@
-use super::super::chrome::{self, HeldProcess};
+use super::super::process::local_process;
 use super::Application;
 use ai_win_driver_kit::DriverTarget;
+use ai_win_platform::identity::HeldProcess;
 use std::{
     os::windows::io::{FromRawHandle, OwnedHandle},
     path::PathBuf,
@@ -91,7 +92,7 @@ fn window(hwnd: HWND, app: &Application, mark: bool) -> Option<Window> {
         if pid == GetCurrentProcessId() {
             return None;
         }
-        let process = chrome::local_process(pid).ok()?;
+        let process = local_process(pid).ok()?;
         let path = super::catalog::executable(&process.path)?;
         if let Some(wanted) = &app.path {
             if &path != wanted {

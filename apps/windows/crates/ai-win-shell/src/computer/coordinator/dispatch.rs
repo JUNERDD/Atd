@@ -4,7 +4,7 @@ impl Worker {
     pub(super) fn dispatch(
         &mut self,
         op: &Value,
-        env: &Value,
+        env: &Envelope,
         owner: HWND,
         stop: &dyn Fn() -> bool,
         request: &ComputerRequest,
@@ -14,12 +14,12 @@ impl Worker {
         if kind == "status" {
             return Ok(self.journal.status(&op["actionIds"]));
         }
-        if !self.sharing.run.is_empty() && self.sharing.run != env["runId"]
-            || self.targets.values().any(|t| t.run != env["runId"])
+        if !self.sharing.run.is_empty() && self.sharing.run != env.run_id
+            || self.targets.values().any(|t| t.run != env.run_id)
             || self
                 .browsers
                 .values()
-                .any(|t| t.preview["runId"] != env["runId"])
+                .any(|t| t.preview["runId"] != env.run_id)
         {
             return Err(error("busy", "Another attended run owns the computer."));
         }
@@ -76,14 +76,14 @@ impl Worker {
                         Ok(v) => {
                             for r in v["refs"].as_array().into_iter().flatten() {
                                 if let Some(id) = r["id"].as_str() {
-                                    let run = env["runId"].as_str().expect("admitted run");
+                                    let run = env.run_id.as_str();
                                     let deadline =
                                         *self.browser_deadlines.entry(run.into()).or_insert_with(
                                             || Instant::now() + Duration::from_secs(600),
                                         );
                                     self.browsers.retain(|old_id, old| {
                                         old_id == id
-                                            || !old.owns(env)
+                                            || !old.owns_envelope(env)
                                             || old.reference["engine"] != r["engine"]
                                             || old.reference["bindingId"] != r["bindingId"]
                                     });
@@ -94,7 +94,7 @@ impl Worker {
                                         ));
                                     }
                                     let source = context::BrowserSource {
-                                        preview: json!({"sourceId":id,"kind":"browser","taskId":env["taskId"],"runId":env["runId"],"label":b["label"]}),
+                                        preview: json!({"sourceId":id,"kind":"browser","taskId":env.task_id,"runId":env.run_id,"label":b["label"]}),
                                         reference: r.clone(),
                                         observed: false,
                                         expires: deadline,
@@ -117,7 +117,7 @@ impl Worker {
             if !self
                 .board
                 .lock()
-                .is_ok_and(|b| b.visible && b.task == env["taskId"])
+                .is_ok_and(|b| b.visible && b.task == env.task_id)
             {
                 return Err(error("busy", "The task monitor is not ready."));
             }
@@ -129,7 +129,7 @@ impl Worker {
             let result = if let Some(t) = self
                 .targets
                 .get_mut(id)
-                .filter(|t| t.run == env["runId"] && t.task == env["taskId"] && t.live())
+                .filter(|t| t.run == env.run_id && t.task == env.task_id && t.live())
             {
                 t.touch();
                 actions::act(
@@ -147,7 +147,7 @@ impl Worker {
                         generation: self.journal.generation,
                     },
                 )
-            } else if let Some(b) = self.browsers.get(id).filter(|b| b.owns(env)) {
+            } else if let Some(b) = self.browsers.get(id).filter(|b| b.owns_envelope(env)) {
                 let expired = || stop() || Instant::now() >= b.expires;
                 self.external(op, env, &expired)
                     .unwrap_or_else(|| Err(error("targetChanged", "Unknown target.")))
@@ -163,7 +163,7 @@ impl Worker {
             let b = self
                 .browsers
                 .get(id)
-                .filter(|b| b.owns(env) && b.reference == *reference)
+                .filter(|b| b.owns_envelope(env) && b.reference == *reference)
                 .ok_or_else(|| error("targetChanged", "Select this browser page first."))?;
             let expires = b.expires;
             let ended = || stop() || (kind != "release" && Instant::now() >= expires);
@@ -216,8 +216,8 @@ impl Worker {
                     .get_mut(id)
                     .filter(|t| {
                         t.reference == *r
-                            && t.task == env["taskId"]
-                            && t.run == env["runId"]
+                            && t.task == env.task_id
+                            && t.run == env.run_id
                             && t.live()
                     })
                     .ok_or_else(|| error("targetChanged", "Select this window first."))?;
@@ -244,8 +244,24 @@ impl Worker {
             )),
         }
     }
-    fn external(&self, op: &Value, env: &Value, stop: &dyn Fn() -> bool) -> Option<Reply> {
-        chrome::request(op, env, self.journal.generation, stop)
-            .or_else(|| browser::request(op, env, self.journal.generation, stop))
+    fn external(&self, op: &Value, env: &Envelope, stop: &dyn Fn() -> bool) -> Option<Reply> {
+        self.handles
+            .chrome
+            .dispatch_request(
+                op,
+                env,
+                self.journal.generation,
+                stop,
+                self.handles.selected_worker(),
+            )
+            .or_else(|| {
+                browser::dispatch(
+                    self.handles.browser.as_deref(),
+                    op,
+                    env,
+                    self.journal.generation,
+                    stop,
+                )
+            })
     }
 }

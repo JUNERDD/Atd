@@ -144,10 +144,9 @@ impl App {
     }
 
     pub fn broadcast(&self, key: &str, value: Value, state: bool) {
-        if state && key != "text.writeOffer" {
-            self.states
-                .borrow_mut()
-                .insert(key.to_owned(), value.clone());
+        if state && replayable_event(key) && key != "text.writeOffer" {
+            let _ = self.module_windows.broadcast_state(self, key, value);
+            return;
         }
         for window in self.windows.all() {
             self.send(&window.surface, key, value.clone(), state);

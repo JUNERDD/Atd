@@ -7,6 +7,7 @@ use windows::Win32::{
 };
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Input {
     pub submit_index: usize,
     pub placeholder: String,
@@ -191,7 +192,7 @@ impl Overlay {
         let Ok(click) = serde_json::from_str::<Click>(raw) else {
             return;
         };
-        let submission = card["input"]["submit_index"].as_u64() == Some(click.index as u64)
+        let submission = card["input"]["submitIndex"].as_u64() == Some(click.index as u64)
             || card["draftActions"].as_array().is_some_and(|indices| {
                 indices
                     .iter()

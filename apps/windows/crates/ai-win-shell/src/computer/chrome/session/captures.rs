@@ -1,6 +1,7 @@
-use super::super::super::read_capture::ReadLease;
+use ai_win_chrome_host::k2::{ConnId, K2OutboundFrame};
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
-use serde_json::{Value, json};
+use ai_win_driver_kit::computer::read_capture::ReadLease;
+use serde_json::Value;
 use std::{
     collections::BTreeMap,
     io,
@@ -144,8 +145,8 @@ impl Captures {
     pub fn dispatch(
         &mut self,
         id: &str,
-        tx: &mpsc::SyncSender<Value>,
-        frames: [Value; 2],
+        tx: &mpsc::SyncSender<K2OutboundFrame>,
+        frames: [K2OutboundFrame; 2],
         record: Recorded,
     ) -> io::Result<()> {
         if !self.allows_page() {
@@ -167,7 +168,9 @@ impl Captures {
         capture.record = Some(record);
         let [open, command] = frames;
         if tx.try_send(open).is_err() || tx.try_send(command).is_err() {
-            let _ = tx.try_send(json!({"v":1,"t":"cdp.close","conn":id}));
+            if let Some(conn) = ConnId::new(id) {
+                let _ = tx.try_send(K2OutboundFrame::CdpClose { conn });
+            }
             // The command never entered the transport. This process can settle the record safely.
             self.complete(id);
             return Err(io::ErrorKind::ConnectionAborted.into());
@@ -216,18 +219,24 @@ impl Captures {
                     .is_none_or(|prior| prior.elapsed() >= CLOSE_RETRY)
                 && let Some(profile) = profiles
                     .get(&capture.install)
-                    .filter(|profile| profile.capture_supported && capture.owned_by(profile))
+                    .filter(|profile| profile.selected_capture && capture.owned_by(profile))
             {
-                let _ = profile
-                    .tx
-                    .try_send(json!({"v":1,"t":"cdp.close","conn":id}));
+                if let Some(conn) = ConnId::new(id) {
+                    let _ = profile.tx.try_send(K2OutboundFrame::CdpClose { conn });
+                }
                 capture.close_at = Some(Instant::now());
             }
             true
         });
     }
 
-    fn terminal_receipt(&mut self, conn: &str, install: &str, profile: &Profile, proof: &str) {
+    pub(super) fn terminal_receipt(
+        &mut self,
+        conn: &str,
+        install: &str,
+        profile: &Profile,
+        proof: &str,
+    ) {
         if let Some(recovery) = self.recovery.as_mut()
             && recovery.receipt(conn, install, profile, proof)
         {
@@ -245,6 +254,39 @@ impl Captures {
             self.complete(conn);
         }
     }
+
+    pub(super) fn matching_live(
+        &self,
+        id: &str,
+        link: &Link,
+        profile: &Profile,
+    ) -> Option<(&str, bool)> {
+        let capture = self.live.get(id).filter(|capture| {
+            capture.dispatched
+                && capture.install == link.install
+                && capture.connection == link.id
+                && capture.owned_by(profile)
+        })?;
+        Some((&capture.run, capture.scroll))
+    }
+
+    pub(super) fn deliver(&mut self, id: &str, visible: bool, response: Value, completed: bool) {
+        if completed {
+            let sender = self
+                .live
+                .get_mut(id)
+                .filter(|_| visible)
+                .and_then(|capture| capture.response.take());
+            self.complete(id);
+            if let Some(sender) = sender {
+                let _ = sender.send(response);
+            }
+        } else if let Some(capture) = self.live.get_mut(id)
+            && let Some(sender) = capture.response.take()
+        {
+            let _ = sender.send(response);
+        }
+    }
 }
 
 impl Channel {
@@ -257,89 +299,6 @@ impl Channel {
     pub(super) fn stop_capture(&self, id: &str) {
         self.inner.lock().unwrap().runs.captures.stop(id);
         self.reap_captures();
-    }
-
-    pub(super) fn capture_frame(&self, link: &Link, frame: Value) {
-        let Some(id) = frame["conn"].as_str() else {
-            return;
-        };
-        let mut state = self.inner.lock().unwrap();
-        let Inner {
-            profiles,
-            runs,
-            store,
-            ..
-        } = &mut *state;
-        let Some(profile) = profiles
-            .get(&link.install)
-            .filter(|profile| profile.id == link.id && profile.capture_supported)
-        else {
-            return;
-        };
-        if frame["t"] == "cdp.settled" {
-            if let Some(proof) = frame["proof"].as_str() {
-                runs.captures
-                    .terminal_receipt(id, &link.install, profile, proof);
-            }
-            drop(state);
-            self.reap_captures();
-            (self.wake)();
-            return;
-        }
-        let Some(capture) = runs.captures.live.get(id).filter(|capture| {
-            capture.dispatched && capture.install == link.install && capture.owned_by(profile)
-        }) else {
-            return;
-        };
-
-        // On a reconnect only a terminal receipt can be replayed. A screenshot is delivered only
-        // on the original channel and while the exact run still owns its visible, approved tab.
-        if !profile.paired
-            || profile.process.has_exited()
-            || store
-                .as_ref()
-                .is_none_or(|s| !s.trusted(&profile.publisher))
-            || capture.connection != link.id
-        {
-            return;
-        }
-        let visible = runs.active.get(&capture.run).is_some_and(|run| {
-            run.connection == link.id && run.tab.as_ref().is_some_and(|tab| tab.visible)
-        });
-        let Some(response) = frame["msg"]
-            .as_str()
-            .and_then(|msg| serde_json::from_str::<Value>(msg).ok())
-            .filter(|response| response["id"] == 1)
-        else {
-            return;
-        };
-        let completed = if capture.scroll {
-            matches!(
-                response["result"]["scroll"].as_str(),
-                Some("moved" | "boundary" | "refused")
-            )
-        } else {
-            response["result"]["data"].as_str().is_some()
-                && response["result"]["document"]
-                    .as_str()
-                    .is_some_and(|value| value.len() == 36 && super::valid_id(value))
-        };
-        if completed {
-            let sender = runs
-                .captures
-                .live
-                .get_mut(id)
-                .filter(|_| visible)
-                .and_then(|capture| capture.response.take());
-            runs.captures.complete(id);
-            if let Some(sender) = sender {
-                let _ = sender.send(response);
-            }
-        } else if let Some(capture) = runs.captures.live.get_mut(id)
-            && let Some(sender) = capture.response.take()
-        {
-            let _ = sender.send(response);
-        }
     }
 }
 

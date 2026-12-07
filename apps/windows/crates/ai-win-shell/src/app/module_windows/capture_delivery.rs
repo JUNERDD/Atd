@@ -1,39 +1,60 @@
 //! Keep one user-confirmed capture until it is delivered, explicitly discarded, or expires.
+#[cfg_attr(not(windows), allow(dead_code))]
 mod file;
+#[cfg_attr(not(windows), allow(dead_code))]
 pub(crate) mod first_paint;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod model;
+#[cfg(windows)]
 mod native;
-mod preview;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod receipt;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod reservation;
-pub(crate) use reservation::CaptureReservation;
-pub(in crate::app) use reservation::CaptureSlot;
+#[cfg(windows)]
 mod saving;
+#[cfg(windows)]
 mod view;
 
-use super::{
-    ModuleWindows,
-    import_binding::Binding,
-    overlays::{
-        Overlay,
-        media::{Kind, Media, ResultAttachment},
-    },
+#[cfg(windows)]
+pub(in crate::app) use reservation::CaptureSlot;
+#[cfg(windows)]
+pub(crate) use {
+    native::{FolderOwner, WritableFolder, choose_folder},
+    receipt::{DeliveryOutcome, Receipt},
+    reservation::CaptureReservation,
 };
-use crate::app::app_loop::App;
-use model::{Action, Issue};
-pub(crate) use native::{FolderOwner, WritableFolder, choose_folder};
-use serde_json::Value;
-use std::{
-    path::PathBuf,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, SyncSender, TryRecvError},
-    },
-};
-use tempfile::TempPath;
-use view::{Input, View};
 
+#[cfg(windows)]
+use {
+    super::{
+        ModuleWindows,
+        import_binding::Binding,
+        overlays::{
+            Overlay,
+            media::{Kind, Media, ResultAttachment},
+        },
+    },
+    crate::app::app_loop::App,
+    model::{Action, Issue},
+    receipt::Outcome,
+    serde_json::Value,
+    std::{
+        path::PathBuf,
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+            mpsc::{self, Receiver, SyncSender, TryRecvError},
+        },
+    },
+    tempfile::TempPath,
+    view::{Input, View},
+};
+
+#[cfg(windows)]
+pub(in crate::app) use view::ImportCapture;
+
+#[cfg(windows)]
 pub(crate) enum Destination {
     Attachment,
     CopyFailed,
@@ -47,9 +68,7 @@ pub(crate) enum Destination {
     },
 }
 
-use receipt::Outcome;
-pub(crate) use receipt::{DeliveryOutcome, Receipt};
-
+#[cfg(windows)]
 enum Phase {
     Start,
     Importing(Receiver<Result<Value, Issue>>),
@@ -59,50 +78,26 @@ enum Phase {
     Saving(saving::Copy),
 }
 
+#[cfg(windows)]
 enum Next {
     Continue(Phase),
     Finish(Outcome),
 }
 
+#[cfg(windows)]
 pub(in crate::app) struct Delivery {
     binding: Arc<Binding>,
     live: Arc<AtomicBool>,
     file: Arc<TempPath>,
     kind: Kind,
     destination: Destination,
-    preview: Option<preview::Source>,
+    preview: Option<view::PreviewSource>,
     answer: SyncSender<Outcome>,
     phase: Phase,
     view: View,
 }
 
-pub(in crate::app) struct ImportCapture {
-    file: Arc<TempPath>,
-    binding: Arc<Binding>,
-    live: Arc<AtomicBool>,
-    result: SyncSender<Result<Value, Issue>>,
-}
-
-impl ImportCapture {
-    pub(in crate::app) fn run(
-        self,
-        importer: impl FnOnce(&ai_win_relay::Endpoint, &[PathBuf]) -> Result<Value, String>,
-    ) {
-        let current = || {
-            self.live.load(Ordering::Acquire)
-                && self.binding.active()
-                && ModuleWindows::capture_desktop_active()
-        };
-        if current() {
-            let value = importer(&self.binding.endpoint, &[self.file.to_path_buf()])
-                .map_err(|_| Issue::Import);
-            if current() {
-                let _ = self.result.send(value);
-            }
-        }
-    }
-}
-
+#[cfg(windows)]
 impl Delivery {
     pub(in crate::app) fn new(
         binding: Binding,
@@ -255,7 +250,7 @@ impl Delivery {
                 Destination::Recording(frames) => std::mem::take(frames),
                 _ => Vec::new(),
             };
-            self.preview = Some(preview::Source::new(value, file, frames));
+            self.preview = Some(view::PreviewSource::new(value, file, frames));
             return self.present_imported(app, windows);
         }
         Next::Finish(Ok(DeliveryOutcome::Imported(file)))
@@ -323,12 +318,14 @@ impl Delivery {
     }
 }
 
+#[cfg(windows)]
 impl Next {
     fn expired() -> Self {
         Self::Finish(Err("Capture delivery expired.".into()))
     }
 }
 
+#[cfg(windows)]
 impl Drop for Delivery {
     fn drop(&mut self) {
         self.live.store(false, Ordering::Release);

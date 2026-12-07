@@ -4,6 +4,7 @@ use super::{
     physical, transition, uninstall, uninstall_job,
     uninstall_retry::{Retry, present},
 };
+use ai_win_platform::pipe::OwnerSecurityAttributes;
 use std::{
     os::windows::fs::MetadataExt,
     os::windows::io::{FromRawHandle, OwnedHandle},
@@ -12,13 +13,7 @@ use std::{
 };
 use windows::{
     Win32::{
-        Foundation::{ERROR_ALREADY_EXISTS, GetLastError, HLOCAL, LocalFree},
-        Security::{
-            Authorization::{
-                ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1,
-            },
-            PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES,
-        },
+        Foundation::{ERROR_ALREADY_EXISTS, GetLastError},
         Storage::FileSystem::FILE_ATTRIBUTE_REPARSE_POINT,
         System::Threading::CreateMutexW,
     },
@@ -154,9 +149,9 @@ fn inspect_tree(path: &Path) -> Result<(), String> {
 }
 
 fn wait_for_shell() -> Result<OwnedHandle, String> {
-    let identity = atd_explorer_ext::handoff::Identity::current()?;
+    let identity = transition::InstanceIdentity::current()?;
+    let security = OwnerSecurityAttributes::for_sid(&identity.sid).map_err(|e| e.to_string())?;
     let name = HSTRING::from(identity.mutex);
-    let sddl = HSTRING::from(format!("D:P(A;;GA;;;{})", identity.sid));
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         if let Err(error) = transition::require_shell_exit() {
@@ -166,25 +161,11 @@ fn wait_for_shell() -> Result<OwnedHandle, String> {
             std::thread::sleep(Duration::from_millis(200));
             continue;
         }
-        // SAFETY: The descriptor is locally allocated for this CreateMutex call; the mutex
+        // SAFETY: The owner-only descriptor lives across CreateMutexW; the mutex
         // handle is transferred to OwnedHandle and held until uninstall completes.
         let (handle, exists) = unsafe {
-            let mut descriptor = PSECURITY_DESCRIPTOR::default();
-            ConvertStringSecurityDescriptorToSecurityDescriptorW(
-                &sddl,
-                SDDL_REVISION_1,
-                &mut descriptor,
-                None,
-            )
-            .map_err(|e| e.to_string())?;
-            let attrs = SECURITY_ATTRIBUTES {
-                nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
-                lpSecurityDescriptor: descriptor.0,
-                bInheritHandle: false.into(),
-            };
-            let result = CreateMutexW(Some(&attrs), false, &name);
+            let result = CreateMutexW(Some(security.attributes()), false, &name);
             let exists = GetLastError() == ERROR_ALREADY_EXISTS;
-            LocalFree(Some(HLOCAL(descriptor.0)));
             let owned = OwnedHandle::from_raw_handle(result.map_err(|e| e.to_string())?.0);
             (owned, exists)
         };
