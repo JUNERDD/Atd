@@ -151,6 +151,7 @@ export function OnboardingCard({
     <motion.main
       className="onboarding-card"
       data-step={flow.step}
+      data-no-art={view.art === null || undefined}
       initial={ARRIVAL[entrance].from}
       animate={{ opacity: 1, scale: 1 }}
       transition={ARRIVAL[entrance].transition}
@@ -204,13 +205,15 @@ export function OnboardingCard({
             />
           </motion.div>
         </div>
-        <motion.div className="onboarding-card-art-cell" variants={reveal.item}>
-          <OnboardingCardArt
-            step={flow.step}
-            art={view.art}
-            isContent={view.artIsContent === true}
-          />
-        </motion.div>
+        {view.art !== null && (
+          <motion.div className="onboarding-card-art-cell" variants={reveal.item}>
+            <OnboardingCardArt
+              step={flow.step}
+              art={view.art}
+              isContent={view.artIsContent === true}
+            />
+          </motion.div>
+        )}
       </motion.div>
       <p className="sr-only" aria-live="polite">
         {announcement}

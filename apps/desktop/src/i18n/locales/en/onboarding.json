@@ -17,7 +17,8 @@
       "screenshot": "Screen capture",
       "provider": "Models",
       "features": "More features",
-      "finish": "All set"
+      "finish": "All set",
+      "selection_win32": "Windows readiness"
     },
     "close": "Close guide",
     "skipGuide": "Skip guide",
@@ -112,7 +113,8 @@
     "items": {
       "computer": {
         "title": "Computer use",
-        "description": "With your permission, Atd works websites and Mac apps and checks the result."
+        "description": "With your permission, Atd works websites and Mac apps and checks the result.",
+        "description_win32": "With your permission, Atd can work with websites and supported Windows apps and check the result."
       },
       "extensions": {
         "title": "Extensions & Memory",
@@ -147,7 +149,8 @@
     },
     "login": {
       "title": "Open Atd at login",
-      "approval": "Approve Atd in System Settings › Login Items to finish."
+      "approval": "Approve Atd in System Settings › Login Items to finish.",
+      "approval_win32": "Check Atd in Windows Settings › Apps › Startup."
     }
   },
   "intro": {
@@ -155,6 +158,29 @@
     "title": "Your AI, one shortcut away in every app.",
     "description": "Act on selected text, capture screenshots or recordings, work across apps, and use the models you already trust—without leaving what you're doing.",
     "begin": "Get Started",
-    "hint": "or press Return"
+    "hint": "or press Return",
+    "hint_win32": "or press Enter"
+  },
+  "windowsReadiness": {
+    "title": "Windows readiness",
+    "description": "Check what Atd can use on this PC. You can continue while optional checks are pending.",
+    "webview2": {
+      "title": "WebView2 Evergreen",
+      "description": "Required to open Atd. The Windows installer can install Evergreen when it is missing."
+    },
+    "microphone": {
+      "title": "Microphone privacy",
+      "description": "Windows microphone access is needed to include a microphone in a recording."
+    },
+    "ocrLanguages": {
+      "title": "OCR languages",
+      "description": "Install a Windows OCR language pack to recognize text in that language."
+    },
+    "startup": {
+      "title": "Startup apps",
+      "description": "Check whether Windows starts Atd when you sign in.",
+      "enabled": "Starts at sign-in",
+      "disabled": "Off"
+    }
   }
 }

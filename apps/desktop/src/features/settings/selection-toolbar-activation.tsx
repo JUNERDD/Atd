@@ -1,3 +1,4 @@
+import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react';
 import {
@@ -49,9 +50,14 @@ export function SelectionToolbarActivationRows({
   compact?: boolean;
 }) {
   const { t } = useTranslation('settings');
+  const { t: tCommon } = useTranslation('common');
   const { activation, activationKeys, showHud } = settings.value;
-  const platform = window.desktop?.platform ?? 'web';
-  const keys = shortcutKeys(activationAccelerator(activationKeys), platform);
+  const platform = rendererPlatform();
+  const toggleAvailable = supportsModifierDoubleTap(platform);
+  const activations = SELECTION_TOOLBAR_ACTIVATIONS.filter(
+    (mode) => mode !== 'toggle' || toggleAvailable || activation === 'toggle',
+  );
+  const keys = shortcutKeys(activationAccelerator(activationKeys, platform), platform);
   const label = t('selectionToolbar.activation.keysLabel');
   const error = settings.errors.activation;
   return (
@@ -65,7 +71,9 @@ export function SelectionToolbarActivationRows({
             </ItemTitle>
             {!compact && (
               <ItemDescription className="whitespace-normal">
-                {t(`selectionToolbar.activation.hints.${activation}`, { keys: keys.join('') })}
+                {activation === 'toggle' && !toggleAvailable
+                  ? tCommon('shortcuts.doubleTapNeedsAccessibility')
+                  : t(`selectionToolbar.activation.hints.${activation}`, { keys: keys.join('') })}
               </ItemDescription>
             )}
           </ItemContent>
@@ -85,14 +93,18 @@ export function SelectionToolbarActivationRows({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {SELECTION_TOOLBAR_ACTIVATIONS.map((mode) => (
-                  <SelectItem key={mode} value={mode}>
+                {activations.map((mode) => (
+                  <SelectItem
+                    key={mode}
+                    value={mode}
+                    disabled={mode === 'toggle' && !toggleAvailable}
+                  >
                     {t(`selectionToolbar.activation.modes.${mode}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            {activation !== 'always' && (
+            {(activation === 'hold' || (activation === 'toggle' && toggleAvailable)) && (
               <ShortcutRecorder
                 keys={keys}
                 recording={settings.recordingKeys}
@@ -118,7 +130,7 @@ export function SelectionToolbarActivationRows({
           )}
         </li>
       </Item>
-      {activation === 'toggle' && !compact && (
+      {activation === 'toggle' && toggleAvailable && !compact && (
         <SettingsSwitchRow
           id="settings-selection-toolbar-hud"
           anchor="settings-selection-toolbar-hud"

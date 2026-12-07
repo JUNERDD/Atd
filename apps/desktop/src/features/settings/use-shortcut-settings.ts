@@ -1,3 +1,4 @@
+import { supportsModifierDoubleTap } from '../../window-state';
 import { useCallback, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -143,7 +144,10 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
   }, []);
 
   const { start, cancel, isRecording } = useShortcutCapture({
-    doubleTap: platform === 'darwin' && recordingAction !== null && isGlobalAction(recordingAction),
+    doubleTap:
+      supportsModifierDoubleTap(platform) &&
+      recordingAction !== null &&
+      isGlobalAction(recordingAction),
     onCancel: () => setRecordingAction(null),
     onRecorded: (shortcut) => {
       if (!recordingAction) return;

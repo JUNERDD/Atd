@@ -2,6 +2,7 @@
  * Dev-only click-to-component inspector: hover overlay and cursor-following badge.
  */
 
+import { rendererPlatform } from '../../window-state';
 import type { ComponentNode } from './component-chain';
 import { getEditorLabel, getPreferredEditor } from './editor';
 
@@ -96,12 +97,13 @@ export function updateHighlight(
   const displayPath = normalizePath(node.file);
   const editorLabel = getEditorLabel(getPreferredEditor());
 
+  const modifier = rendererPlatform() === 'win32' ? 'Alt' : '⌥';
   badgeEl.innerHTML = `
     <div style="display: flex; align-items: center; gap: 8px;">
       <span style="color: #38bdf8; font-weight: 700; font-size: 12px;">&lt;${comp}&gt;</span>
       <span style="color: #94a3b8; font-size: 11px;">${displayPath}:${line}</span>
     </div>
-    <div style="color: #64748b; font-size: 10px; margin-top: 2px;">⌥ Click to open in ${editorLabel} • ⌥ Right-click for tree</div>
+    <div style="color: #64748b; font-size: 10px; margin-top: 2px;">${modifier} Click to open in ${editorLabel} • ${modifier} Right-click for tree</div>
   `;
 
   badgeEl.style.display = 'block';

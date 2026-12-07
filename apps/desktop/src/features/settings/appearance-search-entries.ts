@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
 
 /**
@@ -15,15 +16,20 @@ const panelBackgroundEntries = (
     ['refractionWidth', 'panelRefraction'],
     ['refractionStrength', 'panelRefraction'],
   ] as const
-).map(([row, keywords]): SettingsSearchEntry => ({
-  id: `panel-background-${row}`,
-  section: 'general',
-  page: 'panelBackground',
-  anchor: `panel-background-${row}`,
-  label: `panelBackground.${row}.title`,
-  description: `panelBackground.${row}.description`,
-  keywords: `search.keywords.${keywords}`,
-}));
+)
+  .filter(
+    ([row]) =>
+      rendererPlatform() === 'darwin' || row === 'transparency' || row === 'tone' || row === 'tint',
+  )
+  .map(([row, keywords]): SettingsSearchEntry => ({
+    id: `panel-background-${row}`,
+    section: 'general',
+    page: 'panelBackground',
+    anchor: `panel-background-${row}`,
+    label: `panelBackground.${row}.title`,
+    description: `panelBackground.${row}.description`,
+    keywords: `search.keywords.${keywords}`,
+  }));
 
 /**
  * General › Appearance, in page order (`appearance-row.tsx`, `color-theme-row.tsx`, the Interface

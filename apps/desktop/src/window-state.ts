@@ -5,6 +5,28 @@
  * `data-reduced-transparency="true"` carries the system's Reduce transparency setting, which WebKit
  * does not expose as a media feature. Unset reads as active, visible and transparent.
  */
+export type RendererPlatform = 'darwin' | 'win32';
+
+/** WebView2 supplies the platform before any modules run. WKWebView uses the original default. */
+export function rendererPlatform(): RendererPlatform {
+  if (typeof window === 'undefined') return 'darwin';
+  const marker = (window as Window & { readonly __atdPlatform?: unknown }).__atdPlatform;
+  if (marker === 'win32' || marker === 'darwin') return marker;
+  return window.desktop?.platform === 'win32' ? 'win32' : 'darwin';
+}
+
+export function isPrimaryModifier(
+  event: Pick<KeyboardEvent, 'metaKey' | 'ctrlKey'>,
+  platform: string = rendererPlatform(),
+) {
+  return platform === 'darwin' ? event.metaKey : event.ctrlKey;
+}
+
+// Windows does not advertise the native modifier hook until the shell implements it.
+export function supportsModifierDoubleTap(platform: string = rendererPlatform()) {
+  return platform === 'darwin';
+}
+
 const activeListeners = new Set<(active: boolean) => void>();
 const visibleListeners = new Set<() => void>();
 

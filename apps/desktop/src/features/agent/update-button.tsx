@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ArrowDownToLine } from 'lucide-react';
 import { Button } from '@atd/ui/components/button';
 import { Spinner } from '@atd/ui/components/spinner';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
@@ -32,8 +33,14 @@ export function UpdateButton() {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
-          <Button size="sm" onClick={() => window.desktop?.update?.install()}>
-            {t('header.update')}
+          <Button
+            size="sm"
+            className="windows-update-button"
+            aria-label={t('header.update')}
+            onClick={() => window.desktop?.update?.install()}
+          >
+            <ArrowDownToLine className="windows-update-icon" aria-hidden="true" />
+            <span className="windows-update-label">{t('header.update')}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={4}>

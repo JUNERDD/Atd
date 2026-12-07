@@ -15,7 +15,8 @@
     "outdated": "已安装版本 {{installed}}，但当前版本的 Atd 使用的是 {{version}}。",
     "outdatedSize": "已安装版本 {{installed}}，但当前版本的 Atd 使用的是 {{version}}。下载大小：{{size}}。",
     "unavailable": "当前版本的 Atd 未为你的 Mac 提供此组件。",
-    "loadFailed": "无法读取组件状态。"
+    "loadFailed": "无法读取组件状态。",
+    "unavailable_win32": "此 Windows 版 Atd 未提供这个组件。"
   },
   "status": {
     "downloading": "正在下载 {{received}} / {{total}}",
@@ -28,7 +29,8 @@
   },
   "remove": {
     "title": "移除{{name}}？",
-    "description": "它的文件会从这台 Mac 上删除，依赖它的功能会停止工作，直到你再次安装。"
+    "description": "它的文件会从这台 Mac 上删除，依赖它的功能会停止工作，直到你再次安装。",
+    "description_win32": "组件文件将从此电脑删除。重新安装前，依赖它的功能将不可用。"
   },
   "error": {
     "network": "下载未能完成。请检查网络连接后重试。",
@@ -38,7 +40,8 @@
     "inUse": "它仍在使用中。请先停止使用它的任务，然后再移除。",
     "cancelled": "安装已取消。",
     "internal": "管理该组件时出了问题。",
-    "request": "请求未能发出。"
+    "request": "请求未能发出。",
+    "unavailable_win32": "此 Windows 版 Atd 未提供这个组件。"
   },
   "computer": {
     "label": "引擎",

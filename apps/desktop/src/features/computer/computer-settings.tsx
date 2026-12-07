@@ -25,6 +25,7 @@ import { ComputerBrowserDialog } from './computer-browser-dialog';
 import { ComputerChromeCard } from './computer-chrome-card';
 import { ComputerControlsCard } from './computer-controls-card';
 import { ComputerStatusCard } from './computer-status-card';
+import { rendererPlatform } from '../../window-state';
 import { ComputerTargetRow } from './computer-target-row';
 import type { TargetKind } from './computer-target-words';
 import { ComputerUnsettledNotice } from './computer-unsettled-notice';
@@ -92,7 +93,18 @@ export function ComputerSettings({ snapshot }: { snapshot: SettingsSnapshot | nu
       {action}
     </SettingsHeading>
   );
-  if (!available) return <section className="settings-computer-settings">{heading()}</section>;
+  if (!available) {
+    return (
+      <section className="settings-computer-settings">
+        {heading()}
+        {rendererPlatform() === 'win32' && (
+          <ComputerGroup id="settings-computer-status" title={t('computer.groups.status')}>
+            <ComputerStatusCard shell={shell} status={null} snapshot={snapshot} />
+          </ComputerGroup>
+        )}
+      </section>
+    );
+  }
   const bridge = computerBridge();
   const offline = !status;
   // A site allowed in the person's own Chrome counts under its profile in Atd for Chrome instead.

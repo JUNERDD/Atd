@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import { useQuery } from '@tanstack/react-query';
 import { ImageOff, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -50,13 +51,13 @@ function AppWidgetRow({
   appId: string;
   revision: number;
   widget: WidgetDecl;
-  onDragOut: (family: WidgetFamily) => void;
+  onDragOut?: (family: WidgetFamily) => void;
 }) {
   const { t } = useTranslation('apps');
   const families = FAMILY_ORDER.filter((family) => widget.families.includes(family));
   const family = families[0] ?? 'systemSmall';
   const preview = useWidgetPreview(appId, widget.id, family, revision);
-  const gesture = usePinDrag(() => onDragOut(family));
+  const gesture = usePinDrag(onDragOut ? () => onDragOut(family) : undefined);
   const sizes = families.map((family) => t(`detail.widgets.family.${family}`)).join(' · ');
   const status = preview.pending
     ? t('detail.widgets.noPreview')
@@ -114,18 +115,19 @@ export function AppWidgetsSection({
   widgets: readonly WidgetDecl[];
 }) {
   const { t } = useTranslation('apps');
-  const available = useSettingsSnapshot().snapshot?.widgetsAvailable ?? true;
+  const windows = rendererPlatform() === 'win32';
+  const available = useSettingsSnapshot().snapshot?.widgetsAvailable ?? !windows;
   const pins = useAppPins();
   return (
     <AppDetailSection
       title={t('detail.widgets.title')}
-      footer={t('detail.widgets.footer', { name: appName })}
+      footer={windows && !available ? undefined : t('detail.widgets.footer', { name: appName })}
       notice={
         !available && (
           <Alert className="app-widgets-notice bg-transparent">
             <TriangleAlert aria-hidden="true" />
             <AlertDescription className="text-xs">
-              {t('detail.widgets.unavailable')}
+              {t(windows ? 'detail.widgets.unavailableOnWindows' : 'detail.widgets.unavailable')}
             </AlertDescription>
           </Alert>
         )
@@ -137,9 +139,10 @@ export function AppWidgetsSection({
           appId={appId}
           revision={revision}
           widget={widget}
-          onDragOut={(family) =>
-            pins.dragOut({ id: appId, name: appName }, { widgetId: widget.id, family })
-          }
+          {...((!windows || available) && {
+            onDragOut: (family: WidgetFamily) =>
+              pins.dragOut({ id: appId, name: appName }, { widgetId: widget.id, family }),
+          })}
         />
       ))}
     </AppDetailSection>

@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import type { DoubleTapModifier } from '@atd/agent-contracts';
 
 /**
@@ -34,10 +35,17 @@ type State =
  * Answers the modifier as that second tap comes up, so a tap followed by a shortcut with the same
  * modifier (⌘, then ⌘C) never records; any other key or modifier starts over.
  */
-export function modifierDoubleTap(): (event: TapEvent) => DoubleTapModifier | null {
+export function modifierDoubleTap(
+  platform: string = rendererPlatform(),
+): (event: TapEvent) => DoubleTapModifier | null {
   let state: State = { phase: 'idle' };
   return (event) => {
     if (event.repeat) return null;
+    // The Windows key alone opens Start. It also cancels any other pending modifier tap.
+    if (platform === 'win32' && (event.metaKey || event.key === 'Meta' || event.key === 'OS')) {
+      state = { phase: 'idle' };
+      return null;
+    }
     // Only modifier changes move a tap along, as the shell sees only those; any other key going
     // down starts over.
     if (!(event.key in MODIFIER_KEYS)) {

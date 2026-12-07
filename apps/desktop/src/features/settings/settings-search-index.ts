@@ -1,3 +1,4 @@
+import { rendererPlatform } from '../../window-state';
 import type { ParseKeys } from 'i18next';
 import { Languages, type LucideIcon } from 'lucide-react';
 import { appearanceSearchEntries } from './appearance-search-entries';
@@ -98,14 +99,18 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     description: 'shortcuts.preferenceNotes.openAtLogin',
     keywords: 'search.keywords.openAtLogin',
   },
-  {
-    id: 'window-show-in-dock',
-    section: 'general',
-    anchor: 'settings-show-in-dock',
-    label: 'shortcuts.showInDock',
-    description: 'shortcuts.preferenceNotes.showInDock',
-    keywords: 'search.keywords.showInDock',
-  },
+  ...(rendererPlatform() === 'darwin'
+    ? [
+        {
+          id: 'window-show-in-dock',
+          section: 'general',
+          anchor: 'settings-show-in-dock',
+          label: 'shortcuts.showInDock',
+          description: 'shortcuts.preferenceNotes.showInDock',
+          keywords: 'search.keywords.showInDock',
+        } satisfies SettingsSearchEntry,
+      ]
+    : []),
   {
     id: 'window-always-on-top',
     section: 'general',

@@ -1,6 +1,7 @@
 import { useId, type CSSProperties } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { rendererPlatform } from '../../window-state';
 import { ChevronRight } from 'lucide-react';
 import {
   Item,
@@ -88,7 +89,7 @@ export function PanelBackgroundSummaryRow({
             {t('panelBackground.title')}
           </ItemTitle>
           <ItemDescription id={`${ids}-summary`} className="whitespace-normal">
-            {summarize(t, theme, settings.value, liquidGlass)}
+            {summarize(t, theme, settings.value, rendererPlatform() === 'darwin' && liquidGlass)}
           </ItemDescription>
         </ItemContent>
         <ItemActions className="ml-auto">

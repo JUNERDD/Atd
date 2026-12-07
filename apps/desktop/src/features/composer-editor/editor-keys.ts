@@ -2,6 +2,7 @@ import { Prec } from '@codemirror/state';
 import { EditorView, keymap } from '@codemirror/view';
 import { history, historyKeymap, insertNewline, standardKeymap } from '@codemirror/commands';
 import { matchesAccelerator } from '../../lib/shortcuts';
+import { isPrimaryModifier, rendererPlatform } from '../../window-state';
 import type { QuickPanelHandle } from '../quick-panel/use-quick-panel';
 
 /** What key routing reads from React; every call returns the latest rendered value. */
@@ -22,7 +23,7 @@ function composingKey(event: KeyboardEvent, view: EditorView): boolean {
 }
 
 /**
- * An open quick panel takes unmodified ↑/↓/Enter/Tab, and ⌘↑/⌘↓ (⌘ alone), which jump between its
+ * An open quick panel takes unmodified ↑/↓/Enter/Tab and primary-modifier ↑/↓, which jump between its
  * groups as in Spotlight; false leaves the key to the editor (the panel is closed, or no option is
  * active for Enter and Tab). Keys of an IME composition never reach the panel.
  */
@@ -30,12 +31,14 @@ export function routePanelKey(
   event: KeyboardEvent,
   view: EditorView,
   panel: QuickPanelHandle | null,
+  platform: string = rendererPlatform(),
 ): boolean {
   if (!panel || composingKey(event, view)) return false;
-  if (event.altKey || event.ctrlKey || event.shiftKey) return false;
+  const secondary = platform === 'darwin' ? event.ctrlKey : event.metaKey;
+  if (event.altKey || secondary || event.shiftKey) return false;
   const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
   const delta = event.key === 'ArrowUp' ? -1 : 1;
-  if (event.metaKey) return vertical && panel.jump(delta);
+  if (isPrimaryModifier(event, platform)) return vertical && panel.jump(delta);
   if (vertical) return panel.move(delta);
   return (event.key === 'Enter' || event.key === 'Tab') && panel.select();
 }
@@ -50,7 +53,7 @@ function leaveDirection(event: KeyboardEvent, view: EditorView): -1 | 1 | null {
 
 /**
  * Keys reach the composer in one order: an IME composition keeps every key; an open quick panel
- * takes ↑/↓/Enter/Tab and ⌘↑/⌘↓; with it closed, unmodified ↑/↓ in an empty prompt may leave the
+ * takes ↑/↓/Enter/Tab and primary-modifier ↑/↓; with it closed, unmodified ↑/↓ in an empty prompt may leave the
  * composer for what its host lists around it; then the user's send and newline shortcuts, matched
  * on physical keys like the rest of the panel's shortcuts. Esc is never bound here: the quick
  * panel's popover or the panel-level handler owns it.
@@ -58,7 +61,7 @@ function leaveDirection(event: KeyboardEvent, view: EditorView): -1 | 1 | null {
 function routeKey(event: KeyboardEvent, view: EditorView, routing: KeyRouting): boolean {
   if (composingKey(event, view)) return false;
   const panel = routing.panel();
-  if (routePanelKey(event, view, panel)) return true;
+  if (routePanelKey(event, view, panel, routing.platform)) return true;
   const direction = panel ? null : leaveDirection(event, view);
   if (direction !== null && routing.leave(direction)) return true;
   const { sendMessage, newLine } = routing.shortcuts();

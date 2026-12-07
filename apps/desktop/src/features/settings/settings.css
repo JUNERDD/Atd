@@ -255,6 +255,16 @@
 .settings-window[data-layout='drawer'] .settings-content-header-bar {
   padding-left: var(--settings-traffic-lights-inset);
 }
+:root[data-platform='win32'] .settings-content-header {
+  margin-inline-end: var(--win-caption-controls-inset);
+}
+:root[data-platform='win32'] .settings-window .settings-content-header-bar {
+  --settings-traffic-lights-inset: 12px;
+  padding-inline: var(--settings-traffic-lights-inset) 0;
+}
+.settings-content-header {
+  container-type: inline-size;
+}
 /* 8px from the controls on either side, twice the gap between the controls of a group. */
 .settings-breadcrumb {
   flex: 1;
@@ -303,10 +313,10 @@
 .settings-language {
   flex-shrink: 0;
 }
-/* Below 480px the language control keeps only its icon (the value and the chevron `SelectTrigger`
+/* With less than 480px of header space, the language control keeps only its icon (the value and the chevron `SelectTrigger`
  * appends are hidden), in a square of the trigger's 32px height, which leaves the breadcrumb its
  * width; its accessible name stays "Language". */
-@media (width < 480px) {
+@container (width < 480px) {
   .settings-language [data-slot='select-trigger'] {
     justify-content: center;
     width: 32px;
@@ -1270,6 +1280,14 @@
   gap: 8px;
   padding: 0 8px 8px;
   overflow: hidden;
+}
+:root[data-platform='win32'] .settings-drawer[data-slot='sheet-content'],
+:root[data-platform='win32'] .settings-drawer-overlay[data-slot='sheet-overlay'] {
+  /* The whole native caption remains usable while the modal drawer is open. */
+  top: var(--settings-titlebar-height);
+}
+:root[data-platform='win32'] .settings-drawer-header {
+  height: 36px;
 }
 /* In the drawer, the section list's scroll area is the glass's persistent child layer (see
    `surface-glass` in `@atd/ui`): narrowing a search that scrolled drops the list's scroller layers

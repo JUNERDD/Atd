@@ -4,15 +4,13 @@ import { isComposingKey } from '@atd/ui/lib/ime';
 import type { OnboardingProgress } from '@atd/agent-contracts';
 import { showErrorToast } from '../../components/toast-store';
 import {
-  ONBOARDING_STEPS,
+  onboardingSteps,
   isGoalStep,
   type OnboardingGoals,
   type OnboardingStepId,
 } from './onboarding-types';
 
-export { ONBOARDING_STEPS, type OnboardingStepId };
-
-const LAST = ONBOARDING_STEPS.length - 1;
+export type { OnboardingStepId };
 
 /** Short step names (progress tooltips, announcements), as literal keys for type checking. */
 export const STEP_NAME_KEYS = {
@@ -36,27 +34,34 @@ export function useOnboardingFlow(
   hotkeyTested: boolean,
   musicMuted: boolean,
 ) {
+  const steps = onboardingSteps();
+  const last = steps.length - 1;
   const [state, setState] = useState(() => {
-    const index = initial.step === 'intro' ? 0 : ONBOARDING_STEPS.indexOf(initial.step);
+    const savedIndex = (step: OnboardingProgress['step']) => {
+      if (step === 'intro') return 0;
+      const index = steps.indexOf(step);
+      return index >= 0 ? index : steps.indexOf('selection');
+    };
+    const index = savedIndex(initial.step);
     return {
       index,
       direction: 1,
-      furthest: Math.max(index, ONBOARDING_STEPS.indexOf(initial.furthest)),
+      furthest: Math.max(index, savedIndex(initial.furthest)),
       moved: false,
       begun: initial.step !== 'intro',
     };
   });
   const current = useRef(state);
   const changes = useRef(Promise.resolve());
-  const step = ONBOARDING_STEPS[state.index] ?? 'welcome';
+  const step = steps[state.index] ?? 'welcome';
   // Persist before displaying a step. Goal updates join the same queue and read its latest
   // state, so a hotkey report during navigation cannot overwrite the new position with the old.
   function change(update: (value: typeof state) => typeof state) {
     const pending = changes.current.then(async () => {
       const next = update(current.current);
       await window.desktop?.onboarding?.saveProgress({
-        step: next.begun ? (ONBOARDING_STEPS[next.index] ?? 'welcome') : 'intro',
-        furthest: ONBOARDING_STEPS[next.furthest] ?? 'welcome',
+        step: next.begun ? (steps[next.index] ?? 'welcome') : 'intro',
+        furthest: steps[next.furthest] ?? 'welcome',
         hotkeyTested,
         musicMuted,
       });
@@ -74,7 +79,7 @@ export function useOnboardingFlow(
 
   function goTo(target: number) {
     void change((value) => {
-      if (target === value.index || target < 0 || target > Math.min(value.furthest + 1, LAST))
+      if (target === value.index || target < 0 || target > Math.min(value.furthest + 1, last))
         return value;
       return {
         index: target,
@@ -89,13 +94,13 @@ export function useOnboardingFlow(
   return {
     ...state,
     step,
-    isLast: state.index === LAST,
+    isLast: state.index === last,
     begin: () => change((value) => ({ ...value, begun: true })),
     saveProgress,
     next: () => goTo(state.index + 1),
     back: () => goTo(state.index - 1),
     goTo,
-    goToStep: (target: OnboardingStepId) => goTo(ONBOARDING_STEPS.indexOf(target)),
+    goToStep: (target: OnboardingStepId) => goTo(steps.indexOf(target)),
   };
 }
 
@@ -149,7 +154,7 @@ export function usePrimaryShortcut(action: () => void, enabled: boolean) {
 export function useStepAnnouncement(index: number, moved: boolean) {
   const { t } = useTranslation('onboarding');
   return moved
-    ? t('chrome.stepAnnouncement', { current: index + 1, total: ONBOARDING_STEPS.length })
+    ? t('chrome.stepAnnouncement', { current: index + 1, total: onboardingSteps().length })
     : '';
 }
 

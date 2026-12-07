@@ -1,6 +1,6 @@
 /**
  * Dev-only click-to-component inspector.
- * - Hold Option (⌥) to highlight React components.
+ * - Hold Option on macOS or Alt on Windows to highlight React components.
  * - Left click opens the component in the configured editor.
  * - Right click opens the Component Hierarchy panel with an editor switcher.
  */

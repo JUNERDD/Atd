@@ -41,7 +41,8 @@
     },
     "editShortcuts": "Edit shortcuts…",
     "moreShortcuts": "+{{count}}",
-    "moreShortcutsFor": "More shortcuts: {{list}}"
+    "moreShortcutsFor": "More shortcuts: {{list}}",
+    "reorderHint_win32": "Press and hold a command to drag it into place, or move the focused one with Alt+↑ and Alt+↓."
   },
   "editor": {
     "label": "Command editor",
@@ -221,7 +222,8 @@
       "removeLabel": "Remove “{{name}}”",
       "duplicate": "“{{name}}” is already a suggestion.",
       "full": "A command can offer up to {{max}} suggestions. Remove one to add another.",
-      "tooLong": "Keep each suggestion to {{max}} characters or fewer."
+      "tooLong": "Keep each suggestion to {{max}} characters or fewer.",
+      "placeholder_win32": "Type a suggestion and press Enter"
     },
     "savedTitle": "{{title}} (default)",
     "needsTarget": "From here, the answer stays in the conversation. Writing it back or showing it in a card needs a run from another app, through the command's shortcut or a toolbar.",
@@ -240,7 +242,8 @@
     },
     "errors": {
       "save": "The typing effect couldn't be saved. Try again."
-    }
+    },
+    "reduceMotion_win32": "Animations are turned off in Windows Settings, so answers appear all at once."
   },
   "typingAnimation": {
     "label": "Highlight new text",
@@ -248,7 +251,8 @@
     "reduceMotion": "Reduce Motion is on in System Settings, so the new text is highlighted without the moving glow.",
     "errors": {
       "save": "The new-text highlight couldn't be saved. Try again."
-    }
+    },
+    "reduceMotion_win32": "Animations are turned off in Windows Settings, so new text is highlighted without the moving glow."
   },
   "shortcut": {
     "error": "Include Command, Control, or Option with a supported key.",
@@ -260,7 +264,9 @@
       "unavailable": "This global shortcut is unavailable. Choose another combination.",
       "invalid": "This shortcut cannot be registered on this Mac. Choose another combination.",
       "doubleTapAccessibility": "Double-tap shortcuts need app control access. Allow Atd in System Settings › Privacy & Security › Device Control and Data Access (Accessibility on earlier macOS versions).",
-      "tooMany": "Too many command shortcuts are set to register them all. Remove a shortcut you no longer use."
+      "tooMany": "Too many command shortcuts are set to register them all. Remove a shortcut you no longer use.",
+      "invalid_win32": "This shortcut cannot be registered on this PC. Choose another combination.",
+      "doubleTapAccessibility_win32": "This version of Atd cannot use double-tap shortcuts on Windows. Record a key combination instead."
     },
     "follow": "Follow command (now: {{value}})",
     "followPlain": "Follow command",

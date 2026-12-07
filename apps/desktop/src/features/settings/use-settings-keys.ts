@@ -1,8 +1,16 @@
 import { useHotkeys } from 'react-hotkeys-hook';
 import { isComposingKey } from '@atd/ui/lib/ime';
+import { rendererPlatform } from '../../window-state';
 
-/** ⌘ plus these keys run the window's actions, as in the macOS apps that have them. */
-const ACTIONS = { f: 'search', '[': 'back', ']': 'forward' } as const;
+const ACTIONS = {
+  f: 'search',
+  '[': 'back',
+  ']': 'forward',
+  arrowleft: 'back',
+  arrowright: 'forward',
+} as const;
+const MAC_KEYS = ['meta+f', 'meta+[', 'meta+]'];
+const WINDOWS_KEYS = ['ctrl+f', 'ctrl+[', 'ctrl+]', 'alt+ArrowLeft', 'alt+ArrowRight'];
 
 type Action = (typeof ACTIONS)[keyof typeof ACTIONS];
 
@@ -24,18 +32,17 @@ function ignored(event: KeyboardEvent) {
 }
 
 /**
- * The settings window's keyboard commands: ⌘F focuses the settings search, ⌘[ and ⌘] step Back
- * and Forward through the shown section's pages. Only ⌘ counts (another modifier with it is a
- * different shortcut), matched by the key it types. They leave alone a key a control already
+ * The settings window's search and history commands use the platform's shortcuts. Combinations
+ * match the character typed and require exactly their specified modifiers. They leave alone a key a control already
  * handled (`defaultPrevented`), keys typed into a text field or an open dialog, and every key
  * while `disabled` (a shortcut is being recorded). Each physical press acts once; other form
  * controls (switches, buttons) still take them.
  */
 export function useSettingsKeys(disabled: boolean, actions: Record<Action, () => void>) {
   useHotkeys(
-    ['meta+f', 'meta+[', 'meta+]'],
+    rendererPlatform() === 'win32' ? WINDOWS_KEYS : MAC_KEYS,
     (_event, hotkey) => {
-      const key = hotkey.keys?.[0];
+      const key = hotkey.keys?.[0]?.toLowerCase();
       if (isAction(key)) actions[ACTIONS[key]]();
     },
     {

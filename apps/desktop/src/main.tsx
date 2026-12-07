@@ -12,6 +12,9 @@ import { installEditCommands } from './lib/edit-commands';
 import { NativeBridge } from './native-bridge/client';
 import { installNativeHost } from './native-host';
 import { installColorScheme } from './theme/color-scheme';
+import { rendererPlatform } from './window-state';
+
+document.documentElement.dataset.platform = rendererPlatform();
 
 // The theme follows `prefers-color-scheme` (the shell applies the appearance setting app-wide);
 // set it before anything renders, the host-required notice included.

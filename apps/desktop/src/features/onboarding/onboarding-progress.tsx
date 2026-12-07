@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 import { SNAPPY_SPRING } from './onboarding-motion';
-import { isGoalStep, type OnboardingGoals } from './onboarding-types';
-import { ONBOARDING_STEPS, STEP_NAME_KEYS } from './use-onboarding-flow';
+import { isGoalStep, onboardingSteps, type OnboardingGoals } from './onboarding-types';
+import { STEP_NAME_KEYS } from './use-onboarding-flow';
 
 /**
  * The card's progress, leading the top bar beside the music and close controls: one dot per step.
@@ -27,11 +27,12 @@ export function OnboardingProgress({
   onSelect: (index: number) => void;
 }) {
   const { t } = useTranslation('onboarding');
-  const label = t('chrome.progressLabel', { current: index + 1, total: ONBOARDING_STEPS.length });
+  const steps = onboardingSteps();
+  const label = t('chrome.progressLabel', { current: index + 1, total: steps.length });
   return (
     <nav className="onboarding-progress" aria-label={label}>
       <ol className="onboarding-progress-list">
-        {ONBOARDING_STEPS.map((id, position) => {
+        {steps.map((id, position) => {
           const name = t(STEP_NAME_KEYS[id]);
           const done = isGoalStep(id) && goals[id];
           const current = position === index;

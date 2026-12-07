@@ -127,7 +127,14 @@
       "liquidGlass": "液态玻璃 玻璃 变体 常规 透明 材质",
       "panelBlur": "模糊 毛玻璃 磨砂 清晰 背后",
       "panelRefraction": "折射 透镜 扭曲 弯折 边缘",
-      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单"
+      "interfaceLayout": "界面布局 隐藏 显示 顺序 排序 调整顺序 插件条目 快捷指令 斜杠 菜单 轮次操作 面板标题栏 会话菜单",
+      "sectionGeneral_win32": "通用 常规 键盘 快捷键 热键 按键 录制 窗口偏好 开机 自启 系统托盘 任务栏",
+      "openAtLogin_win32": "开机 启动 自启 自动启动 启动应用 登录",
+      "showInDock_win32": "系统托盘 任务栏 图标",
+      "selectionToolbar_win32": "选择 选中 文字 划词 工具栏 管理员 窗口 UIPI",
+      "panelBackground_win32": "面板背景 背景 底色 透明度 透明 不透明 半透明 深浅 色调 颜色 云母 亚克力 模糊",
+      "computerApplication_win32": "应用 程序 窗口 桌面 Windows UIA",
+      "computerCapture_win32": "屏幕访问 屏幕采集 屏幕录制 DXGI"
     }
   },
   "providers": {
@@ -360,7 +367,8 @@
       "errors": {
         "keys": "请使用 ⌥ Option、⌘ Command 或 ⇧ Shift，可单独或组合使用。其他按键按住时会输入字符，⌃ Control 会让点击变成右键。",
         "heldByAction": "“{{action}}”已使用这个双击。请换其他按键或呼出方式。",
-        "heldByCommand": "命令“{{name}}”已使用这个双击。请换其他按键或呼出方式。"
+        "heldByCommand": "命令“{{name}}”已使用这个双击。请换其他按键或呼出方式。",
+        "keys_win32": "请使用 Ctrl、Alt 或 Shift，可单独或组合使用。"
       }
     },
     "hud": {
@@ -398,7 +406,10 @@
     "accessibility": {
       "title": "需要控制应用的权限",
       "description": "在“设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd，即可使用选择文字工具栏。",
-      "open": "打开系统设置"
+      "open": "打开系统设置",
+      "title_win32": "无法访问选中的文字",
+      "description_win32": "Windows 会阻止访问管理员窗口中的选区。请使用以普通权限运行的应用。",
+      "open_win32": "打开 Windows 设置"
     },
     "excluded": {
       "title": "排除的 App",
@@ -412,7 +423,8 @@
       "save": "无法保存选择文字工具栏设置，请重试。",
       "pick": "无法打开 App 选择器，请重试。",
       "limit": "最多排除 {{max}} 个 App。",
-      "accessibility": "无法打开系统设置，请手动前往“隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）。"
+      "accessibility": "无法打开系统设置，请手动前往“隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）。",
+      "accessibility_win32": "无法打开 Windows 设置。"
     }
   },
   "saveLocation": {
@@ -436,7 +448,8 @@
         "attachAndCopy": "添加到输入框并复制到剪贴板",
         "attach": "仅添加到输入框",
         "copy": "仅复制到剪贴板"
-      }
+      },
+      "description_win32": "在截图工具栏点击 ✓、按 Enter 或双击选区时，是否打开主面板并附加到输入框、复制到剪贴板，或同时执行两项操作"
     },
     "confirmInComposer": {
       "title": "对输入框内的「+ › 截图或录屏」生效",
@@ -452,7 +465,8 @@
         "card": "打开结果卡片",
         "copy": "直接复制到剪贴板并关闭",
         "save": "保存并关闭"
-      }
+      },
+      "description_win32": "点击“完成”或按 Enter 时，是打开结果卡片、复制到剪贴板，还是保存并关闭"
     }
   },
   "recording": {
@@ -490,12 +504,15 @@
     "denied": {
       "title": "通知已关闭",
       "description": "请在系统设置中允许 Atd 发送通知，才能收到任务和自动化的提醒。",
-      "open": "打开系统设置"
+      "open": "打开系统设置",
+      "description_win32": "请在 Windows 设置中允许 Atd 发送通知，以接收任务和自动化提醒。",
+      "open_win32": "打开 Windows 设置"
     },
     "errors": {
       "save": "无法保存通知设置。",
       "load": "无法读取通知设置。",
-      "openSystemSettings": "无法打开系统设置。"
+      "openSystemSettings": "无法打开系统设置。",
+      "openSystemSettings_win32": "无法打开 Windows 设置。"
     }
   },
   "shortcuts": {
@@ -566,7 +583,8 @@
     "actions": {
       "togglePanel": {
         "label": "显示或隐藏面板",
-        "description": "在 Mac 上随时可用。"
+        "description": "在 Mac 上随时可用。",
+        "description_win32": "在此电脑上随时可用。"
       },
       "captureScreenshot": {
         "label": "截图",
@@ -636,12 +654,15 @@
       "openAtLogin": "登录 Mac 时自动启动应用。",
       "showInDock": "无论是否显示，菜单栏图标都会保留；设置窗口打开时，程序坞图标也会显示。",
       "alwaysOnTop": "让面板始终位于其他窗口之上。",
-      "miniPanel": "在屏幕边缘保留一个小面板，用于快捷操作；把文件、图片或文字拖到上面即可添加到消息中。"
+      "miniPanel": "在屏幕边缘保留一个小面板，用于快捷操作；把文件、图片或文字拖到上面即可添加到消息中。",
+      "openAtLogin_win32": "登录 Windows 时启动 Atd。",
+      "showInDock_win32": "在 Windows 任务栏上显示 Atd 窗口。"
     },
     "restoreDefaults": "恢复默认快捷键",
     "restoring": "正在恢复…",
     "status": {
-      "openAtLoginApproval": "请在“系统设置 › 登录项”中允许 Atd 以完成设置。"
+      "openAtLoginApproval": "请在“系统设置 › 登录项”中允许 Atd 以完成设置。",
+      "openAtLoginApproval_win32": "请在“Windows 设置 › 应用 › 启动”中检查 Atd。"
     },
     "errors": {
       "register": "无法注册此快捷键，它可能已被 macOS 或其他应用占用。请换一个组合。",
@@ -653,8 +674,10 @@
       "selectionToolbarDoubleTap": "选择文字工具栏已使用这个双击来开关。请换一个快捷键。",
       "unbound": "此操作还没有快捷键。录制一个即可使用。",
       "unboundHeldByAction": "{{keys}} 已被“{{action}}”使用，所以此操作还没有快捷键。请为它录制其他按键。",
-      "unboundHeldByCommand": "{{keys}} 已被命令“{{name}}”使用，所以此操作还没有快捷键。请为它录制其他按键。"
-    }
+      "unboundHeldByCommand": "{{keys}} 已被命令“{{name}}”使用，所以此操作还没有快捷键。请为它录制其他按键。",
+      "register_win32": "无法注册此快捷键。Windows 或其他应用可能正在使用它，请换一个组合。"
+    },
+    "showInDock_win32": "在任务栏中显示"
   },
   "extensions": {
     "title": "扩展",
@@ -940,7 +963,9 @@
         "metadataUrlInvalid": "请输入有效且不含用户名或密码的 URL。",
         "metadataUrlInsecure": "请使用 https://。仅 localhost 可使用 http://。",
         "clientSecretNotKept": "已保存的密钥只会发送给当前的客户端 ID、元数据 URL 和站点。请重新输入，或选择“替换”并留空以移除。"
-      }
+      },
+      "exposureAutoNowDirect_one": "此服务器目前有 {{count}} 个工具，不超过 {{threshold}} 个，因此始终可用。",
+      "exposureAutoNowDeferred_one": "此服务器目前有 {{count}} 个工具，超过 {{threshold}} 个，因此智能体会在需要时搜索这些工具。"
     },
     "mcpApproval": {
       "label": "运行许可",
@@ -1110,7 +1135,9 @@
         "automation_one": "{{count}} 个自动化",
         "automation_other": "{{count}} 个自动化",
         "trigger_one": "{{count}} 个触发器",
-        "trigger_other": "{{count}} 个触发器"
+        "trigger_other": "{{count}} 个触发器",
+        "statusItem_one_win32": "{{count}} 个系统托盘项目",
+        "statusItem_other_win32": "{{count}} 个系统托盘项目"
       },
       "noContents": "暂无可用内容",
       "needsConfig": "需要配置",
@@ -1143,7 +1170,8 @@
         "theme": "主题",
         "statusItem": "菜单栏项目",
         "automation": "自动化",
-        "trigger": "触发器"
+        "trigger": "触发器",
+        "statusItem_win32": "系统托盘项目"
       },
       "runtime": {
         "title": "运行时",
@@ -1326,7 +1354,8 @@
       "review": "我已检查…",
       "confirmTitle": "恢复后台电脑操作？",
       "confirmDescription": "请确认你已查看这些操作可能改动过的应用和网站，并修正了不对的地方。Atd 会将它们记为已完成、结果未知，并且不会重复执行。",
-      "confirm": "我已检查"
+      "confirm": "我已检查",
+      "description_one": "Atd 无法确认 {{count}} 个操作是否产生了改动。在你检查电脑自动化所用的应用和网站之前，它们不会在后台操作这些目标。"
     },
     "engine": {
       "playwright": "网站",
@@ -1359,7 +1388,8 @@
       "prepared": "已于 {{time}} 准备好。如果之后 macOS 再次询问，请在这里重新准备。",
       "denied": "macOS 没有允许屏幕采集。请在系统设置中为 Atd 开启屏幕录制，然后重试。",
       "unavailable": "Atd 暂时无法准备屏幕访问。请稍后重试。",
-      "prepare": "准备屏幕访问"
+      "prepare": "准备屏幕访问",
+      "searchDescription_win32": "检查 Windows 屏幕采集是否就绪。"
     },
     "pointer": {
       "title": "显示实时指针",
@@ -1387,14 +1417,16 @@
       "emptyDescription": "为网站添加浏览器环境，或添加允许 Atd 操作的应用。",
       "needsEngine": "请先安装对应引擎",
       "addApplication": "添加应用",
-      "applicationHint": "Atd 可以操作其窗口的应用"
+      "applicationHint": "Atd 可以操作其窗口的应用",
+      "disconnectedAutomations_one": "已断开目标。{{count}} 个自动化需要重新授权。"
     },
     "stopAll": {
       "action": "停止全部电脑操作",
       "description": "结束 Atd 在网站和应用上的所有操作，任务和自动化都包括在内。",
       "stopped_other": "已停止 {{count}} 次运行中的电脑操作。",
       "nothing": "当前没有正在操作的目标。",
-      "button": "全部停止"
+      "button": "全部停止",
+      "stopped_one": "已停止 {{count}} 次运行中的电脑操作。"
     },
     "browser": {
       "title": "添加浏览器环境",
@@ -1470,7 +1502,9 @@
       "outdated": "它从其他文件夹加载，无法自动更新。请在 <page>chrome://extensions</page> 中移除它，再加载 Atd 保管的文件夹。",
       "disconnect": "断开",
       "disconnectTitle": "要断开“{{name}}”吗？",
-      "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。"
+      "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。",
+      "showFolder_win32": "在文件资源管理器中显示",
+      "sites_one": "已允许 {{count}} 个网站"
     },
     "application": {
       "title": "添加应用",
@@ -1495,7 +1529,10 @@
         "noTree": "Atd 暂时无法读取它的控件。请在“状态”中检查控制应用的权限。",
         "screenshot": "Atd 可以拍摄它的窗口画面。",
         "noScreenshot": "Atd 暂时无法拍摄它的窗口画面。请在“状态”中检查屏幕录制权限。",
-        "done": "完成"
+        "done": "完成",
+        "noTree_win32": "Atd 暂时无法读取它的控件。请在“状态”中检查应用自动化。",
+        "noScreenshot_win32": "Atd 暂时无法拍摄它的窗口。请在“状态”中检查屏幕采集。",
+        "windows_one": "{{count}} 个已打开的窗口"
       }
     },
     "capability": {
@@ -1521,6 +1558,16 @@
       "choose": "选择视觉模型：{{model}}",
       "search": "搜索支持图像的模型",
       "unavailable": "模型不可用，请重新连接或更换。"
+    },
+    "windows": {
+      "uia": {
+        "title": "应用自动化（UI Automation）",
+        "description": "读取和操作受支持的 Windows 应用控件。"
+      },
+      "capture": {
+        "title": "屏幕采集",
+        "description": "检查 Windows 屏幕采集是否可用。"
+      }
     }
   },
   "interfaceLayout": {

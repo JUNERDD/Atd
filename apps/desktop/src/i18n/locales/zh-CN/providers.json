@@ -26,7 +26,11 @@
       "apiKeyUnreadable": "无法从系统钥匙串读取已保存的 API 密钥（常见于应用更新或签名变更后），请点此行重新填写密钥。",
       "apiKeyMissing": "系统钥匙串中找不到此连接保存的 API 密钥，请点此行重新填写密钥。",
       "oauthUnreadable": "无法从系统钥匙串读取此账号的授权凭据（常见于应用更新或签名变更后），请点此行重新登录。",
-      "oauthMissing": "系统钥匙串中找不到此账号的授权凭据，请点此行重新登录。"
+      "oauthMissing": "系统钥匙串中找不到此账号的授权凭据，请点此行重新登录。",
+      "apiKeyUnreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁已保存的 API 密钥。请打开此连接并重新输入。",
+      "apiKeyMissing_win32": "本地保险库中找不到已保存的 API 密钥。请打开此连接并重新输入。",
+      "oauthUnreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁此账号的凭据。请打开此连接并重新登录。",
+      "oauthMissing_win32": "本地保险库中找不到此账号的凭据。请打开此连接并重新登录。"
     },
     "defaultModelLabel": "{{name}} 的默认模型",
     "currentDefault": "当前默认",
@@ -75,7 +79,9 @@
         "monthlyShort": "每月",
         "monthlyCode": "每月代码额度",
         "monthlyCodeShort": "每月代码"
-      }
+      },
+      "unreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁已保存的 API 密钥。请在连接设置中重新输入后查看用量。",
+      "unreadableOauth_win32": "Atd 无法使用 Windows 凭据管理器解锁已保存的凭据。请重新登录后查看用量。"
     }
   },
   "catalog": {
@@ -147,7 +153,11 @@
       "apiKeyUnreadable": "当前无法从系统钥匙串读取此前保存的 API 密钥（常见于应用更新或重新签名后）。请重新输入密钥并保存，其余配置将保留。",
       "apiKeyMissing": "系统钥匙串中已找不到此前保存的 API 密钥。请重新输入密钥并保存，其余配置将保留。",
       "oauthUnreadable": "当前无法从系统钥匙串读取此账号的授权凭据（常见于应用更新或重新签名后）。请点击下方重新登录，模型与偏好配置将保留。",
-      "oauthMissing": "系统钥匙串中已找不到此账号的授权凭据。请点击下方重新登录，模型与偏好配置将保留。"
+      "oauthMissing": "系统钥匙串中已找不到此账号的授权凭据。请点击下方重新登录，模型与偏好配置将保留。",
+      "apiKeyUnreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁已保存的 API 密钥。请重新输入并保存，其余设置会保留。",
+      "apiKeyMissing_win32": "本地保险库中找不到已保存的 API 密钥。请重新输入并保存，其余设置会保留。",
+      "oauthUnreadable_win32": "Atd 无法使用 Windows 凭据管理器解锁此账号的凭据。请在下方重新登录。模型和设置会保留。",
+      "oauthMissing_win32": "本地保险库中找不到此账号的凭据。请在下方重新登录。模型和设置会保留。"
     },
     "resourceEndpoint": "资源端点",
     "baseUrl": "基础 URL",
@@ -306,7 +316,9 @@
     "privacyDetails": "隐私详情",
     "backgroundSummary": "允许自动化、记忆整理等后台任务使用订阅额度。",
     "backgroundBeforeConsent": "先同意连接，即可允许后台任务使用订阅额度。",
-    "signIn": "登录 ChatGPT"
+    "signIn": "登录 ChatGPT",
+    "privacyIdentity_win32": "Atd 会获取账号 ID 和邮箱以识别此连接。授权凭据保存在本地加密保险库中，密钥由 Windows 凭据管理器保护。账号信息和授权设置保存在此电脑上。Atd 不会将凭据发送到 Atd 服务器。",
+    "privacySummary_win32": "Atd 会接收账号信息，并将任务内容发送给 OpenAI。登录凭据保存在此电脑上。"
   },
   "plans": {
     "title": "接入方式",

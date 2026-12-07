@@ -1,3 +1,4 @@
+import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useHotkeyRecorder, type ReactHotkeyRecorder } from '@tanstack/react-hotkeys';
 import { recordedHotkeyToAccelerator } from '../../lib/shortcuts';
@@ -21,7 +22,7 @@ export function useShortcutCapture({
   onStart?: () => void;
   onCancel?: () => void;
 }) {
-  const platform = window.desktop?.platform ?? 'web';
+  const platform = rendererPlatform();
   const callbacks = useRef({ onRecorded, onStart, onCancel });
   const controls = useRef<ReactHotkeyRecorder | null>(null);
   const recorder = useHotkeyRecorder({
@@ -77,8 +78,8 @@ export function useShortcutCapture({
     return () => window.removeEventListener('keydown', deletionKey, true);
   }, [complete, isActive, isRecording]);
   useEffect(() => {
-    if (!isRecording || !allowDoubleTap) return;
-    const follow = modifierDoubleTap();
+    if (!isRecording || !allowDoubleTap || !supportsModifierDoubleTap(platform)) return;
+    const follow = modifierDoubleTap(platform);
     function tap(event: KeyboardEvent) {
       if (!isActive()) return;
       const modifier = follow(event);
@@ -90,6 +91,6 @@ export function useShortcutCapture({
       window.removeEventListener('keydown', tap, true);
       window.removeEventListener('keyup', tap, true);
     };
-  }, [allowDoubleTap, complete, isActive, isRecording]);
+  }, [allowDoubleTap, complete, isActive, isRecording, platform]);
   return { isRecording, start, stop, cancel };
 }

@@ -17,6 +17,8 @@ import { ScreenshotStep } from './step-screenshot';
 import { SelectionStep } from './step-selection';
 import { WelcomeStep } from './step-welcome';
 import { readyConnection } from './use-onboarding-goals';
+import { rendererPlatform } from '../../window-state';
+import { WindowsReadinessStep } from './step-windows-readiness';
 
 /**
  * One step as the card lays it out: its left-column content, its right-column art and the
@@ -46,6 +48,9 @@ export function useStepView(step: OnboardingStepId, props: StepRenderProps): Onb
         primaryLabel: proceed,
       };
     case 'selection':
+      if (rendererPlatform() === 'win32') {
+        return { content: <WindowsReadinessStep {...props} />, art: null, primaryLabel: proceed };
+      }
       return {
         content: <SelectionStep {...props} />,
         art: (

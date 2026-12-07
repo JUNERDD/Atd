@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +18,7 @@ import { useRevealMore } from '../../components/use-reveal-more';
 import { rankModels } from './model-match';
 import { sortModels } from './model-order';
 import { useCatalogRefresh } from './use-catalog-refresh';
+import { isPrimaryModifier, rendererPlatform } from '../../window-state';
 
 /**
  * The connections that list a model for the query, each with its models ranked the way the
@@ -100,24 +102,50 @@ export function ModelList({
     )
       ? JSON.stringify([value.connectionId, value.modelId])
       : undefined;
+  const windows = rendererPlatform() === 'win32';
+  const [active, setActive] = useState(selectedValue ?? '');
   return (
     <Command
       shouldFilter={false}
-      {...(selectedValue !== undefined ? { defaultValue: selectedValue } : {})}
+      label={searchLabel}
+      {...(windows
+        ? { value: active, onValueChange: setActive }
+        : selectedValue !== undefined && { defaultValue: selectedValue })}
       className="min-h-0 bg-transparent"
       onKeyDownCapture={(event) => {
-        if (count >= total || isComposingKey(event)) return;
-        const firstEnabled = event.currentTarget.querySelector(
-          '[cmdk-item]:not([aria-disabled="true"])',
-        );
+        if (isComposingKey(event)) return;
+        const primary = isPrimaryModifier(event);
+        const up = event.key === 'ArrowUp';
+        const down = event.key === 'ArrowDown';
+        const itemSelector = '[cmdk-item]:not([aria-disabled="true"])';
+        const firstEnabled = event.currentTarget.querySelector(itemSelector);
         const shouldReveal =
           event.key === 'End' ||
-          (event.key === 'ArrowDown' && event.metaKey) ||
-          (event.key === 'ArrowUp' &&
+          (down && primary) ||
+          (up &&
             !event.altKey &&
-            !event.metaKey &&
+            !primary &&
             firstEnabled?.getAttribute('aria-selected') === 'true');
-        if (shouldReveal) flushSync(() => revealAll());
+        if (count < total && shouldReveal) flushSync(() => revealAll());
+        // cmdk handles Command-arrow itself. On Windows use its controlled value to move to the
+        // equivalent endpoint and update aria-activedescendant.
+        if (
+          windows &&
+          primary &&
+          !event.altKey &&
+          !event.metaKey &&
+          !event.shiftKey &&
+          (up || down)
+        ) {
+          event.preventDefault();
+          const items = [...event.currentTarget.querySelectorAll(itemSelector)];
+          const target = down ? items.at(-1) : items[0];
+          const key = target?.getAttribute('data-value');
+          if (key) {
+            setActive(key);
+            target?.scrollIntoView({ block: 'nearest' });
+          }
+        }
       }}
     >
       <CommandInput

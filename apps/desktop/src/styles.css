@@ -66,6 +66,16 @@ body {
   user-select: none;
 }
 
+:root[data-platform='win32'] {
+  /* Three native caption buttons, each 46 CSS px at the default scale. */
+  --win-caption-controls-inset: 138px;
+}
+/* Keep the reserved strip outside the renderer's reported drag rectangle. */
+:root[data-platform='win32'] :is(.panel-header, .view-window-header) {
+  margin-inline-end: var(--win-caption-controls-inset);
+  padding-inline: 12px 0;
+}
+
 .panel-brand {
   width: 26px;
   height: 26px;
@@ -79,6 +89,12 @@ body {
 .panel-brand-button[data-dev] .panel-brand {
   width: 54px;
   mask-image: url('@atd/ui/assets/brands/atd/symbol-dev.png');
+}
+@media (width < 420px) {
+  :root[data-platform='win32'] .panel-brand-button[data-dev] .panel-brand {
+    width: 26px;
+    mask-image: url('@atd/ui/assets/brands/atd/symbol.png');
+  }
 }
 .panel-header h1 {
   flex: 1;

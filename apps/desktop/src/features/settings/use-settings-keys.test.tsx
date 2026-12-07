@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Dialog, DialogContent, DialogTitle } from '@atd/ui/components/dialog';
 import { useSettingsKeys } from './use-settings-keys';
 
@@ -43,7 +43,28 @@ function press(target: Element, init: KeyboardEventInit) {
   return kept;
 }
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe('settings window keys', () => {
+  it('uses Ctrl+F, Alt+arrows and Ctrl+brackets on Windows without consuming Win+F', () => {
+    vi.stubGlobal('__atdPlatform', 'win32');
+    const { actions } = mount();
+    expect(press(document.body, { key: 'f', code: 'KeyF', metaKey: true })).toBe(true);
+    expect(press(document.body, { key: 'f', code: 'KeyF', ctrlKey: true })).toBe(false);
+    expect(press(document.body, { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true })).toBe(false);
+    expect(press(document.body, { key: 'ArrowRight', code: 'ArrowRight', altKey: true })).toBe(
+      false,
+    );
+    expect(press(document.body, { key: '[', code: 'Minus', ctrlKey: true })).toBe(false);
+    expect(press(document.body, { key: ']', code: 'Equal', ctrlKey: true })).toBe(false);
+    expect(
+      press(document.body, { key: 'ArrowLeft', code: 'ArrowLeft', altKey: true, ctrlKey: true }),
+    ).toBe(true);
+    expect(actions.search).toHaveBeenCalledOnce();
+    expect(actions.back).toHaveBeenCalledTimes(2);
+    expect(actions.forward).toHaveBeenCalledTimes(2);
+  });
+
   it('matches ⌘F, ⌘[ and ⌘] by the character the key types', () => {
     const { actions } = mount();
     expect(press(document.body, { key: 'f', code: 'KeyF', metaKey: true })).toBe(false);

@@ -1,3 +1,4 @@
+import { supportsModifierDoubleTap } from '../../window-state';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShortcutCapture } from '../settings/use-shortcut-capture';
@@ -13,7 +14,7 @@ export function useCommandShortcutCapture(onRecorded: (shortcut: string) => void
   const [invalid, setInvalid] = useState(false);
   const capture = useShortcutCapture({
     // The shell registers command shortcuts globally, so on macOS one may be a double-tap.
-    doubleTap: platform === 'darwin',
+    doubleTap: supportsModifierDoubleTap(platform),
     onStart: () => setInvalid(false),
     onCancel: () => setInvalid(false),
     onRecorded: (shortcut) => {
