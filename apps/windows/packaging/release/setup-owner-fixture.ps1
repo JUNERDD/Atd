@@ -10,56 +10,164 @@ if (!$IsWindows -or $env:ATD_WINDOWS_ISOLATED_TESTS -cne '1') {
 }
 $root = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Atd'
 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Atd'
-function Check-Retry([int] $Expected) {
-    $p = Start-Process -FilePath $Setup -ArgumentList '--check-install-owner' -PassThru -NoNewWindow
+function Invoke-SetupOwner([string] $Argument, [int] $Expected, [string] $Case) {
+    $start = [Diagnostics.ProcessStartInfo]::new($Setup)
+    $start.UseShellExecute = $false
+    $start.RedirectStandardError = $true
+    $start.ArgumentList.Add($Argument)
+    $process = [Diagnostics.Process]::Start($start)
     try {
-        if (!$p.WaitForExit(180000)) { $p.Kill($true); throw 'Installer preflight did not finish.' }
-        Write-Host "Interrupted-installation preflight: native exit $($p.ExitCode)."
-        if ($p.ExitCode -ne $Expected) { throw "Expected ownership preflight exit $Expected." }
-    } finally { $p.Dispose() }
+        $errors = $process.StandardError.ReadToEndAsync()
+        if (!$process.WaitForExit(180000)) {
+            $process.Kill($true)
+            throw "$Case did not finish."
+        }
+        $stderr = $errors.GetAwaiter().GetResult()
+        Write-Host "$Case ($Argument): native exit $($process.ExitCode). $stderr"
+        if ($process.ExitCode -ne $Expected -or
+            ($Expected -ne 0 -and $stderr -notlike '*Verify ownership of the existing Atd*')) {
+            throw "$Case expected ownership preflight exit $Expected."
+        }
+    } finally { $process.Dispose() }
+}
+function Check-Retry([int] $Expected) {
+    Invoke-SetupOwner '--check-install-owner' $Expected 'Interrupted-installation preflight'
 }
 if ($PartialRegistration) {
-    # The signed installer, its effective system registration, and its disposable ownership
-    # were independently verified by Confirm-Install before inducing this SDK interruption.
+    # Confirm-Install has already checked the signed installation and the effective package
+    # registration. Start with the actual SDK values, including their original registry types.
     Check-Retry 0
     $owned = Get-Item -LiteralPath $key
-    if (!(Test-InstalledDirectory $owned.GetValue('InstallLocation') $root) -or
-        !$owned.GetValue('UninstallString') -or !$owned.GetValue('QuietUninstallString')) {
-        throw 'The signed installation has no confirmed ARP owner.'
-    }
-    $names = @($owned.GetValueNames() | Where-Object { $_ -cnotin 'DisplayIcon','InstallLocation' })
-    $retired = @{}
-    foreach ($name in $names) {
-        $retired[$name] = @{ value=$owned.GetValue($name, $null, 'DoNotExpandEnvironmentNames'); kind=$owned.GetValueKind($name) }
-    }
-    $outside = [byte[]](1, 7, 19, 255)
-    $foreignName = 'AtdFixtureOtherOwner'
-    foreach ($name in $names) { Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction Stop }
+    $original = @{}
     try {
-        Check-Retry 0
-        New-ItemProperty -LiteralPath $key -Name $foreignName -Value $outside -PropertyType Binary | Out-Null
-        Check-Retry 1
-        $observed = (Get-Item -LiteralPath $key).GetValue($foreignName)
-        if ([Convert]::ToHexString($observed) -cne [Convert]::ToHexString($outside)) {
-            throw 'Partial registration verification changed unowned bytes.'
+        if (!(Test-InstalledDirectory $owned.GetValue('InstallLocation') $root) -or
+            !$owned.GetValue('UninstallString') -or !$owned.GetValue('QuietUninstallString') -or
+            $owned.SubKeyCount -ne 0) {
+            throw 'The signed installation has no confirmed ARP owner.'
         }
-        Remove-ItemProperty -LiteralPath $key -Name $foreignName
-        $repair = Start-Process -FilePath $Setup -ArgumentList '--silent' -PassThru -NoNewWindow
-        try {
-            if (!$repair.WaitForExit(180000)) { $repair.Kill($true); throw 'Interrupted ARP repair timed out.' }
-            if ($repair.ExitCode -ne 0) { throw "Interrupted ARP repair failed ($($repair.ExitCode))." }
-        } finally { $repair.Dispose() }
-        Check-Retry 0
-        if (!(Get-Item -LiteralPath $key).GetValue('QuietUninstallString')) { throw 'Repair did not restore ARP.' }
-    } finally {
-        $current = Get-Item -LiteralPath $key -ErrorAction SilentlyContinue
-        if ($current -and (Test-InstalledDirectory $current.GetValue('InstallLocation') $root)) {
-            if ($current.GetValue($foreignName)) { Remove-ItemProperty -LiteralPath $key -Name $foreignName }
-            foreach ($name in $names) {
-                if ($null -eq $current.GetValue($name)) {
-                    New-ItemProperty -LiteralPath $key -Name $name -Value $retired[$name].value -PropertyType $retired[$name].kind | Out-Null
-                }
+        foreach ($name in $owned.GetValueNames()) {
+            $original[$name] = @{
+                Value = $owned.GetValue($name, $null, 'DoNotExpandEnvironmentNames')
+                Kind = $owned.GetValueKind($name)
             }
+        }
+    } finally { $owned.Dispose() }
+    if ($original.Count -ne 12) { throw 'The signed install has unexpected ARP values.' }
+    $throughLocation = @('DisplayIcon', 'DisplayName', 'DisplayVersion', 'InstallDate', 'InstallLocation')
+    foreach ($name in $throughLocation + @('Publisher', 'QuietUninstallString', 'UninstallString')) {
+        if ($original[$name].Kind -ne [Microsoft.Win32.RegistryValueKind]::String) {
+            throw "Expected the SDK to write $name as REG_SZ."
+        }
+    }
+    foreach ($name in @('EstimatedSize', 'NoModify', 'NoRepair', 'Language')) {
+        if ($original[$name].Kind -ne [Microsoft.Win32.RegistryValueKind]::DWord) {
+            throw "Expected the SDK to write $name as REG_DWORD."
+        }
+    }
+    $scratch = [IO.Directory]::CreateTempSubdirectory('atd-partial-arp-').FullName
+    $reg = Join-Path ([Environment]::SystemDirectory) 'reg.exe'
+    $exportPath = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Atd'
+    $foreignName = 'AtdFixtureOtherOwner'
+    $child = Join-Path $key ('AtdFixture-' + [guid]::NewGuid())
+    $outside = [byte[]](1, 7, 19, 255)
+    $asset = Join-Path $root 'current\Assets\Logo.png'
+    $savedAsset = Join-Path $scratch 'Logo.png'
+
+    function Set-PartialRegistration([string[]] $Names) {
+        foreach ($name in $original.Keys) {
+            if ($name -cin $Names) {
+                New-ItemProperty -LiteralPath $key -Name $name -Value $original[$name].Value -PropertyType $original[$name].Kind -Force | Out-Null
+            } else {
+                Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
+            }
+        }
+        $partial = Get-Item -LiteralPath $key
+        try {
+            $actualNames = @($partial.GetValueNames())
+            if ($actualNames.Count -ne $Names.Count -or
+                @($actualNames | Where-Object { $_ -cnotin $Names }).Count -ne 0) {
+                throw 'The fixture did not isolate the intended interrupted ARP values.'
+            }
+        } finally { $partial.Dispose() }
+    }
+    function Read-RegistrationDigest([string] $Destination) {
+        $file = Join-Path $scratch $Destination
+        & $reg export $exportPath $file /y | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Could not snapshot the test ARP key.' }
+        (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+    }
+    function Reject-PartialRegistration([string] $Case) {
+        $originalBytes = Read-RegistrationDigest 'before.reg'
+        Invoke-SetupOwner '--silent' 1 $Case
+        if ((Read-RegistrationDigest 'after.reg') -cne $originalBytes) {
+            throw "$Case changed the ARP key or a subkey."
+        }
+    }
+    $repaired = $false
+    try {
+        Set-PartialRegistration @()
+        Reject-PartialRegistration 'Empty ARP key'
+        New-ItemProperty -LiteralPath $key -Name $foreignName -Value $outside -PropertyType Binary | Out-Null
+        Reject-PartialRegistration 'Key contains only an unrecognized binary value'
+        Remove-ItemProperty -LiteralPath $key -Name $foreignName
+        Set-PartialRegistration @('InstallLocation')
+        Reject-PartialRegistration 'InstallLocation without the first SDK value'
+
+        Set-PartialRegistration @('DisplayIcon')
+        New-ItemProperty -LiteralPath $key -Name DisplayIcon -Value (Join-Path $root 'current\Atd.exe') -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'DisplayIcon points to a different signed program'
+        New-ItemProperty -LiteralPath $key -Name DisplayIcon -Value $original.DisplayIcon.Value -PropertyType ExpandString -Force | Out-Null
+        Reject-PartialRegistration 'DisplayIcon has the wrong registry type'
+        Set-PartialRegistration @('DisplayIcon', 'InstallLocation')
+        New-ItemProperty -LiteralPath $key -Name InstallLocation -Value $scratch -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'InstallLocation points outside the verified install'
+        Set-PartialRegistration @('DisplayIcon', 'Publisher')
+        New-ItemProperty -LiteralPath $key -Name Publisher -Value 'Unrelated fixture publisher' -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'Publisher differs from the signed package'
+        Set-PartialRegistration @('DisplayIcon', 'NoModify')
+        New-ItemProperty -LiteralPath $key -Name NoModify -Value 2 -PropertyType DWord -Force | Out-Null
+        Reject-PartialRegistration 'NoModify differs from the SDK DWORD'
+        Set-PartialRegistration @('DisplayIcon')
+        New-ItemProperty -LiteralPath $key -Name $foreignName -Value $outside -PropertyType Binary | Out-Null
+        Reject-PartialRegistration 'Unrecognized binary value after DisplayIcon'
+        Remove-ItemProperty -LiteralPath $key -Name $foreignName
+
+        New-Item -Path $child | Out-Null
+        New-ItemProperty -LiteralPath $child -Name Fixture -Value $outside -PropertyType Binary | Out-Null
+        Reject-PartialRegistration 'Unexpected ARP subkey after DisplayIcon'
+        Remove-Item -LiteralPath $child -Recurse
+
+        Move-Item -LiteralPath $asset -Destination $savedAsset
+        try { Reject-PartialRegistration 'Matching icon with an incomplete signed install' }
+        finally { Move-Item -LiteralPath $savedAsset -Destination $asset }
+
+        Set-PartialRegistration @('DisplayIcon', 'InstallLocation')
+        Invoke-SetupOwner '--check-install-owner' 0 'Matching icon and location'
+        Set-PartialRegistration $throughLocation
+        Invoke-SetupOwner '--check-install-owner' 0 'Actual SDK prefix through InstallLocation'
+
+        Set-PartialRegistration @('DisplayIcon')
+        Invoke-SetupOwner '--silent' 0 'Repair from the first SDK write'
+        Check-Retry 0
+        $current = Get-Item -LiteralPath $key
+        try {
+            if (!(Test-InstalledDirectory $current.GetValue('InstallLocation') $root) -or
+                $current.SubKeyCount -ne 0 -or !$current.GetValue('UninstallString') -or
+                !$current.GetValue('QuietUninstallString') -or
+                $current.GetValueKind('EstimatedSize') -ne [Microsoft.Win32.RegistryValueKind]::DWord) {
+                throw 'Signed Setup did not restore the complete ARP registration.'
+            }
+        } finally { $current.Dispose() }
+        $repaired = $true
+    } finally {
+        try {
+            if (!$repaired -and (Test-Path -LiteralPath $key)) {
+                Remove-ItemProperty -LiteralPath $key -Name $foreignName -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $child -Recurse -ErrorAction SilentlyContinue
+                Set-PartialRegistration @($original.Keys)
+            }
+        } finally {
+            if (!(Test-Path -LiteralPath $savedAsset)) { Remove-Item -LiteralPath $scratch -Recurse }
         }
     }
     return

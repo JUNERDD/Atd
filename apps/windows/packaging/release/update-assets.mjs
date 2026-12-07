@@ -40,7 +40,7 @@ export function validateFeed(feed, arch) {
   return feed.Assets;
 }
 
-export function extractPayload(file, destination) {
+export function extractPayload(file, destination, { perUser = false } = {}) {
   return run('pwsh.exe', [
     '-NoProfile',
     '-NonInteractive',
@@ -50,6 +50,7 @@ export function extractPayload(file, destination) {
     file,
     '-Destination',
     destination,
+    ...(perUser ? ['-PerUser'] : []),
   ]);
 }
 
@@ -160,7 +161,7 @@ export async function buildCatalog({ arch, version, leaf, output, scratch, previ
   }
 
   const installed = path.join(scratch, 'full');
-  await extractPayload(path.join(output, full.FileName), installed);
+  await extractPayload(path.join(output, full.FileName), installed, { perUser: true });
 
   let reconstructed = null;
   if (delta) {
@@ -196,13 +197,17 @@ export async function buildCatalog({ arch, version, leaf, output, scratch, previ
       );
     await checkedAsset(reconstructed);
     const rebuilt = path.join(scratch, 'rebuilt');
-    await extractPayload(reconstructed, rebuilt);
+    await extractPayload(reconstructed, rebuilt, { perUser: true });
     await comparePayload(installed, rebuilt);
     if (!packages[full.FileName].includes(hash)) {
       packages[full.FileName].push(hash);
       members.push(path.basename(reconstructed));
     }
   }
+  // Normal Velopack startup can remove old full packages. Keep the actual
+  // signed updater identifiable in its version's catalog for offline repair.
+  await cp(path.join(installed, 'Squirrel.exe'), path.join(directory, 'Squirrel.exe'));
+  members.push('Squirrel.exe');
   const rehearsalId = process.env.ATD_WINDOWS_REHEARSAL_MIRROR_ID ?? null;
   const trust = {
     ...(rehearsalId === null ? {} : { rehearsalId }),

@@ -14,18 +14,25 @@ pub struct Member {
 
 impl Member {
     pub fn updater<R: Read + Seek>(file: R, output: &mut impl Write) -> io::Result<Self> {
+        Self::product(file, "Squirrel.exe", output)
+    }
+    pub(super) fn product<R: Read + Seek>(
+        file: R,
+        product: &str,
+        output: &mut impl Write,
+    ) -> io::Result<Self> {
         let mut zip = zip::ZipArchive::new(file)?;
         let mut names = zip.file_names().filter(|s| {
             s.strip_prefix("lib/")
                 .and_then(|p| p.split_once('/'))
-                .is_some_and(|(_, p)| p.eq_ignore_ascii_case("Squirrel.exe"))
+                .is_some_and(|(_, p)| p.eq_ignore_ascii_case(product))
         });
         let name = names
             .next()
-            .ok_or_else(|| io::Error::other("Missing updater member."))?
+            .ok_or_else(|| io::Error::other("Missing product member."))?
             .to_owned();
         if names.next().is_some() {
-            return Err(io::Error::other("Ambiguous updater member."));
+            return Err(io::Error::other("Ambiguous product member."));
         }
         drop(names);
         Self::extract(&mut zip.by_name(&name)?, output)

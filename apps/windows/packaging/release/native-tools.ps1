@@ -76,9 +76,3 @@ if ($InstallerTools -or $ServiceComponent) {
   $toolchain | ConvertTo-Json -Compress | Set-Content -LiteralPath $receipt -Encoding utf8NoBOM
   Add-Content -LiteralPath $env:GITHUB_ENV -Value "ATD_WINDOWS_NATIVE_TOOLCHAIN=$receipt"
 }
-if ($InstallerTools) {
-  $vpk = Join-Path $toolDir 'velopack'
-  dotnet tool install vpk --version 1.2.161 --tool-path $vpk
-  if ($LASTEXITCODE -ne 0) { throw 'Could not install Velopack tooling.' }
-  Add-Content -LiteralPath $env:GITHUB_PATH -Value $vpk
-}

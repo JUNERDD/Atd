@@ -19,3 +19,12 @@ mod bundle_view;
 
 #[path = "delta.rs"]
 mod delta;
+
+#[path = "repair_source.rs"]
+mod repair_source;
+
+#[path = "pe_content.rs"]
+mod pe_content;
+
+#[path = "repair_tree.rs"]
+mod repair_tree;

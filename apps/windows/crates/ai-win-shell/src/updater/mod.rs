@@ -5,6 +5,7 @@ mod guard_policy;
 mod handoff;
 mod maintenance;
 pub mod maintenance_cli;
+mod managed_probe;
 mod notes;
 mod observing;
 mod prepared;

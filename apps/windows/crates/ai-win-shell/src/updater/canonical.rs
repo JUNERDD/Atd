@@ -28,7 +28,7 @@ pub fn write(source: &Path, target: &Path) -> io::Result<()> {
         .write(true)
         .create_new(true)
         .open(target)?;
-    let result = archive(input, out).and_then(|f| {
+    let result = archive(&input, out).and_then(|f| {
         f.sync_all()?;
         if f.metadata()?.len() >= LIMIT {
             return Err(invalid("Canonical release archive exceeds size limit."));
@@ -41,8 +41,8 @@ pub fn write(source: &Path, target: &Path) -> io::Result<()> {
     result
 }
 
-fn archive(input: File, out: File) -> io::Result<File> {
-    let (mut zip, entries) = inspect(&input)?;
+pub(super) fn archive(input: impl Read + Seek + Clone, out: File) -> io::Result<File> {
+    let (mut zip, entries) = inspect(input)?;
     let mut writer = ZipWriter::new(out);
     let epoch = DateTime::from_date_and_time(1980, 1, 1, 0, 0, 0)
         .map_err(|_| invalid("Invalid ZIP epoch."))?;
@@ -80,8 +80,8 @@ pub fn validate(input: &File) -> io::Result<()> {
     inspect(input).map(|_| ())
 }
 
-fn inspect(input: &File) -> io::Result<(ZipArchive<&File>, Entries)> {
-    let zip = ZipArchive::new(input)?;
+fn inspect<R: Read + Seek + Clone>(input: R) -> io::Result<(ZipArchive<R>, Entries)> {
+    let zip = ZipArchive::new(input.clone())?;
     if zip.is_empty() || zip.len() > 200_000 || zip.offset() != 0 {
         return Err(invalid("Invalid ZIP size, prefix, or entry count."));
     }

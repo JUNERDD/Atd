@@ -1,3 +1,8 @@
+import {
+  buildPerUserSdk,
+  packPerUser,
+  verifyPerUserSdk,
+} from '../packaging/release/per-user-sdk.mjs';
 import { createHash } from 'node:crypto';
 import { readArchive } from '../../macos/scripts/addons/archive.mjs';
 import {
@@ -22,7 +27,6 @@ import {
   releaseSigner,
   releaseVersion,
   sha256,
-  vpkVersion,
 } from '../packaging/release/identity.mjs';
 import { checkedAsset, download, repo, run, verifySigner } from '../packaging/release/tools.mjs';
 import {
@@ -121,6 +125,7 @@ async function prepare() {
     '--addons-dir',
     addonsDir,
   ]);
+  await buildPerUserSdk(scratch, layout, arch);
   if (unsigned) return;
   await download('https://go.microsoft.com/fwlink/p/?LinkId=2124703', bootstrapFile, {
     follow: true,
@@ -291,9 +296,9 @@ async function sealPackage() {
     await verifySigner(path.join(layout, file), { leaf });
   const { unlink } = await import('node:fs/promises');
   await unlink(path.join(layout, 'atd-signing-files.txt'));
-  const vpk = process.env.ATD_VPK_EXE ?? 'vpk.exe';
-  const help = await run(vpk, ['-H'], { capture: true });
-  if (!help.includes(`Velopack CLI ${vpkVersion},`)) throw new Error(`Expected vpk ${vpkVersion}.`);
+  const sdk = path.join(layout, 'Squirrel.exe');
+  await verifySigner(sdk, { leaf });
+  await verifyPerUserSdk(sdk);
   const previous = values['no-delta']
     ? null
     : await previousFull({
@@ -306,7 +311,7 @@ async function sealPackage() {
   const azure = path.join(scratch, 'azure.json');
   await writeFile(azure, JSON.stringify(azureMetadata()));
   const appAumid = `${packageName}_${publisherId(releaseIdentity.subject)}!${applicationId}`;
-  await run(vpk, [
+  await packPerUser(scratch, sdk, arch, [
     '--skip-updates',
     '--yes',
     'pack',
@@ -333,10 +338,10 @@ async function sealPackage() {
     '--noPortable',
     '--azureTrustedSignFile',
     azure,
-    // The action already signed the staged payload. vpk signs its own generated
-    // executables and final Setup after bundling. Node and Microsoft bytes stay pinned.
+    // The per-user updater already carries the approved signature. vpk signs
+    // its generated stub and the inner Setup after embedding the full package.
     '--signExclude',
-    '^(?!.*[\\\\/](?:Squirrel|Atd_ExecutionStub)\\.exe$).*$',
+    '^(?!.*[\\\\/]Atd_ExecutionStub\\.exe$).*$',
     ...(previous ? [] : ['--delta', 'None']),
   ]);
   const setup = path.join(output, names.setup);
@@ -378,8 +383,9 @@ async function sealPackage() {
     assets,
   });
   await comparePayload(layout, installed, {
-    allowGenerated: ['sq.version', 'Squirrel.exe', 'Atd_ExecutionStub.exe'],
+    allowGenerated: ['sq.version', 'Atd_ExecutionStub.exe'],
   });
+  await verifyPerUserSdk(path.join(installed, 'Squirrel.exe'));
   for (const file of ['Squirrel.exe', 'Atd_ExecutionStub.exe'])
     await verifySigner(path.join(installed, file), { leaf });
   for (const file of [vendorNode, bootstrap])

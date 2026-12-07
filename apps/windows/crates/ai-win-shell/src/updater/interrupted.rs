@@ -24,15 +24,7 @@ pub(super) fn check(
     }
     let (setup, sha) =
         evidence.ok_or("A nonempty unregistered install needs its signed Setup source.")?;
-    let mut held = authenticode::hold(setup)?;
-    if !policy::digest(sha) || authenticode::sha256(&mut held)? != sha {
-        return Err("Incorrect inner installer digest.".into());
-    }
-    authenticode::product(
-        setup,
-        &held,
-        option_env!("ATD_WINDOWS_PUBLISHER_SHA256").ok_or("Missing installer signer.")?,
-    )?;
+    let held = signed_setup(setup, sha)?;
     let bundle = Bundle::from_setup(&held).map_err(|e| e.to_string())?;
     let mut zip = ZipArchive::new(bundle.clone()).map_err(|e| e.to_string())?;
     let mut files = BTreeMap::new();
@@ -156,6 +148,19 @@ pub(super) fn check(
     Ok(())
 }
 
+pub(super) fn signed_setup(setup: &Path, sha: &str) -> Result<File, String> {
+    let mut held = authenticode::hold(setup)?;
+    if !policy::digest(sha) || authenticode::sha256(&mut held)? != sha {
+        return Err("Incorrect inner installer digest.".into());
+    }
+    authenticode::product(
+        setup,
+        &held,
+        option_env!("ATD_WINDOWS_PUBLISHER_SHA256").ok_or("Missing installer signer.")?,
+    )?;
+    Ok(held)
+}
+
 fn matches_member(actual: &mut File, mut source: impl Read, complete: bool) -> io::Result<()> {
     let mut observed = [0; 65536];
     let mut expected = [0; 65536];
@@ -173,7 +178,7 @@ fn matches_member(actual: &mut File, mut source: impl Read, complete: bool) -> i
         }
     }
 }
-fn streams(path: &Path) -> Result<(), String> {
+pub(super) fn streams(path: &Path) -> Result<(), String> {
     let mut data = WIN32_FIND_STREAM_DATA::default();
     // SAFETY: Enumerate metadata for this physical object. Close the opened search on every path.
     unsafe {

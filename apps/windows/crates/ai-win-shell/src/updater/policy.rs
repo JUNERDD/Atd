@@ -148,9 +148,35 @@ impl Trust {
         Ok(())
     }
 }
+pub fn per_user_tool(exit: u32, stdout: &[u8]) -> Result<(), String> {
+    if exit == 0
+        && stdout.len() <= 128
+        && std::str::from_utf8(stdout).is_ok_and(|s| s.trim() == "atd-velopack-per-user-v1")
+    {
+        return Ok(());
+    }
+    Err(format!(
+        "The update tool does not confirm the required per-user policy (exit {exit})."
+    ))
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn per_user_probe_requires_exact_protocol_and_a_successful_exit() {
+        let marker = b"atd-velopack-per-user-v1\r\n";
+        assert!(per_user_tool(0, marker).is_ok());
+        assert!(per_user_tool(1, marker).is_err());
+        for stock in [
+            b"".as_slice(),
+            b"1.2.161",
+            b"atd-velopack-per-user-v1\nother",
+            &[0xff],
+            &[b' '; 129],
+        ] {
+            assert!(per_user_tool(0, stock).is_err());
+        }
+    }
     #[test]
     fn versions_and_rc_order() {
         for bad in [

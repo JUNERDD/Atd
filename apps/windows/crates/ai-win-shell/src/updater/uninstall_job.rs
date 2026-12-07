@@ -16,7 +16,7 @@ use windows::{
     core::{HSTRING, PCWSTR, PWSTR},
 };
 
-pub(super) fn system_directory() -> Result<PathBuf, String> {
+pub fn system_directory() -> Result<PathBuf, String> {
     let mut words = vec![0u16; 32768];
     // SAFETY: The OS writes into a live, bounded UTF-16 buffer.
     let length = unsafe { GetSystemDirectoryW(Some(&mut words)) } as usize;

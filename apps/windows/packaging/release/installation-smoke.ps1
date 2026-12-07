@@ -394,9 +394,27 @@ try {
   & (Join-Path $PSScriptRoot 'setup-owner-fixture.ps1') -Setup $Setup -FullPackage $FullPackage
   $upgrade = if ($PreviousLookup -ceq 'disabled') { 'first-install-delta-disabled' } else { 'first-install-no-previous-release' }
   $priorPackageFullName = $null
+  $sdkFixture = Join-Path $PSScriptRoot 'sdk-failure-fixture.ps1'
+  $sdkCrashRecovery = 'not-run-requires-two-rebuilt-rehearsal-releases'
+  $sdkInputs = @{ Setup = $Setup; FullPackage = $FullPackage; Leaf = $Leaf; CandidateLayout = $CandidateLayout }
   if ($PreviousSetup) {
     Invoke-Checked $PreviousSetup @('--silent') | Out-Null
     $priorPackageFullName = Confirm-Install $PreviousVersion $PreviousLeaf $PreviousCandidateLayout
+    & $sdkFixture -Case Apply @sdkInputs
+    if ((Confirm-Install $PreviousVersion $PreviousLeaf $PreviousCandidateLayout) -cne $priorPackageFullName) {
+      throw 'SDK rollback changed the previous installation identity.'
+    }
+    if ($R2Route) {
+      $crashInputs = @{
+        PreviousSetup = $PreviousSetup; PreviousVersion = $PreviousVersion; TargetVersion = $Version
+        UpgradePackage = $UpgradePackage; UpgradeEvidenceDirectory = $UpgradeEvidenceDirectory; RehearsalRun = $RehearsalRun
+      }
+      & $sdkFixture -Case CrashRecovery @sdkInputs @crashInputs
+      if ((Confirm-Install $PreviousVersion $PreviousLeaf $PreviousCandidateLayout) -cne $priorPackageFullName) {
+        throw 'Recovery from the interrupted SDK changed the confirmed previous installation identity.'
+      }
+      $sdkCrashRecovery = 'verified-two-rebuilt-rehearsal-releases'
+    }
     Invoke-Checked (Join-Path $CandidateLayout 'atd-install-integration.exe') @('--check-install-owner') | Out-Null
     $upgrade = Install-PendingUpdate
     if ($upgrade -cne 'prepared-applied') {
@@ -408,6 +426,12 @@ try {
     Write-Host "Installed handoff did not run ($PreviousLookup). First install and removal still run."
   }
   $packageFullName = Confirm-Install $Version $Leaf $CandidateLayout
+  if (!$PreviousSetup) {
+    & $sdkFixture -Case Apply @sdkInputs
+    if ((Confirm-Install $Version $Leaf $CandidateLayout) -cne $packageFullName) {
+      throw 'SDK rollback changed the confirmed installation identity.'
+    }
+  }
   Test-Lifecycle
   New-Item -ItemType Directory -Path $manifestRoot -Force | Out-Null
   $createdHostFixtures = $true
@@ -433,6 +457,10 @@ try {
   if ($reinstalledPackage -cne $packageFullName -or !(Test-Path -LiteralPath $sentinel)) {
     throw 'Immediate reinstall did not survive the earlier uninstall or preserve user data.'
   }
+  & $sdkFixture -Case LostCurrent @sdkInputs
+  if ((Confirm-Install $Version $Leaf $CandidateLayout) -cne $packageFullName) {
+    throw 'Repair of a missing current changed the confirmed system identity.'
+  }
   & (Join-Path $PSScriptRoot 'setup-owner-fixture.ps1') -Setup $Setup -FullPackage $FullPackage -PartialRegistration
   $repairedIdentity = Confirm-Install $Version $Leaf $CandidateLayout
   if ($packageFullName -cne $repairedIdentity) { throw 'Repair changed the confirmed system identity.' }
@@ -456,6 +484,10 @@ try {
     previousPackageFullName = $priorPackageFullName
     uninstallVerified = $true
     immediateReinstallVerified = $true
+    sdkUnwritableRootVerified = $true
+    sdkRollbackVerified = $true
+    sdkCrashRecovery = $sdkCrashRecovery
+    lostCurrentRepairVerified = $true
   } | ConvertTo-Json -Compress | Set-Content -LiteralPath $EvidenceReport -Encoding utf8NoBOM
 } finally {
   if ($createdHostFixtures) {

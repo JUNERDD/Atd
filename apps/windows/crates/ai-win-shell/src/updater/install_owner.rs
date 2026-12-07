@@ -48,6 +48,12 @@ pub(super) fn check_with_setup(
         return Err("Atd cannot establish ownership of the existing installation or uninstall registration.".into());
     }
     if !require_installed
+        && let Some(evidence) = setup
+        && matches!(std::fs::symlink_metadata(root.join("current")), Err(e) if e.kind() == std::io::ErrorKind::NotFound)
+    {
+        return super::lost_current::verify(&root, evidence);
+    }
+    if !require_installed
         && setup.is_some()
         && (registry::text(uninstall::KEY, w!("UninstallString"))?.is_none()
             || registry::text(uninstall::KEY, w!("QuietUninstallString"))?.is_none())

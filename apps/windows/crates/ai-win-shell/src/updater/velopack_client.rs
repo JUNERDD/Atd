@@ -289,6 +289,7 @@ impl Client {
         handoff::identity(&tool, &binary, false)?;
         let leaf = package::metadata(&dir, &asset)?.leaf_sha256;
         product(&tool, &binary, &leaf)?;
+        super::managed_probe::check(&tool, &binary)?;
         held.push(binary);
         held.push(file);
         Ok(Prepared {
