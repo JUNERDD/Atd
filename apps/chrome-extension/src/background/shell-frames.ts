@@ -4,6 +4,7 @@ import {
   type ShellFrame,
   type ShellFrameOf,
 } from '../channel/protocol.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import type { AskFailure } from '../messages/views.ts';
 import type { CdpTranslator } from './cdp/translator.ts';
@@ -17,6 +18,7 @@ import type { PendingRequests } from './requests.ts';
 import type { RunLinks } from './run-links.ts';
 import type { SelfReload } from './self-reload.ts';
 import { persistPrefs, type Store } from './store.ts';
+import type { WindowsPageAccess } from './windows-page-access.ts';
 
 export interface ShellFrameDeps {
   store: Store;
@@ -31,6 +33,7 @@ export interface ShellFrameDeps {
   followUps: FollowUps;
   diagnostics: DiagRecorder;
   selfReload: SelfReload;
+  windowsAccess: WindowsPageAccess;
 }
 
 /** Routes one validated shell frame (K2) to the module that owns its concern. */
@@ -54,9 +57,10 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       return;
     }
     case 'sites':
-      deps.store.update({ sites: frame.origins });
+      if (extensionPlatform.os !== 'windows') deps.store.update({ sites: frame.origins });
       return;
     case 'runs':
+      if (extensionPlatform.os === 'windows') deps.windowsAccess.display.apply(frame.runs);
       deps.store.update({ runs: frame.runs });
       deps.links.applyRuns(frame.runs);
       deps.hidden.applyRuns(frame.runs);
@@ -66,6 +70,11 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.pointers.apply(frame);
       return;
     case 'tab.hand':
+      if (extensionPlatform.os === 'windows') {
+        const selection = deps.links.selected(frame.runId, frame.tabId);
+        if (selection !== undefined) void deps.ownership.hand(frame.runId, frame.tabId, selection);
+        return;
+      }
       if (handAllowed(deps, frame.runId, frame.tabId))
         void deps.ownership.hand(frame.runId, frame.tabId);
       else {
@@ -83,10 +92,25 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       }
       return;
     case 'tab.open':
+      if (extensionPlatform.os === 'windows') {
+        deps.channel.send({
+          t: 'tab.openFailed',
+          requestId: frame.requestId,
+          reason: 'Windows Chrome access uses only the tab selected from the extension.',
+        });
+        return;
+      }
       void deps.ownership.open(frame.requestId, frame.runId, frame.url);
       return;
     case 'cdp.open':
-      deps.translator.open(frame.conn);
+      if (frame.selection === undefined) {
+        if (extensionPlatform.os !== 'windows') deps.translator.open(frame.conn);
+      } else if (extensionPlatform.os === 'windows') {
+        const authority = deps.windowsAccess.capture(frame.selection);
+        if (authority === undefined)
+          deps.translator.refuseCapture(frame.conn, frame.selection.proof);
+        else deps.translator.openSelected(frame.conn, frame.selection, authority);
+      }
       return;
     case 'cdp.close':
       deps.translator.close(frame.conn);
@@ -95,6 +119,10 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.translator.message(frame.conn, frame.msg);
       return;
     case 'ask.accepted': {
+      if (extensionPlatform.os === 'windows') {
+        deps.windowsAccess.accepted(frame);
+        return;
+      }
       const { requestId, taskId, runId } = frame;
       const ask = deps.requests.deliver({
         type: 'ask.status',
@@ -148,13 +176,14 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
  */
 function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
   deps.channel.resetBackoff();
+  if (extensionPlatform.os === 'windows') deps.translator.replayCaptureReceipts();
   persistPrefs(frame.prefs);
   const browser = frame.browser?.trim() || undefined;
   deps.store.update({
     connection: frame.hostState,
     browser,
     prefs: frame.prefs,
-    sites: frame.sites,
+    sites: extensionPlatform.os === 'windows' ? [] : frame.sites,
   });
   deps.pairing.onWelcome(frame.paired, frame.label);
   deps.diagnostics.setPaired(frame.paired);
@@ -174,6 +203,7 @@ function handAllowed(deps: ShellFrameDeps, runId: string, tabId: number): boolea
 
 /** The shell's `ask.failed` code as the asking surface knows it; any other reads as `failed`. */
 function askFailure(reason: string): AskFailure {
+  if (reason === 'tooLong') return 'tooLong';
   return reason === 'otherHost' || reason === 'serviceUnavailable' ? reason : 'failed';
 }
 

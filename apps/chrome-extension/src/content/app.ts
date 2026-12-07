@@ -26,6 +26,18 @@ export function startContent(): void {
 
   const port = new ContentPort({
     message: (message) => receive(message),
+    disconnected: () => {
+      if (tab !== null)
+        apply({
+          ...tab,
+          connection: 'connecting',
+          paired: false,
+          run: null,
+          earlier: [],
+          busy: false,
+        });
+      pointerLayer.update(null, true);
+    },
     invalidated: () => {
       // The extension was reloaded or removed: leave the page as it was.
       endLifetime();

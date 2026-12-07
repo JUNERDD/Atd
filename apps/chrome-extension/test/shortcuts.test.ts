@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { moveShortcuts, movesHud, replyKeys, replyShortcut } from '../src/content/hud/shortcuts.ts';
+import { extensionEnvironment } from '../src/platform.ts';
+
+function key(key: string, options: Partial<KeyboardEvent> = {}) {
+  return {
+    key,
+    isComposing: false,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    shiftKey: false,
+    getModifierState: () => false,
+    ...options,
+  };
+}
+
+test('Windows labels and handlers use Ctrl, and never consume the Windows shortcut', () => {
+  assert.deepEqual(replyKeys(true).copy, { label: 'Ctrl+C', aria: 'Control+C' });
+  assert.equal(replyShortcut(key('ArrowLeft', { ctrlKey: true }), true), 'previous');
+  assert.equal(replyShortcut(key(']', { ctrlKey: true }), true), 'next');
+  assert.equal(replyShortcut(key('C', { ctrlKey: true }), true), 'copy');
+  assert.equal(replyShortcut(key('c', { metaKey: true }), true), null);
+  assert.equal(replyShortcut(key('c', { ctrlKey: true, metaKey: true }), true), null);
+  assert.equal(replyShortcut(key('Escape'), true), 'dismiss');
+  assert.equal(replyShortcut(key('Escape', { ctrlKey: true }), true), null);
+  assert.equal(replyShortcut(key('c', { ctrlKey: true, isComposing: true }), true), null);
+});
+
+test('HUD move requires Ctrl+Alt+Shift on Windows and Ctrl+Alt+Command on macOS', () => {
+  const chord = { ctrlKey: true, altKey: true };
+  const win = key('ArrowUp', { ...chord, shiftKey: true });
+  const mac = key('ArrowUp', { ...chord, metaKey: true });
+  assert.equal(movesHud(win, true), true);
+  assert.equal(movesHud(win, false), false);
+  assert.equal(movesHud(mac, false), true);
+  assert.equal(movesHud(mac, true), false);
+  assert.equal(movesHud({ ...win, getModifierState: () => true }, true), false);
+  assert.equal(movesHud({ ...win, isComposing: true }, true), false);
+  assert.match(moveShortcuts(true), /Control\+Alt\+Shift\+ArrowUp/);
+  assert.match(moveShortcuts(false), /Control\+Alt\+Meta\+ArrowUp/);
+  assert.equal(replyShortcut(key('C', { metaKey: true }), false), 'copy');
+});
+
+test('Windows Edge selects edge://extensions and macOS keeps its settings presentation', () => {
+  assert.deepEqual(extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/125 Edg/125' }), {
+    os: 'windows',
+    extensionsPage: 'edge://extensions',
+  });
+  assert.deepEqual(
+    extensionEnvironment({
+      platform: 'Unknown',
+      userAgent: 'Chrome/125',
+      userAgentData: { platform: 'Windows' },
+    }),
+    { os: 'windows', extensionsPage: 'chrome://extensions' },
+  );
+  assert.deepEqual(extensionEnvironment({ platform: 'MacIntel', userAgent: 'Chrome/125' }), {
+    os: 'macos',
+    extensionsPage: 'chrome://extensions',
+  });
+});

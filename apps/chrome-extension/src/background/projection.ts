@@ -1,4 +1,5 @@
 import type { RunView } from '../channel/payloads.ts';
+import { extensionPlatform } from '../platform.ts';
 import {
   ACTIVE_RUN_STATUSES,
   ENDED_RUN_STATUSES,
@@ -34,8 +35,17 @@ export function needsPerson(status: RunView['status']): boolean {
  * `disconnected`: its last known state, never claiming progress the worker cannot see.
  */
 export function projectRuns(state: BackgroundState): RunView[] {
-  if (state.connection === 'ready') return [...state.runs];
-  return state.runs.map((run): RunView =>
+  const runs =
+    extensionPlatform.os === 'windows'
+      ? state.runs.map((run) => ({
+          ...run,
+          requests: run.requests.filter(
+            (request) => request.kind !== 'confirmation' || request.access === undefined,
+          ),
+        }))
+      : state.runs;
+  if (state.connection === 'ready') return [...runs];
+  return runs.map((run): RunView =>
     isActiveStatus(run.status) ? { ...run, status: 'disconnected' } : run,
   );
 }
@@ -47,8 +57,13 @@ export function surfaceRun(run: RunView): SurfaceRun {
   return { ...rest, result: { ...result, blocks: parseReply(result.text) } };
 }
 
-export function panelView(state: BackgroundState, fallbackBrowser: string): PanelView {
+export function panelView(
+  state: BackgroundState,
+  fallbackBrowser: string,
+  pageAuthorization?: string,
+): PanelView {
   return {
+    ...(pageAuthorization === undefined ? {} : { pageAuthorization }),
     connection: state.connection,
     pairing: state.pairing,
     profileLabel: state.browser || fallbackBrowser,
@@ -80,6 +95,7 @@ export function optionsView(
 
 /** What this worker knows of a tab's runs beyond the shell's `runs` (see `runForTab`). */
 export interface TabRuns {
+  localOnly?: boolean;
   /** Runs it tied to the tab: the one owning it, and runs asked from it without its page. */
   linked: readonly string[];
   /** Ended runs whose HUD left the tab (`HiddenRuns`). */
@@ -96,7 +112,9 @@ export function runForTab(
   tabId: number,
   tabRuns: TabRuns,
 ): RunView | null {
-  const mine = runs.filter((run) => run.tabs.includes(tabId) || tabRuns.linked.includes(run.runId));
+  const mine = runs.filter(
+    (run) => tabRuns.linked.includes(run.runId) || (!tabRuns.localOnly && run.tabs.includes(tabId)),
+  );
   const run = mine.find((candidate) => isActiveStatus(candidate.status)) ?? mine[0] ?? null;
   if (run === null) return null;
   return ENDED_RUN_STATUSES.includes(run.status) && tabRuns.hidden.has(run.runId) ? null : run;
@@ -140,9 +158,14 @@ export function tabView(
     paired: state.pairing.state === 'paired',
     prefs: effectivePrefs(state.prefs),
     run: run === null ? null : surfaceRun(run),
-    earlier: run === null ? [] : earlierTurns(runs, run).map(surfaceRun),
+    earlier:
+      run === null
+        ? []
+        : earlierTurns(runs, run)
+            .filter((turn) => !tabRuns.localOnly || tabRuns.linked.includes(turn.runId))
+            .map(surfaceRun),
     busy: runs.some((run) => isActiveStatus(run.status)),
-    site: siteView(url, state.sites),
+    site: extensionPlatform.os === 'windows' ? null : siteView(url, state.sites),
     panel,
   };
 }

@@ -1,4 +1,6 @@
+import { extensionPlatform } from '../platform.ts';
 import { startContent } from './app.ts';
+import { installSelectedScroll } from './selected-scroll.ts';
 
 /**
  * Content script entry. Chrome runs it at `document_idle` in every top frame, and the service
@@ -17,4 +19,5 @@ if (
 ) {
   scope[INSTANCE] = true;
   startContent();
+  if (extensionPlatform.os === 'windows') installSelectedScroll();
 }

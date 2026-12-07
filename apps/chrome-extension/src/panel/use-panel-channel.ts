@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BackgroundToPanel, PanelMessage } from '../messages/panel.ts';
+import type { BackgroundToPanel, PagePreparation, PanelMessage } from '../messages/panel.ts';
 import { PANEL_PORT } from '../messages/ports.ts';
 import type { AskStatus, PanelView } from '../messages/views.ts';
 import { usePageDiagnostics } from '../pages/use-page-diagnostics.ts';
+import { extensionPlatform } from '../platform.ts';
 
 /** MV3 may stop an idle service worker under an open panel; the port is reopened after this. */
 const REOPEN_DELAY_MS = 300;
@@ -12,10 +13,16 @@ function isMessage(message: unknown): message is BackgroundToPanel {
   if (typeof message !== 'object' || message === null || !('type' in message)) return false;
   if (message.type === 'state')
     return 'view' in message && typeof message.view === 'object' && message.view !== null;
-  return message.type === 'ask.status' && 'requestId' in message && 'state' in message;
+  return (
+    (message.type === 'ask.status' || message.type === 'page.preparation') &&
+    'requestId' in message &&
+    'state' in message
+  );
 }
 
 export type AskStatusListener = (status: AskStatus) => void;
+
+type PreparePage = Omit<Extract<PanelMessage, { type: 'page.prepare' }>, 'requestId' | 'type'>;
 
 export interface PanelChannel {
   /** The latest `state` push, null until the first one arrives. */
@@ -27,6 +34,7 @@ export interface PanelChannel {
   send: (message: PanelMessage) => void;
   /** Subscribes to Atd's answers to this panel's asks; returns the unsubscribe. */
   onAskStatus: (listener: AskStatusListener) => () => void;
+  preparePage: (scope: PreparePage) => Promise<PagePreparation | undefined>;
 }
 
 /**
@@ -39,6 +47,7 @@ export function usePanelChannel(): PanelChannel {
   const portRef = useRef<chrome.runtime.Port | null>(null);
   const listeners = useRef(new Set<AskStatusListener>());
   const asking = useRef(new Set<string>());
+  const preparing = useRef(new Map<string, (status?: PagePreparation) => void>());
 
   const answer = useCallback((status: AskStatus) => {
     if (!asking.current.delete(status.requestId)) return;
@@ -60,13 +69,28 @@ export function usePanelChannel(): PanelChannel {
       port.onMessage.addListener((message: unknown) => {
         if (!isMessage(message)) return;
         if (message.type === 'state') setView(message.view);
-        else answer(message);
+        else if (message.type === 'ask.status') answer(message);
+        else {
+          const receive = preparing.current.get(message.requestId);
+          preparing.current.delete(message.requestId);
+          receive?.(message);
+        }
       });
       port.onDisconnect.addListener(() => {
         // Reading lastError marks it handled, so Chrome logs no unchecked error for the closed port.
         void chrome.runtime.lastError;
-        if (portRef.current === port) portRef.current = null;
+        if (portRef.current === port) {
+          portRef.current = null;
+          if (extensionPlatform.os === 'windows')
+            setView((previous) => {
+              if (previous?.pageAuthorization === undefined) return previous;
+              const { pageAuthorization: _, ...current } = previous;
+              return current;
+            });
+        }
         failAsking();
+        for (const receive of preparing.current.values()) receive();
+        preparing.current.clear();
         if (!disposed) reopen = window.setTimeout(open, REOPEN_DELAY_MS);
       });
     };
@@ -104,5 +128,20 @@ export function usePanelChannel(): PanelChannel {
     };
   }, []);
 
-  return { view, send, onAskStatus };
+  const preparePage = useCallback((scope: PreparePage) => {
+    return new Promise<PagePreparation | undefined>((receive) => {
+      const port = portRef.current;
+      if (port === null) return receive(undefined);
+      const requestId = crypto.randomUUID();
+      preparing.current.set(requestId, receive);
+      try {
+        port.postMessage({ type: 'page.prepare', requestId, ...scope });
+      } catch {
+        preparing.current.delete(requestId);
+        receive(undefined);
+      }
+    });
+  }, []);
+
+  return { view, send, onAskStatus, preparePage };
 }

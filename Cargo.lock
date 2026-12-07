@@ -12,6 +12,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-win-chrome-host"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "windows",
+]
+
+[[package]]
 name = "ai-win-core"
 version = "0.1.0"
 dependencies = [
@@ -23,10 +33,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "ai-win-driver"
+version = "0.1.0"
+dependencies = [
+ "ai-win-chrome-host",
+ "ai-win-driver-kit",
+ "base64 0.22.1",
+ "windows",
+ "windows-core",
+ "windows-future",
+]
+
+[[package]]
 name = "ai-win-driver-kit"
 version = "0.1.0"
 dependencies = [
  "ai-win-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

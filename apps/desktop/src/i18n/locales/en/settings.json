@@ -1501,11 +1501,13 @@
       "sites_one": "{{count}} site allowed",
       "sites_other": "{{count}} sites allowed",
       "noSites": "No sites allowed",
+      "noSites_win32": "Page access is limited to what you select for each request",
       "lastSeen": "Last connected {{time}}",
       "outdated": "Loaded from another folder, so it can’t update. Remove it in <page>chrome://extensions</page>, then load the folder Atd keeps.",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect {{name}}?",
       "disconnectDescription": "Atd stops working in this profile and removes the sites you allowed there. To reconnect, choose Connect… in {{name}}.",
+      "disconnectDescription_win32": "Atd stops working in this profile and ends any active page access. To reconnect, choose Connect… in {{name}}.",
       "showFolder_win32": "Show in File Explorer"
     },
     "application": {

@@ -1,5 +1,6 @@
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { summarizeError } from '../diagnostics/sanitize.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { CdpTranslator } from './cdp/translator.ts';
 import type { HiddenRuns } from './hidden-runs.ts';
 import type { Ownership } from './ownership.ts';
@@ -7,6 +8,7 @@ import type { OwnedTabs } from './owned-tabs.ts';
 import type { RunLinks } from './run-links.ts';
 import type { Surfaces } from './surfaces.ts';
 import type { TabGroups } from './tab-group.ts';
+import type { WindowsPageAccess } from './windows-page-access.ts';
 
 export interface TabEventDeps {
   ownership: Ownership;
@@ -17,6 +19,7 @@ export interface TabEventDeps {
   links: RunLinks;
   hidden: HiddenRuns;
   diagnostics: DiagRecorder;
+  windowsAccess: WindowsPageAccess;
   /** Resolves once the restored state is loaded; events wait for it. */
   booted: Promise<void>;
 }
@@ -39,30 +42,44 @@ export function listenToTabs(deps: TabEventDeps): void {
       });
     });
   };
-  chrome.tabs.onCreated.addListener((tab) => after(() => ownership.adoptOpened(tab)));
-  chrome.tabs.onRemoved.addListener((tabId) =>
+  const windows = extensionPlatform.os === 'windows';
+  if (!windows) chrome.tabs.onCreated.addListener((tab) => after(() => ownership.adoptOpened(tab)));
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    if (windows) deps.windowsAccess.withdraw(tabId);
     after(() => {
       deps.diagnostics.forgetTab(tabId);
       ownership.release(tabId, 'closed');
       links.tabClosed(tabId);
       hidden.tabClosed(tabId);
-    }),
-  );
-  chrome.tabs.onUpdated.addListener((tabId, change) =>
-    after(() => tabUpdated(deps, tabId, change)),
-  );
-  chrome.tabs.onReplaced.addListener((added, removed) =>
+    });
+  });
+  chrome.tabs.onUpdated.addListener((tabId, change) => {
+    if (windows && (change.url !== undefined || change.status === 'loading'))
+      deps.windowsAccess.withdraw(tabId);
+    after(() => tabUpdated(deps, tabId, change));
+  });
+  chrome.tabs.onReplaced.addListener((added, removed) => {
+    if (windows) deps.windowsAccess.withdraw(removed);
     after(() => {
-      links.tabReplaced(removed, added);
+      if (windows) links.tabClosed(removed);
+      else links.tabReplaced(removed, added);
       hidden.tabReplaced(removed, added);
       return ownership.replaced(added, removed);
-    }),
-  );
-  chrome.tabs.onAttached.addListener((tabId) => after(() => ownership.reportState(tabId)));
+    });
+  });
+  chrome.tabs.onAttached.addListener((tabId) => {
+    if (windows) deps.windowsAccess.display.withdraw(tabId);
+    after(() => ownership.reportState(tabId));
+  });
   // Activation and focus change which owned tabs are active and focused, several at once.
-  const focusMoved = (): void => after(() => ownership.reportAll());
-  chrome.tabs.onActivated.addListener(focusMoved);
-  chrome.windows.onFocusChanged.addListener(focusMoved);
+  chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    if (windows) deps.windowsAccess.display.activated(tabId, windowId);
+    after(() => ownership.reportAll());
+  });
+  chrome.windows.onFocusChanged.addListener((windowId) => {
+    if (windows) deps.windowsAccess.display.focused(windowId);
+    after(() => ownership.reportAll());
+  });
   chrome.tabGroups.onRemoved.addListener((group) => after(() => deps.groups.forget(group.id)));
 }
 

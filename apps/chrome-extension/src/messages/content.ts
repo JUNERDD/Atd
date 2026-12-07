@@ -2,6 +2,8 @@ import { PermissionAnswerSchema } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 import { OwnInputSchema, PickedElementSchema } from '../channel/payloads.ts';
 import { DiagEventMessageSchema } from './diag-event.ts';
+import { PageSelectionSchema } from './page-selection.ts';
+import { MAX_REQUEST_TEXT } from './request-limit.ts';
 import type { AskStatus, PointerView, TabView } from './views.ts';
 
 /**
@@ -21,7 +23,7 @@ const Id = Type.String({ minLength: 1, maxLength: 256 });
  * The longest request text a tab may send, in code points (TypeBox's `maxLength`): the service's
  * task input limit. The background refuses a longer one with `tooLong`.
  */
-export const MAX_REQUEST_TEXT = 100_000;
+export { MAX_REQUEST_TEXT } from './request-limit.ts';
 
 export const ContentMessageSchema = Type.Union([
   /** Sent on every (re)connect; answered by `state`. */
@@ -37,6 +39,7 @@ export const ContentMessageSchema = Type.Union([
     requestId: Id,
     text: Type.String({ minLength: 1, maxLength: MAX_REQUEST_TEXT }),
     includePage: Type.Boolean(),
+    pageSelection: Type.Optional(PageSelectionSchema),
     taskId: Type.Optional(Id),
     elements: Type.Optional(Type.Array(PickedElementSchema, { minItems: 1, maxItems: 5 })),
     ownInput: Type.Optional(OwnInputSchema),

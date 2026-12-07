@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
+import { extensionPlatform } from '../platform.ts';
 import { createI18n, documentLanguage } from '../i18n/create.ts';
 import en from '../i18n/locales/en/panel.json';
 import zhCN from '../i18n/locales/zh-CN/panel.json';
@@ -17,6 +18,7 @@ import './composer.css';
 
 // English, the source language, until the first state brings Atd's setting: the panel shows no
 // copy before it (Panel switches before painting the view), so it needs no guess of its own.
+document.documentElement.dataset.platform = extensionPlatform.os;
 document.documentElement.lang = documentLanguage('en');
 // The side panel fills its column; the popup sizes to its content (panel.css).
 document.documentElement.dataset.surface = SURFACE;

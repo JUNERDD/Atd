@@ -1,5 +1,6 @@
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { sanitizeOrigin, summarizeError } from '../diagnostics/sanitize.ts';
+import { selectedPage, type PageSelection } from '../messages/page-selection.ts';
 import { openPanel } from './action-surface.ts';
 import type { Surfaces } from './surfaces.ts';
 
@@ -69,6 +70,77 @@ export class ContentInjector {
       });
     }
     return ready;
+  }
+
+  readyDocument(tabId: number): string | undefined {
+    return this.surfaces.contentDocumentId(tabId);
+  }
+
+  /** Identifies the active, visible top document using only a fixed isolated-world comparison. */
+  async activeDocument(
+    tabId: number,
+    url: string,
+    authorized: () => boolean,
+  ): Promise<string | undefined> {
+    if (!authorized() || !scriptable(url, false)) return;
+    try {
+      const tab = await chrome.tabs.get(tabId);
+      if (tab.id !== tabId || !tab.active || tab.url !== url || tab.pendingUrl !== undefined)
+        return;
+      const window = await chrome.windows.get(tab.windowId);
+      if (!window.focused || !authorized()) return;
+      const [frame] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        injectImmediately: true,
+        func: (expected: string) =>
+          document.readyState !== 'loading' &&
+          document.visibilityState === 'visible' &&
+          location.href === expected,
+        args: [url],
+      });
+      if (authorized() && frame?.frameId === 0 && frame.result === true)
+        return frame.documentId || undefined;
+    } catch {
+      // Chrome can decline scripting on a page that looks like an ordinary website.
+      return;
+    }
+  }
+
+  /** Initializes only the document the user confirmed, even during a same-URL reload. */
+  async prepareDocument(
+    tabId: number,
+    url: string,
+    documentId: string,
+    authorized: () => boolean,
+  ): Promise<PageSelection | undefined> {
+    if ((await this.activeDocument(tabId, url, authorized)) !== documentId || !authorized()) return;
+    try {
+      let page = await selectedPage(tabId, documentId);
+      if (page === undefined) {
+        const file = chrome.runtime.getManifest().content_scripts?.[0]?.js?.[0];
+        if (
+          file === undefined ||
+          (await this.activeDocument(tabId, url, authorized)) !== documentId ||
+          !authorized()
+        )
+          return;
+        const [frame] = await chrome.scripting.executeScript({
+          target: { tabId, documentIds: [documentId] },
+          injectImmediately: true,
+          files: [file],
+        });
+        if (frame?.frameId !== 0 || frame.documentId !== documentId || !authorized()) return;
+        page = await selectedPage(tabId, documentId);
+      }
+      if (
+        page?.url === url &&
+        (await this.activeDocument(tabId, url, authorized)) === documentId &&
+        authorized()
+      )
+        return { url, document: page.document };
+    } catch {
+      return;
+    }
   }
 
   private async readFileAccess(): Promise<boolean> {

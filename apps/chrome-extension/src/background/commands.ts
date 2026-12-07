@@ -1,11 +1,12 @@
 import type { ShortcutView } from '../messages/views.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { Store } from './store.ts';
 
 /** The manifest command that opens the in-page ask. */
 export const ASK_COMMAND = 'ask-on-page';
 
 /** Chrome's page for the extensions' command shortcuts, the only place they change. */
-const SHORTCUTS_PAGE = 'chrome://extensions/shortcuts';
+const SHORTCUTS_PAGE = `${extensionPlatform.extensionsPage}/shortcuts`;
 
 /**
  * Reads the extension's commands again, in Chrome's order, with their shortcuts as Chrome shows

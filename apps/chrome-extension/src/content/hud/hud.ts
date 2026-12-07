@@ -1,6 +1,7 @@
 import type { OwnInput, RunView } from '../../channel/payloads.ts';
 import type { ContentMessage } from '../../messages/content.ts';
 import { canReply, turnTitle, type SurfaceRun, type TabView } from '../../messages/views.ts';
+import { extensionPlatform } from '../../platform.ts';
 import { replyTargetOf } from '../ask/context.ts';
 import { AskFlow } from '../ask/flow.ts';
 import { copyText } from '../clipboard.ts';
@@ -235,7 +236,9 @@ export class Hud {
     }
     // A failure stays until dismissed; so does a reply the person may still be reading.
     const hides =
-      ctx.status === 'stopped' || (ctx.status === 'done' && !(run.fromExtension && run.result));
+      ctx.status === 'stopped' ||
+      (ctx.status === 'done' &&
+        !(run.fromExtension && (run.result || extensionPlatform.os === 'windows')));
     if (!hides) {
       if (this.autoHide) clearTimeout(this.autoHide.timer);
       this.autoHide = null;

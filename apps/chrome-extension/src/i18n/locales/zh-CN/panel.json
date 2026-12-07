@@ -25,10 +25,15 @@
     "label": "问 Atd",
     "placeholder": "问问这个页面，或让 Atd 做点什么",
     "placeholderNoPage": "告诉 Atd 要在此浏览器中做什么",
+    "placeholderNoPageWindows": "不附加页面，直接向 Atd 提问",
     "placeholderReply": "回复以继续这段对话",
     "send": "发送",
     "removePage": "不附上此页面",
     "addPage": "附上此页面",
+    "confirmPage": "确认 {{site}}",
+    "pageConfirm": "确认 {{site}} 后即可附加此页面，也可以直接发送文字。",
+    "pageUnavailable": "无法附加此页面。请刷新后重新选择，也可以不附加页面直接发送。",
+    "otherPageWindows": "无法附加此浏览器页面，你仍可不附加页面直接发送。",
     "replyingTo": "正在回复“{{title}}”",
     "removeReply": "改为新建任务",
     "otherPage": "Atd 无法在这类浏览器自带页面上操作。请求将不附上此页面，Atd 会自行打开所需的网站。",
@@ -38,6 +43,7 @@
       "tooLong": "此请求过长，Atd 无法接收。请缩短后再发送。",
       "otherHost": "另一个 Atd 版本已连接到此浏览器。请先退出那个版本，再重新发送。",
       "serviceUnavailable": "Atd 没有响应，请稍后再发送。",
+      "pageChanged": "所选页面已变化，请重新选择，也可以不附加页面直接发送。",
       "failed": "Atd 未能接收此请求，请重新发送。"
     }
   },
@@ -102,7 +108,8 @@
     "connectingButton": "正在连接…",
     "connecting": {
       "title": "正在连接到 Atd",
-      "body": "Atd 浏览器扩展正在连接这台 Mac 上的 Atd 应用。"
+      "body": "Atd 浏览器扩展正在连接这台 Mac 上的 Atd 应用。",
+      "windowsBody": "Atd 浏览器扩展正在连接这台 Windows 电脑上的 Atd 应用。"
     },
     "disconnected": {
       "title": "与 Atd 的连接已断开",
@@ -118,19 +125,22 @@
     },
     "hostMissing": {
       "title": "打开 Atd 以完成设置",
-      "body": "此浏览器暂时无法连接 Atd。请在这台 Mac 上打开 Atd，或在“设置 › 电脑操作”中点击“刷新”，然后重试。"
+      "body": "此浏览器暂时无法连接 Atd。请在这台 Mac 上打开 Atd，或在“设置 › 电脑操作”中点击“刷新”，然后重试。",
+      "windowsBody": "浏览器暂时无法连接 Atd。请打开 Windows 上的 Atd，或在「设置 › 计算机使用」中点击「刷新」，然后重试。"
     },
     "browserNotVerified": {
       "title": "无法验证此浏览器",
-      "body": "Atd 仅连接到使用 Apple Developer ID 签名的浏览器。请改用已签名的浏览器版本后重试。"
+      "body": "Atd 仅连接到使用 Apple Developer ID 签名的浏览器。请改用已签名的浏览器版本后重试。",
+      "windowsBody": "Atd 需要由已签名的浏览器直接启动原生宿主。如果组织策略要求通过中间进程启动，则无法使用 Atd for Chrome。"
     },
     "browserMismatch": {
       "title": "浏览器签名已变化",
-      "body": "此连接已与另一个已签名浏览器配对。请在 Atd 的“设置 › 电脑操作”中断开并重新配对，或换回原浏览器。"
+      "body": "此连接已与另一个已签名浏览器配对。请在 Atd 的“设置 › 电脑操作”中断开并重新配对，或换回原浏览器。",
+      "windowsBody": "浏览器的签名证书已变更。请在 Atd 的「设置 › 计算机使用 › Atd for Chrome」中点击「刷新」，确认新证书后重新连接并配对。"
     }
   },
   "outdated": {
     "update": "更新",
-    "tooltip": "有新版 Atd 浏览器扩展可用。请在 chrome://extensions 中移除这个扩展，再加载 Atd 保管的文件夹。"
+    "tooltip": "有新版 Atd 浏览器扩展可用。请在 {{page}} 中移除这个扩展，再加载 Atd 保管的文件夹。"
   }
 }

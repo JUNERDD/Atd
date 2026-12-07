@@ -1,12 +1,16 @@
 import type { ExtensionFrameBody } from '../channel/protocol.ts';
 import type { RunView } from '../channel/payloads.ts';
+import type { SelectedPage } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { sanitizeOrigin, summarizeError } from '../diagnostics/sanitize.ts';
 import type { ContentInjector } from './inject.ts';
-import { clipText, type SendFrame } from './native.ts';
+import type { SendFrame } from './native.ts';
 import type { OwnedTabs } from './owned-tabs.ts';
 import type { Pointers } from './pointer.ts';
+import type { RunPageSelection } from './run-links.ts';
 import type { TabGroups } from './tab-group.ts';
+import { readOwnedTabState } from './tab-state.ts';
 import { isOpenableUrl } from './urls.ts';
 
 type ReleaseReason = ExtensionFrameBody<'tab.released'>['reason'];
@@ -30,17 +34,14 @@ export class Ownership {
     private readonly send: SendFrame,
     private readonly onDiagnostic?: BackgroundDiagReporter,
     private readonly targetRetryMs = TARGET_RETRY_MS,
+    private readonly currentPage?: (
+      selection: RunPageSelection,
+    ) => Promise<SelectedPage | undefined>,
   ) {}
 
-  /**
-   * `tab.hand` (only for the tab an ask with its page came from, see shell-frames.ts): the run
-   * takes the tab it was asked from. Ownership is recorded before anything is awaited, so a worker
-   * command arriving meanwhile already sees the tab. The shell then learns the tab's target and
-   * URL (`tab.handed`, then `tab.state`) before the slower grouping and injection: until it knows
-   * the URL, its access check does not see that the run has the page and would open it again. A
-   * repeated hand for the same run only reports the tab again.
-   */
-  async hand(runId: string, tabId: number): Promise<void> {
+  /** Report the target and state before the slower grouping and HUD setup. */
+  async hand(runId: string, tabId: number, selection?: RunPageSelection): Promise<void> {
+    if (extensionPlatform.os === 'windows' && !(await this.checkSelection(selection))) return;
     if (this.owned.wasReleased(runId, tabId)) {
       console.info(`[atd] tab ${tabId} was released from its run; it is not taken back`);
       this.onDiagnostic?.({
@@ -53,9 +54,13 @@ export class Ownership {
       });
       return;
     }
-    if (this.owned.get(tabId)?.runId !== runId) this.owned.own(tabId, runId, undefined);
+    const existing = this.owned.get(tabId);
+    if (existing?.runId !== runId || existing.selection !== selection)
+      this.owned.own(tabId, runId, undefined, selection);
+    const entry = this.owned.get(tabId);
     const tab = await chrome.tabs.get(tabId).catch(() => undefined);
     if (tab === undefined) {
+      if (this.owned.get(tabId) !== entry) return;
       this.onDiagnostic?.({
         level: 'warn',
         cat: 'ownership',
@@ -68,9 +73,15 @@ export class Ownership {
       return;
     }
     const targetId = await this.resolveTarget(tabId);
+    const page = selection === undefined ? undefined : await this.checkSelection(selection);
+    if (this.owned.get(tabId) !== entry) return;
+    if (selection !== undefined && page === undefined) {
+      this.release(tabId, 'detached');
+      return;
+    }
     if (targetId !== undefined) {
       this.send({ t: 'tab.handed', runId, tabId, targetId });
-      const origin = sanitizeOrigin(tab.url);
+      const origin = sanitizeOrigin(page?.url ?? tab.url);
       this.onDiagnostic?.({
         level: 'info',
         cat: 'ownership',
@@ -83,9 +94,10 @@ export class Ownership {
       });
     }
     await this.reportState(tabId);
+    if (this.owned.get(tabId) !== entry) return;
     await this.groups.take(tabId, tab.windowId);
     await this.letGoIfReleased(tabId);
-    await this.injector.ensure(tabId);
+    if (this.owned.get(tabId) === entry) await this.injector.ensure(tabId);
   }
 
   /** `tab.open`: a background tab in the run's group, answered by `tab.opened` or `tab.openFailed`. */
@@ -145,7 +157,8 @@ export class Ownership {
 
   /** `tabs.onCreated`: a popup (or tab) an owned tab of an active run opened joins that run. */
   async adoptOpened(tab: chrome.tabs.Tab): Promise<void> {
-    if (tab.id === undefined || tab.openerTabId === undefined) return;
+    if (extensionPlatform.os === 'windows' || tab.id === undefined || tab.openerTabId === undefined)
+      return;
     const opener = this.owned.get(tab.openerTabId);
     if (opener === undefined || !this.owned.isActiveRun(opener.runId)) return;
     this.owned.own(tab.id, opener.runId, undefined);
@@ -172,11 +185,11 @@ export class Ownership {
    * person closed or ungrouped stays where it is; one still in the Atd group leaves it, back to
    * the person's group and place it came from (`TabGroups.letGo`).
    */
-  release(tabId: number, reason: ReleaseReason): void {
+  release(tabId: number, reason: ReleaseReason, notify = true): void {
     const entry = this.owned.release(tabId);
     if (entry === undefined) return;
     this.pointers.clear(tabId);
-    this.send({ t: 'tab.released', tabId, reason });
+    if (notify) this.send({ t: 'tab.released', tabId, reason });
     this.onDiagnostic?.({
       level: 'info',
       cat: 'ownership',
@@ -225,6 +238,7 @@ export class Ownership {
    * tab; the shell hears that the old id is gone and gets the new one's state.
    */
   async replaced(addedTabId: number, removedTabId: number): Promise<void> {
+    if (extensionPlatform.os === 'windows') return this.release(removedTabId, 'closed');
     if (!this.owned.replace(removedTabId, addedTabId)) return;
     this.pointers.clear(removedTabId);
     this.groups.replaceTab(removedTabId, addedTabId);
@@ -240,23 +254,25 @@ export class Ownership {
   async reportState(tabId: number): Promise<void> {
     const entry = this.owned.get(tabId);
     if (entry === undefined) return;
-    const tab = await chrome.tabs.get(tabId).catch(() => undefined);
-    if (tab === undefined) return;
-    const window = await chrome.windows.get(tab.windowId).catch(() => undefined);
-    this.send({
-      t: 'tab.state',
+    const windows = extensionPlatform.os === 'windows';
+    const report = await readOwnedTabState(
       tabId,
-      runId: entry.runId,
-      ...(entry.targetId === undefined ? {} : { targetId: entry.targetId }),
-      url: clipText(tab.url),
-      title: clipText(tab.title),
-      active: tab.active,
-      focused: tab.active && window?.focused === true,
-      ...(entry.lastInputAt === undefined ? {} : { lastInputAt: entry.lastInputAt }),
-    });
+      entry,
+      windows ? () => this.checkSelection(entry.selection) : undefined,
+    );
+    if (this.owned.get(tabId) !== entry) return;
+    if (report !== undefined) this.send(report);
+    else if (windows) this.release(tabId, 'detached');
   }
 
-  /** `tab.state` for every owned tab (activation and window focus change several at once). */
+  private checkSelection(
+    selection: RunPageSelection | undefined,
+  ): Promise<SelectedPage | undefined> {
+    if (selection === undefined || this.currentPage === undefined)
+      return Promise.resolve(undefined);
+    return this.currentPage(selection);
+  }
+
   reportAll(): void {
     for (const tabId of this.owned.ownedTabIds()) void this.reportState(tabId);
   }
@@ -285,9 +301,11 @@ export class Ownership {
 
   /** The tab's page CDP target id, recorded on its ownership. */
   private async resolveTarget(tabId: number): Promise<string | undefined> {
+    const entry = this.owned.get(tabId);
     let observedTypes: string[] = [];
     for (let attempt = 0; attempt < TARGET_ATTEMPTS; attempt += 1) {
       const targets = await chrome.debugger.getTargets();
+      if (extensionPlatform.os === 'windows' && this.owned.get(tabId) !== entry) return;
       const targetId = targets.find(
         (target) => target.tabId === tabId && target.type === 'page',
       )?.id;

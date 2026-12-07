@@ -1,28 +1,22 @@
-//! Transport shared by the Windows computer driver and its client. These constants match
-//! AIComputerDriverKit.DriverProtocolVersion and AICore.DriverFrameCodec on macOS.
+//! Windows computer driver wire models shared with the shell. Swift's AIComputerDriverKit owns
+//! the version 2 JSON shape. The protocol describes effects, and grants stay outside the wire.
 
-use ai_win_core::framing::Framing;
+mod capabilities;
+mod failure;
+mod primitives;
+mod protocol;
+mod receipt;
+mod requests;
+mod results;
+mod transport;
+
+pub use capabilities::*;
+pub use failure::*;
+pub use primitives::*;
+pub use protocol::*;
+pub use receipt::*;
+pub use requests::*;
+pub use results::*;
+pub use transport::*;
 
 pub const PROTOCOL_VERSION: u32 = 2;
-pub const DRIVER_FRAMING: Framing = Framing::BigEndian {
-    limit: 64 * 1024 * 1024,
-};
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::ErrorKind;
-
-    #[test]
-    fn driver_uses_network_byte_order_and_rejects_oversized_frames() {
-        let mut output = Vec::new();
-        DRIVER_FRAMING.write(&mut output, b"{}").unwrap();
-        assert_eq!(output, b"\0\0\0\x02{}");
-        assert_eq!(DRIVER_FRAMING.read(&output[..]).unwrap().unwrap(), b"{}");
-        let too_large = (64_u32 * 1024 * 1024 + 1).to_be_bytes();
-        assert_eq!(
-            DRIVER_FRAMING.read(&too_large[..]).unwrap_err().kind(),
-            ErrorKind::InvalidData
-        );
-    }
-}

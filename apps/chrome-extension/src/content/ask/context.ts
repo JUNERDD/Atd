@@ -1,8 +1,16 @@
 import { Globe, Plus, Reply, SquareMousePointer, X, createElement, type IconNode } from 'lucide';
 import type { PickedElement, RunView } from '../../channel/payloads.ts';
 import { turnTitle } from '../../messages/views.ts';
+import { extensionPlatform } from '../../platform.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
+import type { InspectedElement } from '../inspector/inspector.ts';
+import {
+  readWindowsPick,
+  sameWindowsPickPage,
+  type WindowsPick,
+} from '../inspector/windows-pick.ts';
+import { currentPageSelection } from '../selected-scroll.ts';
 import type { ChipStrip } from './chip-strip.ts';
 
 /** The most elements one request carries (the `ask` frame's `elements`). */
@@ -34,6 +42,7 @@ export function replyTargetOf(run: RunView): ReplyTarget {
 interface Picked {
   element: WeakRef<Element>;
   data: PickedElement;
+  windows?: WindowsPick;
 }
 
 /**
@@ -61,7 +70,13 @@ export class AskContext {
   }
 
   get full(): boolean {
-    return this.picked.length >= MAX_ELEMENTS;
+    if (extensionPlatform.os !== 'windows') return this.picked.length >= MAX_ELEMENTS;
+    const page = currentPageSelection();
+    return (
+      this.picked.filter(
+        ({ windows }) => windows !== undefined && sameWindowsPickPage(windows, document, page),
+      ).length >= MAX_ELEMENTS
+    );
   }
 
   has(element: Element): boolean {
@@ -69,17 +84,55 @@ export class AskContext {
   }
 
   /** Adds a picked element (never twice, at most `MAX_ELEMENTS`), and the page with it. */
-  add(element: Element, data: PickedElement): void {
-    const twice = this.picked.some((entry) => entry.data.selector === data.selector);
+  add(element: Element, inspected: InspectedElement): void {
+    const windows = 'initial' in inspected ? inspected : undefined;
+    if (extensionPlatform.os === 'windows') {
+      const page = currentPageSelection();
+      if (
+        windows === undefined ||
+        windows.node.deref() !== element ||
+        !sameWindowsPickPage(windows, document, page)
+      )
+        return;
+      this.picked = this.picked.filter(
+        (entry) =>
+          entry.windows !== undefined && sameWindowsPickPage(entry.windows, document, page),
+      );
+    }
+    const data = 'initial' in inspected ? inspected.initial : inspected;
+    // On Windows a freshly picked element may occupy a different element's old path.
+    const twice =
+      windows === undefined && this.picked.some((entry) => entry.data.selector === data.selector);
     if (this.full || twice || this.has(element)) return;
-    this.picked.push({ element: new WeakRef(element), data });
+    this.picked.push({
+      element: new WeakRef(element),
+      data,
+      ...(windows === undefined ? {} : { windows }),
+    });
     this.includePage = true;
     this.render('last');
   }
 
   /** The elements that go with the request: only together with the page. */
   elements(): PickedElement[] {
-    return this.includePage ? this.picked.map((entry) => entry.data) : [];
+    if (!this.includePage) return [];
+    if (extensionPlatform.os !== 'windows') return this.picked.map((entry) => entry.data);
+    const page = currentPageSelection();
+    const picked: Picked[] = [];
+    const selectors = new Set<string>();
+    for (const entry of this.picked) {
+      if (entry.windows === undefined) continue;
+      const data = readWindowsPick(entry.windows, document, page);
+      if (data === null || selectors.has(data.selector)) continue;
+      selectors.add(data.selector);
+      picked.push({ ...entry, data });
+    }
+    if (picked.length !== this.picked.length) {
+      this.picked = picked;
+      this.events.highlight(null);
+      this.render();
+    }
+    return picked.map((entry) => entry.data);
   }
 
   setReply(reply: ReplyTarget | null): void {

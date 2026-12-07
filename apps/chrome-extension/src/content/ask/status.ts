@@ -46,6 +46,8 @@ export function failureCopy(reason: AskFailure | undefined): string {
       return t('ask.failure.otherHost');
     case 'serviceUnavailable':
       return t('ask.failure.serviceUnavailable');
+    case 'pageChanged':
+      return t('ask.failure.pageChanged');
     case 'failed':
     case undefined:
     default:

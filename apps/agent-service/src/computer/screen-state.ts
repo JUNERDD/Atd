@@ -28,7 +28,7 @@ export class ScreenShareBoard {
     this.notices.delete(runId);
     this.runs.set(runId, {
       taskId,
-      sources: reply.sources.map(({ sourceId, sequence }) => ({ sourceId, sequence })),
+      sources: deliveredCursors(existing?.sources ?? [], reply.sources, reply.sources),
     });
   }
 
@@ -48,14 +48,7 @@ export class ScreenShareBoard {
     this.notices.delete(runId);
     this.runs.set(runId, {
       taskId,
-      sources: sharedSources.map((cursor) => {
-        // A stream may encode another revision while other sources are being read. Consume only
-        // the image actually returned, so watchScreen can still observe that newer revision.
-        const source = sources.find(
-          (entry) => entry.sourceId === cursor.sourceId && entry.state === 'frame',
-        );
-        return source ? { sourceId: source.sourceId, sequence: source.sequence } : { ...cursor };
-      }),
+      sources: deliveredCursors(current?.sources ?? [], sharedSources, sources),
     });
   }
 
@@ -84,6 +77,24 @@ export class ScreenShareBoard {
     this.notices.delete(runId);
     return notice.reply;
   }
+}
+
+/**
+ * A source's cursor follows delivered frames within its current membership. Picker acknowledgments
+ * and incomplete reads can advertise membership or a later native revision without any pixels.
+ */
+function deliveredCursors(
+  previous: readonly ScreenCursor[],
+  members: readonly ScreenCursor[],
+  sources: readonly VisualSource[],
+): ScreenCursor[] {
+  return members.map(({ sourceId }) => {
+    const seen = previous.find((entry) => entry.sourceId === sourceId)?.sequence ?? 0;
+    const delivered = sources.find(
+      (entry) => entry.sourceId === sourceId && entry.state === 'frame',
+    );
+    return { sourceId, sequence: Math.max(seen, delivered?.sequence ?? 0) };
+  });
 }
 
 /** The persisted tool result omits image bytes; the context hook supplies a transient image. */

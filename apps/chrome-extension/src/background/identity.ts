@@ -4,6 +4,7 @@ import { InstallationIdSchema } from '../channel/payloads.ts';
 import type { ExtensionFrameBody } from '../channel/protocol.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { FLAVOR } from '../flavor.ts';
+import { extensionPlatform } from '../platform.ts';
 import { STORAGE_KEYS } from '../messages/ports.ts';
 
 /**
@@ -102,7 +103,9 @@ export async function helloFrame(
     flavor: FLAVOR,
     chromeVersion,
     fileAccess,
-    scopedSiteAccess: true,
+    ...(extensionPlatform.os === 'windows'
+      ? { selectedCapture: 8 as const }
+      : { scopedSiteAccess: true }),
     ...(secret === undefined ? {} : { secret }),
     profile: { label: browserLabel() },
   };

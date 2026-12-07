@@ -1,3 +1,5 @@
+import type { PageSelection } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { RunView } from '../channel/payloads.ts';
 import { ACTIVE_RUN_STATUSES, type PanelView, type SurfaceRun } from '../messages/views.ts';
 import { channelBlock, channelReach, type ChannelBlock, type Reach } from '../pages/link.ts';
@@ -14,7 +16,14 @@ import { channelBlock, channelReach, type ChannelBlock, type Reach } from '../pa
  */
 export type ActivePage =
   | { kind: 'loading' }
-  | { kind: 'web'; tabId: number; origin: string; host: string }
+  | {
+      kind: 'web';
+      tabId: number;
+      url: string;
+      origin: string;
+      host: string;
+      selection?: PageSelection;
+    }
   | { kind: 'other'; tabId: number | null };
 
 /**
@@ -80,7 +89,8 @@ export interface SiteState {
 }
 
 export function siteOf(view: PanelView, page: ActivePage): SiteState | null {
-  if (page.kind !== 'web' || screenFor(view).kind !== 'main') return null;
+  if (extensionPlatform.os === 'windows' || page.kind !== 'web' || screenFor(view).kind !== 'main')
+    return null;
   return {
     origin: page.origin,
     host: page.host,
@@ -179,5 +189,5 @@ export function pageOf(tab: chrome.tabs.Tab | undefined): ActivePage {
   if (tabId === null || !raw || !URL.canParse(raw)) return { kind: 'other', tabId };
   const url = new URL(raw);
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return { kind: 'other', tabId };
-  return { kind: 'web', tabId, origin: url.origin, host: url.host };
+  return { kind: 'web', tabId, url: raw, origin: url.origin, host: url.host };
 }

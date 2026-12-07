@@ -71,6 +71,7 @@ export type AskFailure =
   | 'tooLong'
   | 'otherHost'
   | 'serviceUnavailable'
+  | 'pageChanged'
   | 'failed';
 
 /**
@@ -152,6 +153,7 @@ export interface PointerView {
  * side panel). The panel follows its window's active tab itself.
  */
 export interface PanelView {
+  pageAuthorization?: string;
   connection: Connection;
   pairing: PairingView;
   /** The browser name shown before pairing (shell-verified from `welcome`, else `browserLabel`). */

@@ -285,14 +285,24 @@ async function main(): Promise<void> {
   await server.connect(new StdioServerTransport());
 }
 
-try {
-  await main();
-} catch (error) {
-  workerLog({
-    level: 'error',
-    cat: 'worker',
-    code: 'startup_failed',
-    msg: errorMessage(error),
-  });
-  process.exit(1);
+if (process.env['ATD_BROWSER_CHANNEL'] === 'windows-selected') {
+  try {
+    const { runWindowsSelected } = await import('./windows-selected.js');
+    await runWindowsSelected();
+  } catch {
+    process.stderr.write('The selected Windows browser operation did not complete.\n');
+    process.exitCode = 1;
+  }
+} else {
+  try {
+    await main();
+  } catch (error) {
+    workerLog({
+      level: 'error',
+      cat: 'worker',
+      code: 'startup_failed',
+      msg: errorMessage(error),
+    });
+    process.exit(1);
+  }
 }

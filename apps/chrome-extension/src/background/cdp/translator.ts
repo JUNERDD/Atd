@@ -1,9 +1,12 @@
-import type { ConnId } from '../../channel/protocol.ts';
+import type { CaptureSelection, ConnId } from '../../channel/protocol.ts';
 import type { BackgroundDiagReporter } from '../../diagnostics/recorder.ts';
 import { summarizeError } from '../../diagnostics/sanitize.ts';
 import type { SendFrame } from '../native.ts';
+import type { SelectedAuthority } from '../windows-page-access.ts';
+import { CaptureReceipts, isCaptureNonce } from './capture-receipts.ts';
 import { CdpConnection } from './connection.ts';
 import type { Debuggee } from './debuggee.ts';
+import { SelectedCapture } from './selected-capture.ts';
 import { CDP_ERROR, type CdpOutbound, type CdpParams } from './messages.ts';
 
 /**
@@ -32,13 +35,17 @@ export interface TranslatorDeps {
  */
 export class CdpTranslator {
   private readonly connections = new Map<string, { conn: ConnId; connection: CdpConnection }>();
+  private readonly captures = new Map<string, SelectedCapture>();
+  private readonly receipts: CaptureReceipts;
   private settling: Promise<void> = Promise.resolve();
 
-  constructor(private readonly deps: TranslatorDeps) {}
+  constructor(private readonly deps: TranslatorDeps) {
+    this.receipts = new CaptureReceipts(deps.send);
+  }
 
   open(conn: ConnId): void {
     const key = connKey(conn);
-    this.connections.get(key)?.connection.close();
+    this.close(conn);
     const connection = new CdpConnection({
       debuggee: this.deps.debuggee,
       visibleTabs: () => this.deps.visibleTabs(),
@@ -55,15 +62,73 @@ export class CdpTranslator {
     this.connections.set(key, { conn, connection });
   }
 
+  openSelected(conn: ConnId, selection: CaptureSelection, authority: SelectedAuthority): void {
+    if (!isCaptureNonce(conn) || !isCaptureNonce(selection.proof)) return;
+    const key = connKey(conn);
+    if (this.captures.has(key) || this.receipts.known(conn, selection.proof)) return;
+    if ([...this.captures.values()].some((capture) => capture.pending())) {
+      this.refuseCapture(conn, selection.proof);
+      return;
+    }
+    for (const capture of this.captures.values()) capture.close();
+    const admitted = this.receipts
+      .reserve(conn, selection.proof)
+      .then(async (saved) => saved && (await authority.current()));
+    const capture = new SelectedCapture(
+      selection,
+      this.deps,
+      { ...authority, live: () => this.receipts.available() && authority.live() },
+      (message) => {
+        const msg = fitted(message, this.deps.onDiagnostic);
+        if (msg !== undefined) this.deps.send({ t: 'cdp', conn, msg });
+      },
+      () => {
+        this.captures.delete(key);
+        this.receipts.finish(conn, selection.proof);
+        this.settle();
+      },
+      admitted,
+    );
+    this.captures.set(key, capture);
+    void admitted.then((allowed) => {
+      if (!allowed) capture.close();
+    });
+  }
+
   close(conn: ConnId): void {
     const key = connKey(conn);
     this.connections.get(key)?.connection.close();
     this.connections.delete(key);
+    const capture = this.captures.get(key);
+    if (capture !== undefined) capture.close();
+    else this.receipts.replay(conn);
     this.settle();
   }
 
+  refuseCapture(conn: ConnId, proof: string): void {
+    if (!this.captures.has(connKey(conn))) this.receipts.refuse(conn, proof);
+  }
+
+  restoreCaptureReceipts(): Promise<void> {
+    return this.receipts.restore();
+  }
+
+  replayCaptureReceipts(): void {
+    this.receipts.replay();
+  }
+
+  withdrawSelected(tabId: number): void {
+    for (const capture of this.captures.values()) capture.withdraw(tabId);
+  }
+
   message(conn: ConnId, text: string): void {
-    const entry = this.connections.get(connKey(conn));
+    const key = connKey(conn);
+    const capture = this.captures.get(key);
+    if (capture !== undefined) {
+      void capture.handle(text).finally(() => this.settle());
+      return;
+    }
+    const entry = this.connections.get(key);
     if (entry === undefined) {
       console.info('[atd] dropped a CDP message for a connection that is not open');
       return;
@@ -75,6 +140,7 @@ export class CdpTranslator {
   closeAll(): void {
     for (const { connection } of this.connections.values()) connection.close();
     this.connections.clear();
+    for (const capture of this.captures.values()) capture.close();
     this.settle();
   }
 
@@ -83,17 +149,20 @@ export class CdpTranslator {
    * visible tab lost its attachment: every connection catches up, then unused attachments go.
    */
   visibilityChanged(): void {
+    for (const capture of this.captures.values()) capture.reconcile();
     const all = [...this.connections.values()].map(({ connection }) => connection.reconcile());
     void Promise.all(all).then(() => this.settle());
   }
 
   debuggerEvent(tabId: number, child: string | undefined, method: string, params: CdpParams): void {
+    for (const capture of this.captures.values()) capture.frameEvent(tabId, method);
     for (const { connection } of this.connections.values())
       connection.event(tabId, child, method, params);
   }
 
   /** Chrome ended the tab's attachment: every connection sees the target detach. */
   debuggerDetached(tabId: number): void {
+    for (const capture of this.captures.values()) capture.withdraw(tabId);
     for (const { connection } of this.connections.values()) connection.withdraw(tabId);
   }
 
@@ -104,6 +173,10 @@ export class CdpTranslator {
         const used = new Set(
           [...this.connections.values()].flatMap(({ connection }) => connection.usedTabs()),
         );
+        for (const capture of this.captures.values()) {
+          const tab = capture.usedTab();
+          if (tab !== undefined) used.add(tab);
+        }
         const unused = this.deps.debuggee.attachedTabs().filter((tabId) => !used.has(tabId));
         await Promise.all(unused.map((tabId) => this.deps.debuggee.detach(tabId)));
       })

@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { I18nextProvider } from 'react-i18next';
+import { extensionPlatform } from '../platform.ts';
 import { createI18n, documentLanguage } from '../i18n/create.ts';
 import en from '../i18n/locales/en/options.json';
 import zhCN from '../i18n/locales/zh-CN/options.json';
@@ -14,6 +15,7 @@ import './options.css';
 
 // English, the source language, until the first state brings Atd's setting: the page shows no copy
 // before it (Options switches before painting the view), so it needs no guess of its own.
+document.documentElement.dataset.platform = extensionPlatform.os;
 document.documentElement.lang = documentLanguage('en');
 const i18n = createI18n('options', { en, 'zh-CN': zhCN }, 'en');
 

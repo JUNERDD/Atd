@@ -1,3 +1,4 @@
+import { extensionPlatform } from '../platform.ts';
 import { useTranslation } from 'react-i18next';
 import type { PanelMessage } from '../messages/panel.ts';
 import type { LinkStatus } from '../pages/link.ts';
@@ -51,7 +52,7 @@ export function PanelToolbar({
           <button
             type="button"
             className="btn-filled pp-row-btn"
-            title={t('outdated.tooltip')}
+            title={t('outdated.tooltip', { page: extensionPlatform.extensionsPage })}
             aria-disabled={!shellEnabled}
             onClick={() => {
               if (shellEnabled) onChoose({ type: 'settings.open' }, { close: true });

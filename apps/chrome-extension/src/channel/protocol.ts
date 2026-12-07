@@ -47,6 +47,16 @@ export const ConnIdSchema = Type.Union([
 ]);
 export type ConnId = Static<typeof ConnIdSchema>;
 
+const CaptureSelectionSchema = Type.Object({
+  tabId: TabId,
+  runId: Id,
+  targetId: TargetId,
+  url: Type.String({ minLength: 1, maxLength: 8192 }),
+  proof: Type.String({ pattern: '^[a-f0-9]{64}$' }),
+  deadline: Type.Integer({ minimum: 1, maximum: Number.MAX_SAFE_INTEGER }),
+});
+export type CaptureSelection = Static<typeof CaptureSelectionSchema>;
+
 // ── Extension → shell ────────────────────────────────────────────────────────
 // Built by the extension itself; the schemas document them and back the `ExtensionFrame` type.
 
@@ -67,6 +77,18 @@ export const HelloFrameSchema = Type.Object({
   fileAccess: Type.Boolean(),
   /** The HUD displays the scope of a site access request before accepting it. */
   scopedSiteAccess: Type.Optional(Type.Boolean()),
+  selectedCapture: Type.Optional(
+    Type.Union([
+      Type.Boolean(),
+      Type.Literal(2),
+      Type.Literal(3),
+      Type.Literal(4),
+      Type.Literal(5),
+      Type.Literal(6),
+      Type.Literal(7),
+      Type.Literal(8),
+    ]),
+  ),
   /** The pairing secret, once paired; absent while unpaired. */
   secret: Type.Optional(Type.String({ maxLength: 256 })),
   profile: Type.Object({ label: Type.String({ maxLength: 200 }), email: Type.Optional(Text) }),
@@ -177,6 +199,13 @@ export const ExtensionFrameSchema = Type.Union([
   Type.Object({ v: V, t: Type.Literal('run.dismiss'), taskId: Id, runId: Id }),
   /** `msg`: one CDP JSON message of the emulated browser (a response or an event). */
   Type.Object({ v: V, t: Type.Literal('cdp'), conn: ConnIdSchema, msg: Type.String() }),
+  /** A selected capture completed or did not dispatch. The browser owns this terminal receipt. */
+  Type.Object({
+    v: V,
+    t: Type.Literal('cdp.settled'),
+    conn: ConnIdSchema,
+    proof: Type.String({ pattern: '^[a-f0-9]{64}$' }),
+  }),
   DiagBatchFrameSchema,
 ]);
 export type ExtensionFrame = Static<typeof ExtensionFrameSchema>;
@@ -276,7 +305,12 @@ export const ShellFrameSchema = Type.Union([
     runId: Id,
     url: Type.String({ minLength: 1, maxLength: 8192 }),
   }),
-  Type.Object({ v: V, t: Type.Literal('cdp.open'), conn: ConnIdSchema }),
+  Type.Object({
+    v: V,
+    t: Type.Literal('cdp.open'),
+    conn: ConnIdSchema,
+    selection: Type.Optional(CaptureSelectionSchema),
+  }),
   Type.Object({ v: V, t: Type.Literal('cdp.close'), conn: ConnIdSchema }),
   /** `msg`: one CDP JSON message from the worker. */
   Type.Object({ v: V, t: Type.Literal('cdp'), conn: ConnIdSchema, msg: Type.String() }),

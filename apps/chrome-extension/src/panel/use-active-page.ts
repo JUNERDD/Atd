@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { samePageSelection, selectedPage, type PageSelection } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
 import { pageOf, type ActivePage } from './model.ts';
 
 function samePage(a: ActivePage, b: ActivePage): boolean {
@@ -10,7 +12,7 @@ function samePage(a: ActivePage, b: ActivePage): boolean {
  * the window's tabs as the person switches tabs and as the tab navigates. Only the latest read
  * counts, since an earlier one may finish after it.
  */
-export function useActivePage(): ActivePage {
+export function useActivePage() {
   const [page, setPage] = useState<ActivePage>({ kind: 'loading' });
   useEffect(() => {
     let live = true;
@@ -23,6 +25,13 @@ export function useActivePage(): ActivePage {
         windowId ??= (await chrome.windows.getCurrent()).id;
         const [tab] = await chrome.tabs.query({ active: true, windowId });
         next = pageOf(tab);
+        if (extensionPlatform.os === 'windows' && next.kind === 'web') {
+          const selection = await selectedPage(next.tabId);
+          if (selection?.url === tab?.url && selection !== undefined) {
+            const { url, document } = selection;
+            next = { ...next, selection: { url, document } };
+          }
+        }
       } catch {
         next = { kind: 'other', tabId: null };
       }
@@ -33,7 +42,13 @@ export function useActivePage(): ActivePage {
       if (ofWindow(info.windowId)) void read();
     };
     const updated = (_: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab): void => {
-      if (tab.active && ofWindow(tab.windowId) && change.url !== undefined) void read();
+      if (
+        tab.active &&
+        ofWindow(tab.windowId) &&
+        (change.url !== undefined ||
+          (extensionPlatform.os === 'windows' && change.status !== undefined))
+      )
+        void read();
     };
     const replaced = (): void => void read();
     chrome.tabs.onActivated.addListener(activated);
@@ -47,5 +62,14 @@ export function useActivePage(): ActivePage {
       chrome.tabs.onReplaced.removeListener(replaced);
     };
   }, []);
-  return page;
+  const remember = useCallback((tabId: number, selection: PageSelection) => {
+    setPage((shown) => {
+      if (shown.kind !== 'web' || shown.tabId !== tabId || shown.url !== selection.url)
+        return shown;
+      if (shown.selection !== undefined && !samePageSelection(shown.selection, selection))
+        return shown;
+      return { ...shown, selection };
+    });
+  }, []);
+  return { page, remember };
 }

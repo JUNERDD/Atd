@@ -3,6 +3,7 @@ import { Value } from 'typebox/value';
 import type { RunView } from '../channel/payloads.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { isActiveStatus } from './projection.ts';
+import type { RunPageSelection } from './run-links.ts';
 
 /**
  * Which tabs belong to which run (D9): the tab an ask handed its run, tabs the run opened, and
@@ -23,6 +24,7 @@ const SESSION_KEY = 'atd.ownedTabs';
 
 export interface OwnedTab {
   runId: string;
+  selection?: RunPageSelection;
   /** When the run took the tab (ms since the epoch). */
   since: number;
   /** The tab's CDP target id once known: the `pageId` the worker and the pointer use. */
@@ -132,13 +134,19 @@ export class OwnedTabs {
   }
 
   /** The run takes the tab (a tab another run owned changes hands). */
-  own(tabId: number, runId: string, targetId: string | undefined): void {
+  own(
+    tabId: number,
+    runId: string,
+    targetId: string | undefined,
+    selection?: RunPageSelection,
+  ): void {
     const previous = this.tabs.get(tabId);
     const kept = previous?.runId === runId ? previous.targetId : undefined;
     const known = targetId ?? kept;
     this.tabs.set(tabId, {
       runId,
       since: Date.now(),
+      ...(selection === undefined ? {} : { selection }),
       ...(known === undefined ? {} : { targetId: known }),
     });
     this.released.delete(`${runId}:${tabId}`);

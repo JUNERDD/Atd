@@ -1,10 +1,12 @@
 import { buildDiagEvent, summarizeError } from '../diagnostics/sanitize.ts';
 import type { BackgroundToContent, ContentMessage } from '../messages/content.ts';
 import { CONTENT_PORT } from '../messages/ports.ts';
+import { extensionPlatform } from '../platform.ts';
 import { signal } from './lifetime.ts';
 
 export interface PortHandlers {
   message(message: BackgroundToContent): void;
+  disconnected(): void;
   /** The extension was reloaded or removed: this instance is orphaned and must go quietly. */
   invalidated(): void;
 }
@@ -40,6 +42,7 @@ export class ContentPort {
         // A cached page keeps no port; it reconnects when it is shown again.
         this.cached = true;
         this.drop();
+        if (extensionPlatform.os === 'windows') this.handlers.disconnected();
       },
       { signal },
     );
@@ -60,6 +63,17 @@ export class ContentPort {
     if (this.dead) return;
     if (this.port && this.post(this.port, message)) return;
     if (message.type === 'input' || message.type === 'diag.event') return;
+    if (extensionPlatform.os === 'windows') {
+      if (message.type === 'ask')
+        this.handlers.message({
+          type: 'ask.status',
+          requestId: message.requestId,
+          state: 'failed',
+          reason: 'notConnected',
+        });
+      this.connect();
+      return;
+    }
     this.outbox.push(message);
     if (this.outbox.length > OUTBOX_LIMIT) this.outbox.shift();
     this.connect();
@@ -77,6 +91,7 @@ export class ContentPort {
     }
     this.port = port;
     port.onMessage.addListener((message: BackgroundToContent) => {
+      if (extensionPlatform.os === 'windows' && this.port !== port) return;
       // Any answer proves the worker is up again; the next drop retries quickly.
       this.retryMs = RETRY_FIRST_MS;
       this.handlers.message(message);
@@ -99,6 +114,7 @@ export class ContentPort {
     if (this.port !== port) return;
     this.port = null;
     if (!chrome.runtime?.id) return this.invalidate();
+    if (extensionPlatform.os === 'windows') this.handlers.disconnected();
     if (this.cached) return;
     if (lastError && this.pendingPortError === null) {
       this.pendingPortError = { code: 'port_disconnected', msg: lastError };

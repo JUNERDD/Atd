@@ -19,7 +19,7 @@ export interface PageKind<Schema extends TSchema, Out> {
   state(): Out;
   handle(message: Static<Schema>, from: PageSender<Out>): void;
   /** Called when a page sends a message that fails schema validation. */
-  invalid?(): void;
+  invalid?(message: unknown, from: PageSender<Out>): void;
   /** A page of this kind connected. */
   opened(): void;
 }
@@ -51,7 +51,7 @@ export class PagePorts<Schema extends TSchema, Out> {
       if (Value.Check(this.kind.schema, message)) this.kind.handle(message, from);
       else {
         console.warn(`[atd] dropped an invalid ${this.kind.label} message`);
-        this.kind.invalid?.();
+        this.kind.invalid?.(message, from);
       }
     });
     port.onDisconnect.addListener(() => this.ports.delete(port));

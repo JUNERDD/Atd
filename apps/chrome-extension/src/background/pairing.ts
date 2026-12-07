@@ -126,13 +126,14 @@ export class Pairing {
   }
 
   private keep(secret: string, label: string | undefined): void {
+    const replacePairing = this.secret !== secret;
     this.secret = secret;
     this.label = label;
     const value = { secret, ...(label === undefined ? {} : { label }) };
     chrome.storage.local.set({ [STORAGE_KEYS.pairing]: value }).catch((error: unknown) => {
       console.warn('[atd] could not keep the pairing', error);
     });
-    this.store.update({ pairing: this.pairedView() });
+    this.store.update({ pairing: this.pairedView() }, { replacePairing });
   }
 
   private forget(): void {
