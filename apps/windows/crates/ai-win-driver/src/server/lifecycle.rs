@@ -1,73 +1,108 @@
 use super::authorization::Shell;
-use crate::guard::{DisturbanceGuard, Revocation, Target};
+use crate::guard::{DisturbanceGuard, Expiry, Revocation, Target};
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code, DriverTarget};
-use std::{
-    env,
-    time::{Duration, Instant},
-};
+use std::env;
+
+const PROPERTY_PREFIX: &str = "Atd.Computer.Selection.";
 
 pub(super) struct Grant {
-    pub wire: DriverTarget,
-    pub expires: Instant,
+    target: Target,
+    pub expires: Expiry,
     pub foreground: bool,
-    pub target: Option<Target>,
-    guard: Option<DisturbanceGuard>,
+    _guard: DisturbanceGuard,
 }
 
 impl Grant {
-    pub(super) fn from_shell(_shell: &Shell) -> Option<Self> {
-        let pid = env::var("AI_COMPUTER_DRIVER_TARGET_PID")
-            .ok()?
-            .parse()
-            .ok()?;
-        let window_id = env::var("AI_COMPUTER_DRIVER_TARGET_HWND")
-            .ok()?
-            .parse()
-            .ok()?;
-        let ttl = env::var("AI_COMPUTER_DRIVER_TTL_MS").ok()?.parse().ok()?;
-        if pid == 0 || window_id <= 0 || !(1..=3_600_000).contains(&ttl) {
-            return None;
-        }
-        Some(Self {
-            wire: DriverTarget { pid, window_id },
-            expires: Instant::now() + Duration::from_millis(ttl),
+    pub(super) fn from_shell(
+        shell: &Shell,
+        revocation: &Revocation,
+    ) -> Result<Option<Self>, DriverFailure> {
+        let Some(pid) = env::var_os("AI_COMPUTER_DRIVER_TARGET_PID") else {
+            return Ok(None);
+        };
+        let pid = pid
+            .into_string()
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .filter(|&pid| pid != 0)
+            .ok_or_else(bad_grant)?;
+        let window_id = read("AI_COMPUTER_DRIVER_TARGET_HWND")
+            .filter(|id| *id > 0)
+            .ok_or_else(bad_grant)?;
+        let created = read("AI_COMPUTER_DRIVER_TARGET_CREATED_FILETIME")
+            .filter(|&time| time != 0)
+            .ok_or_else(bad_grant)?;
+        let expires =
+            Expiry::new(read("AI_COMPUTER_DRIVER_EXPIRES_FILETIME").ok_or_else(bad_grant)?)?;
+        let property = env::var("AI_COMPUTER_DRIVER_WINDOW_PROPERTY")
+            .ok()
+            .filter(|name| valid_property(name))
+            .ok_or_else(bad_grant)?;
+        let wire = DriverTarget { pid, window_id };
+        shell.check()?;
+        crate::screen_state::check()?;
+        // Begin monitoring before opening the process. The independently checked shell marker was
+        // attached to this window instance when enumerated and remains required throughout.
+        let guard = DisturbanceGuard::start(wire, &property, revocation.clone(), expires)?;
+        let target = Target::bind(wire, created, &property)?;
+        shell.check()?;
+        revocation.check()?;
+        expires.check()?;
+        target.check()?;
+        Ok(Some(Self {
+            target,
+            expires,
             foreground: env::var("AI_COMPUTER_DRIVER_FOREGROUND_ALLOWED")
                 .ok()
                 .as_deref()
                 == Some("1"),
-            target: None,
-            guard: None,
-        })
+            _guard: guard,
+        }))
+    }
+
+    pub(super) fn wire(&self) -> DriverTarget {
+        self.target.wire
     }
 
     pub(super) fn checked_target(
-        &mut self,
+        &self,
         request: DriverTarget,
         revocation: &Revocation,
     ) -> Result<&Target, DriverFailure> {
-        if self.wire != request {
+        if self.wire() != request {
             return Err(DriverFailure::new(
                 Code::TargetGone,
                 "The requested window is outside the authorized grant",
             ));
         }
         revocation.check()?;
-        if Instant::now() >= self.expires {
-            return Err(DriverFailure::new(
-                Code::Cancelled,
-                "The target grant expired",
-            ));
-        }
-        crate::screen_state::check()?;
-        if self.target.is_none() {
-            let target = Target::bind(self.wire)?;
-            self.guard = Some(DisturbanceGuard::start(
-                self.wire,
-                revocation.clone(),
-                self.expires,
-            )?);
-            self.target = Some(target);
-        }
-        Ok(self.target.as_ref().expect("initialized target"))
+        self.expires.check()?;
+        revocation.check_target(&self.target)?;
+        Ok(&self.target)
     }
+}
+
+fn read<T: std::str::FromStr>(name: &str) -> Option<T> {
+    env::var(name).ok()?.parse().ok()
+}
+
+fn bad_grant() -> DriverFailure {
+    DriverFailure::new(
+        Code::CapabilityUnavailable,
+        "The authorized target grant is missing or invalid",
+    )
+}
+
+fn valid_property(name: &str) -> bool {
+    let Some(uuid) = name.strip_prefix(PROPERTY_PREFIX) else {
+        return false;
+    };
+    uuid.len() == 36
+        && uuid.bytes().enumerate().all(|(index, byte)| {
+            if matches!(index, 8 | 13 | 18 | 23) {
+                byte == b'-'
+            } else {
+                byte.is_ascii_hexdigit()
+            }
+        })
 }

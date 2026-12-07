@@ -1,3 +1,4 @@
+use crate::DriverFrontmostCheck;
 use serde::{Deserialize, Serialize};
 
 pub const SESSION_LOCKED_MESSAGE: &str = "Session is locked or disconnected";
@@ -30,6 +31,16 @@ pub enum DriverRefusalCode {
     InternalError,
 }
 
+/// Optional Windows diagnostics when a failed operation entered its foreground scope.
+/// Swift v2 ignores this field and keeps the same failure and dispatch semantics.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DriverForegroundFailure {
+    pub frontmost: DriverFrontmostCheck,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_window_restored: Option<bool>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DriverFailure {
@@ -37,6 +48,8 @@ pub struct DriverFailure {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
     pub may_have_dispatched: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub foreground: Option<DriverForegroundFailure>,
 }
 
 impl DriverFailure {
@@ -45,6 +58,7 @@ impl DriverFailure {
             code,
             message: Some(message.into()),
             may_have_dispatched: false,
+            foreground: None,
         }
     }
 

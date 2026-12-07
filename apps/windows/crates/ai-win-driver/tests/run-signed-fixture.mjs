@@ -70,19 +70,29 @@ try {
     join(directory, 'atd-dev-programs.sig'),
     sign('sha256', receipt, { key: privateKey, dsaEncoding: 'ieee-p1363' }),
   );
-  const test = 'scoped_uia_foreground_policy_and_password_refusal';
-  const fixture = spawnSync(join(directory, 'Atd.exe'), ['--ignored', '--exact', test], {
-    cwd: directory,
-    timeout: 90_000,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  if (fixture.error) throw fixture.error;
-  process.stdout.write(fixture.stdout);
-  if (fixture.status === 0 && !fixture.stdout.includes(`test ${test} ... ok`)) {
-    throw new Error('The signed Windows driver fixture did not run.');
+  const tests = [
+    'scoped_uia_foreground_policy_and_password_refusal',
+    'support::input_fixture::foreground_input_stays_bound_to_observed_focus_and_pointer',
+    'support::input_fixture::foreground_failure_keeps_activation_and_verifies_previous_window_restoration',
+    'support::grants::signed_grants_reject_stale_identity_and_cancel_only_active_request',
+  ];
+  for (const test of tests) {
+    const fixture = spawnSync(join(directory, 'Atd.exe'), ['--ignored', '--exact', test], {
+      cwd: directory,
+      timeout: 90_000,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'inherit'],
+    });
+    if (fixture.error) throw fixture.error;
+    process.stdout.write(fixture.stdout);
+    if (fixture.status !== 0) {
+      process.exitCode = fixture.status ?? 1;
+      break;
+    }
+    if (!fixture.stdout.includes(`test ${test} ... ok`)) {
+      throw new Error(`The signed Windows driver fixture did not run ${test}.`);
+    }
   }
-  process.exitCode = fixture.status ?? 1;
 } finally {
   rmSync(directory, { recursive: true, force: true });
 }

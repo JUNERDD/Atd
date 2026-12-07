@@ -127,3 +127,36 @@ fn ready_and_receipts_match_swift_frames() {
         }
     }));
 }
+
+#[test]
+fn scroll_pixels_defaults_to_false_for_both_swift_optional_forms() {
+    let frame = serde_json::json!({"op": "scroll", "point": {"x": 16.0, "y": 18.0}, "deltaX": 0.0, "deltaY": -1.0});
+    for payload in [frame.clone(), {
+        let mut null = frame.clone();
+        null["pixels"] = Value::Null;
+        null
+    }] {
+        let request = json!({"id": 1, "request": {"type": "perform", "payload": {
+            "target": {"pid": 1, "windowId": 64},
+            "primitive": payload,
+            "routeAllow": ["scroll"],
+            "deadlineMilliseconds": 1000.0,
+            "userTypedWithinGuard": false
+        }}});
+        let mut wire = Vec::new();
+        DRIVER_FRAMING
+            .write(&mut wire, &serde_json::to_vec(&request).unwrap())
+            .unwrap();
+        let decoded = read_frame::<DriverRequestFrame>(wire.as_slice())
+            .unwrap()
+            .unwrap();
+        let DriverRequest::Perform(perform) = decoded.request else {
+            panic!("expected perform")
+        };
+        assert!(matches!(
+            perform.primitive,
+            DriverPrimitive::Scroll { pixels: false, .. }
+        ));
+        assert_eq!(serde_json::to_value(perform.primitive).unwrap(), frame);
+    }
+}

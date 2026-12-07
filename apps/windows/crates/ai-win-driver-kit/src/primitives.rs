@@ -1,4 +1,4 @@
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +52,10 @@ fn false_value(value: &bool) -> bool {
     !*value
 }
 
+fn optional_false<'de, D: Deserializer<'de>>(input: D) -> Result<bool, D::Error> {
+    Ok(Option::<bool>::deserialize(input)?.unwrap_or_default())
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum DriverPrimitive {
@@ -88,7 +92,11 @@ pub enum DriverPrimitive {
         point: DriverPoint,
         delta_x: f64,
         delta_y: f64,
-        #[serde(default, skip_serializing_if = "false_value")]
+        #[serde(
+            default,
+            deserialize_with = "optional_false",
+            skip_serializing_if = "false_value"
+        )]
         pixels: bool,
     },
     Keys {

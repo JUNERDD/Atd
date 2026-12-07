@@ -1,11 +1,13 @@
-use super::send_input as events;
+use super::{restoration::PreviousWindow, send_input as events};
 use crate::{
     guard::{Operation, require_quiet},
-    uia::Uia,
+    uia::{PointerBinding, Uia},
 };
 use ai_win_driver_kit::{
-    DriverFailure, DriverFrontmostCheck, DriverPrimitive, DriverRefusalCode as Code,
+    DriverFailure, DriverForegroundFailure, DriverFrontmostCheck, DriverKeyScopeReport,
+    DriverPrimitive, DriverRefusalCode as Code,
 };
+use std::cell::Cell;
 use windows::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::ScreenToClient,
@@ -24,10 +26,10 @@ pub(crate) fn perform(
     uia: &Uia,
     operation: &Operation<'_>,
     primitive: &DriverPrimitive,
-) -> Result<(bool, DriverFrontmostCheck)> {
-    require_quiet()?;
+) -> Result<(bool, DriverFrontmostCheck, Option<DriverKeyScopeReport>)> {
+    let primitive = Prepared::new(primitive, uia)?;
+    require_quiet(operation.cancellation)?;
     operation.check()?;
-    uia.visible_desktop(operation)?;
     uia.require_unprotected_focus()?;
     if !events::modifiers_clear() {
         return Err(DriverFailure::new(
@@ -39,48 +41,129 @@ pub(crate) fn perform(
     // SAFETY: We only query the current foreground, and then request activation through the
     // regular OS policy. We do not attach input queues or force the OS to switch windows.
     let previous = unsafe { GetForegroundWindow() };
-    let previous_pid = window_pid(previous);
+    let before = (previous, window_pid(previous));
     operation.check()?;
-    if previous != target {
+    let prior = if previous != target {
+        operation.cancellation.watch_previous(previous);
+        let prior = PreviousWindow::capture(previous);
+        if !previous.is_invalid() && prior.is_none() {
+            operation.cancellation.watch_previous(HWND::default());
+            return Err(DriverFailure::new(
+                Code::NoRoute,
+                "The previous foreground window could not be held for restoration",
+            ));
+        }
+        if let Err(error) = operation.check() {
+            operation.cancellation.watch_previous(HWND::default());
+            return Err(error);
+        }
         // SAFETY: Target is the validated interactive top-level window for this grant.
         if !unsafe { SetForegroundWindow(target).as_bool() } {
+            operation.cancellation.watch_previous(HWND::default());
             return Err(DriverFailure::new(
                 Code::NoRoute,
                 "Windows declined to activate the granted window",
             ));
         }
-    }
-    let action = Action { operation, uia };
+        prior
+    } else {
+        None
+    };
+    let action = Action {
+        operation,
+        uia,
+        entered: Cell::new(foreground().0 == target),
+    };
     let result = action.run(primitive);
-    if previous != target
-        && previous_pid.is_some()
-        && action.check().is_ok()
-        && window_pid(previous) == previous_pid
-    {
-        // SAFETY: Only return to the original still-valid window, while the agent's target
-        // still owns the foreground and no user activity or secure transition has occurred.
-        let _ = unsafe { SetForegroundWindow(previous) };
+    let restoration = prior.map(|previous| {
+        let restored = previous.restore(operation);
+        DriverKeyScopeReport {
+            used: false,
+            confirmed: false,
+            returned: restored,
+            user_window_restored: Some(restored),
+        }
+    });
+    operation.cancellation.watch_previous(HWND::default());
+    let frontmost = report_foreground(
+        before,
+        foreground(),
+        target,
+        previous != target && action.entered.get(),
+    );
+    result
+        .and_then(|dispatched| {
+            operation
+                .check()
+                .map_err(|error| error.dispatched(dispatched))
+                .map(|_| dispatched)
+        })
+        .map(|dispatched| (dispatched, frontmost.clone(), restoration.clone()))
+        .map_err(|mut error| {
+            error.foreground = Some(DriverForegroundFailure {
+                frontmost,
+                user_window_restored: restoration.and_then(|entry| entry.user_window_restored),
+            });
+            error
+        })
+}
+
+enum Prepared<'a> {
+    Pointer(POINT, i64, PointerBinding<'a>),
+    Keys(Vec<VIRTUAL_KEY>),
+    Text(&'a str),
+}
+
+impl<'a> Prepared<'a> {
+    fn new(primitive: &'a DriverPrimitive, uia: &'a Uia) -> Result<Self> {
+        match primitive {
+            DriverPrimitive::Pointer { point, click_count } if (1..=2).contains(click_count) => {
+                Ok(Self::Pointer(
+                    events::point(*point)?,
+                    *click_count,
+                    uia.bind_pointer(*point)?,
+                ))
+            }
+            DriverPrimitive::Keys { chord } => {
+                uia.observed_focus()?;
+                Ok(Self::Keys(events::chord(chord)?))
+            }
+            DriverPrimitive::Text { text }
+                if !text.is_empty()
+                    && text.len() <= 4096
+                    && !text.chars().any(char::is_control) =>
+            {
+                uia.observed_focus()?;
+                Ok(Self::Text(text))
+            }
+            DriverPrimitive::Text { .. } | DriverPrimitive::Pointer { .. } => {
+                Err(DriverFailure::new(
+                    Code::BadRequest,
+                    "The foreground action parameters are invalid",
+                ))
+            }
+            _ => Err(DriverFailure::new(
+                Code::NoRoute,
+                "The requested foreground operation is unavailable",
+            )),
+        }
     }
-    // SAFETY: Observation only.
-    let after = window_pid(unsafe { GetForegroundWindow() });
-    Ok((
-        result?,
-        DriverFrontmostCheck {
-            frontmost_pid_before: previous_pid,
-            frontmost_pid_after: after,
-            target_raised: previous != target,
-        },
-    ))
 }
 
 struct Action<'a, 'operation> {
     operation: &'a Operation<'operation>,
     uia: &'a Uia,
+    entered: Cell<bool>,
 }
 
 impl Action<'_, '_> {
     fn check(&self) -> Result<()> {
         self.operation.check()?;
+        self.input_edge()
+    }
+
+    fn input_edge(&self) -> Result<()> {
+        self.operation.check_input_edge()?;
         // SAFETY: Observation only. Exact HWND, not just process, must still be active.
         if unsafe { GetForegroundWindow() } != self.operation.target.hwnd {
             return Err(DriverFailure::new(
@@ -88,10 +171,11 @@ impl Action<'_, '_> {
                 "The granted window no longer owns foreground input",
             ));
         }
+        self.entered.set(true);
         Ok(())
     }
 
-    fn point(&self, point: POINT) -> Result<()> {
+    fn point(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
         self.check()?;
         let target = self.operation.target.hwnd;
         // SAFETY: Hit-test and client rectangle queries use local writable storage. The actual
@@ -112,11 +196,11 @@ impl Action<'_, '_> {
             }
         }
         self.uia
-            .require_unprotected_point(point, self.operation.target.wire.pid)
+            .require_pointer_match(binding, point, self.operation)
     }
 
-    fn current_pointer(&self, point: POINT) -> Result<()> {
-        self.point(point)?;
+    fn current_pointer(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
+        self.point(binding, point)?;
         let mut cursor = POINT::default();
         // SAFETY: The read writes the current physical point into a local initialized structure.
         if unsafe { GetCursorPos(&mut cursor).is_err() } || cursor != point {
@@ -128,71 +212,32 @@ impl Action<'_, '_> {
         Ok(())
     }
 
-    fn move_pointer(&self, point: POINT) -> Result<()> {
-        self.point(point)?;
+    fn move_pointer(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
         let movement = events::move_cursor(point)?;
-        self.check()?;
+        self.point(binding, point)?;
+        self.input_edge()?;
         if events::send(&[movement]) != 1 {
             return Err(dispatch_denied(false));
         }
-        self.current_pointer(point)
-            .map_err(|error| error.dispatched(true))
+        Ok(())
     }
 
-    fn run(&self, primitive: &DriverPrimitive) -> Result<bool> {
+    fn run(&self, primitive: Prepared<'_>) -> Result<bool> {
         self.check()?;
         match primitive {
-            DriverPrimitive::Pointer { point, click_count } if (1..=2).contains(click_count) => {
-                let point = events::point(*point)?;
-                self.move_pointer(point)?;
-                for _ in 0..*click_count {
-                    self.current_pointer(point)
+            Prepared::Pointer(point, click_count, binding) => {
+                self.move_pointer(&binding, point)?;
+                for _ in 0..click_count {
+                    self.button(&binding, point)
                         .map_err(|error| error.dispatched(true))?;
-                    self.button().map_err(|error| error.dispatched(true))?;
                 }
                 Ok(true)
             }
-            DriverPrimitive::Scroll {
-                point,
-                delta_x,
-                delta_y,
-                pixels: false,
-            } => {
-                let point = events::point(*point)?;
-                let mut inputs = Vec::with_capacity(2);
-                for (delta, flag) in [
-                    (*delta_x, MOUSEEVENTF_HWHEEL),
-                    (-*delta_y, MOUSEEVENTF_WHEEL),
-                ] {
-                    if !(-960.0..=960.0).contains(&delta) {
-                        return Err(DriverFailure::new(
-                            Code::BadRequest,
-                            "Scroll amount is out of range",
-                        ));
-                    }
-                    let delta = delta.round() as i32;
-                    if delta != 0 {
-                        inputs.push(events::mouse(flag, 0, 0, delta));
-                    }
-                }
-                if inputs.is_empty() {
-                    return Ok(false);
-                }
-                self.move_pointer(point)?;
-                self.current_pointer(point)
-                    .map_err(|error| error.dispatched(true))?;
-                self.check().map_err(|error| error.dispatched(true))?;
-                if events::send(&inputs) != inputs.len() {
-                    return Err(dispatch_denied(true));
-                }
-                self.check().map_err(|error| error.dispatched(true))?;
-                Ok(true)
-            }
-            DriverPrimitive::Keys { chord } => {
-                let keys = events::chord(chord)?;
+            Prepared::Keys(keys) => {
                 let inputs = events::key_events(&keys);
-                self.uia.require_target_focus(self.operation, false)?;
                 self.check()?;
+                self.uia.require_target_focus(self.operation)?;
+                self.input_edge()?;
                 let count = events::send(&inputs);
                 if count != inputs.len() {
                     events::release_partial_keys(&keys, count);
@@ -201,22 +246,15 @@ impl Action<'_, '_> {
                 self.check().map_err(|error| error.dispatched(true))?;
                 Ok(true)
             }
-            DriverPrimitive::Text { text } => self.text(text),
-            DriverPrimitive::Drag { .. } => Err(DriverFailure::new(
-                Code::DragAndDrop,
-                "Windows drag may hand input to a different window",
-            )),
-            _ => Err(DriverFailure::new(
-                Code::NoRoute,
-                "The requested foreground operation is unavailable",
-            )),
+            Prepared::Text(text) => self.text(text),
         }
     }
 
-    fn button(&self) -> Result<()> {
+    fn button(&self, binding: &PointerBinding<'_>, point: POINT) -> Result<()> {
         let down = events::mouse(MOUSEEVENTF_LEFTDOWN, 0, 0, 0);
         let up = events::mouse(MOUSEEVENTF_LEFTUP, 0, 0, 0);
-        self.check()?;
+        self.current_pointer(binding, point)?;
+        self.input_edge()?;
         let count = events::send(&[down, up]);
         if count == 1 {
             // Release a held synthetic button even if the attempted click was interrupted.
@@ -229,17 +267,13 @@ impl Action<'_, '_> {
     }
 
     fn text(&self, text: &str) -> Result<bool> {
-        if text.len() > 4096 || text.chars().any(char::is_control) {
-            return Err(DriverFailure::new(
-                Code::BadRequest,
-                "Scoped keyboard text contains controls or exceeds the length limit",
-            ));
-        }
         for (index, ch) in text.chars().enumerate() {
-            self.uia
-                .require_target_focus(self.operation, true)
-                .map_err(|error| error.dispatched(index != 0))?;
             self.check().map_err(|error| error.dispatched(index != 0))?;
+            self.uia
+                .require_target_focus(self.operation)
+                .map_err(|error| error.dispatched(index != 0))?;
+            self.input_edge()
+                .map_err(|error| error.dispatched(index != 0))?;
             let mut buffer = [0_u16; 2];
             let inputs: Vec<_> = ch
                 .encode_utf16(&mut buffer)
@@ -262,6 +296,25 @@ impl Action<'_, '_> {
         let dispatched = !text.is_empty();
         self.check().map_err(|error| error.dispatched(dispatched))?;
         Ok(dispatched)
+    }
+}
+
+pub(crate) fn foreground() -> (HWND, Option<u32>) {
+    // SAFETY: This only observes the native foreground HWND.
+    let window = unsafe { GetForegroundWindow() };
+    (window, window_pid(window))
+}
+
+pub(crate) fn report_foreground(
+    (before, before_pid): (HWND, Option<u32>),
+    (after, after_pid): (HWND, Option<u32>),
+    target: HWND,
+    explicitly_raised: bool,
+) -> DriverFrontmostCheck {
+    DriverFrontmostCheck {
+        frontmost_pid_before: before_pid,
+        frontmost_pid_after: after_pid,
+        target_raised: explicitly_raised || (before != target && after == target),
     }
 }
 

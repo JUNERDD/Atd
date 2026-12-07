@@ -22,6 +22,8 @@ pub struct DriverElement {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub focused: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub offscreen: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub frame: Option<DriverRect>,
     pub actions: Vec<String>,
     pub settable_attributes: Vec<String>,

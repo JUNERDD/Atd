@@ -1,6 +1,6 @@
 use super::{authorization::Shell, lifecycle::Grant};
 use crate::{
-    guard::{Operation, Revocation},
+    guard::{Operation, RequestCancel, Revocation, Stop},
     uia::{Apartment, Uia},
 };
 use ai_win_driver_kit::{DriverRefusalCode as Code, *};
@@ -14,6 +14,7 @@ pub(super) struct Engine {
     _apartment: Option<Apartment>,
     shell: Option<Shell>,
     grant: Option<Grant>,
+    grant_failure: Option<DriverFailure>,
     hello: DriverHello,
     cancellation: Revocation,
 }
@@ -26,7 +27,16 @@ impl Engine {
         let uia = apartment.as_ref().and_then(|_| Uia::new());
         // SAFETY: GetDesktopWindow only queries the window server. The returned HWND is never
         // treated as an authorized target.
-        let window_queries = desktop && !unsafe { GetDesktopWindow() }.is_invalid();
+        let window_queries = uia.as_ref().is_some_and(|uia| uia.desktop.is_some())
+            && !unsafe { GetDesktopWindow() }.is_invalid();
+        let grant = shell
+            .as_ref()
+            .map(|shell| Grant::from_shell(shell, &cancellation))
+            .transpose();
+        let (grant, grant_failure) = match grant {
+            Ok(grant) => (grant.flatten(), None),
+            Err(error) => (None, Some(error)),
+        };
         let capabilities = [
             (
                 "accessibility",
@@ -76,7 +86,8 @@ impl Engine {
         Self {
             uia,
             _apartment: apartment,
-            grant: shell.as_ref().and_then(Grant::from_shell),
+            grant,
+            grant_failure,
             shell,
             hello: DriverHello {
                 protocol_version: PROTOCOL_VERSION,
@@ -96,6 +107,7 @@ impl Engine {
         &mut self,
         request: DriverRequest,
         received: Instant,
+        request_cancel: &RequestCancel,
     ) -> Result<DriverResult> {
         let shell = self.shell.as_ref().ok_or_else(Shell::refusal)?;
         shell.check()?;
@@ -103,7 +115,7 @@ impl Engine {
             .target()
             .ok_or_else(|| DriverFailure::new(Code::BadRequest, "Expected a target request"))?;
         if let DriverRequest::Release(_) = request {
-            if self.grant.as_ref().map(|grant| grant.wire) != Some(target) {
+            if self.grant.as_ref().map(Grant::wire) != Some(target) {
                 return Err(DriverFailure::new(
                     Code::TargetGone,
                     "The requested grant does not exist",
@@ -116,16 +128,18 @@ impl Engine {
             return Ok(DriverResult::Release(DriverAck { ok: true }));
         }
 
+        let grant = self.grant.as_ref().ok_or_else(|| {
+            self.grant_failure.clone().unwrap_or_else(|| {
+                DriverFailure::new(
+                    Code::CapabilityUnavailable,
+                    "There is no authorized target grant",
+                )
+            })
+        })?;
         let uia = self.uia.as_mut().ok_or_else(|| {
             DriverFailure::new(
                 Code::CapabilityUnavailable,
                 "Windows UI Automation is unavailable",
-            )
-        })?;
-        let grant = self.grant.as_mut().ok_or_else(|| {
-            DriverFailure::new(
-                Code::CapabilityUnavailable,
-                "There is no authorized target grant",
             )
         })?;
         let foreground = grant.foreground;
@@ -143,12 +157,16 @@ impl Engine {
             }
             _ => Duration::from_secs(6),
         };
-        let deadline = grant.expires.min(received + duration);
+        let deadline = grant.expires.monotonic.min(received + duration);
         let target = grant.checked_target(target, &self.cancellation)?;
+        let desktop = uia.desktop.clone();
         let operation = Operation {
             target,
             shell,
             cancellation: &self.cancellation,
+            request_cancel,
+            desktop: desktop.as_ref(),
+            expires: grant.expires,
             deadline,
         };
         operation.check()?;
@@ -180,15 +198,12 @@ impl Engine {
                     .occlusion_keep_alive
                     .then_some(DriverKeepAliveOutcome::Unavailable),
             })),
-            DriverRequest::Snapshot(request) => {
-                uia.visible_desktop(&operation)?;
-                Ok(DriverResult::Snapshot(uia.snapshot(
-                    &operation,
-                    self.hello.generation,
-                    request.max_elements.unwrap_or(600),
-                    request.max_depth.unwrap_or(24),
-                )?))
-            }
+            DriverRequest::Snapshot(request) => Ok(DriverResult::Snapshot(uia.snapshot(
+                &operation,
+                self.hello.generation,
+                request.max_elements.unwrap_or(600),
+                request.max_depth.unwrap_or(24),
+            )?)),
             DriverRequest::Perform(request) => {
                 perform(uia, &operation, request, foreground, received)
             }
@@ -213,10 +228,10 @@ fn perform(
     started: Instant,
 ) -> Result<DriverResult> {
     let route = match request.primitive {
-        DriverPrimitive::AxAction { .. }
-        | DriverPrimitive::AxSetValue { .. }
-        | DriverPrimitive::AxFocus { .. } => DriverRoute::AxAction,
-        DriverPrimitive::AxInsertText { .. } => DriverRoute::AxText,
+        DriverPrimitive::AxAction { .. } | DriverPrimitive::AxFocus { .. } => DriverRoute::AxAction,
+        DriverPrimitive::AxSetValue { .. } | DriverPrimitive::AxInsertText { .. } => {
+            DriverRoute::AxText
+        }
         DriverPrimitive::AxMenu { .. } => DriverRoute::AxMenu,
         DriverPrimitive::AxScroll { .. } => DriverRoute::AxScroll,
         DriverPrimitive::Pointer { .. } => DriverRoute::Pointer,
@@ -231,12 +246,32 @@ fn perform(
             "The requested action route is unauthorized",
         ));
     }
-    uia.visible_desktop(operation)?;
-    let (dispatched, frontmost) = match route {
+
+    let (dispatched, frontmost, key_scope, background_disturbed) = match route {
         DriverRoute::AxAction
         | DriverRoute::AxText
         | DriverRoute::AxMenu
-        | DriverRoute::AxScroll => (uia.perform(operation, &request.primitive)?, None),
+        | DriverRoute::AxScroll => {
+            let before = crate::input::foreground();
+            let result = uia.perform(operation, &request.primitive);
+            let after = crate::input::foreground();
+            let changed = before.0 != after.0;
+            if changed && result.is_err() {
+                operation.cancellation.stop(Stop::ForegroundChanged);
+            }
+            let dispatched = result?;
+            let foreground =
+                crate::input::report_foreground(before, after, operation.target.hwnd, false);
+            if changed && before.1 == after.1 && !foreground.target_raised {
+                operation.cancellation.stop(Stop::ForegroundChanged);
+                return Err(DriverFailure::new(
+                    Code::Cancelled,
+                    "The foreground window changed during background UI Automation",
+                )
+                .dispatched(dispatched));
+            }
+            (dispatched, Some(foreground), None, changed)
+        }
         _ if !foreground => {
             return Err(DriverFailure::new(
                 Code::NoRoute,
@@ -249,6 +284,12 @@ fn perform(
                 "The user is currently interacting with the device",
             ));
         }
+        DriverRoute::Scroll => {
+            return Err(DriverFailure::new(
+                Code::NoRoute,
+                "Foreground wheel input is unavailable",
+            ));
+        }
         DriverRoute::Drag => {
             return Err(DriverFailure::new(
                 Code::DragAndDrop,
@@ -256,19 +297,27 @@ fn perform(
             ));
         }
         _ => {
-            let (dispatched, frontmost) =
+            let (dispatched, frontmost, restoration) =
                 crate::input::perform(uia, operation, &request.primitive)?;
-            (dispatched, Some(frontmost))
+            (dispatched, Some(frontmost), restoration, false)
         }
     };
-    operation
-        .check()
-        .map_err(|error| error.dispatched(dispatched))?;
+    if !matches!(
+        route,
+        DriverRoute::Pointer | DriverRoute::Text | DriverRoute::Keys
+    ) {
+        operation
+            .check()
+            .map_err(|error| error.dispatched(dispatched))?;
+    }
+    if background_disturbed {
+        operation.cancellation.stop(Stop::ForegroundChanged);
+    }
     Ok(DriverResult::Perform(DriverPerformResult {
         receipt: DriverReceipt {
             route,
             dispatched,
-            key_scope: None,
+            key_scope,
             frontmost,
             elapsed_milliseconds: Some(started.elapsed().as_secs_f64() * 1000.0),
         },

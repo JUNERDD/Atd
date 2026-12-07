@@ -1,11 +1,19 @@
-use super::{Uia, protection::visible_password, require_unprotected, unavailable};
+#[path = "snapshot_element.rs"]
+mod snapshot_element;
+
+use self::snapshot_element::{Ancestry, describe, incomplete};
+use super::{Uia, protection::visible_password, unavailable};
 use crate::guard::Operation;
 use ai_win_driver_kit::{
-    DriverElement, DriverFailure, DriverRect, DriverRefusalCode as Code, DriverSnapshotResult,
+    DriverElement, DriverFailure, DriverRefusalCode as Code, DriverSnapshotResult,
 };
 use windows::{
-    Win32::{Foundation::HWND, System::Variant::VARIANT, UI::Accessibility::*},
-    core::BSTR,
+    Win32::{
+        Foundation::{HWND, S_OK},
+        System::Variant::VARIANT,
+        UI::Accessibility::*,
+    },
+    core::{HRESULT, Interface},
 };
 
 const PROPERTIES: &[UIA_PROPERTY_ID] = &[
@@ -13,6 +21,7 @@ const PROPERTIES: &[UIA_PROPERTY_ID] = &[
     UIA_ControlTypePropertyId,
     UIA_BoundingRectanglePropertyId,
     UIA_IsEnabledPropertyId,
+    UIA_IsOffscreenPropertyId,
     UIA_HasKeyboardFocusPropertyId,
     UIA_IsPasswordPropertyId,
 ];
@@ -50,13 +59,20 @@ impl Uia {
             .map_err(|_| unavailable())?;
         operation.check()?;
         let mut elements = Vec::new();
-        let mut traversal = Traversal {
-            pid: operation.target.wire.pid as i32,
-            limit: element_limit.clamp(1, 1200) as usize,
-            depth: depth_limit.clamp(0, 32) as usize,
-            truncated: false,
+        let mut observed = Vec::new();
+        let pid = operation.target.wire.pid as i32;
+        let (degraded, truncated) = {
+            let mut traversal = Traversal {
+                ancestry: Ancestry::new(self, root.clone(), pid).map_err(|_| unavailable())?,
+                pid,
+                degraded: false,
+                limit: element_limit.clamp(1, 1200) as usize,
+                depth: depth_limit.clamp(0, 32) as usize,
+                truncated: false,
+            };
+            traversal.visit(operation, root, None, 0, &mut elements, &mut observed)?;
+            (traversal.degraded, traversal.truncated)
         };
-        traversal.visit(operation, root, None, 0, &mut elements, &mut self.snapshot)?;
         operation.check()?;
         if elements.is_empty() {
             return Err(unavailable());
@@ -69,13 +85,14 @@ impl Uia {
         {
             self.snapshot_focus = Some(element.index);
         }
+        self.snapshot = observed;
         Ok(DriverSnapshotResult {
             snapshot_id: self.snapshot_id.clone(),
             target: operation.target.wire,
             window_title: elements.first().and_then(|element| element.label.clone()),
             elements,
-            truncated: traversal.truncated,
-            degraded_reason: None,
+            truncated,
+            degraded_reason: degraded.then(|| "uiaIncomplete".into()),
         })
     }
 
@@ -123,14 +140,16 @@ impl Uia {
     }
 }
 
-struct Traversal {
+struct Traversal<'a> {
+    ancestry: Ancestry<'a>,
     pid: i32,
     limit: usize,
     depth: usize,
     truncated: bool,
+    degraded: bool,
 }
 
-impl Traversal {
+impl Traversal<'_> {
     fn visit(
         &mut self,
         operation: &Operation<'_>,
@@ -141,132 +160,113 @@ impl Traversal {
         stored: &mut Vec<IUIAutomationElement>,
     ) -> Result<(), DriverFailure> {
         operation.check()?;
-        // SAFETY: Inspect only properties requested in cached_tree. Pattern retrieval checks
-        // availability from the cache without invoking the provider action.
-        unsafe {
-            if element.CachedProcessId().ok() != Some(self.pid) {
+        let index = elements.len();
+        match self.read_element(&element, index, parent) {
+            Ok(None) => return Ok(()),
+            Ok(Some(description)) => {
+                elements.push(description);
+                stored.push(element.clone());
+            }
+            Err(_) => {
+                // The failed branch might include result evidence or protected content. Do not
+                // publish it, and mark this observation insufficient to prove a postcondition.
+                self.degraded = true;
                 return Ok(());
             }
-            let Ok(password) = element.CachedIsPassword() else {
-                return Ok(());
-            };
-            let index = elements.len();
-            let protected = password.as_bool();
-            if protected {
-                return Ok(());
-            }
-            let Some(description) = describe(&element, index, parent) else {
-                return Ok(());
-            };
-            elements.push(description);
-            let children = element.GetCachedChildren().ok();
-            stored.push(element);
-            let Some(children) = children else {
-                return Ok(());
-            };
-            let count = children.Length().unwrap_or(0);
-            for child in 0..count {
-                if depth >= self.depth || elements.len() >= self.limit {
-                    self.truncated = true;
-                    break;
+        }
+        match cached_children(&element) {
+            Ok(Some(children)) => {
+                // SAFETY: This apartment owns the cache and its child array interface.
+                match unsafe { children.Length() } {
+                    Ok(count) if count >= 0 => {
+                        for child in 0..count {
+                            if depth >= self.depth || elements.len() >= self.limit {
+                                self.truncated = true;
+                                break;
+                            }
+                            // SAFETY: The index is bounded by the returned cache length.
+                            match unsafe { children.GetElement(child) } {
+                                Ok(child) => self.visit(
+                                    operation,
+                                    child,
+                                    Some(index),
+                                    depth + 1,
+                                    elements,
+                                    stored,
+                                )?,
+                                Err(_) => self.degraded = true,
+                            }
+                        }
+                    }
+                    _ => self.degraded = true,
                 }
-                if let Ok(child) = children.GetElement(child) {
-                    self.visit(operation, child, Some(index), depth + 1, elements, stored)?;
-                }
             }
+            Ok(None) => {}
+            Err(_) => self.degraded = true,
         }
         Ok(())
     }
-}
 
-unsafe fn describe(
-    element: &IUIAutomationElement,
-    index: usize,
-    parent_index: Option<usize>,
-) -> Option<DriverElement> {
-    // SAFETY: Descriptive text can be supplied by the provider. Check current protection
-    // around the descriptor reads and never request the actual element value.
-    unsafe {
-        require_unprotected(element).ok()?;
-        let identifier = element.CurrentAutomationId().ok().and_then(bounded);
-        require_unprotected(element).ok()?;
-        let label = element.CurrentName().ok().and_then(bounded);
-        require_unprotected(element).ok()?;
-        let has = |pattern| element.GetCachedPattern(pattern).is_ok();
-        let mut actions = Vec::new();
-        for (pattern, action) in [
-            (UIA_InvokePatternId, "AXPress"),
-            (UIA_TogglePatternId, "AXPress"),
-            (UIA_SelectionItemPatternId, "AXPick"),
-            (UIA_ExpandCollapsePatternId, "AXShowAlternateUI"),
-            (UIA_RangeValuePatternId, "AXIncrement"),
-            (UIA_RangeValuePatternId, "AXDecrement"),
-            (UIA_ScrollItemPatternId, "AXScrollToVisible"),
-            (UIA_ScrollPatternId, "AXScrollDownByPage"),
-        ] {
-            if has(pattern) && !actions.iter().any(|entry| entry == action) {
-                actions.push(action.into());
-            }
+    fn read_element(
+        &self,
+        element: &IUIAutomationElement,
+        index: usize,
+        parent: Option<usize>,
+    ) -> windows::core::Result<Option<DriverElement>> {
+        // SAFETY: Inspect only structural properties explicitly requested in cached_tree.
+        let pid = unsafe { element.CachedProcessId()? };
+        if pid <= 0 {
+            return Err(incomplete());
         }
-        let settable_attributes = if has(UIA_ValuePatternId) {
-            vec!["AXValue".into()]
-        } else {
-            Vec::new()
-        };
-        let frame = element
-            .CachedBoundingRectangle()
-            .ok()
-            .map(|rect| DriverRect {
-                x: f64::from(rect.left),
-                y: f64::from(rect.top),
-                width: (f64::from(rect.right) - f64::from(rect.left)).max(0.0),
-                height: (f64::from(rect.bottom) - f64::from(rect.top)).max(0.0),
-            });
-        Some(DriverElement {
-            index,
-            parent_index,
-            role: role(element.CachedControlType().unwrap_or_default()).into(),
-            subrole: None,
-            identifier,
-            label,
-            value: None,
-            value_truncated: false,
-            enabled: element.CachedIsEnabled().ok().map(|value| value.as_bool()),
-            focused: element
-                .CachedHasKeyboardFocus()
-                .ok()
-                .map(|value| value.as_bool()),
-            frame,
-            actions,
-            settable_attributes,
-        })
+        // SAFETY: The cached flag only needs reading for an element in the selected process.
+        if pid != self.pid || unsafe { element.CachedIsPassword()? }.as_bool() {
+            return Ok(None);
+        }
+        describe(&self.ancestry, element, index, parent)
     }
 }
 
-fn bounded(text: BSTR) -> Option<String> {
-    let text: String = text.to_string().chars().take(512).collect();
-    (!text.is_empty()).then_some(text)
+fn cached_children(
+    element: &IUIAutomationElement,
+) -> windows::core::Result<Option<IUIAutomationElementArray>> {
+    // SAFETY: GetCachedChildren can legally return S_OK and a null array for a cached leaf.
+    // Check the actual HRESULT before adopting the single COM reference from a non-null output.
+    unsafe {
+        let mut children = std::ptr::null_mut();
+        let status = (element.vtable().GetCachedChildren)(element.as_raw(), &mut children);
+        if children_available(status, children)? {
+            Ok(Some(IUIAutomationElementArray::from_raw(children)))
+        } else {
+            Ok(None)
+        }
+    }
 }
 
-fn role(kind: UIA_CONTROLTYPE_ID) -> &'static str {
-    match kind {
-        k if k == UIA_WindowControlTypeId => "AXWindow",
-        k if k == UIA_ButtonControlTypeId || k == UIA_SplitButtonControlTypeId => "AXButton",
-        k if k == UIA_EditControlTypeId => "AXTextField",
-        k if k == UIA_TextControlTypeId => "AXStaticText",
-        k if k == UIA_CheckBoxControlTypeId => "AXCheckBox",
-        k if k == UIA_RadioButtonControlTypeId => "AXRadioButton",
-        k if k == UIA_ComboBoxControlTypeId => "AXComboBox",
-        k if k == UIA_ListControlTypeId => "AXList",
-        k if k == UIA_ListItemControlTypeId || k == UIA_TreeItemControlTypeId => "AXRow",
-        k if k == UIA_TabControlTypeId => "AXTabGroup",
-        k if k == UIA_TabItemControlTypeId => "AXRadioButton",
-        k if k == UIA_MenuControlTypeId => "AXMenu",
-        k if k == UIA_MenuItemControlTypeId => "AXMenuItem",
-        k if k == UIA_MenuBarControlTypeId => "AXMenuBar",
-        k if k == UIA_ScrollBarControlTypeId => "AXScrollBar",
-        k if k == UIA_SliderControlTypeId => "AXSlider",
-        k if k == UIA_HyperlinkControlTypeId => "AXLink",
-        _ => "AXGroup",
+fn children_available(
+    status: HRESULT,
+    children: *mut std::ffi::c_void,
+) -> windows::core::Result<bool> {
+    status.ok()?;
+    if status != S_OK {
+        return Err(incomplete());
+    }
+    Ok(!children.is_null())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::{E_FAIL, E_POINTER, S_FALSE};
+
+    #[test]
+    fn successful_cached_leaf_is_distinct_from_failed_children_lookup() {
+        let null = std::ptr::null_mut();
+        assert!(!children_available(S_OK, null).unwrap());
+        assert!(children_available(S_FALSE, null).is_err());
+        assert_eq!(children_available(E_FAIL, null).unwrap_err().code(), E_FAIL);
+        assert_eq!(
+            children_available(E_POINTER, null).unwrap_err().code(),
+            E_POINTER
+        );
     }
 }

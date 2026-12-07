@@ -70,37 +70,8 @@ impl Uia {
             .and_then(|value| value.parse::<usize>().ok())
             .ok_or_else(stale)?;
         let element = self.snapshot.get(index).ok_or_else(stale)?;
-        require_unprotected(element)?;
-        // SAFETY: Compare live UIA ancestry to the granted window root. Failure to prove
-        // ancestry (provider changes, reparenting or cross-process elements) refuses the action.
-        unsafe {
-            let root = self
-                .automation
-                .ElementFromHandle(operation.target.hwnd)
-                .map_err(|_| stale())?;
-            let walker = self
-                .automation
-                .CreateTreeWalker(&self.automation.RawViewCondition().map_err(|_| stale())?)
-                .map_err(|_| stale())?;
-            let mut current = element.clone();
-            for _ in 0..64 {
-                operation.check()?;
-                if current.CurrentProcessId().ok() != Some(operation.target.wire.pid as i32) {
-                    break;
-                }
-                require_unprotected(&current)?;
-                if self
-                    .automation
-                    .CompareElements(&current, &root)
-                    .map_err(|_| stale())?
-                    .as_bool()
-                {
-                    return Ok(element.clone());
-                }
-                current = walker.GetParentElement(&current).map_err(|_| stale())?;
-            }
-        }
-        Err(stale())
+        self.require_target_ancestry(operation, element, Code::StaleElement)?;
+        Ok(element.clone())
     }
 }
 

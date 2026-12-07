@@ -1,0 +1,254 @@
+// Windows native runner (unlocked, visible interactive desktop with WGC):
+// cargo test -p ai-win-shell provider::sharing::tests
+// cargo test -p ai-win-shell provider::sharing::tests -- --ignored --nocapture --test-threads=1
+// Follow the console prompts and select only the named windows on the picker Windows tab.
+// On systems that show a system capture border, verify it stays visible around each selected sample.
+mod fixture;
+
+use super::*;
+use fixture::Fixture;
+use std::thread;
+
+fn envelope() -> Value {
+    json!({"taskId":"fixture-task","runId":"fixture-run","executionId":"root:fixture-run","unattended":false})
+}
+
+fn start() -> Value {
+    json!({"kind":"screenShare","mode":"start"})
+}
+
+#[test]
+fn unauthorized_start_never_requests_capture() {
+    let (sender, receiver) = mpsc::sync_channel(1);
+    let devices = DeviceArbiter::default();
+    let mut sharing = Sharing::new(
+        devices.clone(),
+        sender,
+        Arc::new(|| panic!("picker requested")),
+    );
+    for (operation, environment) in [
+        (
+            json!({"kind":"screenShare","mode":"start","path":"arbitrary"}),
+            envelope(),
+        ),
+        (start(), json!({"unattended":true})),
+        (
+            start(),
+            json!({"unattended":false,"executionId":"branch:fixture-run","runId":"fixture-run"}),
+        ),
+        (
+            start(),
+            json!({"unattended":false,"executionId":"root:fixture-run","runId":"fixture-run","grantRef":"fixture"}),
+        ),
+    ] {
+        assert_eq!(
+            sharing
+                .handle(&operation, &environment, &|| false)
+                .unwrap_err()["code"],
+            "needsConsent"
+        );
+    }
+    assert!(receiver.try_recv().is_err());
+    assert!(devices.held().is_empty());
+    assert!(sharing.monitor().is_empty());
+    assert_eq!(
+        sharing
+            .handle(
+                &json!({"kind":"screenShare","mode":"read","timeoutMs":0}),
+                &envelope(),
+                &|| false
+            )
+            .unwrap()["reason"],
+        "notStarted"
+    );
+}
+
+#[test]
+#[ignore = "requires Windows Graphics Capture consent and four self-owned window selections"]
+fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
+    let mut fixture = Fixture::new();
+    let env = envelope();
+    fixture.dismiss_selection();
+    assert_cancelled_selection(&mut fixture, &env);
+    fixture.assert_empty();
+    fixture.cancel_selection();
+    assert_cancelled_selection(&mut fixture, &env);
+    fixture.assert_empty();
+
+    let mut ids = Vec::new();
+    for index in 0..4 {
+        fixture.expect_selection(index);
+        fixture
+            .sharing
+            .handle(&start(), &env, &fixture.stop())
+            .unwrap();
+        let previews = fixture.sharing.previews();
+        assert_eq!(previews.len(), index + 1);
+        let preview = previews
+            .iter()
+            .find(|p| p["label"] == fixture.names[index])
+            .unwrap();
+        ids.push(preview["sourceId"].clone());
+        assert_eq!(fixture.devices.held(), [DeviceResource::ScreenCapture]);
+        assert!(fixture.devices.claim(&[DeviceResource::Dialog]).is_err());
+    }
+    assert_eq!(
+        fixture
+            .sharing
+            .handle(&start(), &env, &|| false)
+            .unwrap_err()["code"],
+        "busy"
+    );
+
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        let reply = fixture
+            .sharing
+            .handle(
+                &json!({"kind":"screenShare","mode":"read","timeoutMs":0}),
+                &env,
+                &|| false,
+            )
+            .unwrap();
+        assert_eq!(reply["state"], "sharing");
+        let frames = reply["sources"].as_array().unwrap();
+        assert_eq!(frames.len(), 4);
+        if frames.iter().all(|f| f["state"] == "frame") {
+            frames.iter().for_each(assert_jpeg);
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "selected windows did not produce four frames"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    let context = json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":2});
+    let shared = fixture.sharing.handle(&context, &env, &|| false).unwrap();
+    let sources = shared["sources"].as_array().unwrap();
+    let cursor = shared["sharedSources"].as_array().unwrap();
+    assert_eq!(sources.len(), 2);
+    assert_eq!(cursor.len(), 2);
+    for (frame, position) in sources.iter().zip(cursor) {
+        assert_eq!(frame["sourceId"], position["sourceId"]);
+        assert_eq!(frame["sequence"], position["sequence"]);
+    }
+
+    let mut other = env.clone();
+    other["taskId"] = json!("other-task");
+    assert_eq!(
+        fixture
+            .sharing
+            .handle(
+                &json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":4}),
+                &other,
+                &|| false
+            )
+            .unwrap()["sources"],
+        json!([])
+    );
+    assert_eq!(
+        fixture
+            .sharing
+            .handle(
+                &json!({"kind":"screenShare","mode":"stop"}),
+                &other,
+                &|| false
+            )
+            .unwrap(),
+        ended("stopped")
+    );
+    assert_eq!(fixture.sharing.previews().len(), 4);
+    for id in &ids[..3] {
+        fixture
+            .sharing
+            .handle(
+                &json!({"kind":"screenShare","mode":"stop","sourceId":id}),
+                &env,
+                &|| false,
+            )
+            .unwrap();
+        assert!(
+            fixture
+                .sharing
+                .monitor()
+                .iter()
+                .all(|f| f["sourceId"] != *id)
+        );
+        assert_eq!(fixture.devices.held(), [DeviceResource::ScreenCapture]);
+    }
+
+    fixture.cancel_selection();
+    assert_cancelled_selection(&mut fixture, &env);
+    assert_eq!(fixture.sharing.previews().len(), 1);
+    assert_eq!(fixture.devices.held(), [DeviceResource::ScreenCapture]);
+    fixture.close.send(3).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !fixture.sharing.previews().is_empty() {
+        fixture.sharing.maintain();
+        assert!(
+            Instant::now() < deadline,
+            "closing the last HWND did not release capture"
+        );
+        thread::sleep(Duration::from_millis(25));
+    }
+    fixture.assert_empty();
+}
+
+#[test]
+#[ignore = "requires selecting a self-owned window, then manually locking the Windows runner"]
+fn lock_revokes_frames_and_releases_capture() {
+    let mut fixture = Fixture::new();
+    fixture.expect_selection(0);
+    fixture
+        .sharing
+        .handle(&start(), &envelope(), &fixture.stop())
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(15);
+    loop {
+        let frames = fixture.sharing.monitor();
+        if let Some(frame) = frames.iter().find(|f| f["state"] == "frame") {
+            assert_jpeg(frame);
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "selected window did not produce a frame"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+    eprintln!("Lock this Windows test desktop now. Unlock before checking the test result.");
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while desktop::interactive() {
+        assert!(Instant::now() < deadline, "desktop did not lock");
+        thread::sleep(Duration::from_millis(50));
+    }
+    let frames = fixture.sharing.monitor();
+    assert_eq!(frames.len(), 1);
+    assert_eq!(frames[0]["state"], "unavailable");
+    assert_eq!(frames[0]["reason"], "locked");
+    assert!(frames[0].get("base64").is_none());
+    fixture.assert_empty();
+}
+
+fn assert_cancelled_selection(fixture: &mut Fixture, env: &Value) {
+    assert_eq!(
+        fixture
+            .sharing
+            .handle(&start(), env, &fixture.stop())
+            .unwrap(),
+        ended("cancelled")
+    );
+}
+
+fn assert_jpeg(frame: &Value) {
+    assert_eq!(frame["mime"], "image/jpeg");
+    for axis in ["width", "height"] {
+        assert!((1..=1280).contains(&frame[axis].as_u64().unwrap()));
+    }
+    let bytes = STANDARD.decode(frame["base64"].as_str().unwrap()).unwrap();
+    assert!(bytes.len() <= 1_048_576);
+    assert!(bytes.starts_with(&[0xff, 0xd8]));
+    assert!(bytes.ends_with(&[0xff, 0xd9]));
+}

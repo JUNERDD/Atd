@@ -1,7 +1,11 @@
 pub mod fixture;
+mod grants;
+mod input_controls;
+mod input_fixture;
 mod process;
 
 use ai_win_driver_kit::*;
+pub use process::FixtureGrant;
 use process::Process;
 use std::{
     io::{self, Write},
@@ -24,21 +28,24 @@ impl Worker {
     pub fn spawn(grant: Option<(DriverTarget, bool)>) -> io::Result<Self> {
         Self::start(
             Path::new(env!("CARGO_BIN_EXE_atd-computer-driver")),
-            grant,
+            grant.map(|(target, foreground)| FixtureGrant::new(target, foreground)),
             true,
         )
     }
 
     pub fn spawn_staged(grant: Option<(DriverTarget, bool)>, restricted: bool) -> io::Result<Self> {
+        Self::spawn_staged_with(
+            grant.map(|(target, foreground)| FixtureGrant::new(target, foreground)),
+            restricted,
+        )
+    }
+
+    pub fn spawn_staged_with(grant: Option<FixtureGrant>, restricted: bool) -> io::Result<Self> {
         let driver = std::env::current_exe()?.with_file_name("atd-computer-driver.exe");
         Self::start(&driver, grant, restricted)
     }
 
-    fn start(
-        path: &Path,
-        grant: Option<(DriverTarget, bool)>,
-        restricted: bool,
-    ) -> io::Result<Self> {
+    fn start(path: &Path, grant: Option<FixtureGrant>, restricted: bool) -> io::Result<Self> {
         let (process, stdin, mut stdout, stderr) = Process::spawn(path, grant, restricted)?;
         let (frames, output) = mpsc::channel();
         thread::spawn(move || {
@@ -57,6 +64,10 @@ impl Worker {
             next_id: 1,
             output,
         })
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.process.pid()
     }
 
     pub fn ready(&mut self) -> DriverHello {

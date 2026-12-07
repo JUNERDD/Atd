@@ -187,6 +187,28 @@ fn scoped_uia_foreground_policy_and_password_refusal() {
             .any(|element| element.role == "AXTextField")
     );
     assert!(!format!("{:?}", snapshot.elements).contains("Atd fixture sentinel"));
+    let edit = snapshot
+        .elements
+        .iter()
+        .find(|element| element.role == "AXTextField")
+        .unwrap();
+    let value = worker.call(DriverRequest::Perform(DriverPerformRequest {
+        target: fixture.target,
+        primitive: DriverPrimitive::AxSetValue {
+            element: format!("{}.e{}", snapshot.snapshot_id, edit.index),
+            value: "Atd set value from exact v2 route".into(),
+        },
+        route_allow: vec![DriverRoute::AxText],
+        deadline_milliseconds: 2000.0,
+        user_typed_within_guard: false,
+    }));
+    assert!(
+        matches!(value.result, Some(DriverResult::Perform(DriverPerformResult { receipt }))
+        if receipt.route == DriverRoute::AxText && receipt.dispatched),
+        "{:?}",
+        value.failure
+    );
+    assert_eq!(fixture.ordinary_text(), "Atd set value from exact v2 route");
 
     let denied = worker.call(key(fixture.target)).failure.unwrap();
     assert_eq!(denied.code, DriverRefusalCode::NoRoute);
@@ -211,6 +233,16 @@ fn scoped_uia_foreground_policy_and_password_refusal() {
     let mut worker = Worker::spawn_staged(Some((fixture.target, true)), true).unwrap();
     let _ = worker.ready();
     std::thread::sleep(Duration::from_millis(350));
+    let observation = worker.call(DriverRequest::Snapshot(DriverSnapshotRequest {
+        target: fixture.target,
+        max_elements: Some(30),
+        max_depth: Some(6),
+    }));
+    assert!(
+        matches!(observation.result, Some(DriverResult::Snapshot(_))),
+        "{:?}",
+        observation.failure
+    );
     let ordinary = worker.call(key(fixture.target));
     let Some(DriverResult::Perform(result)) = ordinary.result else {
         panic!(

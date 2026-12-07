@@ -16,7 +16,7 @@ use windows::{
     },
     Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus,
     Win32::{
-        Foundation::{E_POINTER, ERROR_INSUFFICIENT_BUFFER, HMODULE},
+        Foundation::{E_ACCESSDENIED, E_POINTER, ERROR_INSUFFICIENT_BUFFER, HMODULE},
         Graphics::{
             Direct3D::D3D_DRIVER_TYPE_HARDWARE,
             Direct3D11::*,
@@ -34,12 +34,20 @@ use windows_future::AsyncStatus;
 
 type Result<T> = std::result::Result<T, DriverFailure>;
 
-pub(super) fn border_control_present() -> Result<bool> {
+fn border_control_present() -> Result<bool> {
     ApiInformation::IsPropertyPresent(
         &HSTRING::from("Windows.Graphics.Capture.GraphicsCaptureSession"),
         &HSTRING::from("IsBorderRequired"),
     )
     .map_err(|_| unavailable("Windows capture metadata could not be determined"))
+}
+
+pub(super) fn programmatic_access_present() -> Result<bool> {
+    ApiInformation::IsMethodPresent(
+        &HSTRING::from("Windows.Graphics.Capture.GraphicsCaptureAccess"),
+        &HSTRING::from("RequestAccessAsync"),
+    )
+    .map_err(access_failure)
 }
 
 pub(super) fn window(operation: &Operation<'_>) -> Result<Pixels> {
@@ -50,8 +58,8 @@ pub(super) fn window(operation: &Operation<'_>) -> Result<Pixels> {
         .map_err(|_| unavailable("Windows Graphics Capture is unavailable"))?;
     // SAFETY: Grant and interactive session are current. The public interop creates a capture
     // item bound exclusively to the validated selected HWND, keeping system indicators enabled.
-    let item: GraphicsCaptureItem = unsafe { interop.CreateForWindow(operation.target.hwnd) }
-        .map_err(|_| unavailable("Windows refused capture for the selected window"))?;
+    let item: GraphicsCaptureItem =
+        unsafe { interop.CreateForWindow(operation.target.hwnd) }.map_err(access_failure)?;
     let size = item
         .Size()
         .map_err(|_| unavailable("Window capture size is unavailable"))?;
@@ -70,16 +78,19 @@ pub(super) fn window(operation: &Operation<'_>) -> Result<Pixels> {
             .CreateCaptureSession(&item)
             .map_err(|_| unavailable("Could not create the window capture session"))?,
     );
+    if border_control_present()? {
+        session
+            .0
+            .SetIsBorderRequired(true)
+            .map_err(access_failure)?;
+    }
     session
         .0
         .SetIsCursorCaptureEnabled(false)
         .map_err(|_| unavailable("Could not configure the captured window cursor policy"))?;
 
     operation.check()?;
-    session
-        .0
-        .StartCapture()
-        .map_err(|_| unavailable("Windows did not authorize window capture"))?;
+    session.0.StartCapture().map_err(access_failure)?;
     let stop_at = operation
         .deadline
         .min(Instant::now() + Duration::from_secs(2));
@@ -103,19 +114,19 @@ pub(super) fn window(operation: &Operation<'_>) -> Result<Pixels> {
 }
 
 fn consent(operation: &Operation<'_>) -> Result<()> {
+    if !GraphicsCaptureSession::IsSupported().map_err(access_failure)? {
+        return Err(unavailable(
+            "Windows programmatic capture is unsupported in this session",
+        ));
+    }
     // SAFETY: A null probe output only queries whether this process has package identity.
     if unsafe { GetCurrentPackageFullName(&mut 0, None) } != ERROR_INSUFFICIENT_BUFFER {
         return Err(unavailable(
             "Windows window capture requires Atd's packaged capture capability",
         ));
     }
-    if !GraphicsCaptureSession::IsSupported().unwrap_or(false) {
-        return Err(unavailable(
-            "Windows Graphics Capture is unavailable in this session",
-        ));
-    }
     let access = GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Programmatic)
-        .map_err(|_| unavailable("Windows programmatic capture access is unavailable"))?;
+        .map_err(access_failure)?;
     let decision = loop {
         if let Err(error) = operation.check() {
             let _ = access.Cancel();
@@ -123,14 +134,11 @@ fn consent(operation: &Operation<'_>) -> Result<()> {
         }
         match access.Status() {
             Ok(AsyncStatus::Started) => thread::sleep(Duration::from_millis(15)),
-            Ok(AsyncStatus::Completed) => {
-                break match access.GetResults() {
-                    Ok(AppCapabilityAccessStatus::Allowed) => Ok(()),
-                    _ => Err(DriverFailure::new(
-                        Code::SecureInput,
-                        "Windows programmatic capture access was denied",
-                    )),
-                };
+            Ok(AsyncStatus::Completed | AsyncStatus::Error) => {
+                break access
+                    .GetResults()
+                    .map_err(access_failure)
+                    .and_then(decision);
             }
             _ => {
                 break Err(unavailable(
@@ -141,6 +149,40 @@ fn consent(operation: &Operation<'_>) -> Result<()> {
     };
     let _ = access.Close();
     decision
+}
+
+fn decision(status: AppCapabilityAccessStatus) -> Result<()> {
+    if status == AppCapabilityAccessStatus::Allowed {
+        return Ok(());
+    }
+    if status == AppCapabilityAccessStatus::DeniedByUser
+        || status == AppCapabilityAccessStatus::DeniedBySystem
+    {
+        return Err(denied());
+    }
+    if status == AppCapabilityAccessStatus::NotDeclaredByApp {
+        return Err(unavailable(
+            "Atd's package does not declare programmatic capture",
+        ));
+    }
+    Err(unavailable(
+        "Windows did not grant programmatic capture access",
+    ))
+}
+
+fn access_failure(error: windows::core::Error) -> DriverFailure {
+    if error.code() == E_ACCESSDENIED {
+        denied()
+    } else {
+        unavailable("Windows programmatic capture access is unavailable")
+    }
+}
+
+fn denied() -> DriverFailure {
+    DriverFailure::new(
+        Code::SecureInput,
+        "Windows programmatic capture access was denied",
+    )
 }
 
 fn graphics_device() -> Result<(ID3D11Device, ID3D11DeviceContext, IDirect3DDevice)> {
@@ -251,5 +293,31 @@ struct Frame(Direct3D11CaptureFrame);
 impl Drop for Frame {
     fn drop(&mut self) {
         let _ = self.0.Close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capture_permission_distinguishes_denial_from_a_missing_declaration() {
+        assert!(decision(AppCapabilityAccessStatus::Allowed).is_ok());
+        for status in [
+            AppCapabilityAccessStatus::DeniedByUser,
+            AppCapabilityAccessStatus::DeniedBySystem,
+        ] {
+            let error = decision(status).unwrap_err();
+            assert_eq!(error.code, Code::SecureInput);
+        }
+        for status in [
+            AppCapabilityAccessStatus::NotDeclaredByApp,
+            AppCapabilityAccessStatus::UserPromptRequired,
+        ] {
+            let error = decision(status).unwrap_err();
+            assert_eq!(error.code, Code::CapabilityUnavailable);
+        }
+        let explicit = access_failure(windows::core::Error::from_hresult(E_ACCESSDENIED));
+        assert_eq!(explicit.code, Code::SecureInput);
     }
 }

@@ -1,26 +1,33 @@
-use super::{Revocation, Stop};
+use super::{Expiry, Revocation, Stop};
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code, DriverTarget};
 use std::{
     cell::RefCell,
-    sync::mpsc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
-use windows::Win32::{
-    Foundation::{HINSTANCE, HMODULE, HWND, LPARAM, LRESULT, WPARAM},
-    System::{LibraryLoader::GetModuleHandleW, SystemInformation::GetTickCount},
-    UI::{
-        Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
-        Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO, VK_ESCAPE},
-        WindowsAndMessaging::{
-            CallNextHookEx, DispatchMessageW, EVENT_OBJECT_DESTROY, HHOOK, KBDLLHOOKSTRUCT,
-            LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, MWMO_INPUTAVAILABLE,
-            MsgWaitForMultipleObjectsEx, OBJID_WINDOW, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-            SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL,
-            WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE, WTS_CONSOLE_DISCONNECT,
-            WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK,
+use windows::{
+    Win32::{
+        Foundation::{HINSTANCE, HMODULE, HWND, LPARAM, LRESULT, WPARAM},
+        System::{LibraryLoader::GetModuleHandleW, SystemInformation::GetTickCount},
+        UI::{
+            Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent},
+            Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO, VK_ESCAPE},
+            WindowsAndMessaging::{
+                CallNextHookEx, DispatchMessageW, EVENT_OBJECT_DESTROY, EVENT_SYSTEM_FOREGROUND,
+                GetPropW, HHOOK, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG,
+                MSLLHOOKSTRUCT, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, OBJID_WINDOW,
+                PM_REMOVE, PeekMessageW, QS_ALLINPUT, SetWindowsHookExW, UnhookWindowsHookEx,
+                WH_KEYBOARD_LL, WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE,
+                WTS_CONSOLE_DISCONNECT, WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK,
+            },
         },
     },
+    core::HSTRING,
 };
 
 pub(crate) const SYNTHETIC_TAG: usize = 0x4154_4443;
@@ -37,6 +44,14 @@ fn stop(reason: Stop) {
     });
 }
 
+fn own_input() {
+    ACTIVE.with_borrow(|active| {
+        if let Some((_, state)) = active {
+            state.saw_own_input();
+        }
+    });
+}
+
 unsafe extern "system" fn keyboard(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if code >= 0 {
         // SAFETY: Windows passes a borrowed KBDLLHOOKSTRUCT for WH_KEYBOARD_LL notifications.
@@ -48,6 +63,8 @@ unsafe extern "system" fn keyboard(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT
                 Stop::Input
             };
             stop(reason);
+        } else {
+            own_input();
         }
     }
     // SAFETY: Pass the original callback arguments to the remaining hook chain.
@@ -60,30 +77,35 @@ unsafe extern "system" fn mouse(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         let event = unsafe { &*(lp.0 as *const MSLLHOOKSTRUCT) };
         if event.flags & LLMHF_INJECTED == 0 || event.dwExtraInfo != SYNTHETIC_TAG {
             stop(Stop::Input);
+        } else {
+            own_input();
         }
     }
     // SAFETY: Pass the original callback arguments to the remaining hook chain.
     unsafe { CallNextHookEx(None, code, wp, lp) }
 }
 
-unsafe extern "system" fn window_destroyed(
+unsafe extern "system" fn window_event(
     _: HWINEVENTHOOK,
-    _: u32,
+    event: u32,
     hwnd: HWND,
     object: i32,
     child: i32,
     _: u32,
     _: u32,
 ) {
-    if object == OBJID_WINDOW.0 && child == 0 {
-        ACTIVE.with_borrow(|active| {
-            if let Some((target, state)) = active
-                && hwnd.0.addr() as i64 == target.window_id
-            {
-                state.stop(Stop::Destroyed);
+    ACTIVE.with_borrow(|active| {
+        if let Some((target, state)) = active {
+            if event == EVENT_SYSTEM_FOREGROUND {
+                state.foreground_changed(hwnd, target.window_id);
+            } else if object == OBJID_WINDOW.0 && child == 0 {
+                state.window_destroyed(hwnd);
+                if hwnd.0.addr() as i64 == target.window_id {
+                    state.stop(Stop::Destroyed);
+                }
             }
-        });
-    }
+        }
+    });
 }
 
 struct Hook(HHOOK);
@@ -107,25 +129,37 @@ impl Drop for WindowHook {
 pub(crate) struct DisturbanceGuard {
     cancellation: Revocation,
     join: Option<JoinHandle<()>>,
+    shutdown: Arc<AtomicBool>,
 }
 
 impl DisturbanceGuard {
     pub(crate) fn start(
         target: DriverTarget,
+        marker: &str,
         cancellation: Revocation,
-        expires: Instant,
+        expires: Expiry,
     ) -> Result<Self, DriverFailure> {
         let (ready, initialized) = mpsc::sync_channel(0);
         let state = cancellation.clone();
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let running = Arc::clone(&shutdown);
+        let marker = marker.to_owned();
         let join = thread::spawn(move || {
-            let hooks = install(target);
-            let Ok((session, _keyboard, _mouse, _window)) = hooks else {
+            let hooks = install();
+            let Ok((session, _keyboard, _mouse, _windows)) = hooks else {
                 let _ = ready.send(false);
                 return;
             };
             ACTIVE.with_borrow_mut(|active| *active = Some((target, state.clone())));
             if ready.send(true).is_ok() {
-                monitor(&session, &state, expires);
+                monitor(
+                    &session,
+                    &state,
+                    expires,
+                    &running,
+                    target,
+                    &HSTRING::from(marker),
+                );
             }
         });
         if initialized.recv().ok() != Some(true) {
@@ -138,12 +172,14 @@ impl DisturbanceGuard {
         Ok(Self {
             cancellation,
             join: Some(join),
+            shutdown,
         })
     }
 }
 
 impl Drop for DisturbanceGuard {
     fn drop(&mut self) {
+        self.shutdown.store(true, Ordering::Release);
         self.cancellation.stop(Stop::Cancelled);
         if let Some(join) = self.join.take() {
             let _ = join.join();
@@ -151,12 +187,15 @@ impl Drop for DisturbanceGuard {
     }
 }
 
-fn install(
-    target: DriverTarget,
-) -> windows::core::Result<(crate::screen_state::Notifications, Hook, Hook, WindowHook)> {
+fn install() -> windows::core::Result<(
+    crate::screen_state::Notifications,
+    Hook,
+    Hook,
+    [WindowHook; 2],
+)> {
     let session = crate::screen_state::Notifications::new()?;
-    // SAFETY: Hooks are low-level callbacks local to this process. The target PID filters the
-    // out-of-context accessibility event; no module is injected into it.
+    // SAFETY: Hooks are low-level callbacks local to this process. The accessibility callback filters the
+    // granted and previous HWNDs without injecting a module into any process.
     unsafe {
         let HMODULE(module) = GetModuleHandleW(None)?;
         let key = Hook(SetWindowsHookExW(
@@ -171,34 +210,54 @@ fn install(
             Some(HINSTANCE(module)),
             0,
         )?);
-        let window = SetWinEventHook(
-            EVENT_OBJECT_DESTROY,
-            EVENT_OBJECT_DESTROY,
-            None,
-            Some(window_destroyed),
-            target.pid,
-            0,
-            WINEVENT_OUTOFCONTEXT,
-        );
-        if window.is_invalid() {
-            return Err(windows::core::Error::from_thread());
-        }
-        Ok((session, key, pointer, WindowHook(window)))
+        let watch = |event| {
+            let handle = SetWinEventHook(
+                event,
+                event,
+                None,
+                Some(window_event),
+                0,
+                0,
+                WINEVENT_OUTOFCONTEXT,
+            );
+            if handle.is_invalid() {
+                Err(windows::core::Error::from_thread())
+            } else {
+                Ok(WindowHook(handle))
+            }
+        };
+        let windows = [
+            watch(EVENT_OBJECT_DESTROY)?,
+            watch(EVENT_SYSTEM_FOREGROUND)?,
+        ];
+        Ok((session, key, pointer, windows))
     }
 }
 
-fn monitor(session: &crate::screen_state::Notifications, state: &Revocation, expires: Instant) {
+fn monitor(
+    session: &crate::screen_state::Notifications,
+    state: &Revocation,
+    expires: Expiry,
+    shutdown: &AtomicBool,
+    target: DriverTarget,
+    marker: &HSTRING,
+) {
     let mut next_check = Instant::now();
-    while state.check().is_ok() {
+    while !shutdown.load(Ordering::Acquire) {
         let now = Instant::now();
-        if now >= expires {
-            state.stop(Stop::Cancelled);
-            break;
+        if expires.check().is_err() {
+            state.stop(Stop::Expired);
         }
         if now >= next_check {
+            let selected = HWND(std::ptr::without_provenance_mut(
+                target.window_id.cast_unsigned() as usize,
+            ));
+            // SAFETY: This reads the shell's lifecycle marker from its already selected HWND.
+            if unsafe { GetPropW(selected, marker).0.addr() } != 1 {
+                state.stop(Stop::Destroyed);
+            }
             if crate::screen_state::check().is_err() {
                 state.stop(Stop::Secure);
-                break;
             }
             next_check = now + Duration::from_millis(100);
         }
@@ -227,7 +286,13 @@ fn monitor(session: &crate::screen_state::Notifications, state: &Revocation, exp
     }
 }
 
-pub(crate) fn require_quiet() -> Result<(), DriverFailure> {
+pub(crate) fn require_quiet(state: &Revocation) -> Result<(), DriverFailure> {
+    state.check()?;
+    if state.has_own_input() {
+        // The last-input clock includes SendInput. The installed hooks independently revoke
+        // the grant on every input packet other than this driver's tagged events.
+        return Ok(());
+    }
     let mut input = LASTINPUTINFO {
         cbSize: size_of::<LASTINPUTINFO>() as u32,
         dwTime: 0,

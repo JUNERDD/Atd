@@ -1,19 +1,24 @@
 mod actions;
+mod pointer;
 mod protection;
 mod snapshot;
 mod virtual_desktop;
 
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
+pub(crate) use pointer::PointerBinding;
 use protection::native_password;
 use windows::Win32::{
-    Foundation::{HWND, POINT},
+    Foundation::HWND,
     System::{
         Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
         WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize},
     },
     UI::{
-        Accessibility::{CUIAutomation8, IUIAutomation2, IUIAutomationElement},
+        Accessibility::{
+            CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationWindowPattern,
+            UIA_WindowPatternId, WindowVisualState_Minimized,
+        },
         Shell::IVirtualDesktopManager,
         WindowsAndMessaging::{GA_ROOT, GUITHREADINFO, GetAncestor, GetGUIThreadInfo, IsIconic},
     },
@@ -68,28 +73,26 @@ impl Uia {
 
     pub(crate) fn placement(&self, hwnd: HWND) -> ai_win_driver_kit::DriverWindowPlacement {
         let active = virtual_desktop::on_active(self.desktop.as_ref(), hwnd);
-        // SAFETY: IsIconic is a state query and does not change placement.
-        let minimized = unsafe { IsIconic(hwnd).as_bool() };
+        // SAFETY: Read only the OS/window provider visual state. The pointer stays in this
+        // COM apartment and never changes window placement.
+        let minimized = unsafe {
+            IsIconic(hwnd).as_bool()
+                || self
+                    .automation
+                    .ElementFromHandle(hwnd)
+                    .and_then(|element| {
+                        element
+                            .GetCurrentPatternAs::<IUIAutomationWindowPattern>(UIA_WindowPatternId)
+                    })
+                    .and_then(|pattern| pattern.CurrentWindowVisualState())
+                    .ok()
+                    == Some(WindowVisualState_Minimized)
+        };
         ai_win_driver_kit::DriverWindowPlacement {
             minimized,
             on_active_space: active.unwrap_or(true),
-            full_screen: false,
+            full_screen: virtual_desktop::is_full_screen(hwnd),
             space_known: Some(active.is_some()),
-        }
-    }
-
-    pub(crate) fn visible_desktop(&self, operation: &Operation<'_>) -> Result<(), DriverFailure> {
-        let active = virtual_desktop::on_active(self.desktop.as_ref(), operation.target.hwnd);
-        match active {
-            Some(true) => Ok(()),
-            Some(false) => Err(DriverFailure::new(
-                Code::OffSpace,
-                "The granted window is on another virtual desktop",
-            )),
-            None => Err(DriverFailure::new(
-                Code::CapabilityUnavailable,
-                "The active virtual desktop could not be verified",
-            )),
         }
     }
 
@@ -102,10 +105,20 @@ impl Uia {
         require_unprotected(&focus)
     }
 
+    pub(crate) fn observed_focus(&self) -> Result<&IUIAutomationElement, DriverFailure> {
+        self.snapshot_focus
+            .and_then(|index| self.snapshot.get(index))
+            .ok_or_else(|| {
+                DriverFailure::new(
+                    Code::StaleElement,
+                    "No observed element held keyboard focus",
+                )
+            })
+    }
+
     pub(crate) fn require_target_focus(
         &self,
         operation: &Operation<'_>,
-        compare_observed: bool,
     ) -> Result<(), DriverFailure> {
         let denied = || {
             DriverFailure::new(
@@ -129,59 +142,40 @@ impl Uia {
         };
         let before = focus_hwnd(&mut state)?;
         // SAFETY: All UIA interfaces stay in their apartment. The exact observed UIA element
-        // must hold focus for each text packet, even when two elements share one native HWND.
+        // must hold focus for each keyboard packet, even when two elements share one native HWND.
         unsafe {
             let focus = self.automation.GetFocusedElement().map_err(|_| denied())?;
             if focus.CurrentProcessId().ok() != Some(operation.target.wire.pid as i32) {
                 return Err(denied());
             }
-            require_unprotected(&focus)?;
-            if compare_observed {
-                let observed = self
-                    .snapshot_focus
-                    .and_then(|index| self.snapshot.get(index))
-                    .ok_or_else(|| {
-                        DriverFailure::new(
-                            Code::StaleElement,
-                            "No observed element held keyboard focus",
-                        )
-                    })?;
-                if !self
+            if native_password(before) {
+                return Err(denied());
+            }
+            self.require_target_ancestry(operation, &focus, Code::SecureInput)?;
+            let observed = self.observed_focus()?;
+            let refreshed = self.automation.GetFocusedElement().map_err(|_| denied())?;
+            require_unprotected(&refreshed)?;
+            if !self
+                .automation
+                .CompareElements(&focus, &refreshed)
+                .map_err(|_| denied())?
+                .as_bool()
+                || !self
                     .automation
-                    .CompareElements(observed, &focus)
+                    .CompareElements(observed, &refreshed)
                     .map_err(|_| denied())?
                     .as_bool()
-                {
-                    return Err(DriverFailure::new(
-                        Code::StaleElement,
-                        "Keyboard focus moved away from the observed element",
-                    ));
-                }
+            {
+                return Err(DriverFailure::new(
+                    Code::StaleElement,
+                    "Keyboard focus moved away from the observed element",
+                ));
             }
         }
         if focus_hwnd(&mut state)? != before {
             return Err(denied());
         }
         Ok(())
-    }
-
-    pub(crate) fn require_unprotected_point(
-        &self,
-        point: POINT,
-        pid: u32,
-    ) -> Result<(), DriverFailure> {
-        // SAFETY: These queries inspect one hit-tested UIA element without retrieving its content.
-        let element = unsafe { self.automation.ElementFromPoint(point) }.map_err(|_| {
-            DriverFailure::new(Code::SecureInput, "Could not verify the input destination")
-        })?;
-        // SAFETY: The element belongs to this apartment.
-        if unsafe { element.CurrentProcessId().ok() } != i32::try_from(pid).ok() {
-            return Err(DriverFailure::new(
-                Code::SecureInput,
-                "The input destination crossed the granted process boundary",
-            ));
-        }
-        require_unprotected(&element)
     }
 }
 

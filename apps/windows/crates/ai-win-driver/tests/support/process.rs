@@ -11,10 +11,61 @@ use std::{
 use windows::{
     Win32::{
         Foundation::*,
-        System::{JobObjects::*, Threading::*},
+        System::{JobObjects::*, SystemInformation::GetSystemTimePreciseAsFileTime, Threading::*},
     },
     core::{HSTRING, PWSTR},
 };
+
+pub const WINDOW_PROPERTY: &str = "Atd.Computer.Selection.49b80af2-94b3-40b8-8091-a07d8ccafb43";
+
+pub struct FixtureGrant {
+    pub target: DriverTarget,
+    pub foreground: bool,
+    pub created: u64,
+    pub expires: u64,
+    pub property: &'static str,
+    pub revocation_event: Option<OwnedHandle>,
+}
+
+impl FixtureGrant {
+    pub fn new(target: DriverTarget, foreground: bool) -> Self {
+        assert_eq!(
+            target.pid,
+            std::process::id(),
+            "fixtures may grant only their own windows"
+        );
+        let mut created = FILETIME::default();
+        let [mut exit, mut kernel, mut user] = [FILETIME::default(); 3];
+        // SAFETY: The process handle is the fixture's own pseudohandle, and output slots are local.
+        unsafe {
+            GetProcessTimes(
+                GetCurrentProcess(),
+                &mut created,
+                &mut exit,
+                &mut kernel,
+                &mut user,
+            )
+        }
+        .unwrap();
+        Self {
+            target,
+            foreground,
+            created: ticks(created),
+            expires: Self::now() + 300_000_000,
+            property: WINDOW_PROPERTY,
+            revocation_event: None,
+        }
+    }
+
+    pub fn now() -> u64 {
+        // SAFETY: This system clock query has no arguments.
+        ticks(unsafe { GetSystemTimePreciseAsFileTime() })
+    }
+}
+
+fn ticks(time: FILETIME) -> u64 {
+    u64::from(time.dwHighDateTime) << 32 | u64::from(time.dwLowDateTime)
+}
 
 pub struct Process {
     handle: OwnedHandle,
@@ -24,15 +75,21 @@ pub struct Process {
 impl Process {
     pub fn spawn(
         path: &Path,
-        grant: Option<(DriverTarget, bool)>,
+        grant: Option<FixtureGrant>,
         restricted_job: bool,
     ) -> io::Result<(Self, io::PipeWriter, io::PipeReader, io::PipeReader)> {
         let (read, stdin) = io::pipe()?;
         let (stdout, write) = io::pipe()?;
         let (stderr, errors) = io::pipe()?;
-        let inherited = [inherit(&read)?, inherit(&write)?, inherit(&errors)?];
-        let handles = inherited.each_ref().map(raw);
-        let env = environment(grant);
+        let mut inherited = vec![inherit(&read)?, inherit(&write)?, inherit(&errors)?];
+        if let Some(event) = grant
+            .as_ref()
+            .and_then(|grant| grant.revocation_event.as_ref())
+        {
+            inherited.push(inherit_event(event)?);
+        }
+        let handles: Vec<_> = inherited.iter().map(raw).collect();
+        let env = environment(grant, handles.get(3).copied());
         let mut command: Vec<_> = "\""
             .encode_utf16()
             .chain(path.as_os_str().encode_wide())
@@ -108,6 +165,11 @@ impl Process {
         }
     }
 
+    pub fn pid(&self) -> u32 {
+        // SAFETY: Only query the process identity of the fixture's retained worker handle.
+        unsafe { GetProcessId(raw(&self.handle)) }
+    }
+
     pub fn try_wait(&self) -> io::Result<Option<ExitStatus>> {
         use std::os::windows::process::ExitStatusExt;
         // SAFETY: The wait and read use the original owned process reference.
@@ -135,22 +197,42 @@ impl Drop for Process {
     }
 }
 
-fn environment(grant: Option<(DriverTarget, bool)>) -> Vec<u16> {
+fn environment(grant: Option<FixtureGrant>, event: Option<HANDLE>) -> Vec<u16> {
     let mut vars = std::collections::BTreeMap::new();
     vars.insert("AI_COMPUTER_DRIVER_GENERATION", "79".to_string());
     if let Ok(root) = std::env::var("SystemRoot") {
         vars.insert("SystemRoot", root);
     }
-    if let Some((target, foreground)) = grant {
-        vars.insert("AI_COMPUTER_DRIVER_TARGET_PID", target.pid.to_string());
+    if let Some(grant) = grant {
+        vars.insert(
+            "AI_COMPUTER_DRIVER_TARGET_PID",
+            grant.target.pid.to_string(),
+        );
         vars.insert(
             "AI_COMPUTER_DRIVER_TARGET_HWND",
-            target.window_id.to_string(),
+            grant.target.window_id.to_string(),
         );
-        vars.insert("AI_COMPUTER_DRIVER_TTL_MS", "30000".to_string());
+        vars.insert(
+            "AI_COMPUTER_DRIVER_TARGET_CREATED_FILETIME",
+            grant.created.to_string(),
+        );
+        vars.insert(
+            "AI_COMPUTER_DRIVER_EXPIRES_FILETIME",
+            grant.expires.to_string(),
+        );
+        vars.insert(
+            "AI_COMPUTER_DRIVER_WINDOW_PROPERTY",
+            grant.property.to_owned(),
+        );
         vars.insert(
             "AI_COMPUTER_DRIVER_FOREGROUND_ALLOWED",
-            u8::from(foreground).to_string(),
+            u8::from(grant.foreground).to_string(),
+        );
+    }
+    if let Some(event) = event {
+        vars.insert(
+            "AI_COMPUTER_DRIVER_REVOKED_EVENT",
+            event.0.addr().to_string(),
         );
     }
     vars.into_iter()
@@ -218,4 +300,22 @@ fn inherit(handle: &impl AsRawHandle) -> io::Result<OwnedHandle> {
         )?;
     }
     Ok(owned(duplicate))
+}
+
+fn inherit_event(event: &OwnedHandle) -> io::Result<OwnedHandle> {
+    let mut result = HANDLE::default();
+    // SAFETY: The fixture has an owned anonymous event. Only signal access is made inheritable.
+    unsafe {
+        let process = GetCurrentProcess();
+        DuplicateHandle(
+            process,
+            raw(event),
+            process,
+            &mut result,
+            EVENT_MODIFY_STATE.0,
+            true,
+            DUPLICATE_HANDLE_OPTIONS(0),
+        )?;
+    }
+    Ok(owned(result))
 }

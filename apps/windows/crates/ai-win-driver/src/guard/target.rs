@@ -1,18 +1,22 @@
-use super::uipi;
+use super::{expiry::ticks, uipi};
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code, DriverTarget, UIPI_MESSAGE};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use windows::Win32::{
-    Foundation::{HANDLE, HWND, WAIT_TIMEOUT},
-    System::{
-        RemoteDesktop::ProcessIdToSessionId,
-        Threading::{
-            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE,
-            WaitForSingleObject,
+use windows::{
+    Win32::{
+        Foundation::{FILETIME, HANDLE, HWND, WAIT_TIMEOUT},
+        System::{
+            RemoteDesktop::ProcessIdToSessionId,
+            Threading::{
+                GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+                PROCESS_SYNCHRONIZE, WaitForSingleObject,
+            },
+        },
+        UI::WindowsAndMessaging::{
+            GA_ROOT, GetAncestor, GetPropW, GetWindowThreadProcessId, IsIconic, IsWindow,
+            IsWindowVisible,
         },
     },
-    UI::WindowsAndMessaging::{
-        GA_ROOT, GetAncestor, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
-    },
+    core::HSTRING,
 };
 
 pub(crate) struct Target {
@@ -20,10 +24,15 @@ pub(crate) struct Target {
     pub hwnd: HWND,
     thread: u32,
     process: OwnedHandle,
+    property: HSTRING,
 }
 
 impl Target {
-    pub(crate) fn bind(wire: DriverTarget) -> Result<Self, DriverFailure> {
+    pub(crate) fn bind(
+        wire: DriverTarget,
+        created: u64,
+        property: &str,
+    ) -> Result<Self, DriverFailure> {
         let hwnd = HWND(std::ptr::without_provenance_mut(
             wire.window_id.cast_unsigned() as usize,
         ));
@@ -37,6 +46,16 @@ impl Target {
             )
             .map_err(|_| DriverFailure::new(Code::SecureInput, UIPI_MESSAGE))?;
             let process = OwnedHandle::from_raw_handle(handle.0);
+            let mut creation = FILETIME::default();
+            let [mut exit, mut kernel, mut user] = [FILETIME::default(); 3];
+            if GetProcessTimes(handle, &mut creation, &mut exit, &mut kernel, &mut user).is_err()
+                || ticks(creation) != created
+            {
+                return Err(DriverFailure::new(
+                    Code::TargetGone,
+                    "The selected process creation time changed",
+                ));
+            }
             let mut process_session = 0;
             let mut own_session = 0;
             if ProcessIdToSessionId(wire.pid, &mut process_session).is_err()
@@ -52,6 +71,7 @@ impl Target {
                 hwnd,
                 thread,
                 process,
+                property: HSTRING::from(property),
             };
             target.check()?;
             Ok(target)
@@ -67,6 +87,7 @@ impl Target {
                 || GetWindowThreadProcessId(self.hwnd, Some(&mut pid)) != self.thread
                 || pid != self.wire.pid
                 || GetAncestor(self.hwnd, GA_ROOT) != self.hwnd
+                || GetPropW(self.hwnd, &self.property).0.addr() != 1
             {
                 return Err(DriverFailure::new(
                     Code::TargetGone,

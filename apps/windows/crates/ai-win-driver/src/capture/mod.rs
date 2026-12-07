@@ -24,8 +24,8 @@ pub(crate) fn window(
     maximum: Option<i64>,
 ) -> Result<DriverCaptureResult, DriverFailure> {
     let hwnd = operation.target.hwnd;
-    uia.visible_desktop(operation)?;
-    let use_wgc = wgc::border_control_present()?;
+    operation.check()?;
+    let use_wgc = wgc::programmatic_access_present()?;
     can_capture(uia, hwnd, use_wgc)?;
     operation.check()?;
     let pixels = match use_wgc {

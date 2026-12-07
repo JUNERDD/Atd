@@ -2,7 +2,7 @@ pub(crate) mod authorization;
 mod dispatch;
 mod lifecycle;
 
-use crate::guard::{Revocation, Stop};
+use crate::guard::{RequestCancel, Revocation, Stop};
 use ai_win_driver_kit::*;
 use authorization::Shell;
 use dispatch::Engine;
@@ -17,7 +17,8 @@ use windows::Win32::UI::HiDpi::{
     GetThreadDpiAwarenessContext, SetProcessDpiAwarenessContext,
 };
 
-type Work = (DriverRequestFrame, Instant);
+type Work = (DriverRequestFrame, Instant, RequestCancel);
+type Active = Option<(i64, RequestCancel)>;
 
 pub(crate) fn run() -> io::Result<()> {
     let shell = Shell::authenticate().ok();
@@ -47,7 +48,10 @@ fn run_protocol(shell: Option<Shell>) -> io::Result<()> {
         .filter(|value| *value != 0)
         .unwrap_or(1);
     let authorized = shell.is_some();
-    let cancellation = Revocation::default();
+    let cancellation = shell
+        .as_ref()
+        .map(Revocation::from_shell)
+        .unwrap_or_default();
     let (sender, work) = mpsc::sync_channel(1);
     let (ready, receiver) = mpsc::sync_channel(0);
     let active = Arc::new(Mutex::new(None));
@@ -58,9 +62,9 @@ fn run_protocol(shell: Option<Shell>) -> io::Result<()> {
         if ready.send(engine.hello()).is_err() {
             return;
         }
-        for (frame, received) in work {
+        for (frame, received, cancelled) in work {
             let DriverRequestFrame { id, request }: DriverRequestFrame = frame;
-            let result = engine.handle(request, received);
+            let result = engine.handle(request, received, &cancelled);
             let mut active = worker_active.lock().expect("active request lock");
             if respond(id, result).is_err() {
                 break;
@@ -73,7 +77,7 @@ fn run_protocol(shell: Option<Shell>) -> io::Result<()> {
     send(DriverOutgoing::Event {
         event: DriverEvent::Ready(hello.clone()),
     })?;
-    let result = listen(sender, &active, &hello, &cancellation, authorized);
+    let result = listen(sender, &active, &hello, authorized);
     cancellation.stop(Stop::Cancelled);
     // A blocked provider call cannot hold the parent-liveness pipeline open. Once main returns
     // Windows tears down any remaining worker thread and hooks.
@@ -82,9 +86,8 @@ fn run_protocol(shell: Option<Shell>) -> io::Result<()> {
 
 fn listen(
     sender: mpsc::SyncSender<Work>,
-    active: &Mutex<Option<i64>>,
+    active: &Mutex<Active>,
     hello: &DriverHello,
-    cancellation: &Revocation,
     authorized: bool,
 ) -> io::Result<()> {
     let mut stdin = io::stdin().lock();
@@ -115,22 +118,16 @@ fn listen(
             }
             _ if !authorized => respond(frame.id, Err(Shell::refusal()))?,
             DriverRequest::Cancel(request) => {
-                let stopping =
-                    *active.lock().expect("active request lock") == Some(request.cancel_id);
-                if stopping {
-                    cancellation.stop(Stop::Cancelled);
+                if let Some((id, cancelled)) = active.lock().expect("active request lock").as_ref()
+                    && *id == request.cancel_id
+                {
+                    cancelled.stop();
                 }
-                respond(
-                    frame.id,
-                    Ok(DriverResult::Cancel(DriverAck { ok: stopping })),
-                )?;
+                respond(frame.id, Ok(DriverResult::Cancel(DriverAck { ok: true })))?;
             }
             _ => {
                 let mut active = active.lock().expect("active request lock");
                 if active.is_some() {
-                    if matches!(frame.request, DriverRequest::Release(_)) {
-                        cancellation.stop(Stop::Cancelled);
-                    }
                     respond(
                         frame.id,
                         Err(DriverFailure::new(
@@ -140,9 +137,10 @@ fn listen(
                     )?;
                 } else {
                     let id = frame.id;
-                    *active = Some(id);
+                    let cancelled = RequestCancel::default();
+                    *active = Some((id, cancelled.clone()));
                     sender
-                        .send((frame, Instant::now()))
+                        .send((frame, Instant::now(), cancelled))
                         .map_err(io::Error::other)?;
                 }
             }

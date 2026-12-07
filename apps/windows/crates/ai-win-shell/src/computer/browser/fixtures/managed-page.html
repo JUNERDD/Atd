@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Managed browser fixture</title>
+  <main>
+    <h1>Managed browser fixture</h1>
+    <button type="button" id="confirm">Add marker</button>
+    <p aria-live="polite" id="result">Ready</p>
+    <label for="choice">Fixture choice</label>
+    <select id="choice">
+      <option>Alpha</option>
+      <option>Beta</option>
+    </select>
+    <label for="protected">Fixture password</label>
+    <input id="protected" type="password" value="synthetic-password-value" />
+    <a href="/different-scope">Page outside the binding rule</a>
+  </main>
+  <script>
+    document.querySelector('#confirm').addEventListener('click', () => {
+      document.querySelector('#result').textContent = 'Marker added';
+    });
+  </script>
+</html>

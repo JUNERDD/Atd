@@ -1,20 +1,41 @@
 mod disturbance_guard;
+mod expiry;
 mod target;
 mod uipi;
 
 pub(crate) use disturbance_guard::{DisturbanceGuard, SYNTHETIC_TAG, require_quiet};
+pub(crate) use expiry::Expiry;
 pub(crate) use target::Target;
 
 use crate::server::authorization::Shell;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code, SESSION_REVOKED_MESSAGE};
-use std::sync::{
-    Arc,
-    atomic::{AtomicU8, Ordering},
+use std::{
+    os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
+    },
+    time::Instant,
 };
-use std::time::Instant;
+use windows::Win32::{
+    Foundation::{GetHandleInformation, HANDLE, HWND},
+    System::Threading::SetEvent,
+    UI::Shell::IVirtualDesktopManager,
+};
+
+#[derive(Default)]
+struct Session {
+    stop: AtomicU8,
+    disturbance: AtomicBool,
+    own_input: AtomicBool,
+    previous: AtomicUsize,
+    previous_invalidated: AtomicBool,
+    saw_target_focus: AtomicBool,
+    revoked_event: Option<OwnedHandle>,
+}
 
 #[derive(Clone, Default)]
-pub(crate) struct Revocation(Arc<AtomicU8>);
+pub(crate) struct Revocation(Arc<Session>);
 
 #[repr(u8)]
 #[derive(Clone, Copy)]
@@ -24,17 +45,56 @@ pub(crate) enum Stop {
     Secure = 3,
     Destroyed = 4,
     Escape = 5,
+    Expired = 6,
+    ForegroundChanged = 7,
 }
 
 impl Revocation {
+    pub(crate) fn from_shell(_authenticated: &Shell) -> Self {
+        if std::env::var_os("AI_COMPUTER_DRIVER_TARGET_PID").is_none() {
+            return Self::default();
+        }
+        let event = std::env::var("AI_COMPUTER_DRIVER_REVOKED_EVENT")
+            .ok()
+            .and_then(|value| value.parse::<usize>().ok())
+            .filter(|&value| value != 0 && value != usize::MAX)
+            .and_then(|value| {
+                let handle = HANDLE(std::ptr::without_provenance_mut(value));
+                // SAFETY: A verified shell explicitly inherited a distinct EVENT_MODIFY_STATE
+                // handle. The lookup checks handle validity before adopting that reference.
+                unsafe {
+                    GetHandleInformation(handle, &mut 0).ok()?;
+                    Some(OwnedHandle::from_raw_handle(handle.0))
+                }
+            });
+        Self(Arc::new(Session {
+            revoked_event: event,
+            ..Default::default()
+        }))
+    }
+
     pub(crate) fn stop(&self, reason: Stop) {
-        let _ = self
+        if matches!(
+            reason,
+            Stop::Input | Stop::Escape | Stop::Secure | Stop::Destroyed | Stop::ForegroundChanged
+        ) {
+            self.0.disturbance.store(true, Ordering::Release);
+        }
+        if self
             .0
-            .compare_exchange(0, reason as u8, Ordering::AcqRel, Ordering::Relaxed);
+            .stop
+            .compare_exchange(0, reason as u8, Ordering::AcqRel, Ordering::Relaxed)
+            .is_ok()
+            && let Some(event) = &self.0.revoked_event
+        {
+            // SAFETY: The authenticated shell supplied this private event handle and we retain
+            // it until worker teardown. Signaling it only informs the shell that the grant ended.
+            let _ = unsafe { SetEvent(HANDLE(event.as_raw_handle())) };
+        }
     }
 
     pub(crate) fn check(&self) -> Result<(), DriverFailure> {
-        let (code, message) = match self.0.load(Ordering::Acquire) {
+        let (code, message) = match self.0.stop.load(Ordering::Acquire) {
             0 => return Ok(()),
             2 => (
                 Code::UserTyping,
@@ -43,30 +103,140 @@ impl Revocation {
             3 => (Code::SecureInput, SESSION_REVOKED_MESSAGE),
             4 => (Code::TargetGone, "The granted window closed"),
             5 => (Code::Cancelled, "Escape stopped the authorized session"),
+            6 => (Code::Cancelled, "The target grant expired"),
+            7 => (
+                Code::Cancelled,
+                "The foreground window changed during background UI Automation",
+            ),
             _ => (Code::Cancelled, "The authorized session was cancelled"),
         };
         Err(DriverFailure::new(code, message))
+    }
+
+    pub(crate) fn check_target(&self, target: &Target) -> Result<(), DriverFailure> {
+        let result = target.check();
+        if matches!(result, Err(ref error) if error.code == Code::TargetGone) {
+            self.stop(Stop::Destroyed);
+        }
+        result
+    }
+
+    pub(crate) fn watch_previous(&self, hwnd: HWND) {
+        self.0.previous.store(0, Ordering::Release);
+        self.0.saw_target_focus.store(false, Ordering::Release);
+        self.0.previous_invalidated.store(false, Ordering::Release);
+        self.0.previous.store(hwnd.0.addr(), Ordering::Release);
+    }
+
+    pub(crate) fn window_destroyed(&self, hwnd: HWND) {
+        if !hwnd.is_invalid() && self.0.previous.load(Ordering::Acquire) == hwnd.0.addr() {
+            self.0.previous_invalidated.store(true, Ordering::Release);
+        }
+    }
+
+    fn foreground_changed(&self, window: HWND, target: i64) {
+        if self.0.previous.load(Ordering::Acquire) == 0 {
+            return;
+        }
+        if window.0.addr() as i64 == target {
+            self.0.saw_target_focus.store(true, Ordering::Release);
+        } else if self.0.saw_target_focus.load(Ordering::Acquire) {
+            self.0.previous_invalidated.store(true, Ordering::Release);
+        }
+    }
+
+    fn saw_own_input(&self) {
+        self.0.own_input.store(true, Ordering::Release);
+    }
+
+    fn has_own_input(&self) -> bool {
+        self.0.own_input.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn can_restore(&self) -> bool {
+        !self.0.disturbance.load(Ordering::Acquire)
+            && !self.0.previous_invalidated.load(Ordering::Acquire)
+    }
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct RequestCancel(Arc<AtomicBool>);
+
+impl RequestCancel {
+    pub(crate) fn stop(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+
+    fn check(&self) -> Result<(), DriverFailure> {
+        if self.0.load(Ordering::Acquire) {
+            return Err(DriverFailure::new(
+                Code::Cancelled,
+                "The operation was cancelled",
+            ));
+        }
+        Ok(())
     }
 }
 
 pub(crate) struct Operation<'a> {
     pub target: &'a Target,
-    pub(crate) shell: &'a Shell,
+    pub shell: &'a Shell,
     pub cancellation: &'a Revocation,
+    pub request_cancel: &'a RequestCancel,
+    pub expires: Expiry,
     pub deadline: Instant,
+    pub desktop: Option<&'a IVirtualDesktopManager>,
 }
 
 impl Operation<'_> {
     pub(crate) fn check(&self) -> Result<(), DriverFailure> {
+        self.liveness()?;
+        active_desktop(self.desktop, self.target.hwnd)?;
+        self.liveness()
+    }
+
+    fn liveness(&self) -> Result<(), DriverFailure> {
+        self.check_input_edge()?;
+        crate::screen_state::check().inspect_err(|_| self.cancellation.stop(Stop::Secure))
+    }
+
+    pub(crate) fn check_input_edge(&self) -> Result<(), DriverFailure> {
         self.cancellation.check()?;
+        self.request_cancel.check()?;
         self.shell.check()?;
+        self.expires
+            .check()
+            .inspect_err(|_| self.cancellation.stop(Stop::Expired))?;
         if Instant::now() >= self.deadline {
             return Err(DriverFailure::new(
                 Code::Cancelled,
                 "The operation deadline elapsed",
             ));
         }
-        self.target.check()?;
-        crate::screen_state::check()
+        self.cancellation.check_target(self.target)
     }
+}
+
+pub(crate) fn active_desktop(
+    manager: Option<&IVirtualDesktopManager>,
+    hwnd: HWND,
+) -> Result<(), DriverFailure> {
+    let unavailable = || {
+        DriverFailure::new(
+            Code::CapabilityUnavailable,
+            "The active virtual desktop could not be verified",
+        )
+    };
+    let manager = manager.ok_or_else(unavailable)?;
+    // SAFETY: The manager belongs to the current COM apartment and hwnd is a validated handle.
+    if !unsafe { manager.IsWindowOnCurrentVirtualDesktop(hwnd) }
+        .map_err(|_| unavailable())?
+        .as_bool()
+    {
+        return Err(DriverFailure::new(
+            Code::OffSpace,
+            "The granted window is on another virtual desktop",
+        ));
+    }
+    Ok(())
 }
