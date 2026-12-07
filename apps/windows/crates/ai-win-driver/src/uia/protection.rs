@@ -1,21 +1,21 @@
-use super::{Uia, require_unprotected};
+use super::Uia;
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 use windows::Win32::UI::Accessibility::IUIAutomationElement;
 use windows::{
     Win32::{
-        Foundation::{HWND, LPARAM},
+        Foundation::{ERROR_SUCCESS, GetLastError, HWND, LPARAM, SetLastError},
         UI::WindowsAndMessaging::{
-            ES_PASSWORD, EnumChildWindows, GWL_STYLE, GetClassNameW, GetWindowLongPtrW,
-            IsWindowVisible,
+            ES_PASSWORD, EnumChildWindows, GA_PARENT, GWL_STYLE, GetAncestor, GetClassNameW,
+            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible,
         },
     },
     core::BOOL,
 };
 
-pub(super) fn native_password(hwnd: HWND) -> bool {
+pub(super) fn native_input_blocked(hwnd: HWND) -> bool {
     if hwnd.is_invalid() {
-        return false;
+        return true;
     }
     let mut class = [0; 64];
     // SAFETY: These queries only read fixed-size metadata of an HWND. No control content is
@@ -23,11 +23,15 @@ pub(super) fn native_password(hwnd: HWND) -> bool {
     unsafe {
         let length = GetClassNameW(hwnd, &mut class);
         if length <= 0 {
-            return false;
+            return true;
         }
         let class = String::from_utf16_lossy(&class[..length as usize]).to_ascii_uppercase();
-        (class == "EDIT" || class.starts_with("RICHEDIT"))
-            && GetWindowLongPtrW(hwnd, GWL_STYLE) & ES_PASSWORD as isize != 0
+        if class != "EDIT" && !class.starts_with("RICHEDIT") {
+            return false;
+        }
+        SetLastError(ERROR_SUCCESS);
+        let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+        (style == 0 && GetLastError() != ERROR_SUCCESS) || style & ES_PASSWORD as isize != 0
     }
 }
 
@@ -35,7 +39,7 @@ pub(super) fn visible_password(window: HWND) -> bool {
     unsafe extern "system" fn check(hwnd: HWND, state: LPARAM) -> BOOL {
         // SAFETY: The state is caller-owned and EnumChildWindows is synchronous.
         unsafe {
-            if IsWindowVisible(hwnd).as_bool() && native_password(hwnd) {
+            if IsWindowVisible(hwnd).as_bool() && native_input_blocked(hwnd) {
                 *(state.0 as *mut bool) = true;
                 return false.into();
             }
@@ -43,7 +47,7 @@ pub(super) fn visible_password(window: HWND) -> bool {
         true.into()
     }
 
-    let mut found = native_password(window);
+    let mut found = native_input_blocked(window);
     if !found {
         // SAFETY: The callback's state pointer is valid until the enumeration returns. Only
         // the selected window's native descendants are inspected.
@@ -54,6 +58,10 @@ pub(super) fn visible_password(window: HWND) -> bool {
     found
 }
 
+pub(super) struct Path {
+    elements: Vec<(IUIAutomationElement, Vec<HWND>)>,
+}
+
 impl Uia {
     pub(super) fn require_target_ancestry(
         &self,
@@ -61,41 +69,158 @@ impl Uia {
         element: &IUIAutomationElement,
         code: Code,
     ) -> Result<(), DriverFailure> {
+        self.unprotected_path(
+            operation.target.hwnd,
+            operation.target.wire.pid,
+            element,
+            code,
+        )
+        .map(|_| ())
+    }
+
+    pub(super) fn unprotected_path(
+        &self,
+        window: HWND,
+        pid: u32,
+        element: &IUIAutomationElement,
+        code: Code,
+    ) -> Result<Path, DriverFailure> {
         let invalid = || {
             DriverFailure::new(
                 code,
-                "The granted window does not own a verifiably unprotected input destination",
+                "The window does not own a verifiably unprotected input destination",
             )
         };
-        // SAFETY: Compare live ancestry to the selected HWND. Inspect protection only, including
-        // raw containers omitted by the control-view cache. No ancestor content is read.
+        let expected_pid = i32::try_from(pid)
+            .ok()
+            .filter(|&pid| pid > 0)
+            .ok_or_else(invalid)?;
+        // SAFETY: Compare each live ancestor to the selected HWND, including raw containers
+        // omitted by the control-view cache. No ancestor content is read.
         unsafe {
             let root = self
                 .automation
-                .ElementFromHandle(operation.target.hwnd)
+                .ElementFromHandle(window)
                 .map_err(|_| invalid())?;
-            let condition = self.automation.RawViewCondition().map_err(|_| invalid())?;
-            let walker = self
-                .automation
-                .CreateTreeWalker(&condition)
-                .map_err(|_| invalid())?;
+            let walker = self.automation.RawViewWalker().map_err(|_| invalid())?;
             let mut current = element.clone();
+            let mut path = Vec::new();
             for _ in 0..64 {
-                if current.CurrentProcessId().ok() != Some(operation.target.wire.pid as i32) {
+                if current.CurrentProcessId().map_err(|_| invalid())? != expected_pid {
                     break;
                 }
-                require_unprotected(&current)?;
-                if self
+                let native = unprotected_owner(&current)?;
+                let owners = native_path(native, window, pid).map_err(|owner_error| {
+                    if owner_error == NativePathError::Outside {
+                        invalid()
+                    } else {
+                        DriverFailure::new(
+                            Code::SecureInput,
+                            "A native input ancestor is protected or unknown",
+                        )
+                    }
+                })?;
+                let reached = self
                     .automation
                     .CompareElements(&current, &root)
                     .map_err(|_| invalid())?
-                    .as_bool()
-                {
-                    return Ok(());
+                    .as_bool();
+                path.push((current.clone(), owners));
+                if reached {
+                    return Ok(Path { elements: path });
                 }
                 current = walker.GetParentElement(&current).map_err(|_| invalid())?;
             }
         }
         Err(invalid())
+    }
+
+    pub(super) fn require_unchanged_path(
+        &self,
+        before: &Path,
+        after: &Path,
+    ) -> Result<(), DriverFailure> {
+        let changed = || {
+            DriverFailure::new(
+                Code::StaleElement,
+                "The UIA element's owner or ancestors changed before dispatch",
+            )
+        };
+        if before.elements.len() != after.elements.len() {
+            return Err(changed());
+        }
+        for ((old, old_owner), (new, new_owner)) in before.elements.iter().zip(&after.elements) {
+            // SAFETY: Both validated path interfaces belong to the same COM apartment.
+            let same = unsafe { self.automation.CompareElements(old, new) }
+                .map_err(|_| changed())?
+                .as_bool();
+            if !same || old_owner != new_owner {
+                return Err(changed());
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum NativePathError {
+    Protected,
+    Unknown,
+    Outside,
+}
+
+pub(super) fn native_path(
+    mut native: HWND,
+    window: HWND,
+    pid: u32,
+) -> Result<Vec<HWND>, NativePathError> {
+    if native.0.is_null() {
+        return Ok(Vec::new());
+    }
+    let mut path = Vec::new();
+    // SAFETY: Walk only the borrowed native parent handles reported for the UIA element.
+    // Stop at the verified root and never read ancestor contents.
+    unsafe {
+        for _ in 0..64 {
+            let mut owner = 0;
+            if GetWindowThreadProcessId(native, Some(&mut owner)) == 0
+                || GetClassNameW(native, &mut [0; 64]) == 0
+            {
+                return Err(NativePathError::Unknown);
+            }
+            if owner != pid {
+                return Err(NativePathError::Outside);
+            }
+            if native_input_blocked(native) {
+                return Err(NativePathError::Protected);
+            }
+            path.push(native);
+            if native == window {
+                return Ok(path);
+            }
+            native = GetAncestor(native, GA_PARENT);
+        }
+    }
+    Err(NativePathError::Outside)
+}
+
+pub(super) fn unprotected_owner(element: &IUIAutomationElement) -> Result<HWND, DriverFailure> {
+    let denied = || {
+        DriverFailure::new(
+            Code::SecureInput,
+            "Input is blocked for protected or unknown elements",
+        )
+    };
+    // SAFETY: Read only native ownership and protection metadata. A null HWND is legitimate for
+    // a virtual element; its owning path must still contain the selected root.
+    unsafe {
+        if element.CurrentIsPassword().map_err(|_| denied())?.as_bool() {
+            return Err(denied());
+        }
+        let owner = element.CurrentNativeWindowHandle().map_err(|_| denied())?;
+        if !owner.0.is_null() && native_input_blocked(owner) {
+            return Err(denied());
+        }
+        Ok(owner)
     }
 }

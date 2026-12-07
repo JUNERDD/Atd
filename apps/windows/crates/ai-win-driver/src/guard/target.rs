@@ -12,8 +12,8 @@ use windows::{
             },
         },
         UI::WindowsAndMessaging::{
-            GA_ROOT, GetAncestor, GetPropW, GetWindowThreadProcessId, IsIconic, IsWindow,
-            IsWindowVisible,
+            GA_ROOT, GA_ROOTOWNER, GetAncestor, GetPropW, GetWindowThreadProcessId, IsIconic,
+            IsWindow, IsWindowVisible,
         },
     },
     core::HSTRING,
@@ -23,6 +23,7 @@ pub(crate) struct Target {
     pub wire: DriverTarget,
     pub hwnd: HWND,
     thread: u32,
+    root_owner: HWND,
     process: OwnedHandle,
     property: HSTRING,
 }
@@ -70,6 +71,7 @@ impl Target {
                 wire,
                 hwnd,
                 thread,
+                root_owner: GetAncestor(hwnd, GA_ROOTOWNER),
                 process,
                 property: HSTRING::from(property),
             };
@@ -87,6 +89,8 @@ impl Target {
                 || GetWindowThreadProcessId(self.hwnd, Some(&mut pid)) != self.thread
                 || pid != self.wire.pid
                 || GetAncestor(self.hwnd, GA_ROOT) != self.hwnd
+                || self.root_owner.is_invalid()
+                || GetAncestor(self.hwnd, GA_ROOTOWNER) != self.root_owner
                 || GetPropW(self.hwnd, &self.property).0.addr() != 1
             {
                 return Err(DriverFailure::new(

@@ -1,4 +1,5 @@
-use crate::guard::{Operation, active_desktop};
+use crate::guard::{ForegroundWatch, Operation, Stop, active_desktop};
+use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     thread,
@@ -46,6 +47,53 @@ impl PreviousWindow {
         }
     }
 
+    pub(super) fn verify_foreground(&self, operation: &Operation<'_>) -> Result<(), DriverFailure> {
+        // SAFETY: Verify the same native foreground instance using the process handle kept
+        // since before provider activity and the observed window's original PID and thread.
+        if unsafe { GetForegroundWindow() } == self.hwnd
+            && self.live()
+            && operation.cancellation.can_restore()
+        {
+            return Ok(());
+        }
+        operation.cancellation.stop(Stop::UserFocus);
+        Err(DriverFailure::new(
+            Code::Cancelled,
+            "The original foreground window changed before input",
+        ))
+    }
+
+    pub(super) fn activate(
+        &self,
+        operation: &Operation<'_>,
+        watch: &ForegroundWatch<'_>,
+    ) -> Result<(), DriverFailure> {
+        operation.check()?;
+        self.verify_foreground(operation)?;
+        watch.allow_activation();
+        self.verify_foreground(operation)?;
+        // SAFETY: The exact previous window is still foreground. The target is the verified
+        // selected instance. This uses the regular Windows foreground policy only.
+        if !unsafe { SetForegroundWindow(operation.target.hwnd) }.as_bool() {
+            return Err(DriverFailure::new(
+                Code::NoRoute,
+                "Windows declined to activate the granted window",
+            ));
+        }
+        Ok(())
+    }
+
+    fn live(&self) -> bool {
+        let mut pid = 0;
+        // SAFETY: Read the original owned process handle and native window identity only.
+        unsafe {
+            WaitForSingleObject(HANDLE(self.process.as_raw_handle()), 0) == WAIT_TIMEOUT
+                && GetWindowThreadProcessId(self.hwnd, Some(&mut pid)) == self.thread
+                && pid == self.pid
+                && IsWindowVisible(self.hwnd).as_bool()
+        }
+    }
+
     pub(super) fn restore(&self, operation: &Operation<'_>) -> bool {
         if !operation.cancellation.can_restore()
             || operation.target.check().is_err()
@@ -55,14 +103,10 @@ impl PreviousWindow {
         {
             return false;
         }
-        let mut pid = 0;
         // SAFETY: Restore only from the exact window the driver activated, to the original
         // still-live window. Re-read both identities and the disturbance flag after COM queries.
         unsafe {
-            if WaitForSingleObject(HANDLE(self.process.as_raw_handle()), 0) == WAIT_TIMEOUT
-                && GetWindowThreadProcessId(self.hwnd, Some(&mut pid)) == self.thread
-                && pid == self.pid
-                && IsWindowVisible(self.hwnd).as_bool()
+            if self.live()
                 && operation.target.check().is_ok()
                 && GetForegroundWindow() == operation.target.hwnd
                 && operation.cancellation.can_restore()

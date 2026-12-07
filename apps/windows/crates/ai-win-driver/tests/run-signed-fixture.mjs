@@ -72,6 +72,8 @@ try {
   );
   const tests = [
     'scoped_uia_foreground_policy_and_password_refusal',
+    'support::input_fixture::ordinary_edit_cannot_receive_input_under_a_protected_native_ancestor',
+    'support::input_fixture::click_failure_distinguishes_cursor_motion_from_a_delivered_first_button',
     'support::input_fixture::foreground_input_stays_bound_to_observed_focus_and_pointer',
     'support::input_fixture::foreground_failure_keeps_activation_and_verifies_previous_window_restoration',
     'support::grants::signed_grants_reject_stale_identity_and_cancel_only_active_request',

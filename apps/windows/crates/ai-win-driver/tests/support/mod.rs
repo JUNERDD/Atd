@@ -1,3 +1,4 @@
+mod button_edge;
 pub mod fixture;
 mod grants;
 mod input_controls;

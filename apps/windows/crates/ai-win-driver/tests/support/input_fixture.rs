@@ -189,3 +189,98 @@ fn foreground_failure_keeps_activation_and_verifies_previous_window_restoration(
     assert_eq!(fixture.other_text(), "second ordinary edit");
     worker.close();
 }
+
+#[test]
+#[ignore = "run tests/run-signed-fixture.mjs in an attended Windows session"]
+fn ordinary_edit_cannot_receive_input_under_a_protected_native_ancestor() {
+    let fixture = Fixture::start();
+    fixture.focus_ordinary_edit();
+    let selected = fixture.target;
+    let mut worker = Worker::spawn_staged(Some((selected, true)), true).unwrap();
+    let _ = worker.ready();
+    thread::sleep(Duration::from_millis(350));
+    let observed = snapshot(&mut worker, selected);
+    let initial = observed
+        .elements
+        .iter()
+        .find(|node| node.role == "AXTextField" && node.focused == Some(true))
+        .expect("ordinary fixture edit initially focused");
+    let token = format!("{}.e{}", observed.snapshot_id, initial.index);
+    let set = |value: &str| DriverPrimitive::AxSetValue {
+        element: token.clone(),
+        value: value.into(),
+    };
+    assert_dispatched(
+        &mut worker,
+        selected,
+        set("Ordinary value"),
+        DriverRoute::AxText,
+    );
+    assert_eq!(fixture.ordinary_text(), "Ordinary value");
+
+    fixture.protect_ordinary_ancestor();
+    fixture.focus_ordinary_edit();
+    for (primitive, route) in [
+        (set("Forbidden replacement"), DriverRoute::AxText),
+        (
+            DriverPrimitive::Text {
+                text: "Forbidden input".into(),
+            },
+            DriverRoute::Text,
+        ),
+    ] {
+        let refusal = perform(&mut worker, selected, primitive, route)
+            .failure
+            .expect("protected ancestor must stop the write");
+        assert_eq!(refusal.code, DriverRefusalCode::SecureInput);
+        assert!(!refusal.may_have_dispatched);
+        assert_eq!(fixture.ordinary_text(), "Ordinary value");
+    }
+    worker.close();
+}
+
+#[test]
+#[ignore = "run tests/run-signed-fixture.mjs in an attended Windows session"]
+fn click_failure_distinguishes_cursor_motion_from_a_delivered_first_button() {
+    for (after_first, expected_clicks) in [(false, [0, 0]), (true, [1, 0])] {
+        let fixture = Fixture::start();
+        fixture.initialize_inputs();
+        fixture.focus_ordinary_edit();
+        fixture.arm_click_refusal(after_first);
+        let selected = fixture.target;
+        let mut worker = Worker::spawn_staged(Some((selected, true)), true).unwrap();
+        let _ = worker.ready();
+        thread::sleep(Duration::from_millis(350));
+        let observed = snapshot(&mut worker, selected);
+        let bounds = observed
+            .elements
+            .iter()
+            .find(|node| node.label.as_deref() == Some("First fixture button"))
+            .and_then(|node| node.frame)
+            .expect("ordinary fixture button");
+        let failure = perform(
+            &mut worker,
+            selected,
+            DriverPrimitive::Pointer {
+                point: DriverPoint {
+                    x: bounds.x + bounds.width / 2.0,
+                    y: bounds.y + bounds.height / 2.0,
+                },
+                click_count: 2,
+            },
+            DriverRoute::Pointer,
+        )
+        .failure
+        .expect("the fixture moved the button at the chosen input edge");
+        assert_eq!(failure.may_have_dispatched, after_first, "{failure:?}");
+        assert_eq!(
+            failure
+                .foreground
+                .as_ref()
+                .and_then(|trace| trace.pointer_moved),
+            Some(true)
+        );
+        assert_eq!(fixture.button_clicks(), expected_clicks);
+        worker.close();
+    }
+}

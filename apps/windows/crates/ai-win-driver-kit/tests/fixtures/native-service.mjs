@@ -9,12 +9,12 @@ const reference = { ref: 'owned-observation.e1' };
 const click = { kind: 'click', locator: reference };
 const submit = { kind: 'press', effect: 'submit', locator: reference };
 
-function allowed(steps, capabilities, foregroundAllowed) {
+function allowed(steps, capabilities, foregroundAllowed, declared = true) {
   return stepsAllowed(
     {
       actionId: '5caf42b5-4021-4cf2-a188-2a2fcaa104ff',
       steps,
-      postcondition: condition,
+      ...(declared ? { postcondition: condition } : {}),
       observationRefId: 'owned-observation',
       targetRefId: 'owned-window',
     },
@@ -32,4 +32,4 @@ assert.equal(allowed([click, wait], foreground, true), true);
 assert.equal(allowed([click, wait], foreground, false), false);
 assert.equal(allowed([click, wait], background, false), false);
 assert.equal(allowed([submit, wait], background, false), true);
-assert.equal(allowed([wait], background, false), true);
+assert.equal(allowed([wait], background, false, false), true);

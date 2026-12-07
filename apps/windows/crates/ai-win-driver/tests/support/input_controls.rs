@@ -33,6 +33,10 @@ pub(super) enum Command {
         reply: Sender<usize>,
     },
     PreviousForeground(Sender<bool>),
+    ArmClickRefusal {
+        after_first: bool,
+        reply: Sender<()>,
+    },
 }
 
 #[derive(Default)]
@@ -165,6 +169,10 @@ impl Controls {
                 // SAFETY: Foreground state is observed in the fixture's desktop, without sending input.
                 let current = unsafe { GetForegroundWindow() };
                 reply.send(self.previous == Some(current)).unwrap();
+            }
+            Command::ArmClickRefusal { after_first, reply } => {
+                super::button_edge::arm(parent, self.inputs.as_ref().unwrap().first, after_first);
+                reply.send(()).unwrap();
             }
             Command::OtherText(reply) => {
                 let mut text = [0; 100];

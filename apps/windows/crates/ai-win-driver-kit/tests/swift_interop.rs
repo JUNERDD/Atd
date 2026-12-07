@@ -110,6 +110,7 @@ fn actual_swift_host_streams_hello_cancel_and_decodes_extended_failure() {
             target_raised: true,
         },
         user_window_restored: Some(true),
+        pointer_moved: Some(true),
     });
     write_frame(
         &mut input,

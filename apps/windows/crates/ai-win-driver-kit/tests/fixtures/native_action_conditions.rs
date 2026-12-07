@@ -268,3 +268,23 @@ fn static_geometry_failure_beats_a_match_and_empty_success_can_establish_absence
     fresh.elements.pop();
     assert_eq!(condition.check(&fresh), Check::Held);
 }
+
+#[test]
+fn standalone_wait_observes_ordinary_text_but_ignores_editor_echo() {
+    let baseline = snapshot("before", "Ready");
+    let action = json!({"steps":[{"kind":"wait","condition":{"kind":"textAppears","text":"Done"},"timeoutMs":100}]});
+    let planned = prepare_action(&action, &baseline).unwrap();
+    assert!(planned.input_steps.is_empty());
+    let condition = planned.condition.unwrap();
+    let mut tree = snapshot("now", "Done");
+    assert_eq!(condition.check(&tree), Check::Held);
+    tree.elements[2].parent_index = Some(1);
+    tree.elements[1].role = "AXTextField".into();
+    assert_eq!(condition.check(&tree), Check::Absent);
+    tree.elements[2].parent_index = Some(0);
+    tree.elements[2].subrole = Some("AXEditableTextDescendant".into());
+    assert_eq!(condition.check(&tree), Check::Absent);
+    tree.elements[2].subrole = None;
+    tree.elements[2].parent_index = Some(9000);
+    assert_eq!(condition.check(&tree), Check::Unknown);
+}

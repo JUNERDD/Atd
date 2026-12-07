@@ -7,7 +7,7 @@ mod virtual_desktop;
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
 pub(crate) use pointer::PointerBinding;
-use protection::native_password;
+use protection::{native_input_blocked, unprotected_owner};
 use windows::Win32::{
     Foundation::HWND,
     System::{
@@ -20,7 +20,10 @@ use windows::Win32::{
             UIA_WindowPatternId, WindowVisualState_Minimized,
         },
         Shell::IVirtualDesktopManager,
-        WindowsAndMessaging::{GA_ROOT, GUITHREADINFO, GetAncestor, GetGUIThreadInfo, IsIconic},
+        WindowsAndMessaging::{
+            GA_ROOT, GUITHREADINFO, GetAncestor, GetForegroundWindow, GetGUIThreadInfo,
+            GetWindowThreadProcessId, IsIconic,
+        },
     },
 };
 
@@ -97,12 +100,30 @@ impl Uia {
     }
 
     pub(crate) fn require_unprotected_focus(&self) -> Result<(), DriverFailure> {
-        // SAFETY: The only queried property is IsPassword. A provider failure stops dispatch.
-        let focus = unsafe { self.automation.GetFocusedElement() };
-        let focus = focus.map_err(|_| {
-            DriverFailure::new(Code::SecureInput, "Could not verify the focused element")
-        })?;
-        require_unprotected(&focus)
+        let denied = || {
+            DriverFailure::new(
+                Code::SecureInput,
+                "Could not verify the focused element and its ancestors",
+            )
+        };
+        // SAFETY: Only read focus, native ownership and protection metadata. Background UIA
+        // work may target a different window, but never proceeds through unknown global focus.
+        unsafe {
+            let window = GetForegroundWindow();
+            let mut pid = 0;
+            if GetWindowThreadProcessId(window, Some(&mut pid)) == 0 {
+                return Err(denied());
+            }
+            let focus = self.automation.GetFocusedElement().map_err(|_| denied())?;
+            let path = self.unprotected_path(window, pid, &focus, Code::SecureInput)?;
+            let current = self.automation.GetFocusedElement().map_err(|_| denied())?;
+            let verified = self.unprotected_path(window, pid, &current, Code::SecureInput)?;
+            self.require_unchanged_path(&path, &verified)?;
+            if GetForegroundWindow() != window {
+                return Err(denied());
+            }
+        }
+        Ok(())
     }
 
     pub(crate) fn observed_focus(&self) -> Result<&IUIAutomationElement, DriverFailure> {
@@ -148,13 +169,24 @@ impl Uia {
             if focus.CurrentProcessId().ok() != Some(operation.target.wire.pid as i32) {
                 return Err(denied());
             }
-            if native_password(before) {
+            if native_input_blocked(before) {
                 return Err(denied());
             }
-            self.require_target_ancestry(operation, &focus, Code::SecureInput)?;
+            let path = self.unprotected_path(
+                operation.target.hwnd,
+                operation.target.wire.pid,
+                &focus,
+                Code::SecureInput,
+            )?;
             let observed = self.observed_focus()?;
             let refreshed = self.automation.GetFocusedElement().map_err(|_| denied())?;
-            require_unprotected(&refreshed)?;
+            let verified = self.unprotected_path(
+                operation.target.hwnd,
+                operation.target.wire.pid,
+                &refreshed,
+                Code::SecureInput,
+            )?;
+            self.require_unchanged_path(&path, &verified)?;
             if !self
                 .automation
                 .CompareElements(&focus, &refreshed)
@@ -180,20 +212,7 @@ impl Uia {
 }
 
 pub(super) fn require_unprotected(element: &IUIAutomationElement) -> Result<(), DriverFailure> {
-    // SAFETY: Read only protection metadata from the current element, independently checking
-    // the Win32 password style when the provider exposes a native control.
-    match unsafe {
-        (
-            element.CurrentIsPassword(),
-            element.CurrentNativeWindowHandle(),
-        )
-    } {
-        (Ok(password), Ok(hwnd)) if !password.as_bool() && !native_password(hwnd) => Ok(()),
-        _ => Err(DriverFailure::new(
-            Code::SecureInput,
-            "Input is blocked for protected elements",
-        )),
-    }
+    unprotected_owner(element).map(|_| ())
 }
 
 pub(super) fn unavailable() -> DriverFailure {

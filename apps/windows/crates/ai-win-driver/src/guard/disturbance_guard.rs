@@ -92,12 +92,12 @@ unsafe extern "system" fn window_event(
     object: i32,
     child: i32,
     _: u32,
-    _: u32,
+    event_time: u32,
 ) {
     ACTIVE.with_borrow(|active| {
         if let Some((target, state)) = active {
             if event == EVENT_SYSTEM_FOREGROUND {
-                state.foreground_changed(hwnd, target.window_id);
+                state.foreground_changed(hwnd, target.window_id, event_time);
             } else if object == OBJID_WINDOW.0 && child == 0 {
                 state.window_destroyed(hwnd);
                 if hwnd.0.addr() as i64 == target.window_id {

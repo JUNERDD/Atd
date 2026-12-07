@@ -140,6 +140,17 @@ pub(super) fn act(
                     record.record(step, false);
                     attention.used_foreground |= foreground;
                 }
+                if problem
+                    .foreground
+                    .as_ref()
+                    .is_some_and(|trace| trace.pointer_moved == Some(true))
+                {
+                    attention.used_foreground = true;
+                    attention.disturbances.push(
+                        json!({"kind":"pointer","attribution":"agent","repaired":false,
+                        "detail":"Atd moved the pointer before the selected click stopped."}),
+                    );
+                }
                 if let Some(trace) = problem.foreground.as_ref()
                     && attention.record(&trace.frontmost, trace.user_window_restored, foreground)
                 {

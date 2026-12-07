@@ -39,6 +39,8 @@ pub struct DriverForegroundFailure {
     pub frontmost: DriverFrontmostCheck,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub user_window_restored: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pointer_moved: Option<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

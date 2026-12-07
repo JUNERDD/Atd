@@ -13,13 +13,13 @@ use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicUsize, Ordering},
     },
     time::Instant,
 };
 use windows::Win32::{
     Foundation::{GetHandleInformation, HANDLE, HWND},
-    System::Threading::SetEvent,
+    System::{SystemInformation::GetTickCount, Threading::SetEvent},
     UI::Shell::IVirtualDesktopManager,
 };
 
@@ -30,6 +30,8 @@ struct Session {
     own_input: AtomicBool,
     previous: AtomicUsize,
     previous_invalidated: AtomicBool,
+    foreground_watch_started: AtomicU32,
+    activating: AtomicBool,
     saw_target_focus: AtomicBool,
     revoked_event: Option<OwnedHandle>,
 }
@@ -47,6 +49,7 @@ pub(crate) enum Stop {
     Escape = 5,
     Expired = 6,
     ForegroundChanged = 7,
+    UserFocus = 8,
 }
 
 impl Revocation {
@@ -76,7 +79,12 @@ impl Revocation {
     pub(crate) fn stop(&self, reason: Stop) {
         if matches!(
             reason,
-            Stop::Input | Stop::Escape | Stop::Secure | Stop::Destroyed | Stop::ForegroundChanged
+            Stop::Input
+                | Stop::Escape
+                | Stop::Secure
+                | Stop::Destroyed
+                | Stop::ForegroundChanged
+                | Stop::UserFocus
         ) {
             self.0.disturbance.store(true, Ordering::Release);
         }
@@ -108,6 +116,10 @@ impl Revocation {
                 Code::Cancelled,
                 "The foreground window changed during background UI Automation",
             ),
+            8 => (
+                Code::Cancelled,
+                "The previous foreground window changed before activation",
+            ),
             _ => (Code::Cancelled, "The authorized session was cancelled"),
         };
         Err(DriverFailure::new(code, message))
@@ -121,27 +133,41 @@ impl Revocation {
         result
     }
 
-    pub(crate) fn watch_previous(&self, hwnd: HWND) {
+    pub(crate) fn watch_foreground(&self, hwnd: HWND) -> ForegroundWatch<'_> {
         self.0.previous.store(0, Ordering::Release);
         self.0.saw_target_focus.store(false, Ordering::Release);
+        self.0.activating.store(false, Ordering::Release);
         self.0.previous_invalidated.store(false, Ordering::Release);
+        // SAFETY: The native monotonic tick records which foreground notifications are relevant.
+        self.0
+            .foreground_watch_started
+            .store(unsafe { GetTickCount() }, Ordering::Release);
         self.0.previous.store(hwnd.0.addr(), Ordering::Release);
+        ForegroundWatch(self)
     }
-
     pub(crate) fn window_destroyed(&self, hwnd: HWND) {
         if !hwnd.is_invalid() && self.0.previous.load(Ordering::Acquire) == hwnd.0.addr() {
             self.0.previous_invalidated.store(true, Ordering::Release);
         }
     }
 
-    fn foreground_changed(&self, window: HWND, target: i64) {
-        if self.0.previous.load(Ordering::Acquire) == 0 {
+    fn foreground_changed(&self, window: HWND, target: i64, event_time: u32) {
+        let previous = self.0.previous.load(Ordering::Acquire);
+        if previous == 0
+            || event_time.wrapping_sub(self.0.foreground_watch_started.load(Ordering::Acquire))
+                >= (1 << 31)
+        {
             return;
         }
-        if window.0.addr() as i64 == target {
+        let window = window.0.addr();
+        let activating = self.0.activating.load(Ordering::Acquire);
+        if activating && window as i64 == target {
             self.0.saw_target_focus.store(true, Ordering::Release);
-        } else if self.0.saw_target_focus.load(Ordering::Acquire) {
+        } else if window != previous || self.0.saw_target_focus.load(Ordering::Acquire) {
             self.0.previous_invalidated.store(true, Ordering::Release);
+            if !activating {
+                self.stop(Stop::UserFocus);
+            }
         }
     }
 
@@ -156,6 +182,20 @@ impl Revocation {
     pub(crate) fn can_restore(&self) -> bool {
         !self.0.disturbance.load(Ordering::Acquire)
             && !self.0.previous_invalidated.load(Ordering::Acquire)
+    }
+}
+
+pub(crate) struct ForegroundWatch<'a>(&'a Revocation);
+
+impl ForegroundWatch<'_> {
+    pub(crate) fn allow_activation(&self) {
+        self.0.0.activating.store(true, Ordering::Release);
+    }
+}
+
+impl Drop for ForegroundWatch<'_> {
+    fn drop(&mut self) {
+        self.0.0.previous.store(0, Ordering::Release);
     }
 }
 
@@ -196,11 +236,11 @@ impl Operation<'_> {
     }
 
     fn liveness(&self) -> Result<(), DriverFailure> {
-        self.check_input_edge()?;
+        self.check_lifetime()?;
         crate::screen_state::check().inspect_err(|_| self.cancellation.stop(Stop::Secure))
     }
 
-    pub(crate) fn check_input_edge(&self) -> Result<(), DriverFailure> {
+    pub(crate) fn check_lifetime(&self) -> Result<(), DriverFailure> {
         self.cancellation.check()?;
         self.request_cancel.check()?;
         self.shell.check()?;
@@ -239,4 +279,22 @@ pub(crate) fn active_desktop(
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn focus_switch_during_preflight_revokes_before_driver_activation() {
+        let state = Revocation::default();
+        let first = HWND(std::ptr::without_provenance_mut(1));
+        let second = HWND(std::ptr::without_provenance_mut(2));
+        let _watch = state.watch_foreground(first);
+        // SAFETY: The clock query accepts no handles. The fake HWNDs are compared as values only.
+        let event_time = unsafe { GetTickCount() };
+        state.foreground_changed(second, 3, event_time);
+        assert_eq!(state.check().unwrap_err().code, Code::Cancelled);
+        assert!(!state.can_restore());
+    }
 }

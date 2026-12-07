@@ -1,7 +1,7 @@
 #[path = "snapshot_element.rs"]
 mod snapshot_element;
 
-use self::snapshot_element::{Ancestry, describe, incomplete};
+use self::snapshot_element::{Descriptors, describe, incomplete};
 use super::{Uia, protection::visible_password, unavailable};
 use crate::guard::Operation;
 use ai_win_driver_kit::{
@@ -24,6 +24,8 @@ const PROPERTIES: &[UIA_PROPERTY_ID] = &[
     UIA_IsOffscreenPropertyId,
     UIA_HasKeyboardFocusPropertyId,
     UIA_IsPasswordPropertyId,
+    UIA_NativeWindowHandlePropertyId,
+    UIA_IsControlElementPropertyId,
 ];
 
 const PATTERNS: &[UIA_PATTERN_ID] = &[
@@ -36,6 +38,7 @@ const PATTERNS: &[UIA_PATTERN_ID] = &[
     UIA_ScrollItemPatternId,
     UIA_ScrollPatternId,
     UIA_TextPatternId,
+    UIA_TextEditPatternId,
     UIA_WindowPatternId,
 ];
 
@@ -60,17 +63,28 @@ impl Uia {
         operation.check()?;
         let mut elements = Vec::new();
         let mut observed = Vec::new();
-        let pid = operation.target.wire.pid as i32;
+        let limit = element_limit.clamp(1, 1200) as usize;
         let (degraded, truncated) = {
             let mut traversal = Traversal {
-                ancestry: Ancestry::new(self, root.clone(), pid).map_err(|_| unavailable())?,
-                pid,
+                descriptors: Descriptors::new(
+                    self,
+                    operation.target.hwnd,
+                    operation.target.wire.pid,
+                )
+                .map_err(|_| unavailable())?,
+                remaining: (limit * 8).clamp(1200, 9_600),
                 degraded: false,
-                limit: element_limit.clamp(1, 1200) as usize,
+                limit,
                 depth: depth_limit.clamp(0, 32) as usize,
                 truncated: false,
             };
-            traversal.visit(operation, root, None, 0, &mut elements, &mut observed)?;
+            traversal.visit(
+                operation,
+                root,
+                Branch::default(),
+                &mut elements,
+                &mut observed,
+            )?;
             (traversal.degraded, traversal.truncated)
         };
         operation.check()?;
@@ -102,7 +116,7 @@ impl Uia {
         unsafe {
             let cache = self.automation.CreateCacheRequest()?;
             cache.SetTreeScope(TreeScope_Subtree)?;
-            cache.SetTreeFilter(&self.automation.ControlViewCondition()?)?;
+            cache.SetTreeFilter(&self.automation.RawViewCondition()?)?;
             for &property in PROPERTIES {
                 cache.AddProperty(property)?;
             }
@@ -140,60 +154,68 @@ impl Uia {
     }
 }
 
-struct Traversal<'a> {
-    ancestry: Ancestry<'a>,
-    pid: i32,
+struct Traversal {
+    descriptors: Descriptors,
+    remaining: usize,
     limit: usize,
     depth: usize,
     truncated: bool,
     degraded: bool,
 }
 
-impl Traversal<'_> {
+#[derive(Clone, Copy, Default)]
+struct Branch {
+    parent: Option<usize>,
+    editable: bool,
+    raw_depth: usize,
+    view_depth: usize,
+}
+
+impl Traversal {
     fn visit(
         &mut self,
         operation: &Operation<'_>,
         element: IUIAutomationElement,
-        parent: Option<usize>,
-        depth: usize,
+        mut branch: Branch,
         elements: &mut Vec<DriverElement>,
         stored: &mut Vec<IUIAutomationElement>,
     ) -> Result<(), DriverFailure> {
-        operation.check()?;
-        let index = elements.len();
-        match self.read_element(&element, index, parent) {
-            Ok(None) => return Ok(()),
-            Ok(Some(description)) => {
-                elements.push(description);
-                stored.push(element.clone());
-            }
+        if self.remaining == 0 || branch.raw_depth > 64 {
+            self.truncated = true;
+            return Ok(());
+        }
+        self.remaining -= 1;
+        operation.check_lifetime()?;
+        match self.read_branch(&element, &mut branch, elements, stored) {
+            Ok(true) => {}
+            Ok(false) => return Ok(()),
             Err(_) => {
-                // The failed branch might include result evidence or protected content. Do not
-                // publish it, and mark this observation insufficient to prove a postcondition.
                 self.degraded = true;
                 return Ok(());
             }
         }
+        if branch.raw_depth == 0 || self.remaining.is_multiple_of(32) {
+            operation.check()?;
+        }
+        branch.raw_depth += 1;
         match cached_children(&element) {
             Ok(Some(children)) => {
                 // SAFETY: This apartment owns the cache and its child array interface.
                 match unsafe { children.Length() } {
                     Ok(count) if count >= 0 => {
                         for child in 0..count {
-                            if depth >= self.depth || elements.len() >= self.limit {
+                            if self.remaining == 0
+                                || branch.view_depth > self.depth
+                                || elements.len() >= self.limit
+                            {
                                 self.truncated = true;
                                 break;
                             }
                             // SAFETY: The index is bounded by the returned cache length.
                             match unsafe { children.GetElement(child) } {
-                                Ok(child) => self.visit(
-                                    operation,
-                                    child,
-                                    Some(index),
-                                    depth + 1,
-                                    elements,
-                                    stored,
-                                )?,
+                                Ok(child) => {
+                                    self.visit(operation, child, branch, elements, stored)?
+                                }
                                 Err(_) => self.degraded = true,
                             }
                         }
@@ -207,22 +229,37 @@ impl Traversal<'_> {
         Ok(())
     }
 
-    fn read_element(
+    fn read_branch(
         &self,
         element: &IUIAutomationElement,
-        index: usize,
-        parent: Option<usize>,
-    ) -> windows::core::Result<Option<DriverElement>> {
-        // SAFETY: Inspect only structural properties explicitly requested in cached_tree.
-        let pid = unsafe { element.CachedProcessId()? };
-        if pid <= 0 {
-            return Err(incomplete());
+        branch: &mut Branch,
+        elements: &mut Vec<DriverElement>,
+        stored: &mut Vec<IUIAutomationElement>,
+    ) -> windows::core::Result<bool> {
+        if !self.descriptors.in_unprotected_scope(element)? {
+            return Ok(false);
         }
-        // SAFETY: The cached flag only needs reading for an element in the selected process.
-        if pid != self.pid || unsafe { element.CachedIsPassword()? }.as_bool() {
-            return Ok(None);
+        branch.editable |= Descriptors::editable(element)?;
+        // SAFETY: The raw cache includes the control-view projection flag. Keep all ancestors
+        // for protection, but suppress non-control wrappers from the published observation.
+        if branch.raw_depth == 0 || unsafe { element.CachedIsControlElement()? }.as_bool() {
+            let index = elements.len();
+            let Some(description) = describe(
+                &self.descriptors,
+                element,
+                index,
+                branch.parent,
+                branch.editable,
+            )?
+            else {
+                return Ok(false);
+            };
+            elements.push(description);
+            stored.push(element.clone());
+            branch.parent = Some(index);
+            branch.view_depth += 1;
         }
-        describe(&self.ancestry, element, index, parent)
+        Ok(true)
     }
 }
 

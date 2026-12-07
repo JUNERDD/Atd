@@ -36,6 +36,7 @@ enum Action {
     },
     ShowProtected(Sender<bool>),
     RemoveMarker(Sender<bool>),
+    ProtectOrdinaryAncestor(Sender<bool>),
     ReadOrdinary(Sender<String>),
     Input(Command),
     Destroy,
@@ -66,6 +67,10 @@ impl Fixture {
 
     pub fn focus_other_edit(&self) {
         assert!(self.input(Command::FocusOther));
+    }
+
+    pub fn arm_click_refusal(&self, after_first: bool) {
+        self.input(|reply| Command::ArmClickRefusal { after_first, reply });
     }
 
     pub fn reposition_buttons(&self, move_original: bool) {
@@ -141,6 +146,12 @@ impl Fixture {
         let (tx, rx) = mpsc::channel();
         self.tx.send(Action::ReadOrdinary(tx)).unwrap();
         rx.recv_timeout(Duration::from_secs(3)).unwrap()
+    }
+
+    pub fn protect_ordinary_ancestor(&self) {
+        let (tx, rx) = mpsc::channel();
+        self.tx.send(Action::ProtectOrdinaryAncestor(tx)).unwrap();
+        assert!(rx.recv_timeout(Duration::from_secs(3)).unwrap());
     }
 
     pub fn show_password(&self) {
@@ -230,6 +241,13 @@ fn run(ready: mpsc::SyncSender<DriverTarget>, requests: Receiver<Action>) {
                 Ok(Action::ShowProtected(reply)) => {
                     let _ = ShowWindow(password, SW_SHOW);
                     let _ = reply.send(IsWindowVisible(password).as_bool());
+                }
+                Ok(Action::ProtectOrdinaryAncestor(reply)) => {
+                    let _ = ShowWindow(password, SW_SHOW);
+                    let _ = reply.send(
+                        SetParent(edit, Some(password)).ok() == Some(window)
+                            && GetAncestor(edit, GA_PARENT) == password,
+                    );
                 }
                 Ok(Action::Input(command)) => inputs.command(window, command),
                 Ok(Action::ReadOrdinary(reply)) => {

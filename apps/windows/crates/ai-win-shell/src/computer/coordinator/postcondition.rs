@@ -22,7 +22,14 @@ pub(super) fn prepare<'a>(
     baseline: &DriverSnapshotResult,
     business: bool,
 ) -> Result<Outcome<'a>, &'static str> {
-    let declaration = action.get("postcondition");
+    let wait_only = steps.len() == 1 && steps[0]["kind"] == "wait";
+    let declaration = action.get("postcondition").or_else(|| {
+        if wait_only {
+            steps[0].get("condition")
+        } else {
+            None
+        }
+    });
     if business && declaration.is_none() {
         return Err("A click or submit needs a verifiable selected-window postcondition.");
     }
@@ -152,18 +159,23 @@ impl<'a> Condition<'a> {
             Self::Text(text) => {
                 // The driver excludes protected and foreign UI and marks descriptor failures.
                 // Only a complete, visible static line can satisfy a text condition.
-                if snapshot.elements.iter().any(|element| {
-                    element.role == "AXStaticText"
+                let mut status = Check::Absent;
+                for element in &snapshot.elements {
+                    if element.role == "AXStaticText"
                         && visibility(element) == Some(true)
                         && element
                             .label
                             .as_deref()
                             .is_some_and(|label| label.lines().any(|line| line.trim() == *text))
-                }) {
-                    Check::Held
-                } else {
-                    Check::Absent
+                    {
+                        match result_label(element, &snapshot.elements) {
+                            Some(true) => return Check::Held,
+                            Some(false) => (),
+                            None => status = Check::Unknown,
+                        }
+                    }
                 }
+                status
             }
             Self::Enabled(locator) => {
                 let mut candidates = snapshot
@@ -212,6 +224,30 @@ impl Match<'_> {
                     _ => false,
                 })
             }),
+        }
+    }
+}
+
+fn result_label<'a>(mut element: &'a DriverElement, elements: &'a [DriverElement]) -> Option<bool> {
+    loop {
+        if element.subrole.as_deref() == Some("AXEditableTextDescendant")
+            || matches!(
+                element.role.as_str(),
+                "AXTextField" | "AXTextArea" | "AXComboBox"
+            )
+            || element
+                .settable_attributes
+                .iter()
+                .any(|key| key == "AXValue")
+        {
+            return Some(false);
+        }
+        match element.parent_index {
+            None if element.index == 0 => return Some(true),
+            Some(index) if index < element.index => {
+                element = elements.get(index).filter(|parent| parent.index == index)?;
+            }
+            _ => return None,
         }
     }
 }

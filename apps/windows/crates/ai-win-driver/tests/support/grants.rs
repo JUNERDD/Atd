@@ -83,6 +83,17 @@ fn signed_grants_reject_stale_identity_and_cancel_only_active_request() {
         worker.call(probe()).result,
         Some(DriverResult::Probe(_))
     ));
+    let wrong_idle = worker.call(DriverRequest::Release(DriverReleaseRequest {
+        target: wrong_target,
+    }));
+    assert_eq!(
+        wrong_idle.failure.unwrap().code,
+        DriverRefusalCode::TargetGone
+    );
+    assert!(matches!(
+        worker.call(probe()).result,
+        Some(DriverResult::Probe(_))
+    ));
     // SAFETY: This test owns the original observer handle; the driver only inherits a signal copy.
     let after_cancel = unsafe { WaitForSingleObject(HANDLE(event.as_raw_handle()), 0) };
     assert_eq!(after_cancel, WAIT_TIMEOUT);
