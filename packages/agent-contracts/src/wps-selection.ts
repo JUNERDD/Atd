@@ -12,6 +12,8 @@ export const WpsSelectionEventSchema = Type.Object(
     kind: Type.Union([Type.Literal('cells'), Type.Literal('clear'), Type.Literal('context')]),
     /** Compared with the native foreground window; never logged or persisted. */
     windowTitle: Type.String({ maxLength: 512 }),
+    /** Live ET window HWND as an unsigned 32-bit value. Absent when window identity is unproven. */
+    windowHandle: Type.Optional(Type.Integer({ minimum: 1, maximum: 0xffffffff })),
     hasContent: Type.Boolean(),
   },
   { additionalProperties: false },
