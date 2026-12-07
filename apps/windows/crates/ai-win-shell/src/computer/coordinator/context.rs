@@ -1,9 +1,9 @@
+use super::super::read_capture::ReadScope;
 use super::{
     super::utils::{Reply, error, now},
     Worker, chrome, desktop,
     native::Target,
 };
-use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -39,6 +39,19 @@ impl BrowserSource {
             Ok(jpeg),
         ))
     }
+    pub fn cache_frame(
+        &mut self,
+        frame: Option<Value>,
+        proof: Option<super::visual_delivery::Guard>,
+        stopped: impl Fn() -> bool + Send + Sync + 'static,
+    ) {
+        self.last_frame = frame.zip(proof).and_then(|(frame, proof)| {
+            let valid: super::visual_delivery::Guard =
+                std::sync::Arc::new(move || !stopped() && proof());
+            valid().then(|| (std::time::Instant::now(), frame, valid))
+        });
+    }
+
     pub fn owns(&self, env: &Value) -> bool {
         self.preview["taskId"] == env["taskId"] && self.preview["runId"] == env["runId"]
     }
@@ -79,20 +92,39 @@ fn visual(label: &Value, id: &str, image: Result<(u32, u32, String), Value>) -> 
 pub(super) fn window_frame(
     target: &mut Target,
     id: &str,
-    devices: &DeviceArbiter,
+    scope: &ReadScope,
     stop: &dyn Fn() -> bool,
 ) -> Value {
-    let result = devices
-        .claim(&[DeviceResource::ScreenCapture])
-        .map_err(|_| error("busy", "Screen capture is busy."))
+    let result = scope
+        .claim(&target.task, &target.run)
+        .map_err(|reason| {
+            if scope.current() {
+                error("busy", reason)
+            } else {
+                error("targetUnavailable", reason)
+            }
+        })
         .and_then(|_lease| {
             if !desktop::interactive() {
                 return Err(error("locked", "Unlock the normal desktop."));
             }
+            if stop() || !target.live() || !scope.current() {
+                return Err(error(
+                    "targetUnavailable",
+                    "The source is no longer available.",
+                ));
+            }
             let expires = target.expires;
-            let f = target.capture(&|| stop() || std::time::Instant::now() >= expires)?;
-            if stop() || !target.live() || !desktop::interactive() {
-                return Err(error("locked", "The source is no longer available."));
+            let f = target
+                .capture(&|| stop() || !scope.current() || std::time::Instant::now() >= expires)?;
+            if !desktop::interactive() {
+                return Err(error("locked", "Unlock the normal desktop."));
+            }
+            if stop() || !scope.current() || !target.live() {
+                return Err(error(
+                    "targetUnavailable",
+                    "The source is no longer available.",
+                ));
             }
             Ok((f.pixel_width, f.pixel_height, f.jpeg_base64))
         });
@@ -116,7 +148,10 @@ impl Worker {
             .as_array()
             .filter(|a| a.len() <= 4)
             .ok_or_else(|| error("unsupported", "Invalid source list."))?;
-        let mut result = self.sharing.handle(op, env, stop)?;
+        // Bind the existing session before sampling: losing the last source cannot fall back
+        // to a fresh independent claim in the same read.
+        let read = self.sharing.read_scope(op["includeShared"] == true);
+        let mut result = self.sharing.context(op, env);
         let sources = result["sources"]
             .as_array_mut()
             .expect("sharing produces an array");
@@ -133,7 +168,12 @@ impl Worker {
             if let Some(t) = self.targets.get_mut(id).filter(|t| {
                 t.task == env["taskId"] && t.run == env["runId"] && t.live() && t.observed
             }) {
-                sources.push(window_frame(t, id, &self.devices, stop));
+                let prior = scopes.get(id);
+                let ended = || stop() || prior.is_none_or(|guard| !guard());
+                sources.push(window_frame(t, id, &read, &ended));
+                if let Some(guard) = scopes.get_mut(id) {
+                    *guard = read.guard(guard.clone());
+                }
             } else if let Some(b) = self
                 .browsers
                 .get(id)
@@ -141,12 +181,20 @@ impl Worker {
             {
                 let image = if b.reference["engine"] == "chrome" && desktop::interactive() {
                     let observe = json!({"kind":"observe","targetRef":b.reference,"include":{"tree":false,"screenshot":true,"text":false}});
-                    let ended = || stop() || std::time::Instant::now() >= b.expires;
-                    chrome::request(&observe, env, self.journal.generation, &ended)
-                        .and_then(Result::ok)
+                    let prior = scopes.get(id).cloned();
+                    let ended = || {
+                        stop()
+                            || !read.current()
+                            || prior.as_ref().is_none_or(|guard| !guard())
+                            || std::time::Instant::now() >= b.expires
+                    };
+                    chrome::context_observation(&observe, env, &ended, &read)
+                        .ok()
                         .filter(|_| !ended())
-                        .and_then(|v| {
-                            let guard = b.frame_guard(&v, scopes.get(id))?;
+                        .and_then(|(v, document)| {
+                            let prior = scopes.get(id)?.clone();
+                            let guard: super::visual_delivery::Guard =
+                                std::sync::Arc::new(move || prior() && document());
                             if !guard() {
                                 return None;
                             }

@@ -22,9 +22,13 @@ const refused = {
   id: 1,
   error: { code: -32000, message: 'The selected page could not be captured.' },
 };
+const clockStart = 1_800_000_000_000;
+const clockPreload = fileURLToPath(
+  new URL('./fixtures/windows-selected-clock.cjs', import.meta.url),
+);
 const jpeg = Buffer.from('ffd8ffc00008080001000103ffd9', 'hex').toString('base64');
 
-function scroll(deadline = Date.now() + 4_000) {
+function scroll(deadline: number) {
   return { id: 1, method: 'Atd.scrollSelected', params: { direction: 'up', document, deadline } };
 }
 
@@ -47,14 +51,13 @@ async function fixture(context: TestContext, reply?: (socket: WebSocket) => void
   const commands: unknown[] = [];
   const server = createServer();
   const sockets = new WsServer({ noServer: true, maxPayload: 256, perMessageDeflate: false });
-  let gotCommand: () => void;
-  const received = new Promise<void>((accept) => {
-    gotCommand = accept;
-  });
+  const { promise: received, resolve: gotCommand } = Promise.withResolvers<void>();
+  const { promise: disconnected, resolve: closedSocket } = Promise.withResolvers<void>();
   server.on('upgrade', (request, socket, head) => {
     requests.push({ url: request.url, origin: request.headers.origin });
     if (request.url !== path || request.headers.origin !== undefined) return socket.destroy();
     sockets.handleUpgrade(request, socket, head, (client) => {
+      client.once('close', closedSocket);
       client.on('message', (data, binary) => {
         assert.equal(binary, false);
         assert(Buffer.isBuffer(data));
@@ -69,35 +72,65 @@ async function fixture(context: TestContext, reply?: (socket: WebSocket) => void
     await new Promise<void>((done) => sockets.close(() => done()));
   });
   const port = await portOf(context, server);
-  return { url: 'ws://127.0.0.1:' + port + path, path, requests, commands, received };
+  return {
+    url: 'ws://127.0.0.1:' + port + path,
+    path,
+    requests,
+    commands,
+    received,
+    disconnected,
+    connected: () => sockets.clients.size,
+  };
 }
 
-function start(context: TestContext, url: string) {
-  const child = spawn(process.execPath, [worker], {
+function start(context: TestContext, url: string, clocked = false) {
+  const args = clocked
+    ? ['--disable-warning=ExperimentalWarning', '--require', clockPreload, worker]
+    : [worker];
+  const child = spawn(process.execPath, args, {
     cwd: dirname(worker),
     env: {
       ATD_BROWSER_CHANNEL: 'windows-selected',
       ATD_CDP_WS: url,
+      ...(clocked ? { ATD_TEST_WORKER_CLOCK_MS: String(clockStart) } : {}),
       ...(process.env['SystemRoot'] ? { SystemRoot: process.env['SystemRoot'] } : {}),
     },
-    stdio: ['pipe', 'pipe', 'pipe'],
+    stdio: ['pipe', 'pipe', 'pipe', clocked ? 'ipc' : 'ignore'],
   });
   context.after(() => {
     if (child.exitCode === null && child.signalCode === null) child.kill();
   });
   let stdout = '';
   let stderr = '';
-  child.stdin.on('error', () => {});
-  child.stdout.setEncoding('utf8').on('data', (text: string) => (stdout += text));
-  child.stderr.setEncoding('utf8').on('data', (text: string) => (stderr += text));
+  const { stdin, stdout: output, stderr: errors } = child;
+  assert(stdin && output && errors);
+  stdin.on('error', () => {});
+  output.setEncoding('utf8').on('data', (text: string) => (stdout += text));
+  errors.setEncoding('utf8').on('data', (text: string) => (stderr += text));
   const result = once(child, 'close').then(([status]) => ({ status, stdout, stderr }));
-  return { child, result };
+  return { child, stdin, result };
 }
 
 async function run(context: TestContext, url: string, command: object) {
-  const { child, result } = start(context, url);
-  child.stdin.write(JSON.stringify(command) + '\n');
+  const { stdin, result } = start(context, url);
+  stdin.write(JSON.stringify(command) + '\n');
   return result;
+}
+
+async function startClocked(context: TestContext, url: string) {
+  const session = start(context, url, true);
+  const ready = once(session.child, 'message').then(([message]) => message);
+  assert.deepEqual(await ready, { now: clockStart });
+  let now = clockStart;
+  return {
+    ...session,
+    async advance(milliseconds: number) {
+      const ack = once(session.child, 'message').then(([message]) => message);
+      session.child.send({ advance: milliseconds });
+      now += milliseconds;
+      assert.deepEqual(await ack, { now });
+    },
+  };
 }
 
 function assertRefused(result: { status: unknown; stdout: string; stderr: string }) {
@@ -132,31 +165,31 @@ test(
       refused,
     ]) {
       const ws = await fixture(t, (socket) => socket.send(JSON.stringify(response)));
-      const command = scroll();
-      const result = await run(t, ws.url, command);
-      assert.deepEqual(result, { status: 0, stdout: JSON.stringify(response) + '\n', stderr: '' });
+      const command = scroll(clockStart + 4_000);
+      const session = await startClocked(t, ws.url);
+      session.stdin.write(JSON.stringify(command) + '\n');
+      assert.deepEqual(await session.result, {
+        status: 0,
+        stdout: JSON.stringify(response) + '\n',
+        stderr: '',
+      });
       assert.deepEqual(ws.commands, [command]);
     }
   },
 );
 
-test(
-  'expired, overbroad, and multiple actions fail before connecting',
-  { timeout: 10_000 },
-  async (t) => {
-    const ws = await fixture(t);
-    assertRefused(await run(t, ws.url, scroll(Date.now() - 1)));
-    assertRefused(await run(t, ws.url, scroll(Date.now() + 60_000)));
-    assertRefused(
-      await run(t, ws.url, { id: 1, method: 'Page.captureScreenshot', params: { clip: {} } }),
-    );
-    assertRefused(await run(t, ws.url, { id: 1, method: 'Runtime.evaluate', params: {} }));
-    const { child, result } = start(t, ws.url);
-    child.stdin.write((JSON.stringify(screenshot) + '\n').repeat(2));
-    assertRefused(await result);
-    assert.deepEqual(ws.requests, []);
-  },
-);
+test('overbroad and multiple actions fail before connecting', { timeout: 10_000 }, async (t) => {
+  const ws = await fixture(t);
+  assertRefused(await run(t, ws.url, scroll(Date.now() + 60_000)));
+  assertRefused(
+    await run(t, ws.url, { id: 1, method: 'Page.captureScreenshot', params: { clip: {} } }),
+  );
+  assertRefused(await run(t, ws.url, { id: 1, method: 'Runtime.evaluate', params: {} }));
+  const { stdin, result } = start(t, ws.url);
+  stdin.write((JSON.stringify(screenshot) + '\n').repeat(2));
+  assertRefused(await result);
+  assert.deepEqual(ws.requests, []);
+});
 
 test(
   'worker rejects altered loopback URLs and does not follow redirects',
@@ -200,21 +233,58 @@ test(
 );
 
 test(
-  'stdin EOF and deadline expiry close an outstanding selected connection',
+  'stdin EOF closes an outstanding selected connection without a retry',
   { timeout: 10_000 },
   async (t) => {
     const ws = await fixture(t);
-    const { child, result } = start(t, ws.url);
-    child.stdin.write(JSON.stringify(screenshot) + '\n');
+    const { stdin, result } = start(t, ws.url);
+    stdin.write(JSON.stringify(screenshot) + '\n');
     await ws.received;
-    child.stdin.end();
+    stdin.end();
     assertRefused(await result);
+    await ws.disconnected;
+    assert.deepEqual(ws.requests, [{ url: ws.path, origin: undefined }]);
     assert.deepEqual(ws.commands, [screenshot]);
+  },
+);
 
-    const expiring = await fixture(t);
-    const command = scroll(Date.now() + 1_800);
-    const expired = await run(t, expiring.url, command);
-    assertRefused(expired);
-    assert.deepEqual(expiring.commands, [command]);
+test(
+  'a selected scroll expires in flight after exactly one command and no response',
+  { timeout: 10_000 },
+  async (t) => {
+    const ws = await fixture(t);
+    const session = await startClocked(t, ws.url);
+    const grant = 1_800;
+    const command = scroll(clockStart + grant);
+    session.stdin.write(JSON.stringify(command) + '\n');
+    await ws.received;
+
+    await session.advance(grant - 1);
+    assert.equal(session.child.exitCode, null);
+    assert.equal(ws.connected(), 1);
+    assert.deepEqual(ws.commands, [command]);
+
+    await session.advance(1);
+    assertRefused(await session.result);
+    await ws.disconnected;
+    assert.deepEqual(ws.requests, [{ url: ws.path, origin: undefined }]);
+    assert.deepEqual(ws.commands, [command]);
+  },
+);
+
+test(
+  'a scroll that reaches the worker after its deadline sends no command and opens no socket',
+  { timeout: 10_000 },
+  async (t) => {
+    const ws = await fixture(t);
+    const grant = 1_800;
+    const command = scroll(clockStart + grant);
+    const session = await startClocked(t, ws.url);
+
+    await session.advance(grant + 1);
+    session.stdin.write(JSON.stringify(command) + '\n');
+    assertRefused(await session.result);
+    assert.deepEqual(ws.requests, []);
+    assert.deepEqual(ws.commands, []);
   },
 );

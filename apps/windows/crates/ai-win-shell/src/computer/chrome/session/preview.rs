@@ -1,3 +1,4 @@
+use ai_win_relay::Endpoint;
 use serde_json::Value;
 use std::{
     sync::{Arc, Weak},
@@ -6,7 +7,7 @@ use std::{
 
 use super::{Channel, Inner, identity::HeldProcess, runs::Run};
 
-struct Preview {
+pub(super) struct Preview {
     task: String,
     run: String,
     installation: String,
@@ -17,6 +18,7 @@ struct Preview {
     observation: String,
     document: String,
     authorization: u64,
+    endpoint: Endpoint,
     control: u64,
     until: Instant,
     process: Weak<HeldProcess>,
@@ -28,18 +30,46 @@ impl Channel {
         env: &Value,
         reference: &Value,
     ) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
-        let endpoint = self.relay.endpoint()?;
         let state = self.inner.try_lock().ok()?;
+        let observation = env["observationRefId"].as_str()?;
+        let preview = self.observed_preview(&state, env, reference, Some(observation))?;
+        let channel = Arc::downgrade(self);
+        Some(Arc::new(move || {
+            channel.upgrade().is_some_and(|channel| {
+                channel
+                    .inner
+                    .try_lock()
+                    .is_ok_and(|state| preview.current(&state, channel.relay.endpoint().as_ref()))
+            })
+        }))
+    }
+
+    pub(super) fn context_preview(
+        &self,
+        state: &Inner,
+        env: &Value,
+        reference: &Value,
+    ) -> Option<Preview> {
+        self.observed_preview(state, env, reference, None)
+    }
+
+    fn observed_preview(
+        &self,
+        state: &Inner,
+        env: &Value,
+        reference: &Value,
+        expected_observation: Option<&str>,
+    ) -> Option<Preview> {
+        let endpoint = self.relay.endpoint()?;
         let task = env["taskId"].as_str()?;
         let id = env["runId"].as_str()?;
-        let observation = env["observationRefId"].as_str()?;
         let run = state.runs.active.get(id)?;
         let tab = run.tab.as_ref()?;
         let seen = run.observations.back()?.preview();
         let control = state.runs.asks.control_generation()?;
         let profile = state.profiles.get(&run.installation)?;
         if run.endpoint != endpoint
-            || seen.0 != observation
+            || expected_observation.is_some_and(|id| id != seen.0)
             || reference["engine"] != "chrome"
             || reference["browser"]["profileId"] != run.installation
             || reference["browser"]["contextId"] != run.connection
@@ -54,31 +84,28 @@ impl Channel {
             reference: reference.clone(),
             tab: tab.id,
             url: tab.url.clone(),
-            observation: observation.to_owned(),
+            observation: seen.0.to_owned(),
             document: seen.1.to_owned(),
             authorization: state.authorization_generation,
+            endpoint,
             control,
             until: run.until.min(seen.2),
             process: Arc::downgrade(&profile.process),
         };
-        if !preview.current(&state) {
-            return None;
-        }
-        let channel = Arc::downgrade(self);
-        Some(Arc::new(move || {
-            channel.upgrade().is_some_and(|channel| {
-                channel
-                    .inner
-                    .try_lock()
-                    .is_ok_and(|state| preview.current(&state))
-            })
-        }))
+        preview
+            .current(state, self.relay.endpoint().as_ref())
+            .then_some(preview)
     }
 }
 
 impl Preview {
-    fn current(&self, state: &Inner) -> bool {
-        if Instant::now() >= self.until
+    pub(super) fn observation(&self) -> (&str, &str, Instant) {
+        (&self.observation, &self.document, self.until)
+    }
+
+    pub(super) fn current(&self, state: &Inner, endpoint: Option<&Endpoint>) -> bool {
+        if Some(&self.endpoint) != endpoint
+            || Instant::now() >= self.until
             || self.authorization != state.authorization_generation
             || state.runs.asks.control_generation() != Some(self.control)
             || !state.runs.captures.allows_page()
@@ -108,6 +135,7 @@ impl Preview {
 
     fn matches(&self, run: &Run) -> bool {
         run.task == self.task
+            && run.endpoint == self.endpoint
             && run.auth_generation == self.authorization
             && run.installation == self.installation
             && run.connection == self.connection
@@ -134,3 +162,5 @@ impl Preview {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(super) use tests::fixture;

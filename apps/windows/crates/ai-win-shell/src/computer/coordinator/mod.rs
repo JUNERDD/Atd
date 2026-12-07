@@ -241,6 +241,7 @@ impl Worker {
         }
         if self.next_preview <= Instant::now() {
             self.next_preview = Instant::now() + Duration::from_millis(500);
+            let read = self.sharing.read_scope(true);
             let mut frames = self.sharing.monitor();
             let ids = self
                 .targets
@@ -258,12 +259,17 @@ impl Worker {
                 .take(4 - frames.len().min(4))
             {
                 let until = (Instant::now() + Duration::from_secs(2)).min(t.expires);
+                let prior = scopes.get(id);
                 let stop = || {
-                    Instant::now() >= until
+                    prior.is_none_or(|guard| !guard())
+                        || Instant::now() >= until
                         || self.closed.load(Ordering::Acquire)
                         || self.serial.load(Ordering::Acquire) != serial
                 };
-                frames.push(context::window_frame(t, id, &self.devices, &stop));
+                frames.push(context::window_frame(t, id, &read, &stop));
+                if let Some(guard) = scopes.get_mut(id) {
+                    *guard = read.guard(guard.clone());
+                }
             }
             for (id, b) in &mut self.browsers {
                 let current =

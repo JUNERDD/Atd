@@ -1,4 +1,5 @@
-use ai_win_core::capabilities::arbiter::{DeviceArbiter, Lease};
+use super::super::super::read_capture::ReadLease;
+use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -30,7 +31,7 @@ pub(super) struct Capture {
     pub install: String,
     connection: String,
     process: Arc<HeldProcess>,
-    _lease: Lease,
+    _lease: ReadLease,
     response: Option<oneshot::Sender<Value>>,
     dispatched: bool,
     record: Option<Recorded>,
@@ -47,7 +48,7 @@ impl Capture {
         install: String,
         connection: String,
         process: Arc<HeldProcess>,
-        lease: Lease,
+        lease: impl Into<ReadLease>,
         response: oneshot::Sender<Value>,
     ) -> Self {
         Self {
@@ -56,7 +57,7 @@ impl Capture {
             install,
             connection,
             process,
-            _lease: lease,
+            _lease: lease.into(),
             response: Some(response),
             dispatched: false,
             record: None,
@@ -120,6 +121,9 @@ impl Captures {
         !self.waiting_for_recovery_lease && self.recovery.is_none()
     }
 
+    pub(super) fn allows_context_read(&self) -> bool {
+        self.allows_page() && self.live.is_empty()
+    }
     pub fn awaits_link(&self, link: &str) -> bool {
         self.live
             .values()

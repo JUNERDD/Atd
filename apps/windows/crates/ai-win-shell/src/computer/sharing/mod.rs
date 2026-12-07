@@ -1,11 +1,13 @@
 mod capture_epoch;
+mod context;
 mod delivery;
 pub(crate) mod desktop;
 mod output;
 pub(crate) mod picker;
 mod source;
+use super::read_capture::{ReadScope, SharedCapture};
 use super::utils::{Reply, error, id, now};
-use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource, Lease};
+use ai_win_core::capabilities::arbiter::{DeviceArbiter, DeviceResource};
 use base64::{Engine, engine::general_purpose::STANDARD};
 pub(crate) use capture_epoch::Watch;
 pub(crate) use delivery::WatchGuard;
@@ -23,7 +25,7 @@ pub(crate) struct Sharing {
     pub run: String,
     expires: Instant,
     privacy: Option<Watch>,
-    lease: Option<Lease>,
+    lease: Option<SharedCapture>,
     devices: DeviceArbiter,
     picker: mpsc::SyncSender<picker::Selection>,
     wake: Arc<dyn Fn() + Send + Sync>,
@@ -157,22 +159,12 @@ impl Sharing {
         values
     }
     pub fn handle(&mut self, op: &Value, env: &Value, stop: &dyn Fn() -> bool) -> Reply {
+        if op["kind"] == "screenContext" {
+            return Ok(self.context(op, env));
+        }
         self.maintain();
         let same = self.run == env["runId"].as_str().unwrap_or("")
             && self.task == env["taskId"].as_str().unwrap_or("");
-        if op["kind"] == "screenContext" {
-            let (sources, cursor) = if same && op["includeShared"] == true {
-                let sources = self
-                    .sample(&Value::Null)
-                    .into_iter()
-                    .take(op["limit"].as_u64().unwrap_or(0).min(4) as usize)
-                    .collect::<Vec<_>>();
-                (sources, self.shared_cursors())
-            } else {
-                (vec![], vec![])
-            };
-            return Ok(json!({"kind":"screenContext","sources":sources,"sharedSources":cursor}));
-        }
         match op["mode"].as_str() {
             Some("start") => return self.start(op, env, stop, same),
             Some("stop") => {
@@ -235,6 +227,12 @@ impl Sharing {
             return Err(error("busy", "Screen sharing is already in use."));
         }
         // Keep one claim across all sources; a cancelled additional selection cannot drop it.
+        if self.lease.as_ref().is_some_and(SharedCapture::reading) {
+            return Err(error(
+                "busy",
+                "An authorized capture is still running or stopping.",
+            ));
+        }
         let first = if self.lease.is_none() {
             Some(
                 self.devices
@@ -290,12 +288,17 @@ impl Sharing {
         if watcher.is_some() {
             self.privacy = watcher;
         }
-        if let Some(lease) = first {
-            self.lease = Some(lease);
-            self.expires = Instant::now() + Duration::from_secs(3600);
-        }
         self.task = env["taskId"].as_str().unwrap_or("").into();
         self.run = env["runId"].as_str().unwrap_or("").into();
+        if let Some(lease) = first {
+            self.expires = Instant::now() + Duration::from_secs(3600);
+            self.lease = Some(SharedCapture::new(
+                lease,
+                self.task.clone(),
+                self.run.clone(),
+                self.expires,
+            ));
+        }
         let id = delivery::source_id(&id());
         self.sources.insert(id.clone(), source);
         self.maintain();

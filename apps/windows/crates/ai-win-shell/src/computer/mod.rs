@@ -7,6 +7,7 @@ mod driver;
 mod imaging;
 mod monitor;
 mod native_capabilities;
+mod read_capture;
 mod sharing;
 #[cfg(test)]
 mod tests;

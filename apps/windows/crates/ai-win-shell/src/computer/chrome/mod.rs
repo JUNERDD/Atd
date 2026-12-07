@@ -135,6 +135,17 @@ pub fn request(
     ))
 }
 
+pub(super) fn context_observation(
+    op: &Value,
+    env: &Value,
+    stopped: &dyn Fn() -> bool,
+    scope: &super::read_capture::ReadScope,
+) -> Result<(Value, super::read_capture::Current), Value> {
+    channel()
+        .ok_or_else(session::targets::unavailable)?
+        .context_observation(op, env, stopped, scope)
+}
+
 pub fn cancel(run_id: &str, operation: Option<&str>) {
     if let Some(channel) = channel() {
         channel.cancel(run_id, operation);

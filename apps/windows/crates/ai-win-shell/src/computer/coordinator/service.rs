@@ -90,14 +90,7 @@ impl Worker {
                 let proof = if target["engine"] == "chrome" {
                     self.browsers.get_mut(id).and_then(|b| {
                         let proof = b.frame_guard(&reply, scope.as_ref())?;
-                        let stopped = stop.clone();
-                        let display = proof.clone();
-                        let valid: visual_delivery::Guard =
-                            Arc::new(move || !stopped() && display());
-                        if valid() {
-                            b.last_frame =
-                                b.image(&reply).map(|frame| (Instant::now(), frame, valid));
-                        }
+                        b.cache_frame(b.image(&reply), Some(proof.clone()), stop.clone());
                         Some(proof)
                     })
                 } else {
@@ -106,7 +99,21 @@ impl Worker {
                 vec![proof.unwrap_or_else(|| Arc::new(|| false))]
             } else if let Some(frames) = reply.get_mut("sources").and_then(Value::as_array_mut) {
                 self.sharing.validate_delivery(frames);
-                self.frame_proofs(frames, &scopes).into_values().collect()
+                let proofs = self.frame_proofs(frames, &scopes);
+                if kind == Some("screenContext") {
+                    for frame in frames.iter() {
+                        let Some(id) = frame["sourceId"].as_str() else {
+                            continue;
+                        };
+                        if let Some(browser) =
+                            self.browsers.get_mut(id).filter(|b| b.owns(&parsed.env))
+                        {
+                            let image = (frame["state"] == "frame").then(|| frame.clone());
+                            browser.cache_frame(image, proofs.get(id).cloned(), stop.clone());
+                        }
+                    }
+                }
+                proofs.into_values().collect()
             } else {
                 Vec::new()
             };

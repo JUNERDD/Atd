@@ -8,7 +8,7 @@ use std::{
     time::Duration,
 };
 
-fn fixture() -> (Arc<Channel>, Value, Value, tempfile::TempDir) {
+pub(in super::super) fn fixture() -> (Arc<Channel>, Value, Value, tempfile::TempDir) {
     let dir = tempfile::tempdir().unwrap();
     let mut store = Store::at(dir.path().to_owned()).unwrap();
     let publisher = BrowserIdentity {
@@ -23,7 +23,16 @@ fn fixture() -> (Arc<Channel>, Value, Value, tempfile::TempDir) {
     relay.set_endpoint(Some(endpoint.clone()));
     let reference = json!({"id":"target","engine":"chrome","bindingId":"binding","bindingRevision":1,
         "browser":{"profileId":"install","contextId":"channel","pageId":"page"}});
-    let mut runs = super::super::runs::Runs::default();
+    let devices = ai_win_core::capabilities::arbiter::DeviceArbiter::default();
+    let mut runs = super::super::runs::Runs {
+        captures: super::super::captures::Captures::open(
+            super::super::recovery::Journal::at(
+                dir.path().join("synthetic-app/ChromeCapture/pending.json"),
+            ),
+            &devices,
+        ),
+        ..Default::default()
+    };
     assert!(runs.asks.connection(5, true));
     runs.active.insert(
         "run".into(),
@@ -64,7 +73,7 @@ fn fixture() -> (Arc<Channel>, Value, Value, tempfile::TempDir) {
     };
     let channel = Arc::new(Channel {
         relay,
-        devices: Default::default(),
+        devices,
         api: None,
         wake: Arc::new(|| {}),
         preferences: Default::default(),
