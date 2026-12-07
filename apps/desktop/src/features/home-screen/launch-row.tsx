@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { keyedShortcuts } from '@atd/agent-contracts';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
@@ -73,7 +73,8 @@ export function LaunchRow({
                   command.pluginId === undefined ? null : (sources.get(command.pluginId) ?? null)
                 }
                 // One tooltip shows at a time, and none while the strip moves.
-                open={tip === command.id && !quiet}
+                open={tip === command.id}
+                quiet={quiet}
                 onOpenChange={(open) => {
                   if (open && !quiet) setTip(command.id);
                   else if (!open) setTip((current) => (current === command.id ? null : current));
@@ -122,6 +123,7 @@ function CommandPill({
   command,
   source,
   open,
+  quiet,
   onOpenChange,
   onChoose,
 }: {
@@ -129,6 +131,7 @@ function CommandPill({
   /** The name of the plugin the command comes from; null for the user's own command. */
   source: string | null;
   open: boolean;
+  quiet: boolean;
   onOpenChange: (open: boolean) => void;
   onChoose: (id: string) => void;
 }) {
@@ -137,9 +140,13 @@ function CommandPill({
   const [clipped, setClipped] = useState(false);
   const detail = commandDetail(command, source, t('slots.from', { name: source ?? '' }));
   const hasTip = detail !== null || clipped;
+  useEffect(() => {
+    if (open && !hasTip) onOpenChange(false);
+  }, [open, hasTip, onOpenChange]);
   return (
     <Tooltip
       open={open && hasTip}
+      disabled={quiet}
       onOpenChange={(next) => {
         if (!next) {
           onOpenChange(false);

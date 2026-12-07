@@ -267,10 +267,9 @@ function ConnectivitySwitch({
   const { t } = useTranslation('diagnostics');
   const id = useId();
   const { ref, compact } = useCompacted<HTMLDivElement>();
-  const [open, setOpen] = useState(false);
   const label = t('actions.includeConnectivity');
   return (
-    <Tooltip open={compact ? open : false} onOpenChange={setOpen}>
+    <Tooltip disabled={!compact}>
       <TooltipTrigger asChild>
         <div
           ref={ref}

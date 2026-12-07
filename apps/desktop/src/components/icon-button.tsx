@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { Button } from '@atd/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 
@@ -28,14 +28,6 @@ export function IconButton({
    */
   tooltipDismissOnClick?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
-  // Default dismissal is pointer leave only: while the pointer hovers the trigger, click,
-  // blur, Escape, and scroll closes are ignored so the label (and action feedback such as
-  // copy -> copied) stays visible. Without a hover (keyboard focus), blur and Escape still
-  // dismiss; otherwise a focus-opened tooltip could never close. `tooltipDismissOnClick` turns
-  // a press into a close instead.
-  const hoverRef = useRef(false);
-  const pressRef = useRef<'keep' | 'dismiss' | null>(null);
   if (!tooltip) {
     return (
       <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>
@@ -43,43 +35,9 @@ export function IconButton({
       </Button>
     );
   }
-  function handleOpenChange(next: boolean) {
-    if (next) {
-      setOpen(next);
-      return;
-    }
-    if (pressRef.current !== 'dismiss') {
-      if (hoverRef.current) return;
-      // Keyboard activation without hover keeps the focus tooltip open across the click.
-      if (pressRef.current === 'keep') return;
-    }
-    setOpen(next);
-  }
-  function handlePointerEnter() {
-    hoverRef.current = true;
-  }
-  function handlePointerLeave() {
-    // Runs before the Radix leave-close in the same composed event, so the leave-close
-    // observes the cleared flag and is still honored.
-    hoverRef.current = false;
-  }
-  function handlePress() {
-    pressRef.current = tooltipDismissOnClick ? 'dismiss' : 'keep';
-    // The Radix close runs synchronously later in the same event; clear after it so a
-    // later blur or Escape close without hover is still honored.
-    queueMicrotask(() => {
-      pressRef.current = null;
-    });
-  }
   return (
-    <Tooltip open={tooltipPinned || open} onOpenChange={handleOpenChange}>
-      <TooltipTrigger
-        asChild
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onPointerDown={handlePress}
-        onClick={handlePress}
-      >
+    <Tooltip pinned={tooltipPinned} dismissOnClick={tooltipDismissOnClick}>
+      <TooltipTrigger asChild>
         <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props}>
           {children}
         </Button>

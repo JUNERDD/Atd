@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Button } from '@atd/ui/components/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@atd/ui/components/tooltip';
 import { useCompacted } from './one-line-actions';
@@ -24,10 +24,9 @@ export function BarAction({
   iconAtRest?: boolean;
 }) {
   const { ref, compact } = useCompacted<HTMLButtonElement>();
-  const [open, setOpen] = useState(false);
   const tip = compact ? <CompactTip label={label} detail={hint} /> : hint;
   return (
-    <Tooltip open={tip ? open : false} onOpenChange={setOpen}>
+    <Tooltip disabled={!tip}>
       <TooltipTrigger asChild>
         <Button ref={ref} data-bar-action="icon" {...props}>
           {iconAtRest || compact ? icon : null}
