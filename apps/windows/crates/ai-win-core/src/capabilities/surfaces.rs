@@ -48,6 +48,10 @@ impl SurfaceRole {
         self != Self::Computer
     }
 
+    pub fn opens_settings_section(self, section: Option<&str>) -> bool {
+        self.opens_settings() || section == Some("computer")
+    }
+
     pub fn changes_visibility(self, surface: RendererSurface) -> bool {
         self == Self::Shell || surface == RendererSurface::Panel
     }
@@ -62,10 +66,20 @@ impl SurfaceRole {
         match self {
             Self::Shell => true,
             Self::Surfaces => {
-                panel_event(name)
-                    || (name == "shortcuts.changed" && surface == RendererSurface::Panel)
+                surface == RendererSurface::Panel
+                    && (panel_event(name)
+                        || matches!(
+                            name,
+                            "shortcuts.changed"
+                                | "task.open"
+                                | "panelModal.open"
+                                | "task.queueWithdrawn"
+                        ))
             }
-            Self::Computer => surface == RendererSurface::Panel && name == "task.open",
+            Self::Computer => {
+                surface == RendererSurface::Panel
+                    && matches!(name, "task.open" | "task.queueWithdrawn")
+            }
             Self::SystemIntegration => {
                 surface == RendererSurface::Panel
                     && matches!(
@@ -173,13 +187,17 @@ mod tests {
     }
 
     #[test]
-    fn computer_can_publish_to_its_two_consumers_and_cannot_open_settings() {
+    fn computer_can_publish_to_its_two_consumers_and_open_its_own_settings() {
         assert!(Computer.publishes(Panel, "computer.state"));
         assert!(Computer.publishes(Settings, "computer.state"));
         assert!(!Computer.publishes(Onboarding, "computer.state"));
         assert!(!Computer.sends(Panel, "computer.state"));
         assert!(!Computer.changes_visibility(Settings));
         assert!(!Computer.opens_settings());
+        assert!(Computer.opens_settings_section(Some("computer")));
+        for section in [None, Some("general"), Some("permissions"), Some("apps")] {
+            assert!(!Computer.opens_settings_section(section));
+        }
         assert!(!Surfaces.publishes(Settings, "computer.state"));
     }
 

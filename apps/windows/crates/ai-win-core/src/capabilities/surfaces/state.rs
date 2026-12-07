@@ -58,6 +58,45 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn native_task_actions_reach_only_their_current_panel_document() {
+        let mut windows = SurfaceLifecycle::default();
+        for surface in [Panel, Settings, Onboarding] {
+            windows.open(surface, true);
+        }
+        let panel = windows.ready(Panel).unwrap();
+        let settings = windows.ready(Settings).unwrap();
+        let onboarding = windows.ready(Onboarding).unwrap();
+        let withdrawn = json!({
+            "taskId": "task-1", "runId": "run-1",
+            "unsent": {"steering": ["draft"], "followUp": []}
+        });
+        let actions = [
+            ("task.open", json!({"taskId": "task-1"})),
+            ("task.queueWithdrawn", withdrawn),
+            ("panelModal.open", json!({})),
+        ];
+        for (name, payload) in &actions {
+            for role in [Surfaces, Computer] {
+                let permitted = role == Surfaces || *name != "panelModal.open";
+                assert_eq!(
+                    document_event(&windows, role, panel, name, payload.clone()).is_ok(),
+                    permitted
+                );
+                for other in [settings, onboarding] {
+                    assert!(document_event(&windows, role, other, name, payload.clone()).is_err());
+                }
+                assert!(!role.publishes(Panel, name));
+            }
+        }
+        assert!(document_event(&windows, Surfaces, panel, "task.open", json!({})).is_err());
+        assert!(!Surfaces.sends(Panel, "resources.imported"));
+        windows.invalidate(Panel);
+        for (name, payload) in actions {
+            assert!(document_event(&windows, Surfaces, panel, name, payload).is_err());
+        }
+    }
+
+    #[test]
     fn a_one_shot_requires_the_right_window_and_a_current_token() {
         let mut windows = SurfaceLifecycle::default();
         windows.open(Panel, true);
