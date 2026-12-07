@@ -1,6 +1,8 @@
 use super::{
     abi::{ActionArgs, ContextArgs, WidgetContext},
     provider_abi::{IWidgetProvider, IWidgetProvider_Impl},
+    recovery::Sighting,
+    state::{Published, read_state},
 };
 use ai_win_core::bridge::generated::widgets::WidgetFamily;
 use std::{
@@ -72,7 +74,7 @@ impl Installed {
 
 #[derive(Debug)]
 pub enum Event {
-    Seen(Installed),
+    Seen(Installed, Sighting<Published>),
     Deleted(String),
     Inactive(String),
     Open {
@@ -142,9 +144,10 @@ impl Provider {
 
 impl IWidgetProvider_Impl for Provider_Impl {
     fn create_widget(&self, widget: Ref<WidgetContext>) -> Result<()> {
-        self.push(Event::Seen(Installed::read(
-            widget.as_ref().ok_or(E_POINTER)?,
-        )?))
+        self.push(Event::Seen(
+            Installed::read(widget.as_ref().ok_or(E_POINTER)?)?,
+            Sighting::Created,
+        ))
     }
 
     fn delete_widget(&self, widget_id: &HSTRING, _: &HSTRING) -> Result<()> {
@@ -161,7 +164,7 @@ impl IWidgetProvider_Impl for Provider_Impl {
             return Err(E_INVALIDARG.into());
         }
         let state = action.state()?.to_string_lossy();
-        if super::read_state(&state).is_none() {
+        if read_state(&state).is_none() {
             return Err(E_INVALIDARG.into());
         }
         self.push(Event::Open {
@@ -172,15 +175,16 @@ impl IWidgetProvider_Impl for Provider_Impl {
     }
 
     fn on_widget_context_changed(&self, args: Ref<ContextArgs>) -> Result<()> {
-        self.push(Event::Seen(Installed::read(
-            &args.as_ref().ok_or(E_POINTER)?.context()?,
-        )?))
+        self.push(Event::Seen(
+            Installed::read(&args.as_ref().ok_or(E_POINTER)?.context()?)?,
+            Sighting::Existing,
+        ))
     }
 
     fn activate(&self, widget: Ref<WidgetContext>) -> Result<()> {
         let mut active = Installed::read(widget.as_ref().ok_or(E_POINTER)?)?;
         active.active = true;
-        self.push(Event::Seen(active))
+        self.push(Event::Seen(active, Sighting::Existing))
     }
 
     fn deactivate(&self, widget_id: &HSTRING) -> Result<()> {

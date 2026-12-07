@@ -4,6 +4,7 @@ mod host;
 mod projection;
 mod provider_abi;
 mod recovery;
+mod state;
 
 pub use host::BoardHost;
 
@@ -15,13 +16,12 @@ use super::{
 };
 use crate::app::module_windows::ModuleWindows;
 use ai_win_core::{
-    bridge::generated::widgets::{
-        WidgetCatalogAppAppId, WidgetDeclId, WidgetFamily, WidgetInstance, WidgetInstanceKind,
-    },
+    bridge::generated::widgets::{WidgetFamily, WidgetInstance, WidgetInstanceKind},
     localization::Locale,
 };
 use factory::{Event, Installed, Registration};
-use serde::{Deserialize, Serialize};
+use recovery::{Publication, Sighting};
+use state::{Published, Selection, read_state};
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{Arc, Mutex},
@@ -29,23 +29,11 @@ use std::{
 };
 use windows::core::Result;
 
-#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
-struct Selection {
-    app: WidgetCatalogAppAppId,
-    widget: WidgetDeclId,
-}
-
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-struct Published {
-    selection: Option<Selection>,
-    route: String,
-}
-
 struct Instance {
     current: Installed,
     selected: Option<Selection>,
     delivered: Option<(String, String, String)>,
-    published: Option<Published>,
+    publication: Publication<Published>,
 }
 
 pub struct Board {
@@ -118,7 +106,7 @@ impl Board {
         )?;
         self.slots.retain(|id, _| observed.contains_key(id));
         for (current, published) in observed.into_values() {
-            self.see(current, Some(published));
+            self.see(current, Sighting::Surveyed(published));
         }
         self.confirmed = true;
         self.survey_at = Instant::now() + Duration::from_secs(60);
@@ -132,9 +120,9 @@ impl Board {
         let mut deleted = BTreeSet::new();
         for event in queue.drain(..) {
             match event {
-                Event::Seen(current) => {
+                Event::Seen(current, sighting) => {
                     deleted.remove(&current.id);
-                    self.see(current, None);
+                    self.see(current, sighting);
                     self.retry = Instant::now();
                 }
                 Event::Deleted(id) => {
@@ -163,14 +151,11 @@ impl Board {
                 eprintln!("Atd Widgets Board discarded an invalid action state.");
                 continue;
             };
-            let published = self
-                .slots
-                .get(id)
-                .and_then(|widget| widget.published.as_ref());
+            let slot = self.slots.get(id);
             match recovery::action(
-                self.confirmed,
+                self.confirmed && slot.is_none_or(|widget| !widget.publication.needs_survey()),
                 deleted.contains(id),
-                published,
+                slot.and_then(|widget| widget.publication.current()),
                 &presented,
                 Instant::now(),
                 expires,
@@ -205,12 +190,15 @@ impl Board {
             return;
         }
         for (id, widget) in &mut self.slots {
-            if let Some(data) = data {
-                widget.selected = choose(data, widget.current.family, widget.selected.take());
-            } else if widget.published.is_some() {
+            if !widget
+                .publication
+                .may_update(widget.current.active, self.confirmed)
+            {
                 continue;
             }
-            if !widget.current.active {
+            if let Some(data) = data {
+                widget.selected = choose(data, widget.current.family, widget.selected.take());
+            } else if widget.publication.current().is_some() {
                 continue;
             }
             let mut title = "Atd";
@@ -255,7 +243,7 @@ impl Board {
                     self.retry = Instant::now() + Duration::from_secs(5);
                 } else {
                     widget.delivered = Some(material);
-                    widget.published = Some(published);
+                    widget.publication = Publication::Verified(Some(published));
                 }
             }
         }
@@ -263,7 +251,7 @@ impl Board {
 
     pub fn instances(&self) -> impl Iterator<Item = WidgetInstance> + '_ {
         self.slots.values().filter_map(|slot| {
-            let selected = slot.published.as_ref()?.selection.as_ref()?;
+            let selected = slot.publication.current()?.selection.as_ref()?;
             Some(WidgetInstance {
                 kind: WidgetInstanceKind("AtdWidgetsBoard".into()),
                 family: slot.current.family,
@@ -273,51 +261,38 @@ impl Board {
         })
     }
 
-    fn see(&mut self, current: Installed, survey: Option<Option<Published>>) {
+    fn see(&mut self, current: Installed, sighting: Sighting<Published>) {
         if let Some(widget) = self.slots.get_mut(&current.id) {
             if widget.current.family != current.family {
                 widget.delivered = None;
             }
             widget.current = current;
-            if let Some(published) = survey {
-                if widget.published != published {
+            if let Sighting::Surveyed(published) = &sighting {
+                if widget.publication.current() != published.as_ref() {
                     widget.delivered = None;
                 }
                 widget.selected = published.as_ref().and_then(|state| state.selection.clone());
-                widget.published = published;
             }
+            widget.publication.observe(sighting);
         } else if self.slots.len() < 128 {
-            let published = survey.flatten();
+            let mut publication = Publication::default();
+            publication.observe(sighting);
+            if self.confirmed && publication.needs_survey() {
+                self.recheck();
+            }
             self.slots.insert(
                 current.id.clone(),
                 Instance {
                     current,
-                    selected: published.as_ref().and_then(|state| state.selection.clone()),
+                    selected: publication
+                        .current()
+                        .and_then(|state| state.selection.clone()),
                     delivered: None,
-                    published,
+                    publication,
                 },
             );
         }
     }
-}
-
-fn read_state(value: &str) -> Option<Published> {
-    if value.len() > 2048 {
-        return None;
-    }
-    let previous = serde_json::from_str::<Published>(value).ok().or_else(|| {
-        serde_json::from_str::<Selection>(value)
-            .ok()
-            .map(|selection| Published {
-                selection: Some(selection),
-                route: "/".into(),
-            })
-    })?;
-    if let Some(selected) = &previous.selection {
-        WidgetCatalogAppAppId::try_from(selected.app.0.clone()).ok()?;
-        WidgetDeclId::try_from(selected.widget.0.clone()).ok()?;
-    }
-    super::presentation::route(&previous.route).then_some(previous)
 }
 
 fn choose(data: &Data, family: WidgetFamily, previous: Option<Selection>) -> Option<Selection> {

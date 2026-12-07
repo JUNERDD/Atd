@@ -6,6 +6,46 @@ use std::{
 pub(super) const RETRY: Duration = Duration::from_secs(5);
 pub(super) const OPEN_TIMEOUT: Duration = Duration::from_secs(25);
 
+#[derive(Debug)]
+pub(super) enum Sighting<T> {
+    Created,
+    Existing,
+    Surveyed(Option<T>),
+}
+
+#[derive(Default)]
+pub(super) enum Publication<T> {
+    #[default]
+    Unknown,
+    New,
+    Verified(Option<T>),
+}
+
+impl<T> Publication<T> {
+    pub(super) fn observe(&mut self, sighting: Sighting<T>) {
+        match sighting {
+            Sighting::Created if matches!(self, Self::Unknown) => *self = Self::New,
+            Sighting::Surveyed(published) => *self = Self::Verified(published),
+            Sighting::Created | Sighting::Existing => {}
+        }
+    }
+
+    pub(super) fn current(&self) -> Option<&T> {
+        match self {
+            Self::Verified(published) => published.as_ref(),
+            Self::Unknown | Self::New => None,
+        }
+    }
+
+    pub(super) fn needs_survey(&self) -> bool {
+        matches!(self, Self::Unknown)
+    }
+
+    pub(super) fn may_update(&self, active: bool, survey_complete: bool) -> bool {
+        active && (matches!(self, Self::New) || survey_complete && !self.needs_survey())
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Action {
     Wait,
@@ -82,6 +122,91 @@ mod tests {
         assert!(can_report(Some(true), true));
         assert_eq!(read(false, false).unwrap(), last);
         assert_eq!(read(false, true).unwrap(), BTreeMap::from([('A', 1)]));
+    }
+
+    #[test]
+    fn activation_before_a_cold_click_cannot_replace_the_persisted_card() {
+        let start = Instant::now();
+        let previous = ("app-id", "widget-id", "/previous");
+        let fallback = ("", "", "/");
+        let mut broker = previous;
+        let mut publication = Publication::default();
+        let mut pending = Some(previous);
+        let mut opened = Vec::new();
+
+        let mut failures = 2;
+        for now in [start, start + RETRY, start + RETRY * 2] {
+            let surveyed = {
+                let mut get_widget_infos = || {
+                    if failures > 0 {
+                        failures -= 1;
+                        return Err("GetWidgetInfos E_FAIL");
+                    }
+                    Ok(broker)
+                };
+                get_widget_infos().or_else(|_| get_widget_infos())
+            };
+            if let Ok(saved) = surveyed {
+                publication.observe(Sighting::Surveyed(Some(saved)));
+            } else {
+                // Activate and ContextChanged arrive before Open, while the initial query
+                // and the replacement manager's query both fail.
+                publication.observe(Sighting::Existing);
+                publication.observe(Sighting::Existing);
+                assert!(publication.needs_survey());
+                assert!(!publication.may_update(true, true));
+            }
+            let confirmed = surveyed.is_ok() && !publication.needs_survey();
+            if let Some(requested) = pending {
+                match action(
+                    confirmed,
+                    false,
+                    publication.current(),
+                    &requested,
+                    now,
+                    start + OPEN_TIMEOUT,
+                ) {
+                    Action::Wait => {}
+                    Action::Open => {
+                        opened.push(requested);
+                        pending = None;
+                    }
+                    Action::Reject => pending = None,
+                }
+            }
+            // The broker still accepts UpdateWidget during a read outage. The offline
+            // renderer would only write an entry card if it had no recovered state.
+            if publication.may_update(true, confirmed) && publication.current().is_none() {
+                broker = fallback;
+                publication = Publication::Verified(Some(fallback));
+            }
+            if !confirmed {
+                assert_eq!(pending, Some(previous));
+                assert_eq!(broker, previous);
+                assert!(opened.is_empty());
+            }
+        }
+        assert_eq!(opened, [previous]);
+        assert_eq!(pending, None);
+    }
+
+    #[test]
+    fn only_a_created_card_can_publish_initial_content_before_a_survey() {
+        let mut publication = Publication::default();
+        publication.observe(Sighting::Created);
+        publication.observe(Sighting::Existing);
+        assert!(!publication.may_update(false, false));
+        assert!(publication.may_update(true, false));
+
+        publication = Publication::Verified(Some("/"));
+        publication.observe(Sighting::Created);
+        assert_eq!(publication.current(), Some(&"/"));
+        assert!(!publication.may_update(true, false));
+        assert!(publication.may_update(true, true));
+
+        publication.observe(Sighting::Surveyed(None));
+        assert_eq!(publication.current(), None);
+        assert!(publication.may_update(true, true));
     }
 
     #[test]
