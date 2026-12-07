@@ -5,6 +5,7 @@ pub const TO_CHROME: usize = 1_048_576;
 pub const FROM_CHROME: usize = 64 * 1024 * 1024;
 const CHUNK_THRESHOLD: usize = 900_000;
 const CHUNK_SIZE: usize = 400_000;
+const CHUNK_GROUP_UNITS: usize = 32 * 1024 * 1024;
 
 pub fn read(stream: &mut impl Read, max: usize) -> io::Result<Option<Vec<u8>>> {
     let mut header = [0; 4];
@@ -45,6 +46,11 @@ pub fn send(stream: &mut impl Write, frame: &Value, key: &str) -> io::Result<()>
     }
     if data.len() > FROM_CHROME {
         return Err(invalid("invalid K2 chunked frame length"));
+    }
+    // ChunkJoiner measures the serialized frame in JavaScript UTF-16 code units.
+    // Refuse before sending seq=0 so it cannot retain a partial oversized group.
+    if data.encode_utf16().take(CHUNK_GROUP_UNITS + 1).count() > CHUNK_GROUP_UNITS {
+        return Err(invalid("invalid K2 chunked frame UTF-16 length"));
     }
     let mut start = 0;
     let mut seq = 0;
@@ -113,5 +119,38 @@ mod tests {
             }
         }
         assert_eq!(decode(joined.as_bytes()).unwrap(), frame);
+    }
+    #[test]
+    fn chunk_group_accepts_exact_utf16_boundary_and_refuses_one_more_before_writing() {
+        let overhead = serde_json::to_string(&json!({"v":1,"t":"data","value":""}))
+            .unwrap()
+            .encode_utf16()
+            .count();
+        let payload = format!("{}🦉é", "a".repeat(CHUNK_GROUP_UNITS - overhead - 3));
+        let mut frame = json!({"v":1,"t":"data","value":payload});
+        let mut wire = Vec::new();
+        send(&mut wire, &frame, "boundary").unwrap();
+        let mut input = wire.as_slice();
+        let mut joined = String::new();
+        for seq in 0.. {
+            let body = read(&mut input, TO_CHROME).unwrap().unwrap();
+            let chunk = decode(&body).unwrap();
+            assert_eq!(chunk["seq"], seq);
+            assert_eq!(chunk["id"], "boundary");
+            joined.push_str(chunk["data"].as_str().unwrap());
+            if chunk["last"] == true {
+                assert!(input.is_empty());
+                break;
+            }
+        }
+        assert_eq!(joined.encode_utf16().count(), CHUNK_GROUP_UNITS);
+        assert_eq!(decode(joined.as_bytes()).unwrap(), frame);
+        frame["value"] = json!(format!("{payload}a"));
+        let mut wire = Vec::new();
+        assert_eq!(
+            send(&mut wire, &frame, "boundary").unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
+        assert!(wire.is_empty());
     }
 }

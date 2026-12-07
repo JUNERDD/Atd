@@ -2,7 +2,7 @@ use sha2::{Digest, Sha256};
 use std::{
     ffi::{OsStr, OsString},
     fs::{File, OpenOptions},
-    io::{self, Read},
+    io::{self, Read, Seek, SeekFrom},
     os::windows::{
         ffi::{OsStrExt, OsStringExt},
         fs::OpenOptionsExt,
@@ -13,7 +13,9 @@ use std::{
 use windows::{
     Wdk::System::Threading::{NtQueryInformationProcess, ProcessBasicInformation},
     Win32::{
-        Foundation::{FILETIME, HANDLE, HLOCAL, LocalFree, WAIT_TIMEOUT},
+        Foundation::{
+            CompareObjectHandles, FILETIME, HANDLE, HLOCAL, LocalFree, WAIT_OBJECT_0, WAIT_TIMEOUT,
+        },
         Globalization::{CSTR_EQUAL, CompareStringOrdinal},
         Security::{Authorization::ConvertSidToStringSidW, *},
         Storage::FileSystem::{FILE_SHARE_READ, GetFinalPathNameByHandleW, VOLUME_NAME_NT},
@@ -22,7 +24,7 @@ use windows::{
     core::PWSTR,
 };
 
-use super::{dev_receipt, hello::valid_parent_time, signer::trusted_signer};
+use super::{dev_receipt, hello::valid_parent_time, product, signer::trusted_signer};
 
 #[derive(Debug)]
 pub struct HeldProcess {
@@ -186,6 +188,16 @@ impl HeldProcess {
         Ok(result)
     }
 
+    pub fn is_same_process(&self, other: &Self) -> bool {
+        // SAFETY: Both owned handles remain live for this comparison of their kernel objects.
+        unsafe { CompareObjectHandles(self.raw(), other.raw()).as_bool() }
+    }
+
+    pub fn has_exited(&self) -> bool {
+        // SAFETY: The stable handle refers to the original synchronizable process object.
+        unsafe { WaitForSingleObject(self.raw(), 0) == WAIT_OBJECT_0 }
+    }
+
     pub fn ensure_live(&self) -> io::Result<()> {
         // SAFETY: We hold a synchronizable reference to the original process object.
         if unsafe { WaitForSingleObject(self.raw(), 0) } == WAIT_TIMEOUT {
@@ -281,6 +293,7 @@ fn image_hash(file: &File) -> io::Result<String> {
     let mut digest = Sha256::new();
     let mut buffer = [0; 65_536];
     let mut file = file;
+    file.seek(SeekFrom::Start(0))?;
     loop {
         let read = file.read(&mut buffer)?;
         if read == 0 {
@@ -291,25 +304,26 @@ fn image_hash(file: &File) -> io::Result<String> {
 }
 
 pub fn verified_browser(file: &File, path: &Path) -> io::Result<BrowserIdentity> {
-    let name = path
+    let basename = path
         .file_name()
         .and_then(OsStr::to_str)
         .ok_or_else(denied)?;
-    let (vendor, label, publishers): (_, _, &[_]) = match name.to_ascii_lowercase().as_str() {
-        "chrome.exe" => ("chrome", "Google Chrome", &["Google LLC", "Google Inc"]),
-        "msedge.exe" => ("edge", "Microsoft Edge", &["Microsoft Corporation"]),
-        "brave.exe" => ("brave", "Brave", &["Brave Software, Inc."]),
-        "chromium.exe" => ("chromium", "Chromium", &["Chromium Authors"]),
-        "arc.exe" => ("arc", "Arc", &["The Browser Company of New York Inc."]),
-        _ => return Err(denied()),
-    };
-    let signer = trusted_signer(file, path)?;
-    if !publishers.contains(&signer.organization.as_str()) {
+    if !matches!(
+        basename.to_ascii_lowercase().as_str(),
+        "chrome.exe" | "msedge.exe"
+    ) {
         return Err(denied());
     }
+    let named = hold_image(path)?;
+    if !same_name(&file_name(file)?, &file_name(&named)?) {
+        return Err(denied());
+    }
+    let signer = trusted_signer(file, path)?;
+    let version = product::held_version(file)?;
+    let product = product::identify(basename, &signer.organization, &version).ok_or_else(denied)?;
     Ok(BrowserIdentity {
-        vendor,
-        label,
+        vendor: product.vendor,
+        label: product.label,
         fingerprint: signer.fingerprint,
     })
 }

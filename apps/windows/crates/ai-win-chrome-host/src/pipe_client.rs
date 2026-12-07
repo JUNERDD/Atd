@@ -1,25 +1,17 @@
 use ai_win_chrome_host::{
+    browser_stdio::BrowserStdio,
     framing::{self, FROM_CHROME, TO_CHROME},
     hello::{self, HostHello},
     identity::{self, HeldProcess},
     pipe::{self, Pipe},
-    pipe_connect,
+    pipe_connect, relay,
 };
 use serde_json::json;
 use std::{
-    fs::File,
-    io::{self, Read, Write},
+    io,
     sync::{Arc, atomic::AtomicBool},
     time::Duration,
 };
-use windows::Win32::{
-    Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE},
-    System::{
-        Console::{GetStdHandle, STD_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE},
-        Threading::GetCurrentProcess,
-    },
-};
-
 pub fn run(origin: &str) -> ! {
     let sid = checked(
         identity::current_sid(),
@@ -59,18 +51,21 @@ pub fn run(origin: &str) -> ! {
         77,
         "the listener is not this installation's Atd",
     );
-    let parent = host.parent(&sid).unwrap_or_else(|_| {
-        reject_browser(
-            "browserNotVerified",
-            "Native Messaging could not verify a live parent browser.",
-        )
-    });
-    if identity::verified_browser(&parent.file, &parent.path).is_err() {
-        reject_browser(
-            "browserNotVerified",
-            "Native Messaging requires a verified browser direct launch. A cmd.exe intermediary is unsupported.",
-        );
-    }
+    let parent = checked(
+        host.parent(&sid),
+        77,
+        "could not verify a live parent browser",
+    );
+    checked(
+        identity::verified_browser(&parent.file, &parent.path),
+        77,
+        "Native Messaging requires a verified browser direct launch. A cmd.exe intermediary is unsupported.",
+    );
+    let browser = checked(
+        BrowserStdio::inherit(&parent),
+        77,
+        "browser stdin and stdout are not distinct client pipes owned by the verified parent",
+    );
 
     let stop = Arc::new(AtomicBool::new(false));
     let writer = checked(file.try_clone(), 74, "could not duplicate the Atd pipe");
@@ -83,16 +78,22 @@ pub fn run(origin: &str) -> ! {
     )
     .and_then(|body| framing::decode(&body).ok());
     if body == Some(json!({"v":1,"t":"host.refused","reason":"publisherChanged"})) {
-        reject_browser(
-            "browserMismatch",
-            "The verified browser certificate changed. In Atd, go to Settings → Computer use → Atd for Chrome and choose Refresh to review it.",
-        );
+        let message = "The verified browser certificate changed. In Atd, go to Settings → Computer use → Atd for Chrome and choose Refresh to review it.";
+        if browser.verify(&parent).is_ok() {
+            relay::notify_browser(
+                browser.output,
+                json!({
+                    "v":1,"t":"error","code":"browserMismatch","message":message
+                }),
+            );
+        }
+        crate::exit(77, message);
     }
     if body != Some(json!({"v":1, "t":"host.ready"})) {
         crate::exit(77, "Atd did not authenticate the native host");
     }
     checked(
-        server.ensure_live().and_then(|()| parent.ensure_live()),
+        server.ensure_live().and_then(|()| browser.verify(&parent)),
         77,
         "the browser or Atd exited",
     );
@@ -114,47 +115,15 @@ pub fn run(origin: &str) -> ! {
         "could not send host.hello",
     );
     pipe.set_deadline(None);
-    let input = checked(stdio(STD_INPUT_HANDLE), 74, "could not open browser input");
-    let output = checked(
-        stdio(STD_OUTPUT_HANDLE),
-        74,
-        "could not open browser output",
+    let BrowserStdio { input, output } = browser;
+    let result = relay::run(
+        (input, Pipe::new(writer, stop.clone()), FROM_CHROME),
+        (pipe, output, TO_CHROME),
+        stop,
+        || server.has_exited() || parent.has_exited(),
     );
-
-    // Each pump owns its pipe handle. Process exit cancels the other pump's outstanding read.
-    // Keep the verified file/process handles alive until one leg closes.
-    std::thread::spawn(move || end(pump(pipe, output, TO_CHROME)));
-    let result = pump(input, Pipe::new(writer, stop), FROM_CHROME);
     std::hint::black_box((&server, &parent, &host));
     end(result)
-}
-
-fn pump(mut input: impl Read, mut output: impl Write, limit: usize) -> io::Result<()> {
-    while let Some(body) = framing::read(&mut input, limit)? {
-        framing::write(&mut output, &body, limit)?;
-    }
-    Ok(())
-}
-
-fn stdio(which: STD_HANDLE) -> io::Result<File> {
-    // SAFETY: The Win32 standard handle is borrowed. DuplicateHandle gives File exclusive
-    // ownership of a copy. File uses the native handle directly without C runtime translation.
-    unsafe {
-        let process = GetCurrentProcess();
-        let mut duplicate = HANDLE::default();
-        let raw = GetStdHandle(which).map_err(identity::io_error)?;
-        DuplicateHandle(
-            process,
-            raw,
-            process,
-            &mut duplicate,
-            0,
-            false,
-            DUPLICATE_SAME_ACCESS,
-        )
-        .map_err(identity::io_error)?;
-        Ok(File::from(identity::own(duplicate)?))
-    }
 }
 
 fn checked<T>(result: io::Result<T>, code: i32, message: &str) -> T {
@@ -171,16 +140,4 @@ fn end(result: io::Result<()>) -> ! {
         }
         Err(_) => crate::exit(74, "Native Messaging transport failed"),
     }
-}
-
-fn reject_browser(code: &str, message: &str) -> ! {
-    if let Ok(mut output) = stdio(STD_OUTPUT_HANDLE) {
-        let _ = framing::send(
-            &mut output,
-            &json!({"v":1,"t":"error",
-            "code":code,"message":message}),
-            "browser",
-        );
-    }
-    crate::exit(77, message)
 }
