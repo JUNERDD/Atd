@@ -1,3 +1,4 @@
+import { Type } from 'typebox';
 import { Value } from 'typebox/value';
 import { extensionPlatform } from '../platform.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
@@ -17,9 +18,17 @@ import {
   type BackgroundToPanel,
   type PanelMessage,
 } from '../messages/panel.ts';
+import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
 import { CONTENT_PORT, OPTIONS_PORT, PANEL_PORT } from '../messages/ports.ts';
 import type { OptionsView, PanelView, TabView } from '../messages/views.ts';
 import { PagePorts, post } from './page-ports.ts';
+import { failure } from './requests.ts';
+
+const NamedPanelAsk = Type.Object({
+  type: Type.Literal('ask'),
+  requestId: Type.String({ minLength: 1, maxLength: 256 }),
+  text: Type.String(),
+});
 
 /** A content message other than the `ready` handshake, which this module answers itself. */
 export type ContentIntent = Exclude<ContentMessage, { type: 'ready' }>;
@@ -37,6 +46,7 @@ export interface SurfaceViews {
   panel(): PanelView;
   options(): OptionsView;
   tab(tabId: number, url: string): TabView;
+  windowsTab?: (tabId: number, url: string, documentId: string | undefined) => Promise<TabView>;
 }
 
 export interface SurfaceHandlers {
@@ -45,9 +55,11 @@ export interface SurfaceHandlers {
     intent: ContentIntent,
     reply: ContentReply,
     origin: string | undefined,
+    documentId?: string,
   ): void;
   /** A content message that failed validation (it may name a request to fail). */
   invalidContent(tabId: number, message: unknown): void;
+  lostDocument?(tabId: number): void;
   panel(intent: PanelMessage, reply: PanelReply): void;
   /** An options page's intent; `tab` is the page's own tab. */
   options(intent: OptionsMessage, tab: chrome.tabs.Tab | undefined): void;
@@ -64,6 +76,8 @@ interface ContentPort {
   url: string;
   /** The serialized view posted last, so an unchanged view is not posted again. */
   sent: string;
+  reading?: boolean;
+  refresh?: boolean;
 }
 
 /**
@@ -79,6 +93,7 @@ export class Surfaces {
   private readonly options: PagePorts<typeof OptionsMessageSchema, BackgroundToOptions>;
   private readonly waiters = new Map<number, Set<() => void>>();
   private scheduled = false;
+  private revision = 0;
 
   constructor(
     private readonly views: SurfaceViews,
@@ -93,13 +108,20 @@ export class Surfaces {
       schema: PanelMessageSchema,
       state: () => ({ type: 'state', view: views.panel() }),
       handle: (intent, from) => handlers.panel(intent, from.reply),
-      invalid: () =>
+      invalid: (message, from) => {
+        if (
+          extensionPlatform.os === 'windows' &&
+          Value.Check(NamedPanelAsk, message) &&
+          message.text.length > MAX_REQUEST_TEXT
+        )
+          from.reply(failure(message.requestId, 'tooLong'));
         handlers.onDiagnostic?.({
           level: 'warn',
           cat: 'port',
           code: 'invalid_panel_message',
           msg: 'Dropped invalid panel port message',
-        }),
+        });
+      },
       opened,
     });
     this.options = new PagePorts<typeof OptionsMessageSchema, BackgroundToOptions>({
@@ -129,6 +151,7 @@ export class Surfaces {
 
   /** Pushes current views to every surface, once per microtask however often it is called. */
   schedulePush(): void {
+    this.revision++;
     if (this.scheduled) return;
     this.scheduled = true;
     queueMicrotask(() => {
@@ -146,6 +169,15 @@ export class Surfaces {
 
   hasContent(tabId: number): boolean {
     return this.tabs.get(tabId)?.ready === true;
+  }
+
+  contentDocumentId(tabId: number): string | undefined {
+    const entry = this.tabs.get(tabId);
+    return entry?.ready === true ? entry.port.sender?.documentId : undefined;
+  }
+
+  contentUrl(tabId: number): string {
+    return this.tabs.get(tabId)?.url ?? '';
   }
 
   /** Tabs whose content script said `ready`. */
@@ -188,10 +220,19 @@ export class Surfaces {
     const tabId = tab.id;
     // A new document in the tab replaces the old entry; an older port is not closed, because its
     // content script would only reconnect.
+    const previous = this.tabs.get(tabId);
+    if (
+      extensionPlatform.os === 'windows' &&
+      previous !== undefined &&
+      previous.port.sender?.documentId !== port.sender?.documentId
+    )
+      this.handlers.lostDocument?.(tabId);
     this.tabs.set(tabId, { port, ready: false, url: tab.url ?? '', sent: '' });
     port.onMessage.addListener((message: unknown) => this.contentMessage(tabId, port, message));
     port.onDisconnect.addListener(() => {
-      if (this.tabs.get(tabId)?.port === port) this.tabs.delete(tabId);
+      if (this.tabs.get(tabId)?.port !== port) return;
+      this.tabs.delete(tabId);
+      if (extensionPlatform.os === 'windows') this.handlers.lostDocument?.(tabId);
     });
   }
 
@@ -208,6 +249,7 @@ export class Surfaces {
         message,
         (reply) => (this.tabs.get(tabId)?.port === port ? post(port, reply) : false),
         origin,
+        port.sender?.documentId,
       );
       return;
     }
@@ -224,11 +266,39 @@ export class Surfaces {
     this.options.push();
     for (const [tabId, entry] of this.tabs) {
       if (!entry.ready) continue;
-      const view = this.views.tab(tabId, entry.url);
-      const text = JSON.stringify(view);
-      if (entry.sent === text) continue;
-      if (post(entry.port, { type: 'state', view })) entry.sent = text;
-      else this.tabs.delete(tabId);
+      if (extensionPlatform.os === 'windows' && this.views.windowsTab !== undefined) {
+        entry.refresh = true;
+        if (!entry.reading) void this.pushWindowsTab(tabId, entry, this.views.windowsTab);
+      } else {
+        this.pushTab(tabId, entry, this.views.tab(tabId, entry.url));
+      }
     }
+  }
+
+  private async pushWindowsTab(
+    tabId: number,
+    entry: ContentPort,
+    viewFor: NonNullable<SurfaceViews['windowsTab']>,
+  ): Promise<void> {
+    entry.reading = true;
+    try {
+      while (entry.refresh && this.tabs.get(tabId) === entry) {
+        entry.refresh = false;
+        const revision = this.revision;
+        // This browser-authenticated Port belongs to exactly one top-level document.
+        const view = await viewFor(tabId, entry.url, entry.port.sender?.documentId);
+        if (revision === this.revision && this.tabs.get(tabId) === entry)
+          this.pushTab(tabId, entry, view);
+      }
+    } finally {
+      entry.reading = false;
+    }
+  }
+
+  private pushTab(tabId: number, entry: ContentPort, view: TabView): void {
+    const text = JSON.stringify(view);
+    if (entry.sent === text) return;
+    if (post(entry.port, { type: 'state', view })) entry.sent = text;
+    else this.tabs.delete(tabId);
   }
 }

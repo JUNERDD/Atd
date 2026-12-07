@@ -1,16 +1,17 @@
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { extensionPlatform } from '../platform.ts';
+import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
 import type { PanelMessage } from '../messages/panel.ts';
-import { sendAsk } from './asks.ts';
+import { sendAsk, type AskDeps } from './asks.ts';
 import type { PanelPagePreparation } from './panel-page.ts';
 import type { SendFrame } from './native.ts';
 import type { OwnedTabs } from './owned-tabs.ts';
 import type { Pairing } from './pairing.ts';
-import type { PendingRequests } from './requests.ts';
+import { failure, type PendingRequests } from './requests.ts';
 import { setSite, type SiteDeps } from './sites.ts';
 import type { PanelReply } from './surfaces.ts';
 
-export interface PanelIntentDeps extends SiteDeps {
+export interface PanelIntentDeps extends SiteDeps, Pick<AskDeps, 'selectionWitness'> {
   /** Sends frames the shell handles itself: also while its service is unavailable. */
   toShell: SendFrame;
   /** Reconnect now: the panel's answer to a broken channel. */
@@ -45,21 +46,9 @@ export function handlePanelIntent(
     case 'page.prepare':
       if (extensionPlatform.os === 'windows') void deps.pages.prepare(intent, reply);
       return;
-    case 'ask': {
-      const { requestId, tabId, text, includePage, taskId, ownInput, pageSelection } = intent;
-      const ask = {
-        from: 'panel',
-        tabId,
-        requestId,
-        text,
-        includePage,
-        ...(pageSelection === undefined ? {} : { pageSelection }),
-        ...(taskId === undefined ? {} : { taskId }),
-        ...(ownInput === undefined ? {} : { ownInput }),
-      } as const;
-      void sendAsk(deps, ask, reply);
+    case 'ask':
+      void askFromPanel(deps, intent, reply);
       return;
-    }
     case 'site.set':
       setSite(deps, intent.origin, intent.allowed);
       return;
@@ -88,6 +77,70 @@ export function handlePanelIntent(
       deps.diagnostics.recordSurfaceEvent('panel', intent);
       return;
   }
+}
+
+async function askFromPanel(
+  deps: PanelIntentDeps,
+  intent: Extract<PanelMessage, { type: 'ask' }>,
+  reply: PanelReply,
+): Promise<void> {
+  const {
+    requestId,
+    tabId,
+    text,
+    includePage,
+    taskId,
+    ownInput,
+    pageSelection,
+    pageAuthorization,
+  } = intent;
+  const windows = extensionPlatform.os === 'windows';
+  if (windows && text.length > MAX_REQUEST_TEXT) {
+    reply(failure(requestId, 'tooLong'));
+    return;
+  }
+  const selected = windows && includePage;
+  let documentId: string | undefined;
+  if (selected) {
+    const sameSelection = deps.selectionWitness?.();
+    if (
+      pageSelection === undefined ||
+      pageAuthorization === undefined ||
+      deps.store.pageAuthorization() !== pageAuthorization
+    ) {
+      reply(failure(requestId, 'pageChanged'));
+      return;
+    }
+    documentId = await deps.pages.selectedDocument(tabId, pageSelection.url, pageAuthorization);
+    if (
+      documentId === undefined ||
+      sameSelection?.() === false ||
+      deps.store.pageAuthorization() !== pageAuthorization
+    ) {
+      reply(failure(requestId, 'pageChanged'));
+      return;
+    }
+  }
+  await sendAsk(
+    deps,
+    {
+      from: 'panel',
+      tabId,
+      requestId,
+      text,
+      includePage,
+      ...(pageSelection === undefined ? {} : { pageSelection }),
+      ...(taskId === undefined ? {} : { taskId }),
+      ...(ownInput === undefined ? {} : { ownInput }),
+      ...(documentId === undefined
+        ? {}
+        : {
+            documentId,
+            currentPort: () => deps.pages.documentMatches(tabId, documentId),
+          }),
+    },
+    reply,
+  );
 }
 
 /** Show Tab: brings a run's tab and its window forward; only tabs runs work in. */

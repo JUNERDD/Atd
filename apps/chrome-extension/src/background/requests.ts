@@ -13,6 +13,8 @@ export interface PendingRequest {
   /** Whether the ask carried the tab's page. */
   withPage: boolean;
   pageSelection?: PageSelection;
+  pageDocument?: { id: string; windowId: number };
+  continueDisplay?: (taskId: string, runId: string) => Promise<void>;
   at: number;
   answer: AskAnswer;
 }

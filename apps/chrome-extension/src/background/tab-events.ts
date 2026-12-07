@@ -67,11 +67,19 @@ export function listenToTabs(deps: TabEventDeps): void {
       return ownership.replaced(added, removed);
     });
   });
-  chrome.tabs.onAttached.addListener((tabId) => after(() => ownership.reportState(tabId)));
+  chrome.tabs.onAttached.addListener((tabId) => {
+    if (windows) deps.windowsAccess.display.withdraw(tabId);
+    after(() => ownership.reportState(tabId));
+  });
   // Activation and focus change which owned tabs are active and focused, several at once.
-  const focusMoved = (): void => after(() => ownership.reportAll());
-  chrome.tabs.onActivated.addListener(focusMoved);
-  chrome.windows.onFocusChanged.addListener(focusMoved);
+  chrome.tabs.onActivated.addListener(({ tabId, windowId }) => {
+    if (windows) deps.windowsAccess.display.activated(tabId, windowId);
+    after(() => ownership.reportAll());
+  });
+  chrome.windows.onFocusChanged.addListener((windowId) => {
+    if (windows) deps.windowsAccess.display.focused(windowId);
+    after(() => ownership.reportAll());
+  });
   chrome.tabGroups.onRemoved.addListener((group) => after(() => deps.groups.forget(group.id)));
 }
 

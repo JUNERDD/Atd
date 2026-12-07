@@ -6,6 +6,7 @@ import type { OwnedTabs } from './owned-tabs.ts';
 import { failure, type PendingRequests } from './requests.ts';
 import type { RunLinks, RunPageSelection } from './run-links.ts';
 import type { Store } from './store.ts';
+import { WindowsAskDisplay } from './windows-ask-display.ts';
 
 export interface SelectedAuthority {
   document: string;
@@ -20,11 +21,16 @@ interface AccessDeps {
   owned: OwnedTabs;
   ownership: Ownership;
   translator: CdpTranslator;
+  displayChanged?: () => void;
 }
 
 /** A Windows selection belongs to one accepted Ask, one tab and one top-level document. */
 export class WindowsPageAccess {
-  constructor(private readonly deps: AccessDeps) {}
+  readonly display: WindowsAskDisplay;
+
+  constructor(private readonly deps: AccessDeps) {
+    this.display = new WindowsAskDisplay(deps.store, deps.displayChanged ?? (() => {}));
+  }
 
   observeRevocation(): void {
     this.deps.store.subscribe((state, previous) => {
@@ -48,18 +54,33 @@ export class WindowsPageAccess {
       return;
     }
     if (ask.pageSelection === undefined) {
-      this.deps.links.accepted(runId, ask.tabId, false);
+      // Only a reply originating in a still-authorized original HUD can continue its display.
+      void ask.continueDisplay?.(taskId, runId);
       answer();
       return;
     }
 
-    const scope: RunPageSelection = { ...ask.pageSelection, requestId, runId, tabId: ask.tabId };
+    const scope: RunPageSelection = {
+      ...ask.pageSelection,
+      requestId,
+      runId,
+      tabId: ask.tabId,
+      ...(ask.pageDocument === undefined
+        ? {}
+        : { documentId: ask.pageDocument.id, windowId: ask.pageDocument.windowId }),
+    };
+    this.display.withdraw(ask.tabId);
     // An authenticated hand can follow on the next wire message. It must still prove this
     // document is current independently, and the previous owner loses authority immediately.
     if (this.deps.owned.get(ask.tabId) !== undefined) this.release(ask.tabId, false);
     this.deps.links.accepted(runId, ask.tabId, true, scope);
-    void this.current(scope).then((page) => {
-      if (page !== undefined && this.live(scope)) answer();
+    const display = this.display.admit(scope, taskId);
+    const confirmed =
+      display === undefined
+        ? this.current(scope).then((page) => page !== undefined)
+        : this.display.confirm(display);
+    void confirmed.then((page) => {
+      if (page && this.ready()) answer();
       else {
         if (this.live(scope)) this.withdraw(ask.tabId);
         ask.answer(failure(requestId, 'failed'));
@@ -69,7 +90,7 @@ export class WindowsPageAccess {
 
   async current(scope: RunPageSelection): Promise<SelectedPage | undefined> {
     if (!this.live(scope)) return;
-    const page = await selectedPage(scope.tabId);
+    const page = await selectedPage(scope.tabId, scope.documentId);
     if (this.live(scope) && samePageSelection(page, scope)) return page;
   }
 
@@ -94,12 +115,14 @@ export class WindowsPageAccess {
   }
 
   withdraw(tabId: number): void {
+    this.display.withdraw(tabId);
     this.deps.requests.revokePage(tabId);
     this.deps.links.revokePage(tabId);
     this.release(tabId);
   }
 
   revokeAll(): void {
+    this.display.withdraw();
     this.deps.links.revokePage();
     for (const tabId of this.deps.owned.ownedTabIds()) this.release(tabId);
     this.deps.translator.visibilityChanged();

@@ -1,12 +1,17 @@
 import type { PickedElement } from '../../channel/payloads.ts';
+import { extensionPlatform } from '../../platform.ts';
+import { currentPageSelection } from '../selected-scroll.ts';
 import { labelOf, visibleTextOf } from './describe.ts';
 import { Highlight } from './highlight.ts';
 import { Picker } from './picker.ts';
 import { uniqueSelector } from './selector.ts';
+import { captureWindowsPick, type WindowsPick } from './windows-pick.ts';
+
+export type InspectedElement = PickedElement | WindowsPick;
 
 export interface PickHandlers {
   /** The person picked `element`; `picked` is what goes to Atd, or null when no selector fits it. */
-  picked(element: Element, picked: PickedElement | null): void;
+  picked(element: Element, picked: InspectedElement | null): void;
   /** Esc ended picking without a pick. */
   canceled(): void;
 }
@@ -38,7 +43,13 @@ export class Inspector {
       {
         hover: (element) => this.mark(element, 'picker'),
         // The picked element stays marked (and shielded) until the picker lets go.
-        picked: (element) => handlers.picked(element, describe(element)),
+        picked: (element) => {
+          const picked =
+            extensionPlatform.os === 'windows'
+              ? captureWindowsPick(element, document, currentPageSelection())
+              : describe(element);
+          handlers.picked(element, picked);
+        },
         canceled: () => handlers.canceled(),
         released: () => {
           if (this.picker === picker) this.picker = null;

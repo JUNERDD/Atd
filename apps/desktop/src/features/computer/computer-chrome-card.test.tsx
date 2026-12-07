@@ -1,5 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installBridge } from '../../../tests/app-test-bridge';
 import type {
@@ -8,6 +10,10 @@ import type {
   ComputerShellState,
 } from '../../client/computer-contract';
 import * as toastStore from '../../components/toast-store';
+import enSettings from '../../i18n/locales/en/settings.json';
+import zhSettings from '../../i18n/locales/zh-CN/settings.json';
+import { platformResources } from '../../i18n/platform-resources';
+import { CHROME_EXTENSION } from './chrome-extension';
 import { ComputerChromeCard } from './computer-chrome-card';
 
 const EXTENSION_ID = 'eolengaocpdgjapbjdfpfcokjpgjaedi';
@@ -193,6 +199,79 @@ describe('ComputerChromeCard', () => {
       expect(button).toBeEnabled();
       expect(button).not.toHaveAttribute('aria-busy');
     });
+  });
+
+  it.each([
+    {
+      platform: 'win32',
+      language: 'en',
+      row: 'Page access is limited to what you select for each request',
+      dialog: 'Atd stops working in this profile and ends any active page access.',
+      menu: 'More actions for Test profile',
+      disconnect: 'Disconnect',
+    },
+    {
+      platform: 'win32',
+      language: 'zh-CN',
+      row: '仅访问每次请求中你所选的网页',
+      dialog: 'Atd 将停止在此配置文件中工作，并结束当前的网页访问。',
+      menu: 'Test profile 的更多操作',
+      disconnect: '断开',
+    },
+    {
+      platform: 'darwin',
+      language: 'en',
+      row: 'No sites allowed',
+      dialog: 'Atd stops working in this profile and removes the sites you allowed there.',
+      menu: 'More actions for Test profile',
+      disconnect: 'Disconnect',
+    },
+    {
+      platform: 'darwin',
+      language: 'zh-CN',
+      row: '未允许任何网站',
+      dialog: 'Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。',
+      menu: 'Test profile 的更多操作',
+      disconnect: '断开',
+    },
+  ] as const)('explains page access and disconnect on $platform in $language', async (example) => {
+    const i18n = createInstance();
+    await i18n.init({
+      lng: example.language,
+      defaultNS: 'settings',
+      resources: platformResources(
+        { en: { settings: enSettings }, 'zh-CN': { settings: zhSettings } },
+        example.platform,
+      ),
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <ComputerChromeCard
+          shell={makeShell({
+            connections: [
+              {
+                installationId: 'test-profile',
+                label: 'Test profile',
+                browser: 'Test profile',
+                connected: true,
+                lastSeenAt: '2026-12-07T00:00:00Z',
+                sites: 0,
+                outdated: false,
+              },
+            ],
+          })}
+          offline={false}
+        />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByText(example.row)).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: example.menu }));
+    await user.click(await screen.findByRole('menuitem', { name: example.disconnect }));
+    const confirmation = await screen.findByRole('alertdialog');
+    expect(confirmation).toHaveTextContent(example.dialog);
+    expect(confirmation).toHaveTextContent(CHROME_EXTENSION.name);
   });
 
   it('shows browser-agnostic install steps before any profile connects and hides status when shell is null', () => {

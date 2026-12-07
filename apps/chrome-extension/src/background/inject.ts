@@ -72,6 +72,10 @@ export class ContentInjector {
     return ready;
   }
 
+  readyDocument(tabId: number): string | undefined {
+    return this.surfaces.contentDocumentId(tabId);
+  }
+
   /** Identifies the active, visible top document using only a fixed isolated-world comparison. */
   async activeDocument(
     tabId: number,

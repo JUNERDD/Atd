@@ -1,4 +1,4 @@
-use super::session::{Channel, stops::StopProof};
+use super::session::{Channel, OpenTaskProof, stops::StopProof};
 use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface};
 use serde_json::{Value, json};
 use std::{
@@ -18,18 +18,23 @@ pub struct Pending {
 
 struct Event {
     name: &'static str,
-    proof: Option<StopProof>,
+    proof: Proof,
     payload: Value,
     until: Instant,
 }
 
+enum Proof {
+    Open(OpenTaskProof),
+    Withdraw(StopProof),
+}
+
 impl Pending {
-    pub fn open(&mut self, task: String) {
+    pub fn open(&mut self, proof: OpenTaskProof) {
         self.events.retain(|entry| entry.name != "task.open");
         self.push(Event {
             name: "task.open",
-            payload: json!({"taskId":task}),
-            proof: None,
+            payload: json!({"taskId":proof.task}),
+            proof: Proof::Open(proof),
             until: Instant::now() + PENDING_TIME,
         });
     }
@@ -39,14 +44,14 @@ impl Pending {
             || self
                 .events
                 .iter()
-                .any(|event| event.proof.as_ref().is_some_and(|old| old.run == proof.run))
+                .any(|event| matches!(&event.proof, Proof::Withdraw(old) if old.run == proof.run))
         {
             return;
         }
         self.push(Event {
             name: "task.queueWithdrawn",
             payload: json!({"taskId":proof.task,"runId":proof.run,"unsent":unsent}),
-            proof: Some(proof),
+            proof: Proof::Withdraw(proof),
             until: Instant::now() + PENDING_TIME,
         });
     }
@@ -71,15 +76,19 @@ impl Pending {
             if now >= event.until {
                 return false;
             }
-            if let Some(proof) = &event.proof {
-                if !channel.validates_stop(proof) {
-                    return false;
+            match &event.proof {
+                Proof::Open(proof) if !channel.validates_open(proof) => return false,
+                Proof::Withdraw(proof) => {
+                    if !channel.validates_stop(proof) {
+                        return false;
+                    }
+                    if !shown.is_some_and(|(token, task)| {
+                        Some(*token) == document && task == &proof.task
+                    }) {
+                        return true;
+                    }
                 }
-                if !shown
-                    .is_some_and(|(token, task)| Some(*token) == document && task == &proof.task)
-                {
-                    return true;
-                }
+                Proof::Open(_) => {}
             }
             let Some(document) = document else {
                 return true;
@@ -90,7 +99,7 @@ impl Pending {
             {
                 return true;
             }
-            if let Some(proof) = &event.proof {
+            if let Proof::Withdraw(proof) = &event.proof {
                 if pending.len() == 64 {
                     pending.pop_front();
                 }

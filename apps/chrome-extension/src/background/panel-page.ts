@@ -25,11 +25,30 @@ export class PanelPagePreparation {
     private readonly injector: ContentInjector,
   ) {}
 
+  async selectedDocument(
+    tabId: number,
+    url: string,
+    authorization: string,
+  ): Promise<string | undefined> {
+    const authorized = () => this.store.pageAuthorization() === authorization;
+    if (!authorized()) return;
+    return (
+      this.injector.readyDocument(tabId) ?? this.injector.activeDocument(tabId, url, authorized)
+    );
+  }
+
+  documentMatches(tabId: number, documentId: string): boolean {
+    const current = this.injector.readyDocument(tabId);
+    return current === undefined || current === documentId;
+  }
+
   async prepare(intent: Prepare, reply: PanelReply): Promise<void> {
-    const { requestId, tabId, url, ticket } = intent;
+    const { requestId, tabId, url, ticket, pageAuthorization } = intent;
     const unavailable = () => {
       reply({ type: 'page.preparation', requestId, state: 'unavailable' });
     };
+    if (pageAuthorization === undefined || this.store.pageAuthorization() !== pageAuthorization)
+      return unavailable();
     const revision = ++this.revision;
     const generation = this.store.state.authorizationGeneration;
     const authorized = () => {

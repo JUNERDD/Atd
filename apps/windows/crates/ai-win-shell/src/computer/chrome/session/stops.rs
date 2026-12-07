@@ -79,6 +79,22 @@ impl StopIntent {
             retry: Instant::now(),
         }
     }
+
+    pub(super) fn begin_dispatch(&mut self) -> u8 {
+        self.in_flight = true;
+        self.attempts += 1;
+        self.attempts
+    }
+}
+
+fn in_flight<'a>(
+    state: &'a mut Inner,
+    proof: &StopProof,
+    attempt: u8,
+) -> Option<&'a mut StopIntent> {
+    state.runs.stops.get_mut(&proof.run).filter(|intent| {
+        intent.in_flight && intent.attempts == attempt && proof.matching(&intent.proof)
+    })
 }
 
 impl Channel {
@@ -106,16 +122,30 @@ impl Channel {
             !intent.in_flight && Instant::now() >= intent.retry && intent.proof.endpoint == endpoint
         });
         let Some(next) = next else { return };
-        next.in_flight = true;
-        next.attempts += 1;
         let proof = next.proof.clone();
+        let attempt = next.begin_dispatch();
         drop(state);
         let channel = self.clone();
-        std::thread::spawn(move || channel.stop_task(proof));
+        std::thread::spawn(move || channel.stop_task(proof, attempt));
     }
 
-    fn stop_task(&self, proof: StopProof) {
+    pub(super) fn stop_task(&self, proof: StopProof, attempt: u8) {
         let path = format!("/v1/tasks/{}/runs/{}/cancel", proof.task, proof.run);
+        {
+            let mut state = self.inner.lock().unwrap();
+            let endpoint = self.relay.endpoint();
+            if !proof.alive(&state, endpoint.as_ref()) {
+                return;
+            }
+            let Some(intent) = in_flight(&mut state, &proof, attempt) else {
+                return;
+            };
+            if endpoint.as_ref() != Some(&proof.endpoint) || !proof.endpoint.owner_is_current() {
+                intent.in_flight = false;
+                intent.retry = Instant::now() + RETRY_DELAY;
+                return;
+            }
+        }
         let result = self
             .api
             .as_ref()
@@ -125,12 +155,7 @@ impl Channel {
         if !proof.alive(&state, self.relay.endpoint().as_ref()) {
             return;
         }
-        let Some(intent) = state
-            .runs
-            .stops
-            .get_mut(&proof.run)
-            .filter(|intent| proof.matching(&intent.proof))
-        else {
+        let Some(intent) = in_flight(&mut state, &proof, attempt) else {
             return;
         };
         if let Some(response) = result {
@@ -154,6 +179,7 @@ impl Channel {
     pub fn validates_stop(&self, proof: &StopProof) -> bool {
         let endpoint = self.relay.endpoint();
         endpoint.as_ref() == Some(&proof.endpoint)
+            && proof.endpoint.owner_is_current()
             && proof.alive(&self.inner.lock().unwrap(), endpoint.as_ref())
     }
 }
@@ -205,8 +231,18 @@ mod tests {
         let endpoint = Endpoint::new("http://127.0.0.1:31", "fixture", "service-a", 1).unwrap();
         let other = Endpoint::new("http://127.0.0.1:31", "fixture", "service-a", 2).unwrap();
         let (tx, _) = std::sync::mpsc::sync_channel(1);
+        let publisher = super::super::super::BrowserIdentity {
+            label: "Test browser",
+            vendor: "fixture",
+            fingerprint: "a".repeat(64),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let mut store = super::super::Store::at(dir.path().to_owned()).unwrap();
+        store
+            .pair("install", &publisher, super::super::now())
+            .unwrap();
         let mut state = Inner {
-            store: None,
+            store: Some(store),
             hosts: ("failed", Vec::new()),
             folder: Default::default(),
             profiles: std::collections::BTreeMap::from([(
@@ -214,11 +250,7 @@ mod tests {
                 super::super::Profile {
                     id: "selected-peer".into(),
                     browser: "Test browser",
-                    publisher: super::super::super::BrowserIdentity {
-                        label: "Test browser",
-                        vendor: "fixture",
-                        fingerprint: "a".repeat(64),
-                    },
+                    publisher,
                     process: Arc::new(
                         super::super::super::local_process(std::process::id()).unwrap(),
                     ),
@@ -244,22 +276,63 @@ mod tests {
             connection: "selected-peer".into(),
             endpoint: endpoint.clone(),
             generation: 3,
-            until: Instant::now() + Duration::from_secs(1),
+            until: Instant::now() + STOP_WINDOW,
         };
         assert!(proof.alive(&state, None));
         assert!(proof.alive(&state, Some(&endpoint)));
         assert!(!proof.alive(&state, Some(&other)));
+        let mut intent = StopIntent::new(proof.clone());
+        assert!(in_flight(&mut state, &proof, 1).is_none());
+        intent.attempts = 1;
+        state.runs.stops.insert(proof.run.clone(), intent);
+        assert!(in_flight(&mut state, &proof, 1).is_none());
+        state.runs.stops.get_mut(&proof.run).unwrap().in_flight = true;
+        assert!(in_flight(&mut state, &proof, 1).is_some());
+        assert!(in_flight(&mut state, &proof, 2).is_none());
         let mut wrong = proof.clone();
-        wrong.run = "other-run".into();
-        assert!(!proof.matching(&wrong));
+        wrong.task = "other-task".into();
+        assert!(in_flight(&mut state, &wrong, 1).is_none());
+        state.runs.stops.remove(&proof.run);
+        assert!(in_flight(&mut state, &proof, 1).is_none());
         state.authorization_generation += 1;
         assert!(!proof.alive(&state, Some(&endpoint)));
         state.authorization_generation -= 1;
+
+        let paired_store = state.store.take();
+        assert!(!proof.alive(&state, Some(&endpoint)), "unavailable store");
+        state.store = Some(super::super::Store::at(dir.path().join("empty")).unwrap());
         state.profiles.get_mut("install").unwrap().paired = false;
-        assert!(!proof.alive(&state, Some(&endpoint)));
+        assert!(
+            !proof.alive(&state, Some(&endpoint)),
+            "first pairing required"
+        );
+        state.store = paired_store;
+        assert!(
+            !proof.alive(&state, Some(&endpoint)),
+            "live pairing not confirmed"
+        );
         state.profiles.get_mut("install").unwrap().paired = true;
+        assert!(proof.alive(&state, Some(&endpoint)));
+
         proof.until = Instant::now();
-        assert!(!proof.alive(&state, Some(&endpoint)));
+        assert!(
+            !proof.alive(&state, Some(&endpoint)),
+            "authorization expired"
+        );
+        proof.until = Instant::now() + STOP_WINDOW;
+        let old_publisher = state.profiles["install"].publisher.clone();
+        let mut replacement = old_publisher.clone();
+        replacement.fingerprint = "b".repeat(64);
+        state
+            .store
+            .as_mut()
+            .unwrap()
+            .rotate(&replacement, &old_publisher.fingerprint)
+            .unwrap();
+        assert!(
+            !proof.alive(&state, Some(&endpoint)),
+            "old publisher revoked"
+        );
     }
 
     #[test]

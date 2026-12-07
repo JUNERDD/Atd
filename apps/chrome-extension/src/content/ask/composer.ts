@@ -6,7 +6,9 @@ import {
   createElement,
   type IconNode,
 } from 'lucide';
+import { MAX_REQUEST_TEXT } from '../../messages/request-limit.ts';
 import type { PanelSurface } from '../../messages/views.ts';
+import { extensionPlatform } from '../../platform.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { currentDocumentLanguage, t } from '../i18n.ts';
 import { atdMark } from '../mark.ts';
@@ -16,11 +18,7 @@ import { panelLabel } from './status.ts';
 
 /** The field grows with its text up to this height, then scrolls. */
 const MAX_FIELD_HEIGHT = 110;
-/**
- * The longest request the field takes (typing and pasting stop there), below the 100 000
- * characters Atd accepts so the page's URL and title still fit beside it.
- */
-const MAX_TEXT = 90_000;
+const MAX_TEXT = extensionPlatform.os === 'windows' ? MAX_REQUEST_TEXT : 90_000;
 /** From this length the field shows how much of the limit is used. */
 const COUNT_FROM = 80_000;
 const COUNT_ID = 'atd-ask-count';

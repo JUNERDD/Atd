@@ -34,6 +34,8 @@ export interface RunPageSelection extends PageSelection {
   tabId: number;
   runId: string;
   requestId: string;
+  documentId?: string;
+  windowId?: number;
 }
 type Link = Static<typeof LinkSchema> & { selection?: RunPageSelection };
 

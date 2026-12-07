@@ -1,5 +1,6 @@
 import type { OwnInput, PickedElement } from '../channel/payloads.ts';
 import { samePageSelection, selectedPage, type PageSelection } from '../messages/page-selection.ts';
+import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
 import { extensionPlatform } from '../platform.ts';
 import { canReply, type AskFailure } from '../messages/views.ts';
 import { clipText, type SendFrame } from './native.ts';
@@ -12,6 +13,7 @@ export interface AskDeps {
   /** `send` for frames that need Atd: dropped while the channel is not ready. */
   forward: SendFrame;
   requests: PendingRequests;
+  selectionWitness?: () => () => boolean;
 }
 
 /**
@@ -30,6 +32,10 @@ export interface Ask {
   taskId?: string;
   elements?: readonly PickedElement[];
   ownInput?: OwnInput;
+  /** The top document from Chrome's Port or the tab's prepared content script. */
+  documentId?: string;
+  currentPort?: () => boolean;
+  continueDisplay?: (taskId: string, runId: string) => Promise<void>;
 }
 
 /**
@@ -41,38 +47,47 @@ export interface Ask {
  */
 export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promise<void> {
   const refuse = (reason: AskFailure): void => answer(failure(ask.requestId, reason));
+  const windows = extensionPlatform.os === 'windows';
+  if (windows && ask.text.length > MAX_REQUEST_TEXT) return refuse('tooLong');
   const early = refusal(deps.store);
   if (early !== undefined) return refuse(early);
   // A reply goes only to a conversation whose latest turn the surfaces show as ended.
   if (ask.taskId !== undefined && !mayReply(deps.store, ask.taskId)) return refuse('failed');
-  const windows = extensionPlatform.os === 'windows';
   const authorization = deps.store.state.authorizationGeneration;
-  const tab = await chrome.tabs.get(ask.tabId).catch(() => undefined);
-  // The panel asked from a tab that has closed since: what it showed is gone.
-  if (tab === undefined && ask.from === 'panel') return refuse('failed');
   const selected = windows && ask.includePage;
+  const sameSelection = selected ? deps.selectionWitness?.() : undefined;
+  const expected = ask.pageSelection;
+  if (selected && (expected === undefined || ask.documentId === undefined))
+    return refuse('pageChanged');
+  const tab = await chrome.tabs.get(ask.tabId).catch(() => undefined);
+  if (tab === undefined && ask.from === 'panel') return refuse('failed');
+  const page = selected ? await selectedPage(ask.tabId, ask.documentId) : undefined;
   const inFront = ask.from === 'panel' || tab?.active === true;
   const win =
     (selected || (ask.ownInput !== undefined && inFront)) && tab?.windowId !== undefined
       ? await chrome.windows.get(tab.windowId).catch(() => undefined)
       : undefined;
-  const page = selected ? await selectedPage(ask.tabId) : undefined;
-  const expected = ask.pageSelection;
+  // These reads follow the document round trip so an intervening focus change cannot use
+  // the initial tab snapshot. The current content port is also checked before publishing.
+  const current = selected ? await chrome.tabs.get(ask.tabId).catch(() => undefined) : tab;
   if (
     selected &&
     (expected === undefined ||
       !samePageSelection(page, expected) ||
-      tab?.url !== expected.url ||
-      tab.pendingUrl !== undefined ||
-      !tab.active ||
+      page?.visible !== true ||
+      current?.url !== expected.url ||
+      current.pendingUrl !== undefined ||
+      !current.active ||
+      current.windowId !== tab?.windowId ||
       win?.focused !== true)
   )
     return refuse('pageChanged');
-  // The channel may have closed or the pairing ended while the tab was read.
   const late = refusal(deps.store);
   if (late !== undefined) return refuse(late);
   if (windows && deps.store.state.authorizationGeneration !== authorization)
     return refuse('failed');
+  if (windows && (ask.currentPort?.() === false || sameSelection?.() === false))
+    return refuse('pageChanged');
   const withPage =
     ask.includePage && (ask.from === 'tab' || webOrigin(tab?.url ?? '') !== undefined);
   // Without its page, Atd gets neither the tab's URL nor its title.
@@ -84,6 +99,12 @@ export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promi
       tabId: ask.tabId,
       withPage,
       ...(selected && expected !== undefined ? { pageSelection: expected } : {}),
+      ...(selected && ask.documentId !== undefined && tab?.windowId !== undefined
+        ? { pageDocument: { id: ask.documentId, windowId: tab.windowId } }
+        : {}),
+      ...(!withPage && ask.continueDisplay !== undefined
+        ? { continueDisplay: ask.continueDisplay }
+        : {}),
       answer,
     })
   )

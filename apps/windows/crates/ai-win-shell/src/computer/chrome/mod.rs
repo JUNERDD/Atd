@@ -259,9 +259,11 @@ impl Extension for Chrome {
             Some(session::Prompt::Settings) => {
                 let _ = self.windows.open_settings(Some("computer"));
             }
-            Some(session::Prompt::OpenTask(task)) => {
-                let _ = self.windows.show(RendererSurface::Panel, true);
-                self.pending.borrow_mut().open(task);
+            Some(session::Prompt::OpenTask(proof)) => {
+                if self.channel.validates_open(&proof) {
+                    let _ = self.windows.show(RendererSurface::Panel, true);
+                    self.pending.borrow_mut().open(proof);
+                }
             }
             Some(session::Prompt::Withdraw { proof, unsent }) => {
                 self.pending.borrow_mut().withdraw(proof, unsent);

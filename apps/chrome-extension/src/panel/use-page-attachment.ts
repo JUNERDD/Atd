@@ -22,6 +22,7 @@ interface Ticket extends Website {
 /** Windows attaches one explicitly chosen document while macOS keeps its page chip behavior. */
 export function usePageAttachment(
   page: ActivePage,
+  authorization: string | undefined,
   prepare: PanelChannel['preparePage'],
   remember: (tabId: number, selection: PageSelection) => void,
 ) {
@@ -31,23 +32,37 @@ export function usePageAttachment(
   const [ticket, setTicket] = useState<Ticket>();
   const [notice, setNotice] = useState<AttachmentNotice>();
   const [busy, setBusy] = useState(false);
-  const latest = useRef(page);
-  useLayoutEffect(() => {
-    latest.current = page;
-  }, [page]);
+  const latest = useRef({ page, authorization });
   const attempt = useRef(0);
+  const [generation, setGeneration] = useState(authorization);
+  if (windows && generation !== authorization) {
+    setGeneration(authorization);
+    setChosen(undefined);
+    setTicket(undefined);
+    setNotice(undefined);
+    setBusy(false);
+  }
+  useLayoutEffect(() => {
+    if (latest.current.authorization !== authorization) attempt.current++;
+    latest.current = { page, authorization };
+  }, [page, authorization]);
 
   const verified =
     chosen !== undefined &&
+    generation === authorization &&
+    authorization !== undefined &&
     matches(page, chosen) &&
     page.kind === 'web' &&
     samePageSelection(page.selection, chosen);
-  const confirmation = ticket !== undefined && matches(page, ticket) ? ticket : undefined;
-  if (chosen !== undefined && !verified) {
+  const confirmation =
+    ticket !== undefined && generation === authorization && matches(page, ticket)
+      ? ticket
+      : undefined;
+  if (generation === authorization && chosen !== undefined && !verified) {
     setChosen(undefined);
     setNotice('changed');
   }
-  if (ticket !== undefined && confirmation === undefined) {
+  if (generation === authorization && ticket !== undefined && confirmation === undefined) {
     setTicket(undefined);
     setNotice('changed');
   }
@@ -64,7 +79,7 @@ export function usePageAttachment(
   const choose = (include: boolean): void => {
     if (!windows) return setIncluded(include);
     if (!include) return reset();
-    if (page.kind !== 'web' || busy) return;
+    if (page.kind !== 'web' || authorization === undefined || busy) return;
     if (confirmation === undefined && page.selection !== undefined) {
       setChosen({ ...page.selection, tabId: page.tabId });
       setNotice(undefined);
@@ -77,12 +92,13 @@ export function usePageAttachment(
     void prepare({
       url,
       tabId,
+      pageAuthorization: authorization,
       ...(confirmation === undefined ? {} : { ticket: confirmation.ticket }),
     }).then((status) => {
-      if (current !== attempt.current) return;
+      if (current !== attempt.current || latest.current.authorization !== authorization) return;
       setBusy(false);
       setTicket(undefined);
-      if (!matches(latest.current, { tabId, url })) {
+      if (!matches(latest.current.page, { tabId, url })) {
         setNotice('changed');
       } else if (status?.state === 'confirm') {
         setTicket({ tabId, url, ticket: status.ticket });

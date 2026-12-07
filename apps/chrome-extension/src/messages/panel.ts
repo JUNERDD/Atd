@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { OwnInputSchema } from '../channel/payloads.ts';
-import { MAX_REQUEST_TEXT } from './content.ts';
+import { MAX_REQUEST_TEXT } from './request-limit.ts';
 import { DiagEventMessageSchema } from './diag-event.ts';
 import { PageSelectionSchema, type PageSelection } from './page-selection.ts';
 import type { AskStatus, PanelView } from './views.ts';
@@ -35,6 +35,7 @@ export const PanelMessageSchema = Type.Union([
     text: Type.String({ minLength: 1, maxLength: MAX_REQUEST_TEXT }),
     includePage: Type.Boolean(),
     pageSelection: Type.Optional(PageSelectionSchema),
+    pageAuthorization: Type.Optional(Id),
     taskId: Type.Optional(Id),
     ownInput: Type.Optional(OwnInputSchema),
   }),
@@ -44,6 +45,7 @@ export const PanelMessageSchema = Type.Union([
     tabId: TabId,
     url: Type.String({ minLength: 1, maxLength: 100_000 }),
     ticket: Type.Optional(Id),
+    pageAuthorization: Type.Optional(Id),
   }),
   Type.Object({
     type: Type.Literal('site.set'),

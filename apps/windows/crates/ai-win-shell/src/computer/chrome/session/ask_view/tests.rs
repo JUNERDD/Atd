@@ -1,3 +1,5 @@
+mod open_task;
+mod picks;
 mod recovery_gate;
 mod service;
 
@@ -175,7 +177,7 @@ fn selected_ask_uses_real_http_ledger_and_activity_without_computer_frames() {
         .unwrap();
     assert!(matches!(
         fixture.channel.next_prompt(),
-        Some(Prompt::OpenTask(task)) if task == TASK
+        Some(Prompt::OpenTask(proof)) if proof.task == TASK
     ));
     fixture
         .channel

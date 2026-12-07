@@ -5,6 +5,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        mpsc,
     },
     thread,
     time::Duration,
@@ -13,6 +14,7 @@ use std::{
 use super::{FIRST, SECOND, SERVICE, TASK, TOKEN};
 
 struct Ledger {
+    submit_wait: Option<(mpsc::SyncSender<()>, mpsc::Receiver<()>)>,
     created: usize,
     submitted: Vec<Value>,
     snapshots: usize,
@@ -40,6 +42,7 @@ impl ServiceFixture {
         )
         .unwrap();
         let ledger = Arc::new(Mutex::new(Ledger {
+            submit_wait: None,
             created: 0,
             submitted: Vec::new(),
             snapshots: 0,
@@ -70,6 +73,13 @@ impl ServiceFixture {
             worker: Some(worker),
         }
     }
+    pub(super) fn hold_submission(&self) -> (mpsc::Receiver<()>, mpsc::SyncSender<()>) {
+        let (arrived, wait) = mpsc::sync_channel(1);
+        let (release, resume) = mpsc::sync_channel(1);
+        self.ledger.lock().unwrap().submit_wait = Some((arrived, resume));
+        (wait, release)
+    }
+
     pub(super) fn counts(&self) -> (usize, usize) {
         let ledger = self.ledger.lock().unwrap();
         (ledger.created, ledger.snapshots)
@@ -100,6 +110,7 @@ impl Drop for ServiceFixture {
 }
 
 fn serve(mut socket: TcpStream, ledger: &Mutex<Ledger>) {
+    socket.set_nonblocking(false).unwrap();
     socket
         .set_read_timeout(Some(Duration::from_secs(2)))
         .unwrap();
@@ -125,9 +136,16 @@ fn serve(mut socket: TcpStream, ledger: &Mutex<Ledger>) {
         }
     }
     assert!(authenticated);
-    assert!(length <= 65_536);
+    assert!(length <= 512 * 1024, "fixture request too large");
     let mut bytes = vec![0; length];
     reader.read_exact(&mut bytes).unwrap();
+    if method == "POST" && path == "/v1/tasks" {
+        let wait = ledger.lock().unwrap().submit_wait.take();
+        if let Some((arrived, resume)) = wait {
+            arrived.send(()).unwrap();
+            resume.recv_timeout(Duration::from_secs(3)).unwrap();
+        }
+    }
     let mut ledger = ledger.lock().unwrap();
     let (status, body) = match (method.as_str(), path.as_str()) {
         ("POST", "/v1/tasks") => {

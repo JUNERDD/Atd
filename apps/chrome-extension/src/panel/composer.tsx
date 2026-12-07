@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, type KeyboardEvent } from 'react
 import { useTranslation } from 'react-i18next';
 import type { OwnInput } from '../channel/payloads.ts';
 import type { PageSelection } from '../messages/page-selection.ts';
+import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
 import { extensionPlatform } from '../platform.ts';
 import type { AskFailure } from '../messages/views.ts';
 import { BLOCK_KEYS } from './block-copy.ts';
@@ -16,7 +17,7 @@ import type { PanelChannel } from './use-panel-channel.ts';
  * The longest request the field takes, as the in-page ask's: below the 100 000 characters Atd
  * accepts, so the page's URL and title still fit beside it.
  */
-const MAX_TEXT = 90_000;
+const MAX_TEXT = extensionPlatform.os === 'windows' ? MAX_REQUEST_TEXT : 90_000;
 
 const FAILURE_KEYS = {
   notConnected: 'compose.failure.notConnected',
@@ -46,7 +47,8 @@ function noteOf(
 ): Note | null {
   if (failure) return { text: t(FAILURE_KEYS[failure]), error: true };
   if (block) return { text: t(BLOCK_KEYS[block]), error: false };
-  if (attachment === 'confirm') return { text: t('compose.pageConfirm'), error: false };
+  if (attachment === 'confirm' && page.kind === 'web')
+    return { text: t('compose.pageConfirm', { site: page.host }), error: false };
   if (attachment === 'unavailable') return { text: t('compose.pageUnavailable'), error: true };
   if (attachment === 'changed') return { text: t('compose.failure.pageChanged'), error: true };
   if (page.kind === 'other')
@@ -84,11 +86,14 @@ function PageChip({
         type="button"
         className="pp-chip pp-chip-add"
         aria-busy={preparing}
-        disabled={preparing}
-        onClick={() => onChange(true)}
+        disabled={preparing && extensionPlatform.os !== 'windows'}
+        aria-disabled={preparing}
+        onClick={() => {
+          if (!preparing) onChange(true);
+        }}
       >
         <Plus aria-hidden="true" />
-        {t(confirming ? 'compose.confirmPage' : 'compose.addPage')}
+        {confirming ? t('compose.confirmPage', { site: page.host }) : t('compose.addPage')}
       </button>
     );
   }
@@ -158,7 +163,7 @@ export function Composer({
   block: ComposeBlock | null;
   reply: ComposerReply | null;
   onRemoveReply: () => void;
-  channel: Pick<PanelChannel, 'send' | 'onAskStatus' | 'preparePage'>;
+  channel: Pick<PanelChannel, 'send' | 'onAskStatus' | 'preparePage' | 'view'>;
   rememberPage: (tabId: number, selection: PageSelection) => void;
   takeOwnInput: () => OwnInput | undefined;
 }) {
@@ -173,6 +178,7 @@ export function Composer({
     send: channel.send,
     onAskStatus: channel.onAskStatus,
     preparePage: channel.preparePage,
+    pageAuthorization: channel.view?.pageAuthorization,
     rememberPage,
     takeOwnInput,
     failed: focusField,
@@ -242,7 +248,13 @@ export function Composer({
             preparing={composer.preparingPage}
             onChange={(include) => {
               composer.setIncludePage(include);
-              focusField();
+              if (
+                extensionPlatform.os !== 'windows' ||
+                !include ||
+                composer.confirmPage ||
+                (page.kind === 'web' && page.selection !== undefined)
+              )
+                focusField();
             }}
           />
           <button
@@ -262,6 +274,11 @@ export function Composer({
           </button>
         </div>
       </div>
+      {extensionPlatform.os === 'windows' ? (
+        <output className="sr-only">
+          {composer.attachmentNotice === 'confirm' ? note?.text : ''}
+        </output>
+      ) : null}
       {note ? (
         <p
           id={noteId}

@@ -3,20 +3,21 @@ import { Value } from 'typebox/value';
 import type { RunView } from '../channel/payloads.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { MAX_REQUEST_TEXT } from '../messages/content.ts';
-import { ENDED_RUN_STATUSES } from '../messages/views.ts';
+import { canReply, ENDED_RUN_STATUSES } from '../messages/views.ts';
 import { extensionPlatform } from '../platform.ts';
 import { openPanel } from './action-surface.ts';
-import { sendAsk } from './asks.ts';
+import { sendAsk, type AskDeps } from './asks.ts';
 import type { FollowUps } from './follow-ups.ts';
 import type { HiddenRuns } from './hidden-runs.ts';
 import type { SendFrame } from './native.ts';
 import type { Ownership } from './ownership.ts';
-import { earlierTurns } from './projection.ts';
+import { earlierTurns, shownRun } from './projection.ts';
 import { failure, type PendingRequests } from './requests.ts';
 import type { Store } from './store.ts';
 import type { ContentIntent, ContentReply, Surfaces } from './surfaces.ts';
+import { windowsTabRuns, type WindowsAskDisplay } from './windows-ask-display.ts';
 
-export interface ContentIntentDeps {
+export interface ContentIntentDeps extends Pick<AskDeps, 'selectionWitness'> {
   store: Store;
   /** `send` for frames that need Atd: dropped while the channel is not ready. */
   forward: SendFrame;
@@ -30,6 +31,7 @@ export interface ContentIntentDeps {
   diagnostics: DiagRecorder;
   /** The run the tab's HUD shows (`shownRun` in projection.ts), the only run it may act on. */
   shownRun(tabId: number): RunView | null;
+  display: WindowsAskDisplay;
 }
 
 /** An `ask` that failed validation but still names its request. */
@@ -48,37 +50,12 @@ export function handleContentIntent(
   intent: ContentIntent,
   reply: ContentReply,
   origin?: string,
+  documentId?: string,
 ): void {
   switch (intent.type) {
-    case 'ask': {
-      const { requestId, text, includePage, taskId, elements, ownInput, pageSelection } = intent;
-      // A tab replies only to the conversation its HUD shows.
-      if (taskId !== undefined && shows(deps, tabId, taskId, undefined) === undefined) {
-        deps.surfaces.postToTab(tabId, failure(requestId, 'failed'));
-        return;
-      }
-      const ask = {
-        from: 'tab',
-        tabId,
-        requestId,
-        text,
-        includePage,
-        ...(pageSelection === undefined ? {} : { pageSelection }),
-        ...(taskId === undefined ? {} : { taskId }),
-        ...(elements === undefined ? {} : { elements }),
-        ...(ownInput === undefined ? {} : { ownInput }),
-      } as const;
-      // Answered in the tab's current document: one restored from the back/forward cache
-      // reconnects on a new port, and any other ignores a request id it did not send.
-      void sendAsk(
-        deps,
-        ask,
-        extensionPlatform.os === 'windows'
-          ? reply
-          : (status) => deps.surfaces.postToTab(tabId, status),
-      );
+    case 'ask':
+      void askFromTab(deps, tabId, intent, reply, documentId);
       return;
-    }
     case 'panel.open':
       // Synchronously, while this message's dispatch still carries the person's click.
       void openPanel({ tabId }).then((opened) => reply({ type: 'panel.status', opened }));
@@ -88,20 +65,9 @@ export function handleContentIntent(
         deps.forward({ t: 'run.stop', taskId: intent.taskId, runId: intent.runId });
       return;
     case 'run.dismiss':
-    case 'run.hide': {
-      const run = shows(deps, tabId, intent.taskId, intent.runId);
-      if (run === undefined || !ENDED_RUN_STATUSES.includes(run.status)) return;
-      // Only the person's Dismiss lets the shell forget the run; either keeps it out of this tab,
-      // with the earlier turns its card paged through, which would otherwise show in its place.
-      if (intent.type === 'run.dismiss')
-        deps.forward({ t: 'run.dismiss', taskId: intent.taskId, runId: intent.runId });
-      const earlier = earlierTurns(deps.store.state.runs, run);
-      deps.hidden.hide(
-        [run, ...earlier].map((turn) => turn.runId),
-        tabId,
-      );
+    case 'run.hide':
+      void hideFromTab(deps, tabId, intent, documentId);
       return;
-    }
     case 'run.hold':
       if (shows(deps, tabId, intent.taskId, intent.runId) === undefined) return;
       deps.forward({
@@ -160,6 +126,105 @@ export function handleContentIntent(
   }
 }
 
+async function askFromTab(
+  deps: ContentIntentDeps,
+  tabId: number,
+  intent: Extract<ContentIntent, { type: 'ask' }>,
+  reply: ContentReply,
+  documentId: string | undefined,
+): Promise<void> {
+  const { requestId, taskId, includePage, text, elements, ownInput, pageSelection } = intent;
+  const windows = extensionPlatform.os === 'windows';
+  const answer = windows
+    ? reply
+    : (status: Parameters<ContentReply>[0]) => deps.surfaces.postToTab(tabId, status);
+  const generation = deps.store.state.authorizationGeneration;
+  let continueDisplay: ReturnType<WindowsAskDisplay['continuation']>;
+  if (taskId !== undefined) {
+    if (windows) {
+      const run = await displayRun(deps, tabId, documentId);
+      if (
+        run?.taskId !== taskId ||
+        !canReply(run) ||
+        deps.store.state.authorizationGeneration !== generation
+      ) {
+        answer(failure(requestId, 'failed'));
+        return;
+      }
+      continueDisplay = deps.display.continuation(tabId, documentId, taskId, run.runId);
+      if (continueDisplay === undefined) {
+        answer(failure(requestId, 'failed'));
+        return;
+      }
+    } else if (shows(deps, tabId, taskId, undefined) === undefined) {
+      answer(failure(requestId, 'failed'));
+      return;
+    }
+  }
+  await sendAsk(
+    deps,
+    {
+      from: 'tab',
+      tabId,
+      requestId,
+      text,
+      includePage,
+      ...(pageSelection === undefined ? {} : { pageSelection }),
+      ...(taskId === undefined ? {} : { taskId }),
+      ...(elements === undefined ? {} : { elements }),
+      ...(ownInput === undefined ? {} : { ownInput }),
+      ...(documentId === undefined ? {} : { documentId }),
+      ...(continueDisplay === undefined ? {} : { continueDisplay }),
+      currentPort: () => deps.surfaces.contentDocumentId(tabId) === documentId,
+    },
+    answer,
+  );
+}
+
+async function hideFromTab(
+  deps: ContentIntentDeps,
+  tabId: number,
+  intent: Extract<ContentIntent, { type: 'run.hide' | 'run.dismiss' }>,
+  documentId: string | undefined,
+): Promise<void> {
+  const windows = extensionPlatform.os === 'windows';
+  const run = windows
+    ? await displayRun(deps, tabId, documentId)
+    : shows(deps, tabId, intent.taskId, intent.runId);
+  if (
+    run?.taskId !== intent.taskId ||
+    run.runId !== intent.runId ||
+    !ENDED_RUN_STATUSES.includes(run.status)
+  )
+    return;
+  if (intent.type === 'run.dismiss')
+    deps.forward({ t: 'run.dismiss', taskId: intent.taskId, runId: intent.runId });
+  const earlier = windows ? [] : earlierTurns(deps.store.state.runs, run);
+  deps.hidden.hide(
+    [run, ...earlier].map((turn) => turn.runId),
+    tabId,
+  );
+  if (windows) deps.display.withdraw(tabId);
+}
+
+async function displayRun(
+  deps: ContentIntentDeps,
+  tabId: number,
+  documentId: string | undefined,
+): Promise<RunView | null> {
+  if (documentId === undefined || deps.surfaces.contentDocumentId(tabId) !== documentId)
+    return null;
+  const runs = await windowsTabRuns(
+    deps.display,
+    deps.hidden,
+    tabId,
+    deps.surfaces.contentUrl(tabId),
+    documentId,
+  );
+  if (deps.surfaces.contentDocumentId(tabId) !== documentId) return null;
+  return shownRun(deps.store.state, tabId, runs);
+}
+
 /**
  * A content message that failed validation. When it is an `ask` that names its request, the
  * request fails in the tab (`tooLong` when its text is over the cap), so its UI does not wait for
@@ -175,7 +240,11 @@ export function handleInvalidContent(
     deps.diagnostics.recordContentInvalid(tabId);
     return;
   }
-  const tooLong = overCap(Reflect.get(message, 'text'));
+  const text: unknown = Reflect.get(message, 'text');
+  const tooLong =
+    extensionPlatform.os === 'windows' && typeof text === 'string'
+      ? text.length > MAX_REQUEST_TEXT
+      : overCap(text);
   console.warn('[atd] refused an invalid ask');
   deps.surfaces.postToTab(tabId, failure(message.requestId, tooLong ? 'tooLong' : 'failed'));
 }

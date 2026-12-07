@@ -109,7 +109,11 @@ export function installSelectedScroll(): void {
     const type: unknown = Reflect.get(message, 'type');
     if (type === 'atd.page-selection') {
       const page = currentPageSelection();
-      reply(page !== undefined ? { ...page, title: document.title } : { refused: true });
+      reply(
+        page !== undefined
+          ? { ...page, title: document.title, visible: document.visibilityState === 'visible' }
+          : { refused: true },
+      );
       return;
     }
     const admitted = revision !== undefined && safeDocument(Reflect.get(message, 'url'));

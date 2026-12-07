@@ -9,6 +9,7 @@ import type { PanelChannel } from './use-panel-channel.ts';
 
 export interface ComposerDeps {
   page: ActivePage;
+  pageAuthorization?: string | undefined;
   block: ComposeBlock | null;
   /** The conversation the request replies to (its task); null sends a new task. */
   replyTo: string | null;
@@ -47,7 +48,13 @@ export interface ComposerState {
 export function useComposer(deps: ComposerDeps): ComposerState {
   const { page, block, replyTo, send, onAskStatus, takeOwnInput, failed } = deps;
   const [text, setText] = useState('');
-  const attachment = usePageAttachment(page, deps.preparePage, deps.rememberPage);
+  const { pageAuthorization } = deps;
+  const attachment = usePageAttachment(
+    page,
+    pageAuthorization,
+    deps.preparePage,
+    deps.rememberPage,
+  );
   const { includePage, selection, reset } = attachment;
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<AskFailure | null>(null);
@@ -91,10 +98,22 @@ export function useComposer(deps: ComposerDeps): ComposerState {
       text: request,
       includePage: page.kind === 'web' && includePage,
       ...(includePage && selection !== undefined ? { pageSelection: selection } : {}),
+      ...(includePage && pageAuthorization !== undefined ? { pageAuthorization } : {}),
       ...(replyTo === null ? {} : { taskId: replyTo }),
       ...(ownInput === undefined ? {} : { ownInput }),
     });
-  }, [canSend, tabId, takeOwnInput, send, request, page.kind, includePage, selection, replyTo]);
+  }, [
+    canSend,
+    tabId,
+    takeOwnInput,
+    send,
+    request,
+    page.kind,
+    includePage,
+    selection,
+    pageAuthorization,
+    replyTo,
+  ]);
 
   return {
     text,

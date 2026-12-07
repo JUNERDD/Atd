@@ -52,6 +52,15 @@ export class Store {
   };
   private readonly listeners = new Set<Listener>();
 
+  private readonly worker = crypto.randomUUID();
+
+  pageAuthorization(): string | undefined {
+    const { connection, pairing, authorizationGeneration } = this.current;
+    return connection === 'ready' && pairing.state === 'paired'
+      ? `${this.worker}:${authorizationGeneration}`
+      : undefined;
+  }
+
   get state(): BackgroundState {
     return this.current;
   }

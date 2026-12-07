@@ -1,3 +1,4 @@
+import { extensionPlatform } from '../../platform.ts';
 import { fromOwnLayer, insideOwnLayer } from '../hosts.ts';
 import { signal } from '../lifetime.ts';
 
@@ -103,6 +104,7 @@ export class Picker {
   }
 
   private intercept(event: Event): void {
+    if (extensionPlatform.os === 'windows' && !event.isTrusted) return;
     const shielded = event.composedPath().some((node) => this.shield.hosts(node));
     if (!shielded && fromOwnLayer(event)) {
       if (event.type === 'pointermove') this.leave();
@@ -126,7 +128,12 @@ export class Picker {
   }
 
   private key(event: KeyboardEvent): void {
-    if (this.phase !== 'picking' || event.key !== 'Escape') return;
+    if (
+      this.phase !== 'picking' ||
+      event.key !== 'Escape' ||
+      (extensionPlatform.os === 'windows' && !event.isTrusted)
+    )
+      return;
     event.preventDefault();
     event.stopImmediatePropagation();
     this.dispose();

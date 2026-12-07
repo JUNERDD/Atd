@@ -1500,11 +1500,13 @@
       "connected": "已连接",
       "sites_other": "已允许 {{count}} 个网站",
       "noSites": "未允许任何网站",
+      "noSites_win32": "仅访问每次请求中你所选的网页",
       "lastSeen": "上次连接于 {{time}}",
       "outdated": "它从其他文件夹加载，无法自动更新。请在 <page>chrome://extensions</page> 中移除它，再加载 Atd 保管的文件夹。",
       "disconnect": "断开",
       "disconnectTitle": "要断开“{{name}}”吗？",
       "disconnectDescription": "Atd 将停止在这个配置文件中工作，并移除你在其中允许的网站。如需重新连接，请在 {{name}} 中选择“连接…”。",
+      "disconnectDescription_win32": "Atd 将停止在此配置文件中工作，并结束当前的网页访问。如需重新连接，请在 {{name}} 中选择“连接…”。",
       "showFolder_win32": "在文件资源管理器中显示",
       "sites_one": "已允许 {{count}} 个网站"
     },

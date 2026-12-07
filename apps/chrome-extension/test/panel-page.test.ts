@@ -1,59 +1,16 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
-
-const { outputFiles } = await build({
-  stdin: {
-    resolveDir: fileURLToPath(new URL('../src/background', import.meta.url)),
-    loader: 'ts',
-    contents: `
-      export { handlePanelIntent } from './panel-intents.ts';
-      export { PanelPagePreparation } from './panel-page.ts';
-      export { ContentInjector } from './inject.ts';
-      export { PendingRequests } from './requests.ts';
-      export { Store } from './store.ts';
-      export { Pairing } from './pairing.ts';
-      export { handleOptionsIntent } from './options-intents.ts';
-      export { handleShellFrame } from './shell-frames.ts';
-      export { ChunkJoiner, decodeShellMessage } from './frames.ts';
-      export { panelView, optionsView, projectRuns, tabView } from './projection.ts';
-      export { pageOf, siteOf } from '../panel/model.ts';
-    `,
-  },
-  platform: 'browser',
-  bundle: true,
-  format: 'esm',
-  write: false,
-  conditions: ['source'],
-  define: { 'import.meta.env.MODE': JSON.stringify('dev') },
-  plugins: [
-    {
-      name: 'workspace-typescript',
-      setup(builder) {
-        builder.onResolve({ filter: /\.js$/ }, ({ path, resolveDir }) => {
-          if (!path.startsWith('.')) return;
-          const source = resolve(resolveDir, path.replace(/\.js$/, '.ts'));
-          return existsSync(source) ? { path: source } : undefined;
-        });
-      },
-    },
-  ],
-});
-Object.defineProperty(globalThis, 'navigator', {
-  configurable: true,
-  value: { platform: 'Win32', userAgent: 'Chrome/150' },
-});
-const {
+import { event } from './chrome-fixture-port.ts';
+import {
+  browser,
+  browserDocument,
+  nonce,
+  url,
+  restricted,
+  contentFile,
+  Surfaces,
   handlePanelIntent,
-  PanelPagePreparation,
-  ContentInjector,
-  PendingRequests,
-  Store,
-  Pairing,
   handleOptionsIntent,
   handleShellFrame,
   ChunkJoiner,
@@ -64,136 +21,7 @@ const {
   tabView,
   pageOf,
   siteOf,
-} = await import(
-  `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`
-);
-
-const browserDocument = '9bfbfef6-d9ae-4a31-8958-376c06ba6a0b';
-const nextBrowserDocument = '4fb0462b-eece-4f02-9b29-4f2b2bd8d863';
-const nonce = 'c85c1bfc-283f-45ab-b9ae-f748638d0b71';
-const url = 'https://fixture.invalid/same';
-const restricted = 'https://chromewebstore.google.com/index';
-const contentFile = 'src/content/index.js';
-
-function browser({ initialized = false, href = url } = {}) {
-  let documentId = browserDocument;
-  let active = true;
-  let focused = true;
-  const scripting: { target: object; files?: string[] }[] = [];
-  const outgoing: any[] = [];
-  Object.defineProperty(globalThis, 'chrome', {
-    configurable: true,
-    value: {
-      extension: { isAllowedFileSchemeAccess: async () => false },
-      runtime: { getManifest: () => ({ content_scripts: [{ js: [contentFile] }] }) },
-      storage: { local: { remove: async () => {}, set: async () => {} } },
-      tabs: {
-        get: async (id: number) => {
-          assert.equal(id, 3);
-          return { id, url: href, active, windowId: 9 };
-        },
-        sendMessage: async (tabId: number, message: object, options: { documentId?: string }) => {
-          assert.equal(tabId, 3);
-          assert.deepEqual(message, { type: 'atd.page-selection' });
-          if (
-            !initialized ||
-            (options.documentId !== undefined && options.documentId !== documentId)
-          )
-            throw new Error('Receiving end does not exist');
-          return { url: href, document: nonce, title: 'fixture' };
-        },
-      },
-      windows: {
-        get: async (windowId: number) => {
-          assert.equal(windowId, 9);
-          return { focused };
-        },
-      },
-      scripting: {
-        executeScript: async ({
-          target,
-          files,
-          args,
-        }: {
-          target: { tabId: number; documentIds?: string[] };
-          files?: string[];
-          args?: unknown[];
-        }) => {
-          assert.equal(target.tabId, 3);
-          scripting.push({ target, ...(files === undefined ? {} : { files }) });
-          if (files === undefined) {
-            assert.deepEqual(target, { tabId: 3, frameIds: [0] });
-            return [{ documentId, frameId: 0, result: args?.[0] === href && active && focused }];
-          }
-          assert.deepEqual(files, [contentFile]);
-          assert.deepEqual(target.documentIds, [documentId]);
-          initialized = true;
-          return [{ documentId, frameId: 0 }];
-        },
-      },
-    },
-  });
-  const store = new Store();
-  const pairing = new Pairing(store, () => true);
-  store.update({ connection: 'ready' });
-  const pair = (secret: string) =>
-    pairing.onState({ v: 1, t: 'pair.state', state: 'paired', secret });
-  pair('initial-fixture-secret');
-  const injector = new ContentInjector({});
-  const deps = {
-    store,
-    pairing,
-    pages: new PanelPagePreparation(store, injector),
-    requests: new PendingRequests(),
-    forward: (frame: object) => {
-      outgoing.push(frame);
-      return true;
-    },
-  };
-  const prepare = (ticket?: string) => {
-    const reply = Promise.withResolvers<any>();
-    handlePanelIntent(
-      deps,
-      { type: 'page.prepare', requestId: 'prepare', tabId: 3, url: href, ticket },
-      (status: object) => {
-        reply.resolve(status);
-        return true;
-      },
-    );
-    return reply.promise;
-  };
-  const ask = (includePage: boolean, pageSelection?: object) => {
-    const statuses: any[] = [];
-    handlePanelIntent(
-      deps,
-      { type: 'ask', requestId: 'ask', tabId: 3, text: 'test', includePage, pageSelection },
-      (status: object) => {
-        statuses.push(status);
-        return true;
-      },
-    );
-    return statuses;
-  };
-  return {
-    prepare,
-    ask,
-    deps,
-    outgoing,
-    scripting,
-    reload: () => {
-      documentId = nextBrowserDocument;
-      initialized = false;
-    },
-    unpair: () => pairing.onUnpaired(),
-    pair,
-    background: () => {
-      active = false;
-    },
-    unfocus: () => {
-      focused = false;
-    },
-  };
-}
+} from './panel-page-fixture.ts';
 
 test('an initialized page attaches by its selected nonce through the real panel Ask handler', async () => {
   const chrome = browser({ initialized: true });
@@ -319,4 +147,88 @@ test('Windows ignores durable site access while applying welcome and live langua
     ),
     ['document'],
   );
+});
+
+test('an unsubmitted attachment from a previous authorization cannot cross reconnection', async () => {
+  const chrome = browser({ initialized: true });
+  const old = chrome.deps.store.pageAuthorization();
+  chrome.deps.store.update({ connection: 'serviceUnavailable' });
+  assert.equal(chrome.deps.store.pageAuthorization(), undefined);
+  chrome.deps.store.update({ connection: 'ready' });
+  assert.notEqual(chrome.deps.store.pageAuthorization(), old);
+  const draft = { url, document: nonce };
+  const stale = chrome.ask(true, draft, old);
+  await setImmediate();
+  assert.equal(stale[0].reason, 'pageChanged');
+  assert.deepEqual(chrome.outgoing, []);
+  chrome.ask(true, draft);
+  await setImmediate();
+  assert.equal(chrome.outgoing[0].url, url);
+});
+
+for (const move of ['background', 'unfocus'] as const) {
+  test(`an Ask refuses a page when the user switches during its nonce read (${move})`, async () => {
+    const chrome = browser({ initialized: true });
+    const entered = Promise.withResolvers<void>();
+    const exit = Promise.withResolvers<void>();
+    chrome.beforeDocument(async () => {
+      entered.resolve();
+      await exit.promise;
+    });
+    const answer = chrome.ask(true, { url, document: nonce });
+    await entered.promise;
+    chrome[move]();
+    exit.resolve();
+    await setImmediate();
+    assert.equal(answer[0].reason, 'pageChanged');
+    assert.deepEqual(chrome.outgoing, []);
+  });
+}
+
+test('Windows counts UTF-16 units and preserves the correlated tooLong status', async () => {
+  const chrome = browser({ initialized: true });
+  const answer = chrome.ask(false, undefined, undefined, '🙂'.repeat(50_001));
+  await setImmediate();
+  assert.equal(answer[0].reason, 'tooLong');
+  assert.deepEqual(chrome.outgoing, []);
+  const acceptedRange = chrome.ask(false, undefined, undefined, '🙂'.repeat(50_000));
+  await setImmediate();
+  assert.equal(chrome.outgoing[0].text.length, 100_000);
+  handleShellFrame(chrome.deps, { t: 'ask.failed', requestId: 'ask', reason: 'tooLong' });
+  assert.equal(acceptedRange[0].reason, 'tooLong');
+});
+
+test('an invalid oversized Ask answers only the extension panel port that sent it', () => {
+  const chrome = browser({ initialized: true });
+  const surfaces = new Surfaces(
+    { panel: () => ({}) },
+    { pageOpened: () => {}, panel: () => assert.fail('invalid Ask reached forwarding') },
+  );
+  function panel() {
+    const messages: unknown[] = [];
+    const onMessage = event();
+    surfaces.accept({
+      name: 'atd.panel',
+      sender: { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/panel' },
+      onMessage,
+      onDisconnect: event(),
+      postMessage: (message: unknown) => messages.push(message),
+      disconnect: () => assert.fail('fixture panel disconnected'),
+    });
+    return { messages, onMessage };
+  }
+  const original = panel();
+  const other = panel();
+  original.onMessage.emit({
+    type: 'ask',
+    tabId: 3,
+    requestId: 'oversize',
+    includePage: false,
+    text: 'x'.repeat(100_001),
+  });
+  assert.deepEqual(original.messages, [
+    { type: 'ask.status', state: 'failed', requestId: 'oversize', reason: 'tooLong' },
+  ]);
+  assert.deepEqual(other.messages, []);
+  assert.deepEqual(chrome.outgoing, []);
 });

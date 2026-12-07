@@ -59,6 +59,7 @@ test('the isolated top-level probe binds the exact URL and rotates a cached docu
     configurable: true,
     value: {
       title: 'fixture title',
+      visibilityState: 'visible',
       addEventListener: () => {},
     },
   });
@@ -79,7 +80,7 @@ test('the isolated top-level probe binds the exact URL and rotates a cached docu
   handler!(request, { id: 'untrusted' }, (reply) => protectedReplies.push(reply));
   assert.deepEqual(protectedReplies, []);
   handler!(request, { id: 'fixture' }, (reply) => protectedReplies.push(reply));
-  assert.deepEqual(protectedReplies, [{ ...selection, title: 'fixture title' }]);
+  assert.deepEqual(protectedReplies, [{ ...selection, title: 'fixture title', visible: true }]);
 
   events.get('pagehide')!();
   assert.equal(currentPageSelection()!.url, page.url);

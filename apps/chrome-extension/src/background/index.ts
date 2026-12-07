@@ -34,6 +34,7 @@ import { Pointers } from './pointer.ts';
 import { handlePanelIntent, type PanelIntentDeps } from './panel-intents.ts';
 import { PanelPagePreparation } from './panel-page.ts';
 import { optionsView, panelView, shownRun, tabView, type TabRuns } from './projection.ts';
+import { windowsTabRuns } from './windows-ask-display.ts';
 import { PendingRequests } from './requests.ts';
 import { RunLinks } from './run-links.ts';
 import { pollBuilds, SelfReload } from './self-reload.ts';
@@ -61,10 +62,7 @@ const panel = panelSurface();
 const send: SendFrame = (frame) => channel.send(frame);
 /** Frames that need Atd: dropped while the channel is not ready. */
 const forward: SendFrame = (frame) => store.state.connection === 'ready' && channel.send(frame);
-/**
- * Frames the shell handles itself (opening Atd or its settings): they also go through while the
- * shell answers without its service.
- */
+// Shell-owned intents still go through while the service is unavailable.
 const toShell: SendFrame = (frame) =>
   (store.state.connection === 'ready' || store.state.connection === 'serviceUnavailable') &&
   channel.send(frame);
@@ -80,14 +78,24 @@ const links = new RunLinks(() => surfaces.schedulePush());
 const hidden = new HiddenRuns(() => surfaces.schedulePush());
 const surfaces = new Surfaces(
   {
-    panel: () => panelView(store.state, browserLabel()),
+    panel: () =>
+      panelView(
+        store.state,
+        browserLabel(),
+        extensionPlatform.os === 'windows' ? store.pageAuthorization() : undefined,
+      ),
     options: () => optionsView(store.state, browserLabel(), panel),
     tab: (tabId, url) => tabView(store.state, tabId, url, tabRuns(tabId), panel),
+    windowsTab: async (tabId, url, id) => {
+      const runs = await windowsTabRuns(windowsAccess.display, hidden, tabId, url, id);
+      return tabView(store.state, tabId, url, runs, panel);
+    },
   },
   {
-    content: (tabId, intent, reply, origin) =>
-      handleContentIntent(contentDeps, tabId, intent, reply, origin),
+    content: (tabId, intent, reply, origin, id) =>
+      handleContentIntent(contentDeps, tabId, intent, reply, origin, id),
     invalidContent: (tabId, message) => handleInvalidContent(contentDeps, tabId, message),
+    lostDocument: (tabId) => windowsAccess.display.withdraw(tabId),
     panel: (intent, reply) => handlePanelIntent(panelDeps, intent, reply),
     options: (intent, tab) => handleOptionsIntent(optionsDeps, intent, tab),
     pageOpened: () => void refreshShortcuts(store),
@@ -142,6 +150,7 @@ const windowsAccess = new WindowsPageAccess({
   owned,
   ownership,
   translator,
+  displayChanged: () => surfaces.schedulePush(),
 });
 const channel = new NativeChannel({
   hello: () => selfReload.build().then((build) => helloFrame(pairing.currentSecret(), build)),
@@ -161,6 +170,8 @@ const contentDeps: ContentIntentDeps = {
   hidden,
   diagnostics,
   shownRun: (tabId) => shownRun(store.state, tabId, tabRuns(tabId)),
+  display: windowsAccess.display,
+  selectionWitness: () => windowsAccess.display.selectionWitness(),
 };
 const panelDeps: PanelIntentDeps = {
   store,
@@ -173,6 +184,7 @@ const panelDeps: PanelIntentDeps = {
   pairing,
   owned,
   pages: new PanelPagePreparation(store, injector),
+  selectionWitness: () => windowsAccess.display.selectionWitness(),
   requests,
   diagnostics,
 };
@@ -247,22 +259,16 @@ listenToTabs({
   booted,
 });
 
-/**
- * What this worker knows of a tab's runs: the run owning it, those asked from it without its page,
- * and the ended ones whose HUD left it.
- */
 function tabRuns(tabId: number): TabRuns {
   const entry = owned.get(tabId);
-  const owner =
-    extensionPlatform.os === 'windows' && entry?.selection === undefined ? undefined : entry?.runId;
-  const linked = [...(owner === undefined ? [] : [owner]), ...links.displayRuns(tabId)];
-  return { linked, hidden: hidden.inTab(tabId), localOnly: extensionPlatform.os === 'windows' };
+  const windows = extensionPlatform.os === 'windows';
+  const linked = windows ? [] : links.displayRuns(tabId);
+  if (entry !== undefined && (!windows || entry.selection !== undefined))
+    linked.unshift(entry.runId);
+  return { linked, hidden: hidden.inTab(tabId), localOnly: windows };
 }
 
-/**
- * Restores what the last worker lifetime kept, then connects (also when restoring failed). The
- * installation id comes first: replacing an invalid one forgets the stored pairing.
- */
+// Restore installation identity before the stored pairing.
 async function boot(): Promise<void> {
   try {
     await diagnostics.restore();

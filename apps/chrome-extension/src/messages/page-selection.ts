@@ -9,6 +9,7 @@ export type PageSelection = Static<typeof PageSelectionSchema>;
 
 export interface SelectedPage extends PageSelection {
   title: string;
+  visible?: boolean;
 }
 
 /** A fixed isolated-world probe of the current top-level document. Missing content fails closed. */
@@ -36,6 +37,7 @@ export async function selectedPage(
       url: reply.url,
       document: reply.document,
       title: typeof title === 'string' ? title : '',
+      visible: Reflect.get(reply, 'visible') === true,
     };
   } catch {
     return;

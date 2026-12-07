@@ -13,6 +13,7 @@ mod runs;
 mod scroll;
 pub(super) mod stops;
 pub(super) mod targets;
+pub(super) use inbound::OpenTaskProof;
 pub use presentation::unavailable;
 
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
@@ -85,7 +86,7 @@ pub enum Prompt {
     App,
     Settings,
     Renew(renewal::Renewal),
-    OpenTask(String),
+    OpenTask(OpenTaskProof),
     Withdraw {
         proof: stops::StopProof,
         unsent: Value,

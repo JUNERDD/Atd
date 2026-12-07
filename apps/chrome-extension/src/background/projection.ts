@@ -57,8 +57,13 @@ export function surfaceRun(run: RunView): SurfaceRun {
   return { ...rest, result: { ...result, blocks: parseReply(result.text) } };
 }
 
-export function panelView(state: BackgroundState, fallbackBrowser: string): PanelView {
+export function panelView(
+  state: BackgroundState,
+  fallbackBrowser: string,
+  pageAuthorization?: string,
+): PanelView {
   return {
+    ...(pageAuthorization === undefined ? {} : { pageAuthorization }),
     connection: state.connection,
     pairing: state.pairing,
     profileLabel: state.browser || fallbackBrowser,
@@ -153,7 +158,12 @@ export function tabView(
     paired: state.pairing.state === 'paired',
     prefs: effectivePrefs(state.prefs),
     run: run === null ? null : surfaceRun(run),
-    earlier: run === null ? [] : earlierTurns(runs, run).map(surfaceRun),
+    earlier:
+      run === null
+        ? []
+        : earlierTurns(runs, run)
+            .filter((turn) => !tabRuns.localOnly || tabRuns.linked.includes(turn.runId))
+            .map(surfaceRun),
     busy: runs.some((run) => isActiveStatus(run.status)),
     site: extensionPlatform.os === 'windows' ? null : siteView(url, state.sites),
     panel,

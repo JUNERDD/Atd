@@ -3,6 +3,7 @@ import type { BackgroundToPanel, PagePreparation, PanelMessage } from '../messag
 import { PANEL_PORT } from '../messages/ports.ts';
 import type { AskStatus, PanelView } from '../messages/views.ts';
 import { usePageDiagnostics } from '../pages/use-page-diagnostics.ts';
+import { extensionPlatform } from '../platform.ts';
 
 /** MV3 may stop an idle service worker under an open panel; the port is reopened after this. */
 const REOPEN_DELAY_MS = 300;
@@ -78,7 +79,15 @@ export function usePanelChannel(): PanelChannel {
       port.onDisconnect.addListener(() => {
         // Reading lastError marks it handled, so Chrome logs no unchecked error for the closed port.
         void chrome.runtime.lastError;
-        if (portRef.current === port) portRef.current = null;
+        if (portRef.current === port) {
+          portRef.current = null;
+          if (extensionPlatform.os === 'windows')
+            setView((previous) => {
+              if (previous?.pageAuthorization === undefined) return previous;
+              const { pageAuthorization: _, ...current } = previous;
+              return current;
+            });
+        }
         failAsking();
         for (const receive of preparing.current.values()) receive();
         preparing.current.clear();

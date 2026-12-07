@@ -3,6 +3,10 @@ use super::{Asked, Asks, Duration, Endpoint, Instant, Phase, Value, clip, json, 
 pub(super) const READ_AGAIN: Duration = Duration::from_secs(3);
 
 impl Asks {
+    pub(in super::super) fn control_generation(&self) -> Option<u64> {
+        self.generation
+    }
+
     pub(crate) fn connection(&mut self, generation: u64, connected: bool) -> bool {
         if connected {
             if self

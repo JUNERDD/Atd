@@ -60,6 +60,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       if (extensionPlatform.os !== 'windows') deps.store.update({ sites: frame.origins });
       return;
     case 'runs':
+      if (extensionPlatform.os === 'windows') deps.windowsAccess.display.apply(frame.runs);
       deps.store.update({ runs: frame.runs });
       deps.links.applyRuns(frame.runs);
       deps.hidden.applyRuns(frame.runs);
@@ -202,6 +203,7 @@ function handAllowed(deps: ShellFrameDeps, runId: string, tabId: number): boolea
 
 /** The shell's `ask.failed` code as the asking surface knows it; any other reads as `failed`. */
 function askFailure(reason: string): AskFailure {
+  if (reason === 'tooLong') return 'tooLong';
   return reason === 'otherHost' || reason === 'serviceUnavailable' ? reason : 'failed';
 }
 
