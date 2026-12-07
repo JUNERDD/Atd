@@ -72,11 +72,38 @@ export async function inspectAttachable(filePath: string): Promise<InspectedFile
 
 /** The bytes of an inspected file, under the same rules. */
 export async function readInspected(file: InspectedFile): Promise<Uint8Array> {
+  if (process.platform === 'win32') return readVerifiedWindows(file);
   const bytes = await readFile(file.realPath).catch((error: unknown) => notRead(file.name, error));
   // The file can grow between stat and read; the limit applies to the bytes that are stored.
   if (bytes.length > MAX_ATTACHMENT_BYTES) throw tooLarge(file.name);
   // Kept as read: a copy would hold the file in memory twice.
   return bytes;
+}
+
+async function readVerifiedWindows(file: InspectedFile): Promise<Uint8Array> {
+  try {
+    const { readVerifiedAttachment } = await import('@atd/file-index');
+    return await readVerifiedAttachment(file.realPath, MAX_ATTACHMENT_BYTES);
+  } catch (error) {
+    switch (error instanceof Error ? error.message : '') {
+      case 'attachmentPathChanged':
+        throw new AttachableRejected(
+          'unreadable',
+          `${file.name} has moved. Choose the file again.`,
+        );
+      case 'attachmentMissing':
+        throw new AttachableRejected('missing', `${file.name} could not be found.`);
+      case 'attachmentUnsupported':
+        throw new AttachableRejected(
+          'unsupported',
+          `${file.name} is not a file that can be attached.`,
+        );
+      case 'attachmentTooLarge':
+        throw tooLarge(file.name);
+      default:
+        return notRead(file.name, error);
+    }
+  }
 }
 
 /** Reads a file under the attachment rules (`inspectAttachable`, then `readInspected`). */

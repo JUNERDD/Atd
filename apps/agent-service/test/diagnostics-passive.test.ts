@@ -10,6 +10,7 @@ import {
 } from '../dist/addons/lock.js';
 import { AutomationEngine } from '../dist/automations/engine.js';
 import type { EngineDeps } from '../dist/automations/engine-deps.js';
+import { platformBackend } from '../dist/file-search/backend.js';
 import {
   extractNativeIndexLoadErrors,
   getLastNativeIndexLoadErrors,
@@ -53,6 +54,23 @@ afterEach(async () => {
   while (tempDirs.length > 0) {
     await rm(tempDirs.pop()!, { recursive: true, force: true });
   }
+});
+
+test('Windows and macOS use the native file search backend', async () => {
+  const dir = await makeTempDir('atd-file-index-platform-');
+  for (const platform of ['win32', 'darwin'] as const) {
+    const backend = platformBackend(platform, dir, noopLog);
+    assert.ok(backend instanceof NativeIndexBackend);
+    assert.equal(backend.diagnosticsStatus().state, 'cold');
+    await backend.close();
+  }
+  const unsupported = platformBackend('linux', dir, noopLog);
+  const reply = await unsupported.search({
+    query: 'notes',
+    limit: 1,
+    signal: new AbortController().signal,
+  });
+  assert.deepEqual(reply, { state: 'unavailable', reason: 'unsupported' });
 });
 
 test('native-index preserves structured, path-scrubbed loadErrors on addon load failure', async () => {

@@ -18,7 +18,7 @@ use objc2_core_foundation::{CFArray, CFString, CFUUID};
 use objc2_core_services as fs;
 
 use crate::Error;
-use crate::plan::{RawEvent, flags};
+use crate::watch::{RawEvent, flags};
 
 const _: () = {
     assert!(flags::MUST_SCAN_SUB_DIRS == fs::kFSEventStreamEventFlagMustScanSubDirs);

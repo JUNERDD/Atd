@@ -6,10 +6,10 @@ use std::thread::JoinHandle;
 use std::time::Instant;
 
 use crate::background::{self, Progress};
-use crate::fsevents::{self, EventStream};
-use crate::scope::Scope;
+use crate::scope::{Scope, canonicalize};
 use crate::state::{self, Identity, SavedState, StartPoint};
 use crate::store::{MinidexStore, NameStore};
+use crate::watch::{self, EventStream};
 use crate::{Error, Extensions, Hit, IndexOptions, Phase, Status};
 
 /// Names the store's on-disk layout and coverage in the saved identity; a change rebuilds the
@@ -18,7 +18,10 @@ use crate::{Error, Extensions, Hit, IndexOptions, Phase, Status};
 /// those bumps kept existing indexes. Change it when a minidex release alters its format, when
 /// the stored paths or times change, or when the rules for what is indexed do (`work-trees`:
 /// everything git keeps inside work trees).
+#[cfg(target_os = "macos")]
 const STORE_FORMAT: &str = "minidex=0.36.0;paths=display;time=micros;scope=work-trees";
+#[cfg(target_os = "windows")]
+const STORE_FORMAT: &str = "minidex=0.36.0;paths=root-and-display;time=micros;scope=work-trees";
 const STORE_DIR: &str = "names";
 const STATE_FILE: &str = "state.json";
 
@@ -34,6 +37,7 @@ pub struct FileIndex {
 pub(crate) struct Shared {
     pub scope: Arc<Scope>,
     pub store: Box<dyn NameStore>,
+    #[cfg(target_os = "macos")]
     start_point: StartPoint,
     /// What `state.json` holds.
     pub saved: Mutex<SavedState>,
@@ -60,7 +64,7 @@ impl FileIndex {
     pub fn open(data_dir: &Path, options: IndexOptions) -> Result<Self, Error> {
         std::fs::create_dir_all(data_dir)?;
         let extensions = Extensions::new(&options.extensions)?;
-        let scope = Scope::new(options.roots, extensions, data_dir.canonicalize().ok())?;
+        let scope = Scope::new(options.roots, extensions, canonicalize(data_dir).ok())?;
         let identity = Identity {
             store: STORE_FORMAT.into(),
             extensions: scope.extensions.to_vec(),
@@ -68,14 +72,17 @@ impl FileIndex {
             volumes: scope
                 .roots
                 .iter()
-                .map(|root| fsevents::volume_uuid(&root.path).unwrap_or_default())
+                .map(|root| watch::volume_uuid(&root.path).unwrap_or_default())
                 .collect(),
         };
         let state_path = data_dir.join(STATE_FILE);
         let loaded = state::load(&state_path);
         let start_point = state::start_point(loaded.as_ref(), &identity);
         let saved = match (start_point, loaded) {
+            #[cfg(target_os = "macos")]
             (StartPoint::Resume { .. }, Some(saved)) => saved,
+            #[cfg(target_os = "windows")]
+            (StartPoint::Reconcile, Some(saved)) => saved,
             _ => {
                 // Mark the state incomplete before discarding the store, so a crash in between
                 // can never pair an old event id with an emptied store.
@@ -107,6 +114,7 @@ impl FileIndex {
         let shared = Shared {
             scope: Arc::new(scope),
             store: Box::new(store),
+            #[cfg(target_os = "macos")]
             start_point,
             saved: Mutex::new(saved),
             progress: Mutex::new(progress),
@@ -140,41 +148,52 @@ impl FileIndex {
             .iter()
             .map(|root| root.path.clone())
             .collect();
+        #[cfg(target_os = "macos")]
         let (sender, receiver) = mpsc::channel();
-        let mut threads = Vec::new();
-        let stream = match shared.start_point {
-            StartPoint::Resume { since } => {
-                let stream = EventStream::start(&paths, Some(since), sender)?;
-                shared.update_status(|status| {
-                    status.phase = Phase::Replaying;
-                    status.resumed = true;
-                });
-                stream
-            }
-            StartPoint::Rebuild => {
-                // Events from this id on are replayed, so nothing changed during the walk is lost.
-                let from = fsevents::current_event_id();
-                let stream = EventStream::start(&paths, Some(from), sender)?;
-                shared.update_status(|status| status.phase = Phase::Scanning);
-                let scanner = Arc::clone(shared);
-                threads.push(background::spawn(
-                    scanner,
-                    "file-index-scan",
-                    move |shared| {
-                        shared.scan(from);
-                    },
-                )?);
-                stream
-            }
+        // The Windows watcher turns congestion into a root rescan without blocking native I/O.
+        #[cfg(target_os = "windows")]
+        let (sender, receiver) = mpsc::sync_channel(32);
+        #[cfg(target_os = "macos")]
+        let (stream, threads) = {
+            let mut threads = Vec::new();
+            let stream = match shared.start_point {
+                StartPoint::Resume { since } => {
+                    let stream = EventStream::start(&paths, Some(since), sender)?;
+                    shared.update_status(|status| {
+                        status.phase = Phase::Replaying;
+                        status.resumed = true;
+                    });
+                    stream
+                }
+                StartPoint::Rebuild => {
+                    // Events from this id on are replayed, so changes during the walk are kept.
+                    let from = watch::current_event_id();
+                    let stream = EventStream::start(&paths, Some(from), sender)?;
+                    shared.update_status(|status| status.phase = Phase::Scanning);
+                    threads.push(background::spawn(
+                        Arc::clone(shared),
+                        "file-index-scan",
+                        move |shared| shared.scan(from),
+                    )?);
+                    stream
+                }
+            };
+            threads.push(background::spawn(
+                Arc::clone(shared),
+                "file-index-sync",
+                move |shared| shared.follow(&receiver),
+            )?);
+            (stream, threads)
         };
-        let follower = Arc::clone(shared);
-        threads.push(background::spawn(
-            follower,
-            "file-index-sync",
-            move |shared| {
-                shared.follow(&receiver);
-            },
-        )?);
+        #[cfg(target_os = "windows")]
+        let (stream, threads) = {
+            let stream = EventStream::start(&paths, sender)?;
+            shared.update_status(|status| status.phase = Phase::Scanning);
+            let worker = background::spawn(Arc::clone(shared), "file-index-sync", move |shared| {
+                shared.sync_windows(&receiver)
+            })?;
+            (stream, vec![worker])
+        };
         *workers = Some(Workers { stream, threads });
         Ok(())
     }

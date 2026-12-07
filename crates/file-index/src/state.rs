@@ -1,6 +1,6 @@
 //! The index's own bookkeeping, saved next to the store: what the store was built for and the
-//! newest FSEvents id whose effects the store has made durable. A restart resumes the event
-//! stream from that id instead of walking home again.
+//! newest FSEvents id whose effects the store has made durable. Windows reuses matching saved
+//! names and checks them against the file system on every start.
 
 use std::fs;
 use std::io::{self, Write};
@@ -19,8 +19,7 @@ pub(crate) struct Identity {
     pub extensions: Vec<String>,
     /// Real root paths, in scope order.
     pub roots: Vec<String>,
-    /// FSEvents database UUID of each root's volume, in `roots` order. A new UUID means the
-    /// event history was reset and old event ids mean nothing.
+    /// Volume identities in `roots` order. macOS uses the FSEvents database UUID.
     pub volumes: Vec<String>,
 }
 
@@ -49,25 +48,33 @@ impl SavedState {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum StartPoint {
     /// Replay events after this id; the store is otherwise current.
+    #[cfg(target_os = "macos")]
     Resume { since: u64 },
+    /// Retain the cached names and apply the differences found by a walk.
+    #[cfg(target_os = "windows")]
+    Reconcile,
     /// Discard the store and walk every root.
     Rebuild,
 }
 
 pub(crate) fn start_point(saved: Option<&SavedState>, current: &Identity) -> StartPoint {
-    match saved {
-        Some(saved)
-            if saved.format == FORMAT
-                && saved.scan_complete
-                && saved.last_event_id != 0
-                && &saved.identity == current =>
-        {
-            StartPoint::Resume {
-                since: saved.last_event_id,
-            }
-        }
-        _ => StartPoint::Rebuild,
+    let Some(saved) = saved.filter(|saved| saved.format == FORMAT && &saved.identity == current)
+    else {
+        return StartPoint::Rebuild;
+    };
+    #[cfg(target_os = "macos")]
+    if saved.scan_complete && saved.last_event_id != 0 {
+        return StartPoint::Resume {
+            since: saved.last_event_id,
+        };
     }
+    #[cfg(target_os = "windows")]
+    if saved.identity.volumes.iter().all(|id| !id.is_empty()) {
+        // Even an interrupted walk can be reused: no thought-to-be-complete event log is
+        // needed, because the comparison checks every saved name against the file system.
+        return StartPoint::Reconcile;
+    }
+    StartPoint::Rebuild
 }
 
 /// A missing, unreadable or malformed file reads as no state, which forces a rebuild.
@@ -106,6 +113,7 @@ mod tests {
         }
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn resumes_only_a_completed_matching_store() {
         let current = identity();
@@ -134,6 +142,25 @@ mod tests {
             start_point(Some(&complete(42)), &changed),
             StartPoint::Rebuild
         );
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn reconciles_partial_matching_stores_with_known_volumes() {
+        let current = identity();
+        assert_eq!(
+            start_point(Some(&SavedState::new(current.clone())), &current),
+            StartPoint::Reconcile
+        );
+        let mut changed = current.clone();
+        changed.volumes = vec!["other-volume".into()];
+        assert_eq!(
+            start_point(Some(&complete(0)), &changed),
+            StartPoint::Rebuild
+        );
+        changed.volumes = vec![String::new()];
+        let unknown = SavedState::new(changed.clone());
+        assert_eq!(start_point(Some(&unknown), &changed), StartPoint::Rebuild);
     }
 
     #[test]

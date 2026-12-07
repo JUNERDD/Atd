@@ -19,5 +19,8 @@ file-index = { path = "../file-index" }
 napi = { version = "3.16.2", default-features = false, features = ["napi4"] }
 napi-derive = "3.7.1"
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
+
 [build-dependencies]
 napi-build = "2.6.0"

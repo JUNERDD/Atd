@@ -19,7 +19,7 @@ use std::time::UNIX_EPOCH;
 
 use ignore::{DirEntry, ParallelVisitor, ParallelVisitorBuilder, WalkBuilder, WalkState};
 
-use crate::scope::Scope;
+use crate::scope::{Scope, at_or_below, relative_to, same_path};
 use crate::store::StoredFile;
 
 /// Which part of a root a walk covers.
@@ -94,9 +94,7 @@ pub(crate) fn walk(
         Focus::Children(path) => (Some(path.to_path_buf()), true),
     };
     if let (Some(target), true) = (&target, children_only) {
-        let depth = target
-            .strip_prefix(&root_path)
-            .map_or(0, |below| below.components().count());
+        let depth = relative_to(target, &root_path).map_or(0, |below| below.components().count());
         builder.max_depth(Some(depth + 1));
     }
     let filter_scope = Arc::clone(scope);
@@ -105,11 +103,14 @@ pub(crate) fn walk(
         let path = entry.path();
         let is_dir = entry.file_type().is_some_and(|kind| kind.is_dir());
         if let Some(target) = &target {
-            let on_chain = target.starts_with(path);
+            let on_chain = at_or_below(target, path);
             let inside = if children_only {
-                !is_dir && path.parent() == Some(target.as_path())
+                !is_dir
+                    && path
+                        .parent()
+                        .is_some_and(|parent| same_path(parent, target))
             } else {
-                path.starts_with(target)
+                at_or_below(path, target)
             };
             if !on_chain && !inside {
                 return false;
@@ -148,6 +149,14 @@ fn admits(scope: &Scope, trees: &Trees, root: usize, entry: &DirEntry) -> bool {
     };
     let (path, depth) = (entry.path(), entry.depth());
     let in_tree = trees.holds_parent_of(path);
+    #[cfg(windows)]
+    if depth > 0
+        && !entry
+            .metadata()
+            .is_ok_and(|metadata| !crate::exclusions::is_excluded_metadata(&metadata, in_tree))
+    {
+        return false;
+    }
     if scope.prunes_directory(root, path, name, depth, in_tree) {
         return false;
     }
@@ -219,7 +228,12 @@ impl Visitor<'_> {
         if !self.scope.keeps_file(self.root, path, name, in_tree) {
             return None;
         }
-        let modified = entry.metadata().ok()?.modified().ok()?;
+        let metadata = entry.metadata().ok()?;
+        #[cfg(windows)]
+        if crate::exclusions::is_excluded_metadata(&metadata, in_tree) {
+            return None;
+        }
+        let modified = metadata.modified().ok()?;
         let modified_secs = modified
             .duration_since(UNIX_EPOCH)
             .map_or(0, |age| age.as_secs());

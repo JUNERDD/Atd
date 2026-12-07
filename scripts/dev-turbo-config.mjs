@@ -44,6 +44,7 @@ function deriveDevTurboConfig(source) {
         ...task.inputs,
         `$TURBO_ROOT$/${CONTEXT_INPUT}`,
         '$TURBO_ROOT$/scripts/dev-native-cache.mjs',
+        '$TURBO_ROOT$/scripts/dev-windows-msvc.mjs',
       ]),
     ],
   };

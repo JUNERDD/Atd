@@ -147,6 +147,7 @@ impl NameList {
 
     /// Whether `rel` or anything below it is stored; `""` asks for the whole root. Folders
     /// compare without case at `/` boundaries, as the word index's prefix deletes do.
+    #[cfg(any(test, target_os = "macos"))]
     pub fn holds_tree(&self, root: &str, rel: &str) -> bool {
         self.root(root).is_some_and(|root| {
             root.folders
@@ -156,6 +157,7 @@ impl NameList {
     }
 
     /// Removes `rel` and everything below it; returns whether anything was stored there.
+    #[cfg(any(test, target_os = "macos"))]
     pub fn remove_tree(&mut self, root: &str, rel: &str) -> bool {
         let Some(root) = self.roots.iter_mut().find(|names| *names.key == *root) else {
             return false;
@@ -177,6 +179,11 @@ impl NameList {
             !folder.files.is_empty()
         });
         removed || root.folders.len() != before
+    }
+
+    #[cfg(target_os = "windows")]
+    pub fn folder(&self, root: &str, rel: &str) -> Option<&Folder> {
+        self.root(root)?.folders.get(rel)
     }
 
     /// Every folder with stored files: its root's key, its key and the folder.
@@ -205,6 +212,7 @@ fn split(rel: &str) -> (&str, &str) {
     rel.rsplit_once('/').unwrap_or(("", rel))
 }
 
+#[cfg(any(test, target_os = "macos"))]
 fn holds(key: &str, folder: &Folder, rel: &str) -> bool {
     if is_below(key, rel) {
         return true;
@@ -219,6 +227,7 @@ fn holds(key: &str, folder: &Folder, rel: &str) -> bool {
 }
 
 /// Whether a folder key is `folder` or below it; every key is below the root's `""`.
+#[cfg(any(test, target_os = "macos"))]
 fn is_below(key: &str, folder: &str) -> bool {
     let (key, folder) = (key.as_bytes(), folder.as_bytes());
     key.len() >= folder.len()

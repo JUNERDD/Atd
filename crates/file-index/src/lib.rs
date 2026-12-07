@@ -1,28 +1,26 @@
 //! Persistent file-name index of the known-format files under the home folder, kept current with
-//! FSEvents. This is the Rust side of the Raycast-style file search planned in
-//! `docs/plans/2026-09-29-macos-native-frontend.md` (P6): a first walk of home, then incremental
-//! updates, with the last applied event id saved so a restart replays only what it missed.
+//! native file-system notifications. After a first walk, macOS resumes the saved FSEvents
+//! history and Windows reconciles the saved index with a background walk.
 //!
 //! - Scope: `scope.rs`, `exclusions.rs` (the earlier search's rules merged with Raycast's; inside
 //!   git work trees, every file the repository's ignore rules keep), ignore files through the
 //!   `ignore` crate (`walk.rs`), local internal volumes only (`volume.rs`).
 //! - Storage: `store.rs`, a `NameStore` trait whose only implementation wraps minidex, plus the
 //!   in-memory `names.rs` list behind it that queries search.
-//! - Updates: `fsevents.rs` → `plan.rs` → `reconcile.rs`, driven by `engine.rs` and
+//! - Updates: `watch.rs` → `plan.rs` → `reconcile.rs`, driven by `engine.rs` and
 //!   `background.rs`.
 //! - Queries: `pattern.rs` parses them, `search.rs` scans every name, `fuzzy.rs` scores fuzzy
 //!   name matches, `rank.rs` orders the hits (the only ranker file search has), `fold.rs` folds
 //!   case, accents, width and separators.
 
-#[cfg(not(target_os = "macos"))]
-compile_error!("file-index watches folders with FSEvents and supports macOS only");
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+compile_error!("file-index supports macOS and Windows");
 
 mod background;
 mod engine;
 mod exclusions;
 mod extensions;
 mod fold;
-mod fsevents;
 mod fuzzy;
 mod names;
 mod pattern;
@@ -36,12 +34,23 @@ mod state;
 mod store;
 mod volume;
 mod walk;
+mod watch;
+#[cfg(target_os = "macos")]
+mod watch_macos;
+#[cfg(target_os = "windows")]
+mod watch_windows;
+#[cfg(target_os = "windows")]
+mod watch_windows_parse;
+#[cfg(target_os = "windows")]
+mod watch_windows_request;
 
 use std::path::{Path, PathBuf};
 
 pub use engine::FileIndex;
 pub use extensions::Extensions;
 pub use fold::NameRange;
+#[cfg(windows)]
+pub use scope::windows_display_path;
 pub use scope::{ICLOUD_LABEL, RootSpec};
 
 /// What `FileIndex::open` indexes.
@@ -87,7 +96,7 @@ pub struct Hit {
 pub enum Phase {
     /// Opened, `start` not called yet. Queries answer from the saved store.
     Idle,
-    /// A walk is running, the first one or a root's rebuild; queries see the files found so far.
+    /// A walk is bringing the index up to date. Windows keeps the saved names available.
     Scanning,
     /// Resumed: the events recorded while the index was closed are being applied, so queries
     /// may still show files as they were then.
@@ -95,7 +104,7 @@ pub enum Phase {
     /// Up to date and following file-system events.
     Watching,
     /// Background work failed (`Status::error` says why): queries answer from the store, which
-    /// may be missing changes until the index is opened again, which rebuilds it.
+    /// may be missing changes until the index is opened again and refreshed.
     Failed,
     Stopped,
 }
@@ -107,13 +116,12 @@ pub struct Status {
     pub resumed: bool,
     /// Files written by walks since `start`, full or partial.
     pub scanned_files: u64,
-    /// Every event up to this id is reflected in the store.
+    /// Every event up to this id is reflected in the store. On Windows the id is zero.
     pub last_event_id: u64,
     /// Roots left out because they are not on a local, internal volume.
     pub skipped_roots: Vec<PathBuf>,
     /// The last background failure, with the phase at `Failed`. The saved state is then marked
-    /// incomplete, so the next `open` rebuilds instead of resuming from a store that may have
-    /// missed changes.
+    /// incomplete, so the next `open` walks the roots to account for missed changes.
     pub error: Option<String>,
 }
 

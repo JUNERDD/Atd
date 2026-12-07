@@ -6,7 +6,9 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { nativeTarget } from '../packages/file-index/scripts/native-target.mjs';
 import { DEV_TURBO_CONFIG, NATIVE_CONTEXT_FILE, syncDevTurboConfig } from './dev-turbo-config.mjs';
+import { windowsMsvcContext } from './dev-windows-msvc.mjs';
 
 const exec = promisify(execFile);
 const repository = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -50,9 +52,13 @@ async function nativeContext() {
     },
   };
   const disabled = (reason) => ({ ...base, enabled: false, reason });
-  if (process.platform !== 'darwin') return disabled('native caching is macOS-only');
-  if (!['arm64', 'x64'].includes(process.arch)) return disabled('unsupported Node architecture');
-  if (Object.keys(process.env).some(isCompilerOverride))
+  const native = nativeTarget(process.platform, process.arch);
+  if (!native) return disabled(`unsupported host ${process.platform}-${process.arch}`);
+  if (
+    Object.keys(process.env).some((name) =>
+      isCompilerOverride(process.platform === 'win32' ? name.toUpperCase() : name),
+    )
+  )
     return disabled('custom compiler environment');
 
   const cwd = await realpath(path.join(repository, 'packages/file-index'));
@@ -60,6 +66,25 @@ async function nativeContext() {
     if (await hasCargoConfig(cwd)) return disabled('custom Cargo configuration');
   } catch {
     return disabled('Cargo configuration could not be checked');
+  }
+
+  if (process.platform === 'win32') {
+    try {
+      const [msvc, tools] = await Promise.all([
+        windowsMsvcContext(process.arch, path.join(cwd, native.addon)),
+        toolIdentities(
+          [
+            ['rustc.exe', ['-vV']],
+            ['cargo.exe', ['-V']],
+          ],
+          cwd,
+        ),
+      ]);
+      if (msvc && tools) return { ...base, enabled: true, tools, msvc };
+    } catch {
+      // No verifiable environment or readable tools for this Node architecture.
+    }
+    return disabled('MSVC or Windows SDK identity is unavailable');
   }
 
   const commands = [
@@ -77,31 +102,34 @@ async function nativeContext() {
       tools: cachedTools,
     };
   }
-  const [identities, probes] = await Promise.all([
-    Promise.allSettled(
-      commands.map(async ([command, args]) => {
-        const { stdout } = await exec(command, args, {
-          cwd,
-          encoding: 'utf8',
-          timeout: 3000,
-          killSignal: 'SIGKILL',
-          maxBuffer: 64 * 1024,
-        });
-        if (!stdout.trim()) throw new Error('Missing tool identity.');
-        return { command, args, identity: stdout.trim() };
-      }),
-    ),
-    probeToolPaths(cwd),
-  ]);
-  if (identities.some((result) => result.status === 'rejected'))
-    return disabled('compiler or SDK identity is unavailable');
-  const tools = identities.map((result) => result.value);
+  const [tools, probes] = await Promise.all([toolIdentities(commands, cwd), probeToolPaths(cwd)]);
+  if (!tools) return disabled('compiler or SDK identity is unavailable');
   await writeCachedTools(tools, probes).catch(() => {});
   return {
     ...base,
     enabled: true,
     tools,
   };
+}
+
+async function toolIdentities(commands, cwd) {
+  const identities = await Promise.allSettled(
+    commands.map(async ([command, args]) => {
+      const { stdout } = await exec(command, args, {
+        cwd,
+        encoding: 'utf8',
+        timeout: 3000,
+        killSignal: 'SIGKILL',
+        maxBuffer: 64 * 1024,
+        windowsHide: true,
+      });
+      if (!stdout.trim()) throw new Error('Missing tool identity.');
+      return { command, args, identity: stdout.trim() };
+    }),
+  );
+  return identities.some((result) => result.status === 'rejected')
+    ? null
+    : identities.map((result) => result.value);
 }
 
 const TOOLCHAIN_CACHE_VERSION = 1;
@@ -206,12 +234,13 @@ function isCompilerOverride(name) {
   return (
     name === 'CARGO' ||
     name.startsWith('CARGO_') ||
-    /^(RUSTC(?:_|$)|RUSTFLAGS$|RUSTDOC(?:_|$)|RUSTDOCFLAGS$|RUSTUP_TOOLCHAIN$|RUST_TARGET_PATH$)/.test(
+    /^(RUSTC(?:_|$)|RUSTFLAGS$|RUSTDOC(?:_|$)|RUSTDOCFLAGS$|RUSTUP_(?:TOOLCHAIN|HOME)$|RUST_TARGET_PATH$)/.test(
       name,
     ) ||
     /^(CC|CXX|CPP|AR|LD|CFLAGS|CXXFLAGS|CPPFLAGS|LDFLAGS)(_|$)/.test(name) ||
     /^(HOST|TARGET)_(CC|CXX|CPP|AR|LD|CFLAGS|CXXFLAGS|CPPFLAGS|LDFLAGS)(_|$)/.test(name) ||
     /^(SDKROOT|DEVELOPER_DIR|TOOLCHAINS|MACOSX_DEPLOYMENT_TARGET)$/.test(name) ||
+    /^(CL|_CL_|LINK|_LINK_|RC|RCFLAGS)$/.test(name) ||
     /^NAPI_(FORCE_BUILD_|TYPE_DEF_)/.test(name)
   );
 }

@@ -39,6 +39,7 @@ export class AttachRefused extends Error {
 
 interface IssuedResult {
   path: string;
+  scope: SearchScope;
   /** The channel the result was issued to. */
   channel: string;
   expiresAt: number;
@@ -112,9 +113,9 @@ export class FileSearchService {
    * with `AttachableRejected`, and the store removes the files stored before it.
    */
   async attach(channel: string, resultIds: string[]): Promise<ResourceRef[]> {
-    const paths = resultIds.map((resultId) => this.resolve(channel, resultId));
+    const results = resultIds.map((resultId) => this.resolve(channel, resultId));
     const scope = await resolveSearchScope(this.roots);
-    return this.resources.saveAll(attachableFiles(paths, scope));
+    return this.resources.saveAll(attachableFiles(results, scope));
   }
 
   /** Aborts in-flight searches and stops the backend; later searches reject. */
@@ -139,7 +140,7 @@ export class FileSearchService {
     for (const hit of hits) {
       if (results.length === limit) break;
       const location = offeredLocation(scope, hit.path);
-      const resultId = location === null ? null : this.issue(channel, hit);
+      const resultId = location === null ? null : this.issue(channel, hit, scope);
       if (location !== null && resultId !== null) results.push(resultOf(resultId, hit, location));
     }
     return results;
@@ -150,7 +151,7 @@ export class FileSearchService {
    * reply names the same file with the same id and the panel keeps its rows (and its highlight)
    * steady. Listing a file again renews its lifetime.
    */
-  private issue(channel: string, hit: SearchHit): string | null {
+  private issue(channel: string, hit: SearchHit, scope: SearchScope): string | null {
     const resultId = createHmac('sha256', this.idKey)
       .update(`${channel}\n${hit.id}`)
       .digest('base64url')
@@ -166,11 +167,11 @@ export class FileSearchService {
       if (entry.expiresAt > now && this.issued.size < MAX_RESULT_IDS) break;
       this.issued.delete(issuedId);
     }
-    this.issued.set(resultId, { path: hit.path, channel, expiresAt: now + RESULT_TTL_MS });
+    this.issued.set(resultId, { path: hit.path, scope, channel, expiresAt: now + RESULT_TTL_MS });
     return resultId;
   }
 
-  private resolve(channel: string, resultId: string): string {
+  private resolve(channel: string, resultId: string): IssuedResult {
     const entry = this.issued.get(resultId);
     // Another channel's id reads as unknown, so ids cannot be probed across windows.
     if (!entry || entry.channel !== channel)
@@ -179,15 +180,22 @@ export class FileSearchService {
       this.issued.delete(resultId);
       throw new SearchResultGone('This search result expired. Search again.');
     }
-    return entry.path;
+    return entry;
   }
 }
 
 /** The files behind `paths` under the attachment rules; one resolved outside `scope` is refused. */
-async function* attachableFiles(paths: string[], scope: SearchScope): AsyncGenerator<NewResource> {
-  for (const filePath of paths) {
-    const file = await inspectAttachable(filePath);
-    if (offeredLocation(scope, file.realPath) === null)
+async function* attachableFiles(
+  results: IssuedResult[],
+  scope: SearchScope,
+): AsyncGenerator<NewResource> {
+  for (const result of results) {
+    const file = await inspectAttachable(result.path);
+    // A junction at the configured OneDrive root may now point at an entirely different folder.
+    if (
+      offeredLocation(scope, file.realPath) === null ||
+      (scope.platform === 'win32' && offeredLocation(result.scope, file.realPath) === null)
+    )
       throw new AttachRefused(
         `${file.name} is outside the searchable folders. Browse for it instead.`,
       );

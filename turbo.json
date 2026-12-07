@@ -49,6 +49,59 @@
         "$TURBO_ROOT$/crates/**"
       ],
       "cache": false,
+      "passThroughEnv": [
+        "CARGO",
+        "CARGO_HOME",
+        "CARGO_BUILD_*",
+        "CARGO_TARGET_*",
+        "CARGO_ENCODED_RUSTFLAGS",
+        "RUSTC*",
+        "RUSTFLAGS",
+        "RUSTDOC*",
+        "RUSTUP_TOOLCHAIN",
+        "RUSTUP_HOME",
+        "RUST_TARGET_PATH",
+        "NAPI_FORCE_BUILD_*",
+        "NAPI_TYPE_DEF_*",
+        "CC",
+        "CC_*",
+        "CXX",
+        "CXX_*",
+        "CPP",
+        "CPP_*",
+        "AR",
+        "AR_*",
+        "LD",
+        "LD_*",
+        "CFLAGS*",
+        "CXXFLAGS*",
+        "CPPFLAGS*",
+        "LDFLAGS*",
+        "HOST_*",
+        "TARGET_*",
+        "SDKROOT",
+        "DEVELOPER_DIR",
+        "TOOLCHAINS",
+        "MACOSX_DEPLOYMENT_TARGET",
+        "CL",
+        "_CL_",
+        "LINK",
+        "_LINK_",
+        "RC",
+        "RCFLAGS",
+        "VSINSTALLDIR",
+        "VCINSTALLDIR",
+        "VCTools*",
+        "VSCMD_*",
+        "WindowsSDK*",
+        "WindowsSdk*",
+        "UniversalCRTSdkDir",
+        "UCRTVersion",
+        "INCLUDE",
+        "LIB",
+        "LIBPATH",
+        "PROCESSOR_ARCHITE*"
+      ],
       "outputs": ["*.node", "index.js", "index.d.ts"]
     },
     "dev": {
@@ -98,6 +151,27 @@
     },
     "format:check": {},
     "@atd/macos#build": {
+      "cache": false
+    },
+    "@atd/windows#build": {
+      "cache": false
+    },
+    "@atd/windows#dev": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/Cargo.toml",
+        "$TURBO_ROOT$/Cargo.lock",
+        "$TURBO_ROOT$/rust-toolchain.toml"
+      ],
+      "cache": false,
+      "persistent": true,
+      "interruptible": true
+    },
+    "@atd/windows#test": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "@atd/windows#codegen:check": {
       "cache": false
     },
     "codegen:check": {

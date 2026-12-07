@@ -1,22 +1,29 @@
-use std::ffi::CStr;
-use std::os::unix::ffi::OsStrExt;
+#[cfg(any(target_os = "macos", test))]
 use std::path::Path;
+
+#[cfg(windows)]
+#[path = "volume_windows.rs"]
+mod windows;
+#[cfg(windows)]
+pub(crate) use windows::{classify, volume_uuid};
 
 /// Where a root lives. Only local, internal volumes are indexed; the walker also stays on each
 /// root's own file system, so volumes mounted below a root are never entered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum VolumeKind {
     Local,
-    /// Not flagged `MNT_LOCAL`: SMB, AFP, NFS, WebDAV and similar mounts.
+    /// A remote drive or filesystem mount, including SMB, AFP, NFS and WebDAV.
     Network,
-    /// Mounted under `/Volumes`, where macOS mounts external and removable disks. The startup
-    /// volume group mounts at `/` and `/System/Volumes/Data`, so a local home never lands here.
-    /// This is a mount-point heuristic; DiskArbitration would be needed to read the media flags.
+    /// A drive reported as removable or optical on Windows, or mounted under `/Volumes` on macOS.
     External,
     Unknown,
 }
 
+#[cfg(target_os = "macos")]
 pub(crate) fn classify(path: &Path) -> VolumeKind {
+    use std::ffi::CStr;
+    use std::os::unix::ffi::OsStrExt;
+
     let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
         return VolumeKind::Unknown;
     };

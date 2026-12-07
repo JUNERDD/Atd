@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use file_index::{FileIndex, IndexOptions, Phase};
+use file_index::{FileIndex, IndexOptions, Phase, RootSpec};
 
 /// `SEARCHABLE_EXTENSIONS` of `packages/agent-contracts/src/attachments.ts`, the list the service
 /// passes, at the time of writing; refresh it with the format table.
@@ -40,7 +40,7 @@ fn main() {
             .nth(1)
             .expect("usage: home_bench <data dir>"),
     );
-    let home = PathBuf::from(std::env::var_os("HOME").expect("HOME"));
+    let home = std::env::home_dir().expect("the current user's home directory");
     let extensions: Vec<String> = EXTENSIONS.split(' ').map(str::to_string).collect();
 
     let started = Instant::now();
@@ -61,12 +61,7 @@ fn main() {
         status.skipped_roots.len(),
         status.error.is_some()
     );
-    println!(
-        "rss after walk: {} MiB (peak {} MiB, footprint {} MiB)",
-        rss_mib(),
-        peak_rss_mib(),
-        footprint_mib()
-    );
+    report_memory("after walk");
 
     for limit in LIMITS {
         let mut latencies = Vec::new();
@@ -88,11 +83,7 @@ fn main() {
             at(1.0)
         );
     }
-    println!(
-        "rss after queries: {} MiB (footprint {} MiB)",
-        rss_mib(),
-        footprint_mib()
-    );
+    report_memory("after queries");
     index.close().unwrap();
     drop(index);
 
@@ -114,14 +105,30 @@ fn main() {
 
 /// Create-to-searchable and rename-to-searchable latency on a temporary folder.
 fn freshness(extensions: &[String]) {
-    let temp = std::env::temp_dir().join(format!("file-index-bench-{}", std::process::id()));
-    let (home, data) = (temp.join("home"), temp.join("data"));
+    let temp = tempfile::tempdir().unwrap();
+    let (home, data) = (temp.path().join("home"), temp.path().join("data"));
     std::fs::create_dir_all(&home).unwrap();
-    let index = FileIndex::open(&data, IndexOptions::home(&home, extensions.to_vec())).unwrap();
+    let options = IndexOptions {
+        roots: vec![RootSpec {
+            path: home.clone(),
+            label: String::new(),
+            skips_system_folder: true,
+        }],
+        extensions: extensions.to_vec(),
+    };
+    let index = FileIndex::open(&data, options).unwrap();
     index.start().unwrap();
+    let started = Instant::now();
     while index.status().phase != Phase::Watching {
+        assert!(
+            started.elapsed() < WALK_DEADLINE && index.status().error.is_none(),
+            "benchmark watcher did not become ready"
+        );
         std::thread::sleep(Duration::from_millis(10));
     }
+    #[cfg(windows)]
+    let home = dunce::canonicalize(home).unwrap();
+    #[cfg(target_os = "macos")]
     let home = home.canonicalize().unwrap();
     let created = home.join("fresh-bench-file.md");
     let start = Instant::now();
@@ -135,20 +142,67 @@ fn freshness(extensions: &[String]) {
     println!("rename -> searchable: {:.0?}", start.elapsed());
     index.close().unwrap();
     drop(index);
-    std::fs::remove_dir_all(&temp).unwrap();
 }
 
 fn wait_found(index: &FileIndex, query: &str, path: &Path) {
+    let started = Instant::now();
     while !index
         .query(query, 20)
         .unwrap()
         .iter()
         .any(|hit| hit.path == path)
     {
+        assert!(
+            started.elapsed() < WALK_DEADLINE && index.status().error.is_none(),
+            "benchmark change was not indexed"
+        );
         std::thread::sleep(Duration::from_millis(5));
     }
 }
 
+#[cfg(target_os = "macos")]
+fn report_memory(label: &str) {
+    println!(
+        "rss {label}: {} MiB (peak {} MiB, footprint {} MiB)",
+        rss_mib(),
+        peak_rss_mib(),
+        footprint_mib()
+    );
+}
+
+#[cfg(windows)]
+fn report_memory(label: &str) {
+    use windows_sys::Win32::System::ProcessStatus::{
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+
+    let mut memory = PROCESS_MEMORY_COUNTERS_EX {
+        cb: size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: the pseudo-handle denotes this process. The extended structure begins with the
+    // base counters and remains writable for the size passed to the API.
+    let success = unsafe {
+        K32GetProcessMemoryInfo(GetCurrentProcess(), (&raw mut memory).cast(), memory.cb)
+    };
+    if success == 0 {
+        eprintln!(
+            "memory counters unavailable: {}",
+            std::io::Error::last_os_error()
+        );
+    } else {
+        let mib = 1024 * 1024;
+        println!(
+            "working set {label}: {} MiB (peak {} MiB, private commit {} MiB)",
+            memory.WorkingSetSize / mib,
+            memory.PeakWorkingSetSize / mib,
+            memory.PrivateUsage / mib
+        );
+    }
+}
+
+#[cfg(target_os = "macos")]
 fn rss_mib() -> u64 {
     let pid = std::process::id().to_string();
     let output = std::process::Command::new("ps")
@@ -164,6 +218,7 @@ fn rss_mib() -> u64 {
 
 /// Physical footprint, the figure Activity Monitor shows: unlike RSS it leaves out pages malloc
 /// has freed but not yet handed back.
+#[cfg(target_os = "macos")]
 fn footprint_mib() -> u64 {
     // SAFETY: `proc_pid_rusage` fills the zeroed `rusage_info_v2` we own for this process.
     let usage = unsafe {
@@ -175,6 +230,7 @@ fn footprint_mib() -> u64 {
     usage.ri_phys_footprint / (1024 * 1024)
 }
 
+#[cfg(target_os = "macos")]
 fn peak_rss_mib() -> u64 {
     // SAFETY: `getrusage` fills the zeroed struct we own.
     let usage = unsafe {

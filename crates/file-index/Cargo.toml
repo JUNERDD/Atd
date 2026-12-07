@@ -16,13 +16,13 @@ minidex = "=0.39.0"
 # subsequence) name matches in `fuzzy.rs`; `safe_read` keeps its SIMD loads inside each haystack.
 frizbee = { version = "=0.13.0", features = ["safe_read"] }
 ignore = "0.4.35"
-libc = "0.2.191"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 thiserror = "2.0.21"
 unicode-normalization = "0.1.26"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2.191"
 # FSEvents through the objc2 bindings, with streams delivered on a dispatch queue. Features are
 # listed exactly because these crates default to wrapping every framework API.
 dispatch2 = { version = "0.3.1", default-features = false, features = ["std", "alloc"] }
@@ -39,5 +39,20 @@ objc2-core-services = { version = "0.3.2", default-features = false, features = 
   "dispatch2",
 ] }
 
+[target.'cfg(windows)'.dependencies]
+dunce = "1.0.5"
+windows-sys = { version = "0.61.2", features = [
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_Threading",
+  "Win32_System_WindowsProgramming",
+] }
+
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_System_ProcessStatus"] }

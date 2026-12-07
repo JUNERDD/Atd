@@ -4,35 +4,16 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::exclusions::RULE_FILES;
+use crate::exclusions::rule_file;
 
-/// FSEvents event flags (`FSEventStreamEventFlags`); `fsevents.rs` asserts they match the SDK.
-pub(crate) mod flags {
-    pub const MUST_SCAN_SUB_DIRS: u32 = 0x0000_0001;
-    pub const EVENT_IDS_WRAPPED: u32 = 0x0000_0008;
-    pub const HISTORY_DONE: u32 = 0x0000_0010;
-    pub const ROOT_CHANGED: u32 = 0x0000_0020;
-    pub const MOUNT: u32 = 0x0000_0040;
-    pub const UNMOUNT: u32 = 0x0000_0080;
-    pub const ITEM_CREATED: u32 = 0x0000_0100;
-    pub const ITEM_REMOVED: u32 = 0x0000_0200;
-    pub const ITEM_RENAMED: u32 = 0x0000_0800;
-    pub const ITEM_IS_DIR: u32 = 0x0002_0000;
-}
+use crate::scope::at_or_below;
+use crate::watch::{RawEvent, flags};
 
 /// What planning needs to know of the scope, answered without reading the disk.
 pub(crate) struct Filter<'a> {
     /// Nothing at or below the path, a folder when the flag says so, can ever be indexed.
     pub never_indexed: &'a dyn Fn(&Path, bool) -> bool,
     pub is_root: &'a dyn Fn(&Path) -> bool,
-}
-
-/// One event as FSEvents delivered it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct RawEvent {
-    pub path: PathBuf,
-    pub flags: u32,
-    pub id: u64,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -85,6 +66,10 @@ pub(crate) fn plan(events: &[RawEvent], filter: &Filter<'_>) -> Plan {
         if flags & MUST_SCAN_SUB_DIRS != 0 || flags == 0 {
             // Coalesced or dropped events: FSEvents only knows that something below changed.
             subtrees.insert(event.path.clone());
+        } else if needs_typed_rescan(flags) {
+            // On Windows, a directory can become hidden/system and older notification
+            // records can omit its type. A targeted walk applies the exact coverage rules.
+            subtrees.insert(event.path.clone());
         } else if flags & ITEM_IS_DIR != 0 {
             // A folder appearing, vanishing or moving changes every file below it; other folder
             // events (metadata, xattrs) change no file name.
@@ -102,9 +87,15 @@ pub(crate) fn plan(events: &[RawEvent], filter: &Filter<'_>) -> Plan {
         plan.files.clear();
         return plan;
     }
-    // Sorted order puts a folder before everything below it.
+    // Process ancestors first even if the platform reports mixed-case paths to the same folder.
+    #[cfg(target_os = "windows")]
+    let subtrees = {
+        let mut ordered: Vec<_> = subtrees.into_iter().collect();
+        ordered.sort_by_key(|subtree| subtree.components().count());
+        ordered
+    };
     for subtree in subtrees {
-        if !plan.subtrees.iter().any(|kept| subtree.starts_with(kept)) {
+        if !plan.subtrees.iter().any(|kept| at_or_below(&subtree, kept)) {
             plan.subtrees.push(subtree);
         }
     }
@@ -112,22 +103,32 @@ pub(crate) fn plan(events: &[RawEvent], filter: &Filter<'_>) -> Plan {
         !plan
             .subtrees
             .iter()
-            .any(|subtree| folder.starts_with(subtree))
+            .any(|subtree| at_or_below(folder, subtree))
     });
     plan
+}
+
+#[cfg(target_os = "windows")]
+fn needs_typed_rescan(flags: u32) -> bool {
+    flags & flags::ITEM_TYPE_UNKNOWN != 0
+        || flags & (flags::ITEM_MODIFIED | flags::ITEM_IS_DIR)
+            == (flags::ITEM_MODIFIED | flags::ITEM_IS_DIR)
+}
+
+#[cfg(target_os = "macos")]
+fn needs_typed_rescan(_flags: u32) -> bool {
+    false
 }
 
 /// The folder whose rules an event changes: an ignore file or marker was written or removed,
 /// or `.git` appeared or went away.
 fn rule_folder(event: &RawEvent, structural: u32) -> Option<&Path> {
-    let name = event.path.file_name()?.to_str()?;
-    let is_git = name == ".git";
-    let changes_rules = RULE_FILES.contains(&name)
-        && if is_git {
-            event.flags & structural != 0
-        } else {
-            event.flags & flags::ITEM_IS_DIR == 0
-        };
+    let name = rule_file(event.path.file_name()?.to_str()?)?;
+    let changes_rules = if name == ".git" {
+        event.flags & structural != 0
+    } else {
+        event.flags & flags::ITEM_IS_DIR == 0
+    };
     changes_rules.then(|| event.path.parent()).flatten()
 }
 
@@ -176,7 +177,7 @@ mod tests {
             event("/h/a/b", ITEM_RENAMED | ITEM_IS_DIR, 1),
             event("/h/a", ITEM_CREATED | ITEM_IS_DIR, 2),
             event("/h/a/b/c.md", ITEM_CREATED | FILE, 3),
-            event("/h/z", 0x0000_0400 | ITEM_IS_DIR, 4),
+            event("/h/z", 0x0000_1000 | ITEM_IS_DIR, 4),
             event("/h/y", MUST_SCAN_SUB_DIRS, 5),
             event("/h/ab/d.md", ITEM_CREATED | FILE, 6),
         ]);

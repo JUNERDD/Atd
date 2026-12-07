@@ -11,7 +11,7 @@ use file_index::{FileIndex, Hit, IndexOptions, Phase};
 
 pub const EXTENSIONS: &[&str] = &["md", "txt", "ts", "json"];
 
-/// A fake home (real path, so it compares with FSEvents paths) and a separate data folder.
+/// A fake home using the same path spelling as search hits, and a separate data folder.
 pub struct Fixture {
     _temp: tempfile::TempDir,
     pub home: PathBuf,
@@ -21,6 +21,9 @@ pub struct Fixture {
 impl Fixture {
     pub fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
+        #[cfg(windows)]
+        let base = dunce::canonicalize(temp.path()).unwrap();
+        #[cfg(not(windows))]
         let base = temp.path().canonicalize().unwrap();
         let home = base.join("home");
         let data = base.join("data");
@@ -45,10 +48,23 @@ impl Fixture {
     }
 
     pub fn options_with(&self, extensions: &[&str]) -> IndexOptions {
-        IndexOptions::home(
-            &self.home,
-            extensions.iter().map(|ext| ext.to_string()).collect(),
-        )
+        let extensions = extensions.iter().map(|ext| ext.to_string()).collect();
+        #[cfg(windows)]
+        {
+            IndexOptions {
+                // Each fixture declares exactly the folder it owns.
+                roots: vec![file_index::RootSpec {
+                    path: self.home.clone(),
+                    label: String::new(),
+                    skips_system_folder: true,
+                }],
+                extensions,
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            IndexOptions::home(&self.home, extensions)
+        }
     }
 
     pub fn open(&self) -> FileIndex {

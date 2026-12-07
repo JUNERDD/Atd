@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import './dev-guard.mjs';
 import { spawn } from 'node:child_process';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { prepareDevNativeCache } from './dev-native-cache.mjs';
 
@@ -8,10 +9,14 @@ const args = process.argv.slice(2);
 if (args.some((arg) => arg !== '--headless')) throw new Error('Usage: dev.mjs [--headless]');
 const config = await prepareDevNativeCache();
 const targets = ['@atd/agent-service#dev', '@atd/desktop#dev:renderer'];
-if (!args.includes('--headless')) targets.push('@atd/macos#dev');
+const windows = process.platform === 'win32';
+if (!args.includes('--headless')) {
+  if (process.platform === 'darwin') targets.push('@atd/macos#dev');
+  if (windows) targets.push('@atd/windows#dev');
+}
 
-// Keep Turbo in its own group so a terminal interrupt reaches it exactly once. Turbo owns
-// task shutdown, including releasing the service lock and stopping the app it opened.
+// Keep Turbo in its own group. On Unix, Turbo handles graceful shutdown. On Windows, keep
+// the wrapper away from console input so this process can handle Ctrl-C and reap its tree.
 const child = spawn(
   process.execPath,
   [
@@ -23,15 +28,45 @@ const child = spawn(
     '--output-logs=new-only',
     '--continue=dependencies-successful',
   ],
-  { stdio: 'inherit', detached: process.platform !== 'win32' },
+  {
+    stdio: windows ? ['ignore', 'inherit', 'inherit'] : 'inherit',
+    detached: true,
+    windowsHide: windows,
+  },
 );
 let stopping = false;
+let treeExit;
+let stopError;
 function stop() {
   if (stopping) return;
   stopping = true;
+  if (!child.pid) return;
+  if (windows) {
+    const taskkill = process.env.SystemRoot
+      ? path.join(process.env.SystemRoot, 'System32', 'taskkill.exe')
+      : 'taskkill.exe';
+    stopError = undefined;
+    treeExit = new Promise((resolve) => {
+      const killer = spawn(taskkill, ['/PID', String(child.pid), '/T', '/F'], {
+        stdio: ['ignore', 'ignore', 'inherit'],
+        windowsHide: true,
+      });
+      killer.once('error', (error) => {
+        stopError = `Could not stop the Turbo process tree: ${error.message}`;
+      });
+      killer.once('close', (code) => {
+        if (code !== 0 && child.exitCode === null && child.signalCode === null) {
+          stopError ??= `Could not stop the Turbo process tree (taskkill exit ${code}).`;
+          stopping = false;
+        }
+        if (stopError) console.error(stopError);
+        resolve();
+      });
+    });
+    return;
+  }
   try {
-    if (process.platform === 'win32') child.kill('SIGINT');
-    else process.kill(-child.pid, 'SIGINT');
+    process.kill(-child.pid, 'SIGINT');
   } catch (error) {
     if (error.code !== 'ESRCH') throw error;
   }
@@ -41,7 +76,8 @@ child.once('error', (error) => {
   console.error(error.message);
   process.exitCode = 1;
 });
-child.once('close', (code) => {
+child.once('close', async (code) => {
+  await treeExit;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.off(signal, stop);
-  process.exitCode = code ?? (stopping ? 0 : 1);
+  process.exitCode = stopError ? 1 : stopping && windows ? 0 : (code ?? (stopping ? 0 : 1));
 });

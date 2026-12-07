@@ -1,0 +1,15 @@
+{
+  "name": "@atd/windows",
+  "version": "0.13.0",
+  "private": true,
+  "description": "Native Windows host for Atd",
+  "scripts": {
+    "build": "cargo build --locked --package \"ai-win-*\"",
+    "dev": "cargo build --locked --package \"ai-win-*\"",
+    "test": "cargo test --locked --package \"ai-win-*\" && node --test test/file-index.test.mjs",
+    "codegen:check": "node ../desktop/scripts/export-bridge-schema.mjs --check"
+  },
+  "devDependencies": {
+    "@atd/file-index": "workspace:*"
+  }
+}

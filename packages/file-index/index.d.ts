@@ -62,7 +62,7 @@ export interface OpenOptions {
    * gate files outside git work trees; inside one, every file its ignore rules keep is indexed.
    */
   extensions: Array<string>;
-  /** Home folder to index; defaults to `$HOME`. iCloud Drive inside it is indexed as well. */
+  /** Home folder to index; defaults to `HOME`, then `USERPROFILE`. */
   home?: string;
 }
 
@@ -88,3 +88,12 @@ export interface QueryHit {
    */
   matches: Array<MatchRange>;
 }
+
+/**
+ * Reads a previously authorized Windows attachment only if the opened handle resolves to
+ * `expectedPath`. The byte limit is enforced on that same handle.
+ */
+export declare function readVerifiedAttachment(
+  expectedPath: string,
+  limit: number,
+): Promise<Buffer>;

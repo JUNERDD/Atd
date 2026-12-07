@@ -11,13 +11,15 @@ use std::sync::Arc;
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
+mod verified_attachment;
+
 #[napi(object)]
 #[derive(Debug)]
 pub struct OpenOptions {
     /// Extensions without dots: `SEARCHABLE_EXTENSIONS` from the service's attachment rules. They
     /// gate files outside git work trees; inside one, every file its ignore rules keep is indexed.
     pub extensions: Vec<String>,
-    /// Home folder to index; defaults to `$HOME`. iCloud Drive inside it is indexed as well.
+    /// Home folder to index; defaults to `HOME`, then `USERPROFILE`.
     pub home: Option<String>,
 }
 
@@ -156,6 +158,19 @@ where
     }
 }
 
+/// Reads a previously authorized Windows attachment only if the opened handle resolves to
+/// `expectedPath`. The byte limit is enforced on that same handle.
+#[napi(ts_return_type = "Promise<Buffer>")]
+pub fn read_verified_attachment(
+    expected_path: String,
+    limit: u32,
+) -> AsyncTask<Job<Vec<u8>, Buffer>> {
+    AsyncTask::new(Job::new(
+        move || verified_attachment::read(&expected_path, limit).map_err(Error::from_reason),
+        Buffer::from,
+    ))
+}
+
 #[napi]
 #[derive(Debug)]
 pub struct FileIndex {
@@ -176,8 +191,10 @@ impl FileIndex {
                 let home = match options.home {
                     Some(home) => PathBuf::from(home),
                     None => std::env::var_os("HOME")
+                        .filter(|home| !home.is_empty())
+                        .or_else(|| std::env::var_os("USERPROFILE").filter(|home| !home.is_empty()))
                         .map(PathBuf::from)
-                        .ok_or_else(|| Error::from_reason("HOME is not set"))?,
+                        .ok_or_else(|| Error::from_reason("HOME and USERPROFILE are unset"))?,
                 };
                 let index_options = file_index::IndexOptions::home(&home, options.extensions);
                 file_index::FileIndex::open(&PathBuf::from(data_dir), index_options).map_err(reason)

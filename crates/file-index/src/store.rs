@@ -13,7 +13,7 @@ use minidex::{FilesystemEntry, Index, Kind, VolumeType};
 use crate::names::NameList;
 
 /// One indexed file: its root's key and its stored path, `/` + displayed location + `/` + name.
-/// Stored paths are unique across roots (iCloud Drive files start with `/iCloud Drive/`).
+/// These display paths can coincide between distinct roots.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StoredFile {
     pub root: String,
@@ -30,11 +30,13 @@ pub(crate) struct StoreError(String);
 pub(crate) trait NameStore: Send + Sync + fmt::Debug {
     /// Inserts files or replaces the entries with the same root and path.
     fn upsert(&self, files: Vec<StoredFile>) -> Result<(), StoreError>;
+    #[cfg(target_os = "macos")]
     fn contains(&self, root: &str, rel: &str) -> bool;
     /// Removes one file; returns whether it was stored. A path never stored writes nothing.
     fn remove(&self, root: &str, rel: &str) -> Result<bool, StoreError>;
     /// Removes `rel` and everything below it, `""` the whole root; returns whether anything was
     /// stored there. A tree holding nothing writes nothing.
+    #[cfg(target_os = "macos")]
     fn remove_tree(&self, root: &str, rel: &str) -> Result<bool, StoreError>;
     /// Runs `read` over the in-memory list of every stored file; writes wait meanwhile.
     fn read_names(&self, read: &mut dyn FnMut(&NameList));
@@ -45,6 +47,7 @@ pub(crate) trait NameStore: Send + Sync + fmt::Debug {
     fn checkpoint(&self) -> Result<(), StoreError>;
     /// Rebuilds the in-memory list from the store, after a walk interleaved its allocations
     /// with the store's own.
+    #[cfg(target_os = "macos")]
     fn compact_names(&self) -> Result<(), StoreError>;
 }
 
@@ -53,8 +56,8 @@ pub(crate) trait NameStore: Send + Sync + fmt::Debug {
 /// Only the store's persistence is used: its word-prefix search would trim candidates by its
 /// own scoring before ours (E3-6), so queries search `names` instead, every stored path held in
 /// memory (about 100 bytes per file), loaded from the index at open and updated after each
-/// successful write. Paths are stored as displayed locations with the root as minidex's volume.
-/// minidex deletes by path across volumes, which is why stored paths must be unique across roots.
+/// successful write. Each root is a minidex volume. Windows also namespaces minidex paths by
+/// root because its point writes and deletes are keyed by path across volumes.
 pub(crate) struct MinidexStore {
     index: Index,
     names: RwLock<NameList>,
@@ -101,7 +104,7 @@ impl MinidexStore {
 impl NameStore for MinidexStore {
     fn upsert(&self, files: Vec<StoredFile>) -> Result<(), StoreError> {
         let entries = files.iter().map(|file| FilesystemEntry {
-            path: PathBuf::from(&file.rel),
+            path: store_path(&file.root, &file.rel),
             volume: file.root.clone(),
             kind: Kind::File,
             last_modified: file.modified_secs.saturating_mul(MICROS),
@@ -118,20 +121,21 @@ impl NameStore for MinidexStore {
         Ok(())
     }
 
+    #[cfg(target_os = "macos")]
     fn contains(&self, root: &str, rel: &str) -> bool {
         self.names().contains(root, rel)
     }
 
     fn remove(&self, root: &str, rel: &str) -> Result<bool, StoreError> {
         // Skipping paths never stored keeps tombstones, and the writes they cost, out of the log.
-        if !self.contains(root, rel) {
+        if !self.names().contains(root, rel) {
             return Ok(false);
         }
-        // minidex deletes a path across volumes; stored paths are unique across roots.
-        self.index.delete(Path::new(rel)).map_err(fail)?;
+        self.index.delete(&store_path(root, rel)).map_err(fail)?;
         Ok(self.names_mut().remove(root, rel))
     }
 
+    #[cfg(target_os = "macos")]
     fn remove_tree(&self, root: &str, rel: &str) -> Result<bool, StoreError> {
         if !self.names().holds_tree(root, rel) {
             return Ok(false);
@@ -155,6 +159,7 @@ impl NameStore for MinidexStore {
         self.index.flush().map_err(fail)
     }
 
+    #[cfg(target_os = "macos")]
     fn compact_names(&self) -> Result<(), StoreError> {
         // Rebuilt after a flush freed minidex's in-memory table: names allocated during a walk
         // sit between that table's allocations and would keep its freed pages resident.
@@ -165,17 +170,19 @@ impl NameStore for MinidexStore {
     }
 }
 
-/// Every live file in the index: all stored paths start with `/`, so the empty prefix matches
+/// Every live file in the index: paths start with the native separator, so the empty prefix matches
 /// them all, prefix tombstones applied. The scan streams entries into the list instead of
 /// collecting them first, and with no early stop it always visits every entry.
 fn list_all(index: &Index) -> Result<NameList, StoreError> {
     let mut names = NameList::default();
     index
         .for_each_with_prefix(None, "", |entry| {
-            if entry.kind == Kind::File {
+            if entry.kind == Kind::File
+                && let Some(rel) = display_path(&entry.volume, &entry.path)
+            {
                 names.insert(StoredFile {
                     root: entry.volume,
-                    rel: entry.path.to_string_lossy().into_owned(),
+                    rel,
                     modified_secs: entry.last_modified / MICROS,
                 });
             }
@@ -183,6 +190,34 @@ fn list_all(index: &Index) -> Result<NameList, StoreError> {
         })
         .map_err(fail)?;
     Ok(names)
+}
+
+// minidex walks prefixes using the platform separator. Windows uses length-prefixed root
+// namespaces so even equal display locations have distinct persistent keys.
+#[cfg(target_os = "windows")]
+fn store_prefix(root: &str) -> String {
+    format!(r"\{}\{root}", root.len())
+}
+
+#[cfg(target_os = "windows")]
+fn store_path(root: &str, rel: &str) -> PathBuf {
+    PathBuf::from(store_prefix(root) + &rel.replace('/', "\\"))
+}
+
+#[cfg(target_os = "macos")]
+fn store_path(_root: &str, rel: &str) -> PathBuf {
+    PathBuf::from(rel)
+}
+
+#[cfg(target_os = "windows")]
+fn display_path(root: &str, path: &Path) -> Option<String> {
+    let path = path.to_str()?.strip_prefix(&store_prefix(root))?;
+    path.starts_with('\\').then(|| path.replace('\\', "/"))
+}
+
+#[cfg(target_os = "macos")]
+fn display_path(_root: &str, path: &Path) -> Option<String> {
+    Some(path.to_string_lossy().into_owned())
 }
 
 /// minidex timestamps are microseconds, the unit its own recency filter and scoring expect.

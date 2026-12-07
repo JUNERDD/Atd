@@ -7,6 +7,34 @@ use crate::exclusions::{self, NEVER_INDEX_MARKER, RAYCAST_GLOBS};
 use crate::extensions::Extensions;
 use crate::volume::{self, VolumeKind};
 
+#[cfg(windows)]
+#[path = "scope_windows.rs"]
+mod windows;
+#[cfg(windows)]
+pub use windows::windows_display_path;
+#[cfg(windows)]
+pub(crate) use windows::{at_or_below, canonicalize, relative_to, same_path};
+
+#[cfg(not(windows))]
+pub(crate) fn canonicalize(path: &Path) -> std::io::Result<PathBuf> {
+    path.canonicalize()
+}
+
+#[cfg(not(windows))]
+pub(crate) fn same_path(path: &Path, other: &Path) -> bool {
+    path == other
+}
+
+#[cfg(not(windows))]
+pub(crate) fn at_or_below(path: &Path, root: &Path) -> bool {
+    path.starts_with(root)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn relative_to<'a>(path: &'a Path, root: &Path) -> Option<&'a Path> {
+    path.strip_prefix(root).ok()
+}
+
 /// Shown in place of iCloud Drive's real path, which sits inside home's excluded Library folder.
 pub const ICLOUD_LABEL: &str = "iCloud Drive";
 
@@ -16,33 +44,38 @@ pub struct RootSpec {
     pub path: PathBuf,
     /// Prefix of the locations reported for files below this root; empty for home.
     pub label: String,
-    /// Skip the OS-owned `Library` folder directly inside this root (true for home).
+    /// Skip the OS-owned `Library` or `AppData` folder directly inside this root (true for home).
     pub skips_system_folder: bool,
 }
 
 impl RootSpec {
-    /// Home, plus iCloud Drive when it exists, as scope.ts `resolveSearchScope` defines them.
+    /// Home plus the platform's separately indexed cloud folders, when present.
     pub fn home(home: &Path) -> Vec<RootSpec> {
         let mut roots = vec![RootSpec {
             path: home.to_path_buf(),
             label: String::new(),
             skips_system_folder: true,
         }];
-        let icloud = home.join("Library/Mobile Documents/com~apple~CloudDocs");
-        if icloud.is_dir() {
-            roots.push(RootSpec {
-                path: icloud,
-                label: ICLOUD_LABEL.into(),
-                skips_system_folder: false,
-            });
+        #[cfg(target_os = "macos")]
+        {
+            let icloud = home.join("Library/Mobile Documents/com~apple~CloudDocs");
+            if icloud.is_dir() {
+                roots.push(RootSpec {
+                    path: icloud,
+                    label: ICLOUD_LABEL.into(),
+                    skips_system_folder: false,
+                });
+            }
         }
+        #[cfg(windows)]
+        windows::add_onedrive_roots(&mut roots, home);
         roots
     }
 }
 
 #[derive(Debug)]
 pub(crate) struct Root {
-    /// Real path; FSEvents and the walker report real paths.
+    /// Canonical path used by the watcher and walker.
     pub path: PathBuf,
     pub label: String,
     pub skips_system_folder: bool,
@@ -84,14 +117,19 @@ impl Scope {
         let mut roots = Vec::new();
         let mut skipped_roots = Vec::new();
         for spec in specs {
-            let path = spec.path.canonicalize().map_err(|error| {
+            let path = canonicalize(&spec.path).map_err(|error| {
                 Error::InvalidOptions(format!("root {} unreadable: {error}", spec.path.display()))
             })?;
             if volume::classify(&path) != VolumeKind::Local {
+                #[cfg(windows)]
+                let path = windows_display_path(&path).unwrap_or(path);
                 skipped_roots.push(path);
                 continue;
             }
             let mut builder = OverrideBuilder::new(&path);
+            builder
+                .case_insensitive(cfg!(windows))
+                .map_err(|error| Error::Internal(error.to_string()))?;
             for glob in RAYCAST_GLOBS {
                 builder
                     .add(glob)
@@ -121,15 +159,20 @@ impl Scope {
 
     /// The most specific root containing `path`, with the components below it.
     pub fn root_of<'a>(&self, path: &'a Path) -> Option<(usize, Vec<&'a str>)> {
-        let (index, root) = self
+        let (index, below) = self
             .roots
             .iter()
             .enumerate()
-            .filter(|(_, root)| path.starts_with(&root.path))
-            .max_by_key(|(_, root)| root.path.as_os_str().len())?;
-        let segments = path
-            .strip_prefix(&root.path)
-            .ok()?
+            .filter_map(|(index, root)| {
+                Some((
+                    index,
+                    relative_to(path, &root.path)?,
+                    root.path.components().count(),
+                ))
+            })
+            .max_by_key(|(_, _, depth)| *depth)
+            .map(|(index, below, _)| (index, below))?;
+        let segments = below
             .components()
             .map(|component| match component {
                 Component::Normal(name) => name.to_str(),
@@ -167,8 +210,14 @@ impl Scope {
         let spec = &self.roots[root];
         let home_level = spec.skips_system_folder && depth == 1;
         exclusions::is_excluded_directory(name, in_tree, home_level)
-            || spec.overrides.matched(path, true).is_ignore()
-            || self.own_dir.as_deref() == Some(path)
+            || spec
+                .overrides
+                .matched(relative_to(path, &spec.path).unwrap_or(path), true)
+                .is_ignore()
+            || self
+                .own_dir
+                .as_deref()
+                .is_some_and(|own| same_path(path, own))
     }
 
     /// Whether an admitted directory outside any work tree starts one.
@@ -178,14 +227,19 @@ impl Scope {
 
     /// Whether a file found inside an unpruned directory is kept.
     pub fn keeps_file(&self, root: usize, path: &Path, name: &str, in_tree: bool) -> bool {
+        let spec = &self.roots[root];
         !exclusions::is_excluded_file(name, in_tree)
             && (in_tree || self.extensions.matches_name(name))
-            && !self.roots[root].overrides.matched(path, false).is_ignore()
+            && !spec
+                .overrides
+                .matched(relative_to(path, &spec.path).unwrap_or(path), false)
+                .is_ignore()
     }
 
     /// Where a directory stands: `None` when it lies outside every root or it or a folder above
     /// it is pruned, otherwise whether it lies inside a work tree. Reads the disk along the way
     /// for markers and work trees.
+    #[cfg(target_os = "macos")]
     pub fn directory_context(&self, path: &Path) -> Option<bool> {
         let (root, segments) = self.root_of(path)?;
         let mut dir = self.roots[root].path.clone();
@@ -206,13 +260,13 @@ impl Scope {
     /// `path` itself is a folder; a file is judged by the folders holding it. A path holding a
     /// root never is. Lets event handling drop events before planning them.
     pub fn never_indexed(&self, path: &Path, is_dir: bool) -> bool {
-        if self.roots.iter().any(|root| root.path.starts_with(path)) {
+        if self.roots.iter().any(|root| at_or_below(&root.path, path)) {
             return false;
         }
         if self
             .own_dir
             .as_deref()
-            .is_some_and(|own| path.starts_with(own))
+            .is_some_and(|own| at_or_below(path, own))
         {
             return true;
         }
@@ -234,17 +288,27 @@ impl Scope {
     pub fn root_by_key(&self, key: &str) -> Option<usize> {
         self.roots
             .iter()
-            .position(|root| root.path.as_os_str() == key)
+            .position(|root| same_path(&root.path, Path::new(key)))
     }
 
     /// Absolute path of a stored entry.
     pub fn absolute(&self, root: usize, rel: &str) -> PathBuf {
         let root = &self.roots[root];
-        let below = rel
-            .trim_start_matches('/')
-            .trim_prefix(root.label.as_str())
-            .trim_start_matches('/');
-        root.path.join(below)
+        let rel = rel.trim_start_matches('/');
+        let below = if root.label.is_empty() {
+            rel
+        } else if rel == root.label {
+            ""
+        } else {
+            rel.strip_prefix(root.label.as_str())
+                .and_then(|suffix| suffix.strip_prefix('/'))
+                .unwrap_or(rel)
+        };
+        let mut path = root.path.clone();
+        for part in below.split('/').filter(|part| !part.is_empty()) {
+            path.push(part);
+        }
+        path
     }
 
     /// The stored form of a path inside a root: `/`, the root's label, then the folders below it,
@@ -252,15 +316,18 @@ impl Scope {
     /// are the folder words a query can match. The root itself maps to `""` or `"/<label>"`.
     pub fn relative(&self, root: usize, path: &Path) -> Option<String> {
         let root = &self.roots[root];
-        let below = path.strip_prefix(&root.path).ok()?;
+        let below = relative_to(path, &root.path)?;
         let mut rel = String::new();
         if !root.label.is_empty() {
             rel.push('/');
             rel.push_str(&root.label);
         }
         for component in below.components() {
+            let Component::Normal(name) = component else {
+                return None;
+            };
             rel.push('/');
-            rel.push_str(component.as_os_str().to_str()?);
+            rel.push_str(name.to_str()?);
         }
         Some(rel)
     }

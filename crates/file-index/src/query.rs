@@ -49,12 +49,18 @@ pub(crate) fn query(shared: &Shared, text: &str, limit: usize) -> Result<Vec<Hit
         if hits.len() == limit {
             break;
         }
+        #[cfg(windows)]
+        let Some(path) = crate::windows_display_path(&entry.candidate.path) else {
+            continue;
+        };
         let Ok(metadata) = std::fs::metadata(&entry.candidate.path) else {
             continue;
         };
         if !metadata.is_file() {
             continue;
         }
+        #[cfg(not(windows))]
+        let path = entry.candidate.path;
         let modified_ms = metadata
             .modified()
             .ok()
@@ -62,8 +68,8 @@ pub(crate) fn query(shared: &Shared, text: &str, limit: usize) -> Result<Vec<Hit
             .map(|age| age.as_millis() as u64)
             .or(entry.candidate.modified_ms);
         hits.push(Hit {
-            id: stable_id(&entry.candidate.path),
-            path: entry.candidate.path,
+            id: stable_id(&path),
+            path,
             name: entry.candidate.name,
             location: entry.candidate.location,
             score: entry.score,
@@ -77,10 +83,21 @@ pub(crate) fn query(shared: &Shared, text: &str, limit: usize) -> Result<Vec<Hit
 
 /// FNV-1a 64 of the path bytes: stable across processes and Rust versions, unlike `Hash`.
 fn stable_id(path: &Path) -> String {
-    use std::os::unix::ffi::OsStrExt;
+    #[cfg(unix)]
+    let bytes = {
+        use std::os::unix::ffi::OsStrExt;
+
+        path.as_os_str().as_bytes().iter().copied()
+    };
+    #[cfg(windows)]
+    let bytes = {
+        use std::os::windows::ffi::OsStrExt;
+
+        path.as_os_str().encode_wide().flat_map(u16::to_le_bytes)
+    };
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in path.as_os_str().as_bytes() {
-        hash ^= u64::from(*byte);
+    for byte in bytes {
+        hash ^= u64::from(byte);
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     format!("{hash:016x}")
@@ -96,5 +113,16 @@ mod tests {
         assert_eq!(id, stable_id(Path::new("/Users/a/notes.md")));
         assert_ne!(id, stable_id(Path::new("/Users/a/notes.txt")));
         assert_eq!(stable_id(Path::new("")), "cbf29ce484222325");
+        #[cfg(unix)]
+        assert_eq!(id, "5b2e0b50bfbb8403");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_ids_use_utf16le_including_surrogate_pairs() {
+        assert_eq!(
+            stable_id(Path::new(r"C:\Users\a\報告𠀀.md")),
+            "f78b18a53b09fedf"
+        );
     }
 }

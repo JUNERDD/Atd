@@ -959,7 +959,8 @@ if (__napiLoadedBindingTarget === 'native' && nativeBinding !== __napiRequiredNa
   }
 }
 
-const { FileIndex, Phase } = nativeBinding;
+const { FileIndex, Phase, readVerifiedAttachment } = nativeBinding;
 export { FileIndex };
 export { Phase };
+export { readVerifiedAttachment };
 export const __napiBindingTarget = __napiLoadedBindingTarget;

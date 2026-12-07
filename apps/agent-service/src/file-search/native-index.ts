@@ -1,4 +1,5 @@
 import { access } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { errorMessage, SEARCHABLE_EXTENSIONS } from '@atd/agent-contracts';
 import type { FileIndex, IndexStatus, QueryHit } from '@atd/file-index';
 import { scrubPersonalPaths } from '../diagnostics/scrub-paths.js';
@@ -139,10 +140,9 @@ export async function probeNativeIndexAddon(
 }
 
 /**
- * File names from the native index (`@atd/file-index`, `crates/file-index`): home and iCloud
- * Drive walked once, then kept current through FSEvents, with the index saved under the service
- * data dir so a restart resumes instead of walking again. The index ranks the files and marks
- * where the query matched each name; this backend passes both through unchanged.
+ * The native file-name index walks the searchable folders and keeps them current through file
+ * system events. A saved index can be searched again on restart. The engine ranks the files and
+ * marks where the query matched each name.
  */
 export class NativeIndexBackend implements SearchBackend {
   private readonly lifecycle: IndexLifecycle<OpenIndex>;
@@ -271,7 +271,7 @@ export class NativeIndexBackend implements SearchBackend {
   }
 }
 
-/** Opens the index and starts its walk, or resumes from its saved event id. */
+/** Opens the index and starts scanning or catching up from its saved state. */
 export async function openNativeIndex(
   dataDir: string,
   loadAddon: () => Promise<FileIndexModule> = () => import('@atd/file-index'),
@@ -286,6 +286,7 @@ export async function openNativeIndex(
   });
   lastLoadDiagnostics = { loadErrorCode: null, loadErrors: [] };
   const index = await addon.FileIndex.open(dataDir, {
+    home: homedir(),
     extensions: [...SEARCHABLE_EXTENSIONS],
   }).catch((error: unknown) => {
     throw new OpenFailed(failureOf('open', error));

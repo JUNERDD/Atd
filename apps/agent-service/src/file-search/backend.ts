@@ -74,13 +74,14 @@ const unsupported: SearchBackend = {
 };
 
 /**
- * macOS searches the native file-name index (`native-index.ts`), kept in `indexDir` under the
- * service data dir. Other platforms have no file search.
+ * macOS and Windows search the native file-name index kept under the service data dir.
  */
 export function platformBackend(
   platform: NodeJS.Platform,
   indexDir: string,
   log: Logger,
 ): SearchBackend {
-  return platform === 'darwin' ? new NativeIndexBackend(indexDir, log) : unsupported;
+  return platform === 'darwin' || platform === 'win32'
+    ? new NativeIndexBackend(indexDir, log)
+    : unsupported;
 }

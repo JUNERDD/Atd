@@ -12,7 +12,7 @@ fn keeps_attachable_files_and_applies_every_exclusion() {
     let kept = [
         fixture.write("notes.md", "home level"),
         fixture.write("Documents/plan.md", "nested"),
-        // `Library` is only skipped directly inside home.
+        // `Library` on macOS is only skipped directly inside home.
         fixture.write("proj/Library/inner.md", "deeper Library"),
         fixture.write("repo/keep.ts", "tracked"),
         // Inside a work tree the ignore rules decide, whatever the name or folder.
@@ -28,7 +28,10 @@ fn keeps_attachable_files_and_applies_every_exclusion() {
         fixture.write(".hidden.md", "hidden file"),
         fixture.write("Documents/.secret/hidden-dir.md", "hidden folder"),
         fixture.write("image.png.bak", "not attachable"),
+        #[cfg(target_os = "macos")]
         fixture.write("Library/system.md", "home Library"),
+        #[cfg(windows)]
+        fixture.write("AppData/system.md", "home AppData"),
         fixture.write("proj/Library/Containers/box.md", "Raycast glob"),
         fixture.write("proj/node_modules/pkg/readme.md", "dependency tree"),
         fixture.write("proj/dist/bundle.js.md", "build output"),
@@ -75,6 +78,7 @@ fn keeps_attachable_files_and_applies_every_exclusion() {
 }
 
 #[test]
+#[cfg(target_os = "macos")]
 fn reports_locations_and_keeps_icloud_drive_apart_from_home() {
     let fixture = Fixture::new();
     let local = fixture.write("Projects/2026/cloud.md", "local");
@@ -151,4 +155,135 @@ fn an_empty_query_lists_recently_modified_files() {
     let index = fixture.ready();
     assert_eq!(common::names(&index.query("", 10).unwrap()), ["fresh.md"]);
     assert_eq!(common::names(&index.query("f", 10).unwrap()), ["fresh.md"]);
+}
+
+#[cfg(windows)]
+mod windows {
+    use std::os::windows::ffi::OsStrExt;
+    use std::path::Path;
+    use std::process::Command;
+
+    use windows_sys::Win32::Storage::FileSystem::{
+        FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NORMAL, FILE_ATTRIBUTE_SYSTEM, SetFileAttributesW,
+    };
+
+    use super::*;
+    use crate::common::wait_for;
+
+    fn attributes(path: &Path, flags: u32) {
+        let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+        // SAFETY: the path is a live NUL-terminated UTF-16 string.
+        let ok = unsafe { SetFileAttributesW(wide.as_ptr(), flags) };
+        assert_ne!(
+            ok,
+            0,
+            "{}: {}",
+            path.display(),
+            std::io::Error::last_os_error()
+        );
+    }
+
+    #[test]
+    fn pasted_paths_match_and_the_walk_skips_windows_metadata_and_junctions() {
+        let fixture = Fixture::new();
+        fixture.write("repo/.git/config", "");
+        let kept = fixture.write("Documents/Mixed Case/报告.md", "report");
+        let hidden_in_tree = fixture.write("repo/quiet/inside.md", "hidden, but in git");
+        attributes(hidden_in_tree.parent().unwrap(), FILE_ATTRIBUTE_HIDDEN);
+        attributes(&hidden_in_tree, FILE_ATTRIBUTE_HIDDEN);
+        let hidden = fixture.write("Documents/hidden.md", "hidden outside git");
+        attributes(&hidden, FILE_ATTRIBUTE_HIDDEN);
+        let hidden_dir = fixture.write("Invisible/inside.md", "hidden folder outside git");
+        attributes(hidden_dir.parent().unwrap(), FILE_ATTRIBUTE_HIDDEN);
+        let system = fixture.write("repo/system.md", "system attribute wins inside git");
+        attributes(&system, FILE_ATTRIBUTE_SYSTEM);
+        let desktop = fixture.write("repo/DeskTop.INI", "never offered inside git");
+        let registry = fixture.write("repo/NTUser.DAT", "never offered inside git");
+        let thumbs = fixture.write("repo/Thumbs.DB", "never offered inside git");
+        let recycle = fixture.write("repo/$RECYCLE.BIN/trashed.md", "system folder");
+        let volume = fixture.write("repo/SYSTEM VOLUME INFORMATION/volume.md", "system folder");
+
+        let junction = fixture.home.join("Junction Loop");
+        let output = Command::new("cmd.exe")
+            .args(["/d", "/c", "mklink", "/j"])
+            .arg(&junction)
+            .arg(&fixture.home)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+
+        let index = fixture.ready();
+        let pasted = kept.to_str().unwrap().to_ascii_uppercase();
+        for query in [
+            pasted.replace('/', "\\"),
+            format!(r"\\?\{}", pasted.replace('/', "\\")),
+            r"~\Documents\Mixed Case\报告.md".into(),
+        ] {
+            let hits = index.query(&query, 10).unwrap();
+            let hit = hits.iter().find(|hit| hit.path == kept).unwrap();
+            assert!(!hit.path.to_str().unwrap().starts_with(r"\\?\"));
+            assert_eq!(hit.location, "Documents/Mixed Case");
+            assert_eq!(hit.name, "报告.md");
+        }
+        assert!(finds(&index, "inside", &hidden_in_tree));
+        for path in [
+            hidden,
+            hidden_dir,
+            system,
+            desktop,
+            registry,
+            thumbs,
+            recycle,
+            volume,
+            junction.join("Documents/Mixed Case/报告.md"),
+        ] {
+            assert!(!finds(
+                &index,
+                path.file_stem().unwrap().to_str().unwrap(),
+                &path
+            ));
+        }
+        assert_eq!(index.status().scanned_files, 2);
+    }
+
+    #[test]
+    fn incremental_changes_apply_the_same_windows_exclusions() {
+        let fixture = Fixture::new();
+        fixture.write("repo/.git/config", "");
+        let file = fixture.write("Folder/becomes-hidden.md", "current");
+        let renamed = fixture.write("repo/rename-me.md", "current");
+        let index = fixture.ready();
+        assert!(finds(&index, "becomes-hidden", &file));
+        assert!(finds(&index, "rename-me", &renamed));
+
+        attributes(file.parent().unwrap(), FILE_ATTRIBUTE_HIDDEN);
+        let excluded = fixture.home.join("repo/Desktop.INI");
+        fs::rename(&renamed, &excluded).unwrap();
+        wait_for(
+            || !finds(&index, "becomes-hidden", &file) && !finds(&index, "rename-me", &renamed),
+            "hidden directory and renamed file to leave the index",
+        );
+        assert!(!finds(&index, "Desktop", &excluded));
+
+        attributes(file.parent().unwrap(), FILE_ATTRIBUTE_NORMAL);
+        let visible = fixture.home.join("repo/Visible Again.md");
+        fs::rename(&excluded, &visible).unwrap();
+        wait_for(
+            || finds(&index, "becomes-hidden", &file) && finds(&index, "Visible Again", &visible),
+            "both visible paths to return to the index",
+        );
+
+        let system = fixture.write("repo/system-new.md", "new system file");
+        attributes(&system, FILE_ATTRIBUTE_SYSTEM);
+        let barrier = fixture.write("repo/confirmed-new.md", "new ordinary file");
+        wait_for(
+            || finds(&index, "confirmed-new", &barrier),
+            "ordinary new file to enter the index",
+        );
+        assert!(!finds(&index, "system-new", &system));
+    }
 }
