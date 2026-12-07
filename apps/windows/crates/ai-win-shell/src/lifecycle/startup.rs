@@ -7,6 +7,10 @@ const APPROVED: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Star
 
 fn command() -> Result<String, String> {
     let path = std::env::current_exe().map_err(|e| e.to_string())?;
+    command_for(&path)
+}
+
+fn command_for(path: &std::path::Path) -> Result<String, String> {
     let path = path
         .to_str()
         .ok_or("Atd has an invalid installation path.")?;
@@ -37,11 +41,19 @@ pub fn set(enabled: bool) -> Result<bool, String> {
     }
     if enabled {
         user_registry::set_text(RUN, w!("Atd"), &command()?)?;
-    } else if user_registry::text(RUN, w!("Atd"))?
-        .is_some_and(|text| text.eq_ignore_ascii_case(&command().unwrap_or_default()))
-    {
-        user_registry::delete_value(RUN, w!("Atd"))?;
+    } else {
+        remove_owned(&std::env::current_exe().map_err(|e| e.to_string())?)?;
     }
     // StartupApproved is Windows' decision and is intentionally never mutated.
     observed()
+}
+
+pub(super) fn remove_owned(image: &std::path::Path) -> Result<(), String> {
+    if !cfg!(debug_assertions) {
+        let command = command_for(image)?;
+        if user_registry::text(RUN, w!("Atd"))?.is_some_and(|s| s.eq_ignore_ascii_case(&command)) {
+            user_registry::delete_value(RUN, w!("Atd"))?;
+        }
+    }
+    Ok(())
 }

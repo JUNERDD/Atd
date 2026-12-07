@@ -26,9 +26,9 @@ function isObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function exactKeys(value, keys, where) {
+function exactKeys(value, keys, where, optional = []) {
   if (!isObject(value)) fail(where, 'must be an object');
-  const extra = Object.keys(value).filter((key) => !keys.includes(key));
+  const extra = Object.keys(value).filter((key) => !keys.includes(key) && !optional.includes(key));
   const missing = keys.filter((key) => !(key in value));
   if (extra.length > 0) fail(where, `unexpected ${extra.join(', ')}`);
   if (missing.length > 0) fail(where, `missing ${missing.join(', ')}`);
@@ -59,12 +59,20 @@ function arch(value, where) {
   if (!ARCHS.has(value)) fail(where, `must be arm64 or x64, not ${JSON.stringify(value)}`);
 }
 
+function platform(value, where) {
+  if (value !== undefined && value !== 'darwin' && value !== 'win32')
+    fail(where, 'must be darwin or win32');
+}
+
 /** Checks one `AddonArtifact`. */
 export function checkArtifact(artifact, where = 'artifact') {
-  exactKeys(artifact, ['id', 'version', 'arch', 'sha256', 'size', 'unpackedSize', 'urls'], where);
+  exactKeys(artifact, ['id', 'version', 'arch', 'sha256', 'size', 'unpackedSize', 'urls'], where, [
+    'platform',
+  ]);
   id(artifact.id, `${where}.id`);
   version(artifact.version, `${where}.version`);
   arch(artifact.arch, `${where}.arch`);
+  platform(artifact.platform, `${where}.platform`);
   sha256(artifact.sha256, `${where}.sha256`);
   integer(artifact.size, `${where}.size`, 1, ADDON_MAX_BYTES);
   integer(artifact.unpackedSize, `${where}.unpackedSize`, 1, ADDON_MAX_BYTES);
@@ -82,7 +90,7 @@ export function checkLock(lock, where = 'addons.lock.json') {
   const seen = new Set();
   lock.addons.forEach((artifact, index) => {
     checkArtifact(artifact, `${where}.addons[${index}]`);
-    const key = `${artifact.id}/${artifact.arch}`;
+    const key = `${artifact.id}/${artifact.platform ?? 'darwin'}/${artifact.arch}`;
     if (seen.has(key)) fail(where, `lists ${key} twice`);
     seen.add(key);
   });
@@ -94,11 +102,13 @@ export function checkManifest(manifest, where = 'addon.json') {
     manifest,
     ['schemaVersion', 'id', 'version', 'arch', 'entries', 'executables', 'files'],
     where,
+    ['platform'],
   );
   if (manifest.schemaVersion !== 1) fail(`${where}.schemaVersion`, 'must be 1');
   id(manifest.id, `${where}.id`);
   version(manifest.version, `${where}.version`);
   arch(manifest.arch, `${where}.arch`);
+  platform(manifest.platform, `${where}.platform`);
   if (!isObject(manifest.entries)) fail(`${where}.entries`, 'must be an object');
   const entries = Object.entries(manifest.entries);
   if (entries.length > MAX_ENTRIES) fail(`${where}.entries`, `holds more than ${MAX_ENTRIES}`);
@@ -129,12 +139,16 @@ export function checkManifest(manifest, where = 'addon.json') {
  * Checks the lock a build ships or packs: a valid AddonLock that pins exactly one archive of every
  * add-on in `ADDON_IDS`, all for `arch`, the architecture of the app that carries it.
  */
-export function checkBuildLock(lock, arch, where) {
+export function checkBuildLock(lock, arch, where, expectedPlatform = 'darwin') {
   checkLock(lock, where);
   const ids = lock.addons.map((artifact) => artifact.id).sort();
   if (
-    lock.addons.some((artifact) => artifact.arch !== arch) ||
+    lock.addons.some(
+      (artifact) => artifact.arch !== arch || (artifact.platform ?? 'darwin') !== expectedPlatform,
+    ) ||
     ids.join() !== [...ADDON_IDS].sort().join()
   )
-    throw new Error(`${where} must pin exactly ${ADDON_IDS.join(', ')} for ${arch}.`);
+    throw new Error(
+      `${where} must pin exactly ${ADDON_IDS.join(', ')} for ${expectedPlatform}-${arch}.`,
+    );
 }

@@ -18,15 +18,9 @@ function skill(name: string, version: number, history: string[]): BuiltinSkillEn
 
 /** Product skills, installed as whole directories into `<atdHome>/skills/<name>`. */
 export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
-  // Version 6 asks, through ask_user with recommended options, only when a skill applies and the
-  // steps the request leaves open; saves one model-loadable SKILL.md by default and reports the
-  // defaults it assumed, since the write may not ask; and keeps the description's intent within
-  // the 250 characters the catalog shows.
-  // Version 7 resolves the Personal catalog from the loaded skill's base directory, so isolated
-  // profiles use their own product home without widening access to the rest of their data dir.
-  // Version 8 says that built-in, plugin and shared skills are read-only and that the user
-  // duplicates one to Personal to change the copy, and reserves every product skill's name.
-  skill('create-skill', 8, [
+  // The skill saves into the active product home. Built-in, plugin, and shared skills are
+  // read-only; a user can duplicate one to Personal.
+  skill('create-skill', 9, [
     '52ab561a0217ae8a36d38f325cac6ad50fef2e9a08ebe2b909cf583a49c1f4ae', // v0.1.0
     'd1a926174cf39e889bb828f533cd6e5025753dd5f5b58a907d1298207240a261', // v0.2.0
     '507a3dd5b0aaf1bad22e95b69a725d70f57c4be00dbd1c0517d1705a360a177b', // v0.3.0
@@ -34,6 +28,7 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
     '291d1d6f98f5267e6363b205e6e4cf27929929830374e1b1420135383b6dbb2f', // v0.7.0
     'bf8c5d94445d00bc0ea07712ca6be924617c57fad151c7a76960a6865e242bcf', // v0.8.0
     '8dc7e9c3d4e079f00ab24b2e8f59011e90c223273c90aea4b61908c56636280c', // v0.9.0
+    'f59c50f0f9694e1e4827316df2457c47bcf24d77d953176543c57a489f47a192', // v0.13.0-rc.2
   ]),
   // Version 5 drops the subagent model, which runs never apply (children use the parent run's
   // model with reasoning off), asks through ask_user what the subagent may do (its tools) and, when
@@ -41,13 +36,14 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 6 resolves the Personal agents directory from this skill's active product home.
   // Version 7 says that a plugin's subagent is read-only: the user sets its tools and approval on
   // its page in Settings › Extensions, where every subagent's are, or duplicates it to Personal.
-  skill('create-subagent', 7, [
+  skill('create-subagent', 8, [
     'afcd5e17fcd95c7a24175b9ad23b1d34fa5d7ec91a2ba2535b3708d2f8a18716', // v0.1.0
     '8d375554aef2b10a951ae07c8fa1b08e8ca14a4099fbb160c61e74ccd43217f9', // v0.2.0
     '037b52d1b12f3eb384c20b4613592d4b166fd6cd6ab88ceb656cbfea5e472e5a', // v0.3.0
     'd9b472312c181712db6891c44c99eac33ba131b5f8fa9e65ed333321a510126a', // v0.7.0
     '8b302d312310a13a717679bf6dec11e4a4a447123ed2b238e5cca9a35b4699a9', // v0.8.0
     'ade092eaa3e33f10e8449a15ef87540ff3228a7aba05893ec394f49fb71ce89b', // v0.9.0
+    'd3f97077e40e10c5a7d40d7d7195b94ce4818637ea07e438b46bf54845b846da', // v0.13.0-rc.2
   ]),
   // Version 4 asks through ask_user only which server to add when the request names a capability
   // and how a remote server signs in, never for commands, URLs or secrets; relies on configure_mcp
@@ -56,11 +52,12 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 5 says that servers from installed plugins are unlisted and read-only: the user
   // turns one on or off with its plugin or duplicates it to Personal, and the agent adds none in
   // its place.
-  skill('create-mcp', 5, [
+  skill('create-mcp', 6, [
     'a6b2db9e4c7a64c07d796c9a185485c3066891e5347cabca2c60e9493fe53a9a', // v0.1.0
     '0218f3a2554a829f7a8b88804ff7ed3b5735256d72b82cd9b1f79afe0d0f6917', // v0.2.0
     '077f36db740d59e1db3a53a8fd6a5e6edfd21a6d19b54c7d10bf136cc0c08588', // v0.3.0
     '7bf953b4737e2aa7b499dbeaba5dc8421696b0abe909512c48137b8ebb3d6738', // v0.8.0
+    'ffe8c12c717ddbc77e53c7851e03c6184dcbc149dff65cf3da3cca0ed616569e', // v0.13.0-rc.2
   ]),
   skill('plan-mode', 2, [
     '5f1235318d9257d80386978821d81716ba17e4f7f246f88ef4ecb6e7db791d7b', // v0.1.0
@@ -137,13 +134,14 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // also that such a command may open the plugin's view, and that its plugin decides where it is offered.
   // It sends a command that needs its own code, a view or a place only plugins offer to
   // create-plugin.
-  skill('create-command', 15, [
+  skill('create-command', 16, [
     '5ca2e75cb515fcae3111580bb88925f2213f731916d8b671a787b178f8020b00', // v0.4.0
     '10d86caf2cef8420067ecb3258e5a462fd09c2785723ba03789e6b42a9c22122', // v0.8.0
     '810ed01dbd7273ddaf6d2b0f9a3fa1f63d8b72daa01106f366759592cceb4503', // v0.9.1
     '42c6c0fbf5744db29f638249ecdde4e939dedb3612a098b83cd01989e00d89c8', // v0.10.0
     '63edff2ac25f051a01be354bd2e65b2fbe026e0db1ea61ebfd839366578c7c39', // v0.10.5
     '5e3c24b1fc57ef2751b65ef8af704673a997cd854f06d6a38c2e96d2583684b5', // v0.11.0
+    'cd13190cd6b9410de4d21cd5bdaaf9ee43069dea07e4061589f95ee27dc94147', // v0.13.0-rc.2
   ]),
   // Version 2 covers command reasoning defaults and the user's separate ChatGPT background consent,
   // asks through ask_user only when an automation runs, what each run produces and, for work that
@@ -161,10 +159,11 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // Version 7 covers automations from plugins: read-only name, trigger and action, set up through
   // an update before they can run, never deleted, and copied to change more. It also names the
   // Models page, formerly Providers, as where background use is allowed.
-  skill('create-automation', 7, [
+  skill('create-automation', 8, [
     'f390806f5e7adad1ce065e0c01c93ce4aaab1422bd7b776ffe6e05e1213f2fc1', // v0.7.0
     'fedcfc22a10b6877f5deef0aa01cc31d31e6b12ae2b230463aead37f8264a0ea', // v0.8.0
     'a00c31ca75d36fdce649564ceff17e711803c02b96c57bec2d401d10705d4c96', // v0.10.0
+    'c7a06b9ada81e204543aed15508b188b9572ff2d67c675d52f45d6facf65b97a', // v0.13.0-rc.2
   ]),
   // Version 2 requires ChatGPT background consent for both model calls and app-started agents, and
   // asks at most three questions, one per ask_user call, never about the app's look, name or layout.
@@ -184,12 +183,13 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // `plugin` tool's `capabilities` op, reads `migrated` from `app list`, and sends UI inside Atd
   // itself to create-plugin. A build asks first only under Manual approval, and background use
   // is allowed on the Models page, formerly Providers.
-  skill('create-app', 6, [
+  skill('create-app', 7, [
     'b06fa40069a44df38a73d234f70d1eb7a6fb8167c78f2d16dae3e3f07183a17b', // v0.7.0
     'e83225d07c69498f669a4e203b521d9915382a7c79cf2aa520205baf191f7c9b', // v0.8.0
     '320c51d014765e1071682461c9bfb465a34aa9051547f2812907d3739f7522d9', // v0.9.0
     'cf67645980ffdd7d7d8449f379d1b08ba6bb4de0670c7e58107aed18ad8544cc', // v0.10.2
     '2f27c7b042f0d2bffd495396164d88dd7facbae710187b9010f8a8ee562dcfb4', // v0.12.1
+    '2478a960fd5105d0750aa370ca4fc58eca5a1c63f5277c9d7aa7725d9c5f8522', // v0.13.0-rc.2
   ]),
   // Teaches the `computer` tool: act only on targets approved for the run, observe
   // before and after every change, prove completion with an explicit postcondition rather than a
@@ -303,8 +303,9 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // unpacked, also after they removed it; the extension updates itself with Atd. It also names
   // the approval levels as the app does: Manual approval, Auto approval and Always allow.
   // Version 41 describes navigation on a reused Chrome website and checking a write's outcome.
-  skill('computer-use', 41, [
+  skill('computer-use', 42, [
     '95e7f156fded86138d9a94d342e6b7ffc76fd145636c79df9174965b957eba67', // v0.10.0
+    '62662070cd256f582c2d98e579ae4b0a938732a5f35f91fe062313c3c601d034', // v0.13.0
   ]),
   // Teaches `show_ui` and `update_ui`: show an inline view only when seeing and handling something
   // serves the user better than text, `ask_user` or an app; wait only for input the turn needs;
@@ -314,8 +315,9 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // that read-only diagnostic or measurement summaries and compact tables without interactive
   // controls stay Markdown text rather than becoming a static report-card view. It also sends UI
   // the user keeps inside Atd itself to create-plugin and a tool with its own window to create-app.
-  skill('generative-ui', 2, [
+  skill('generative-ui', 3, [
     'a93063aabeb85a95786f010c4b0c70e9379951479bc4a7a50e04d533b06f5855', // v0.10.0
+    'cb0c6f96c791293c554462d67b1a1b9c4c0c006f04f2517607b9162d10ce92f5', // v0.13.0-rc.2
   ]),
   // Teaches working with what files contain, whatever their format: start from the loaded material
   // and its extraction notes, page through files with `read` instead of loading them whole,
@@ -327,7 +329,9 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // holds them, within a time limit, never page images), which `read` returns without while the
   // material's notes keep its line numbers; the pages still without text are named to the user.
   // Version 3 covers searchable entries, whole-sheet CSV, formula gaps, charts and saved pictures.
-  skill('file-loader', 4, []),
+  skill('file-loader', 5, [
+    '68490aeb9be2f2304e392ac338495e88599a241dcf91656e16a4d700fb7cfe4d', // v0.10.4
+  ]),
   // Teaches building Atd plugins with the `plugin` tool: choose the lowest layer, scaffold, build,
   // diagnose and reload; what the build-time review asks and turns on; and the manifest, runtime,
   // hooks, slots, views, themes and surfaces, with a worked example that builds.
@@ -336,5 +340,7 @@ export const BUILTIN_SKILL_ENTRIES: readonly BuiltinSkillEntry[] = [
   // true for both: the choice of layer moves to references/layers.md, each live lookup names the
   // `plugin` tool op and the `atd plugin` command, and a folder the user owns is developed with
   // `atd plugin` and that skill or installed as built files.
-  skill('create-plugin', 2, []),
+  skill('create-plugin', 3, [
+    '823446fce3bbfadedede93309953ad4c7909c41f68c20b0efc302a67a21c066c', // v0.13.0
+  ]),
 ];

@@ -1,6 +1,6 @@
 ---
 name: atd-plugin
-description: The user wants a plugin for Atd, the macOS agent app, made or changed in the project you work in, for lasting behaviour or UI inside Atd such as hooks on its agent's work, commands that run code, menu entries, panels, themes or rules. Covers writing it and checking, installing and debugging it with the `atd plugin` command. Not for what Atd's own agent makes inside Atd.
+description: The user wants a plugin for Atd, the desktop agent app, made or changed in the project you work in, for lasting behaviour or UI inside Atd such as hooks on its agent's work, commands that run code, menu entries, panels, themes or rules. Covers writing it and checking, installing and debugging it with the `atd plugin` command. Not for what Atd's own agent makes inside Atd.
 ---
 
 # Atd plugins from the user's project
@@ -27,11 +27,11 @@ It does not apply when:
 - **Atd's agent should build it.** The user wants the plugin made inside Atd rather than in this project. Atd's agent has its own tool for that; the user starts it in Settings › Extensions, from Plugin under Create in the Add menu, or from Create plugin while the plugin list is empty.
 - **The result is not a plugin.** A saved prompt, an automation, a single skill, subagent or MCP server, a memory, or an app with its own window and data is made in Atd, whose agent has a skill for each.
 - **The plugin came from elsewhere.** Atd's agent built it, or it was installed from Git, npm or the catalog. It cannot be changed from here: build a separate plugin under a new name, or leave the change to where the plugin came from.
-- **There is no Atd.** Plugins run only in Atd, on macOS.
+- **There is no Atd.** Plugins run only in the Atd desktop app.
 
 ## Find and call `atd`
 
-Use `atd` when it is on `PATH`. Otherwise use the copy in the app bundle, `/Applications/Atd.app/Contents/Resources/bin/atd`, or the same path inside the copy of Atd the user names. When there is none, ask the user where Atd is; never download or install anything in its place, and never install the plugin SDK from npm. The command and its SDK always match the Atd they came with.
+Use `atd` when it is on `PATH`. On Windows, use `bin\atd.exe` beside the installed `Atd.exe` (normally under `%LOCALAPPDATA%\Atd\current`). On macOS, use the app bundle’s `/Applications/Atd.app/Contents/Resources/bin/atd`, or the same path inside the copy of Atd the user names. When there is none, ask the user where Atd is; never download or install anything in its place, and never install the plugin SDK from npm. The command and its SDK always match the Atd they came with.
 
 Run each command at the project's root, or pass the project folder. Pass `--json` and read the answer, and act on the exit code:
 
@@ -97,7 +97,7 @@ Atd enforces most of these. Keep all of them, and never look for a way around on
 
 - **The user decides.** Installing a plugin, turning it on, accepting its review, granting a capability, trusting it and letting an MCP server start happen only in Atd, and only the user does them. Never do them in the user's place, whether by operating Atd's windows or in any other way.
 - **`atd plugin` is your only way into Atd.** Never run `agent-service`, including `agent-service approve`, or any other program of Atd's. Never send requests to Atd's service yourself, never read Atd's data directory or the tokens in it yourself (`atd plugin` reads what it needs), and never copy anything from it into the project. What `atd plugin` cannot do, the user does in Atd.
-- **No secrets in the source.** A token or key the plugin needs is a `writeOnly` setting (`references/manifest.md` › Settings). The user enters it on the plugin's Settings tab, Atd keeps it in the keychain, and the runtime reads it from `atd.settings`. Never write one into the project or onto a command line.
+- **No secrets in the source.** A token or key the plugin needs is a `writeOnly` setting (`references/manifest.md` › Settings). The user enters it on the plugin's Settings tab, Atd keeps it in the platform credential store, and the runtime reads it from `atd.settings`. Never write one into the project or onto a command line.
 - **No "Trust this plugin".** The runtime runs in a sandbox. Letting it run outside the sandbox is a decision only the user makes on the plugin's page. Never suggest it to make something work, and never write code that needs it.
 - **Working means `enabled`.** Never say the plugin works, or is on, before `push` or `status` answers that its current revision is installed and `enabled` is true. Until then, say what the user still has to do.
 - **The build's limits.** They are those of Atd's own agent:
@@ -110,6 +110,6 @@ Atd enforces most of these. Keep all of them, and never look for a way around on
 When the user sets up a project here, or asks what this access means, explain it:
 
 - **What Atd enforces.** Only the user approves anything, in Atd's windows and its own system dialogs. `atd plugin` holds a development token that reaches only the routes for building, pushing and diagnosing plugins, and none of them approves anything; a reinstall goes through the same checks and review as any install. Builds run in a sandbox without network, and Atd writes only the build folders in the project's `.atd/`. `atd` offers only `plugin` commands, and it never prints a token or writes one into the project.
-- **What belongs to the operating system.** Any program running as the same macOS user, an agent like you included, could read Atd's main token or change its data directory. Atd cannot prevent that; the boundary belongs to macOS or to the agent's own sandbox.
-- **What to suggest.** When you run in a sandbox, the user can make that boundary firm: let the sandbox read only `endpoint.json` and `auth/plugin-dev-token` in Atd's data directory (`~/Library/Application Support/AgentService` for the installed app, `AgentService Dev` beside it for a development build), and allow connections to the loopback address, which `atd plugin` uses to reach Atd. Suggest it; change the sandbox's settings only when the user asks you to, and never beyond those two files and loopback.
-- **A local build in a sandbox.** While Atd is closed, `check` and `build` run on this Mac inside your sandbox, where macOS may refuse the build's own sandbox. The command then ends with exit `3` and says why. Ask the user to open Atd and run the command again, so that Atd builds the plugin. Never turn off or loosen your sandbox to make the local build work.
+- **What belongs to the operating system.** Any program running as the same operating-system user, an agent like you included, could read Atd's main token or change its data directory. Atd cannot prevent that; the boundary belongs to the operating system or to the agent's own sandbox.
+- **What to suggest.** When you run in a sandbox, the user can make that boundary firm: let the sandbox read only `endpoint.json` and `auth/plugin-dev-token` in Atd's data directory (`~/Library/Application Support/AgentService` on macOS or `%LOCALAPPDATA%\AgentService` on Windows, `AgentService Dev` beside it for a development build), and allow connections to the loopback address, which `atd plugin` uses to reach Atd. Suggest it; change the sandbox's settings only when the user asks you to, and never beyond those two files and loopback.
+- **A local build in a sandbox.** While Atd is closed, `check` and `build` run on this machine inside your sandbox. The OS may refuse to create the build sandbox. The command then ends with exit `3` and says why. Ask the user to open Atd and run the command again, so that Atd builds the plugin. Never turn off or loosen your sandbox to make the local build work.

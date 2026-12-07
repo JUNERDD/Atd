@@ -12,6 +12,7 @@ import { ResourceStore } from '../resources.js';
 import { ResourceBatch } from '../resources/batch.js';
 import { assertAttached, currentInput } from '../resources/refresh.js';
 import type { RunnerContext, TaskRunner } from '../task-runner.js';
+import type { UpdateQuiescence } from '../update-quiescence.js';
 import { checkChipRanges } from './input-chips.js';
 import {
   branchUserEntries,
@@ -34,6 +35,7 @@ export interface RunAcceptanceDeps {
   /** The shared settings' default tier, frozen onto each task at creation. */
   newTaskTier: () => PermissionTier;
   titles: TaskTitles;
+  updateQuiescence: UpdateQuiescence;
   /** The task's runner, when it has one: its live transcript names the entries a run may replace. */
   runner: (taskId: string) => TaskRunner | undefined;
 }
@@ -64,6 +66,19 @@ export class RunAcceptance {
     internal: InternalSubmitOptions,
     behind?: string,
   ): Promise<SubmitTaskResponse> {
+    const release = this.deps.updateQuiescence.reserve();
+    try {
+      return await this.acceptReserved(request, internal, behind);
+    } finally {
+      release();
+    }
+  }
+
+  private async acceptReserved(
+    request: SubmitTaskRequest,
+    internal: InternalSubmitOptions,
+    behind: string | undefined,
+  ): Promise<SubmitTaskResponse> {
     const { ctx } = this.deps;
     checkChipRanges(request.input);
     // Read before the checks below so acceptance stays free of awaits until the ledger write.
@@ -78,7 +93,7 @@ export class RunAcceptance {
     const previous = ledger.data.tasks.find((item) => item.id === taskId) ?? null;
     if (previous && request.taskId === undefined) {
       // A fresh uuid collided; retry once rather than merging into a stranger.
-      return this.accept({ ...request, taskId: randomUUID() }, internal, behind);
+      return this.acceptReserved({ ...request, taskId: randomUUID() }, internal, behind);
     }
     const active = previous?.runs.some((run) => run.id !== behind && isActiveStatus(run.status));
     if (active || this.accepting.has(taskId))

@@ -1,7 +1,8 @@
+#[path = "explorer_sparse/manifest.rs"]
 mod manifest;
 
 #[cfg(feature = "win11-widgets-board")]
-pub(crate) use manifest::board_provider_declared;
+pub use manifest::board_provider_declared;
 
 use super::{
     explorer_classic,
@@ -94,6 +95,13 @@ fn refresh_at(image: &Path, root: &Path) -> Result<bool, String> {
 }
 
 pub fn command_line(args: &[OsString]) -> Option<Result<(), String>> {
+    command_line_for(args, image())
+}
+
+pub fn command_line_for(
+    args: &[OsString],
+    image: Result<PathBuf, String>,
+) -> Option<Result<(), String>> {
     let command = args.first()?.to_str()?;
     if !matches!(
         command,
@@ -105,7 +113,7 @@ pub fn command_line(args: &[OsString]) -> Option<Result<(), String>> {
     }
     Some((|| {
         let _apartment = DeploymentApartment::open()?;
-        let image = image()?;
+        let image = image?;
         let root = image.parent().ok_or("Missing Atd install directory.")?;
         let _lock = registration_lock()?;
         match (command, &args[1..]) {
@@ -130,7 +138,7 @@ pub fn command_line(args: &[OsString]) -> Option<Result<(), String>> {
                     }
                 }
                 explorer_classic::set(&image, false)?;
-                startup::set(false).map(|_| ())
+                startup::remove_owned(&image)
             }
             ("--probe-system-integration", []) => {
                 let package = installed_at(&package_manager()?, root)?;
@@ -154,6 +162,9 @@ pub fn command_line(args: &[OsString]) -> Option<Result<(), String>> {
     })())
 }
 
+#[path = "../updater/observed.rs"]
+mod observed;
+pub use observed::confirm_target;
 pub fn image() -> Result<PathBuf, String> {
     std::env::current_exe()
         .and_then(|exe| {
@@ -171,6 +182,7 @@ pub fn image() -> Result<PathBuf, String> {
         .map_err(|error| error.to_string())
 }
 
+#[derive(Debug)]
 pub struct DeploymentApartment;
 impl DeploymentApartment {
     pub fn open() -> Result<Self, String> {
@@ -249,14 +261,15 @@ fn observe(manager: &PackageManager, path: &Path) -> Result<Option<Installed>, S
 }
 
 fn register(path: &Path, base: &Path, modern: Option<&Path>) -> Result<(), String> {
-    let base_identity = manifest::archive(base, Kind::Base)?;
+    let (_held_base, base_identity) = manifest::archive(base, Kind::Base)?;
     let manager = package_manager()?;
     let mut prior = installed_at(&manager, path)?;
     if let Some(modern) = modern {
-        let result = manifest::archive(modern, Kind::Modern).and_then(|requested| {
-            explorer_policy::require_paired_variants(&base_identity, &requested)?;
-            deploy(&manager, path, prior.as_ref(), modern, &requested)
-        });
+        let result =
+            manifest::archive(modern, Kind::Modern).and_then(|(_held_modern, requested)| {
+                explorer_policy::require_paired_variants(&base_identity, &requested)?;
+                deploy(&manager, path, prior.as_ref(), modern, &requested)
+            });
         if let Err(error) = result {
             eprintln!("Atd modern Explorer registration: {error}");
             let observed = installed_at(&manager, path);

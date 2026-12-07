@@ -52,6 +52,7 @@ impl App {
     ) -> Result<Option<Value>, String> {
         let owner = window.hwnd.get();
         match method {
+            "app.about" => return Ok(Some(self.updater.about())),
             "app.startup" if window.surface == Surface::Panel => {
                 let state = params["state"].as_str().ok_or("Missing startup state.")?;
                 if self.background {

@@ -54,7 +54,7 @@ export default definePlugin({
 
 ### Settings
 
-- **Reading.** `settings.get(key)` and `settings.current()` give the values of the plugin's settings schema (`manifest.md`): the stored value, else the schema's `default`. A secret (`writeOnly`) arrives with its real value from the keychain.
+- **Reading.** `settings.get(key)` and `settings.current()` give the values of the plugin's settings schema (`manifest.md`): the stored value, else the schema's `default`. A secret (`writeOnly`) arrives through the host credential store.
 - **When they arrive.** Atd pushes the values right after the runtime reports ready, before the first request reaches a handler, and again after every change.
   - Handlers can read them directly.
   - `onStart` runs before the first push, so never wait for settings inside `onStart`: the runtime would never report ready. Code that `onStart` starts in the background awaits `settings.ready()` instead.
@@ -164,8 +164,8 @@ A trigger runs a function without a conversation. Every trigger is `{name, title
 | `event`    | `event`                                                                                                            | Atd offers plugins no events yet. Such a trigger never runs, and the plugin's page reports it. |
 
 - **`schedule`.**
-  - Without a `timezone` it follows this Mac's time zone. An interval is at least 15 minutes.
-  - An occurrence the Mac slept through is skipped, not caught up.
+  - Without a `timezone` it follows this computer's time zone. An interval is at least 15 minutes.
+  - An occurrence the computer slept through is skipped, not caught up.
   - An occurrence that comes while the previous run is still going is refused.
   - A schedule trigger runs only while Atd runs. A plugin that must react at once to its triggers or keep its menu bar item fresh can ask for `resident` (`manifest.md`).
 - **`hotkey`.** The trigger is listed as a command, and its `shortcut` is a suggestion the user takes or not in Settings › Commands.
@@ -216,3 +216,5 @@ A command or trigger function may run for at most 10 minutes before its caller s
   The plugin's diagnostics show the cause and the log's last lines: `plugin` `diagnostics` inside Atd, `atd plugin status` and `atd plugin logs` outside it.
 
 - **Trust.** The user may let a plugin run outside the sandbox ("Trust this plugin" on its page). Never write code that needs it.
+
+On Windows the build and runtime use the packaged AppContainer helper and a process job. Declare each needed capability through the SDK and report host refusals.

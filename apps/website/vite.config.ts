@@ -4,6 +4,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { reactRouter } from '@react-router/dev/vite';
 import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import { blogContent } from './blog-content.ts';
+import { windowsReleaseSnapshot } from './download-snapshot.ts';
 import { docsContent } from './docs-content.ts';
 import { normalizeAssetBase, websiteMediaAssets } from './media-assets.ts';
 import { pluginsContent } from './plugins-content.ts';
@@ -81,6 +82,11 @@ function previewCleanUrls(): Plugin {
 
 /** Serves download manifests from the page's origin locally, as the `vercel.json` rewrite does live. */
 const downloadManifests = {
+  '/downloads/latest.json': {
+    target: 'https://downloads.atd.best',
+    changeOrigin: true,
+    rewrite: () => '/latest.json',
+  },
   '/downloads/debug.json': {
     target: 'https://downloads.atd.best',
     changeOrigin: true,
@@ -136,7 +142,8 @@ function githubStarsEndpoint(): Plugin {
  * A static site built by React Router (react-router.config.ts): `react-router build` prerenders
  * every page into `dist/client`, which `vite preview` serves as Vercel does.
  */
-export default defineConfig(({ mode }) => ({
+export default defineConfig(async ({ mode }) => ({
+  define: { __ATD_WINDOWS_RELEASES__: JSON.stringify(await windowsReleaseSnapshot()) },
   plugins: [
     reactRouter(),
     devCms(),

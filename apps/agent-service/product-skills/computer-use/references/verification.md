@@ -39,6 +39,8 @@ This check is not a way to replace a failed action's recorded postcondition. Res
 
 ## Focused native text verification
 
+For Windows UI Automation, verify the selected control’s value or visible result in a new observation. A denied protected-window or integrity check supplies no evidence of a change.
+
 A condition's `locator` addresses one accessibility element, never an OCR box or its `ocr:` ref. OCR refs are input aliases for native `click` and `drag` only; the host requires a unique fresh text match corresponding to the observed box; changed geometry is refused. On apps with sparse trees, verify with native `newText` without a locator; acting on observed screenshot points needs a model qualified for visual steps (`observe` reports `visual`) and a route the host offers for input to the window. It compares fresh AX/OCR text with the action's observation baseline. For a submit or invoke, give it an outcome-specific pattern or a region: the host refuses one with neither, because a rotating placeholder, a carousel or a playback timer anywhere in the window would satisfy it. A broad pattern still proves only that some text changed and needs inspection of the requested outcome.
 
 For focused changes, add `newText.region: {capture, rect}` from the action's full observation. It is available only for attended native app actions, exclusive with `locator`, must fit the capture, and belongs to the same observed surface. Attended means an interactive user-started run rather than an automation; working in the background does not make a run unattended.

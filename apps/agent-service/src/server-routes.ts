@@ -20,6 +20,7 @@ import { registerResourceUpload } from './resources/routes.js';
 import type { ServerDeps } from './server.js';
 import { registerSkillRoutes } from './skills/mount.js';
 import { registerTaskNotices } from './task-notices/routes.js';
+import { registerUpdateQuiesce } from './update-quiesce-route.js';
 
 /**
  * Registers all `/v1` domain route groups and background resource/extraction sweeps
@@ -85,6 +86,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
   // share one load.
   registerMcpRoutes(app, resolveMcp);
   registerApprovalPrompts(app, deps.shellHost.presenter);
+  registerUpdateQuiesce(app, deps);
   registerDiagnosticsRoutes(app, deps);
 }
 

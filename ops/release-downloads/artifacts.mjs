@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { readFile, readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { checkObjectSize, windowsInstallers, WINDOWS } from './windows.mjs';
 import { command } from './command.mjs';
 
 export const REPO = 'JUNERDD/Atd';
-/** The CDN's object cache limit (README: Costs and delivery). */
-const MAX_DMG_BYTES = 512 * 1024 ** 2;
 const STABLE_VERSION = /^\d+\.\d+\.\d+$/;
 const RC_VERSION = /^\d+\.\d+\.\d+-rc\.\d+$/;
 
@@ -29,11 +28,6 @@ export async function hashFile(path) {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest('hex');
-}
-
-function checkSize(size, name) {
-  assert(Number.isInteger(size) && size > 0, `${name} has no size.`);
-  assert(size <= MAX_DMG_BYTES, `${name} exceeds the CDN cache limit.`);
 }
 
 /**
@@ -63,7 +57,7 @@ function versionRank(version) {
   return [major, minor, patch, rc ?? Infinity].map(Number);
 }
 
-function compareVersions(a, b) {
+export function compareVersions(a, b) {
   const [left, right] = [versionRank(a), versionRank(b)];
   const index = left.findIndex((part, i) => part !== right[i]);
   return index === -1 ? 0 : left[index] - right[index];
@@ -115,7 +109,8 @@ export function readGitHubRelease(tag, channel) {
     assert(asset, `The versioned ${arch} release DMG is missing.`);
     assert(feed, `The release's ${arch} update feed (${feedName}) is missing.`);
     assert(/^sha256:[a-f0-9]{64}$/.test(asset.digest), 'GitHub must provide a SHA-256 digest.');
-    checkSize(asset.size, name);
+    checkObjectSize(asset.size, name);
+    checkObjectSize(feed.size, feedName);
     artifacts.push({
       arch,
       name,
@@ -130,7 +125,13 @@ export function readGitHubRelease(tag, channel) {
     buildVersion: version.replaceAll('-', ''),
     tag: release.tag_name,
     releaseId: release.id,
-    artifacts,
+    artifacts: [
+      ...artifacts,
+      ...windowsInstallers(
+        version,
+        release.assets.filter((item) => item.state === 'uploaded'),
+      ),
+    ],
     absent,
     assets: release.assets,
   };
@@ -157,10 +158,11 @@ export async function downloadGitHubRelease(release, directory) {
   for (const artifact of release.artifacts) {
     artifact.file = join(directory, artifact.name);
     artifact.feedFile = join(directory, artifact.feedName);
+    checkObjectSize((await stat(artifact.feedFile)).size, artifact.feedName);
     assert.equal(
       await hashFile(artifact.file),
       artifact.sha256,
-      `The downloaded ${artifact.arch} DMG does not match GitHub's digest.`,
+      `The downloaded ${artifact.name} does not match GitHub's digest.`,
     );
   }
 }
@@ -192,7 +194,7 @@ export async function readSourceDir(directory) {
     'manifest.json needs a buildVersion without "-", such as 0.9.0 or 0.9.0rc.3.',
   );
   assert(Array.isArray(manifest.artifacts), 'manifest.json lists no artifacts.');
-  const known = new Set(ARCHES.map(({ arch }) => arch));
+  const known = new Set([...ARCHES.map(({ arch }) => arch), ...WINDOWS]);
   const listed = new Map();
   for (const entry of manifest.artifacts) {
     assert(known.has(entry?.arch), `manifest.json names an unknown architecture: ${entry?.arch}`);
@@ -212,12 +214,13 @@ export async function readSourceDir(directory) {
     assert.equal(entry.dmg, name, `manifest.json names the wrong ${arch} DMG.`);
     assert.equal(entry.feed, feedName, `manifest.json names the wrong ${arch} feed.`);
     assert(/^[a-f0-9]{64}$/.test(entry.sha256), `manifest.json has no ${arch} SHA-256.`);
-    checkSize(entry.size, name);
+    checkObjectSize(entry.size, name);
     const file = join(directory, name);
     const feedFile = join(directory, feedName);
     const actual = await stat(file).catch(() => undefined);
     assert(actual?.isFile(), `${name} is missing from the source directory.`);
     assert((await stat(feedFile).catch(() => undefined))?.isFile(), `${feedName} is missing.`);
+    checkObjectSize((await stat(feedFile)).size, feedName);
     assert.equal(actual.size, entry.size, `${name} differs from the manifest's size.`);
     assert.equal(
       await hashFile(file),
@@ -234,5 +237,60 @@ export async function readSourceDir(directory) {
       feedFile,
     });
   }
+  const files = (await readdir(directory)).filter(
+    (name) => name.includes('-win-') || name.startsWith('releases.win-'),
+  );
+  const windowsAssets = await Promise.all(
+    files.map(async (name) => {
+      const file = join(directory, name);
+      const size = (await stat(file)).size;
+      checkObjectSize(size, name);
+      return {
+        name,
+        size,
+        digest: name.endsWith('-Setup.exe') ? 'sha256:' + (await hashFile(file)) : undefined,
+      };
+    }),
+  );
+  for (const artifact of windowsInstallers(version, windowsAssets)) {
+    const entry = listed.get(artifact.arch);
+    if (entry) {
+      assert.equal(entry.sha256, artifact.sha256);
+      assert.equal(entry.size, artifact.size);
+      assert.equal(entry.installer, artifact.name);
+      assert.equal(entry.feed, artifact.feedName);
+    }
+    artifacts.push({
+      ...artifact,
+      file: join(directory, artifact.name),
+      feedFile: join(directory, artifact.feedName),
+    });
+  }
+  for (const arch of WINDOWS)
+    assert(
+      !listed.has(arch) || artifacts.some((a) => a.arch === arch),
+      'Listed Windows installer is absent.',
+    );
   return { version, buildVersion, tag: `v${version}`, artifacts, absent };
+}
+
+/** The update reader requests only validated release basenames; check every GitHub digest. */
+export async function obtainWindowsAsset(release, name, file, directory) {
+  const asset = release.assets.find((a) => a.state === 'uploaded' && a.name === name);
+  assert(asset && /^sha256:[a-f0-9]{64}$/.test(asset.digest), `Missing GitHub digest for ${name}`);
+  checkObjectSize(asset.size, name);
+  if (!(await stat(file).catch(() => undefined))?.isFile())
+    command('gh', [
+      'release',
+      'download',
+      release.tag,
+      '--repo',
+      REPO,
+      '--pattern',
+      name,
+      '--dir',
+      directory,
+    ]);
+  assert.equal((await stat(file)).size, asset.size);
+  assert.equal('sha256:' + (await hashFile(file)), asset.digest, `GitHub digest mismatch: ${name}`);
 }

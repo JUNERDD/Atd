@@ -56,7 +56,8 @@ jobs:
         run: |
           aws --version
           gh --version
-      # Mirrors every architecture the release has (ops/release-downloads/README.md).
+      # The mirror verifies both Windows catalogs and feed assets as a release set before
+      # moving installer pointers. Historical releases can contain only the macOS assets.
       - name: Upload and verify the official release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,3 +72,15 @@ jobs:
           AWS_REQUEST_CHECKSUM_CALCULATION: when_required
           AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
         run: node ops/release-downloads/mirror.mjs --tag "$RELEASE_TAG" --channel "$RELEASE_CHANNEL"
+      - name: Record static website follow-up after stable promotion
+        if: inputs.channel == 'stable'
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<'MARKDOWN'
+          ### Refresh the bilingual download pages
+
+          Redeploy the current atd-agent production build without its existing build cache.
+          After the mirror cache expires, run `node apps/website/scripts/verify-download-snapshot.mjs`
+          and record the successful output with this mirror run and the deployment ID.
+          The [release checklist](https://github.com/JUNERDD/Atd/blob/main/apps/website/README.md#refresh-the-static-download-snapshot)
+          also applies when restoring a Mac-only release.
+          MARKDOWN

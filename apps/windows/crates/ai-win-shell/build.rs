@@ -8,6 +8,19 @@ mod pe_identity;
 const BUILD_NUMBER: &str = "ATD_WINDOWS_BUILD_NUMBER";
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=ATD_WINDOWS_REHEARSAL_MIRROR_ID");
+    if let Ok(id) = env::var("ATD_WINDOWS_REHEARSAL_MIRROR_ID") {
+        let component = |s: &str| {
+            s.len() <= 20
+                && !s.starts_with('0')
+                && s.parse::<u64>().is_ok_and(|v| v.to_string() == s)
+        };
+        assert!(
+            id.split_once('-')
+                .is_some_and(|(run, attempt)| component(run) && component(attempt)),
+            "Invalid rehearsal run ID and attempt."
+        );
+    }
     println!("cargo:rerun-if-changed=Atd.manifest");
     println!("cargo:rerun-if-changed=../../package.json");
     println!("cargo:rerun-if-env-changed={BUILD_NUMBER}");
@@ -16,6 +29,19 @@ fn main() {
     let version = package["version"]
         .as_str()
         .expect("The Windows package declares its version");
+    println!("cargo:rerun-if-env-changed=ATD_WINDOWS_RELEASE_VERSION");
+    let override_version = env::var("ATD_WINDOWS_RELEASE_VERSION").ok();
+    let version = override_version.as_deref().unwrap_or(version);
+    assert!(
+        version.len() <= 48
+            && !version.is_empty()
+            && version
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b".-rc".contains(&b)),
+        "Invalid Windows build version"
+    );
+    let _parsed = semver::Version::parse(version)
+        .expect("The Windows release version must be a semantic version");
     let build = env::var(BUILD_NUMBER).unwrap_or_else(|_| version.to_owned());
     assert!(
         build

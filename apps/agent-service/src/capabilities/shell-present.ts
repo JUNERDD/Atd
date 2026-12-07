@@ -11,6 +11,7 @@ import {
   type ShellShown,
 } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
+import type { UpdateQuiescence } from '../update-quiescence.js';
 
 /** One stream connection as the presenter addresses it (the shell host's `ShellLink`). */
 interface PresentLink {
@@ -42,6 +43,7 @@ interface Pending {
  * none, or without an answer in time, a request answers that nothing was shown.
  */
 export class ShellPresenter {
+  private updateQuiescence?: UpdateQuiescence;
   /** Connections that declared shell modules, oldest first. */
   private readonly shells: PresentLink[] = [];
   private readonly pending = new Map<string, Pending>();
@@ -51,6 +53,18 @@ export class ShellPresenter {
   /** Whether a shell is connected to present on. */
   connected(): boolean {
     return this.shells.length > 0;
+  }
+
+  setUpdateQuiescence(gate: UpdateQuiescence): void {
+    this.updateQuiescence = gate;
+  }
+
+  busyForUpdate(): boolean {
+    return this.pending.size > 0;
+  }
+
+  currentConnectionId(): string | undefined {
+    return this.shells.at(-1)?.id;
   }
 
   /** `link` declared shell modules: it may present from now on. */
@@ -87,14 +101,15 @@ export class ShellPresenter {
     return this.ask(request, McpApprovalRequestResultSchema, UNAVAILABLE, CONFIRM_TIMEOUT_MS);
   }
 
-  private ask<T>(
+  private async ask<T>(
     request: ShellPresentRequest,
     schema: TSchema,
     fallback: T,
     timeoutMs: number,
   ): Promise<T> {
     const link = this.shells.at(-1);
-    if (!link) return Promise.resolve(fallback);
+    if (!link) return fallback;
+    this.updateQuiescence?.assertOpen();
     return new Promise((resolve) => {
       const id = randomUUID();
       const settle = (result: T) => {

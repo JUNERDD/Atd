@@ -72,6 +72,14 @@ fn dispatch() -> Result<u32, Box<dyn std::error::Error>> {
             println!("{}", native::creation_time(process.as_raw_handle())?);
             Ok(0)
         }
+        (Some("pdf-pages"), params) => {
+            ocr::render_pages(params)?;
+            Ok(0)
+        }
+        (Some("pdf-count"), [input]) => {
+            ocr::page_count(input)?;
+            Ok(0)
+        }
         (Some("pdf-ocr"), params) => {
             ocr::run(params)?;
             Ok(0)

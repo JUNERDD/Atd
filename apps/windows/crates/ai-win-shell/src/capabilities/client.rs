@@ -39,8 +39,26 @@ impl Service {
         path: &str,
         body: Option<&Value>,
     ) -> Result<Response, String> {
+        self.request_at_epoch(ep, method, path, body, None)
+    }
+    pub fn request_at_epoch(
+        &self,
+        ep: &Endpoint,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+        epoch: Option<u64>,
+    ) -> Result<Response, String> {
         let url = format!("{}{path}", ep.base_url().trim_end_matches('/'));
         let mut request = self.http.request(method, url).bearer_auth(ep.token());
+        if let Some(epoch) = epoch {
+            // The endpoint equality check binds the supplied generation to the one the
+            // native supervisor authenticated, including service restarts on a reused port.
+            if Endpoint::new(ep.base_url(), ep.token(), ep.service_id(), epoch)? != *ep {
+                return Err("Service generation changed".into());
+            }
+            request = request.header("x-relay-epoch", epoch);
+        }
         if let Some(value) = body {
             request = request.json(value);
         }

@@ -98,7 +98,7 @@ Every decision about what a plugin may do is yours, and you make it in Atd. No a
 ## Requirements
 
 - Atd 0.13.0 or later, the first release that comes with the `atd` command.
-- macOS 15 or later. Plugins run only in Atd, on macOS. [Install and set up](/docs/install) covers getting Atd.
+- Plugins run inside Atd. Use the installer for your supported Mac or Windows PC when available. [Install and set up](/docs/install) covers getting Atd.
 - Nothing else to install for building in a project. `atd` runs on the Node.js inside Atd and builds with the SDK that comes with it, so the command, the SDK and the app always match. There is no SDK package to install from npm.
 
 ## Where to go next

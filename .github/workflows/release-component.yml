@@ -15,10 +15,13 @@ on:
       build_version:
         type: string
         required: true
+      windows_handoff:
+        type: string
+        default: release
     outputs:
       component:
         description: Immutable artifact, source commit and input fingerprint for assembly.
-        value: ${{ jobs.prepare.outputs.component }}
+        value: ${{ jobs.prepare.outputs.component || jobs.prepare-windows.outputs.component }}
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ defaults:
 
 jobs:
   prepare:
+    if: inputs.kind != 'windows-service'
     name: Prepare ${{ inputs.kind }} component
     runs-on: ${{ inputs.arch == 'arm64' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 60
@@ -136,3 +140,96 @@ jobs:
           path: ${{ runner.temp }}/release-diagnostics/
           if-no-files-found: warn
           retention-days: 7
+
+  prepare-windows:
+    if: inputs.kind == 'windows-service'
+    name: Prepare unsigned Windows service / ${{ inputs.arch }}
+    runs-on: ${{ inputs.arch == 'arm64' && 'windows-11-arm' || 'windows-latest' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      component: ${{ steps.select.outputs.component }}
+    env:
+      RELEASE_ARCH: ${{ inputs.arch }}
+      VERSION: ${{ inputs.marketing_version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          architecture: ${{ inputs.arch }}
+          cache: pnpm
+      - name: Select the native toolchain
+        run: ./apps/windows/packaging/release/native-tools.ps1 -Arch $env:RELEASE_ARCH -ServiceComponent
+      - name: Determine the unsigned component fingerprint
+        id: key
+        run: |
+          $directory = Join-Path $env:RUNNER_TEMP 'atd-windows-service'
+          $key = node apps/windows/packaging/release/service-component.mjs key --version $env:VERSION
+          if ($LASTEXITCODE -ne 0 -or $key -cnotmatch '^atd-win-service-v1-[a-f0-9]{64}$') { throw 'Missing component key.' }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "key=$key"
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "directory=$directory"
+      # Only a protected main checkout reads or writes the persistent component
+      # namespace. Other refs transfer a freshly built same-run artifact by ID.
+      - name: Restore the exact unsigned component on protected main
+        id: cache
+        if: github.ref == 'refs/heads/main' && github.ref_protected &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/cache/restore@v6.1.0
+        with:
+          path: ${{ steps.key.outputs.directory }}
+          key: ${{ steps.key.outputs.key }}
+      - name: Install the workspace and build the component when absent
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          COMPONENT_DIR: ${{ steps.key.outputs.directory }}
+        run: |
+          if (Test-Path -LiteralPath $env:COMPONENT_DIR) {
+            $unmatched = Join-Path $env:RUNNER_TEMP ('atd-inexact-component-' + [Guid]::NewGuid())
+            Move-Item -LiteralPath $env:COMPONENT_DIR -Destination $unmatched
+          }
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node apps/windows/packaging/release/service-component.mjs build --version $env:VERSION --directory $env:COMPONENT_DIR
+      - name: Verify every file in the unsigned component
+        id: verify
+        env:
+          COMPONENT_DIR: ${{ steps.key.outputs.directory }}
+        run: |
+          $digest = node apps/windows/packaging/release/service-component.mjs verify --version $env:VERSION --directory $env:COMPONENT_DIR
+          if ($LASTEXITCODE -ne 0 -or $digest -cnotmatch '^[a-f0-9]{64}$') { throw 'Invalid Windows component receipt.' }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "digest=$digest"
+      - name: Save the verified unsigned component on protected main
+        if: github.ref == 'refs/heads/main' && github.ref_protected &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          path: ${{ steps.key.outputs.directory }}
+          key: ${{ steps.key.outputs.key }}
+      - uses: actions/upload-artifact@v7.0.2
+        id: upload
+        with:
+          name: windows-service-${{ inputs.arch }}-${{ inputs.windows_handoff }}-${{ steps.key.outputs.key }}
+          path: ${{ steps.key.outputs.directory }}\
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+      - name: Record the immutable same-run handoff
+        id: select
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+          RECEIPT_SHA256: ${{ steps.verify.outputs.digest }}
+          COMPONENT_KEY: ${{ steps.key.outputs.key }}
+          CACHED: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          if ($env:ARTIFACT_ID -cnotmatch '^[1-9][0-9]*$') { throw 'The component was not uploaded.' }
+          $component = @{id=$env:ARTIFACT_ID; key=$env:COMPONENT_KEY; digest=$env:RECEIPT_SHA256} | ConvertTo-Json -Compress
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT -Value "component=$component"
+          $source = if ($env:CACHED -ceq 'true') { 'verified exact protected-main cache hit' } else { 'built in this run' }
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value ("Windows service {0}: {1}, artifact {2}." -f $env:RELEASE_ARCH, $source, $env:ARTIFACT_ID)

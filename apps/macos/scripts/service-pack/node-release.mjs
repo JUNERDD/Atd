@@ -71,7 +71,7 @@ export async function cached(file, url, verify) {
  * architecture name) into `stageDir`, returning the staged executable. Its path inside the stage
  * matches `ServiceLaunchPlan`.
  */
-export async function stageNode({ repoRoot, arch, stageDir }) {
+export async function stageNode({ repoRoot, arch, stageDir, platform = 'darwin' }) {
   const version = (await readFile(path.join(repoRoot, '.node-version'), 'utf8')).trim();
   const manifest = path.join(repoRoot, 'apps', 'agent-service', 'package.json');
   const { engines } = JSON.parse(await readFile(manifest, 'utf8'));
@@ -80,8 +80,11 @@ export async function stageNode({ repoRoot, arch, stageDir }) {
       `.node-version ${version} does not satisfy @atd/agent-service engines.node ${engines.node}.`,
     );
 
-  const base = `node-v${version}-darwin-${arch}`;
-  const archive = { name: `${base}.tar.gz`, member: `${base}/bin/node` };
+  const windows = platform === 'win32';
+  const base = `node-v${version}-${windows ? 'win' : 'darwin'}-${arch}`;
+  const archive = windows
+    ? { name: `${base}.zip`, member: `${base}/node.exe` }
+    : { name: `${base}.tar.gz`, member: `${base}/bin/node` };
   const cacheDir = path.join(repoRoot, 'tmp', 'node-dist', `v${version}`);
   await mkdir(cacheDir, { recursive: true });
   const releaseUrl = `${NODE_RELEASES}/v${version}`;
@@ -94,7 +97,8 @@ export async function stageNode({ repoRoot, arch, stageDir }) {
         .split('\n')
         .map((line) => line.trim().split(/\s+/))
         .find(([, name]) => name === archive.name)?.[0];
-      if (!sum) throw new Error(`SHASUMS256.txt for v${version} lists no ${archive.name}.`);
+      if (!/^[0-9a-f]{64}$/.test(sum ?? ''))
+        throw new Error(`SHASUMS256.txt for v${version} lists no ${archive.name}.`);
       return sum;
     },
   );
@@ -106,24 +110,26 @@ export async function stageNode({ repoRoot, arch, stageDir }) {
   });
   process.stdout.write(`Verified ${archive.name} sha256 ${expected}\n`);
 
-  const extractDir = path.join(cacheDir, 'extract');
+  const extractDir = path.join(cacheDir, `extract-${platform}-${arch}`);
   await rm(extractDir, { recursive: true, force: true });
   await mkdir(extractDir, { recursive: true });
   const tar = spawnSync('tar', ['-xf', archiveFile, '-C', extractDir, archive.member], {
     stdio: 'inherit',
+    windowsHide: true,
   });
   if (tar.status !== 0) throw new Error(`Could not extract ${archive.member} from ${archiveFile}.`);
 
-  const target = path.join(stageDir, 'bin', 'node');
+  const target = windows ? path.join(stageDir, 'node.exe') : path.join(stageDir, 'bin', 'node');
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(path.dirname(target), { recursive: true });
   await copyFile(path.join(extractDir, archive.member), target);
-  await chmod(target, 0o755);
+  if (!windows) await chmod(target, 0o755);
   await rm(extractDir, { recursive: true, force: true });
 
-  const probe = spawnSync(target, ['--version'], { encoding: 'utf8' });
-  if (probe.status !== 0 || probe.stdout.trim() !== `v${version}`)
-    throw new Error(`Staged Node at ${target} did not report v${version}.`);
-  process.stdout.write(`Staged Node ${probe.stdout.trim()} at ${target}\n`);
+  const args = ['-p', 'JSON.stringify([process.version,process.platform,process.arch])'];
+  const probe = spawnSync(target, args, { encoding: 'utf8', windowsHide: true });
+  if (probe.status !== 0 || probe.stdout.trim() !== JSON.stringify([`v${version}`, platform, arch]))
+    throw new Error(`Staged Node at ${target} did not report v${version} ${platform}-${arch}.`);
+  process.stdout.write(`Staged Node v${version} ${platform}-${arch} at ${target}\n`);
   return target;
 }

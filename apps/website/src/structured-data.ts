@@ -4,6 +4,7 @@
  * `SoftwareApplication` node that other pages reference by `@id` as what they are about. The
  * graphs of other page families live in `seo/*-structured-data.ts`.
  */
+import { publishedWindows, windowsArches, windowsDownload } from './content/windows-downloads.ts';
 import { site } from './content/site.ts';
 import { htmlLang, LANGS, langPath, pagePath, type Lang, type Localized } from './i18n/routes.ts';
 
@@ -18,7 +19,7 @@ export interface PageFacts {
 const SITE_ALTERNATE_NAMES = ['Atd App', 'Atd AI', 'Atd for macOS', 'atd.best'] as const;
 
 const SITE_DESCRIPTION =
-  'Atd (anything, anytime, anywhere, to do) is a free, open-source AI desktop agent for macOS.';
+  'Atd (anything, anytime, anywhere, to do) is a free, open-source AI desktop agent for desktop computers.';
 
 const appAlternateNames: Localized<readonly string[]> = {
   en: ['Atd App', 'Atd AI', 'Atd Agent', 'Atd for macOS', 'Anything, Anytime, Anywhere, To Do'],
@@ -148,6 +149,7 @@ export function questionNode(question: string, answer: string) {
  */
 export function homeStructuredData(lang: Lang, siteUrl: string, page: PageFacts): object {
   const ids = schemaIds(siteUrl);
+  const windows = windowsArches.filter((a) => publishedWindows[a]);
   const minMacOS = Math.min(...site.downloads.map((download) => Number(download.minMacOS)));
   const url = `${siteUrl}${langPath[lang]}`;
   const keywords = homeKeywords[lang].join(', ');
@@ -177,10 +179,15 @@ export function homeStructuredData(lang: Lang, siteUrl: string, page: PageFacts)
         image: page.image,
         applicationCategory: 'UtilitiesApplication',
         applicationSubCategory: 'DeveloperApplication',
-        operatingSystem: `macOS ${minMacOS} or later`,
-        processorRequirements: site.downloads.map((download) => download.chip[lang]).join(', '),
+        operatingSystem: windows.length
+          ? [`macOS ${minMacOS} or later`, 'Windows 10 21H2 or later', 'Windows 11 22H2 or later']
+          : `macOS ${minMacOS} or later`,
+        processorRequirements: [...site.downloads.map((d) => d.chip[lang]), ...windows].join(', '),
         softwareVersion: site.version,
-        downloadUrl: site.downloads.map((download) => download.url),
+        downloadUrl: [
+          ...site.downloads.map((d) => d.url),
+          ...windows.map((a) => windowsDownload(a, 'latest')),
+        ],
         installUrl: `${url}#download`,
         releaseNotes: `${siteUrl}${pagePath(lang, 'blog')}`,
         softwareHelp: `${siteUrl}${pagePath(lang, 'faq')}`,

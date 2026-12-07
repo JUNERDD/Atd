@@ -18,7 +18,7 @@ Every enabled command is listed in the command list, the launcher and Settings â
 | `itemMenu:session` | A conversation's menu                                    | The conversation, as `subject`            |
 | `composerAttach`   | The composer's attach menu                               | Nothing                                   |
 | `mention`          | The composer's `@` menu, for a command that opens a view | What the user types after `@`, as `query` |
-| `statusItems`      | The menu bar, as the plugin's default status item        | Nothing                                   |
+| `statusItems`      | The macOS menu bar or Windows tray, as the default item  | Nothing                                   |
 
 - **Selected text.** `selectionToolbar` and `screenshotText` make the command read the selected text as its input. A `runtime` command receives it as `selection`.
 - **Unknown places.** A place this Atd does not have is reported as a diagnostic and ignored.
@@ -167,7 +167,7 @@ The first action of an item is its primary one (Return or a click):
 
 ## Status items
 
-A plugin keeps at most one menu bar item.
+A plugin keeps at most one native status item. On Windows its menu opens from the notification area.
 
 - **Declaring it.** Either declare it in `contributes.statusItems`, or place a command in `statusItems`.
 
@@ -177,7 +177,7 @@ A plugin keeps at most one menu bar item.
 
 - **Updating it.** The runtime calls `atd.status.set({text?, symbol?, command?})`, which needs `status.set` declared. Each field replaces the default:
   - `text` is at most 64 characters;
-  - `symbol` is an SF Symbol name;
+  - `symbol` names an SF Symbol on macOS. Keep a text label for hosts with a different icon set;
   - `command` names one of the plugin's commands, which a click runs.
 - **Keeping it current.** Update it from a schedule trigger or after a command. Atd drops what the plugin set when the plugin is turned off.
 

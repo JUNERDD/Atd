@@ -148,6 +148,10 @@ fn handle(app: &Rc<App>, window: &Rc<Window>, message: RendererMessage, reply: R
             app.window_call(window, &method, &params, reply);
         }
         RendererMessage::Post { method, params } => match method.as_str() {
+            "update.releaseNotesShown" | "update.dismissReleaseNotes" => {
+                app.updater.note_post(app, window, &method, &params)
+            }
+            "update.check" | "update.install" if app.updater.post(window, &method) => {}
             "onboarding.surface" => window.guide_surface(params),
             "window.dragRegions" => {
                 window.update_drag(&params);
@@ -212,6 +216,12 @@ pub(super) fn replay(app: &App, window: &Window) {
     app.user_apps.replay(app, surface);
     if *surface == Surface::Panel {
         app.send(surface, "files.drag", app.imports.state(), true);
+        app.send(
+            surface,
+            "update.releaseNotes",
+            json!({"version":app.updater.notes.pending()}),
+            true,
+        );
     }
     for (key, value) in app.states.borrow().iter() {
         app.send(surface, key, value.clone(), true);

@@ -1,5 +1,6 @@
 import { faq } from '../content/faq/index.ts';
 import { featurePage, featuresHub } from '../content/features/index.ts';
+import { publishedWindows } from '../content/windows-downloads.ts';
 import { site } from '../content/site.ts';
 import {
   docSlugOf,
@@ -42,19 +43,24 @@ interface SiteHeadCopy {
 }
 
 const shortcut = site.shortcut.join(' ');
+const windows = Object.keys(publishedWindows).length > 0;
 
 /** The home page's head copy, and the defaults every other page's head shares. */
 export const siteHeadCopy: Localized<SiteHeadCopy> = {
   en: {
-    title: `${site.name} — Open-Source AI Desktop Agent for macOS`,
-    description: `${site.name} is a free, open-source AI desktop agent app for macOS. Press ${shortcut} for coding, computer use, MCP tools, screenshots, and cloud or local models.`,
+    title: `${site.name} — Open-Source AI Desktop Agent for ${windows ? 'macOS and Windows' : 'macOS'}`,
+    description: windows
+      ? `${site.name} is a free, open-source AI desktop agent for macOS and Windows. Bring your own model for coding, computer use, MCP tools and screen capture.`
+      : `${site.name} is a free, open-source AI desktop agent app for macOS. Press ${shortcut} for coding, computer use, MCP tools, screenshots, and cloud or local models.`,
     homeName: 'Home',
     imageAlt: `${site.name}, lit in white dots on a black LED panel`,
     ogLocale: 'en_US',
   },
   zh: {
-    title: `${site.name} — 开源 macOS AI 桌面智能体，本地模型与电脑操作`,
-    description: `${site.name} 是一款免费开源的 macOS AI 桌面智能体应用。按 ${shortcut} 随时唤起，支持编程、电脑操作、MCP 与技能扩展、长截图录屏，以及云端与本地模型。`,
+    title: `${site.name} — 开源 ${windows ? 'macOS 与 Windows' : 'macOS'} AI 桌面智能体，本地模型与电脑操作`,
+    description: windows
+      ? `${site.name} 是一款支持 macOS 与 Windows 的免费开源 AI 桌面智能体。连接云端或本地模型，开始编程、电脑操作、MCP 工具调用和屏幕捕获。`
+      : `${site.name} 是一款免费开源的 macOS AI 桌面智能体应用。按 ${shortcut} 随时唤起，支持编程、电脑操作、MCP 与技能扩展、长截图录屏，以及云端与本地模型。`,
     homeName: '首页',
     imageAlt: `黑色 LED 面板上，以白色点阵点亮的 ${site.name}`,
     ogLocale: 'zh_CN',

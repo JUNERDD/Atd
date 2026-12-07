@@ -68,3 +68,24 @@ export const downloadCopy = {
     preview: '预览版：',
   },
 } satisfies Localized<DownloadCopy>;
+
+export const windowsCopy = {
+  en: {
+    lede: 'Install Atd, connect a model in Settings → Models, then press Ctrl + Shift + Space to start.',
+    choose: 'Download for Windows',
+    which: 'Find your system type in Settings → System → About.',
+    firstLaunch: 'Run Setup.exe to install Atd for your Windows user account.',
+    processor: 'Processor',
+    other: 'Downloads for macOS',
+    switchTo: 'Downloads for Windows',
+  },
+  zh: {
+    lede: '安装 Atd，在「设置 → 模型」中连接模型，再按 Ctrl + Shift + Space 开始。',
+    choose: '下载 Windows 版',
+    which: '在「设置 → 系统 → 系统信息」中查看系统类型。',
+    firstLaunch: '运行 Setup.exe，为当前用户安装 Atd。',
+    processor: '处理器',
+    other: '下载 macOS 版',
+    switchTo: '下载 Windows 版',
+  },
+};

@@ -25,6 +25,12 @@ Releases are signed with an Apple Developer ID certificate and notarized by Appl
 
 If you install the Intel build on a Mac with Apple silicon, Atd moves to the Apple silicon build with its next update.
 
+## Windows installation and updates
+
+The download section lists Windows installers when a release is available. Windows 10 requires version 21H2 or later, and Windows 11 requires 22H2 or later. Find **System type** in Settings → System → About, choose x64 or ARM64, and run Setup.exe for your user account. The app uses WebView2. Press Ctrl + Shift + Space to open the panel.
+
+The release stores app data in `%LOCALAPPDATA%\AgentService` and personal skills under `%USERPROFILE%\.atd`. Development builds use a separate data directory. Let active tasks finish before installing an update. Uninstalling preserves user data.
+
 ## The welcome guide
 
 The first time you open Atd, the Welcome to Atd window opens. Choose Get Started, or press Return, and go through its steps:

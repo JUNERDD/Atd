@@ -98,7 +98,7 @@ updated: 2026-12-05
 ## 系统要求
 
 - Atd 0.13.0 或更高版本，这是第一个自带 `atd` 命令的版本。
-- macOS 15 或更高版本。插件只在 macOS 上的 Atd 中运行。如何获取 Atd，见[安装与设置](/zh/docs/install)。
+- 插件在 Atd 中运行。请为受支持的 Mac 或 Windows 电脑选择已提供的安装包。如何获取 Atd，见[安装与设置](/zh/docs/install)。
 - 在项目中构建无需另外安装任何东西。`atd` 使用 Atd 内置的 Node.js 运行，并用 Atd 自带的 SDK 构建，因此命令、SDK 和应用始终匹配。npm 上没有需要安装的 SDK 包。
 
 ## 下一步

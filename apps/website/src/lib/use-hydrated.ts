@@ -13,3 +13,7 @@ export function useHydrated(): boolean {
     () => false,
   );
 }
+
+export function useWindowsVisitor(): boolean {
+  return useHydrated() && /Windows/i.test(navigator.userAgent);
+}

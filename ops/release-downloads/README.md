@@ -1,6 +1,6 @@
 # Release download mirror
 
-The website and root README use one permanent URL per architecture:
+The existing Mac download links use one permanent URL per architecture:
 
 | Architecture            | Permanent download                                | Update feed                                  |
 | ----------------------- | ------------------------------------------------- | -------------------------------------------- |
@@ -24,6 +24,17 @@ read the mirror afterwards. `appcast-x64.xml` has no such older readers.
 An x64 build running under Rosetta on Apple silicon reads the arm64 feed instead (`AppUpdater`
 routes it through `AtdArm64FeedURL`), so a mistaken Intel install returns to the native build on
 its next update.
+
+The website enables Windows downloads when the mirror manifest includes the corresponding
+`win-x64` or `win-arm64` entry. Each entry gives the versioned Setup URL, byte count, SHA-256,
+permanent URL and architecture feed. Its release assets include the signed Setup, the full
+package, a delta when an authenticated predecessor is available, and the release's signed catalog
+and trust document. The Windows updater reads `windows/<arch>/releases.<arch>.json` from the
+stable mirror and `rc/windows/<arch>/releases.<arch>.json` for previews, where `<arch>`
+includes the `win-` prefix. The legacy `RELEASES` file lives alongside each architecture feed.
+All uploaded objects must be smaller than 512 MiB. The mirror verifies immutable assets before
+advancing these pointers and removes Windows pointers when rolling back to a Mac-only release.
+Refresh the prerendered site after changing the stable pointer. [Website release steps](../../apps/website/README.md#refresh-the-static-download-snapshot)
 
 ## Add-ons
 
@@ -112,7 +123,7 @@ withdrawn permanent object must answer 404. The permanent URLs, feeds, and `late
 60-second cache lifetime, so a cached previous release can remain visible for up to one minute.
 
 `latest.json` keeps its original top-level fields with their arm64 meaning (`version`, `sha256`,
-`bytes`, `url` of the versioned DMG) and adds `architectures`, keyed by `arm64` and `x64`, each
+`bytes`, `url` of the versioned DMG) and adds `architectures`. Its Mac keys are `arm64` and `x64`. Windows releases add `win-x64` and `win-arm64`, each
 with `version`, `sha256`, `bytes`, `url`, `latest`, and `feed`. An architecture the latest
 release lacks has no entry.
 
@@ -181,6 +192,8 @@ node ops/release-downloads/mirror.mjs --source-dir <download> \
   --stop-after before-feed-advance
 ```
 
+After a stable mirror advance or rollback, rebuild both prerendered home pages and verify the public download snapshot as described in the [website release checklist](../../apps/website/README.md#refresh-the-static-download-snapshot). The client can refresh the links at runtime immediately. Search engines and visitors with JavaScript disabled read the static deployment.
+
 ## Rollback
 
 Roll back only for a serious problem found after a release is published; fix earlier problems on
@@ -206,6 +219,36 @@ Some effects cannot be undone. Sparkle never offers a lower version, so clients 
 withdrawn release stay on it without being stuck; appcast entries clients have already seen
 cannot be recalled; and an install on a macOS version the previous release does not support
 cannot return to it. Fix these forward with a new release.
+
+## Installed Windows update rehearsal
+
+A manual `release.yml` run with `mode: rehearsal` calls `windows-update-rehearsal.yml`.
+It builds the current source twice per architecture, first with a lower version from a published tag,
+then with the target version. Both builds bind their updater and signed trust document to this
+workflow run and attempt. The recorded version transition exercises the current update client.
+
+Configure the protected `windows-rehearsal-signing` environment with the approved signing profile.
+Give `windows-rehearsal-storage` an R2 token scoped to the `atd-windows-update-rehearsal` bucket
+via `R2_REHEARSAL_ACCOUNT_ID`, `R2_REHEARSAL_ACCESS_KEY_ID` and
+`R2_REHEARSAL_SECRET_ACCESS_KEY`. Connect that bucket to `rehearsal-downloads.atd.best` and
+respect its no-store cache headers. Each attempt writes and reads back its two architecture feeds
+under `rehearsal/<run-id>-<attempt>/windows/` and deletes its named objects after the client tests.
+The offline command below prints the exact keys for two sets of signed artifacts in
+`evidence/{base,target}/win-{x64,arm64}/`.
+
+```sh
+node ops/release-downloads/windows-rehearsal.mjs inspect evidence <base-version> <target-version> <run-id>-<attempt>
+```
+
+Provide the protected `windows-rehearsal-desktop` environment with the public signing subject,
+root SHA-256 and profile EKU configured for the rehearsal signer. The runner group
+`atd-windows-rehearsal` needs disposable logged-in Windows desktops labelled `x64` and `arm64`,
+with PowerShell 7, WebView2, Windows SDK signtool and a clean test account. The Full and Delta
+jobs each start with an empty pending-update slot. The installed base opens the real update
+feed, verifies its package and requests native confirmation. The client records the actual
+downloaded name and whether it canonicalized a reconstructed full package. A separate signed
+process checks the target version and registered external path after the SDK exits. Each job
+uploads its own result. A missing interactive desktop fails this rehearsal.
 
 ## Private configuration
 

@@ -10,6 +10,7 @@ import type { EventLog } from './event-log.js';
 import { ConflictError, STOPPED_CONFIRM_MESSAGE } from './errors.js';
 import { Ledger } from './ledger.js';
 import type { Logger } from './logging.js';
+import type { UpdateQuiescence } from './update-quiescence.js';
 
 export interface ConfirmWaiter {
   /** Whose request it waits on, which `runStatus` reads. */
@@ -31,6 +32,7 @@ const CONFIRM_TTL_MS = 30 * 60 * 1000;
  * drops them (`recover`).
  */
 export class ConfirmStore {
+  private updateQuiescence?: UpdateQuiescence;
   private readonly waiters = new Map<string, ConfirmWaiter>();
   /** Requests only their own answer settles: a session grant on their scope passes them by. */
   private readonly ownAnswerOnly = new Set<string>();
@@ -42,6 +44,14 @@ export class ConfirmStore {
     private readonly events: EventLog,
     private readonly log: Logger,
   ) {}
+
+  setUpdateQuiescence(gate: UpdateQuiescence): void {
+    this.updateQuiescence = gate;
+  }
+
+  busyForUpdate(): boolean {
+    return this.waiters.size > 0 || this.ledger.data.pendingConfirms.length > 0;
+  }
 
   pending(): PermissionRequest[] {
     return [...this.ledger.data.pendingConfirms].sort((a, b) =>
@@ -87,6 +97,7 @@ export class ConfirmStore {
     const created: PermissionRequest =
       draft.kind === 'confirmation' ? { ...draft, ...stamp } : { ...draft, ...stamp };
     // Marked before it is listed, so no sweep ever sees it unmarked.
+    const release = this.updateQuiescence?.reserve();
     if (options.ownAnswerOnly) this.ownAnswerOnly.add(created.id);
     try {
       await this.ledger.change((data) => {
@@ -95,6 +106,8 @@ export class ConfirmStore {
     } catch (error) {
       this.ownAnswerOnly.delete(created.id);
       throw error;
+    } finally {
+      release?.();
     }
     this.events.publish({
       taskId: created.taskId,

@@ -16,11 +16,11 @@ const words = [site.name, 'Any|thing', 'Any|time', 'Any|where'];
 
 export const heroCopy = {
   en: {
-    title: 'Atd — Open-source AI desktop agent for macOS',
+    title: 'Atd — Open-source AI desktop agent',
     words,
   },
   zh: {
-    title: 'Atd — 开源 macOS AI 桌面智能体',
+    title: 'Atd — 开源 AI 桌面智能体',
     words,
   },
 } satisfies Localized<HeroCopy>;

@@ -5,7 +5,7 @@ description: The user wants a reusable specialist the agent can hand a kind of w
 
 You help the user create a Personal subagent, or change one they already have. A subagent is a markdown file, `<agentsDir>/<name>.md`, that defines a specialist the agent can delegate a kind of work to: its frontmatter says when to delegate to it and what it may use, and its body holds its instructions.
 
-Resolve `agentsDir` from the base directory supplied with this loaded skill: this skill lives at `<productHome>/skills/create-subagent`, and the active Personal subagents directory is `<productHome>/agents`. Use that absolute path for reads and writes. The default is `~/.atd/agents`, but a separate app profile may use another product home, including one inside its service data directory. Do not guess the default or search other profiles.
+Resolve `agentsDir` from the base directory supplied with this loaded skill: this skill lives at `<productHome>/skills/create-subagent`, and the active Personal subagents directory is `<productHome>/agents`. Use that absolute path for reads and writes. The installed default is `~/.atd/agents` on macOS and `%USERPROFILE%\.atd\agents` on Windows, but a separate app profile may use another product home, including one inside its service data directory. Do not guess the default or search other profiles.
 
 ## What a subagent is when it runs
 

@@ -312,6 +312,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
     uses: ./.github/workflows/release-candidate.yml
     with:
       marketing_version: ${{ needs.version.outputs.marketing_version }}
@@ -322,6 +323,18 @@ jobs:
       NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
       NOTARY_APP_PASSWORD: ${{ secrets.NOTARY_APP_PASSWORD }}
       SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+
+  windows-update-rehearsal:
+    name: Rehearse Windows updates on isolated signed releases
+    needs: version
+    if: needs.version.outputs.mode == 'rehearsal'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/windows-update-rehearsal.yml
+    with:
+      version: ${{ needs.version.outputs.marketing_version }}
 
   # Builds the GitHub release as a draft, checks it by id and publishes it only when every check
   # passed. A rehearsal does the same under a throwaway tag and always deletes its draft.
@@ -353,6 +366,12 @@ jobs:
       TARGET_TREE: ${{ needs.version.outputs.tree }}
       CANDIDATE_RECEIPT_SHA256: ${{ needs.version.outputs.candidate-receipt-sha256 }}
     steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
       - uses: actions/download-artifact@v8.0.2
         if: needs.version.outputs.candidate-artifact-id == ''
         with:
@@ -398,24 +417,32 @@ jobs:
             # The README and the website link the unversioned names.
             cp "dist/$dmg" "dist/Atd-$arch.dmg"
           done
+          node apps/windows/packaging/release/receipt.mjs dist "$VERSION" > "$RUNNER_TEMP/windows-release-assets.txt"
           # Every add-on archive is one an architecture's lock pins, with its digest, and the lock's
           # GitHub URL names this version's release asset (a rehearsal's throwaway tag aside).
           pinned=0
           for arch in arm64 x64; do
-            while IFS=$'\t' read -r id addon_version addon_arch sha size url; do
-              name="Atd-addon-$id-$addon_version-$addon_arch.tar.gz"
+            while IFS=$'\t' read -r id addon_version addon_arch platform sha size url; do
+              if [ "$platform" = darwin ]; then
+                name="Atd-addon-$id-$addon_version-$platform-$addon_arch.tar.gz"
+              elif [ "$platform" = legacy ]; then
+                name="Atd-addon-$id-$addon_version-$addon_arch.tar.gz"
+              else
+                echo "::error::Invalid macOS add-on platform: $platform."
+                exit 1
+              fi
               if [ "$addon_arch" != "$arch" ] || [ "$url" != "https://github.com/JUNERDD/Atd/releases/download/v$VERSION/$name" ]; then
-                echo "::error::addons-$arch.lock.json pins $name at $url."
+                echo "::error::addons-darwin-$arch.lock.json pins $name at $url."
                 exit 1
               fi
               if [ "$(sha256sum "dist/$name" | cut -d ' ' -f 1)" != "$sha" ] || [ "$(stat -c %s "dist/$name")" != "$size" ]; then
-                echo "::error::$name differs from addons-$arch.lock.json."
+                echo "::error::$name differs from addons-darwin-$arch.lock.json."
                 exit 1
               fi
               pinned=$((pinned + 1))
-            done < <(jq -r '.addons[] | [.id, .version, .arch, .sha256, .size, .urls[1]] | @tsv' "dist/addons-$arch.lock.json")
+            done < <(jq -r '.addons[] | [.id, .version, .arch, (.platform // "legacy"), .sha256, .size, .urls[1]] | @tsv' "dist/addons-darwin-$arch.lock.json")
           done
-          shipped=$(find dist -maxdepth 1 -name 'Atd-addon-*.tar.gz' | wc -l)
+          shipped=$(find dist -maxdepth 1 -name 'Atd-addon-*.tar.gz' ! -name '*-win32-*.tar.gz' | wc -l)
           if [ "$shipped" -ne "$pinned" ]; then
             echo "::error::dist holds $shipped add-on archives; the locks pin $pinned."
             exit 1
@@ -423,6 +450,14 @@ jobs:
           if [ "$MODE" = rehearsal ]; then tag="v$VERSION-rehearsal.$GITHUB_RUN_ID"; else tag="v$VERSION"; fi
           echo "TAG=$tag" >> "$GITHUB_ENV"
           ls -l dist
+      - name: Rehearse the mirror without uploading or moving pointers
+        if: needs.version.outputs.mode == 'rehearsal'
+        run: |
+          for channel in stable rc; do
+            if [[ "$VERSION" == *-* && "$channel" == stable ]]; then continue; fi
+            node ops/release-downloads/mirror.mjs --source-dir dist --bucket atd-local-rehearsal \
+              --base-url http://127.0.0.1 --dry-run --channel "$channel"
+          done
       # A draft has no tag and no readers, so it is always rebuilt rather than reused; the API
       # allows several drafts with one tag name.
       - name: Delete leftover drafts
@@ -437,6 +472,7 @@ jobs:
         id: draft
         run: |
           notes="Atd-$VERSION-arm64.dmg is the Apple silicon (arm64) build and Atd-$VERSION-x64.dmg the Intel (x64) build; both run on macOS 15 or later. The app and disk image are Developer ID signed and notarized by Apple. Existing installs update through the same Sparkle signing key; macOS may request privacy permissions once after the signing identity migration. Installed copies update themselves: on Apple silicon from 0.4.0 or later, on Intel from 0.9.0 or later."
+          notes="$notes On Windows, choose the win-x64 or win-arm64 Setup installer for your computer. Supported systems are Windows 10 21H2 or later and Windows 11 22H2 or later. Setup installs per user."
           if [[ "$VERSION" == *-* ]]; then
             notes="$notes This is a prerelease: installed stable copies are not offered it, and it updates itself to the next stable release, not to later prereleases."
           fi
@@ -462,7 +498,9 @@ jobs:
       - name: Upload the assets
         run: |
           upload_url=$(jq -r '.upload_url | sub("\\{.*$"; "")' "$RUNNER_TEMP/draft.json")
-          for file in dist/*.dmg dist/appcast.xml dist/appcast-x64.xml dist/Atd-addon-*.tar.gz dist/addons-*.lock.json; do
+          mapfile -t windows < "$RUNNER_TEMP/windows-release-assets.txt"
+          mapfile -t mac_addons < <(find dist -maxdepth 1 -name 'Atd-addon-*.tar.gz' ! -name '*-win32-*.tar.gz')
+          for file in dist/*.dmg dist/appcast.xml dist/appcast-x64.xml dist/addons-darwin-*.lock.json "${mac_addons[@]}" "${windows[@]/#/dist/}"; do
             printf 'header = "Authorization: Bearer %s"\n' "$GH_TOKEN" \
               | curl --config - --fail-with-body --silent --show-error \
                 -H 'Accept: application/vnd.github+json' \
@@ -484,8 +522,9 @@ jobs:
           }
           expected=$({
             printf '%s\n' "Atd-$VERSION-arm64.dmg" "Atd-$VERSION-x64.dmg" Atd-arm64.dmg \
-              Atd-x64.dmg appcast.xml appcast-x64.xml addons-arm64.lock.json addons-x64.lock.json
-            (cd dist && ls Atd-addon-*.tar.gz)
+              Atd-x64.dmg appcast.xml appcast-x64.xml addons-darwin-arm64.lock.json addons-darwin-x64.lock.json
+            (cd dist && find . -maxdepth 1 -name 'Atd-addon-*.tar.gz' ! -name '*-win32-*.tar.gz' -printf '%f\n')
+            cat "$RUNNER_TEMP/windows-release-assets.txt"
           } | sort)
           actual=$(jq -r '.assets[].name' "$release" | sort)
           if [ "$expected" != "$actual" ]; then

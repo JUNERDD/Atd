@@ -10,6 +10,14 @@ publish.workspace = true
 name = "atd-shell"
 path = "src/main.rs"
 
+[[bin]]
+name = "atd-install-integration"
+path = "src/updater/installer_main.rs"
+
+[lib]
+name = "atd_install"
+path = "src/updater/integration_lib.rs"
+
 [features]
 win11-widgets-board = []
 
@@ -17,6 +25,9 @@ win11-widgets-board = []
 workspace = true
 
 [target.'cfg(windows)'.dependencies]
+velopack = { version = "=1.2.161", features = ["public-utils"] }
+ureq = "=3.6.0"
+zip = { version = "=4.6.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 url = "=2.5.8"
@@ -122,9 +133,11 @@ windows = { version = "=0.62.2", features = [
 ] }
 
 [build-dependencies]
+semver = "=1.0.28"
 serde_json = "=1.0.154"
 
 [dev-dependencies]
+zip = { version = "=4.6.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 serde = { version = "=1.0.229", features = ["derive"] }
 ai-win-core = { path = "../ai-win-core" }
 serde_json = "=1.0.154"

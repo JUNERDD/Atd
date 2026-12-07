@@ -36,7 +36,7 @@ export const blogCopy = {
     lede: 'Release notes and news from Atd, newest first.',
     headTitle: 'Blog & Release Notes — Atd',
     headDescription:
-      'Release notes and product updates for Atd, the open-source macOS AI agent: new features, computer use, captures, and fixes.',
+      'Release notes and product updates for Atd, the open-source desktop AI agent: new features, computer use, captures, and fixes.',
     rssTitle: 'Atd Blog & Release Notes',
     postTitle: (title, version) => `${title} — Atd ${version}`,
     release: (version) => `Atd ${version}`,
@@ -54,7 +54,7 @@ export const blogCopy = {
     lede: 'Atd 的版本更新与动态，最新的在前。',
     headTitle: '博客与更新日志 — Atd',
     headDescription:
-      'Atd 开源 macOS AI 智能体的版本更新与产品动态：每版新功能、电脑操作、截图录屏与问题修复。',
+      'Atd 开源桌面 AI 智能体的版本更新与产品动态：每版新功能、电脑操作、截图录屏与问题修复。',
     rssTitle: 'Atd 博客与更新日志',
     postTitle: (title, version) => `${title} — Atd ${version}`,
     release: (version) => `Atd ${version}`,

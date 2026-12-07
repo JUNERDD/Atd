@@ -1,6 +1,6 @@
 mod broker;
 mod listener;
-mod process;
+pub(crate) mod process;
 mod service_link;
 mod service_log;
 mod service_supervisor;
@@ -25,15 +25,10 @@ pub(crate) mod system_proxy;
 
 pub(crate) mod add_files_handoff;
 
-pub(crate) mod explorer_classic;
-mod explorer_policy;
-pub(crate) mod explorer_sparse;
+pub(crate) use atd_install::{explorer_sparse, startup};
 pub(crate) mod idle;
 mod idle_policy;
 pub(crate) mod power;
 pub(crate) mod readiness;
 pub(crate) mod sleep_guard;
-pub(crate) mod startup;
-mod startup_policy;
 pub(crate) mod system_activity;
-mod user_registry;

@@ -50,7 +50,7 @@ export function DebugPage() {
                   <li className="debug-page__installer" key={download.arch}>
                     <h2>{t.chips[download.arch]}</h2>
                     <p className="legend">
-                      {t.requires(download.minMacOS)} · {Math.ceil(download.bytes / 1024 ** 2)} MB
+                      {download.requirements} · {Math.ceil(download.bytes / 1024 ** 2)} MB
                     </p>
                     <a className="btn-filled btn-large" href={download.url}>
                       {t.download(t.chips[download.arch])}

@@ -33,6 +33,7 @@ import { startHeldRun } from './tasks/held-queue.js';
 import { TaskSearch } from './tasks/search.js';
 import type { InternalSubmitOptions } from './tasks/submit-options.js';
 import type { TaskTitles } from './tasks/titles.js';
+import { UpdateQuiescence } from './update-quiescence.js';
 
 export interface ManagerDeps {
   ctx: RunnerContext;
@@ -62,11 +63,16 @@ export class RunnerManager {
   private readonly releases: SessionReleases;
   private readonly searcher: TaskSearch;
   private readonly attachments: AttachmentLoads;
+  readonly updateQuiescence = new UpdateQuiescence(
+    () => this.deps.ctx.shellHost.presenter.currentConnectionId(),
+    () => this.busy() || [...this.runners.values()].some((runner) => runner.pending.held.count > 0),
+  );
 
   constructor(private readonly deps: ManagerDeps) {
     this.attachments = new AttachmentLoads(deps.resources, deps.log, deps.ctx.paths);
     this.acceptance = new RunAcceptance({
       ...deps,
+      updateQuiescence: this.updateQuiescence,
       runner: (taskId) => this.runners.get(taskId),
     });
     this.releases = new SessionReleases({
@@ -88,16 +94,20 @@ export class RunnerManager {
     return this.draining;
   }
 
-  /** An idle import holds new dispatches; background submissions may queue until it finishes. */
-  pauseForDataImport(): () => void {
-    if (
+  private busy(): boolean {
+    return (
       this.draining ||
       this.dispatchPaused ||
-      this.activeRunCount() ||
-      this.executions.size ||
+      this.activeRunCount() !== 0 ||
+      this.executions.size !== 0 ||
       [...this.runners.values()].some((runner) => runner.isCompacting())
-    )
-      throw new ConflictError('Finish active runs before syncing development data.');
+    );
+  }
+
+  /** An idle import holds dispatches; submissions may queue until it finishes. */
+  pauseForDataImport(): () => void {
+    this.updateQuiescence.assertOpen();
+    if (this.busy()) throw new ConflictError('Finish active runs before syncing development data.');
     this.dispatchPaused = true;
     return () => {
       this.dispatchPaused = false;
@@ -135,11 +145,7 @@ export class RunnerManager {
     return accepted;
   }
 
-  /**
-   * Stops a run and returns the queued messages it withdrew, undelivered: a started run's (the
-   * runner's `abort`), or, for a run that has not started, what a lite run kept for it
-   * (tasks/held-queue.ts); nothing else queues before a run starts.
-   */
+  /** Stop returns unsent messages from the active runner or the lite run's held queue. */
   async cancel(taskId: string, runId: string): Promise<CancelRunResponse> {
     const ledger = this.deps.ctx.ledger;
     const run = ledger.run(taskId, runId);
@@ -184,6 +190,7 @@ export class RunnerManager {
   }
 
   async queue(taskId: string, text: string, mode: 'followUp' | 'steer'): Promise<void> {
+    this.updateQuiescence.assertOpen();
     const task = this.deps.ctx.ledger.task(taskId);
     if (!task.runs.some((run) => isActiveStatus(run.status)))
       throw new Error('The task has no active run.');
@@ -244,6 +251,7 @@ export class RunnerManager {
    */
   async compact(taskId: string, instructions: string | undefined): Promise<void> {
     if (this.draining) throw new DrainingError();
+    this.updateQuiescence.assertOpen();
     const task = this.deps.ctx.ledger.task(taskId);
     if (task.runs.some((run) => isActiveStatus(run.status)))
       throw compactRefused('active_run', 'Finish the active run before compacting the context.');
@@ -260,12 +268,8 @@ export class RunnerManager {
   }
 
   dispatch(): void {
-    if (this.draining || this.dispatchPaused) return;
-    // A task's runs share one Pi session: only its oldest queued run starts, once no started run
-    // is active (queued counts for acceptance, not dispatch) and no manual compaction holds the
-    // session. A release still shutting the session down does not hold the run back: it freezes
-    // and binds meanwhile, and reopens the session only once the release settles (run-prepare.ts
-    // `openRunSession`). Tasks never wait on others.
+    if (this.draining || this.dispatchPaused || this.updateQuiescence.held()) return;
+    // Start the oldest queued run of each idle task. openRunSession waits for an ongoing release.
     for (const task of this.deps.ctx.ledger.data.tasks) {
       if (task.runs.some((run) => run.status !== 'queued' && isActiveStatus(run.status))) continue;
       if (this.runners.get(task.id)?.isCompacting()) continue;
@@ -274,12 +278,7 @@ export class RunnerManager {
     }
   }
 
-  /**
-   * Enters draining: no new runs, started runs abort, runs loading their attachments stop, runners
-   * dispose. Queued runs never started, so they stay `queued` in the ledger: draining keeps
-   * `dispatch` from starting them now, and the next boot keeps them queued (recovery.ts) and
-   * dispatches them once the server listens.
-   */
+  /** Drain running work and preserve queued runs for recovery at the next boot. */
   async shutdown(): Promise<void> {
     this.draining = true;
     await Promise.all([this.deps.titles.stop(), this.deps.ctx.nextSteps.stop()]);

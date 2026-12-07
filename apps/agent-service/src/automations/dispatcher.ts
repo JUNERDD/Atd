@@ -8,23 +8,17 @@ import {
 } from '@atd/agent-contracts';
 import { chainedTo } from './chain.js';
 import { ConsolidationRuns } from './consolidate-run.js';
-import {
-  CHANGED_SINCE_FIRE,
-  decideFire,
-  fireFingerprint,
-  stillFrozen,
-  type FrozenComputer,
-} from './computer-fire.js';
+import { CHANGED_SINCE_FIRE, stillFrozen } from './computer-fire.js';
 import { endedSettlement } from './computer-outcome.js';
 import type { EngineDeps } from './engine-deps.js';
-import { absoluteFiles, type FolderWatch } from './folder-watch.js';
+import type { FolderWatch } from './folder-watch.js';
 import { launchRun, launchSettlement, type LaunchDeps } from './launch-run.js';
 import type { RunEnd } from './outcome.js';
-import { fireFacts, type FireFacts, type Upstream } from './prompt.js';
+import { prepareFire, type Queued } from './prepare-fire.js';
+import type { Upstream } from './prompt.js';
 import {
   AUTOMATION_GONE,
   previousDelivered,
-  recordFire,
   settleRun,
   skipFire,
   type FireRequest,
@@ -49,17 +43,6 @@ export interface FireExtras {
   upstream?: Upstream;
   /** Chained fires before this one (0: no other automation fired it). */
   depth: number;
-}
-
-interface Queued {
-  automationId: string;
-  record: AutomationRun;
-  taskId: string;
-  facts: FireFacts;
-  filePaths: string[];
-  depth: number;
-  /** What a computer automation's receipt froze. */
-  frozen?: FrozenComputer;
 }
 
 export class Dispatcher {
@@ -112,38 +95,24 @@ export class Dispatcher {
     now: number,
     extras: FireExtras,
   ): Promise<AutomationRun | null> {
-    const recordId = randomUUID();
-    const fingerprint = await fireFingerprint(automation, this.deps.paths.root);
-    const unresolved = extras.upstream?.unresolved ?? false;
-    const receipt = await this.deps.store.change((draft) => {
-      const live = draft.definitions.automations.find((item) => item.id === automation.id);
-      if (!live) return null;
-      const state = draft.state.automations[live.id];
-      const decision = decideFire(live, state, this.deps.computer, fingerprint, unresolved);
-      const blocked = 'blocked' in decision ? decision.blocked : undefined;
-      const fired = recordFire(draft, live, request, now, recordId, blocked);
-      return fired && { ...fired, frozen: 'frozen' in decision ? decision.frozen : undefined };
-    });
-    if (!receipt?.fired) return receipt?.record ?? null;
-    // Only once the receipt is durable do the files count as handled (decision D8). A snapshot
-    // that cannot be written may fire the files again later; the run itself still starts.
-    if (request.files?.length)
-      await this.folderWatch
-        .consume(automation.id, request.files)
-        .catch(
-          this.onWarn(automation.id, 'Fired files could not be marked in the folder snapshot.'),
-        );
-    this.queue.push({
-      automationId: automation.id,
-      record: receipt.record,
-      taskId: randomUUID(),
-      facts: fireFacts(request, now, extras.folder?.name, extras.upstream),
-      filePaths: extras.folder ? absoluteFiles(extras.folder, request.files ?? []) : [],
-      depth: extras.depth,
-      ...(receipt.frozen ? { frozen: receipt.frozen } : {}),
-    });
-    this.pump();
-    return receipt.record;
+    const release = this.deps.manager.updateQuiescence?.reserve();
+    try {
+      const { record, queued } = await prepareFire(
+        this.deps,
+        this.folderWatch,
+        automation,
+        request,
+        now,
+        extras,
+      );
+      if (queued) {
+        this.queue.push(queued);
+        this.pump();
+      }
+      return record;
+    } finally {
+      release?.();
+    }
   }
 
   /** Records a skipped fire (and moves a schedule past its occurrence). */
@@ -188,8 +157,21 @@ export class Dispatcher {
     void work.catch(() => undefined).finally(() => this.work.delete(work));
   }
 
+  busyForUpdate(): boolean {
+    return (
+      this.queue.length > 0 ||
+      this.work.size > 0 ||
+      this.dispatching > 0 ||
+      this.supervisor.size > 0 ||
+      this.supervisor.settling ||
+      this.consolidations.size > 0 ||
+      this.consolidations.settling
+    );
+  }
+
   pump(): void {
     while (
+      !this.deps.manager.updateQuiescence?.held() &&
       !this.shutdown.signal.aborted &&
       this.queue.length &&
       this.supervisor.size + this.consolidations.size + this.dispatching < MAX_RUNS_AT_ONCE

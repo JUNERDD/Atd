@@ -1,4 +1,6 @@
-# Inspecting files with built-in macOS tools
+# Inspecting files with local tools
+
+On Windows, PowerShell’s `Get-Item -LiteralPath` shows file size and type information. Use `Get-Content -LiteralPath` for plain text. For PDF rendering or image recognition, use the bundled Node and the skill scripts described in SKILL.md. The commands below target macOS.
 
 Read this when `read` returned only a description and the task needs to know more about the file,
 or when a file needs a tool to open. Every command below ships with macOS, only reads, and works on
