@@ -65,7 +65,12 @@ impl Service {
         }
         Ok(res)
     }
-    fn import(&self, paths: &[&Path], folders: bool) -> Result<Value, String> {
+    fn import(
+        &self,
+        ep: Option<&Endpoint>,
+        paths: &[PathBuf],
+        folders: bool,
+    ) -> Result<Value, String> {
         if paths.is_empty() {
             return Ok(if folders {
                 json!({"registered":[],"failures":[]})
@@ -81,20 +86,29 @@ impl Service {
         } else {
             "/v1/resources/import"
         };
-        let res = self.request(
-            &self.endpoint()?,
-            Method::POST,
-            route,
-            Some(&json!({"paths":paths})),
-        )?;
+        let current;
+        let ep = match ep {
+            Some(pinned) => pinned,
+            None => {
+                current = self.endpoint()?;
+                &current
+            }
+        };
+        let res = self.request(ep, Method::POST, route, Some(&json!({"paths":paths})))?;
         decode(res)
     }
 
     pub fn imported(&self, paths: &[PathBuf], broker: bool) -> Result<Value, String> {
-        let body = self.import(
-            &paths.iter().map(PathBuf::as_path).collect::<Vec<_>>(),
-            false,
-        )?;
+        self.imported_at(None, paths, broker)
+    }
+
+    fn imported_at(
+        &self,
+        ep: Option<&Endpoint>,
+        paths: &[PathBuf],
+        broker: bool,
+    ) -> Result<Value, String> {
+        let body = self.import(ep, paths, false)?;
         let files: Vec<_> = items(&body, "imported")?.iter().map(|row| {
             let file=&row["resource"];
             if broker {
@@ -121,26 +135,27 @@ impl Service {
     }
 
     pub fn folders(&self, paths: &[PathBuf]) -> Result<Value, String> {
-        let data = self.import(
-            &paths.iter().map(PathBuf::as_path).collect::<Vec<_>>(),
-            true,
-        )?;
+        self.folders_at(None, paths)
+    }
+
+    fn folders_at(&self, ep: Option<&Endpoint>, paths: &[PathBuf]) -> Result<Value, String> {
+        let data = self.import(ep, paths, true)?;
         Ok(
             json!({"folders":items(&data,"registered")?.iter().map(|r|&r["folder"]).collect::<Vec<_>>(),
             "failures":items(&data,"failures")?.iter().map(|r|json!({"name":basename(r),"reason":r["reason"]})).collect::<Vec<_>>()}),
         )
     }
 
-    pub fn import_drop(&self, paths: &[PathBuf]) -> Result<Value, String> {
+    pub fn import_drop(&self, ep: &Endpoint, paths: &[PathBuf]) -> Result<Value, String> {
         let (dirs, files): (Vec<_>, Vec<_>) = paths.iter().cloned().partition(|p| p.is_dir());
         let mut failures:Vec<_>=dirs.iter().skip(10).chain(files.iter().skip(10)).map(|p|json!({"name":p.file_name().unwrap_or_default().to_string_lossy(),"reason":"tooMany"})).collect();
         let mut resolved = json!({"resources":[],"folders":[]});
         for (key, group) in [("resources", files), ("folders", dirs)] {
             let batch = &group[..group.len().min(10)];
             let result = if key == "resources" {
-                self.imported(batch, false)
+                self.imported_at(Some(ep), batch, false)
             } else {
-                self.folders(batch)
+                self.folders_at(Some(ep), batch)
             };
             match result{
                 Ok(data)=>{

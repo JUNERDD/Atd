@@ -1,3 +1,4 @@
+pub(super) mod import_binding;
 use super::{app_loop::App, renderer::Session};
 use crate::win32::{Surface, SystemAppearance, Window};
 use ai_win_core::capabilities::surfaces::{
@@ -234,11 +235,17 @@ impl ModuleWindows {
     }
 
     pub(super) fn closed(&self, app: &App, surface: &Surface) {
+        if *surface == Surface::Panel {
+            app.imports.invalidate();
+        }
         self.update(app, surface, SurfaceLifecycle::close);
     }
 
     pub(super) fn invalidated(&self, app: &App, window: &Window) {
         if app.owns_window(window) {
+            if window.surface == Surface::Panel {
+                app.imports.invalidate();
+            }
             self.update(app, &window.surface, SurfaceLifecycle::invalidate);
         }
     }

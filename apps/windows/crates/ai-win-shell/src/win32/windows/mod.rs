@@ -205,8 +205,11 @@ impl Window {
                 (window.notify)(&window, WindowEvent::Files(event));
             }
         });
+        let window = Rc::downgrade(self);
+        let document = Rc::new(move || window.upgrade().map(|window| window.document.get()));
         self.drop_registration.replace(Some(
-            DropRegistration::attach(self.hwnd.get(), notify).map_err(|error| error.to_string())?,
+            DropRegistration::attach(self.hwnd.get(), notify, document)
+                .map_err(|error| error.to_string())?,
         ));
         Ok(())
     }
@@ -228,8 +231,14 @@ impl Window {
     }
 
     pub fn paste(&self, sequence: usize) {
-        if let Some(content) = file_drop::paste(sequence) {
-            (self.notify)(self, WindowEvent::Files(DropEvent::Drop(content)));
+        let document = self.document.get();
+        if let Some(content) = file_drop::paste(sequence)
+            && self.document.get() == document
+        {
+            (self.notify)(
+                self,
+                WindowEvent::Files(DropEvent::Paste { document, content }),
+            );
         }
     }
 

@@ -2,13 +2,12 @@ use super::clipboard_image::{MAX_IMAGE_BYTES, bitmap_file};
 use std::{cell::Cell, os::windows::ffi::OsStringExt, path::PathBuf, rc::Rc};
 use windows::{
     Win32::{
-        Foundation::{HGLOBAL, HWND, POINTL},
+        Foundation::{HWND, POINTL, S_OK},
         System::{
-            Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},
+            Com::{IDataObject, TYMED_HGLOBAL},
             DataExchange::{
                 GetClipboardSequenceNumber, IsClipboardFormatAvailable, RegisterClipboardFormatW,
             },
-            Memory::{GlobalLock, GlobalSize, GlobalUnlock},
             Ole::*,
             SystemServices::MODIFIERKEYS_FLAGS,
         },
@@ -16,6 +15,15 @@ use windows::{
     },
     core::{Ref, Result, implement, w},
 };
+
+#[path = "../selection/promised_drop.rs"]
+mod promised_drop;
+
+#[path = "../selection/promised_drop/medium.rs"]
+mod medium;
+
+use medium::{Medium, format_etc};
+use promised_drop::{Formats, ImportedPaths, queue};
 
 const MAX_FILES: u32 = 1024;
 
@@ -27,48 +35,84 @@ pub enum ImageFormat {
 
 #[derive(Debug)]
 pub enum DropContent {
-    Paths(Vec<PathBuf>),
+    Paths(ImportedPaths),
     Image { bytes: Vec<u8>, format: ImageFormat },
 }
 
 #[derive(Debug)]
 pub enum DropEvent {
-    Over { files: u32, attachable: u32 },
-    Leave,
-    Drop(DropContent),
+    Over {
+        document: u64,
+        drag: u64,
+        files: u32,
+        attachable: u32,
+    },
+    Leave {
+        document: u64,
+        drag: u64,
+    },
+    VirtualPreparing {
+        document: u64,
+        drag: u64,
+        active: bool,
+    },
+    Drop {
+        document: u64,
+        drag: u64,
+        content: DropContent,
+    },
+    Paste {
+        document: u64,
+        content: DropContent,
+    },
 }
 
 #[derive(Debug)]
-pub struct DropRegistration(HWND);
+pub struct DropRegistration {
+    hwnd: HWND,
+}
 
 impl DropRegistration {
-    pub fn attach(hwnd: HWND, notify: Rc<dyn Fn(DropEvent)>) -> Result<Self> {
+    pub fn attach(
+        hwnd: HWND,
+        notify: Rc<dyn Fn(DropEvent)>,
+        document: Rc<dyn Fn() -> Option<u64>>,
+    ) -> Result<Self> {
         // SAFETY: RegisterClipboardFormatW receives a static UTF-16 string.
         let png = unsafe { RegisterClipboardFormatW(w!("PNG")) } as u16;
+        let virtual_drop = queue::Queue::open(notify.clone(), document.clone());
         let target: IDropTarget = DropTarget {
             notify,
-            allowed: Cell::new(false),
+            document,
+            allowed: Cell::new(None),
+            serial: Cell::new(0),
             png,
+            virtual_drop,
+            promised: Formats::register(),
         }
         .into();
         // SAFETY: OLE is initialized on the UI STA, hwnd is live and OLE retains the interface.
         unsafe { RegisterDragDrop(hwnd, &target)? };
-        Ok(Self(hwnd))
+        Ok(Self { hwnd })
     }
 }
 
 impl Drop for DropRegistration {
     fn drop(&mut self) {
         // SAFETY: Release the target on the registering apartment before the HWND is destroyed.
-        let _ = unsafe { RevokeDragDrop(self.0) };
+        let _ = unsafe { RevokeDragDrop(self.hwnd) };
     }
 }
 
 #[implement(IDropTarget)]
 struct DropTarget {
     notify: Rc<dyn Fn(DropEvent)>,
-    allowed: Cell<bool>,
+    document: Rc<dyn Fn() -> Option<u64>>,
+    allowed: Cell<Option<(u64, u64)>>,
+    serial: Cell<u64>,
     png: u16,
+    virtual_drop: Option<Rc<queue::Queue>>,
+    promised: Formats,
 }
 
 impl IDropTarget_Impl for DropTarget_Impl {
@@ -79,29 +123,53 @@ impl IDropTarget_Impl for DropTarget_Impl {
         _: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
-        let count = data
+        let document = (self.document)();
+        let virtual_offer = data
             .as_ref()
-            .map(|data| drop_count(data, self.png))
-            .unwrap_or(0);
-        let allowed = copy_effect(effect, count > 0);
-        self.allowed.set(allowed);
-        if allowed {
+            .is_some_and(|data| self.promised.offered(data));
+        let (count, attachable) = if virtual_offer {
+            (0, 0)
+        } else {
+            data.as_ref()
+                .map(|data| drop_count(data, self.png))
+                .unwrap_or_default()
+        };
+        let can_prepare = virtual_offer
+            && self
+                .virtual_drop
+                .as_ref()
+                .is_some_and(|queue| !queue.busy());
+        let allowed = copy_effect(
+            effect,
+            document.is_some() && document == (self.document)() && (count > 0 || can_prepare),
+        );
+        self.allowed.set(None);
+        if let Some(document) = document.filter(|_| allowed) {
+            let drag = self.serial.get().wrapping_add(1);
+            self.serial.set(drag);
+            self.allowed.set(Some((document, drag)));
             (self.notify)(DropEvent::Over {
+                document,
+                drag,
                 files: count,
-                attachable: count.min(20),
+                attachable,
             });
         }
         Ok(())
     }
 
     fn DragOver(&self, _: MODIFIERKEYS_FLAGS, _: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
-        copy_effect(effect, self.allowed.get());
+        let current = self
+            .allowed
+            .get()
+            .is_some_and(|(document, _)| (self.document)() == Some(document));
+        copy_effect(effect, current);
         Ok(())
     }
 
     fn DragLeave(&self) -> Result<()> {
-        if self.allowed.replace(false) {
-            (self.notify)(DropEvent::Leave);
+        if let Some((document, drag)) = self.allowed.take() {
+            (self.notify)(DropEvent::Leave { document, drag });
         }
         Ok(())
     }
@@ -113,15 +181,39 @@ impl IDropTarget_Impl for DropTarget_Impl {
         _: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
-        let permitted = copy_effect(effect, self.allowed.replace(false));
-        let content = permitted
-            .then(|| read_data(data.as_ref()?, self.png))
-            .flatten();
-        if let Some(content) = content {
-            (self.notify)(DropEvent::Drop(content));
+        let Some((document, drag)) = self.allowed.take() else {
+            copy_effect(effect, false);
+            return Ok(());
+        };
+        if !copy_effect(effect, (self.document)() == Some(document)) {
+            (self.notify)(DropEvent::Leave { document, drag });
+            return Ok(());
+        }
+        let data = data.as_ref();
+        if let Some(data) = data
+            && self.promised.offered(data)
+        {
+            if !self
+                .virtual_drop
+                .as_ref()
+                .is_some_and(|queue| queue.start(data, self.promised, document, drag))
+            {
+                copy_effect(effect, false);
+                (self.notify)(DropEvent::Leave { document, drag });
+            }
+            return Ok(());
+        }
+        if let Some(content) = data.and_then(|data| read_data(data, self.png))
+            && (self.document)() == Some(document)
+        {
+            (self.notify)(DropEvent::Drop {
+                document,
+                drag,
+                content,
+            });
         } else {
             copy_effect(effect, false);
-            (self.notify)(DropEvent::Leave);
+            (self.notify)(DropEvent::Leave { document, drag });
         }
         Ok(())
     }
@@ -168,31 +260,43 @@ fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     copy
 }
 
-fn drop_count(data: &IDataObject, png: u16) -> u32 {
+fn drop_count(data: &IDataObject, png: u16) -> (u32, u32) {
     if let Some(medium) = Medium::get(data, CF_HDROP.0) {
         // SAFETY: A CF_HDROP HGLOBAL stores an HDROP valid until ReleaseStgMedium.
-        return medium
+        let count = medium
             .global()
             .map(|handle| {
                 // SAFETY: The medium keeps the HDROP alive while its file count is queried.
                 unsafe { DragQueryFileW(HDROP(handle.0), u32::MAX, None) }
             })
             .unwrap_or(0);
+        return (count, count.min(20));
     }
-    u32::from(supports(data, png) || supports(data, CF_DIB.0))
+    let count = u32::from(supports(data, png) || supports(data, CF_DIB.0));
+    (count, count)
 }
 
 fn supports(data: &IDataObject, format: u16) -> bool {
     // SAFETY: OLE reads the initialized FORMATETC synchronously.
-    format != 0 && unsafe { data.QueryGetData(&format_etc(format)) }.is_ok()
+    format != 0 && unsafe { data.QueryGetData(&format_etc(format, -1, TYMED_HGLOBAL)) } == S_OK
 }
 
 fn read_data(data: &IDataObject, png: u16) -> Option<DropContent> {
     if let Some(medium) = Medium::get(data, CF_HDROP.0) {
-        let files = paths(HDROP(medium.global()?.0));
-        return (!files.is_empty()).then_some(DropContent::Paths(files));
+        read_paths(&medium)
+    } else {
+        read_image(data, png)
     }
-    if let Some(bytes) = Medium::get(data, png).and_then(|medium| medium.bytes())
+}
+
+fn read_paths(medium: &Medium) -> Option<DropContent> {
+    let files = paths(HDROP(medium.global()?.0));
+    (!files.is_empty()).then(|| DropContent::Paths(files.into()))
+}
+
+fn read_image(data: &IDataObject, png: u16) -> Option<DropContent> {
+    if let Some(bytes) = Medium::get(data, png)
+        .and_then(|medium| medium.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec))
         && bytes.starts_with(b"\x89PNG\r\n\x1a\n")
     {
         return Some(DropContent::Image {
@@ -200,7 +304,8 @@ fn read_data(data: &IDataObject, png: u16) -> Option<DropContent> {
             format: ImageFormat::Png,
         });
     }
-    let bytes = bitmap_file(Medium::get(data, CF_DIB.0)?.bytes()?)?;
+    let dib = Medium::get(data, CF_DIB.0)?.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec)?;
+    let bytes = bitmap_file(dib)?;
     Some(DropContent::Image {
         bytes,
         format: ImageFormat::Bitmap,
@@ -223,62 +328,5 @@ fn paths(drop: HDROP) -> Vec<PathBuf> {
                 path.is_absolute().then_some(path)
             })
             .collect()
-    }
-}
-
-struct Medium(STGMEDIUM);
-
-impl Medium {
-    fn get(data: &IDataObject, format: u16) -> Option<Self> {
-        if format == 0 {
-            return None;
-        }
-        // SAFETY: OLE reads the initialized format and transfers a releaseable medium on success.
-        unsafe { data.GetData(&format_etc(format)) }.ok().map(Self)
-    }
-
-    fn global(&self) -> Option<HGLOBAL> {
-        if self.0.tymed != TYMED_HGLOBAL.0 as u32 {
-            return None;
-        }
-        // SAFETY: The union member matches the checked discriminant.
-        let global = unsafe { self.0.u.hGlobal };
-        (!global.is_invalid()).then_some(global)
-    }
-
-    fn bytes(&self) -> Option<Vec<u8>> {
-        let global = self.global()?;
-        // SAFETY: GlobalLock leases the provider-owned buffer until GlobalUnlock. GlobalSize
-        // bounds the copy; neither buffer nor handles escape the medium.
-        unsafe {
-            let size = GlobalSize(global);
-            if size == 0 || size > MAX_IMAGE_BYTES {
-                return None;
-            }
-            let memory = GlobalLock(global);
-            if memory.is_null() {
-                return None;
-            }
-            let bytes = std::slice::from_raw_parts(memory.cast::<u8>(), size).to_vec();
-            let _ = GlobalUnlock(global);
-            Some(bytes)
-        }
-    }
-}
-
-impl Drop for Medium {
-    fn drop(&mut self) {
-        // SAFETY: This value owns the storage medium returned by OLE and releases it exactly once.
-        unsafe { ReleaseStgMedium(&mut self.0) };
-    }
-}
-
-fn format_etc(format: u16) -> FORMATETC {
-    FORMATETC {
-        cfFormat: format,
-        ptd: std::ptr::null_mut(),
-        dwAspect: DVASPECT_CONTENT.0,
-        lindex: -1,
-        tymed: TYMED_HGLOBAL.0 as u32,
     }
 }

@@ -249,9 +249,12 @@ impl Host {
         }
     }
 
-    pub fn drop_importer(&self) -> impl Fn(&[PathBuf]) -> Result<Value, String> + Send + 'static {
+    pub fn drop_importer(
+        &self,
+    ) -> impl Fn(&ai_win_relay::Endpoint, &[PathBuf]) -> Result<Value, String> + Send + 'static
+    {
         let api = self.api.clone();
-        move |paths| api.import_drop(paths)
+        move |ep, paths| api.import_drop(ep, paths)
     }
 
     pub fn tick(
