@@ -1,6 +1,7 @@
 //! Request-scoped replies for authenticated service capability calls.
 
 use crate::control_stream::{ControlEvent, ControlReply};
+use ai_win_core::bridge::generated::shell_modules::ShellFailureMessage;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -195,7 +196,7 @@ impl ServiceOperation {
                 } else {
                     "failed"
                 };
-                error(&self.id, code, &message)
+                error(&self.id, code, message)
             }
         };
         self.settle(frame);
@@ -249,6 +250,8 @@ impl Drop for ServiceOperation {
     }
 }
 
-fn error(id: &str, code: &str, message: &str) -> Value {
+fn error(id: &str, code: &str, message: impl Into<String>) -> Value {
+    let message = ShellFailureMessage::try_from(message.into())
+        .unwrap_or_else(|_| ShellFailureMessage("The native operation failed.".into()));
     json!({"type":"capability.reply","id":id,"ok":false,"error":{"code":code,"message":message}})
 }

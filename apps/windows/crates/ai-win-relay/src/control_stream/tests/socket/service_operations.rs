@@ -104,6 +104,26 @@ async fn pending_id_cannot_be_settled_by_an_unreadable_call_or_reused_across_con
 }
 
 #[tokio::test]
+async fn provider_errors_stay_within_the_service_wire_contract() {
+    use ai_win_core::bridge::generated::shell_modules::ShellFailureMessage;
+
+    tokio::time::timeout(Duration::from_secs(10), async {
+        let mut f = Fixture::connect_with_computer(false).await;
+        for text in ["x".repeat(2001), "😀".repeat(2000), "😀".repeat(2001)] {
+            let expected = ShellFailureMessage::try_from(text.clone())
+                .map(|value| value.0)
+                .unwrap_or_else(|_| "The native operation failed.".into());
+            f.operation("error").await.complete(Err(text));
+            let reply = read_json(&mut f.socket).await;
+            assert_eq!(reply["error"]["message"], expected);
+            assert_eq!(reply["error"]["code"], "failed");
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
 async fn active_service_operations_bound_admission_and_quit_revokes_every_handle() {
     tokio::time::timeout(Duration::from_secs(12), async {
         let mut f = Fixture::connect_with_computer(false).await;
