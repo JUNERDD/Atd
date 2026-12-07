@@ -1,4 +1,4 @@
-use super::{uninstall::KEY, uninstall_bootstrap};
+use super::{partial_arp::key_state, uninstall::KEY, uninstall_bootstrap};
 use std::path::{Path, PathBuf};
 use windows::{
     Win32::{
@@ -148,6 +148,7 @@ impl Snapshot {
         }
         let captured = Self(values);
         captured.check_owner(root, pin)?;
+        captured.confirm(&key)?;
         Ok(captured)
     }
 
@@ -214,6 +215,11 @@ impl Snapshot {
     }
 
     fn confirm(&self, key: &Key) -> Result<(), String> {
+        let initial = key_state(key.0)?;
+        let (subkeys, count, _) = initial;
+        if subkeys != 0 || count as usize > self.0.len() {
+            return Err(foreign());
+        }
         let mut matching = Vec::new();
         for (name, original) in &self.0 {
             if let Some(observed) = key.value(name)? {
@@ -223,7 +229,10 @@ impl Snapshot {
                 matching.push(*name);
             }
         }
-        if !has_authority(&matching) {
+        if count as usize != matching.len()
+            || !has_authority(&matching)
+            || key_state(key.0)? != initial
+        {
             return Err(foreign());
         }
         Ok(())

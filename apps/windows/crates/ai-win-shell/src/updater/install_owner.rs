@@ -1,11 +1,11 @@
-use crate::{authenticode, physical, uninstall, uninstall_bootstrap, user_registry as registry};
-use std::path::PathBuf;
+use crate::{authenticode, partial_arp, physical, uninstall};
+use std::{io::Read, path::Path};
 use windows::{
     Win32::{
         Foundation::{ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND},
         System::Registry::*,
     },
-    core::{HSTRING, w},
+    core::HSTRING,
 };
 
 pub(super) fn has_arp() -> Result<bool, String> {
@@ -42,7 +42,7 @@ pub(super) fn check_with_setup(
         return Ok(());
     }
     if exists && !registered && !require_installed {
-        return super::interrupted::check(&root, setup, false);
+        return super::interrupted::check(&root, setup, None);
     }
     if !exists || !registered {
         return Err("Atd cannot establish ownership of the existing installation or uninstall registration.".into());
@@ -53,12 +53,15 @@ pub(super) fn check_with_setup(
     {
         return super::lost_current::verify(&root, evidence);
     }
-    if !require_installed
-        && setup.is_some()
-        && (registry::text(uninstall::KEY, w!("UninstallString"))?.is_none()
-            || registry::text(uninstall::KEY, w!("QuietUninstallString"))?.is_none())
-    {
-        return super::interrupted::check(&root, setup, true);
+    let record = partial_arp::read()?;
+    if !record.complete() {
+        if require_installed || setup.is_none() {
+            return Err(
+                "An incomplete uninstall registration requires its original signed Setup.".into(),
+            );
+        }
+        super::interrupted::check(&root, setup, Some(&record))?;
+        return partial_arp::unchanged(&record);
     }
     let current = root.join("current");
     let _directories = physical::directories(&current)?;
@@ -73,45 +76,39 @@ pub(super) fn check_with_setup(
         physical::identity(&path, &file, false)?;
         authenticode::product(&path, &file, &publisher.leaf)?;
     }
-    let locator = velopack::locator::VelopackLocator::new(
-        &velopack::locator::create_config_from_root_dir(&root),
-    )
-    .map_err(|e| e.to_string())?;
-    if locator.get_manifest_id() != "Atd"
-        || locator.get_current_bin_dir().canonicalize().ok() != Some(current.clone())
-        || !locator
-            .get_manifest()
+    partial_arp::verify(
+        &record,
+        &root,
+        &installed_manifest(&root)?,
+        Some(&publisher.leaf),
+    )?;
+    partial_arp::unchanged(&record)
+}
+
+// VelopackLocator::new probes writability and can create a fallback locator.
+// Ownership inspection may open only the authorized installation for reading.
+pub(super) fn installed_manifest(root: &Path) -> Result<velopack::bundle::Manifest, String> {
+    if root != physical::expected_root()? {
+        return Err("Unexpected per-user installation root.".into());
+    }
+    let current = root.join("current");
+    let _dirs = physical::directories(&current)?;
+    let path = current.join("sq.version");
+    let mut file = authenticode::hold(&path)?;
+    physical::identity(&path, &file, false)?;
+    if file.metadata().map_err(|e| e.to_string())?.len() > 256 * 1024 {
+        return Err("Oversize installed Velopack manifest.".into());
+    }
+    let mut xml = String::new();
+    file.read_to_string(&mut xml).map_err(|e| e.to_string())?;
+    let manifest = velopack::bundle::read_manifest_from_string(&xml).map_err(|e| e.to_string())?;
+    if manifest.id != "Atd"
+        || manifest.channel != format!("win-{}", super::policy::ARCH)
+        || !manifest
             .main_exe
             .eq_ignore_ascii_case("atd-install-integration.exe")
     {
-        return Err("Unexpected Atd installation manifest.".into());
+        return Err("Unexpected installed Atd package identity.".into());
     }
-    // Reject a different command even when its path or leaf has a matching prefix.
-    // Registrations written with DOS or verbatim DOS paths name the same checked objects.
-    let plain = current
-        .to_str()
-        .and_then(|s| s.strip_prefix(r"\\?\"))
-        .map(PathBuf::from)
-        .ok_or("Expected a local Atd installation drive.")?;
-    for (key, quiet) in [
-        (w!("UninstallString"), false),
-        (w!("QuietUninstallString"), true),
-    ] {
-        let observed =
-            registry::text(uninstall::KEY, key)?.ok_or("Missing Atd uninstall command.")?;
-        let mut owned = false;
-        for form in [&current, &plain] {
-            owned |= observed == uninstall_bootstrap::for_leaf(form, quiet, &publisher.leaf)?;
-            let raw = form.parent().ok_or("Missing Atd root.")?.join("Update.exe");
-            owned |= observed.eq_ignore_ascii_case(&format!(
-                "\"{}\" --uninstall{}",
-                raw.display(),
-                if quiet { " --silent" } else { "" }
-            ));
-        }
-        if !owned {
-            return Err("The existing uninstall command belongs to another installer.".into());
-        }
-    }
-    Ok(())
+    Ok(manifest)
 }

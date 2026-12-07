@@ -1,3 +1,6 @@
+#[path = "arp_record.rs"]
+mod arp_record;
+
 #[path = "canonical.rs"]
 mod canonical;
 #[path = "notes.rs"]

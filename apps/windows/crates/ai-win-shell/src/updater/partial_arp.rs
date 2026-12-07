@@ -1,4 +1,7 @@
-use super::uninstall;
+use super::{
+    arp_record::{self, Command, Record, Value},
+    uninstall, uninstall_bootstrap,
+};
 use std::{fs, path::Path};
 use windows::{
     Win32::{
@@ -8,19 +11,17 @@ use windows::{
     core::HSTRING,
 };
 
-const MAX_VALUES: u32 = 12;
-
 struct Key(HKEY);
 
 impl Drop for Key {
     fn drop(&mut self) {
-        // SAFETY: The handle comes from the read-only open of the fixed HKCU key.
+        // SAFETY: The handle comes from opening the fixed HKCU key.
         let _ = unsafe { RegCloseKey(self.0) };
     }
 }
 
 impl Key {
-    fn open() -> Result<Self, String> {
+    fn open(access: REG_SAM_FLAGS) -> Result<Self, String> {
         let mut key = HKEY::default();
         // SAFETY: The key name and handle output slot stay live for the call.
         unsafe {
@@ -28,39 +29,13 @@ impl Key {
                 HKEY_CURRENT_USER,
                 &HSTRING::from(uninstall::KEY),
                 None,
-                KEY_READ,
+                access,
                 &mut key,
             )
         }
         .ok()
         .map_err(|e| e.to_string())?;
         Ok(Self(key))
-    }
-
-    fn state(&self) -> Result<(u32, u32, FILETIME), String> {
-        let mut subkeys = 0;
-        let mut count = 0;
-        let mut modified = FILETIME::default();
-        // SAFETY: The owned key is open and all requested outputs are live.
-        unsafe {
-            RegQueryInfoKeyW(
-                self.0,
-                None,
-                None,
-                None,
-                Some(&mut subkeys),
-                None,
-                None,
-                Some(&mut count),
-                None,
-                None,
-                None,
-                Some(&mut modified),
-            )
-        }
-        .ok()
-        .map_err(|e| e.to_string())?;
-        Ok((subkeys, count, modified))
     }
 
     fn value<'a>(
@@ -93,10 +68,111 @@ impl Key {
     }
 }
 
-// The caller has matched the complete installed layout with the exact signed Setup.
-// Velopack 1.2.161 writes DisplayIcon first and InstallLocation fifth. The icon is
-// therefore required, and every other value that survived must agree with that source.
-pub(super) fn verify(root: &Path, manifest: &velopack::bundle::Manifest) -> Result<(), String> {
+pub(super) fn key_state(key: HKEY) -> Result<(u32, u32, FILETIME), String> {
+    let mut subkeys = 0;
+    let mut count = 0;
+    let mut modified = FILETIME::default();
+    // SAFETY: The owned key is open and all requested outputs are live.
+    unsafe {
+        RegQueryInfoKeyW(
+            key,
+            None,
+            None,
+            None,
+            Some(&mut subkeys),
+            None,
+            None,
+            Some(&mut count),
+            None,
+            None,
+            None,
+            Some(&mut modified),
+        )
+    }
+    .ok()
+    .map_err(|e| e.to_string())?;
+    Ok((subkeys, count, modified))
+}
+
+pub(super) fn read() -> Result<Record, String> {
+    read_key(&Key::open(KEY_READ)?)
+}
+
+pub(super) fn unchanged(expected: &Record) -> Result<(), String> {
+    if read()? != *expected {
+        return Err("The uninstall registration changed during verification.".into());
+    }
+    Ok(())
+}
+
+fn read_key(key: &Key) -> Result<Record, String> {
+    let initial = key_state(key.0)?;
+    let (subkeys, count, _) = initial;
+    if subkeys != 0 || count == 0 || count as usize > Record::CAPACITY {
+        return Err("Unexpected values or subkeys in the uninstall registration.".into());
+    }
+    let mut record = Record::default();
+    let mut buffer = vec![0u8; 65536];
+    for index in 0..count {
+        let (name, kind, bytes) = key.value(index, &mut buffer)?;
+        let value = match kind {
+            REG_DWORD => Value::Dword(u32::from_le_bytes(
+                bytes.try_into().map_err(|_| "Invalid uninstall DWORD.")?,
+            )),
+            REG_SZ => {
+                let (pairs, tail) = bytes.as_chunks::<2>();
+                let mut wide: Vec<_> = pairs.iter().copied().map(u16::from_le_bytes).collect();
+                if !tail.is_empty() || wide.pop() != Some(0) || wide.contains(&0) {
+                    return Err("Invalid uninstall registration text.".into());
+                }
+                Value::Text(String::from_utf16(&wide).map_err(|e| e.to_string())?)
+            }
+            _ => return Err(format!("Unexpected registry type for {name:?}.")),
+        };
+        record.insert(name, value)?;
+    }
+    if record.text("DisplayIcon").is_none() || key_state(key.0)? != initial {
+        return Err("The uninstall registration lacks a stable installer icon.".into());
+    }
+    Ok(record)
+}
+
+// Bind each transition to the existing key. Never recreate it if another installer removes it.
+pub(super) fn write_command(record: &mut Record, quiet: bool, value: String) -> Result<(), String> {
+    let name = if quiet {
+        "QuietUninstallString"
+    } else {
+        "UninstallString"
+    };
+    let key = Key::open(KEY_READ | KEY_SET_VALUE)?;
+    if read_key(&key)? != *record {
+        return Err("The uninstall registration changed before conversion.".into());
+    }
+    let bytes: Vec<_> = value
+        .encode_utf16()
+        .chain(Some(0))
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    // SAFETY: The key was opened and read above. The UTF-16 value includes the final NUL.
+    unsafe { RegSetValueExW(key.0, &HSTRING::from(name), None, REG_SZ, Some(&bytes)) }
+        .ok()
+        .map_err(|e| e.to_string())?;
+    record.set_command(name, value);
+    if read_key(&key)? != *record {
+        return Err("Could not confirm the uninstall command conversion.".into());
+    }
+    Ok(())
+}
+
+// A partial key is admitted only after the caller verifies the signed same-version
+// Setup and the entire first-install payload. Full keys are rooted in the installed
+// executables, so an incoming Setup can upgrade a different version or signing leaf.
+pub(super) fn verify(
+    record: &Record,
+    root: &Path,
+    manifest: &velopack::bundle::Manifest,
+    installed_leaf: Option<&str>,
+) -> Result<[Option<Command>; 2], String> {
     if !manifest
         .main_exe
         .eq_ignore_ascii_case("atd-install-integration.exe")
@@ -107,108 +183,69 @@ pub(super) fn verify(root: &Path, manifest: &velopack::bundle::Manifest) -> Resu
         .to_str()
         .and_then(|s| s.strip_prefix(r"\\?\"))
         .ok_or("Missing local install root.")?;
-    let key = Key::open()?;
-    let initial = key.state()?;
-    let (subkeys, count, _) = initial;
-    if subkeys != 0 || count == 0 || count > MAX_VALUES {
-        return Err(
-            "Unexpected values or subkeys in the interrupted uninstall registration.".into(),
-        );
-    }
-    let mut icon = false;
-    let mut bytes = vec![0u8; 65536];
-    for index in 0..count {
-        let (name, kind, value) = key.value(index, &mut bytes)?;
-        if !matches_value(&name, kind, value, [root, Path::new(plain)], manifest)? {
-            return Err(format!(
-                "Foreign value {name:?} in the interrupted uninstall registration."
-            ));
-        }
-        icon |= name == "DisplayIcon";
-    }
-    if !icon || key.state()? != initial {
-        return Err("The interrupted uninstall registration lacks a stable installer icon.".into());
-    }
-    Ok(())
-}
-
-fn matches_value(
-    name: &str,
-    kind: REG_VALUE_TYPE,
-    bytes: &[u8],
-    roots: [&Path; 2],
-    manifest: &velopack::bundle::Manifest,
-) -> Result<bool, String> {
-    if kind == REG_DWORD {
-        let expected = match name {
-            "EstimatedSize" => {
-                let size = folder_size(&roots[0].join("current"))? / 1024;
-                u32::try_from(size).unwrap_or(u32::MAX)
-            }
-            "NoModify" | "NoRepair" => 1,
-            "Language" => 0x0409,
-            _ => return Ok(false),
+    let roots = [root, Path::new(plain)];
+    let command = |name, quiet| -> Result<Option<Command>, String> {
+        let Some(value) = record.text(name) else {
+            return Ok(None);
         };
-        return Ok(bytes == expected.to_le_bytes());
-    }
-    if kind != REG_SZ {
-        return Ok(false);
-    }
-    let (pairs, tail) = bytes.as_chunks::<2>();
-    let mut wide: Vec<_> = pairs.iter().copied().map(u16::from_le_bytes).collect();
-    if !tail.is_empty() || wide.pop() != Some(0) || wide.contains(&0) {
-        return Ok(false);
-    }
-    let value = String::from_utf16(&wide).map_err(|e| e.to_string())?;
-    Ok(match name {
-        "DisplayName" => value == manifest.title,
-        "DisplayVersion" => {
-            let version = &manifest.version;
-            value == format!("{}.{}.{}", version.major, version.minor, version.patch)
+        for form in roots {
+            let flag = if quiet { " --silent" } else { "" };
+            let raw = format!(
+                "\"{}\" --uninstall{flag}",
+                form.join("Update.exe").display()
+            );
+            if value.eq_ignore_ascii_case(&raw) {
+                return Ok(Some(Command::Sdk));
+            }
+            if let Some(pin) = installed_leaf
+                && value == uninstall_bootstrap::for_leaf(&form.join("current"), quiet, pin)?
+            {
+                return Ok(Some(Command::Bootstrap));
+            }
         }
-        "Publisher" => value == manifest.authors,
-        "InstallDate" => valid_date(&value),
-        "DisplayIcon" | "InstallLocation" | "UninstallString" | "QuietUninstallString" => {
-            roots.iter().any(|form| {
-                let expected = match name {
-                    "InstallLocation" => form.display().to_string(),
-                    "DisplayIcon" => form
-                        .join("current")
-                        .join(&manifest.main_exe)
-                        .display()
-                        .to_string(),
-                    _ => format!(
-                        "\"{}\" --uninstall{}",
-                        form.join("Update.exe").display(),
-                        if name == "QuietUninstallString" {
-                            " --silent"
-                        } else {
-                            ""
-                        }
-                    ),
-                };
-                value.eq_ignore_ascii_case(&expected)
-            })
-        }
-        _ => false,
-    })
-}
-
-fn valid_date(value: &str) -> bool {
-    // This SDK value is the local calendar date of the prior attempt, not a manifest field.
-    if value.len() != 8 || !value.bytes().all(|b| b.is_ascii_digit()) {
-        return false;
-    }
-    let (Ok(year), Ok(month), Ok(day)) = (
-        value[..4].parse(),
-        value[4..6].parse::<u8>(),
-        value[6..].parse(),
-    ) else {
-        return false;
+        Err(format!(
+            "The uninstall command {name:?} belongs to another installation."
+        ))
     };
-    year > 0
-        && time::Month::try_from(month)
-            .is_ok_and(|month| time::Date::from_calendar_date(year, month, day).is_ok())
+    let normal = command("UninstallString", false)?;
+    let quiet = command("QuietUninstallString", true)?;
+    arp_record::check_commands(record.complete(), normal, quiet)?;
+    let location_matches = record.text("InstallLocation").is_none_or(|s| {
+        roots
+            .iter()
+            .any(|p| s.eq_ignore_ascii_case(&p.display().to_string()))
+    });
+    let icon_matches = record.text("DisplayIcon").is_some_and(|s| {
+        roots.iter().any(|p| {
+            s.eq_ignore_ascii_case(
+                &p.join("current")
+                    .join(&manifest.main_exe)
+                    .display()
+                    .to_string(),
+            )
+        })
+    });
+    if !location_matches || !icon_matches {
+        return Err("Foreign uninstall location or icon.".into());
+    }
+    let v = &manifest.version;
+    record.verify_metadata(
+        &manifest.title,
+        &manifest.authors,
+        &format!("{}.{}.{}", v.major, v.minor, v.patch),
+        || {
+            // A completed uninstall bootstrap preserves the SDK's original estimate even when
+            // only its authenticated retry files are left following an interrupted removal.
+            if quiet == Some(Command::Bootstrap) {
+                Ok(None)
+            } else {
+                Ok(Some(
+                    u32::try_from(folder_size(&root.join("current"))? / 1024).unwrap_or(u32::MAX),
+                ))
+            }
+        },
+    )?;
+    Ok([normal, quiet])
 }
 
 fn folder_size(path: &Path) -> Result<u64, String> {

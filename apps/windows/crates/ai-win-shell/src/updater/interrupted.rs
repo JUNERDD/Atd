@@ -15,8 +15,9 @@ use zip::ZipArchive;
 pub(super) fn check(
     root: &Path,
     evidence: Option<(&Path, &str)>,
-    partial_arp: bool,
+    registration: Option<&super::arp_record::Record>,
 ) -> Result<(), String> {
+    let partial_arp = registration.is_some();
     let _root = physical::directories(root)?;
     streams(root)?;
     if !partial_arp && root.read_dir().map_err(|e| e.to_string())?.next().is_none() {
@@ -137,13 +138,13 @@ pub(super) fn check(
             result.map_err(|e| format!("Unowned interrupted file {relative:?}: {e}"))?;
         }
     }
-    if partial_arp {
+    if let Some(record) = registration {
         if seen.len() != files.len() || !cached {
             return Err(
                 "The partial uninstall registration lacks a complete signed installation.".into(),
             );
         }
-        super::partial_arp::verify(root, &manifest)?;
+        super::partial_arp::verify(record, root, &manifest, None)?;
     }
     Ok(())
 }

@@ -53,15 +53,30 @@ if ($PartialRegistration) {
         }
     } finally { $owned.Dispose() }
     if ($original.Count -ne 12) { throw 'The signed install has unexpected ARP values.' }
+    # Velopack 1.2.161 writes the string and DWORD values in this exact order.
     $throughLocation = @('DisplayIcon', 'DisplayName', 'DisplayVersion', 'InstallDate', 'InstallLocation')
-    foreach ($name in $throughLocation + @('Publisher', 'QuietUninstallString', 'UninstallString')) {
+    $stringValues = $throughLocation + @('Publisher', 'QuietUninstallString', 'UninstallString')
+    $dwordValues = @('EstimatedSize', 'NoModify', 'NoRepair', 'Language')
+    $sdkOrder = $stringValues + $dwordValues
+    foreach ($name in $stringValues) {
         if ($original[$name].Kind -ne [Microsoft.Win32.RegistryValueKind]::String) {
             throw "Expected the SDK to write $name as REG_SZ."
         }
     }
-    foreach ($name in @('EstimatedSize', 'NoModify', 'NoRepair', 'Language')) {
+    foreach ($name in $dwordValues) {
         if ($original[$name].Kind -ne [Microsoft.Win32.RegistryValueKind]::DWord) {
             throw "Expected the SDK to write $name as REG_DWORD."
+        }
+    }
+    $updateProgram = [IO.Path]::Combine($original.InstallLocation.Value, 'Update.exe')
+    $rawCommands = @{
+        QuietUninstallString = ('"{0}" --uninstall --silent' -f $updateProgram)
+        UninstallString = ('"{0}" --uninstall' -f $updateProgram)
+    }
+    foreach ($name in $rawCommands.Keys) {
+        if ($original[$name].Value -ceq $rawCommands[$name] -or
+            $original[$name].Value -notmatch '(?i)powershell\.exe.+-NoProfile.+-Command') {
+            throw "Expected the already confirmed installation to have the final $name bootstrap."
         }
     }
     $scratch = [IO.Directory]::CreateTempSubdirectory('atd-partial-arp-').FullName
@@ -73,10 +88,11 @@ if ($PartialRegistration) {
     $asset = Join-Path $root 'current\Assets\Logo.png'
     $savedAsset = Join-Path $scratch 'Logo.png'
 
-    function Set-PartialRegistration([string[]] $Names) {
+    function Set-PartialRegistration([string[]] $Names, [hashtable] $Overrides = @{}) {
         foreach ($name in $original.Keys) {
             if ($name -cin $Names) {
-                New-ItemProperty -LiteralPath $key -Name $name -Value $original[$name].Value -PropertyType $original[$name].Kind -Force | Out-Null
+                $value = if ($Overrides.ContainsKey($name)) { $Overrides[$name] } else { $original[$name].Value }
+                New-ItemProperty -LiteralPath $key -Name $name -Value $value -PropertyType $original[$name].Kind -Force | Out-Null
             } else {
                 Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction SilentlyContinue
             }
@@ -90,18 +106,97 @@ if ($PartialRegistration) {
             }
         } finally { $partial.Dispose() }
     }
+    function Set-SdkRegistration(
+        [ValidateRange(1,12)][int] $Count,
+        [ValidateSet('UninstallString','QuietUninstallString')][string] $ConvertedCommand
+    ) {
+        $values = $rawCommands.Clone()
+        if ($ConvertedCommand) { $values.Remove($ConvertedCommand) }
+        Set-PartialRegistration @($sdkOrder[0..($Count - 1)]) $values
+    }
+    function Read-InstallTreeDigest {
+        $summary = Get-ChildItem -LiteralPath $root -Recurse -Force -File | Sort-Object FullName | ForEach-Object {
+            $relative = [IO.Path]::GetRelativePath($root, $_.FullName)
+            $digest = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
+            "$relative $digest"
+        }
+        [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+            [Text.Encoding]::UTF8.GetBytes($summary -join [char]0)
+        ))
+    }
     function Read-RegistrationDigest([string] $Destination) {
         $file = Join-Path $scratch $Destination
         & $reg export $exportPath $file /y | Out-Null
         if ($LASTEXITCODE -ne 0) { throw 'Could not snapshot the test ARP key.' }
         (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
     }
-    function Reject-PartialRegistration([string] $Case) {
+    function Reject-PartialRegistration([string] $Case, [string] $ExpectedTree, [switch] $CheckOnly) {
         $originalBytes = Read-RegistrationDigest 'before.reg'
-        Invoke-SetupOwner '--silent' 1 $Case
+        $argument = if ($CheckOnly) { '--check-install-owner' } else { '--silent' }
+        Invoke-SetupOwner $argument 1 $Case
         if ((Read-RegistrationDigest 'after.reg') -cne $originalBytes) {
             throw "$Case changed the ARP key or a subkey."
         }
+        if ($ExpectedTree -and (Read-InstallTreeDigest) -cne $ExpectedTree) {
+            throw "$Case changed a file in the installed tree."
+        }
+    }
+    function Check-UndisturbedRegistration([string] $Case, [string] $ExpectedTree) {
+        $originalBytes = Read-RegistrationDigest 'before.reg'
+        Invoke-SetupOwner '--check-install-owner' 0 $Case
+        if ((Read-RegistrationDigest 'after.reg') -cne $originalBytes) {
+            throw "$Case mutated the ARP key during check-only preflight."
+        }
+        if ($ExpectedTree -and (Read-InstallTreeDigest) -cne $ExpectedTree) {
+            throw "$Case changed a file during check-only preflight."
+        }
+    }
+    function Test-PreservedSdkProbe {
+        $probe = Join-Path $root '.velopack_dir_test'
+        if (Test-Path -LiteralPath $probe) { throw 'A Velopack directory probe already exists in the test install.' }
+        $handle = [IO.File]::Open($probe, 'CreateNew', 'Write', 'None')
+        try {
+            try { $handle.Write($outside, 0, $outside.Length) } finally { $handle.Dispose() }
+            $tree = Read-InstallTreeDigest
+            foreach ($commands in @('raw SDK commands', 'final bootstrap commands')) {
+                if ($commands -ceq 'raw SDK commands') { Set-SdkRegistration 12 }
+                else { Set-PartialRegistration $sdkOrder }
+                Check-UndisturbedRegistration "Complete ARP with $commands preserves the directory probe" $tree
+
+                New-ItemProperty -LiteralPath $key -Name Publisher -Value 'Unrelated fixture publisher' -PropertyType String -Force | Out-Null
+                Reject-PartialRegistration "Complete ARP with $commands and a foreign Publisher preserves the probe" $tree -CheckOnly
+                New-ItemProperty -LiteralPath $key -Name Publisher -Value $original.Publisher.Value -PropertyType String -Force | Out-Null
+
+                New-Item -Path $child | Out-Null
+                try {
+                    New-ItemProperty -LiteralPath $child -Name Fixture -Value $outside -PropertyType Binary | Out-Null
+                    Reject-PartialRegistration "Complete ARP with $commands and a foreign subkey preserves the probe" $tree -CheckOnly
+                } finally { Remove-Item -LiteralPath $child -Recurse }
+            }
+            if ([Convert]::ToHexString([IO.File]::ReadAllBytes($probe)) -cne [Convert]::ToHexString($outside)) {
+                throw 'Signed Setup changed the original Velopack directory probe bytes.'
+            }
+        } finally { [IO.File]::Delete($probe) }
+    }
+    function Confirm-CompleteRegistration {
+        Check-UndisturbedRegistration 'Complete ARP registration with the final bootstrap commands'
+        $current = Get-Item -LiteralPath $key
+        try {
+            if (!(Test-InstalledDirectory $current.GetValue('InstallLocation') $root) -or
+                $current.SubKeyCount -ne 0 -or $current.ValueCount -ne $sdkOrder.Count) {
+                throw 'Signed Setup did not restore the complete ARP registration.'
+            }
+            foreach ($name in $sdkOrder) {
+                if ($current.GetValueKind($name) -ne $original[$name].Kind) {
+                    throw "Signed Setup restored the wrong registry type for $name."
+                }
+            }
+            foreach ($name in $rawCommands.Keys) {
+                if ($current.GetValue($name) -cne $original[$name].Value) {
+                    throw "Signed Setup did not restore the final $name bootstrap."
+                }
+            }
+        } finally { $current.Dispose() }
     }
     $repaired = $false
     try {
@@ -143,21 +238,51 @@ if ($PartialRegistration) {
 
         Set-PartialRegistration @('DisplayIcon', 'InstallLocation')
         Invoke-SetupOwner '--check-install-owner' 0 'Matching icon and location'
-        Set-PartialRegistration $throughLocation
-        Invoke-SetupOwner '--check-install-owner' 0 'Actual SDK prefix through InstallLocation'
 
         Set-PartialRegistration @('DisplayIcon')
         Invoke-SetupOwner '--silent' 0 'Repair from the first SDK write'
-        Check-Retry 0
-        $current = Get-Item -LiteralPath $key
-        try {
-            if (!(Test-InstalledDirectory $current.GetValue('InstallLocation') $root) -or
-                $current.SubKeyCount -ne 0 -or !$current.GetValue('UninstallString') -or
-                !$current.GetValue('QuietUninstallString') -or
-                $current.GetValueKind('EstimatedSize') -ne [Microsoft.Win32.RegistryValueKind]::DWord) {
-                throw 'Signed Setup did not restore the complete ARP registration.'
-            }
-        } finally { $current.Dispose() }
+        Confirm-CompleteRegistration
+
+        $lateTree = Read-InstallTreeDigest
+        Set-SdkRegistration 8
+        New-ItemProperty -LiteralPath $key -Name Publisher -Value 'Unrelated fixture publisher' -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'Both SDK commands are present but Publisher is foreign' $lateTree
+        Set-SdkRegistration 8
+        New-ItemProperty -LiteralPath $key -Name $foreignName -Value $outside -PropertyType Binary | Out-Null
+        Reject-PartialRegistration 'Both SDK commands are present with an unrecognized binary value' $lateTree
+        Remove-ItemProperty -LiteralPath $key -Name $foreignName
+
+        New-Item -Path $child | Out-Null
+        New-ItemProperty -LiteralPath $child -Name Fixture -Value $outside -PropertyType Binary | Out-Null
+        Reject-PartialRegistration 'Both SDK commands are present with an unexpected subkey' $lateTree
+        Remove-Item -LiteralPath $child -Recurse
+        Set-SdkRegistration 8
+        New-ItemProperty -LiteralPath $key -Name Publisher -Value $original.Publisher.Value -PropertyType ExpandString -Force | Out-Null
+        Reject-PartialRegistration 'Both SDK commands are present but Publisher has the wrong registry type' $lateTree
+        Set-SdkRegistration 8
+        New-ItemProperty -LiteralPath $key -Name UninstallString -Value $rawCommands.QuietUninstallString -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'Both command fields exist but the normal SDK command uses quiet flags' $lateTree
+        Set-SdkRegistration 9
+        New-ItemProperty -LiteralPath $key -Name EstimatedSize -Value ([string]$original.EstimatedSize.Value) -PropertyType String -Force | Out-Null
+        Reject-PartialRegistration 'Both SDK commands are present but EstimatedSize is not a DWORD' $lateTree
+
+        foreach ($count in 1..12) {
+            Set-SdkRegistration $count
+            Check-UndisturbedRegistration "Actual SDK prefix after write $count"
+        }
+        # The product converts UninstallString before QuietUninstallString, so only the
+        # first mixed state can result from an interrupted conversion.
+        Set-SdkRegistration 12 -ConvertedCommand UninstallString
+        Check-UndisturbedRegistration 'Complete SDK key after only UninstallString was converted' $lateTree
+        Set-SdkRegistration 12 -ConvertedCommand QuietUninstallString
+        Reject-PartialRegistration 'UninstallString is raw but QuietUninstallString was already converted' $lateTree -CheckOnly
+
+        Test-PreservedSdkProbe
+        Set-SdkRegistration 8
+        Invoke-SetupOwner '--silent' 0 'Repair from the eighth SDK write before EstimatedSize'
+        Confirm-CompleteRegistration
+        Invoke-SetupOwner '--silent' 0 'Reinstall over a complete registration with both bootstrap commands'
+        Confirm-CompleteRegistration
         $repaired = $true
     } finally {
         try {

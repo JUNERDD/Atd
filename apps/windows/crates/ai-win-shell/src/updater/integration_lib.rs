@@ -1,6 +1,7 @@
 #![cfg(windows)]
 // Both executables use the same ownership and deployment checks. The installer entry is
 // deliberately un-packaged so Windows need not stop its caller to change the sparse package.
+mod arp_record;
 pub mod authenticode;
 mod bundle_view;
 pub mod canonical;

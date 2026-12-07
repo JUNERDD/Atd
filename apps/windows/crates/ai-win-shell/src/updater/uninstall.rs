@@ -27,39 +27,27 @@ pub(super) fn owner(current: &Path) -> Result<PathBuf, String> {
 }
 pub(super) fn configure(current: &Path) -> Result<(), String> {
     let root = owner(current)?;
-    for (name, silent, old_flag) in [
-        (w!("UninstallString"), false, ""),
-        (w!("QuietUninstallString"), true, " --silent"),
-    ] {
-        let value = registry::text(KEY, name)?.ok_or("Missing Velopack uninstall command.")?;
-        let new = super::uninstall_bootstrap::command(current, silent)?;
-        if value.eq_ignore_ascii_case(&new) {
-            continue;
-        }
-        let old = split_program(&value, &format!(" --uninstall{old_flag}"))
-            .ok_or("Unexpected uninstall command.")?;
-        let old = Path::new(old).canonicalize().map_err(|e| e.to_string())?;
-        // Velopack may write the path of the running versioned updater after a delta handoff.
-        let canonical = root.canonicalize().map_err(|e| e.to_string())?;
-        if old
-            .file_name()
-            .is_none_or(|name| !name.eq_ignore_ascii_case("Update.exe"))
-            || !(old == canonical.join("Update.exe")
-                || old.parent().and_then(Path::parent)
-                    == Some(canonical.join("packages").as_path()))
-        {
-            return Err("Another installer owns the uninstall command.".into());
-        }
-        registry::set_text(KEY, name, &new)?;
-        if registry::text(KEY, name)?.as_deref() != Some(&new) {
-            return Err("Could not confirm the Atd uninstall command.".into());
+    let root = root.canonicalize().map_err(|e| e.to_string())?;
+    let manifest = super::install_owner::installed_manifest(&root)?;
+    if manifest.version.to_string() != env!("ATD_APP_VERSION") {
+        return Err(
+            "The running installer version does not match the installed application.".into(),
+        );
+    }
+    let mut record = super::partial_arp::read()?;
+    if !record.complete() {
+        return Err("Cannot configure an incomplete SDK uninstall registration.".into());
+    }
+    let pin = option_env!("ATD_WINDOWS_PUBLISHER_SHA256").ok_or("Missing uninstall signer.")?;
+    // The SDK runs --veloapp-updated before replacing the root Update.exe. Validate
+    // against the running signed integrator's release, including both commands,
+    // before the first write; the outer observer confirms the final root image.
+    let commands = super::partial_arp::verify(&record, &root, &manifest, Some(pin))?;
+    for (silent, observed) in [false, true].into_iter().zip(commands) {
+        if observed != Some(super::arp_record::Command::Bootstrap) {
+            let new = super::uninstall_bootstrap::command(current, silent)?;
+            super::partial_arp::write_command(&mut record, silent, new)?;
         }
     }
     Ok(())
-}
-fn split_program<'a>(command: &'a str, tail: &str) -> Option<&'a str> {
-    command
-        .strip_suffix(tail)?
-        .strip_prefix('"')?
-        .strip_suffix('"')
 }
