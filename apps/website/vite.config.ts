@@ -46,7 +46,12 @@ function previewCleanUrls(): Plugin {
   return {
     name: 'atd-preview-clean-urls',
     configurePreviewServer(server) {
-      const outDir = resolve(server.config.root, 'dist/client');
+      if (process.env.IS_RR_BUILD_REQUEST) return;
+      const outDir = resolve(
+        server.config.root,
+        process.env.ATD_WEBSITE_BUILD_DIR || 'dist',
+        'client',
+      );
       server.middlewares.use((request, response, next) => {
         const [path = '/', query = ''] = (request.url ?? '/').split('?');
         if (path.startsWith('/api/') || path.startsWith('/downloads/')) {

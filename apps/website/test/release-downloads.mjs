@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -66,9 +65,13 @@ for (const windows of [true, false])
       (windows ? 'four-platform' : 'historical Mac-only') +
       ' release metadata',
     async (t) => {
-      const tmp = await mkdtemp(path.join(tmpdir(), 'atd-site-fixture-'));
+      const cacheRoot = path.join(website, 'node_modules', '.cache');
+      await mkdir(cacheRoot, { recursive: true });
+      const tmp = await mkdtemp(path.join(cacheRoot, 'atd-site-fixture-'));
       t.after(() => rm(tmp, { recursive: true, force: true }));
       const file = path.join(tmp, 'latest.json');
+      const buildDir = path.join(tmp, 'dist');
+      const siteDir = path.join(buildDir, 'client');
       const fixture = stableFixture(windows);
       await writeFile(file, JSON.stringify(fixture));
       const router = path.join(website, 'node_modules', '@react-router', 'dev', 'bin.cjs');
@@ -76,6 +79,7 @@ for (const windows of [true, false])
         cwd: website,
         env: {
           ...process.env,
+          ATD_WEBSITE_BUILD_DIR: buildDir,
           ATD_WEBSITE_DOWNLOAD_MANIFEST: file,
           VERCEL_ENV: '',
           VITE_ASSET_BASE_URL: '',
@@ -89,7 +93,7 @@ for (const windows of [true, false])
         [
           path.join(website, 'scripts/verify-download-snapshot.mjs'),
           '--site-dir',
-          path.join(website, 'dist/client'),
+          siteDir,
           '--manifest',
           file,
         ],
@@ -102,7 +106,7 @@ for (const windows of [true, false])
         [
           path.join(website, 'scripts/verify-download-snapshot.mjs'),
           '--site-dir',
-          path.join(website, 'dist/client'),
+          siteDir,
           '--manifest',
           file,
         ],
@@ -111,10 +115,7 @@ for (const windows of [true, false])
       assert.notEqual(stale.status, 0, 'A stale static deployment must fail the promotion check.');
       assert.match(stale.stderr, /Stale/);
       for (const locale of ['', 'zh']) {
-        const html = await readFile(
-          path.join(website, 'dist/client', locale, 'index.html'),
-          'utf8',
-        );
+        const html = await readFile(path.join(siteDir, locale, 'index.html'), 'utf8');
         const graphs = [
           ...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([^<]+)<\/script>/g),
         ].map((m) => JSON.parse(m[1]));

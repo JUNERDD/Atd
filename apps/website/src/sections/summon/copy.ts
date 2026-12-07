@@ -7,8 +7,10 @@ interface SummonCopy {
   legend: string;
   /** The shortcut spelled out for assistive tech; the keycaps themselves are decorative. */
   shortcutName: string;
+  windowsShortcutName: string;
   tryIt: string;
   hint: string;
+  windowsHint: string;
   /** Spoken after the visitor toggles the demo. */
   announce: { shown: string; hidden: string; back: string };
   diagramLabel: string;
@@ -21,8 +23,10 @@ export const summonCopy = {
     lede: 'Atd rises in the corner of any screen. Press again to hide it; your draft stays.',
     legend: 'Shortcut',
     shortcutName: 'Shortcut: Command Shift Space',
+    windowsShortcutName: 'Shortcut: Ctrl Shift Space',
     tryIt: 'Try it',
     hint: 'Or press ⌘ ⇧ Space on this page.',
+    windowsHint: 'Or press Ctrl + Shift + Space on this page.',
     announce: {
       shown: 'The panel is showing in the bottom-right corner.',
       hidden: 'The panel is hidden. Your draft is kept.',
@@ -37,8 +41,10 @@ export const summonCopy = {
     lede: 'Atd 从屏幕一角升起。再按一次收起，草稿原样保留。',
     legend: '快捷键',
     shortcutName: '快捷键：Command Shift 空格',
+    windowsShortcutName: '快捷键：Ctrl Shift 空格',
     tryIt: '试一试',
     hint: '也可以直接在本页按下 ⌘ ⇧ Space。',
+    windowsHint: '也可以直接在本页按下 Ctrl + Shift + Space。',
     announce: {
       shown: '面板已显示在屏幕右下角。',
       hidden: '面板已收起，草稿已保留。',

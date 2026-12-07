@@ -1,10 +1,27 @@
-const origin = 'https://downloads.atd.best';
+export const DOWNLOAD_MIRROR_ORIGIN = 'https://downloads.atd.best';
+export const MAX_INSTALLER_BYTES = 512 * 1024 ** 2;
+export const WINDOWS_REQUIREMENTS = 'Windows 10 21H2+ · Windows 11 22H2+';
+const SHA256_HEX = /^[a-f0-9]{64}$/;
+
+export function isValidInstallerBytes(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value < MAX_INSTALLER_BYTES
+  );
+}
+
+export function isValidSha256(value: unknown): value is string {
+  return typeof value === 'string' && SHA256_HEX.test(value);
+}
+
 export const windowsArches = ['win-x64', 'win-arm64'] as const;
 export type WindowsArch = (typeof windowsArches)[number];
 export type Channel = 'latest' | 'rc';
 
 export function windowsDownload(arch: WindowsArch, channel: Channel) {
-  return `${origin}/${channel}/Atd-${arch}-Setup.exe`;
+  return `${DOWNLOAD_MIRROR_ORIGIN}/${channel}/Atd-${arch}-Setup.exe`;
 }
 
 /** A release mirror entry must name the same channel, architecture and version as its installer. */
@@ -29,17 +46,10 @@ export function windowsVersions(
       continue;
     if (
       e.latest !== windowsDownload(arch, channel) ||
-      e.url !== `${origin}/releases/v${version}/Atd-${version}-${arch}-Setup.exe`
+      e.url !== `${DOWNLOAD_MIRROR_ORIGIN}/releases/v${version}/Atd-${version}-${arch}-Setup.exe`
     )
       continue;
-    if (
-      !Number.isSafeInteger(e.bytes) ||
-      Number(e.bytes) <= 0 ||
-      Number(e.bytes) >= 512 * 1024 ** 2 ||
-      typeof e.sha256 !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(e.sha256)
-    )
-      continue;
+    if (!isValidInstallerBytes(e.bytes) || !isValidSha256(e.sha256)) continue;
     result[arch] = version;
   }
   return result;

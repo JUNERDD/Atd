@@ -7,7 +7,7 @@ import { NOT_FOUND_PATH, writeSiteFiles } from './scripts/site-files.ts';
  */
 export default {
   appDirectory: 'src',
-  buildDirectory: 'dist',
+  buildDirectory: process.env.ATD_WEBSITE_BUILD_DIR || 'dist',
   ssr: false,
   // Each page's route matches both of its addresses through an optional `zh` segment, which the
   // router lists as written; the missing page is prerendered once, for `404.html`.

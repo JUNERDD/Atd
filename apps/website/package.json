@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "oxlint src scripts api *.ts",
+    "test": "node test/release-downloads.mjs",
     "assets:upload": "node scripts/upload-assets.mjs",
     "assets:publish": "node scripts/upload-assets.mjs --bucket atd-assets --if-configured",
     "assets:check": "node scripts/check-asset-delivery.mjs"

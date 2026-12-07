@@ -53,9 +53,7 @@ export function SummonSection() {
                 />
               ))}
             </span>
-            <span className="sr-only">
-              {demo.windows ? 'Ctrl + Shift + Space' : t.shortcutName}
-            </span>
+            <span className="sr-only">{demo.windows ? t.windowsShortcutName : t.shortcutName}</span>
           </p>
           <div className="summon__actions">
             <button
@@ -69,7 +67,7 @@ export function SummonSection() {
               {t.tryIt}
             </button>
             <p className="summon__hint legend" data-reveal="fade" data-reveal-delay="400">
-              {demo.windows ? t.hint.replace('⌘ ⇧ Space', 'Ctrl + Shift + Space') : t.hint}
+              {demo.windows ? t.windowsHint : t.hint}
             </p>
           </div>
           <p className="sr-only" aria-live="polite">

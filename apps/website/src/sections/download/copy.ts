@@ -1,5 +1,12 @@
 import { site } from '../../content/site';
+import { WINDOWS_REQUIREMENTS } from '../../content/windows-downloads';
 import type { Lang, Localized } from '../../i18n/lang';
+
+export interface DownloadSpec {
+  label: string;
+  value: string;
+  href?: string;
+}
 
 interface DownloadCopy {
   title: string;
@@ -11,11 +18,22 @@ interface DownloadCopy {
   /** How to tell which chip a Mac has, in one line. */
   which: string;
   /** Readouts beside the board; one with an `href` links to what it names. */
-  specs: { label: string; value: string; href?: string }[];
+  specs: DownloadSpec[];
   /** Signing, notarization and install guidance under the download keys, in one line. */
   firstLaunch: string;
   /** Leads the preview line, before each chip family's name linking to its preview download. */
   preview: string;
+}
+
+interface WindowsDownloadCopy {
+  lede: string;
+  choose: string;
+  key: (label: string) => string;
+  which: string;
+  firstLaunch: string;
+  other: string;
+  switchTo: string;
+  specs: (info: { processors: string; version?: string | undefined }) => DownloadSpec[];
 }
 
 /**
@@ -73,19 +91,31 @@ export const windowsCopy = {
   en: {
     lede: 'Install Atd, connect a model in Settings → Models, then press Ctrl + Shift + Space to start.',
     choose: 'Download for Windows',
+    key: (label) => `Download for ${label}`,
     which: 'Find your system type in Settings → System → About.',
     firstLaunch: 'Run Setup.exe to install Atd for your Windows user account.',
-    processor: 'Processor',
     other: 'Downloads for macOS',
     switchTo: 'Downloads for Windows',
+    specs: ({ processors, version }) => [
+      { label: 'Requires', value: WINDOWS_REQUIREMENTS },
+      { label: 'Processor', value: processors },
+      ...(version ? [{ label: 'Latest', value: `v${version}` }] : []),
+      { label: 'License', value: site.license, href: site.licenseUrl },
+    ],
   },
   zh: {
     lede: '安装 Atd，在「设置 → 模型」中连接模型，再按 Ctrl + Shift + Space 开始。',
     choose: '下载 Windows 版',
+    key: (label) => `下载 ${label}`,
     which: '在「设置 → 系统 → 系统信息」中查看系统类型。',
     firstLaunch: '运行 Setup.exe，为当前用户安装 Atd。',
-    processor: '处理器',
     other: '下载 macOS 版',
     switchTo: '下载 Windows 版',
+    specs: ({ processors, version }) => [
+      { label: '系统要求', value: WINDOWS_REQUIREMENTS },
+      { label: '处理器', value: processors },
+      ...(version ? [{ label: '最新版本', value: `v${version}` }] : []),
+      { label: '开源许可', value: site.license, href: site.licenseUrl },
+    ],
   },
-};
+} satisfies Localized<WindowsDownloadCopy>;

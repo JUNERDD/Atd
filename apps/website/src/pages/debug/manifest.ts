@@ -1,5 +1,11 @@
+import {
+  DOWNLOAD_MIRROR_ORIGIN,
+  isValidInstallerBytes,
+  isValidSha256,
+  WINDOWS_REQUIREMENTS,
+} from '../../content/windows-downloads.ts';
+
 export const DEBUG_MANIFEST_URL = '/downloads/debug.json';
-const DOWNLOAD_ORIGIN = 'https://downloads.atd.best';
 export const DEBUG_ARCHES = ['arm64', 'x64', 'win-x64', 'win-arm64'] as const;
 export type DebugArch = (typeof DEBUG_ARCHES)[number];
 
@@ -56,22 +62,18 @@ export function parseDebugManifest(value: unknown): DebugBuild {
         entry.minWindowsBuild.windows11 !== 22621
       )
         throw new Error('Invalid Windows requirements.');
-      requirements = 'Windows 10 21H2+ · Windows 11 22H2+';
+      requirements = WINDOWS_REQUIREMENTS;
     } else {
       if (typeof entry.minMacOS !== 'string' || !/^\d+(?:\.\d+){0,2}$/.test(entry.minMacOS))
         throw new Error('Invalid macOS requirements.');
       requirements = 'macOS ' + entry.minMacOS + '+';
     }
     const suffix = windows ? '-Setup.exe' : '.dmg';
-    const expected = `${DOWNLOAD_ORIGIN}/debug/builds/${revision}/${version}/Atd-${version}-${arch}${suffix}`;
+    const expected = `${DOWNLOAD_MIRROR_ORIGIN}/debug/builds/${revision}/${version}/Atd-${version}-${arch}${suffix}`;
     if (
       entry.url !== expected ||
-      typeof entry.sha256 !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(entry.sha256) ||
-      typeof entry.bytes !== 'number' ||
-      !Number.isSafeInteger(entry.bytes) ||
-      entry.bytes <= 0 ||
-      entry.bytes >= 512 * 1024 ** 2
+      !isValidSha256(entry.sha256) ||
+      !isValidInstallerBytes(entry.bytes)
     )
       throw new Error('Invalid diagnostic download.');
     downloads.push({

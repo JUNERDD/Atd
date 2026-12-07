@@ -42,24 +42,12 @@ export function DownloadSection() {
     : site.downloads
         .filter((d) => archs.has(d.arch))
         .map((d) => ({ arch: d.arch, label: d.chip[lang], url: d.previewUrl }));
+  const processors = windowsArches
+    .filter((a) => windows[a] || newerWindows.includes(a))
+    .map((a) => (a === 'win-arm64' ? 'ARM64' : 'x64'))
+    .join(' · ');
   const specs = win
-    ? t.specs.flatMap((spec, index) => {
-        if (index === 0) return [{ ...spec, value: 'Windows 10 21H2+ · Windows 11 22H2+' }];
-        if (index === 1)
-          return [
-            {
-              ...spec,
-              label: w.processor,
-              value: windowsArches
-                .filter((a) => windows[a] || newerWindows.includes(a))
-                .map((a) => (a === 'win-arm64' ? 'ARM64' : 'x64'))
-                .join(' · '),
-            },
-          ];
-        if (index === 2)
-          return available[0] ? [{ ...spec, value: 'v' + windows[available[0]] }] : [];
-        return [spec];
-      })
+    ? w.specs({ processors, version: available[0] ? windows[available[0]] : undefined })
     : t.specs;
 
   return (
@@ -99,7 +87,7 @@ export function DownloadSection() {
                     data-reveal="rise"
                     data-reveal-delay={420 + index * 80}
                   >
-                    {win && lang === 'zh' ? '下载 ' + download.label : t.key(download.label)}
+                    {(win ? w : t).key(download.label)}
                   </a>
                 </li>
               ))}
