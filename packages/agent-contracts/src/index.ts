@@ -117,6 +117,14 @@ export * from './computer-visual.js';
 export * from './absolute-path.js';
 export * from './computer-targets.js';
 export * from './computer-results.js';
+export * from './computer-details.js';
+export {
+  containedRelativePath,
+  isValidWindowsSegment,
+  stripWindowsNamespace,
+  validateWindowsPath,
+  validateWindowsSegment,
+} from '@atd/plugin-kit';
 export * from './computer-refusals.js';
 export * from './computer-facts.js';
 export * from './computer-recipes.js';

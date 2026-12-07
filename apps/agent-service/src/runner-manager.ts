@@ -13,13 +13,13 @@ import {
   type TaskSnapshot,
   type TaskSummary,
 } from '@atd/agent-contracts';
+import { compactRefused } from './compaction/manual.js';
+import { ConflictError, DrainingError } from './errors.js';
 import { runFolders } from './folders/material.js';
 import type { FolderStore } from './folders/store.js';
 import type { Logger } from './logging.js';
 import { ResourceStore } from './resources.js';
 import { AttachmentLoads } from './run-attachments.js';
-import { compactRefused } from './compaction/manual.js';
-import { ConflictError, DrainingError } from './errors.js';
 import { SessionReleases } from './session-release.js';
 import { TaskRunner, type RunnerContext } from './task-runner.js';
 import {
@@ -29,6 +29,7 @@ import {
   taskSummary,
 } from './task-view.js';
 import { RunAcceptance } from './tasks/accept-run.js';
+import { cancelRun } from './tasks/cancel-run.js';
 import { startHeldRun } from './tasks/held-queue.js';
 import { TaskSearch } from './tasks/search.js';
 import type { InternalSubmitOptions } from './tasks/submit-options.js';
@@ -145,48 +146,22 @@ export class RunnerManager {
     return accepted;
   }
 
-  /** Stop returns unsent messages from the active runner or the lite run's held queue. */
-  async cancel(taskId: string, runId: string): Promise<CancelRunResponse> {
-    const ledger = this.deps.ctx.ledger;
-    const run = ledger.run(taskId, runId);
-    const nothingQueued = { steering: [], followUp: [] };
-    if (run.status === 'queued') {
-      this.attachments.stop(runId);
-      await ledger.change((data) => {
-        const task = data.tasks.find((item) => item.id === taskId);
-        const item = task?.runs.find((entry) => entry.id === runId);
-        if (item) {
-          item.status = 'cancelled';
-          item.error = '';
-        }
-        if (task) task.updatedAt = new Date().toISOString();
-      });
-      this.deps.ctx.events.publish({
-        taskId,
-        runId,
-        executionId: `root:${runId}`,
-        type: 'run.status',
-        data: { status: 'cancelled', error: '' },
-      });
-      const kept = this.runners.get(taskId)?.pending.held.withdraw() ?? [];
-      return { task: ledger.task(taskId), unsent: { steering: [], followUp: kept } };
-    }
-    if (!isActiveStatus(run.status)) return { task: ledger.task(taskId), unsent: nothingQueued };
-    await ledger.change((data) => {
-      const item = data.tasks
-        .find((entry) => entry.id === taskId)
-        ?.runs.find((entry) => entry.id === runId);
-      if (item) item.status = 'stopping';
-    });
-    this.deps.ctx.events.publish({
+  /**
+   * Stops a run and returns the queued messages it withdrew, undelivered: a started run's (the
+   * runner's `abort`), or, for a run that has not started, what a lite run kept for it
+   * (tasks/held-queue.ts); nothing else queues before a run starts.
+   */
+  cancel(taskId: string, runId: string): Promise<CancelRunResponse> {
+    return cancelRun(
+      {
+        ctx: this.deps.ctx,
+        attachments: this.attachments,
+        existingRunner: (id) => this.runners.get(id),
+        runnerFor: (id) => this.runnerFor(id),
+      },
       taskId,
       runId,
-      executionId: `root:${runId}`,
-      type: 'run.status',
-      data: { status: 'stopping', error: '' },
-    });
-    const unsent = await this.runnerFor(taskId).abort(runId);
-    return { task: ledger.task(taskId), unsent };
+    );
   }
 
   async queue(taskId: string, text: string, mode: 'followUp' | 'steer'): Promise<void> {
@@ -269,7 +244,11 @@ export class RunnerManager {
 
   dispatch(): void {
     if (this.draining || this.dispatchPaused || this.updateQuiescence.held()) return;
-    // Start the oldest queued run of each idle task. openRunSession waits for an ongoing release.
+    // A task's runs share one Pi session: only its oldest queued run starts, once no started run
+    // is active (queued counts for acceptance, not dispatch) and no manual compaction holds the
+    // session. A release still shutting the session down does not hold the run back: it freezes
+    // and binds meanwhile, and reopens the session only once the release settles (run-prepare.ts
+    // `openRunSession`). Tasks never wait on others.
     for (const task of this.deps.ctx.ledger.data.tasks) {
       if (task.runs.some((run) => run.status !== 'queued' && isActiveStatus(run.status))) continue;
       if (this.runners.get(task.id)?.isCompacting()) continue;
@@ -278,7 +257,12 @@ export class RunnerManager {
     }
   }
 
-  /** Drain running work and preserve queued runs for recovery at the next boot. */
+  /**
+   * Enters draining: no new runs, started runs abort, runs loading their attachments stop, runners
+   * dispose. Queued runs never started, so they stay `queued` in the ledger: draining keeps
+   * `dispatch` from starting them now, and the next boot keeps them queued (recovery.ts) and
+   * dispatches them once the server listens.
+   */
   async shutdown(): Promise<void> {
     this.draining = true;
     await Promise.all([this.deps.titles.stop(), this.deps.ctx.nextSteps.stop()]);

@@ -13,18 +13,18 @@ import type { ResourceStore } from '../resources.js';
 import { McpApprovalBroker } from './approval.js';
 import { migrateSignIns } from './authority-migration.js';
 import { McpNotices } from './callbacks.js';
+import { McpCatalogEditor } from './catalog-editor.js';
 import { CatalogMemory } from './catalog-memory.js';
 import { countCatalog } from './catalog.js';
 import { ConnectionManager } from './connect.js';
-import { McpCatalogEditor } from './catalog-editor.js';
 import { McpFacade } from './facade.js';
 import { LaunchApprovals } from './launch-approvals.js';
 import { resolveHttpUrl, resolveLaunch } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
 import { OAuthProviders } from './oauth-provider.js';
-import { McpServerRecords, type RecordChange } from './server-records.js';
-import { bearerSecrets, reuseKey, toLaunchSpec } from './servers.js';
+import { McpServerRecords } from './server-records.js';
+import { bearerSecrets, toLaunchSpec } from './servers.js';
 import { loadRunMcpSelection } from './staging.js';
 import { prepareMcpTools, type McpProxyHost } from './tool-proxies.js';
 import { CredentialTransactions } from './transactions.js';
@@ -51,14 +51,11 @@ export interface McpAuthorityDeps {
 }
 
 export class McpAuthority {
-  private snapshotRevision = 0;
-  private closed = false;
   private readonly editor: McpCatalogEditor;
-  private readonly identities = new Map<string, Set<string>>();
 
   private constructor(
     private readonly deps: McpAuthorityDeps,
-    private readonly audit: (entry: Record<string, unknown>) => void,
+    audit: (entry: Record<string, unknown>) => void,
     readonly states: McpConnectionStates,
     readonly transactions: CredentialTransactions,
     readonly approvals: McpApprovalBroker,
@@ -71,14 +68,20 @@ export class McpAuthority {
     /** Whether each server may launch (mcp/launch-approvals.ts). */
     readonly launches: LaunchApprovals,
     /** Each server's last-known catalog counts (mcp/catalog-memory.ts). */
-    private readonly memory: CatalogMemory,
+    memory: CatalogMemory,
+    identities: Map<string, Set<string>>,
   ) {
-    this.editor = new McpCatalogEditor(
+    this.editor = new McpCatalogEditor({
       servers,
       launches,
-      () => this.assertOpen(),
-      (tool, change) => this.apply(tool, change),
-    );
+      authManager,
+      connections,
+      memory,
+      states,
+      identities,
+      log: deps.log,
+      audit,
+    });
   }
 
   private static readonly instances = new Map<string, Promise<McpAuthority>>();
@@ -99,7 +102,7 @@ export class McpAuthority {
    */
   static async refreshPlugins(dataDir: string): Promise<void> {
     const authority = await McpAuthority.instances.get(dataDir)?.catch(() => null);
-    if (authority && !authority.closed) await authority.editor.refreshPlugins();
+    if (authority && !authority.editor.isClosed()) await authority.editor.refreshPlugins();
   }
 
   static forgetForTests(dataDir: string): void {
@@ -180,6 +183,7 @@ export class McpAuthority {
       audit,
       log: deps.log,
     });
+    const identities = new Map<string, Set<string>>();
     const authManager = new McpAuthManager({
       servers: records,
       launch: launches,
@@ -191,9 +195,9 @@ export class McpAuthority {
       notices: new McpNotices(deps.events, deps.log),
       audit,
       log: deps.log,
-      identitiesFor: (serverId) => [...(authority.identities.get(serverId) ?? [])],
+      identitiesFor: (serverId) => [...(identities.get(serverId) ?? [])],
     });
-    const authority = new McpAuthority(
+    return new McpAuthority(
       deps,
       audit,
       states,
@@ -205,15 +209,8 @@ export class McpAuthority {
       records,
       launches,
       memory,
+      identities,
     );
-    for (const record of records.all()) authority.trackIdentity(record);
-    return authority;
-  }
-
-  private trackIdentity(record: McpServerConfig): void {
-    const set = this.identities.get(record.serverId) ?? new Set<string>();
-    set.add(reuseKey(record));
-    this.identities.set(record.serverId, set);
   }
 
   /** The user's servers (servers.json) in full; clients and the model see `serverView`s. */
@@ -260,53 +257,16 @@ export class McpAuthority {
     return this.editor.setEnabled(serverId, false, 'mcp:revoke');
   }
 
-  /**
-   * Disabled servers cancel pending connects. Removed servers retire sign-ins once their catalog
-   * change commits and before the store prunes their credentials. A failed removal keeps the
-   * original sign-in and connections. Connections opened during a change close after commit.
-   */
-  private async apply(tool: string, change: RecordChange): Promise<void> {
-    const incoming = new Map(change.next.map((record) => [record.serverId, record]));
-    const leaving = change.previous.filter((old) => incoming.get(old.serverId)?.disabled ?? true);
-    for (const old of leaving)
-      if (incoming.has(old.serverId)) this.authManager.revokePending(old.serverId);
-    await change.commit(async () => {
-      const removed = leaving.filter((old) => !incoming.has(old.serverId));
-      await Promise.all(removed.map((old) => this.authManager.retireRemoved(old.serverId)));
-    });
-    for (const old of leaving) {
-      if (old.disabled && incoming.has(old.serverId)) continue;
-      await this.connections.disconnectLeaving(old.serverId).catch((error: unknown) => {
-        this.deps.log.warn('MCP disconnect failed.', {
-          serverId: old.serverId,
-          error: errorMessage(error),
-        });
-      });
-    }
-    for (const old of change.previous)
-      if (!incoming.has(old.serverId)) this.memory.forget(old.serverId);
-    const all = this.servers.all();
-    this.states.reset(all);
-    for (const record of all) this.trackIdentity(record);
-    this.snapshotRevision += 1;
-    this.audit({
-      tool,
-      decision: 'applied',
-      servers: change.next.length,
-      revision: this.snapshotRevision,
-    });
-  }
-
   /** Every server's connection status; `launches.status` makes the rows clients list. */
   snapshot(): McpSnapshot {
-    return buildSnapshot(this.servers.all(), this.states, this.snapshotRevision, (serverId) =>
+    return buildSnapshot(this.servers.all(), this.states, this.editor.revision(), (serverId) =>
       this.connections.counts(serverId),
     );
   }
 
   /** Binds run-frozen runner proxies; catalog changes never leak into a run. */
   async prepareRunnerTools(host: McpProxyHost, signal?: AbortSignal) {
-    this.assertOpen();
+    this.editor.assertOpen();
     // T6b additive: a frozen staged selection narrows the bind; absent
     // staging preserves bind-all. A missing file is not an error.
     const selection = await loadRunMcpSelection(this.deps.dataDir, host.runId()).catch(() => null);
@@ -323,12 +283,8 @@ export class McpAuthority {
   }
 
   async close(): Promise<void> {
-    if (this.closed) return;
-    this.closed = true;
-    await this.editor.settled();
-    for (const identities of this.identities.values()) {
-      for (const identity of identities) this.transactions.revoke(identity);
-    }
+    if (!(await this.editor.close())) return;
+    for (const identity of this.editor.allIdentities()) this.transactions.revoke(identity);
     // Sign-ins end first, so no callback starts a token exchange while the connections close; then
     // every connection closes and waits for OAuth refreshes to save their rotated tokens.
     await this.authManager
@@ -342,9 +298,5 @@ export class McpAuthority {
 
   private closeFailed(what: string, error: unknown): void {
     this.deps.log.warn(`MCP ${what} did not close cleanly.`, { error: errorMessage(error) });
-  }
-
-  private assertOpen(): void {
-    if (this.closed) throw new Error('The MCP authority is closed.');
   }
 }

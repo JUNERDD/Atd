@@ -1,5 +1,5 @@
 import type { DoctorMetricValue } from '@atd/agent-contracts';
-import { nativeFileTool, runWindowsFileHelper } from '../file-loader/windows-helper.js';
+import { runWindowsHostHelper } from '../platform/windows-host-tool.js';
 import { timedCheck } from './doctor-probes.js';
 
 export const WINDOWS_TOKEN_CHECK = {
@@ -13,10 +13,11 @@ export function runWindowsTokenCheck(signal: AbortSignal) {
   return timedCheck(WINDOWS_TOKEN_CHECK.id, WINDOWS_TOKEN_CHECK.layer, async () => {
     let metrics: Record<string, DoctorMetricValue> = { available: false };
     try {
-      const { stdout } = await nativeFileTool(['token-diagnostic'], runWindowsFileHelper, {
+      const { stdout } = await runWindowsHostHelper(['token-diagnostic'], {
         timeoutMs: TOKEN_PROBE_TIMEOUT_MS,
         maxBuffer: 1024,
         signal: AbortSignal.any([signal, AbortSignal.timeout(TOKEN_PROBE_TIMEOUT_MS)]),
+        failureMessage: 'Windows sandbox diagnostic failed or timed out.',
       });
       const report: unknown = JSON.parse(stdout.toString('utf8'));
       if (
@@ -28,7 +29,17 @@ export function runWindowsTokenCheck(signal: AbortSignal) {
         typeof report.restricted === 'boolean'
       ) {
         const { lowIntegrity, restricted } = report;
-        metrics = { available: lowIntegrity && restricted, lowIntegrity, restricted };
+        const appContainer =
+          'appContainer' in report && typeof report.appContainer === 'boolean'
+            ? report.appContainer
+            : undefined;
+        const available = lowIntegrity && restricted && (appContainer ?? true);
+        metrics = {
+          available,
+          ...(appContainer !== undefined ? { appContainer } : {}),
+          lowIntegrity,
+          restricted,
+        };
       }
     } catch {
       // Unavailable helpers and failed probes produce only the bounded diagnostic status.

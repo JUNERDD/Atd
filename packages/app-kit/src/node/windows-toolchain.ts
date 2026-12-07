@@ -1,5 +1,5 @@
 import path from 'node:path';
-import type { Toolchain } from './toolchain.js';
+import { relativeInside, type Toolchain } from './toolchain.js';
 import type { WindowsPackageInput, WindowsToolchainCopy } from './windows-toolchain-copy.js';
 
 function names(value: unknown): string[] {
@@ -59,9 +59,8 @@ export function mappedToolchain(toolchain: Toolchain, copy: WindowsToolchainCopy
   const sources = [...copy.packages].sort(([a], [b]) => b.length - a.length);
   const map = (file: string): string => {
     for (const [source, target] of sources) {
-      const relative = path.relative(source, file);
-      if (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
-        return path.join(target, relative);
+      const relative = relativeInside(file, source);
+      if (relative !== undefined) return path.join(target, relative);
     }
     throw new Error(`The Windows toolchain could not map ${file}.`);
   };

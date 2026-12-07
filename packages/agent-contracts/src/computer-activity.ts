@@ -1,7 +1,7 @@
 import { AbsolutePathSchema } from './absolute-path.js';
 import { Type, type Static } from 'typebox';
 import { ComputerStepKindSchema } from './computer-actions.js';
-import { ComputerDetailsSchema } from './computer-results.js';
+import { ComputerDetailsSchema } from './computer-details.js';
 import { Identifier } from './identifiers.js';
 
 /** Display identity copied only from a validated host-prepared binding or access candidate. */

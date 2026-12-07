@@ -1,8 +1,9 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { homedir } from 'node:os';
-import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { childElements, parseXml, serializeXml } from '../file-loader/xml.js';
+import { replaceFile } from '../config-io.js';
 import { atomicWrite } from '../config.js';
 
 /** Each data directory owns one registration; development never replaces the installed app's. */
@@ -101,7 +102,7 @@ export async function registerWpsSelection(dataDir: string, url: string | null):
     await writeFile(temporary, serializeXml(root.ownerDocument), { mode: 0o600, flag: 'wx' });
     if ((await readOptional(file)) !== before)
       throw new Error('WPS changed its add-in registration. Try again.');
-    await rename(temporary, file);
+    await replaceFile(temporary, file);
     if (url === null) await rm(receipt, { force: true });
   } finally {
     await rm(temporary, { force: true });

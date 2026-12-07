@@ -3,6 +3,7 @@ import path from 'node:path';
 import { extract, type ReadEntry } from 'tar';
 import type { FetchLimits } from './installer.js';
 import { createBudget, FetchLimitError } from './limits.js';
+import { isPathInside, isValidWindowsSegment } from './windows-path.js';
 
 /** Downloads a response body, refusing to buffer more than `maxBytes`. */
 export async function readCapped(
@@ -41,9 +42,15 @@ interface DirectoryLink {
   target: string;
 }
 
-function sameOrInside(file: string, root: string): boolean {
-  const relative = path.relative(root, file);
-  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+function validWindowsArchivePath(value: string, allowParent = false): boolean {
+  if (value.includes('\\')) return false;
+  const trimmed = value.replace(/\/+$/, '');
+  if (trimmed === '') return false;
+  for (const segment of trimmed.split('/')) {
+    if (allowParent && (segment === '.' || segment === '..')) continue;
+    if (!isValidWindowsSegment(segment)) return false;
+  }
+  return true;
 }
 
 const JUNCTION_REFUSALS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EEXIST', 'EINVAL']);
@@ -55,9 +62,9 @@ async function createJunction(root: string, link: DirectoryLink): Promise<boolea
     const target = await realpath(path.join(root, link.target));
     const parent = await realpath(path.dirname(file));
     if (
-      !sameOrInside(parent, root) ||
-      !sameOrInside(target, root) ||
-      sameOrInside(parent, target) ||
+      !isPathInside(parent, root) ||
+      !isPathInside(target, root) ||
+      isPathInside(parent, target) ||
       !(await stat(target)).isDirectory()
     )
       return false;
@@ -99,8 +106,16 @@ export async function extractTarball(
       try {
         // An if-chain rather than a switch: tar has many entry types and every unlisted one is refused.
         const { type } = readEntry;
-        if (type === 'Directory') return true;
+        if (type === 'Directory') {
+          if (windows && stripped !== '' && !validWindowsArchivePath(stripped)) {
+            throw new Error(`The tarball contains an invalid Windows path: "${stripped}".`);
+          }
+          return true;
+        }
         if (type === 'File' || type === 'OldFile' || type === 'ContiguousFile') {
+          if (windows && !validWindowsArchivePath(stripped)) {
+            throw new Error(`The tarball contains an invalid Windows path: "${stripped}".`);
+          }
           budget.add(readEntry.size);
           return true;
         }
@@ -110,7 +125,10 @@ export async function extractTarball(
           if (
             path.posix.isAbsolute(link) ||
             escapes(target) ||
-            (windows && /[:\\]/.test(`${stripped}${link}`))
+            (windows &&
+              (!validWindowsArchivePath(stripped) ||
+                !validWindowsArchivePath(link, true) ||
+                !validWindowsArchivePath(target)))
           ) {
             dropped.push(stripped);
             return false;
@@ -122,7 +140,11 @@ export async function extractTarball(
           return false;
         }
         if (type === 'Link') {
-          if (escapes(path.posix.normalize(stripFirst(readEntry.linkpath ?? '')))) {
+          const target = path.posix.normalize(stripFirst(readEntry.linkpath ?? ''));
+          if (
+            escapes(target) ||
+            (windows && (!validWindowsArchivePath(stripped) || !validWindowsArchivePath(target)))
+          ) {
             dropped.push(stripped);
             return false;
           }

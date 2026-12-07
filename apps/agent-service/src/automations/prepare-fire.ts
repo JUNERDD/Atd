@@ -1,11 +1,23 @@
 import { randomUUID } from 'node:crypto';
-import { errorMessage, type Automation, type AutomationRun } from '@atd/agent-contracts';
+import {
+  errorMessage,
+  type Automation,
+  type AutomationRun,
+  type FolderRef,
+} from '@atd/agent-contracts';
 import { decideFire, fireFingerprint, type FrozenComputer } from './computer-fire.js';
-import type { FireExtras } from './dispatcher.js';
 import type { EngineDeps } from './engine-deps.js';
 import { absoluteFiles, type FolderWatch } from './folder-watch.js';
-import { fireFacts, type FireFacts } from './prompt.js';
+import { fireFacts, type FireFacts, type Upstream } from './prompt.js';
 import { recordFire, type FireRequest } from './records.js';
+
+/** What a fire carries besides its request. */
+export interface FireExtras {
+  folder?: FolderRef;
+  upstream?: Upstream;
+  /** Chained fires before this one (0: no other automation fired it). */
+  depth: number;
+}
 
 export interface Queued {
   automationId: string;

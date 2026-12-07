@@ -4,7 +4,6 @@ import {
   type Automation,
   type AutomationRun,
   type AutomationRunReason,
-  type FolderRef,
 } from '@atd/agent-contracts';
 import { chainedTo } from './chain.js';
 import { ConsolidationRuns } from './consolidate-run.js';
@@ -14,8 +13,7 @@ import type { EngineDeps } from './engine-deps.js';
 import type { FolderWatch } from './folder-watch.js';
 import { launchRun, launchSettlement, type LaunchDeps } from './launch-run.js';
 import type { RunEnd } from './outcome.js';
-import { prepareFire, type Queued } from './prepare-fire.js';
-import type { Upstream } from './prompt.js';
+import { prepareFire, type FireExtras, type Queued } from './prepare-fire.js';
 import {
   AUTOMATION_GONE,
   previousDelivered,
@@ -37,13 +35,7 @@ const MAX_RUNS_AT_ONCE = 2;
 /** Chained fires allowed after the run that started a chain. */
 export const MAX_CHAIN_DEPTH = 3;
 
-/** What a fire carries besides its request. */
-export interface FireExtras {
-  folder?: FolderRef;
-  upstream?: Upstream;
-  /** Chained fires before this one (0: no other automation fired it). */
-  depth: number;
-}
+export type { FireExtras };
 
 export class Dispatcher {
   readonly supervisor: RunSupervisor;

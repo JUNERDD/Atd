@@ -1,15 +1,28 @@
+import path from 'node:path';
 import { keyringServiceName, type KeyringStatus } from './keyring.js';
 import { asKeyringUnavailable, keyringEntry } from './keyring-native.js';
 import { VAULT_MASTER_KEY_ACCOUNT, WindowsCredentialVault } from './win-vault.js';
 
+const MAX_CACHED_VAULTS = 64;
+const vaults = new Map<string, WindowsCredentialVault>();
+
 export function windowsVault(service: string, dataDir: string): WindowsCredentialVault {
-  return new WindowsCredentialVault(dataDir, service, {
+  const key = `${service}\0${path.resolve(dataDir)}`;
+  const existing = vaults.get(key);
+  if (existing) return existing;
+  if (vaults.size >= MAX_CACHED_VAULTS) {
+    const oldest = vaults.keys().next().value;
+    if (oldest !== undefined) vaults.delete(oldest);
+  }
+  const created = new WindowsCredentialVault(dataDir, service, {
     get: async (signal) =>
       (await (await keyringEntry(service, VAULT_MASTER_KEY_ACCOUNT)).getPassword(signal)) ??
       undefined,
-    set: async (key, signal) =>
-      (await keyringEntry(service, VAULT_MASTER_KEY_ACCOUNT)).setPassword(key, signal),
+    set: async (secret, signal) =>
+      (await keyringEntry(service, VAULT_MASTER_KEY_ACCOUNT)).setPassword(secret, signal),
   });
+  vaults.set(key, created);
+  return created;
 }
 
 export async function recoverLostWindowsVault(serviceId: string, dataDir: string): Promise<string> {

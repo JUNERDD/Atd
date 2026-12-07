@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isValidWindowsSegment } from '@atd/agent-contracts';
+import { relativeInside } from './toolchain.js';
 import type { WindowsPackageInput } from './windows-toolchain-copy.js';
 
 export class SourceChanged extends Error {
@@ -43,13 +45,7 @@ function selectedRoots(source: string): readonly string[] | undefined {
 
 function safeComponent(name: string): void {
   // These names alias other NTFS objects or cannot be represented as package entries on Windows.
-  if (
-    !name ||
-    /[<>:"/\\|?*]/u.test(name) ||
-    Buffer.from(name).some((byte) => byte < 32) ||
-    /[. ]$/u.test(name) ||
-    /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/iu.test(name)
-  )
+  if (!isValidWindowsSegment(name))
     throw new Error(`Invalid Windows toolchain path component: ${name}`);
 }
 
@@ -63,13 +59,6 @@ function importParts(specifier: string): string[] {
   }
   for (const part of parts) safeComponent(part);
   return parts;
-}
-
-function relativeTo(file: string, root: string): string | undefined {
-  const relative = path.relative(root, file);
-  return relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)
-    ? undefined
-    : relative;
 }
 
 function real(file: string): string {
@@ -97,7 +86,7 @@ export function inventory(packages: readonly WindowsPackageInput[], node?: strin
   const longestFirst = [...packageRoots].sort(([a], [b]) => b.length - a.length);
   const mapped = (file: string) => {
     for (const [source, destination] of longestFirst) {
-      const relative = relativeTo(file, source);
+      const relative = relativeInside(file, source);
       if (relative !== undefined) return path.join(destination, relative);
     }
     throw new Error(`A toolchain link leaves the resolved package graph: ${file}`);

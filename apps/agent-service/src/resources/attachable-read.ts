@@ -86,20 +86,26 @@ async function readVerifiedWindows(file: InspectedFile): Promise<Uint8Array> {
     return await readVerifiedAttachment(file.realPath, MAX_ATTACHMENT_BYTES);
   } catch (error) {
     switch (error instanceof Error ? error.message : '') {
+      case 'verifiedReadPathChanged':
       case 'attachmentPathChanged':
         throw new AttachableRejected(
           'unreadable',
           `${file.name} has moved. Choose the file again.`,
         );
+      case 'verifiedReadMissing':
       case 'attachmentMissing':
         throw new AttachableRejected('missing', `${file.name} could not be found.`);
+      case 'verifiedReadUnsupported':
       case 'attachmentUnsupported':
         throw new AttachableRejected(
           'unsupported',
           `${file.name} is not a file that can be attached.`,
         );
+      case 'verifiedReadTooLarge':
       case 'attachmentTooLarge':
         throw tooLarge(file.name);
+      case 'verifiedReadUnreadable':
+      case 'attachmentUnreadable':
       default:
         return notRead(file.name, error);
     }

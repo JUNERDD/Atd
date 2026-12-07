@@ -1,5 +1,6 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { readFile, rename } from 'node:fs/promises';
+import { randomBytes, randomUUID } from 'node:crypto';
+import type { BigIntStats } from 'node:fs';
+import { lstat, open, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { atomicWrite } from '../config.js';
 import {
@@ -9,24 +10,28 @@ import {
   withWindowsKeyringLock,
   withWindowsPrivateDirectory,
 } from '../windows-storage.js';
+import {
+  decodeCredentialKey,
+  isVaultAccount,
+  parseVault,
+  seal,
+  unseal,
+  type VaultState,
+} from './win-vault-crypto.js';
+
+export { decodeCredentialKey, isVaultAccount };
 
 export const VAULT_MASTER_KEY_ACCOUNT = 'security:vault-master-key';
 const KEY_CHECK = 'security:vault-check';
-const CIPHER = 'aes-256-gcm';
-const HKDF_EMPTY_SALT = Buffer.alloc(32);
-const HKDF_FIRST_BLOCK = Buffer.from([1]);
 const LOCK_TIMEOUT_MS = 10_000;
+const MISSING_MASTER_MESSAGE =
+  'The Windows vault master key is missing. Restore it or use agent-service recover-windows-vault --dataDir <dir> to preserve the encrypted vault and sign in again.';
 
-interface Envelope {
-  iv: string;
-  tag: string;
-  data: string;
-}
-
-interface VaultState {
-  version: 1;
-  check: Envelope;
-  entries: Record<string, Envelope>;
+interface CachedVault {
+  stats: BigIntStats;
+  master: Buffer;
+  state: VaultState;
+  decrypted: Map<string, string>;
 }
 
 interface VaultKey {
@@ -58,88 +63,22 @@ const nativeStorage: VaultStorage = {
   initializeKey: withWindowsKeyringLock,
 };
 
-export function decodeCredentialKey(stored: string): Buffer | undefined {
-  const key = Buffer.from(stored, 'base64');
-  return key.length === 32 && key.toString('base64') === stored ? key : undefined;
-}
-
-export function isVaultAccount(account: string): boolean {
+function sameSnapshot(left: BigIntStats, right: BigIntStats): boolean {
   return (
-    /^(provider|mcp|plugin):.+$/s.test(account) && !account.includes('\0') && account.isWellFormed()
+    left.mtimeMs === right.mtimeMs &&
+    left.mtimeNs === right.mtimeNs &&
+    left.ctimeNs === right.ctimeNs &&
+    left.size === right.size &&
+    left.ino === right.ino
   );
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isEnvelope(value: unknown): value is Envelope {
-  return (
-    isObject(value) &&
-    canonicalBase64(value.iv, 12) &&
-    canonicalBase64(value.tag, 16) &&
-    canonicalBase64(value.data)
-  );
-}
-
-function canonicalBase64(value: unknown, length?: number): value is string {
-  if (typeof value !== 'string') return false;
-  const decoded = Buffer.from(value, 'base64');
-  return (
-    (length === undefined || decoded.length === length) && decoded.toString('base64') === value
-  );
-}
-
-function parseVault(text: string): VaultState {
-  const raw: unknown = JSON.parse(text);
-  if (!isObject(raw) || raw.version !== 1 || !isEnvelope(raw.check) || !isObject(raw.entries))
-    throw new Error('The Windows credential vault has an invalid format.');
-  const entries = Object.create(null) as VaultState['entries'];
-  for (const [account, envelope] of Object.entries(raw.entries)) {
-    if (!isVaultAccount(account) || !isEnvelope(envelope))
-      throw new Error('The Windows credential vault contains an invalid record.');
-    entries[account] = envelope;
-  }
-  return { version: 1, check: raw.check, entries };
-}
-
-function boundKey(master: Buffer, context: Buffer): Buffer {
-  // RFC 5869 Extract and the first Expand block (one SHA-256 output). Node's hkdfSync
-  // caps the info string at 1,024 bytes, shorter than some UTF-8 MCP accounts.
-  const extracted = createHmac('sha256', HKDF_EMPTY_SALT).update(master).digest();
-  return createHmac('sha256', extracted).update(context).update(HKDF_FIRST_BLOCK).digest();
-}
-
-function seal(master: Buffer, context: Buffer, value: string): Envelope {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv(CIPHER, boundKey(master, context), iv);
-  cipher.setAAD(context);
-  const data = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
-  return {
-    iv: iv.toString('base64'),
-    tag: cipher.getAuthTag().toString('base64'),
-    data: data.toString('base64'),
-  };
-}
-
-function unseal(master: Buffer, context: Buffer, secret: Envelope): string {
-  try {
-    const iv = Buffer.from(secret.iv, 'base64');
-    const tag = Buffer.from(secret.tag, 'base64');
-    const data = Buffer.from(secret.data, 'base64');
-    const decipher = createDecipheriv(CIPHER, boundKey(master, context), iv, { authTagLength: 16 });
-    decipher.setAAD(context);
-    decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
-  } catch {
-    throw new Error('Windows credential vault authentication failed.');
-  }
 }
 
 /** The vault file is replaceable. The fixed 32-byte master lives in Credential Manager. */
 export class WindowsCredentialVault {
   private readonly dir: string;
   private readonly file: string;
+  private cached: CachedVault | undefined;
+  private writeGeneration = 0;
 
   constructor(
     dataDir: string,
@@ -151,17 +90,29 @@ export class WindowsCredentialVault {
     this.file = path.join(this.dir, 'vault.v1.json');
   }
 
+  private invalidateCache(): void {
+    this.writeGeneration += 1;
+    this.cached = undefined;
+  }
+
   async get(account: string, signal?: AbortSignal): Promise<string | undefined> {
-    const opened = await this.open(signal);
+    const opened = await this.openCached(signal);
     const envelope = opened?.state.entries[account];
-    return opened && envelope ? unseal(opened.master, this.context(account), envelope) : undefined;
+    if (!opened || !envelope) return undefined;
+    const hit = opened.decrypted.get(account);
+    if (hit !== undefined) return hit;
+    const plain = unseal(opened.master, this.context(account), envelope);
+    opened.decrypted.set(account, plain);
+    return plain;
   }
 
   async list(signal?: AbortSignal): Promise<string[]> {
-    const opened = await this.open(signal);
+    const opened = await this.openCached(signal);
     if (!opened) return [];
     return Object.entries(opened.state.entries).map(([account, value]) => {
-      unseal(opened.master, this.context(account), value);
+      if (!opened.decrypted.has(account)) {
+        opened.decrypted.set(account, unseal(opened.master, this.context(account), value));
+      }
       return account;
     });
   }
@@ -169,7 +120,7 @@ export class WindowsCredentialVault {
   async set(account: string, value: string, signal?: AbortSignal): Promise<void> {
     if (!isVaultAccount(account)) throw new Error('The Windows credential account is invalid.');
     await this.mutate(signal, async (pin) => {
-      const { state, master } = (await this.open(pin)) ?? (await this.initialize(pin));
+      const { state, master } = (await this.openUncached(pin)) ?? (await this.initialize(pin));
       state.entries[account] = seal(master, this.context(account), value);
       pin.throwIfAborted();
       await atomicWrite(this.file, state, undefined, pin);
@@ -177,10 +128,11 @@ export class WindowsCredentialVault {
   }
 
   async delete(account: string, signal?: AbortSignal): Promise<boolean> {
-    // A delete on a fresh profile is already satisfied.
-    if (!(await this.open(signal))?.state.entries[account]) return false;
+    signal?.throwIfAborted();
+    if ((await this.statPath()) === undefined) return false;
     return this.mutate(signal, async (pin) => {
-      const opened = await this.open(pin);
+      if ((await this.statPath()) === undefined) return false;
+      const opened = await this.openUncached(pin);
       const previous = opened?.state.entries[account];
       if (!opened || !previous) return false;
       unseal(opened.master, this.context(account), previous);
@@ -197,8 +149,8 @@ export class WindowsCredentialVault {
       this.storage.initializeKey(
         this.service,
         async () => {
-          const state = await this.readState(pin);
-          if (!state) throw new Error('There is no Windows credential vault to recover.');
+          const read = await this.readState(pin);
+          if (!read) throw new Error('There is no Windows credential vault to recover.');
           if ((await this.masterKey(pin)) !== undefined)
             throw new Error(
               'The Windows vault master key is present. Recovery requires a missing key.',
@@ -216,11 +168,22 @@ export class WindowsCredentialVault {
 
   /** Checks keyring readability and an existing vault's integrity without mutating either. */
   async probe(signal?: AbortSignal): Promise<boolean> {
-    return (await this.open(signal)) !== undefined || (await this.masterKey(signal)) !== undefined;
+    return (
+      (await this.openCached(signal)) !== undefined || (await this.masterKey(signal)) !== undefined
+    );
   }
 
   private context(account: string): Buffer {
     return Buffer.from(`${this.service}\0${account}`);
+  }
+
+  private async statPath(): Promise<BigIntStats | undefined> {
+    try {
+      return await lstat(this.file, { bigint: true });
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
+      throw error;
+    }
   }
 
   private async masterKey(signal?: AbortSignal): Promise<Buffer | undefined> {
@@ -232,31 +195,86 @@ export class WindowsCredentialVault {
     return master;
   }
 
-  private async readState(signal?: AbortSignal): Promise<VaultState | undefined> {
+  private async readState(
+    signal?: AbortSignal,
+  ): Promise<{ state: VaultState; stats: BigIntStats; stable: boolean } | undefined> {
     signal?.throwIfAborted();
     await this.storage.check(this.file);
-    let text: string;
+    let handle;
     try {
-      text = await readFile(this.file, { encoding: 'utf8', signal });
+      handle = await open(this.file, 'r');
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return undefined;
       throw error;
     }
-    return parseVault(text);
+    try {
+      const before = await handle.stat({ bigint: true });
+      if (!before.isFile()) throw new Error('The Windows credential vault must be a regular file.');
+      const text = await handle.readFile({ encoding: 'utf8', signal });
+      const after = await handle.stat({ bigint: true });
+      return { state: parseVault(text), stats: after, stable: sameSnapshot(before, after) };
+    } finally {
+      await handle.close();
+    }
   }
 
-  private async open(
+  private async openCached(signal?: AbortSignal): Promise<CachedVault | undefined> {
+    signal?.throwIfAborted();
+    const generation = this.writeGeneration;
+    const stats = await this.statPath();
+    if (!stats) {
+      if (this.writeGeneration === generation) this.cached = undefined;
+      return undefined;
+    }
+    const current = this.cached;
+    if (
+      current &&
+      this.writeGeneration === generation &&
+      stats.isFile() &&
+      sameSnapshot(current.stats, stats)
+    ) {
+      const master = await this.masterKey(signal);
+      if (!master) {
+        if (this.writeGeneration === generation) this.cached = undefined;
+        throw new Error(MISSING_MASTER_MESSAGE);
+      }
+      if (!master.equals(current.master)) {
+        unseal(master, this.context(KEY_CHECK), current.state.check);
+        if (this.writeGeneration !== generation || this.cached !== current) {
+          return { stats: current.stats, state: current.state, master, decrypted: new Map() };
+        }
+        current.decrypted.clear();
+        current.master = master;
+      }
+      return current;
+    }
+    const readGen = this.writeGeneration;
+    const opened = await this.openUncached(signal);
+    if (!opened) {
+      if (this.writeGeneration === readGen) this.cached = undefined;
+      return undefined;
+    }
+    const next: CachedVault = {
+      stats: opened.stats,
+      master: opened.master,
+      state: opened.state,
+      decrypted: new Map(),
+    };
+    if (opened.stable && this.writeGeneration === readGen) this.cached = next;
+    return next;
+  }
+
+  private async openUncached(
     signal?: AbortSignal,
-  ): Promise<{ state: VaultState; master: Buffer } | undefined> {
-    const state = await this.readState(signal);
-    if (!state) return undefined;
+  ): Promise<
+    { state: VaultState; master: Buffer; stats: BigIntStats; stable: boolean } | undefined
+  > {
+    const read = await this.readState(signal);
+    if (!read) return undefined;
     const master = await this.masterKey(signal);
-    if (!master)
-      throw new Error(
-        'The Windows vault master key is missing. Restore it or use agent-service recover-windows-vault --dataDir <dir> to preserve the encrypted vault and sign in again.',
-      );
-    unseal(master, this.context(KEY_CHECK), state.check);
-    return { state, master };
+    if (!master) throw new Error(MISSING_MASTER_MESSAGE);
+    unseal(master, this.context(KEY_CHECK), read.state.check);
+    return { state: read.state, master, stats: read.stats, stable: read.stable };
   }
 
   private async initialize(signal?: AbortSignal): Promise<{ state: VaultState; master: Buffer }> {
@@ -284,6 +302,7 @@ export class WindowsCredentialVault {
     operation: (signal: AbortSignal) => Promise<T>,
   ): Promise<T> {
     signal?.throwIfAborted();
+    this.invalidateCache();
     return this.storage.withDirectory(
       this.dir,
       async (pin) => {
@@ -294,11 +313,13 @@ export class WindowsCredentialVault {
         );
         if (!release) throw new Error('Timed out waiting to update the Windows credential vault.');
         try {
+          this.invalidateCache();
           pin.throwIfAborted();
           await this.storage.protect(this.file);
           pin.throwIfAborted();
           return await operation(pin);
         } finally {
+          this.invalidateCache();
           await release();
         }
       },

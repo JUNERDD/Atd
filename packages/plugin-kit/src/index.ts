@@ -15,3 +15,4 @@ export * from './resolve/executables.js';
 export { residentGranted } from './resolve/entries.js';
 export { canonicalJson } from './resolve/canonical.js';
 export { localize } from './resolve/localize.js';
+export * from './windows-path.js';

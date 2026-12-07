@@ -217,3 +217,77 @@ test('Windows vault recovery preserves the current vault on inaccessible, wrong,
   assert.equal(await readFile(file, 'utf8'), JSON.stringify(malformed));
   assert.deepEqual(await readdir(dir), ['vault.v1.json']);
 });
+
+test('Windows vault read racing a concurrent write never poisons the cache with stale state', async (t) => {
+  const root = await tempRoot(t);
+  const storage = fixtureStorage();
+  const baseKeys = fixtureKeys();
+  const writer = new WindowsCredentialVault(root, namespace, baseKeys, storage);
+  await writer.set(provider, 'v1');
+
+  let pauseNextGet = false;
+  let enteredKeyGet!: () => void;
+  let resumeKeyGet!: () => void;
+  const keyGetEntered = new Promise<void>((resolve) => {
+    enteredKeyGet = resolve;
+  });
+  const keyGetGate = new Promise<void>((resolve) => {
+    resumeKeyGet = resolve;
+  });
+  const gatedKeys = {
+    async get() {
+      if (pauseNextGet) {
+        pauseNextGet = false;
+        enteredKeyGet();
+        await keyGetGate;
+      }
+      return baseKeys.get();
+    },
+    async set(secret: string) {
+      return baseKeys.set(secret);
+    },
+  };
+
+  // Case 1: In-process concurrent get() + set() on the same vault instance.
+  const sameInstance = new WindowsCredentialVault(root, namespace, gatedKeys, storage);
+  pauseNextGet = true;
+  const inflightSame = sameInstance.get(provider);
+  await keyGetEntered;
+  await sameInstance.set(provider, 'v2');
+  resumeKeyGet();
+  assert.equal(await inflightSame, 'v1');
+  assert.equal(await sameInstance.get(provider), 'v2');
+
+  // Case 2: Cross-instance concurrent get() + writer.set() while reader awaits masterKey().
+  let enteredCross!: () => void;
+  let resumeCross!: () => void;
+  const crossEntered = new Promise<void>((resolve) => {
+    enteredCross = resolve;
+  });
+  const crossGate = new Promise<void>((resolve) => {
+    resumeCross = resolve;
+  });
+  let pauseCross = true;
+  const crossReader = new WindowsCredentialVault(
+    root,
+    namespace,
+    {
+      async get() {
+        if (pauseCross) {
+          pauseCross = false;
+          enteredCross();
+          await crossGate;
+        }
+        return baseKeys.get();
+      },
+      set: (secret) => baseKeys.set(secret),
+    },
+    storage,
+  );
+  const inflightCross = crossReader.get(provider);
+  await crossEntered;
+  await writer.set(provider, 'v3');
+  resumeCross();
+  assert.equal(await inflightCross, 'v2');
+  assert.equal(await crossReader.get(provider), 'v3');
+});

@@ -12,6 +12,7 @@ import {
 import path from 'node:path';
 import type { FetchLimits } from './installer.js';
 import { createBudget, DEFAULT_LIMITS } from './limits.js';
+import { isPathInside } from './windows-path.js';
 
 interface Publication {
   junctions: Map<string, string>;
@@ -31,16 +32,12 @@ async function inspectTree(root: string, dir: string, plan: Publication) {
         plan.hardlinks.set(id, (plan.hardlinks.get(id) ?? info.nlink) - 1n);
       }
     } else if (entry.isSymbolicLink() && path.isAbsolute(await readlink(file))) {
-      const destination = path.relative(root, await realpath(file));
-      if (
-        destination === '..' ||
-        destination.startsWith(`..${path.sep}`) ||
-        path.isAbsolute(destination)
-      )
+      const target = await realpath(file);
+      if (!isPathInside(target, root))
         throw new Error(
           `The plugin junction "${path.relative(root, file)}" points outside its tree.`,
         );
-      plan.junctions.set(file, destination);
+      plan.junctions.set(file, path.relative(root, target));
     }
   }
 }

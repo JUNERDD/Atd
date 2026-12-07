@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { containedRelativePath } from '@atd/agent-contracts';
 import { materializeWindowsToolchain } from './windows-toolchain-copy.js';
 import { collectInstalledPackages, mappedToolchain } from './windows-toolchain.js';
 
@@ -95,10 +96,15 @@ export function realpath(file: string): string {
   return fs.realpathSync.native(file);
 }
 
+/** Relative path from `root` to `file` when `file` is `root` or lies inside it. */
+export function relativeInside(file: string, root: string): string | undefined {
+  const relative = path.relative(root, file);
+  return containedRelativePath(relative, path.sep, path.isAbsolute(relative));
+}
+
 /** True when `file` is `root` or lies inside it. */
 export function isInside(file: string, root: string): boolean {
-  const relative = path.relative(root, file);
-  return relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+  return relativeInside(file, root) !== undefined;
 }
 
 /** The directory a dependency's whole closure lives under, for a dependency's real directory. */

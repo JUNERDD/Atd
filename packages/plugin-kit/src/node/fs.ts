@@ -1,10 +1,7 @@
 import { readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { PathEscapeError, type FsEntry, type ReadonlyFs } from '../ports.js';
-
-function isInside(root: string, target: string): boolean {
-  return target === root || target.startsWith(root + path.sep);
-}
+import { isPathInside } from './windows-path.js';
 
 function isMissing(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | undefined)?.code;
@@ -23,7 +20,7 @@ export function createNodeFs(root: string): ReadonlyFs {
   async function resolve(relative: string): Promise<string | null> {
     const realRoot = await realpath(root);
     const lexical = path.resolve(realRoot, ...relative.split('/').filter(Boolean));
-    if (path.isAbsolute(relative) || !isInside(realRoot, lexical)) {
+    if (path.isAbsolute(relative) || !isPathInside(lexical, realRoot)) {
       throw new PathEscapeError(relative);
     }
     let real: string;
@@ -33,7 +30,7 @@ export function createNodeFs(root: string): ReadonlyFs {
       if (isMissing(error)) return null;
       throw error;
     }
-    if (!isInside(realRoot, real)) throw new PathEscapeError(relative);
+    if (!isPathInside(real, realRoot)) throw new PathEscapeError(relative);
     return real;
   }
 

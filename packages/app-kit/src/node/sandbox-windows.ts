@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RuntimeNetwork } from './seatbelt.js';
+import { isInside } from './toolchain.js';
 import { windowsBrokerEnvironment } from './windows-broker.js';
 import type { WindowsRuntimePaths } from './windows-runtime-paths.js';
 
@@ -207,8 +208,7 @@ export function windowsLaunch(options: WindowsPolicyOptions): WindowsLaunch {
     const writeRoots = [...new Set(options.writeRoots.map(normalize))];
     const capsule = fs.realpathSync.native(directory);
     for (const root of [...readRoots, ...writeRoots]) {
-      const relative = path.relative(root, capsule);
-      if (relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative))
+      if (isInside(capsule, root))
         throw new Error('The Windows sandbox launch directory overlaps a target access root.');
     }
     const policy = {

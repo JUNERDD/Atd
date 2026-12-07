@@ -1,6 +1,6 @@
 import { Type, type Static } from 'typebox';
 import { AppIdSchema } from './app-identity.js';
-import { ComputerDetailsSchema } from './computer-results.js';
+import { ComputerDetailsSchema } from './computer-details.js';
 import { GrantScopeSchema, PermissionOutcomeSchema } from './confirms.js';
 import { McpServerIdSchema } from './mcp.js';
 import { PluginToolDetailsSchema } from './plugin-tool-details.js';

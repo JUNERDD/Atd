@@ -1,5 +1,15 @@
 import assert from 'node:assert/strict';
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -23,6 +33,10 @@ import { createFileLoader } from '../dist/file-loader/loader.js';
 import { pathGlob } from '../dist/harness/search/glob.js';
 import { ripgrepFiles } from '../dist/harness/search/ripgrep.js';
 import { isRiskyEnvKey } from '../dist/mcp/launch-fingerprint.js';
+import {
+  ensureWindowsPrivateTempRoot,
+  runWindowsRedirectedProcess,
+} from '../dist/platform/windows-host-tool.js';
 import { stripWindowsNamespace, validateWindowsPath } from '../dist/windows-path.js';
 import { registerWpsSelection } from '../dist/wps-selection/registration.js';
 
@@ -38,6 +52,10 @@ test('the host wire accepts drive, UNC and POSIX absolute file paths', () => {
 test('the Windows guard rejects reserved segments before path resolution', () => {
   for (const target of [
     'NUL.txt',
+    'NUL .txt',
+    'CLOCK$.txt',
+    'COM0',
+    'CONIN$',
     'sub/COM¹.log',
     'a.txt:other',
     'C:relative',
@@ -143,6 +161,36 @@ test('download zone records reject newline injection and preserve internet prove
     zoneIdentifier('https://example.com/\nZoneId=0', 'file:///page'),
     '[ZoneTransfer]\r\nZoneId=3\r\n',
   );
+});
+
+test('Windows host tool caches one verified private temp root, recreates on symlink/removal, and cleans sub-files', async (t) => {
+  const [first, second] = await Promise.all([
+    ensureWindowsPrivateTempRoot(),
+    ensureWindowsPrivateTempRoot(),
+  ]);
+  assert.equal(first, second);
+  const initialStat = await lstat(first);
+  assert.equal(initialStat.isDirectory() && !initialStat.isSymbolicLink(), true);
+
+  const result = await runWindowsRedirectedProcess(
+    process.execPath,
+    ['-e', 'process.stdout.write("redirected-ok")'],
+    { timeoutMs: 5000, maxBuffer: 4096 },
+  );
+  assert.equal(result.stdout.toString('utf8'), 'redirected-ok');
+  assert.deepEqual(await readdir(first), []);
+  assert.equal(await ensureWindowsPrivateTempRoot(), first);
+
+  const decoy = await mkdtemp(path.join(tmpdir(), 'atd-decoy-'));
+  t.after(() => rm(decoy, { recursive: true, force: true }));
+  await rm(first, { recursive: true, force: true });
+  await symlink(decoy, first, 'dir');
+  t.after(() => rm(first, { recursive: true, force: true }));
+
+  const recreated = await ensureWindowsPrivateTempRoot();
+  assert.notEqual(recreated, first);
+  const recreatedStat = await lstat(recreated);
+  assert.equal(recreatedStat.isDirectory() && !recreatedStat.isSymbolicLink(), true);
 });
 
 test(

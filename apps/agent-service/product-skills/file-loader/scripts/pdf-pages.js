@@ -38,27 +38,35 @@ function renderPages(argv) {
   return `Pages ${first}-${last} of ${count}:\n${written.join('\n')}`;
 }
 
-// The JXA entry above serves macOS. On Windows Atd's own Node locates its matching native helper.
+// The JXA entry above serves macOS. On Windows Atd's Node or dev environment locates its helper.
 if (typeof process !== 'undefined' && process.platform === 'win32') {
   const path = process.getBuiltinModule('node:path');
-  const { spawnSync } = process.getBuiltinModule('node:child_process');
-  const nodeDir = path.dirname(process.execPath);
-  const resources = path.dirname(nodeDir);
-  if (
-    path.basename(nodeDir).toLowerCase() !== 'node' ||
-    path.basename(resources).toLowerCase() !== 'resources'
-  ) {
-    throw new Error("Run this script with the Node executable in Atd's resources/node directory.");
-  }
-  const helper = path.join(path.dirname(resources), 'atd-sandbox-helper.exe');
-  const [pdf, destination, ...range] = process.argv.slice(2);
-  if (!pdf || !destination || range.length > 2)
+  const { createRequire } = process.getBuiltinModule('node:module');
+  const { invokeWindowsHelper } = createRequire(process.argv[1])('./windows-helper.js');
+  const [pdf, destination, firstArg, lastArg, ...extra] = process.argv.slice(2);
+  if (!pdf || !destination || extra.length)
     throw new Error('Expected PDF, output directory and optional page range.');
-  const child = spawnSync(
-    helper,
-    ['pdf-pages', path.resolve(pdf), path.resolve(destination), ...range],
-    { stdio: 'inherit', windowsHide: true, timeout: 120000 },
+  const pdfFile = path.resolve(pdf);
+  const outDir = path.resolve(destination);
+  const count = Number(
+    invokeWindowsHelper(['pdf-count', pdfFile], {
+      failureMessage: 'Windows PDF inspection failed.',
+    }),
   );
-  if (child.error) throw child.error;
-  process.exitCode = child.status ?? 1;
+  const first = firstArg === undefined ? 1 : Number(firstArg);
+  const last = lastArg === undefined ? count : Math.min(Number(lastArg), count);
+  if (
+    !Number.isSafeInteger(count) ||
+    !Number.isSafeInteger(first) ||
+    !Number.isSafeInteger(last) ||
+    first < 1 ||
+    last < first
+  ) {
+    throw new Error('Invalid PDF page range.');
+  }
+  const written = invokeWindowsHelper(['pdf-pages', pdfFile, outDir, String(first), String(last)], {
+    timeout: 120000,
+    failureMessage: 'Windows PDF page rendering failed.',
+  });
+  console.log(`Pages ${first}-${last} of ${count}:\n${written}`);
 }

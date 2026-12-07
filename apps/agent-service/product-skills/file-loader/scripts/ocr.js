@@ -74,20 +74,12 @@ function recognizeFile(argv) {
   return sections.join('\n\n');
 }
 
-// The JXA entry above serves macOS. On Windows Atd's own Node locates its matching native helper.
+// The JXA entry above serves macOS. On Windows Atd's Node or dev environment locates its helper.
 if (typeof process !== 'undefined' && process.platform === 'win32') {
   const path = process.getBuiltinModule('node:path');
-  const { spawnSync } = process.getBuiltinModule('node:child_process');
-  const nodeDir = path.dirname(process.execPath);
-  const resources = path.dirname(nodeDir);
-  if (
-    path.basename(nodeDir).toLowerCase() !== 'node' ||
-    path.basename(resources).toLowerCase() !== 'resources'
-  ) {
-    throw new Error("Run this script with the Node executable in Atd's resources/node directory.");
-  }
-  const helper = path.join(path.dirname(resources), 'atd-sandbox-helper.exe');
   const fs = process.getBuiltinModule('node:fs');
+  const { createRequire } = process.getBuiltinModule('node:module');
+  const { invokeWindowsHelper } = createRequire(process.argv[1])('./windows-helper.js');
   const [input, first, last, ...extra] = process.argv.slice(2);
   if (!input || extra.length) throw new Error('Expected a PDF or image, and optional page range.');
   const file = path.resolve(input);
@@ -98,17 +90,8 @@ if (typeof process !== 'undefined' && process.platform === 'win32') {
   } finally {
     fs.closeSync(fd);
   }
-  function invoke(args) {
-    const child = spawnSync(helper, args, {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 30000,
-      maxBuffer: 4 * 1024 * 1024,
-    });
-    if (child.error) throw child.error;
-    if (child.status !== 0) throw new Error(child.stderr.trim() || 'Windows recognition failed.');
-    return child.stdout.trimEnd();
-  }
+  const invoke = (args) =>
+    invokeWindowsHelper(args, { failureMessage: 'Windows recognition failed.' });
   if (head.toString('ascii') === '%PDF-') {
     const count = Number(invoke(['pdf-count', file]));
     const start = Number(first ?? 1),

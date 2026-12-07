@@ -4,7 +4,11 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { isErrnoCode } from './config-lock.js';
 
-async function replaceFile(source: string, target: string, signal?: AbortSignal): Promise<void> {
+export async function replaceFile(
+  source: string,
+  target: string,
+  signal?: AbortSignal,
+): Promise<void> {
   for (let attempt = 0; ; attempt += 1) {
     signal?.throwIfAborted();
     try {
