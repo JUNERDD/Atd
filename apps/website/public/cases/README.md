@@ -60,48 +60,32 @@ transparent; overriding the format or scale when exporting bakes in the backdrop
 
 ## Archived case clips
 
-`clips/<lang>/<id>.mp4` and `clips/<lang>/<id>.jpg` are the former showcase’s clips and posters, in `en`
-and `zh`. They are a reviewed snapshot of renders from the films repository
-([atd-films](https://github.com/JUNERDD/atd-films), source commit `ccd1f85` from
-[PR #7](https://github.com/JUNERDD/atd-films/pull/7)), made with the same Remotion stack and
-product kit as the tour films; ordinary website work does not render them. Each clip is rendered
-in a single browser tab: frames shared among parallel tabs drew glass and scaled layers half a
-pixel apart, which the loop showed as flicker (the selection toolbar's label, the Mini Panel).
-`src/films/website-cases-plan.ts` there lists each case's span of a film (or the settings film,
-`src/films/case-settings/`), the hold on its last frame, a camera of its own where the film's shot
-does not suit the website's frame, and the poster's moment; the tour films take their language
-from the render's `lang` input.
+`clips/<lang>/<id>.mp4` and `clips/<lang>/<id>.jpg` are the former showcase’s Remotion-rendered
+clips and posters, in `en` and `zh`. They are retained as archived assets; the homepage no longer
+loads them.
 
-Each clip holds one framing for the whole case: it starts once the film's camera has landed, ends
-before the film moves on, and keeps every window it shows whole, so no frame cuts through an
-interface or whips between shots. The panel clips frame the notes window and the panel together;
-the main panel's opens wider, so the ⌘⇧Space keys stand over the wallpaper. The Mini Panel clip
-stays on the screen's edge. The result rests on screen before the clip fades out.
+Each clip holds one framing for the whole case, keeping every window it shows whole so no frame
+cuts through an interface or whips between shots. The panel clips frame the notes window and the
+panel together; the main panel's opens wider, so the ⌘⇧Space keys stand over the wallpaper. The
+Mini Panel clip stays on the screen's edge. The result rests on screen before the clip fades out.
 
-| Clip                | Source                                                                  |
-| ------------------- | ----------------------------------------------------------------------- |
-| `selection-toolbar` | Selection tour, Messages: Translate's options, Japanese                 |
-| `write-back`        | Selection tour, Compose: nothing selected, the compose card, the caret  |
-| `screenshot`        | Mini Panel tour: the selected region and its four annotations           |
-| `main-panel`        | Main panel tour: ⌘⇧Space, files dropped in, an @ mention, the request   |
-| `chat`              | Main panel tour: the run, its todos and subagents, an approval          |
-| `mini-panel`        | Mini Panel tour: the lit pill, Active tasks, Allow once, both completed |
-| `computer-use`      | Main panel tour: Atd's live pointer works the notes app and checks it   |
-| `apps`              | Main panel tour: Create app, the build and its card, My apps            |
-| `automations`       | Main panel tour: a next step becomes an automation                      |
-| `settings`          | Settings case film: consent, Sign in to ChatGPT, the plan-in-use dialog |
+| Clip                | What the clip shows                                                |
+| ------------------- | ------------------------------------------------------------------ |
+| `selection-toolbar` | Messages: Translate's options, Japanese                            |
+| `write-back`        | Compose: nothing selected, the compose card, the caret             |
+| `screenshot`        | Screenshot capture: the selected region and its four annotations   |
+| `main-panel`        | Main panel: ⌘⇧Space, files dropped in, an @ mention, the request   |
+| `chat`              | Main panel: the run, its todos and subagents, an approval          |
+| `mini-panel`        | Mini Panel: the lit pill, Active tasks, Allow once, both completed |
+| `computer-use`      | Main panel: Atd's live pointer works the notes app and checks it   |
+| `apps`              | Main panel: Create app, the build and its card, My apps            |
+| `automations`       | Main panel: a next step becomes an automation                      |
+| `settings`          | Settings: consent, Sign in to ChatGPT, the plan-in-use dialog      |
 
 Each clip is silent H.264 at 1280 × 720, 60 fps, `faststart`, fading up from black and back down so
 it loops through black; each poster is a JPEG still of the result. The fade covers the finished
 picture, leaving glass backdrops and each window’s motion stable. Both loop endpoints are ink.
-Glass dialogs and islands fade on their own surfaces; the settings close button uses a translucent wash. To update them, render in the
-films repository and copy its `out/website-cases/<lang>/` into `clips/<lang>/`, then review every
-clip in both languages on the page:
-
-```sh
-node scripts/render-website-cases.ts            # both languages, every case
-node scripts/render-website-cases.ts en --only=settings
-```
+Glass dialogs and islands fade on their own surfaces; the settings close button uses a translucent wash.
 
 ## Earlier Figma scenes
 
@@ -241,7 +225,7 @@ the remaining maximum is lossy WebP on the Dock icons).
    by the build manifest.
 
 These exports and layers are reference material. Updating them does not change the current
-showcase's video clips; update those through the films repository as described above.
+showcase's static images (`showcase/<lang>/<id>.webp`).
 
 ## Archived recordings and Summon assets
 
