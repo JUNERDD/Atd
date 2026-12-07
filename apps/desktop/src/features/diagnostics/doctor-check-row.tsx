@@ -34,6 +34,7 @@ import { WINDOWS_CHECKS, WINDOWS_SETTINGS_SECTIONS } from './windows-readiness';
 import './diagnostics.css';
 
 const TITLE_WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
+const TITLE_GRAPHEMES = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
   pass: 'secondary',
@@ -77,6 +78,19 @@ function canInvokeRemediation(remediation: DoctorRemediation, canRestartService:
   }
 }
 
+function splitWindowsTitle(title: string) {
+  const lastWord = Array.from(TITLE_WORDS.segment(title)).findLast((part) => part.isWordLike);
+  const wordStart = lastWord?.index ?? 0;
+  const finalGraphemes = Array.from(TITLE_GRAPHEMES.segment(title.slice(wordStart)));
+  // Two graphemes keep a machine ID's final character with its closing bracket.
+  const badgeStart = wordStart + (finalGraphemes.at(-2)?.index ?? 0);
+  return {
+    prefix: title.slice(0, wordStart),
+    wordPrefix: title.slice(wordStart, badgeStart),
+    badgeLead: title.slice(badgeStart),
+  };
+}
+
 export function DoctorCheckRow({
   check,
   canRestartService = true,
@@ -100,9 +114,7 @@ export function DoctorCheckRow({
     <Badge variant={STATUS_BADGE_VARIANT[check.status]}>{t(STATUS_KEYS[check.status])}</Badge>
   );
   const title = translateCheckTitle(t, check.id);
-  const lastWord = isWindows
-    ? (Array.from(TITLE_WORDS.segment(title)).findLast((part) => part.isWordLike)?.index ?? 0)
-    : 0;
+  const windowsTitle = isWindows ? splitWindowsTitle(title) : null;
   const reason = translateCheckReason(t, check);
   const concernsOcr =
     check.id === WINDOWS_CHECKS.ocrLanguages.id ||
@@ -160,12 +172,15 @@ export function DoctorCheckRow({
               </ItemMedia>
               <ItemContent>
                 <ItemTitle className="whitespace-normal" title={title}>
-                  {isWindows ? (
+                  {windowsTitle ? (
                     <>
-                      <span>{title.slice(0, lastWord)}</span>
+                      <span>{windowsTitle.prefix}</span>
                       <span className="doctor-check-title-end">
-                        <span>{title.slice(lastWord)}</span>
-                        {status}
+                        {windowsTitle.wordPrefix}
+                        <span className="doctor-check-title-badge">
+                          <span>{windowsTitle.badgeLead}</span>
+                          {status}
+                        </span>
                       </span>
                     </>
                   ) : (

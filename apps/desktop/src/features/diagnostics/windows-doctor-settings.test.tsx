@@ -54,6 +54,12 @@ const checks = [
   check('windows.unrecognized', 'system-unrecognized'),
 ];
 
+const longCheckIds = [
+  'windows.future_startup_provider_configuration_check_unavailable',
+  'w9'.repeat(48),
+  'a' + '-'.repeat(95),
+];
+
 function install(reportChecks = checks) {
   installBridge();
   vi.stubGlobal('__atdPlatform', 'win32');
@@ -158,7 +164,10 @@ it.each([
   'localizes Doctor rows and routes remediation in $locale',
   async ({ locale, labels, reasons, native, internal }) => {
     await changeAppLanguage(locale);
-    const openSection = install();
+    const openSection = install([
+      ...checks,
+      ...longCheckIds.map((id) => check(id, undefined, 'provider_unavailable', 'skipped')),
+    ]);
     const navigate = vi.fn();
     render(
       <SettingsNavigationContext value={navigate}>
@@ -194,6 +203,16 @@ it.each([
     const unknown = screen.getByTitle(/windows\.unrecognized/).closest('li')!;
     expect(within(unknown).queryByRole('button', { name: native })).toBeNull();
     expect(within(unknown).queryByRole('button', { name: internal })).toBeNull();
+
+    const [prefix, suffix, status] =
+      locale === 'en' ? ['Check (', ')', 'Skipped'] : ['检查项（', '）', '已跳过'];
+    for (const id of longCheckIds) {
+      const label = prefix + id + suffix;
+      const title = screen.getByTitle(label);
+      expect(title).toHaveTextContent(label);
+      const badge = within(title).getByText(status);
+      expect(badge.parentElement?.textContent).toBe(id.at(-1) + suffix + status);
+    }
   },
 );
 

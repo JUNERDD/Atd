@@ -46,10 +46,14 @@
     }
   }
 
-  /* Keep the trailing word and badge together if the title needs another line. */
+  /* Keep the final word together when it fits and let oversized IDs break within it. */
   .doctor-check-title-end {
     display: inline-block;
     max-inline-size: 100%;
+  }
+
+  .doctor-check-title-badge {
+    display: inline-block;
     white-space: nowrap;
 
     > [data-slot='badge'] {
