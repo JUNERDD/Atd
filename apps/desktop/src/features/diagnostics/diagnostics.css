@@ -40,10 +40,6 @@
   [data-slot='item-title'] {
     grid-area: 1 / 2;
     align-self: center;
-
-    span {
-      vertical-align: middle;
-    }
   }
 
   /* Keep the final word together when it fits and let oversized IDs break within it. */
@@ -58,6 +54,7 @@
 
     > [data-slot='badge'] {
       margin-inline-start: calc(var(--spacing) * 1.5);
+      vertical-align: middle;
     }
   }
 
