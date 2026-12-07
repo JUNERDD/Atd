@@ -4,6 +4,7 @@ import {
   type ShellFrame,
   type ShellFrameOf,
 } from '../channel/protocol.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import type { AskFailure } from '../messages/views.ts';
 import type { CdpTranslator } from './cdp/translator.ts';
@@ -83,10 +84,24 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       }
       return;
     case 'tab.open':
+      if (extensionPlatform.os === 'windows') {
+        deps.channel.send({
+          t: 'tab.openFailed',
+          requestId: frame.requestId,
+          reason: 'Windows Chrome access uses only the tab selected from the extension.',
+        });
+        return;
+      }
       void deps.ownership.open(frame.requestId, frame.runId, frame.url);
       return;
     case 'cdp.open':
-      deps.translator.open(frame.conn);
+      if (frame.selection === undefined) {
+        if (extensionPlatform.os !== 'windows') deps.translator.open(frame.conn);
+      } else if (deps.links.mayHand(frame.selection.runId, frame.selection.tabId)) {
+        deps.translator.open(frame.conn, frame.selection);
+      } else {
+        deps.translator.refuseCapture(frame.conn, frame.selection.proof);
+      }
       return;
     case 'cdp.close':
       deps.translator.close(frame.conn);
@@ -148,6 +163,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
  */
 function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
   deps.channel.resetBackoff();
+  if (extensionPlatform.os === 'windows') void deps.translator.replayCaptureReceipts();
   persistPrefs(frame.prefs);
   const browser = frame.browser?.trim() || undefined;
   deps.store.update({

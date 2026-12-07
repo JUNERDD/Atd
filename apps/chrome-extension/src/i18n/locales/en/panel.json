@@ -118,19 +118,22 @@
     },
     "hostMissing": {
       "title": "Open Atd to Finish Setup",
-      "body": "This browser can’t reach Atd yet. Open Atd on this Mac—or click Refresh in Settings › Computer use—then try again."
+      "body": "This browser can’t reach Atd yet. Open Atd on this Mac—or click Refresh in Settings › Computer use—then try again.",
+      "windowsBody": "This browser can’t reach Atd yet. Open Atd on Windows or choose Refresh in Settings › Computer use, then try again."
     },
     "browserNotVerified": {
       "title": "This Browser Can’t Be Verified",
-      "body": "Atd connects only to browsers signed with an Apple Developer ID. Switch to a signed browser build, then try again."
+      "body": "Atd connects only to browsers signed with an Apple Developer ID. Switch to a signed browser build, then try again.",
+      "windowsBody": "Atd requires a signed browser that launches its native host directly. If your organization requires an intermediary, Atd for Chrome is unavailable under that policy."
     },
     "browserMismatch": {
       "title": "Browser Signature Changed",
-      "body": "This connection is paired with a different signed browser. Disconnect it in Atd’s Settings › Computer use and pair again, or switch back to the original browser."
+      "body": "This connection is paired with a different signed browser. Disconnect it in Atd’s Settings › Computer use and pair again, or switch back to the original browser.",
+      "windowsBody": "The verified browser’s signing certificate changed. In Atd, choose Refresh under Settings › Computer use › Atd for Chrome. Review the new certificate, then reconnect and pair again."
     }
   },
   "outdated": {
     "update": "Update",
-    "tooltip": "A newer Atd for Chrome is available. Remove this copy in chrome://extensions, then load the folder Atd keeps."
+    "tooltip": "A newer Atd for Chrome is available. Remove this copy in {{page}}, then load the folder Atd keeps."
   }
 }

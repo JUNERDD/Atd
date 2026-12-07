@@ -1,3 +1,4 @@
+import { extensionPlatform } from '../../platform.ts';
 import askCss from '../ask/ask.css?inline';
 import type { ContentDiagReporter } from '../diag.ts';
 import { focusedAct, h, refocus } from '../dom.ts';
@@ -11,6 +12,7 @@ import type { AnchorPoint } from './morph.ts';
 import { HudMover } from './mover.ts';
 import { type Anchor, isArrow } from './position.ts';
 import { IslandStage, type StageContent } from './stage.ts';
+import { moveShortcuts, movesHud } from './shortcuts.ts';
 import { signal } from '../lifetime.ts';
 
 /** What the capsule shows: one run state, or the composer. */
@@ -24,10 +26,7 @@ export interface HudContent extends StageContent {
   guarded: string | null;
 }
 
-const MOVE_SHORTCUTS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
-  .map((key) => `Control+Alt+Meta+${key}`)
-  .join(' ');
-
+const windows = extensionPlatform.os === 'windows';
 /** Roughly where the capsule appears at `anchor`, in viewport px: a 272 × 44 capsule there. */
 export function restingBounds(anchor: Anchor): DOMRectReadOnly {
   const { v, h: horizontal } = anchor;
@@ -40,9 +39,8 @@ export function restingBounds(anchor: Anchor): DOMRectReadOnly {
 /**
  * The HUD's layer and capsule. Its glass and content move as the command island's do
  * (`stage.ts`): it opens out of a pill at its anchor's edge, morphs between states, changes a state
- * in place, and leaves shrinking toward its anchor (fades only under Reduce Motion). It moves on
- * ⌃⌥⌘ + arrows anywhere in the tab (⌥⌘ + arrows switch Chrome's tabs, ⌃⌥ + arrows belong to common
- * window managers) or plain arrows while focus is on one of its buttons. Its layer is in the page
+ * in place, and leaves shrinking toward its anchor (fades only under Reduce Motion). It moves with the platform's
+ * modifier chord anywhere in the tab, or plain arrows while focus is on one of its buttons. Its layer is in the page
  * only while the capsule shows (and through its exit).
  */
 export class HudView {
@@ -79,7 +77,7 @@ export class HudView {
     });
     this.guard = new ClickGuard(this.capsule, wrap, sentinel, () => this.moving());
     this.mover = new HudMover(wrap, this.capsule, this.moved, onDiag);
-    this.capsule.setAttribute('aria-keyshortcuts', MOVE_SHORTCUTS);
+    this.capsule.setAttribute('aria-keyshortcuts', moveShortcuts(windows));
     wireDrag(this.capsule, this.mover, this.moved);
     addEventListener('resize', () => this.guard.touch(), { signal });
     this.capsule.addEventListener('keydown', (event) => {
@@ -110,17 +108,9 @@ export class HudView {
     return this.shown;
   }
 
-  /** Whether `event` is the HUD's global ⌃⌥⌘ + arrow move shortcut while the capsule is shown. */
+  /** Whether the HUD's move shortcut was pressed while the capsule is shown. */
   isMoveShortcut(event: Event): boolean {
-    return (
-      this.shown &&
-      event instanceof KeyboardEvent &&
-      isArrow(event.key) &&
-      !event.shiftKey &&
-      event.ctrlKey &&
-      event.altKey &&
-      event.metaKey
-    );
+    return this.shown && event instanceof KeyboardEvent && movesHud(event, windows);
   }
 
   /**

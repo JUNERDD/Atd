@@ -10,7 +10,8 @@
     "build:release": "vite build --mode release",
     "dev": "vite build --watch --mode dev",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "oxlint src *.ts"
+    "lint": "oxlint src *.ts",
+    "test": "node --test test/*.test.ts"
   },
   "devDependencies": {
     "@atd/agent-contracts": "workspace:*",

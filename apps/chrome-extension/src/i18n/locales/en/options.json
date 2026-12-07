@@ -17,7 +17,8 @@
     "action": "Click the Atd Button",
     "notSet": "Not Set",
     "change": "Change Shortcuts…",
-    "footer": "Chrome keeps extension shortcuts. Change Shortcuts opens Chrome’s shortcut page, where you’ll find {{name}}; your changes show here when you come back. You can also set combinations such as ⌥⌘K there."
+    "footer": "Chrome keeps extension shortcuts. Change Shortcuts opens Chrome’s shortcut page, where you’ll find {{name}}; your changes show here when you come back. You can also set combinations such as ⌥⌘K there.",
+    "footerWindows": "Change Shortcuts opens {{page}}. Find {{name}} there. Your changes show here when you come back."
   },
   "sites": {
     "heading": "Allowed Websites",

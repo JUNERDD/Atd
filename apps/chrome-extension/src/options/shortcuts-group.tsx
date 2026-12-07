@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ShortcutView } from '../messages/views.ts';
+import { extensionPlatform } from '../platform.ts';
 import { Group, Row } from './group.tsx';
 import { shortcutKeys } from './model.ts';
 import type { SendOption } from './use-options-channel.ts';
@@ -58,7 +59,14 @@ export function ShortcutsGroup({
           {t('shortcuts.change')}
         </button>
       }
-      footer={<p className="list-footer">{t('shortcuts.footer', { name })}</p>}
+      footer={
+        <p className="list-footer">
+          {t(extensionPlatform.os === 'windows' ? 'shortcuts.footerWindows' : 'shortcuts.footer', {
+            name,
+            page: `${extensionPlatform.extensionsPage}/shortcuts`,
+          })}
+        </p>
+      }
     >
       {shortcuts.map((command) => (
         <Row key={command.name} label={labelOf(command)}>
