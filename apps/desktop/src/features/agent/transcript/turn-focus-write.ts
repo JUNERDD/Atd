@@ -5,6 +5,8 @@ import type {
   WriteOffer,
 } from '../../../client/agent/bridge';
 import { showToast } from '../../../components/toast-store';
+import i18n from '../../../i18n';
+import { rendererPlatform } from '../../../window-state';
 import { refusalText, typingSettings, type WriteRefusal } from '../command-answer';
 import { agentApi } from '../use-agent';
 
@@ -28,12 +30,28 @@ export function useFocusWrite(): FocusWrite | null {
   return bridge && offer ? { bridge, offer } : null;
 }
 
+export function windowsWriteWarning(reason: WriteRefusal, app: string): string | null {
+  if (rendererPlatform() !== 'win32') return null;
+  switch (reason) {
+    case 'interrupted':
+    case 'targetChanged':
+    case 'targetGone':
+    case 'failed':
+      return i18n.t(`tasks:commandOutput.windowsWriteUnconfirmed.${reason}`, { app });
+    case 'notTrusted':
+    case 'noSelection':
+    case 'secureInput':
+    case 'unsupportedSelection':
+      return null;
+  }
+}
+
 /**
  * Writes `answer` through `bridge` where the person's focus is now, in `app`
  * (`text.writeFocused`, which captures that field afresh): the shell hides the panel and confirms
- * the write by showing it, so success says nothing more. Otherwise the whole answer goes on the
- * clipboard, and a warning says why in one sentence, as a write into a command's recorded field
- * does.
+ * the write by showing it, so success says nothing more. Refusals can fall back to the
+ * clipboard. When Windows reports a changed field or unconfirmed write, keep the clipboard
+ * intact and ask the user to check the field.
  */
 export async function writeAtFocus(
   bridge: FocusWriteBridge,
@@ -50,6 +68,7 @@ export async function writeAtFocus(
     console.error('The native shell did not write the answer:', error);
     reason = 'failed';
   }
-  await agentApi().copy(answer);
-  showToast({ kind: 'warning', text: refusalText(reason, app) });
+  const warning = windowsWriteWarning(reason, app);
+  if (!warning) await agentApi().copy(answer);
+  showToast({ kind: 'warning', text: warning ?? refusalText(reason, app) });
 }

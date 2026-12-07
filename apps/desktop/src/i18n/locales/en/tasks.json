@@ -640,6 +640,12 @@
     "replaceIn": "Replace in {{app}}",
     "insertIn": "Insert in {{app}}",
     "insertAfterIn": "Insert after the selection in {{app}}",
+    "windowsWriteUnconfirmed": {
+      "targetGone": "The field in {{app}} is no longer available. Switch to the field you want before trying again.",
+      "interrupted": "Writing into {{app}} stopped. Some text may already be there. Check the field before trying again.",
+      "targetChanged": "The field in {{app}} changed. Check it before trying again.",
+      "failed": "Atd could not confirm what was written into {{app}}. Check the field before trying again."
+    },
     "refused": {
       "notTrusted": "App control access is off, so the answer was copied instead.",
       "targetGone": "The field in {{app}} is gone, so the answer was copied instead.",

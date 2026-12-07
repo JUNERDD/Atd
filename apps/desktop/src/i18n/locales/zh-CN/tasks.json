@@ -640,6 +640,12 @@
     "replaceIn": "在 {{app}} 中替换",
     "insertIn": "插入到 {{app}}",
     "insertAfterIn": "插入到 {{app}} 选中文字之后",
+    "windowsWriteUnconfirmed": {
+      "targetGone": "已无法访问 {{app}} 的输入框。请切换到要写入的输入框后再试。",
+      "interrupted": "向 {{app}} 写入已停止。部分文本可能已写入。请检查输入框后再试。",
+      "targetChanged": "{{app}} 的输入框已变化。请检查后再试。",
+      "failed": "Atd 无法确认已向 {{app}} 写入哪些文本。请检查输入框后再试。"
+    },
     "refused": {
       "notTrusted": "未获得控制应用的权限，回答已改为复制到剪贴板。",
       "targetGone": "已无法访问 {{app}} 中的输入框，回答已改为复制到剪贴板。",

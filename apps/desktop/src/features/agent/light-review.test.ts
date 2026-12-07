@@ -2,12 +2,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installBridge } from '../../../tests/app-test-bridge';
 import { fixtureCommands } from '../../../tests/command-fixtures';
 import type {
+  AgentBridge,
   AgentEvent,
   CommandProgressAction,
   LightCommandBridge,
   TaskDetail,
 } from '../../client/agent/bridge';
 import { emptyInput, type RunStatus } from '../../client/agent/task-schema';
+import * as toasts from '../../components/toast-store';
 import { changeAppLanguage, initialLanguageReady } from '../../i18n';
 import { MAX_REVIEW_VERSIONS } from '../../native-bridge/command-review';
 import { followCommandRuns } from './command-results';
@@ -257,3 +259,42 @@ it('streams an answer onto the card and keeps what came when stopped', async () 
   expect(h.settle('card-run-1', 'stopped', '')).toBe(true);
   expect(h.light.show).toHaveBeenCalledTimes(count);
 });
+
+it.each([true, false])(
+  'keeps clipboard contents when a Windows automatic write may have partially applied (card current=%s)',
+  async (current) => {
+    const h = harness(true, 'write-run');
+    Object.assign(window.desktop!, { platform: 'win32' });
+    h.launch.output = { action: 'replaceSelection', review: false };
+    const writeText = vi.fn<AgentBridge['writeText']>().mockResolvedValue({
+      ok: false,
+      reason: 'interrupted',
+    });
+    Object.assign(h.api, { writeText });
+    const notify = vi.spyOn(toasts, 'showToast').mockImplementation(() => {});
+    await h.start();
+    if (!current) clearIsland();
+    h.settle('write-run-1', 'completed', 'Unconfirmed answer');
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+    if (current) {
+      await vi.waitFor(() =>
+        expect(h.light.show).toHaveBeenLastCalledWith(
+          'review-target',
+          expect.objectContaining({
+            phase: 'answer',
+            answer: 'Unconfirmed answer',
+            note: expect.stringContaining('Some text may already be there'),
+          }),
+        ),
+      );
+    } else {
+      await vi.waitFor(() =>
+        expect(notify).toHaveBeenCalledExactlyOnceWith({
+          kind: 'warning',
+          text: expect.stringContaining('Some text may already be there'),
+        }),
+      );
+    }
+    expect(h.api.copy).not.toHaveBeenCalled();
+  },
+);

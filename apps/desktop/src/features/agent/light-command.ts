@@ -35,6 +35,7 @@ import {
   settleReviewRun,
 } from './light-review';
 import { lastAnswerText } from './transcript/final-answer';
+import { windowsWriteWarning } from './transcript/turn-focus-write';
 import { agentApi } from './use-agent';
 
 /** What a light run asks of the panel when it needs it after all. */
@@ -65,12 +66,13 @@ function notice(run: LightRun, message: string) {
  * when the field could never take it). A run whose HUD a newer launch replaced puts it on the
  * clipboard instead, where a background run's would go.
  */
-function offer(run: LightRun, answer: string, note?: string) {
+function offer(run: LightRun, answer: string, note?: string, preserveClipboard = false) {
   if (isCurrentIsland(run)) {
     const { name } = run.launch.command;
     showHud(run, { phase: 'answer', command: name, answer, ...(note ? { note } : {}) });
     return;
   }
+  if (preserveClipboard && note) return notice(run, note);
   agentApi()
     .copy(answer)
     .then(() => showToast({ kind: 'info', text: i18n.t('tasks:commandOutput.copied') }))
@@ -263,6 +265,8 @@ async function endLightRun(
   await hideHud(run);
   const reason = await writeInto(runId, target, output.action, answer);
   if (!reason) return;
+  const warning = windowsWriteWarning(reason, target.app);
+  if (warning) return offer(run, answer, warning, true);
   if (reason !== 'interrupted') return offer(run, answer, unwrittenText(reason, target.app));
   // Only the beginning went in, while the person was working there: the whole answer goes on
   // the clipboard rather than a card over what they are doing.

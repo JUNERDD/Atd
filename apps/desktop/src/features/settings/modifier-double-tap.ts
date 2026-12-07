@@ -54,11 +54,6 @@ export function modifierDoubleTap(
   const sides = new Set<string>();
   return (event) => {
     if (event.repeat) return null;
-    // The Windows key alone opens Start. It also cancels any other pending modifier tap.
-    if (platform === 'win32' && (event.metaKey || event.key === 'Meta' || event.key === 'OS')) {
-      state = { phase: 'idle' };
-      return null;
-    }
     // Only modifier changes move a tap along, as the shell sees only those; any other key going
     // down starts over.
     if (!Object.hasOwn(MODIFIER_KEYS, event.key)) {
@@ -76,6 +71,11 @@ export function modifierDoubleTap(
         state = { phase: 'idle' };
         return null;
       }
+    }
+    // The Windows key alone opens Start. It also cancels any other pending modifier tap.
+    if (platform === 'win32' && (event.metaKey || event.key === 'Meta' || event.key === 'OS')) {
+      state = { phase: 'idle' };
+      return null;
     }
     const held = (
       [

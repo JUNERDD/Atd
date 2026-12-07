@@ -61,6 +61,25 @@ describe('shortcut capture', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('clears a physical Ctrl release while Win is held before accepting a Shift double-tap', async () => {
+    const { onRecorded } = await record('win32');
+    fireEvent.keyDown(document.body, { key: 'Control', code: 'ControlLeft', ctrlKey: true });
+    fireEvent.keyDown(document.body, {
+      key: 'Meta',
+      code: 'MetaLeft',
+      metaKey: true,
+      ctrlKey: true,
+    });
+    fireEvent.keyUp(document.body, { key: 'Control', code: 'ControlLeft', metaKey: true });
+    fireEvent.keyUp(document.body, { key: 'Meta', code: 'MetaLeft' });
+    expect(onRecorded).not.toHaveBeenCalled();
+    for (let press = 0; press < 2; press++) {
+      fireEvent.keyDown(document.body, { key: 'Shift', code: 'ShiftRight', shiftKey: true });
+      fireEvent.keyUp(document.body, { key: 'Shift', code: 'ShiftRight' });
+    }
+    expect(onRecorded).toHaveBeenCalledExactlyOnceWith('DoubleTap+Shift');
+  });
+
   it('cancels Windows modifier taps when the pointer presses between them', async () => {
     const { onRecorded } = await record('win32');
     function tap() {
