@@ -4,7 +4,7 @@ import {
   type ShellFrame,
   type ShellFrameOf,
 } from '../channel/protocol.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import type { AskFailure } from '../messages/views.ts';
 import type { CdpTranslator } from './cdp/translator.ts';
@@ -34,13 +34,15 @@ export interface ShellFrameDeps {
   diagnostics: DiagRecorder;
   selfReload: SelfReload;
   windowsAccess: WindowsPageAccess;
+  policy?: PlatformPolicy;
 }
 
 /** Routes one validated shell frame (K2) to the module that owns its concern. */
 export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void {
+  const policy = deps.policy ?? getPlatformPolicy();
   switch (frame.t) {
     case 'welcome':
-      welcome(deps, frame);
+      welcome(deps, frame, policy);
       return;
     case 'pair.state':
       deps.pairing.onState(frame);
@@ -57,10 +59,10 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       return;
     }
     case 'sites':
-      if (extensionPlatform.os !== 'windows') deps.store.update({ sites: frame.origins });
+      if (policy.sitesEnabled) deps.store.update({ sites: frame.origins });
       return;
     case 'runs':
-      if (extensionPlatform.os === 'windows') deps.windowsAccess.display.apply(frame.runs);
+      if (policy.selectedCaptureOnly) deps.windowsAccess.display.apply(frame.runs);
       deps.store.update({ runs: frame.runs });
       deps.links.applyRuns(frame.runs);
       deps.hidden.applyRuns(frame.runs);
@@ -70,7 +72,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.pointers.apply(frame);
       return;
     case 'tab.hand':
-      if (extensionPlatform.os === 'windows') {
+      if (policy.selectedCaptureOnly) {
         const selection = deps.links.selected(frame.runId, frame.tabId);
         if (selection !== undefined) void deps.ownership.hand(frame.runId, frame.tabId, selection);
         return;
@@ -92,7 +94,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       }
       return;
     case 'tab.open':
-      if (extensionPlatform.os === 'windows') {
+      if (!policy.fullTabOwnership) {
         deps.channel.send({
           t: 'tab.openFailed',
           requestId: frame.requestId,
@@ -104,8 +106,8 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       return;
     case 'cdp.open':
       if (frame.selection === undefined) {
-        if (extensionPlatform.os !== 'windows') deps.translator.open(frame.conn);
-      } else if (extensionPlatform.os === 'windows') {
+        if (policy.fullTabOwnership) deps.translator.open(frame.conn);
+      } else if (policy.selectedCaptureOnly) {
         const authority = deps.windowsAccess.capture(frame.selection);
         if (authority === undefined)
           deps.translator.refuseCapture(frame.conn, frame.selection.proof);
@@ -119,7 +121,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       deps.translator.message(frame.conn, frame.msg);
       return;
     case 'ask.accepted': {
-      if (extensionPlatform.os === 'windows') {
+      if (policy.selectedCaptureOnly) {
         deps.windowsAccess.accepted(frame);
         return;
       }
@@ -174,16 +176,20 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
  * channel is usable once `hostState` is `ready`; `extensionBuild` may bring a reload onto new files
  * or show that this extension runs from another folder than Atd's (`SelfReload.welcomed`).
  */
-function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
+function welcome(
+  deps: ShellFrameDeps,
+  frame: ShellFrameOf<'welcome'>,
+  policy: PlatformPolicy,
+): void {
   deps.channel.resetBackoff();
-  if (extensionPlatform.os === 'windows') deps.translator.replayCaptureReceipts();
+  if (policy.selectedCaptureOnly) deps.translator.replayCaptureReceipts();
   persistPrefs(frame.prefs);
   const browser = frame.browser?.trim() || undefined;
   deps.store.update({
     connection: frame.hostState,
     browser,
     prefs: frame.prefs,
-    sites: extensionPlatform.os === 'windows' ? [] : frame.sites,
+    sites: policy.sitesEnabled ? frame.sites : [],
   });
   deps.pairing.onWelcome(frame.paired, frame.label);
   deps.diagnostics.setPaired(frame.paired);

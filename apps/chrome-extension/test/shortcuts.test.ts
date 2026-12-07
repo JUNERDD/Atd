@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { moveShortcuts, movesHud, replyKeys, replyShortcut } from '../src/content/hud/shortcuts.ts';
-import { extensionEnvironment } from '../src/platform.ts';
+import { createPlatformPolicy, extensionEnvironment } from '../src/platform.ts';
 
 function key(key: string, options: Partial<KeyboardEvent> = {}) {
   return {
@@ -44,20 +44,38 @@ test('HUD move requires Ctrl+Alt+Shift on Windows and Ctrl+Alt+Command on macOS'
 });
 
 test('Windows Edge selects edge://extensions and macOS keeps its settings presentation', () => {
-  assert.deepEqual(extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/125 Edg/125' }), {
+  const winEdge = extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/125 Edg/125' });
+  assert.deepEqual(winEdge, {
     os: 'windows',
     extensionsPage: 'edge://extensions',
   });
-  assert.deepEqual(
-    extensionEnvironment({
-      platform: 'Unknown',
-      userAgent: 'Chrome/125',
-      userAgentData: { platform: 'Windows' },
-    }),
-    { os: 'windows', extensionsPage: 'chrome://extensions' },
-  );
-  assert.deepEqual(extensionEnvironment({ platform: 'MacIntel', userAgent: 'Chrome/125' }), {
+  const winChrome = extensionEnvironment({
+    platform: 'Unknown',
+    userAgent: 'Chrome/125',
+    userAgentData: { platform: 'Windows' },
+  });
+  assert.deepEqual(winChrome, { os: 'windows', extensionsPage: 'chrome://extensions' });
+  const macChrome = extensionEnvironment({ platform: 'MacIntel', userAgent: 'Chrome/125' });
+  assert.deepEqual(macChrome, {
     os: 'macos',
     extensionsPage: 'chrome://extensions',
   });
+
+  const edgePolicy = createPlatformPolicy(winEdge);
+  assert.equal(edgePolicy.shortcutsPage, 'edge://extensions/shortcuts');
+  assert.equal(edgePolicy.sitesEnabled, false);
+  assert.equal(edgePolicy.fullTabOwnership, false);
+  assert.equal(edgePolicy.selectedCaptureOnly, true);
+  assert.equal(edgePolicy.useControlShortcuts, true);
+  assert.deepEqual(edgePolicy.helloCapabilities, { selectedCapture: 1 });
+  assert.equal(edgePolicy.copy.shortcutsFooter, 'shortcuts.footerWindows');
+
+  const macPolicy = createPlatformPolicy(macChrome);
+  assert.equal(macPolicy.shortcutsPage, 'chrome://extensions/shortcuts');
+  assert.equal(macPolicy.sitesEnabled, true);
+  assert.equal(macPolicy.fullTabOwnership, true);
+  assert.equal(macPolicy.selectedCaptureOnly, false);
+  assert.equal(macPolicy.useControlShortcuts, false);
+  assert.deepEqual(macPolicy.helloCapabilities, { scopedSiteAccess: true });
+  assert.equal(macPolicy.copy.shortcutsFooter, 'shortcuts.footer');
 });

@@ -1,10 +1,11 @@
 import type { OwnInput, PickedElement } from '../channel/payloads.ts';
-import { samePageSelection, selectedPage, type PageSelection } from '../messages/page-selection.ts';
+import type { PageSelection, SelectedPage } from '../messages/page-selection.ts';
 import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
-import { extensionPlatform } from '../platform.ts';
 import { canReply, type AskFailure } from '../messages/views.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { clipText, type SendFrame } from './native.ts';
 import { failure, type AskAnswer, type PendingRequests } from './requests.ts';
+import { verifyVisibleSelectedTab } from './selected-tab.ts';
 import type { Store } from './store.ts';
 import { webOrigin } from './urls.ts';
 
@@ -13,6 +14,7 @@ export interface AskDeps {
   /** `send` for frames that need Atd: dropped while the channel is not ready. */
   forward: SendFrame;
   requests: PendingRequests;
+  policy?: PlatformPolicy;
   selectionWitness?: () => () => boolean;
 }
 
@@ -47,46 +49,48 @@ export interface Ask {
  */
 export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promise<void> {
   const refuse = (reason: AskFailure): void => answer(failure(ask.requestId, reason));
-  const windows = extensionPlatform.os === 'windows';
-  if (windows && ask.text.length > MAX_REQUEST_TEXT) return refuse('tooLong');
+  const policy = deps.policy ?? getPlatformPolicy();
+  if (policy.enforceUtf16RequestLimit && ask.text.length > MAX_REQUEST_TEXT)
+    return refuse('tooLong');
   const early = refusal(deps.store);
   if (early !== undefined) return refuse(early);
   // A reply goes only to a conversation whose latest turn the surfaces show as ended.
   if (ask.taskId !== undefined && !mayReply(deps.store, ask.taskId)) return refuse('failed');
   const authorization = deps.store.state.authorizationGeneration;
-  const selected = windows && ask.includePage;
+  const selected = policy.selectedCaptureOnly && ask.includePage;
   const sameSelection = selected ? deps.selectionWitness?.() : undefined;
   const expected = ask.pageSelection;
   if (selected && (expected === undefined || ask.documentId === undefined))
     return refuse('pageChanged');
   const tab = await chrome.tabs.get(ask.tabId).catch(() => undefined);
   if (tab === undefined && ask.from === 'panel') return refuse('failed');
-  const page = selected ? await selectedPage(ask.tabId, ask.documentId) : undefined;
-  const inFront = ask.from === 'panel' || tab?.active === true;
-  const win =
-    (selected || (ask.ownInput !== undefined && inFront)) && tab?.windowId !== undefined
-      ? await chrome.windows.get(tab.windowId).catch(() => undefined)
-      : undefined;
-  // These reads follow the document round trip so an intervening focus change cannot use
-  // the initial tab snapshot. The current content port is also checked before publishing.
-  const current = selected ? await chrome.tabs.get(ask.tabId).catch(() => undefined) : tab;
-  if (
-    selected &&
-    (expected === undefined ||
-      !samePageSelection(page, expected) ||
-      page?.visible !== true ||
-      current?.url !== expected.url ||
-      current.pendingUrl !== undefined ||
-      !current.active ||
-      current.windowId !== tab?.windowId ||
-      win?.focused !== true)
-  )
-    return refuse('pageChanged');
+  let page: SelectedPage | undefined;
+  let focused = false;
+  if (selected) {
+    if (tab === undefined || expected === undefined) return refuse('pageChanged');
+    const verified = await verifyVisibleSelectedTab({
+      tabId: ask.tabId,
+      url: expected.url,
+      windowId: tab.windowId,
+      selection: expected,
+      documentId: ask.documentId,
+    });
+    if (verified?.page === undefined) return refuse('pageChanged');
+    page = verified.page;
+    focused = true;
+  } else {
+    const inFront = ask.from === 'panel' || tab?.active === true;
+    const win =
+      ask.ownInput !== undefined && inFront && tab?.windowId !== undefined
+        ? await chrome.windows.get(tab.windowId).catch(() => undefined)
+        : undefined;
+    focused = win?.focused === true;
+  }
   const late = refusal(deps.store);
   if (late !== undefined) return refuse(late);
-  if (windows && deps.store.state.authorizationGeneration !== authorization)
+  if (policy.selectedCaptureOnly && deps.store.state.authorizationGeneration !== authorization)
     return refuse('failed');
-  if (windows && (ask.currentPort?.() === false || sameSelection?.() === false))
+  if (policy.selectedCaptureOnly && (ask.currentPort?.() === false || sameSelection?.() === false))
     return refuse('pageChanged');
   const withPage =
     ask.includePage && (ask.from === 'tab' || webOrigin(tab?.url ?? '') !== undefined);
@@ -112,14 +116,14 @@ export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promi
   const sent = deps.forward({
     t: 'ask',
     requestId: ask.requestId,
-    // K2 requires a number. A text-only Windows request has no selected browser tab.
-    tabId: windows && !withPage ? 0 : ask.tabId,
+    // K2 requires a number. A text-only selected-mode request has no selected browser tab.
+    tabId: policy.selectedCaptureOnly && !withPage ? 0 : ask.tabId,
     url,
     title: withPage ? clipText(page?.title ?? tab?.title) : '',
     text: ask.text,
     ...(ask.taskId === undefined ? {} : { taskId: ask.taskId }),
     ...(elements.length > 0 ? { elements } : {}),
-    ...((!windows || withPage) && win?.focused === true && ask.ownInput !== undefined
+    ...((!policy.selectedCaptureOnly || withPage) && focused && ask.ownInput !== undefined
       ? { ownInput: ask.ownInput }
       : {}),
   });

@@ -40,12 +40,13 @@ export const CDP_DIAG = {
 
 /** A protocol error to send back as the command's `error`. */
 export class CdpError extends Error {
-  constructor(
-    message: string,
-    readonly code: number = CDP_ERROR.server,
-    readonly diagCode?: string,
-  ) {
+  readonly code: number;
+  readonly diagCode: string | undefined;
+
+  constructor(message: string, code: number = CDP_ERROR.server, diagCode?: string) {
     super(message);
+    this.code = code;
+    this.diagCode = diagCode;
   }
 }
 

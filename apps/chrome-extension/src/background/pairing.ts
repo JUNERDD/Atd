@@ -28,11 +28,15 @@ export class Pairing {
   private secret: string | undefined;
   private label: string | undefined;
 
-  constructor(
-    private readonly store: Store,
-    private readonly send: SendFrame,
-    private readonly onDiagnostic?: BackgroundDiagReporter,
-  ) {}
+  private readonly store: Store;
+  private readonly send: SendFrame;
+  private readonly onDiagnostic: BackgroundDiagReporter | undefined;
+
+  constructor(store: Store, send: SendFrame, onDiagnostic?: BackgroundDiagReporter) {
+    this.store = store;
+    this.send = send;
+    this.onDiagnostic = onDiagnostic;
+  }
 
   /** The kept pairing: shown as paired until Atd's `welcome` says otherwise. */
   async restore(): Promise<void> {

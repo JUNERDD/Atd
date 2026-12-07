@@ -1,71 +1,20 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { ChunkJoiner, decodeShellMessage } from '../src/background/frames.ts';
+import { ContentInjector } from '../src/background/inject.ts';
+import { handleOptionsIntent } from '../src/background/options-intents.ts';
+import { Pairing } from '../src/background/pairing.ts';
+import { handlePanelIntent } from '../src/background/panel-intents.ts';
+import { PanelPagePreparation } from '../src/background/panel-page.ts';
+import { optionsView, panelView, projectRuns, tabView } from '../src/background/projection.ts';
+import { PendingRequests } from '../src/background/requests.ts';
+import { handleShellFrame } from '../src/background/shell-frames.ts';
+import { Store } from '../src/background/store.ts';
+import { Surfaces } from '../src/background/surfaces.ts';
+import { pageOf, siteOf } from '../src/panel/model.ts';
+import { createPlatformPolicy, extensionEnvironment } from '../src/platform.ts';
 
-const { outputFiles } = await build({
-  stdin: {
-    resolveDir: fileURLToPath(new URL('../src/background', import.meta.url)),
-    loader: 'ts',
-    contents: `
-      export { handlePanelIntent } from './panel-intents.ts';
-      export { PanelPagePreparation } from './panel-page.ts';
-      export { ContentInjector } from './inject.ts';
-      export { PendingRequests } from './requests.ts';
-      export { Store } from './store.ts';
-      export { Surfaces } from './surfaces.ts';
-      export { Pairing } from './pairing.ts';
-      export { handleOptionsIntent } from './options-intents.ts';
-      export { handleShellFrame } from './shell-frames.ts';
-      export { ChunkJoiner, decodeShellMessage } from './frames.ts';
-      export { panelView, optionsView, projectRuns, tabView } from './projection.ts';
-      export { pageOf, siteOf } from '../panel/model.ts';
-    `,
-  },
-  platform: 'browser',
-  bundle: true,
-  format: 'esm',
-  write: false,
-  conditions: ['source'],
-  define: { 'import.meta.env.MODE': JSON.stringify('dev') },
-  plugins: [
-    {
-      name: 'workspace-typescript',
-      setup(builder) {
-        builder.onResolve({ filter: /\.js$/ }, ({ path, resolveDir }) => {
-          if (!path.startsWith('.')) return;
-          const source = resolve(resolveDir, path.replace(/\.js$/, '.ts'));
-          return existsSync(source) ? { path: source } : undefined;
-        });
-      },
-    },
-  ],
-});
-Object.defineProperty(globalThis, 'navigator', {
-  configurable: true,
-  value: { platform: 'Win32', userAgent: 'Chrome/150' },
-});
-const {
-  handlePanelIntent,
-  PanelPagePreparation,
-  ContentInjector,
-  PendingRequests,
-  Store,
-  Surfaces,
-  Pairing,
-  handleOptionsIntent,
-  handleShellFrame,
-  ChunkJoiner,
-  decodeShellMessage,
-  panelView,
-  optionsView,
-  projectRuns,
-  tabView,
-  pageOf,
-  siteOf,
-} = await import(
-  `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`
+const windowsPolicy = createPlatformPolicy(
+  extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/150' }),
 );
 
 const browserDocument = '9bfbfef6-d9ae-4a31-8958-376c06ba6a0b';
@@ -147,12 +96,13 @@ function browser({ initialized = false, href = url } = {}) {
   pair('initial-fixture-secret');
   const injector = new ContentInjector({
     contentDocumentId: () => (initialized ? documentId : undefined),
-  });
+  } as unknown as Surfaces);
   const deps = {
     store,
     pairing,
     pages: new PanelPagePreparation(store, injector),
     requests: new PendingRequests(),
+    policy: windowsPolicy,
     forward: (frame: object) => {
       outgoing.push(frame);
       return true;
@@ -161,13 +111,13 @@ function browser({ initialized = false, href = url } = {}) {
   const prepare = (ticket?: string) => {
     const reply = Promise.withResolvers<any>();
     handlePanelIntent(
-      deps,
+      deps as unknown as Parameters<typeof handlePanelIntent>[0],
       {
         type: 'page.prepare',
         requestId: 'prepare',
         tabId: 3,
         url: href,
-        ticket,
+        ...(ticket === undefined ? {} : { ticket }),
         pageAuthorization: store.pageAuthorization(),
       },
       (status: object) => {
@@ -179,21 +129,21 @@ function browser({ initialized = false, href = url } = {}) {
   };
   const ask = (
     includePage: boolean,
-    pageSelection?: object,
+    pageSelection?: { url: string; document: string },
     pageAuthorization = store.pageAuthorization(),
     text = 'test',
   ) => {
     const statuses: any[] = [];
     handlePanelIntent(
-      deps,
+      deps as unknown as Parameters<typeof handlePanelIntent>[0],
       {
         type: 'ask',
         requestId: 'ask',
         tabId: 3,
         text,
         includePage,
-        pageSelection,
-        pageAuthorization,
+        ...(pageSelection === undefined ? {} : { pageSelection }),
+        ...(pageAuthorization === undefined ? {} : { pageAuthorization }),
       },
       (status: object) => {
         statuses.push(status);
@@ -233,6 +183,7 @@ export {
   url,
   restricted,
   contentFile,
+  windowsPolicy,
   Surfaces,
   handlePanelIntent,
   handleOptionsIntent,

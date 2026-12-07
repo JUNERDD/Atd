@@ -37,7 +37,7 @@ export function handleOptionsIntent(
       void refreshShortcuts(deps.store);
       return;
     case 'shortcuts.edit':
-      void openShortcutSettings(tab);
+      void openShortcutSettings(tab, deps.policy);
       return;
     case 'app.open':
       deps.toShell({ t: 'app.open' });

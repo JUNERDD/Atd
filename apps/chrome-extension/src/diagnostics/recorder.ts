@@ -62,7 +62,11 @@ export class DiagRecorder {
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
   private flushUrgent = false;
 
-  constructor(private readonly send: SendFrame) {}
+  private readonly send: SendFrame;
+
+  constructor(send: SendFrame) {
+    this.send = send;
+  }
 
   get size(): number {
     return this.ring.size;

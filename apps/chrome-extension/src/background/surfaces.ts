@@ -1,6 +1,6 @@
 import { Type } from 'typebox';
 import { Value } from 'typebox/value';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { sanitizeOrigin } from '../diagnostics/sanitize.ts';
 import {
@@ -94,11 +94,18 @@ export class Surfaces {
   private readonly waiters = new Map<number, Set<() => void>>();
   private scheduled = false;
   private revision = 0;
+  private readonly views: SurfaceViews;
+  private readonly handlers: SurfaceHandlers;
+  private readonly policy: PlatformPolicy;
 
   constructor(
-    private readonly views: SurfaceViews,
-    private readonly handlers: SurfaceHandlers,
+    views: SurfaceViews,
+    handlers: SurfaceHandlers,
+    policy: PlatformPolicy = getPlatformPolicy(),
   ) {
+    this.views = views;
+    this.handlers = handlers;
+    this.policy = policy;
     const opened = (): void => {
       handlers.pageOpened();
       this.schedulePush();
@@ -110,7 +117,7 @@ export class Surfaces {
       handle: (intent, from) => handlers.panel(intent, from.reply),
       invalid: (message, from) => {
         if (
-          extensionPlatform.os === 'windows' &&
+          this.policy.enforceUtf16RequestLimit &&
           Value.Check(NamedPanelAsk, message) &&
           message.text.length > MAX_REQUEST_TEXT
         )
@@ -222,7 +229,7 @@ export class Surfaces {
     // content script would only reconnect.
     const previous = this.tabs.get(tabId);
     if (
-      extensionPlatform.os === 'windows' &&
+      this.policy.selectedCaptureOnly &&
       previous !== undefined &&
       previous.port.sender?.documentId !== port.sender?.documentId
     )
@@ -232,12 +239,12 @@ export class Surfaces {
     port.onDisconnect.addListener(() => {
       if (this.tabs.get(tabId)?.port !== port) return;
       this.tabs.delete(tabId);
-      if (extensionPlatform.os === 'windows') this.handlers.lostDocument?.(tabId);
+      if (this.policy.selectedCaptureOnly) this.handlers.lostDocument?.(tabId);
     });
   }
 
   private contentMessage(tabId: number, port: chrome.runtime.Port, message: unknown): void {
-    if (extensionPlatform.os === 'windows' && this.tabs.get(tabId)?.port !== port) return;
+    if (this.policy.selectedCaptureOnly && this.tabs.get(tabId)?.port !== port) return;
     if (!Value.Check(ContentMessageSchema, message)) {
       this.handlers.invalidContent(tabId, message);
       return;
@@ -266,7 +273,7 @@ export class Surfaces {
     this.options.push();
     for (const [tabId, entry] of this.tabs) {
       if (!entry.ready) continue;
-      if (extensionPlatform.os === 'windows' && this.views.windowsTab !== undefined) {
+      if (this.policy.selectedCaptureOnly && this.views.windowsTab !== undefined) {
         entry.refresh = true;
         if (!entry.reading) void this.pushWindowsTab(tabId, entry, this.views.windowsTab);
       } else {

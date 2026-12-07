@@ -1,26 +1,11 @@
 import assert from 'node:assert/strict';
-import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { setImmediate } from 'node:timers/promises';
+import { NativeChannel } from '../src/background/native.ts';
+import type { ExtensionFrameBody } from '../src/channel/protocol.ts';
+import { DiagRecorder } from '../src/diagnostics/recorder.ts';
+import { createPlatformPolicy, extensionEnvironment } from '../src/platform.ts';
 
-const { outputFiles } = await build({
-  stdin: {
-    resolveDir: fileURLToPath(new URL('../src', import.meta.url)),
-    loader: 'ts',
-    contents: `
-      export { NativeChannel } from './background/native.ts';
-      export { DiagRecorder } from './diagnostics/recorder.ts';
-    `,
-  },
-  platform: 'browser',
-  bundle: true,
-  format: 'esm',
-  write: false,
-  define: { 'import.meta.env.MODE': JSON.stringify('dev') },
-});
-
-const bundle = Buffer.from(outputFiles[0].contents).toString('base64');
 const privateOrigin = 'https://personal-fixture.invalid';
 
 async function fixture(platform: string) {
@@ -30,10 +15,7 @@ async function fixture(platform: string) {
     onDisconnect: { addListener: () => {} },
     postMessage: (message: unknown) => wire.push(structuredClone(message)),
   };
-  Object.defineProperty(globalThis, 'navigator', {
-    configurable: true,
-    value: { platform, userAgent: 'Chrome/150' },
-  });
+  const policy = createPlatformPolicy(extensionEnvironment({ platform, userAgent: 'Chrome/150' }));
   const restored = {
     nextSeq: 2,
     dropped: 5,
@@ -64,17 +46,15 @@ async function fixture(platform: string) {
       },
     },
   });
-  const { NativeChannel, DiagRecorder } = await import(
-    `data:text/javascript;base64,${bundle}#${platform}`
-  );
   const native = new NativeChannel({
-    hello: async () => ({ t: 'hello' }),
+    hello: async () => ({ t: 'hello' }) as unknown as ExtensionFrameBody<'hello'>,
     frame: () => {},
     closed: () => {},
+    policy,
   });
   native.connect();
   await setImmediate();
-  const diagnostics = new DiagRecorder((frame: unknown) => native.send(frame));
+  const diagnostics = new DiagRecorder((frame) => native.send(frame));
   await diagnostics.restore();
   diagnostics.recordContentEvent(31, privateOrigin, {
     type: 'diag.event',
@@ -116,9 +96,9 @@ test('the Windows native port receives fixed diagnostic states without page iden
   assert.equal(batch.v, 1);
   assert.equal(batch.dropped, undefined);
   assert.deepEqual(
-    batch.entries.map(({ seq, extTs, ...state }) => {
+    batch.entries.map(({ seq, extTs, ...state }: Record<string, unknown>) => {
       assert.ok(Number.isInteger(seq));
-      assert.match(extTs, /^\d{4}-\d{2}-\d{2}T/);
+      assert.match(String(extTs), /^\d{4}-\d{2}-\d{2}T/);
       return state;
     }),
     [

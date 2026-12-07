@@ -4,7 +4,7 @@ import { InstallationIdSchema } from '../channel/payloads.ts';
 import type { ExtensionFrameBody } from '../channel/protocol.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { FLAVOR } from '../flavor.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { STORAGE_KEYS } from '../messages/ports.ts';
 
 /**
@@ -89,6 +89,7 @@ async function loadBrowserVersion(): Promise<string> {
 export async function helloFrame(
   secret: string | undefined,
   build: string | null,
+  policy: PlatformPolicy = getPlatformPolicy(),
 ): Promise<ExtensionFrameBody<'hello'>> {
   const [id, chromeVersion, fileAccess] = await Promise.all([
     installationId(),
@@ -103,9 +104,7 @@ export async function helloFrame(
     flavor: FLAVOR,
     chromeVersion,
     fileAccess,
-    ...(extensionPlatform.os === 'windows'
-      ? { selectedCapture: 8 as const }
-      : { scopedSiteAccess: true }),
+    ...policy.helloCapabilities,
     ...(secret === undefined ? {} : { secret }),
     profile: { label: browserLabel() },
   };

@@ -3,7 +3,7 @@ import type { BackgroundToPanel, PagePreparation, PanelMessage } from '../messag
 import { PANEL_PORT } from '../messages/ports.ts';
 import type { AskStatus, PanelView } from '../messages/views.ts';
 import { usePageDiagnostics } from '../pages/use-page-diagnostics.ts';
-import { extensionPlatform } from '../platform.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 
 /** MV3 may stop an idle service worker under an open panel; the port is reopened after this. */
 const REOPEN_DELAY_MS = 300;
@@ -43,6 +43,7 @@ export interface PanelChannel {
  * fails as not connected and its draft stays for the person to send again.
  */
 export function usePanelChannel(): PanelChannel {
+  const { explicitPageAttachment } = usePlatformPolicy();
   const [view, setView] = useState<PanelView | null>(null);
   const portRef = useRef<chrome.runtime.Port | null>(null);
   const listeners = useRef(new Set<AskStatusListener>());
@@ -81,7 +82,7 @@ export function usePanelChannel(): PanelChannel {
         void chrome.runtime.lastError;
         if (portRef.current === port) {
           portRef.current = null;
-          if (extensionPlatform.os === 'windows')
+          if (explicitPageAttachment)
             setView((previous) => {
               if (previous?.pageAuthorization === undefined) return previous;
               const { pageAuthorization: _, ...current } = previous;
@@ -101,7 +102,7 @@ export function usePanelChannel(): PanelChannel {
       portRef.current?.disconnect();
       portRef.current = null;
     };
-  }, [answer, failAsking]);
+  }, [answer, explicitPageAttachment, failAsking]);
 
   const send = useCallback(
     (message: PanelMessage) => {

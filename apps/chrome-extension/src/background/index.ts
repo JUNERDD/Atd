@@ -4,14 +4,10 @@ import {
   type BackgroundDiagReporter,
 } from '../diagnostics/recorder.ts';
 import { summarizeError } from '../diagnostics/sanitize.ts';
-import {
-  actionClicked,
-  configureActionSurface,
-  openPanel,
-  panelSurface,
-} from './action-surface.ts';
-import { CdpError } from './cdp/messages.ts';
+import { detectPlatformPolicy, setPlatformPolicy } from '../platform.ts';
+import { actionClicked, configureActionSurface, panelSurface } from './action-surface.ts';
 import { Debuggee } from './cdp/debuggee.ts';
+import { CdpError } from './cdp/messages.ts';
 import { CdpTranslator } from './cdp/translator.ts';
 import { ASK_COMMAND, refreshShortcuts } from './commands.ts';
 import {
@@ -24,17 +20,16 @@ import { HiddenRuns } from './hidden-runs.ts';
 import { setLanguage } from './i18n.ts';
 import { browserLabel, browserVersion, helloFrame, installationId } from './identity.ts';
 import { Indicators } from './indicators.ts';
-import { ContentInjector, openAsk } from './inject.ts';
+import { askFromShortcut, askInTab, ContentInjector } from './inject.ts';
 import { NativeChannel, type CloseReason, type SendFrame } from './native.ts';
 import { handleOptionsIntent, type OptionsIntentDeps } from './options-intents.ts';
 import { OwnedTabs } from './owned-tabs.ts';
 import { Ownership } from './ownership.ts';
 import { Pairing } from './pairing.ts';
-import { Pointers } from './pointer.ts';
 import { handlePanelIntent, type PanelIntentDeps } from './panel-intents.ts';
 import { PanelPagePreparation } from './panel-page.ts';
+import { Pointers } from './pointer.ts';
 import { optionsView, panelView, shownRun, tabView, type TabRuns } from './projection.ts';
-import { windowsTabRuns } from './windows-ask-display.ts';
 import { PendingRequests } from './requests.ts';
 import { RunLinks } from './run-links.ts';
 import { pollBuilds, SelfReload } from './self-reload.ts';
@@ -44,7 +39,7 @@ import { effectivePrefs, restorePrefs, Store } from './store.ts';
 import { Surfaces } from './surfaces.ts';
 import { listenToTabs } from './tab-events.ts';
 import { TabGroups } from './tab-group.ts';
-import { extensionPlatform } from '../platform.ts';
+import { windowsTabRuns } from './windows-ask-display.ts';
 import { WindowsPageAccess } from './windows-page-access.ts';
 
 /**
@@ -56,13 +51,19 @@ import { WindowsPageAccess } from './windows-page-access.ts';
  * off reconnects on its next wake.
  */
 
+const policy = detectPlatformPolicy();
+setPlatformPolicy(policy);
+
 const store = new Store();
 /** Where Atd's panel opens (the in-page ask's Open side panel, the options page); fixed. */
 const panel = panelSurface();
 const send: SendFrame = (frame) => channel.send(frame);
 /** Frames that need Atd: dropped while the channel is not ready. */
 const forward: SendFrame = (frame) => store.state.connection === 'ready' && channel.send(frame);
-// Shell-owned intents still go through while the service is unavailable.
+/**
+ * Frames the shell handles itself (opening Atd or its settings): they also go through while the
+ * shell answers without its service.
+ */
 const toShell: SendFrame = (frame) =>
   (store.state.connection === 'ready' || store.state.connection === 'serviceUnavailable') &&
   channel.send(frame);
@@ -74,7 +75,7 @@ const onDiag: BackgroundDiagReporter = (input) => diagnostics.recordBackground(i
 const pairing = new Pairing(store, send, onDiag);
 const owned = new OwnedTabs();
 const groups = new TabGroups();
-const links = new RunLinks(() => surfaces.schedulePush());
+const links = new RunLinks(() => surfaces.schedulePush(), policy);
 const hidden = new HiddenRuns(() => surfaces.schedulePush());
 const surfaces = new Surfaces(
   {
@@ -82,13 +83,14 @@ const surfaces = new Surfaces(
       panelView(
         store.state,
         browserLabel(),
-        extensionPlatform.os === 'windows' ? store.pageAuthorization() : undefined,
+        policy.explicitPageAttachment ? store.pageAuthorization() : undefined,
+        policy,
       ),
     options: () => optionsView(store.state, browserLabel(), panel),
-    tab: (tabId, url) => tabView(store.state, tabId, url, tabRuns(tabId), panel),
+    tab: (tabId, url) => tabView(store.state, tabId, url, tabRuns(tabId), panel, policy),
     windowsTab: async (tabId, url, id) => {
       const runs = await windowsTabRuns(windowsAccess.display, hidden, tabId, url, id);
-      return tabView(store.state, tabId, url, runs, panel);
+      return tabView(store.state, tabId, url, runs, panel, policy);
     },
   },
   {
@@ -101,6 +103,7 @@ const surfaces = new Surfaces(
     pageOpened: () => void refreshShortcuts(store),
     onDiagnostic: onDiag,
   },
+  policy,
 );
 const injector = new ContentInjector(surfaces, onDiag);
 const selfReload = new SelfReload({
@@ -113,20 +116,20 @@ const selfReload = new SelfReload({
   onDiagnostic: onDiag,
 });
 const pointers = new Pointers(owned, surfaces);
-const ownership = new Ownership(
+const ownership = new Ownership({
   owned,
   groups,
   injector,
   pointers,
   send,
-  onDiag,
-  undefined,
-  (selection) => windowsAccess.current(selection),
-);
+  policy,
+  onDiagnostic: onDiag,
+  currentPage: (selection) => windowsAccess.current(selection),
+});
 const requests = new PendingRequests();
 const followUps = new FollowUps((taskId) => {
   for (const tabId of surfaces.contentTabs())
-    if (shownRun(store.state, tabId, tabRuns(tabId))?.taskId === taskId)
+    if (shownRun(store.state, tabId, tabRuns(tabId), policy)?.taskId === taskId)
       surfaces.postToTab(tabId, { type: 'followUp.failed', taskId });
 });
 const indicators = new Indicators(store, owned, groups);
@@ -153,9 +156,11 @@ const windowsAccess = new WindowsPageAccess({
   displayChanged: () => surfaces.schedulePush(),
 });
 const channel = new NativeChannel({
-  hello: () => selfReload.build().then((build) => helloFrame(pairing.currentSecret(), build)),
+  hello: () =>
+    selfReload.build().then((build) => helloFrame(pairing.currentSecret(), build, policy)),
   frame: (frame) => handleShellFrame(frameDeps, frame),
   closed: channelClosed,
+  policy,
   onDiagnostic: onDiag,
 });
 
@@ -169,7 +174,8 @@ const contentDeps: ContentIntentDeps = {
   followUps,
   hidden,
   diagnostics,
-  shownRun: (tabId) => shownRun(store.state, tabId, tabRuns(tabId)),
+  policy,
+  shownRun: (tabId) => shownRun(store.state, tabId, tabRuns(tabId), policy),
   display: windowsAccess.display,
   selectionWitness: () => windowsAccess.display.selectionWitness(),
 };
@@ -187,6 +193,7 @@ const panelDeps: PanelIntentDeps = {
   selectionWitness: () => windowsAccess.display.selectionWitness(),
   requests,
   diagnostics,
+  policy,
 };
 const optionsDeps: OptionsIntentDeps = {
   store,
@@ -194,6 +201,7 @@ const optionsDeps: OptionsIntentDeps = {
   toShell,
   restored: () => booted,
   diagnostics,
+  policy,
 };
 const frameDeps: ShellFrameDeps = {
   store,
@@ -209,6 +217,7 @@ const frameDeps: ShellFrameDeps = {
   diagnostics,
   selfReload,
   windowsAccess,
+  policy,
 };
 
 store.subscribe(() => {
@@ -230,10 +239,12 @@ if (import.meta.env.MODE === 'dev') pollBuilds(selfReload);
 
 chrome.runtime.onConnect.addListener((port) => surfaces.accept(port));
 chrome.action.onClicked.addListener((tab) =>
-  actionClicked(tab, store.state.settings.toolbarAction, askIn),
+  actionClicked(tab, store.state.settings.toolbarAction, (target) =>
+    askInTab(target, injector, surfaces, booted),
+  ),
 );
 chrome.commands.onCommand.addListener((command, tab) => {
-  if (command === ASK_COMMAND) void askFromShortcut(tab);
+  if (command === ASK_COMMAND) void askFromShortcut(tab, injector, surfaces, booted);
 });
 chrome.debugger.onEvent.addListener((source, method, params) =>
   debuggee.handleEvent(source, method, params),
@@ -256,19 +267,27 @@ listenToTabs({
   hidden,
   diagnostics,
   windowsAccess,
+  policy,
   booted,
 });
 
+/**
+ * What this worker knows of a tab's runs: the run owning it, those asked from it without its page,
+ * and the ended ones whose HUD left it.
+ */
 function tabRuns(tabId: number): TabRuns {
   const entry = owned.get(tabId);
-  const windows = extensionPlatform.os === 'windows';
-  const linked = windows ? [] : links.displayRuns(tabId);
-  if (entry !== undefined && (!windows || entry.selection !== undefined))
+  const selectedOnly = policy.selectedCaptureOnly;
+  const linked = selectedOnly ? [] : links.displayRuns(tabId);
+  if (entry !== undefined && (!selectedOnly || entry.selection !== undefined))
     linked.unshift(entry.runId);
-  return { linked, hidden: hidden.inTab(tabId), localOnly: windows };
+  return { linked, hidden: hidden.inTab(tabId), localOnly: selectedOnly };
 }
 
-// Restore installation identity before the stored pairing.
+/**
+ * Restores what the last worker lifetime kept, then connects (also when restoring failed). The
+ * installation id comes first: replacing an invalid one forgets the stored pairing.
+ */
 async function boot(): Promise<void> {
   try {
     await diagnostics.restore();
@@ -283,7 +302,7 @@ async function boot(): Promise<void> {
       hidden.restore(onDiag),
       debuggee.restore(onDiag),
     ]);
-    if (extensionPlatform.os === 'windows') {
+    if (policy.selectedCaptureOnly) {
       windowsAccess.revokeAll();
       await translator.restoreCaptureReceipts();
     }
@@ -299,7 +318,7 @@ async function boot(): Promise<void> {
       msg: summarizeError(error, 'Could not restore service worker state'),
     });
   }
-  if (extensionPlatform.os === 'windows') windowsAccess.observeRevocation();
+  if (policy.selectedCaptureOnly) windowsAccess.observeRevocation();
   channel.connect();
 }
 
@@ -318,32 +337,4 @@ async function openForWorker(url: string): Promise<number> {
   const runId = owned.latestActiveRun();
   if (runId === undefined) throw new CdpError('No Atd run is using this browser.');
   return ownership.openForRun(runId, url);
-}
-
-/**
- * The person asked for Atd in `tab` (the toolbar button, the ask shortcut): the in-page ask where
- * the tab's content script can run, in every connection state, else Atd's panel. Decided before
- * anything is awaited, so the panel opens within the person's gesture; the in-page ask waits for
- * the restored state (a click may have woken the worker).
- */
-function askIn(tab: chrome.tabs.Tab): void {
-  const tabId = tab.id;
-  if (tabId === undefined || !injector.reaches(tab)) {
-    void openPanel({ windowId: tab.windowId });
-    return;
-  }
-  void booted.then(() => openAsk({ id: tabId, windowId: tab.windowId }, injector, surfaces));
-}
-
-/**
- * The ask shortcut: the in-page ask (or the panel where it cannot run) whatever the person chose
- * for the toolbar button. Chrome names the tab for a shortcut pressed in a browser window; without
- * one, the query costs the gesture and the panel may no longer open.
- */
-async function askFromShortcut(tab: chrome.tabs.Tab | undefined): Promise<void> {
-  const target =
-    tab?.id === undefined
-      ? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]
-      : tab;
-  if (target !== undefined) askIn(target);
 }

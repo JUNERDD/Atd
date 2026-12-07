@@ -47,7 +47,11 @@ export class Debuggee {
   /** Detaches in flight: attaching the same tab again waits for them. */
   private readonly detaching = new Map<number, Promise<void>>();
 
-  constructor(private readonly events: DebuggeeEvents) {}
+  private readonly events: DebuggeeEvents;
+
+  constructor(events: DebuggeeEvents) {
+    this.events = events;
+  }
 
   /**
    * Detaches what a previous worker lifetime left attached: its channel (and every worker

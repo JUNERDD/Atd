@@ -7,6 +7,7 @@ import type { PanelMessage } from '../messages/panel.ts';
 import type { PanelView } from '../messages/views.ts';
 import { PageErrorBoundary } from '../pages/error-boundary.tsx';
 import { linkStatus, shellAnswers } from '../pages/link.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import { useAtdLanguage } from '../pages/use-atd-language.ts';
 import { Composer, type ComposerReply } from './composer.tsx';
 import { ConnectView } from './connect-view.tsx';
@@ -157,6 +158,7 @@ function MainView({ view, settled, page, rememberPage, act, channel, takeOwnInpu
  */
 export function Panel() {
   const { t } = useTranslation('panel');
+  const policy = usePlatformPolicy();
   const channel = usePanelChannel();
   const { view, send } = channel;
   const { page, remember } = useActivePage();
@@ -193,7 +195,7 @@ export function Panel() {
     >
       <PanelToolbar
         status={loaded ? linkStatus(loaded, reachOf(loaded)) : null}
-        site={loaded ? siteOf(loaded, page) : null}
+        site={loaded ? siteOf(loaded, page, policy) : null}
         outdated={loaded?.outdated ?? false}
         shellEnabled={loaded ? shellAnswers(loaded) : false}
         onChoose={act}

@@ -2,8 +2,7 @@ import type { ConnId } from '../../channel/protocol.ts';
 import type { SendFrame } from '../native.ts';
 
 const MAX_HISTORY = 128;
-const KEY = 'atd.selected-capture-admissions-v8';
-const LEGACY_KEY = 'atd.selected-capture-receipts-v5';
+const KEY = 'atd.selected-capture-admissions-v1';
 
 interface Receipt {
   conn: string;
@@ -22,19 +21,19 @@ export class CaptureReceipts {
   private state: 'restoring' | 'ready' | 'unavailable' = 'restoring';
   private writes = Promise.resolve(true);
 
-  constructor(private readonly send: SendFrame) {}
+  private readonly send: SendFrame;
+
+  constructor(send: SendFrame) {
+    this.send = send;
+  }
 
   async restore(): Promise<void> {
     try {
-      const current: unknown = (await chrome.storage.session.get(KEY))[KEY];
-      const legacy = current === undefined;
-      const stored: unknown = legacy
-        ? (await chrome.storage.session.get(LEGACY_KEY))[LEGACY_KEY]
-        : current;
+      const stored: unknown = (await chrome.storage.session.get(KEY))[KEY];
       if (stored !== undefined) {
         if (!Array.isArray(stored) || stored.length > MAX_HISTORY) throw new Error();
         for (const record of stored) {
-          const receipt = parseReceipt(record, legacy);
+          const receipt = parseReceipt(record);
           if (receipt === undefined || this.history.has(receipt.conn)) throw new Error();
           this.history.set(receipt.conn, receipt);
         }
@@ -133,15 +132,11 @@ export class CaptureReceipts {
   }
 }
 
-function parseReceipt(value: unknown, legacy: boolean): Receipt | undefined {
+function parseReceipt(value: unknown): Receipt | undefined {
   if (typeof value !== 'object' || value === null) return;
   const conn: unknown = Reflect.get(value, 'conn');
   const proof: unknown = Reflect.get(value, 'proof');
   const settled: unknown = Reflect.get(value, 'settled');
-  if (
-    isCaptureNonce(conn) &&
-    isCaptureNonce(proof) &&
-    ((legacy && settled === undefined) || typeof settled === 'boolean')
-  )
-    return { conn, proof, status: settled === false ? 'reserved' : 'settled' };
+  if (isCaptureNonce(conn) && isCaptureNonce(proof) && typeof settled === 'boolean')
+    return { conn, proof, status: settled ? 'settled' : 'reserved' };
 }

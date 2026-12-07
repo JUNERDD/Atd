@@ -1,5 +1,5 @@
 import type { PickedElement } from '../../channel/payloads.ts';
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { currentPageSelection } from '../selected-scroll.ts';
 import { labelOf, visibleTextOf } from './describe.ts';
 import { Highlight } from './highlight.ts';
@@ -26,6 +26,11 @@ export class Inspector {
   private picker: Picker | null = null;
   /** Who the highlight shows for: the picker (the pointer), or a chip. */
   private shownBy: 'picker' | 'chip' | null = null;
+  private readonly policy: PlatformPolicy;
+
+  constructor(policy: PlatformPolicy = getPlatformPolicy()) {
+    this.policy = policy;
+  }
 
   /** Whether the person is choosing an element. */
   get picking(): boolean {
@@ -44,10 +49,9 @@ export class Inspector {
         hover: (element) => this.mark(element, 'picker'),
         // The picked element stays marked (and shielded) until the picker lets go.
         picked: (element) => {
-          const picked =
-            extensionPlatform.os === 'windows'
-              ? captureWindowsPick(element, document, currentPageSelection())
-              : describe(element);
+          const picked = this.policy.bindElementPicksToDocument
+            ? captureWindowsPick(element, document, currentPageSelection())
+            : describe(element);
           handlers.picked(element, picked);
         },
         canceled: () => handlers.canceled(),
@@ -57,6 +61,7 @@ export class Inspector {
         },
       },
       this.highlight,
+      this.policy,
     );
     this.picker = picker;
   }

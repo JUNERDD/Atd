@@ -39,7 +39,10 @@ export class CdpTranslator {
   private readonly receipts: CaptureReceipts;
   private settling: Promise<void> = Promise.resolve();
 
-  constructor(private readonly deps: TranslatorDeps) {
+  private readonly deps: TranslatorDeps;
+
+  constructor(deps: TranslatorDeps) {
+    this.deps = deps;
     this.receipts = new CaptureReceipts(deps.send);
   }
 

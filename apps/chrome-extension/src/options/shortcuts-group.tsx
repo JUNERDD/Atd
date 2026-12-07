@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { ShortcutView } from '../messages/views.ts';
-import { extensionPlatform } from '../platform.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import { Group, Row } from './group.tsx';
 import { shortcutKeys } from './model.ts';
 import type { SendOption } from './use-options-channel.ts';
@@ -40,6 +40,7 @@ export function ShortcutsGroup({
   send: SendOption;
 }) {
   const { t } = useTranslation('options');
+  const policy = usePlatformPolicy();
   // The ask command and the one Chrome adds for the toolbar button, which does what a click does,
   // in Atd's words; any other command by its manifest description.
   const labelOf = (command: ShortcutView): string => {
@@ -61,9 +62,9 @@ export function ShortcutsGroup({
       }
       footer={
         <p className="list-footer">
-          {t(extensionPlatform.os === 'windows' ? 'shortcuts.footerWindows' : 'shortcuts.footer', {
+          {t(policy.copy.shortcutsFooter, {
             name,
-            page: `${extensionPlatform.extensionsPage}/shortcuts`,
+            page: policy.shortcutsPage,
           })}
         </p>
       }

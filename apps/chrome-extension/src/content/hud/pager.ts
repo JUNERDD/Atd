@@ -3,7 +3,7 @@ import type { SurfaceRun } from '../../messages/views.ts';
 import { gbtn, h, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
 import type { RunRender } from './intents.ts';
-import { REPLY_KEYS } from './reply-keys.ts';
+import { replyKeysFor } from './reply-keys.ts';
 
 /**
  * Which turn of the conversation the reply card shows, as the island's pager pages through a
@@ -60,16 +60,17 @@ export function pagerNode(ctx: RunRender): HTMLElement {
     button.classList.add('hud-pager-arrow');
     return button;
   };
+  const keys = replyKeysFor(ctx.policy);
   const numbers = { page: page + 1, pages: turns.length };
   return h(
     'div',
     { class: 'hud-pager', attrs: { role: 'group', 'aria-label': t('hud.pager', numbers) } },
-    arrow('pagePrevious', ChevronLeft, t('hud.previousAnswer'), REPLY_KEYS.previous, page - 1),
+    arrow('pagePrevious', ChevronLeft, t('hud.previousAnswer'), keys.previous, page - 1),
     h(
       'span',
       { class: 'hud-pager-count', attrs: { 'data-part': 'page', 'aria-hidden': 'true' } },
       t('hud.page', numbers),
     ),
-    arrow('pageNext', ChevronRight, t('hud.nextAnswer'), REPLY_KEYS.next, page + 1),
+    arrow('pageNext', ChevronRight, t('hud.nextAnswer'), keys.next, page + 1),
   );
 }

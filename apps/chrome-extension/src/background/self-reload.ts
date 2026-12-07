@@ -44,7 +44,10 @@ export class SelfReload {
   private welcomes = 0;
   private readonly started: Promise<string | null>;
 
-  constructor(private readonly deps: SelfReloadDeps) {
+  private readonly deps: SelfReloadDeps;
+
+  constructor(deps: SelfReloadDeps) {
+    this.deps = deps;
     this.started = this.start();
   }
 

@@ -15,7 +15,7 @@ import type { SurfaceRun } from '../../messages/views.ts';
 import { gbtn, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
 import type { RunRender } from './intents.ts';
-import { REPLY_KEYS } from './reply-keys.ts';
+import { replyKeysFor } from './reply-keys.ts';
 
 /** Lucide's circle-stop with its square filled: the product's round stop button, drawn small. */
 const STOP_IN_CIRCLE: IconNode = CircleStop.map(([tag, attrs]): IconNode[number] => [
@@ -107,7 +107,7 @@ export function copyButton(ctx: RunRender, turn: SurfaceRun): HTMLButtonElement 
     act: 'copy',
     label: ctx.copied ? t('common.copied') : t('common.copy'),
     icon: createElement(ctx.copied ? Check : Copy, iconAttrs(13)),
-    keys: REPLY_KEYS.copy,
+    keys: replyKeysFor(ctx.policy).copy,
     unavailable: !reply,
     onClick: () => {
       if (reply) ctx.intent({ kind: 'copy', text: reply.text, turn });
@@ -122,7 +122,7 @@ export function dismissButton(ctx: RunRender, onEsc = false): HTMLButtonElement 
     variant: 'icon',
     label: t('common.dismiss'),
     icon: createElement(X, iconAttrs(15)),
-    ...(onEsc ? { keys: REPLY_KEYS.dismiss } : {}),
+    ...(onEsc ? { keys: replyKeysFor(ctx.policy).dismiss } : {}),
     onClick: () => ctx.intent({ kind: 'dismiss' }),
   });
 }

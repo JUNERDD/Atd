@@ -2,7 +2,7 @@ import { Type, type Static } from 'typebox';
 import { Value } from 'typebox/value';
 import type { RunView } from '../channel/payloads.ts';
 import type { PageSelection } from '../messages/page-selection.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { isActiveStatus } from './projection.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 
@@ -42,9 +42,14 @@ type Link = Static<typeof LinkSchema> & { selection?: RunPageSelection };
 export class RunLinks {
   private readonly links = new Map<string, Link>();
   private persistScheduled = false;
+  private readonly changed: () => void;
+  private readonly policy: PlatformPolicy;
 
   /** `changed` is told whenever which runs a tab shows may have changed. */
-  constructor(private readonly changed: () => void) {}
+  constructor(changed: () => void, policy: PlatformPolicy = getPlatformPolicy()) {
+    this.changed = changed;
+    this.policy = policy;
+  }
 
   async restore(onDiagnostic?: BackgroundDiagReporter): Promise<void> {
     const stored = await chrome.storage.session.get(SESSION_KEY);
@@ -61,7 +66,7 @@ export class RunLinks {
       return;
     }
     for (const link of value)
-      if (extensionPlatform.os !== 'windows' || !link.withPage) {
+      if (!this.policy.selectedCaptureOnly || !link.withPage) {
         // Accept an old session record only for display; it carries no document authority.
         const { runId, tabId, withPage, at, listed } = link;
         this.links.set(runId, { runId, tabId, withPage, at, listed });
@@ -84,7 +89,7 @@ export class RunLinks {
 
   /** Whether `tab.hand {runId, tabId}` answers an ask with its page from that tab. */
   mayHand(runId: string, tabId: number): boolean {
-    if (extensionPlatform.os === 'windows') return false;
+    if (!this.policy.fullTabOwnership) return false;
     const link = this.links.get(runId);
     return link?.withPage === true && link.tabId === tabId;
   }
@@ -162,7 +167,7 @@ export class RunLinks {
       chrome.storage.session
         .set({
           [SESSION_KEY]: [...this.links.values()].filter(
-            (link) => extensionPlatform.os !== 'windows' || !link.withPage,
+            (link) => !this.policy.selectedCaptureOnly || !link.withPage,
           ),
         })
         .catch((error: unknown) => console.warn('[atd] could not keep the runs of asks', error));

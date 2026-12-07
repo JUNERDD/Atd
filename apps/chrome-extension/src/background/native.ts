@@ -8,7 +8,7 @@ import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { summarizeError } from '../diagnostics/sanitize.ts';
 import { windowsDiagnostics } from '../diagnostics/windows-transport.ts';
 import { NATIVE_HOST } from '../flavor.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { ChunkJoiner, decodeShellMessage } from './frames.ts';
 
 /** Any extension frame without the envelope's `v`, which `send` adds. */
@@ -33,6 +33,7 @@ export interface NativeChannelEvents {
   hello(): Promise<ExtensionFrameBody<'hello'>>;
   frame(frame: ShellFrame): void;
   closed(reason: CloseReason): void;
+  policy?: PlatformPolicy;
   onDiagnostic?: BackgroundDiagReporter;
 }
 
@@ -61,9 +62,13 @@ export class NativeChannel {
   private opening = false;
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly events: NativeChannelEvents;
+  private readonly policy: PlatformPolicy;
   private readonly chunks: ChunkJoiner;
 
-  constructor(private readonly events: NativeChannelEvents) {
+  constructor(events: NativeChannelEvents) {
+    this.events = events;
+    this.policy = events.policy ?? getPlatformPolicy();
     this.chunks = new ChunkJoiner(events.onDiagnostic);
   }
 
@@ -141,12 +146,9 @@ export class NativeChannel {
 
   send(frame: OutboundFrame): boolean {
     const port = this.port;
-    if (port === undefined || (extensionPlatform.os === 'windows' && frame.t === 'site.set'))
-      return false;
+    if (port === undefined || (!this.policy.sitesEnabled && frame.t === 'site.set')) return false;
     const outbound =
-      frame.t === 'diag.batch' && extensionPlatform.os === 'windows'
-        ? windowsDiagnostics(frame)
-        : frame;
+      frame.t === 'diag.batch' && this.policy.redactDiagnostics ? windowsDiagnostics(frame) : frame;
     if (outbound === undefined) return true;
     try {
       port.postMessage({ v: CHROME_CHANNEL_PROTOCOL, ...outbound });

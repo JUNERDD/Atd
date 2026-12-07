@@ -1,5 +1,6 @@
 import { isScrollDirection } from '../../content/selected-scroll.ts';
 import type { CaptureSelection } from '../../channel/protocol.ts';
+import { verifyVisibleSelectedTab } from '../selected-tab.ts';
 import type { SelectedAuthority } from '../windows-page-access.ts';
 import type { Debuggee } from './debuggee.ts';
 import type { CdpOutbound } from './messages.ts';
@@ -251,19 +252,14 @@ export class SelectedCapture {
   }
 
   private async requireVisible(): Promise<void> {
-    const tab = await chrome.tabs.get(this.scope.tabId);
-    const window = await chrome.windows.get(tab.windowId);
-    const selected = await this.authority.current();
-    if (
-      this.closed ||
-      !selected ||
-      !this.withinGrant() ||
-      !this.deps.visibleTabs().includes(this.scope.tabId) ||
-      tab.url !== this.scope.url ||
-      tab.pendingUrl !== undefined ||
-      !tab.active ||
-      !window.focused
-    ) {
+    const verified = await verifyVisibleSelectedTab({
+      tabId: this.scope.tabId,
+      url: this.scope.url,
+      verifyDocument: () => this.authority.current(),
+      stillValid: () =>
+        !this.closed && this.withinGrant() && this.deps.visibleTabs().includes(this.scope.tabId),
+    });
+    if (verified === undefined) {
       throw new Error('The selected Chrome page is no longer visible.');
     }
   }

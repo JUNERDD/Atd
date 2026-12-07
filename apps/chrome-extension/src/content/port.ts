@@ -1,7 +1,7 @@
 import { buildDiagEvent, summarizeError } from '../diagnostics/sanitize.ts';
 import type { BackgroundToContent, ContentMessage } from '../messages/content.ts';
 import { CONTENT_PORT } from '../messages/ports.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { signal } from './lifetime.ts';
 
 export interface PortHandlers {
@@ -32,7 +32,13 @@ export class ContentPort {
   /** At most one explicit port error kept outside `outbox` to report once reconnected. */
   private pendingPortError: { code: string; msg: string } | null = null;
 
-  constructor(private readonly handlers: PortHandlers) {}
+  private readonly handlers: PortHandlers;
+  private readonly policy: PlatformPolicy;
+
+  constructor(handlers: PortHandlers, policy: PlatformPolicy = getPlatformPolicy()) {
+    this.handlers = handlers;
+    this.policy = policy;
+  }
 
   start(): void {
     addEventListener(
@@ -42,7 +48,7 @@ export class ContentPort {
         // A cached page keeps no port; it reconnects when it is shown again.
         this.cached = true;
         this.drop();
-        if (extensionPlatform.os === 'windows') this.handlers.disconnected();
+        if (this.policy.selectedCaptureOnly) this.handlers.disconnected();
       },
       { signal },
     );
@@ -63,7 +69,7 @@ export class ContentPort {
     if (this.dead) return;
     if (this.port && this.post(this.port, message)) return;
     if (message.type === 'input' || message.type === 'diag.event') return;
-    if (extensionPlatform.os === 'windows') {
+    if (this.policy.selectedCaptureOnly) {
       if (message.type === 'ask')
         this.handlers.message({
           type: 'ask.status',
@@ -91,7 +97,7 @@ export class ContentPort {
     }
     this.port = port;
     port.onMessage.addListener((message: BackgroundToContent) => {
-      if (extensionPlatform.os === 'windows' && this.port !== port) return;
+      if (this.policy.selectedCaptureOnly && this.port !== port) return;
       // Any answer proves the worker is up again; the next drop retries quickly.
       this.retryMs = RETRY_FIRST_MS;
       this.handlers.message(message);
@@ -114,7 +120,7 @@ export class ContentPort {
     if (this.port !== port) return;
     this.port = null;
     if (!chrome.runtime?.id) return this.invalidate();
-    if (extensionPlatform.os === 'windows') this.handlers.disconnected();
+    if (this.policy.selectedCaptureOnly) this.handlers.disconnected();
     if (this.cached) return;
     if (lastError && this.pendingPortError === null) {
       this.pendingPortError = { code: 'port_disconnected', msg: lastError };

@@ -1,4 +1,4 @@
-import { extensionPlatform } from '../platform.ts';
+import { detectPlatformPolicy, setPlatformPolicy } from '../platform.ts';
 import { startContent } from './app.ts';
 import { installSelectedScroll } from './selected-scroll.ts';
 
@@ -18,6 +18,8 @@ if (
   chrome.runtime?.id
 ) {
   scope[INSTANCE] = true;
-  startContent();
-  if (extensionPlatform.os === 'windows') installSelectedScroll();
+  const policy = detectPlatformPolicy();
+  setPlatformPolicy(policy);
+  startContent(policy);
+  if (policy.selectedCaptureOnly) installSelectedScroll();
 }

@@ -1,7 +1,7 @@
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
-import { extensionPlatform } from '../platform.ts';
 import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
 import type { PanelMessage } from '../messages/panel.ts';
+import { getPlatformPolicy } from '../platform.ts';
 import { sendAsk, type AskDeps } from './asks.ts';
 import type { PanelPagePreparation } from './panel-page.ts';
 import type { SendFrame } from './native.ts';
@@ -44,7 +44,8 @@ export function handlePanelIntent(
       deps.reconnect();
       return;
     case 'page.prepare':
-      if (extensionPlatform.os === 'windows') void deps.pages.prepare(intent, reply);
+      if ((deps.policy ?? getPlatformPolicy()).explicitPageAttachment)
+        void deps.pages.prepare(intent, reply);
       return;
     case 'ask':
       void askFromPanel(deps, intent, reply);
@@ -94,12 +95,12 @@ async function askFromPanel(
     pageSelection,
     pageAuthorization,
   } = intent;
-  const windows = extensionPlatform.os === 'windows';
-  if (windows && text.length > MAX_REQUEST_TEXT) {
+  const policy = deps.policy ?? getPlatformPolicy();
+  if (policy.enforceUtf16RequestLimit && text.length > MAX_REQUEST_TEXT) {
     reply(failure(requestId, 'tooLong'));
     return;
   }
-  const selected = windows && includePage;
+  const selected = policy.explicitPageAttachment && includePage;
   let documentId: string | undefined;
   if (selected) {
     const sameSelection = deps.selectionWitness?.();
@@ -146,10 +147,9 @@ async function askFromPanel(
 /** Show Tab: brings a run's tab and its window forward; only tabs runs work in. */
 async function showTab(deps: PanelIntentDeps, tabId: number): Promise<void> {
   const owner = deps.owned.get(tabId);
-  const ofRun =
-    extensionPlatform.os === 'windows'
-      ? owner?.selection !== undefined
-      : owner !== undefined || deps.store.state.runs.some((run) => run.tabs.includes(tabId));
+  const ofRun = (deps.policy ?? getPlatformPolicy()).selectedCaptureOnly
+    ? owner?.selection !== undefined
+    : owner !== undefined || deps.store.state.runs.some((run) => run.tabs.includes(tabId));
   if (!ofRun) return;
   try {
     const tab = await chrome.tabs.update(tabId, { active: true });

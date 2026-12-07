@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { samePageSelection, selectedPage, type PageSelection } from '../messages/page-selection.ts';
-import { extensionPlatform } from '../platform.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import { pageOf, type ActivePage } from './model.ts';
 
 function samePage(a: ActivePage, b: ActivePage): boolean {
@@ -13,6 +13,7 @@ function samePage(a: ActivePage, b: ActivePage): boolean {
  * counts, since an earlier one may finish after it.
  */
 export function useActivePage() {
+  const { explicitPageAttachment } = usePlatformPolicy();
   const [page, setPage] = useState<ActivePage>({ kind: 'loading' });
   useEffect(() => {
     let live = true;
@@ -25,7 +26,7 @@ export function useActivePage() {
         windowId ??= (await chrome.windows.getCurrent()).id;
         const [tab] = await chrome.tabs.query({ active: true, windowId });
         next = pageOf(tab);
-        if (extensionPlatform.os === 'windows' && next.kind === 'web') {
+        if (explicitPageAttachment && next.kind === 'web') {
           const selection = await selectedPage(next.tabId);
           if (selection?.url === tab?.url && selection !== undefined) {
             const { url, document } = selection;
@@ -45,8 +46,7 @@ export function useActivePage() {
       if (
         tab.active &&
         ofWindow(tab.windowId) &&
-        (change.url !== undefined ||
-          (extensionPlatform.os === 'windows' && change.status !== undefined))
+        (change.url !== undefined || (explicitPageAttachment && change.status !== undefined))
       )
         void read();
     };
@@ -61,7 +61,7 @@ export function useActivePage() {
       chrome.tabs.onUpdated.removeListener(updated);
       chrome.tabs.onReplaced.removeListener(replaced);
     };
-  }, []);
+  }, [explicitPageAttachment]);
   const remember = useCallback((tabId: number, selection: PageSelection) => {
     setPage((shown) => {
       if (shown.kind !== 'web' || shown.tabId !== tabId || shown.url !== selection.url)

@@ -1,19 +1,8 @@
 import assert from 'node:assert/strict';
-import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
-import { build } from 'esbuild';
-import { fileURLToPath } from 'node:url';
-
-const entry = fileURLToPath(new URL('../src/background/cdp/translator.ts', import.meta.url));
-const { outputFiles } = await build({
-  entryPoints: [entry],
-  platform: 'browser',
-  bundle: true,
-  format: 'esm',
-  write: false,
-});
-const bundle = Buffer.from(outputFiles[0].contents).toString('base64');
-const { CdpTranslator } = await import(`data:text/javascript;base64,${bundle}`);
+import { setImmediate } from 'node:timers/promises';
+import type { Debuggee } from '../src/background/cdp/debuggee.ts';
+import { CdpTranslator } from '../src/background/cdp/translator.ts';
 
 const conn = 'a'.repeat(64);
 const proof = 'b'.repeat(64);
@@ -63,7 +52,10 @@ function fixture() {
         return true;
       },
       visibleTabs: () => [7],
-      debuggee: { attachedTabs: () => [] },
+      openTab: async () => 0,
+      closeTab: async () => {},
+      version: async () => '',
+      debuggee: { attachedTabs: () => [] } as unknown as Debuggee,
     });
   return {
     translator,

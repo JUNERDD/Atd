@@ -1,6 +1,7 @@
 import type { PermissionAnswer } from '@atd/agent-contracts';
 import type { HudRequest, RunStatus } from '../../channel/payloads.ts';
 import type { SurfaceRun } from '../../messages/views.ts';
+import type { PlatformPolicy } from '../../platform.ts';
 import type { FollowUpState } from './local.ts';
 import type { WritingReply } from './reply.ts';
 
@@ -47,6 +48,7 @@ export interface RunRender {
   page: number;
   /** The card the run's reply is written into, kept across its updates (`reply.ts`). */
   writing: WritingReply;
+  policy: PlatformPolicy;
   intent(intent: HudIntent): void;
 }
 

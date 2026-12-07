@@ -1,4 +1,4 @@
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { fromOwnLayer, insideOwnLayer } from '../hosts.ts';
 import { signal } from '../lifetime.ts';
 
@@ -74,11 +74,14 @@ export class Picker {
   private hovered: Element | null = null;
   private frame = 0;
   private trail = 0;
+  private readonly events: PickerEvents;
+  private readonly shield: Shield;
+  private readonly policy: PlatformPolicy;
 
-  constructor(
-    private readonly events: PickerEvents,
-    private readonly shield: Shield,
-  ) {
+  constructor(events: PickerEvents, shield: Shield, policy: PlatformPolicy = getPlatformPolicy()) {
+    this.events = events;
+    this.shield = shield;
+    this.policy = policy;
     const listening = AbortSignal.any([this.controller.signal, signal]);
     const blocking = { capture: true, passive: false, signal: listening };
     for (const type of SWALLOWED)
@@ -104,7 +107,7 @@ export class Picker {
   }
 
   private intercept(event: Event): void {
-    if (extensionPlatform.os === 'windows' && !event.isTrusted) return;
+    if (this.policy.requireTrustedPickerInput && !event.isTrusted) return;
     const shielded = event.composedPath().some((node) => this.shield.hosts(node));
     if (!shielded && fromOwnLayer(event)) {
       if (event.type === 'pointermove') this.leave();
@@ -131,7 +134,7 @@ export class Picker {
     if (
       this.phase !== 'picking' ||
       event.key !== 'Escape' ||
-      (extensionPlatform.os === 'windows' && !event.isTrusted)
+      (this.policy.requireTrustedPickerInput && !event.isTrusted)
     )
       return;
     event.preventDefault();

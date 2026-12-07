@@ -5,8 +5,8 @@ import { buildDiagEvent, summarizeError } from '../diagnostics/sanitize.ts';
 import { FLAVOR } from '../flavor.ts';
 import { PageErrorBoundary } from '../pages/error-boundary.tsx';
 import { channelBlock } from '../pages/link.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import { useAtdLanguage } from '../pages/use-atd-language.ts';
-import { extensionPlatform } from '../platform.ts';
 import { AtdGroup } from './atd-group.tsx';
 import { ShortcutsGroup } from './shortcuts-group.tsx';
 import { SitesGroup } from './sites-group.tsx';
@@ -45,6 +45,7 @@ function Loading() {
  * side effect; the page renders its latest view and sends intents.
  */
 export function Options() {
+  const policy = usePlatformPolicy();
   const { view, send } = useOptionsChannel();
   const { t } = useTranslation('options');
   useAtdLanguage(view?.prefs.language ?? null);
@@ -77,7 +78,7 @@ export function Options() {
             </header>
             <ToolbarGroup view={view} send={send} />
             <ShortcutsGroup shortcuts={view.shortcuts} name={NAME} send={send} />
-            {extensionPlatform.os !== 'windows' ? (
+            {policy.sitesEnabled ? (
               <SitesGroup sites={view.sites} block={channelBlock(view)} send={send} />
             ) : null}
             <AtdGroup view={view} send={send} />

@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { samePageSelection, type PageSelection } from '../messages/page-selection.ts';
-import { extensionPlatform } from '../platform.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import type { ActivePage } from './model.ts';
 import type { PanelChannel } from './use-panel-channel.ts';
 
@@ -19,15 +19,15 @@ interface Ticket extends Website {
   ticket: string;
 }
 
-/** Windows attaches one explicitly chosen document while macOS keeps its page chip behavior. */
+/** Attaches one explicitly chosen document in explicit mode; otherwise keeps the page chip included. */
 export function usePageAttachment(
   page: ActivePage,
   authorization: string | undefined,
   prepare: PanelChannel['preparePage'],
   remember: (tabId: number, selection: PageSelection) => void,
 ) {
-  const windows = extensionPlatform.os === 'windows';
-  const [included, setIncluded] = useState(!windows);
+  const { explicitPageAttachment: explicit } = usePlatformPolicy();
+  const [included, setIncluded] = useState(!explicit);
   const [chosen, setChosen] = useState<(PageSelection & Website) | undefined>();
   const [ticket, setTicket] = useState<Ticket>();
   const [notice, setNotice] = useState<AttachmentNotice>();
@@ -35,7 +35,7 @@ export function usePageAttachment(
   const latest = useRef({ page, authorization });
   const attempt = useRef(0);
   const [generation, setGeneration] = useState(authorization);
-  if (windows && generation !== authorization) {
+  if (explicit && generation !== authorization) {
     setGeneration(authorization);
     setChosen(undefined);
     setTicket(undefined);
@@ -69,15 +69,15 @@ export function usePageAttachment(
 
   const reset = useCallback(() => {
     attempt.current++;
-    setIncluded(!windows);
+    setIncluded(!explicit);
     setChosen(undefined);
     setTicket(undefined);
     setNotice(undefined);
     setBusy(false);
-  }, [windows]);
+  }, [explicit]);
 
   const choose = (include: boolean): void => {
-    if (!windows) return setIncluded(include);
+    if (!explicit) return setIncluded(include);
     if (!include) return reset();
     if (page.kind !== 'web' || authorization === undefined || busy) return;
     if (confirmation === undefined && page.selection !== undefined) {
@@ -114,7 +114,7 @@ export function usePageAttachment(
 
   const attached = verified ? chosen : undefined;
   return {
-    includePage: windows ? attached !== undefined : included,
+    includePage: explicit ? attached !== undefined : included,
     selection:
       attached === undefined ? undefined : { document: attached.document, url: attached.url },
     choose,

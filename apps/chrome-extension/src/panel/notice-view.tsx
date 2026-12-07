@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { extensionPlatform } from '../platform.ts';
 import type { PanelMessage } from '../messages/panel.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import { EmptyState } from './empty-state.tsx';
 import type { NoticeKind } from './model.ts';
 
@@ -37,20 +37,12 @@ export function NoticeView({
   send: (message: PanelMessage) => void;
 }) {
   const { t } = useTranslation('panel');
+  const policy = usePlatformPolicy();
   const busy = notice === 'connecting';
   const keys = NOTICE_KEYS[notice];
-  const windowsBodies = {
-    connecting: 'notice.connecting.windowsBody',
-    hostMissing: 'notice.hostMissing.windowsBody',
-    browserNotVerified: 'notice.browserNotVerified.windowsBody',
-    browserMismatch: 'notice.browserMismatch.windowsBody',
-  } as const;
-  const windowsBody =
-    extensionPlatform.os === 'windows' && notice in windowsBodies
-      ? windowsBodies[notice as keyof typeof windowsBodies]
-      : undefined;
+  const bodyKey = policy.copy.noticeBodyOverrides[notice] ?? keys.body;
   return (
-    <EmptyState title={t(keys.title)} body={t(windowsBody ?? keys.body)}>
+    <EmptyState title={t(keys.title)} body={t(bodyKey)}>
       <div className="empty-state__actions">
         <button
           type="button"

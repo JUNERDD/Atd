@@ -6,9 +6,8 @@ import {
   createElement,
   type IconNode,
 } from 'lucide';
-import { MAX_REQUEST_TEXT } from '../../messages/request-limit.ts';
 import type { PanelSurface } from '../../messages/views.ts';
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { currentDocumentLanguage, t } from '../i18n.ts';
 import { atdMark } from '../mark.ts';
@@ -18,7 +17,6 @@ import { panelLabel } from './status.ts';
 
 /** The field grows with its text up to this height, then scrolls. */
 const MAX_FIELD_HEIGHT = 110;
-const MAX_TEXT = extensionPlatform.os === 'windows' ? MAX_REQUEST_TEXT : 90_000;
 /** From this length the field shows how much of the limit is used. */
 const COUNT_FROM = 80_000;
 const COUNT_ID = 'atd-ask-count';
@@ -64,14 +62,18 @@ export class Composer {
   private blocked: string | null = null;
   /** Where Atd's panel opens from here; `undefined` until the first view says. */
   private panel: PanelSurface | null | undefined;
+  private readonly events: ComposerEvents;
+  private readonly policy: PlatformPolicy;
 
-  constructor(private readonly events: ComposerEvents) {
+  constructor(events: ComposerEvents, policy: PlatformPolicy = getPlatformPolicy()) {
+    this.events = events;
+    this.policy = policy;
     this.field = h('textarea', {
       class: 'ask-input',
       attrs: {
         rows: 1,
         enterkeyhint: 'send',
-        maxlength: MAX_TEXT,
+        maxlength: this.policy.composerMaxText,
         'aria-describedby': `${STATUS_ID} ${COUNT_ID}`,
         'data-act': 'field',
       },
@@ -92,14 +94,18 @@ export class Composer {
     this.count = h('span', { class: 'ask-count', attrs: { id: COUNT_ID, hidden: true } });
     const mark = h('span', { class: 'ask-mark', attrs: { 'aria-hidden': 'true' } }, atdMark(16));
     const meta = h('div', { class: 'ask-meta' }, mark, this.chipStrip.node, this.count);
-    this.context = new AskContext(this.chipStrip, {
-      changed: () => {
-        this.field.focus({ preventScroll: true });
-        this.sync();
-        this.events.changed();
+    this.context = new AskContext(
+      this.chipStrip,
+      {
+        changed: () => {
+          this.field.focus({ preventScroll: true });
+          this.sync();
+          this.events.changed();
+        },
+        highlight: (element) => this.events.highlight(element),
       },
-      highlight: (element) => this.events.highlight(element),
-    });
+      this.policy,
+    );
     this.inspector = tool('inspect', SquareDashedMousePointer, () => this.events.inspect());
     this.panelButton = tool('panel', PanelRightOpen, () => this.events.openPanel());
     this.panelButton.hidden = true;
@@ -220,12 +226,13 @@ export class Composer {
     const length = this.field.value.length;
     this.count.hidden = length < COUNT_FROM;
     if (this.count.hidden) return;
+    const maxText = this.policy.composerMaxText;
     const format = new Intl.NumberFormat(currentDocumentLanguage());
     this.count.textContent = t('ask.count', {
       used: format.format(length),
-      limit: format.format(MAX_TEXT),
+      limit: format.format(maxText),
     });
-    this.count.classList.toggle('full', length >= MAX_TEXT);
+    this.count.classList.toggle('full', length >= maxText);
   }
 
   private syncTools(): void {

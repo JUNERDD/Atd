@@ -34,7 +34,11 @@ const MAX_PENDING_SETS = 8;
 export class ChunkJoiner {
   private readonly sets = new Map<string, { parts: string[]; length: number }>();
 
-  constructor(private readonly onDiagnostic?: BackgroundDiagReporter) {}
+  private readonly onDiagnostic: BackgroundDiagReporter | undefined;
+
+  constructor(onDiagnostic?: BackgroundDiagReporter) {
+    this.onDiagnostic = onDiagnostic;
+  }
 
   /** Adds one slice and returns the joined frame text once its `last` slice arrived. */
   add(chunk: ChunkFrame): string | undefined {

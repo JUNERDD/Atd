@@ -1,5 +1,5 @@
 import type { PageSelection } from '../messages/page-selection.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import type { RunView } from '../channel/payloads.ts';
 import { ACTIVE_RUN_STATUSES, type PanelView, type SurfaceRun } from '../messages/views.ts';
 import { channelBlock, channelReach, type ChannelBlock, type Reach } from '../pages/link.ts';
@@ -88,9 +88,12 @@ export interface SiteState {
   block: ChannelBlock | null;
 }
 
-export function siteOf(view: PanelView, page: ActivePage): SiteState | null {
-  if (extensionPlatform.os === 'windows' || page.kind !== 'web' || screenFor(view).kind !== 'main')
-    return null;
+export function siteOf(
+  view: PanelView,
+  page: ActivePage,
+  policy: PlatformPolicy = getPlatformPolicy(),
+): SiteState | null {
+  if (!policy.sitesEnabled || page.kind !== 'web' || screenFor(view).kind !== 'main') return null;
   return {
     origin: page.origin,
     host: page.host,

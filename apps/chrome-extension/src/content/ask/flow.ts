@@ -1,6 +1,7 @@
 import type { OwnInput } from '../../channel/payloads.ts';
 import type { BackgroundToContent, ContentMessage } from '../../messages/content.ts';
 import { ACTIVE_RUN_STATUSES, canReply, type TabView } from '../../messages/views.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { t } from '../i18n.ts';
 import { requestId } from '../ids.ts';
 import { Inspector } from '../inspector/inspector.ts';
@@ -24,6 +25,7 @@ export interface AskDeps {
   takeOwnInput(): OwnInput | undefined;
   /** The phase or the composer's content changed; the HUD renders again. */
   changed(): void;
+  policy?: PlatformPolicy;
 }
 
 /**
@@ -56,18 +58,26 @@ export class AskFlow {
   private built: Composer | null = null;
   /** Created the first time the person picks or a chip marks its element. */
   private inspector: Inspector | null = null;
+  private readonly deps: AskDeps;
+  private readonly policy: PlatformPolicy;
 
-  constructor(private readonly deps: AskDeps) {}
+  constructor(deps: AskDeps) {
+    this.deps = deps;
+    this.policy = deps.policy ?? getPlatformPolicy();
+  }
 
   get composer(): Composer {
-    this.built ??= new Composer({
-      submit: () => this.submit(),
-      escape: () => this.close(true),
-      changed: () => this.deps.changed(),
-      inspect: () => this.inspect(),
-      openPanel: () => this.openPanel(),
-      highlight: (element) => this.highlight(element),
-    });
+    this.built ??= new Composer(
+      {
+        submit: () => this.submit(),
+        escape: () => this.close(true),
+        changed: () => this.deps.changed(),
+        inspect: () => this.inspect(),
+        openPanel: () => this.openPanel(),
+        highlight: (element) => this.highlight(element),
+      },
+      this.policy,
+    );
     return this.built;
   }
 
@@ -212,7 +222,7 @@ export class AskFlow {
   /** The inspector control: starts picking an element of the page, or stops. */
   private inspect(): void {
     if (this.phase !== 'compose') return;
-    const inspector = (this.inspector ??= new Inspector());
+    const inspector = (this.inspector ??= new Inspector(this.policy));
     if (inspector.picking) return this.stopPicking();
     if (this.composer.context.full) return;
     this.composer.setError(null);
@@ -238,7 +248,7 @@ export class AskFlow {
 
   private highlight(element: Element | null): void {
     if (element === null) this.inspector?.show(null);
-    else (this.inspector ??= new Inspector()).show(element);
+    else (this.inspector ??= new Inspector(this.policy)).show(element);
   }
 
   /** Open side panel: the background opens it within this click and answers `panel.status`. */

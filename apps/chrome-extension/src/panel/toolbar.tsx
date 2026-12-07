@@ -1,7 +1,7 @@
-import { extensionPlatform } from '../platform.ts';
 import { useTranslation } from 'react-i18next';
 import type { PanelMessage } from '../messages/panel.ts';
 import type { LinkStatus } from '../pages/link.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
 import type { SiteState } from './model.ts';
 import { MoreMenu } from './more-menu.tsx';
 
@@ -37,6 +37,7 @@ export function PanelToolbar({
   onChoose: (message: PanelMessage, options?: { close: boolean }) => void;
 }) {
   const { t } = useTranslation('panel');
+  const policy = usePlatformPolicy();
   return (
     <header className="pp-toolbar">
       {status ? (
@@ -52,7 +53,7 @@ export function PanelToolbar({
           <button
             type="button"
             className="btn-filled pp-row-btn"
-            title={t('outdated.tooltip', { page: extensionPlatform.extensionsPage })}
+            title={t('outdated.tooltip', { page: policy.extensionsPage })}
             aria-disabled={!shellEnabled}
             onClick={() => {
               if (shellEnabled) onChoose({ type: 'settings.open' }, { close: true });

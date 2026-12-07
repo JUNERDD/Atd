@@ -27,8 +27,10 @@ interface AccessDeps {
 /** A Windows selection belongs to one accepted Ask, one tab and one top-level document. */
 export class WindowsPageAccess {
   readonly display: WindowsAskDisplay;
+  private readonly deps: AccessDeps;
 
-  constructor(private readonly deps: AccessDeps) {
+  constructor(deps: AccessDeps) {
+    this.deps = deps;
     this.display = new WindowsAskDisplay(deps.store, deps.displayChanged ?? (() => {}));
   }
 

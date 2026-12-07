@@ -34,7 +34,11 @@ export class PagePorts<Schema extends TSchema, Out> {
   /** Each open page, with the serialized state posted to it last. */
   private readonly ports = new Map<chrome.runtime.Port, { sent: string }>();
 
-  constructor(private readonly kind: PageKind<Schema, Out>) {}
+  private readonly kind: PageKind<Schema, Out>;
+
+  constructor(kind: PageKind<Schema, Out>) {
+    this.kind = kind;
+  }
 
   /** A port of this kind from a sender the caller checked is this extension. */
   accept(port: chrome.runtime.Port): void {

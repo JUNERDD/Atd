@@ -1,7 +1,7 @@
 import type { OwnInput, RunView } from '../../channel/payloads.ts';
 import type { ContentMessage } from '../../messages/content.ts';
 import { canReply, turnTitle, type SurfaceRun, type TabView } from '../../messages/views.ts';
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { replyTargetOf } from '../ask/context.ts';
 import { AskFlow } from '../ask/flow.ts';
 import { copyText } from '../clipboard.ts';
@@ -27,6 +27,7 @@ export interface HudDeps {
   /** The HUD's state or place changed: the light follows. */
   changed(): void;
   onDiag?: ContentDiagReporter;
+  policy?: PlatformPolicy;
 }
 
 /**
@@ -48,12 +49,17 @@ export class Hud {
   private last: HudContent | null = null;
   private built: HudView | null = null;
   private anchor: 'unread' | 'reading' | 'read' = 'unread';
+  private readonly deps: HudDeps;
+  private readonly policy: PlatformPolicy;
 
-  constructor(private readonly deps: HudDeps) {
+  constructor(deps: HudDeps) {
+    this.deps = deps;
+    this.policy = deps.policy ?? getPlatformPolicy();
     this.ask = new AskFlow({
       send: (message) => deps.send(message),
       takeOwnInput: () => deps.takeOwnInput(),
       changed: () => this.render(),
+      policy: this.policy,
     });
     // A click elsewhere closes the composer and keeps its draft; one that picks an element of the
     // page (the inspector) is the composer's own.
@@ -115,7 +121,7 @@ export class Hud {
   /** The layer and capsule, built the first time the HUD has something to show. */
   private get view(): HudView {
     if (!this.built) {
-      this.built = new HudView(() => this.deps.changed(), this.deps.onDiag);
+      this.built = new HudView(() => this.deps.changed(), this.deps.onDiag, this.policy);
       if (this.tab) this.built.setEffects(this.tab.prefs.glowEffects);
     }
     return this.built;
@@ -224,6 +230,7 @@ export class Hud {
       turns,
       page,
       writing: this.writing,
+      policy: this.policy,
       intent: (intent) => this.act(run, intent),
     };
   }
@@ -238,7 +245,7 @@ export class Hud {
     const hides =
       ctx.status === 'stopped' ||
       (ctx.status === 'done' &&
-        !(run.fromExtension && (run.result || extensionPlatform.os === 'windows')));
+        !(run.fromExtension && (run.result || this.policy.keepDoneHudWithoutResult)));
     if (!hides) {
       if (this.autoHide) clearTimeout(this.autoHide.timer);
       this.autoHide = null;

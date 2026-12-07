@@ -1,12 +1,9 @@
 import type { ShortcutView } from '../messages/views.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import type { Store } from './store.ts';
 
 /** The manifest command that opens the in-page ask. */
 export const ASK_COMMAND = 'ask-on-page';
-
-/** Chrome's page for the extensions' command shortcuts, the only place they change. */
-const SHORTCUTS_PAGE = `${extensionPlatform.extensionsPage}/shortcuts`;
 
 /**
  * Reads the extension's commands again, in Chrome's order, with their shortcuts as Chrome shows
@@ -35,13 +32,16 @@ export function askShortcut(shortcuts: readonly ShortcutView[]): string {
  * own tab) when there is one. Only the extension can open it: a page's link cannot open a
  * chrome:// URL, and no fragment of it focuses one extension.
  */
-export async function openShortcutSettings(beside: chrome.tabs.Tab | undefined): Promise<void> {
+export async function openShortcutSettings(
+  beside: chrome.tabs.Tab | undefined,
+  policy: PlatformPolicy = getPlatformPolicy(),
+): Promise<void> {
   const placement =
     beside?.id === undefined
       ? {}
       : { windowId: beside.windowId, index: beside.index + 1, openerTabId: beside.id };
   try {
-    await chrome.tabs.create({ url: SHORTCUTS_PAGE, active: true, ...placement });
+    await chrome.tabs.create({ url: policy.shortcutsPage, active: true, ...placement });
   } catch (error) {
     console.info('[atd] could not open the shortcut settings', error);
   }

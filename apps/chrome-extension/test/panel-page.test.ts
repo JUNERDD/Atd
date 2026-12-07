@@ -9,6 +9,7 @@ import {
   url,
   restricted,
   contentFile,
+  windowsPolicy,
   Surfaces,
   handlePanelIntent,
   handleOptionsIntent,
@@ -111,16 +112,23 @@ test('Windows ignores durable site access while applying welcome and live langua
     sites: ['https://fixture.invalid'],
     prefs: { language: 'en', glowEffects: false },
   });
-  assert.deepEqual(panelView(deps.store.state, 'Chrome').prefs, {
+  assert.deepEqual(panelView(deps.store.state, 'Chrome', undefined, windowsPolicy).prefs, {
     language: 'en',
     glowEffects: false,
   });
   shell({ t: 'prefs', language: 'zh-CN', glowEffects: false });
-  assert.deepEqual(panelView(deps.store.state, 'Chrome').prefs, {
+  assert.deepEqual(panelView(deps.store.state, 'Chrome', undefined, windowsPolicy).prefs, {
     language: 'zh-CN',
     glowEffects: false,
   });
-  const tab = tabView(deps.store.state, 3, url, { linked: [], hidden: new Set() }, null);
+  const tab = tabView(
+    deps.store.state,
+    3,
+    url,
+    { linked: [], hidden: new Set() },
+    null,
+    windowsPolicy,
+  );
   assert.deepEqual(tab.prefs, { language: 'zh-CN', glowEffects: false });
   assert.equal(tab.site, null);
   shell({ t: 'sites', origins: ['https://fixture.invalid'] });
@@ -129,7 +137,14 @@ test('Windows ignores durable site access while applying welcome and live langua
   handleOptionsIntent(deps, permission);
   assert.deepEqual(chrome.outgoing, []);
   assert.deepEqual(optionsView(deps.store.state, 'Chrome', null).sites, []);
-  assert.equal(siteOf(panelView(deps.store.state, 'Chrome'), pageOf({ id: 3, url })), null);
+  assert.equal(
+    siteOf(
+      panelView(deps.store.state, 'Chrome', undefined, windowsPolicy),
+      pageOf({ id: 3, url }),
+      windowsPolicy,
+    ),
+    null,
+  );
 
   deps.store.update({
     runs: [
@@ -142,7 +157,7 @@ test('Windows ignores durable site access while applying welcome and live langua
     ],
   });
   assert.deepEqual(
-    projectRuns(deps.store.state)[0].requests.map(
+    projectRuns(deps.store.state, windowsPolicy)[0].requests.map(
       ({ requestId }: { requestId: string }) => requestId,
     ),
     ['document'],
@@ -203,6 +218,7 @@ test('an invalid oversized Ask answers only the extension panel port that sent i
   const surfaces = new Surfaces(
     { panel: () => ({}) },
     { pageOpened: () => {}, panel: () => assert.fail('invalid Ask reached forwarding') },
+    windowsPolicy,
   );
   function panel() {
     const messages: unknown[] = [];

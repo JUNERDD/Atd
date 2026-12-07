@@ -1,4 +1,4 @@
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import askCss from '../ask/ask.css?inline';
 import type { ContentDiagReporter } from '../diag.ts';
 import { focusedAct, h, refocus } from '../dom.ts';
@@ -26,7 +26,6 @@ export interface HudContent extends StageContent {
   guarded: string | null;
 }
 
-const windows = extensionPlatform.os === 'windows';
 /** Roughly where the capsule appears at `anchor`, in viewport px: a 272 × 44 capsule there. */
 export function restingBounds(anchor: Anchor): DOMRectReadOnly {
   const { v, h: horizontal } = anchor;
@@ -50,11 +49,17 @@ export class HudView {
   readonly guard: ClickGuard;
   private readonly stage: IslandStage;
   private readonly moved: () => void;
+  private readonly policy: PlatformPolicy;
   private current: HudContent | null = null;
   private shown = false;
 
   /** `moved` follows every change of the capsule's place or size (the light follows it). */
-  constructor(moved: () => void, onDiag?: ContentDiagReporter) {
+  constructor(
+    moved: () => void,
+    onDiag?: ContentDiagReporter,
+    policy: PlatformPolicy = getPlatformPolicy(),
+  ) {
+    this.policy = policy;
     this.layer = new Layer('atd-hud', [hudCss, scrollAreaCss, replyCss, askCss]);
     this.capsule = h('div', { class: 'hud', attrs: { hidden: true } });
     const wrap = h('div', { class: 'wrap' }, this.capsule);
@@ -77,7 +82,7 @@ export class HudView {
     });
     this.guard = new ClickGuard(this.capsule, wrap, sentinel, () => this.moving());
     this.mover = new HudMover(wrap, this.capsule, this.moved, onDiag);
-    this.capsule.setAttribute('aria-keyshortcuts', moveShortcuts(windows));
+    this.capsule.setAttribute('aria-keyshortcuts', moveShortcuts(this.policy.useControlShortcuts));
     wireDrag(this.capsule, this.mover, this.moved);
     addEventListener('resize', () => this.guard.touch(), { signal });
     this.capsule.addEventListener('keydown', (event) => {
@@ -110,7 +115,11 @@ export class HudView {
 
   /** Whether the HUD's move shortcut was pressed while the capsule is shown. */
   isMoveShortcut(event: Event): boolean {
-    return this.shown && event instanceof KeyboardEvent && movesHud(event, windows);
+    return (
+      this.shown &&
+      event instanceof KeyboardEvent &&
+      movesHud(event, this.policy.useControlShortcuts)
+    );
   }
 
   /**

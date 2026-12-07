@@ -77,18 +77,7 @@ export const HelloFrameSchema = Type.Object({
   fileAccess: Type.Boolean(),
   /** The HUD displays the scope of a site access request before accepting it. */
   scopedSiteAccess: Type.Optional(Type.Boolean()),
-  selectedCapture: Type.Optional(
-    Type.Union([
-      Type.Boolean(),
-      Type.Literal(2),
-      Type.Literal(3),
-      Type.Literal(4),
-      Type.Literal(5),
-      Type.Literal(6),
-      Type.Literal(7),
-      Type.Literal(8),
-    ]),
-  ),
+  selectedCapture: Type.Optional(Type.Literal(1)),
   /** The pairing secret, once paired; absent while unpaired. */
   secret: Type.Optional(Type.String({ maxLength: 256 })),
   profile: Type.Object({ label: Type.String({ maxLength: 200 }), email: Type.Optional(Text) }),

@@ -11,10 +11,13 @@ import type { Surfaces } from './surfaces.ts';
 export class Pointers {
   private readonly shown = new Set<number>();
 
-  constructor(
-    private readonly owned: OwnedTabs,
-    private readonly surfaces: Surfaces,
-  ) {}
+  private readonly owned: OwnedTabs;
+  private readonly surfaces: Surfaces;
+
+  constructor(owned: OwnedTabs, surfaces: Surfaces) {
+    this.owned = owned;
+    this.surfaces = surfaces;
+  }
 
   apply(frame: ShellFrameOf<'pointer'>): void {
     const tabId = this.owned.tabWithTarget(frame.pageId);

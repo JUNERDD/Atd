@@ -29,8 +29,12 @@ export class HiddenRuns {
   private readonly tabs = new Map<number, Set<string>>();
   private persistScheduled = false;
 
+  private readonly changed: () => void;
+
   /** `changed` is told whenever which run a tab shows may have changed. */
-  constructor(private readonly changed: () => void) {}
+  constructor(changed: () => void) {
+    this.changed = changed;
+  }
 
   async restore(onDiagnostic?: BackgroundDiagReporter): Promise<void> {
     const stored = await chrome.storage.session.get(SESSION_KEY);

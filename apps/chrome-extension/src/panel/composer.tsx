@@ -4,20 +4,14 @@ import { useCallback, useEffect, useId, useRef, type KeyboardEvent } from 'react
 import { useTranslation } from 'react-i18next';
 import type { OwnInput } from '../channel/payloads.ts';
 import type { PageSelection } from '../messages/page-selection.ts';
-import { MAX_REQUEST_TEXT } from '../messages/request-limit.ts';
-import { extensionPlatform } from '../platform.ts';
 import type { AskFailure } from '../messages/views.ts';
+import { usePlatformPolicy } from '../pages/use-platform-policy.ts';
+import type { PlatformPolicy } from '../platform.ts';
 import { BLOCK_KEYS } from './block-copy.ts';
 import type { ActivePage, ComposeBlock } from './model.ts';
 import { useComposer } from './use-composer.ts';
 import type { AttachmentNotice } from './use-page-attachment.ts';
 import type { PanelChannel } from './use-panel-channel.ts';
-
-/**
- * The longest request the field takes, as the in-page ask's: below the 100 000 characters Atd
- * accepts, so the page's URL and title still fit beside it.
- */
-const MAX_TEXT = extensionPlatform.os === 'windows' ? MAX_REQUEST_TEXT : 90_000;
 
 const FAILURE_KEYS = {
   notConnected: 'compose.failure.notConnected',
@@ -40,6 +34,7 @@ interface Note {
  */
 function noteOf(
   t: TFunction<'panel'>,
+  policy: PlatformPolicy,
   failure: AskFailure | null,
   block: ComposeBlock | null,
   page: ActivePage,
@@ -51,13 +46,7 @@ function noteOf(
     return { text: t('compose.pageConfirm', { site: page.host }), error: false };
   if (attachment === 'unavailable') return { text: t('compose.pageUnavailable'), error: true };
   if (attachment === 'changed') return { text: t('compose.failure.pageChanged'), error: true };
-  if (page.kind === 'other')
-    return {
-      text: t(
-        extensionPlatform.os === 'windows' ? 'compose.otherPageWindows' : 'compose.otherPage',
-      ),
-      error: false,
-    };
+  if (page.kind === 'other') return { text: t(policy.copy.otherPage), error: false };
   return null;
 }
 
@@ -79,6 +68,7 @@ function PageChip({
   onChange: (include: boolean) => void;
 }) {
   const { t } = useTranslation('panel');
+  const policy = usePlatformPolicy();
   if (page.kind !== 'web') return null;
   if (!included) {
     return (
@@ -86,7 +76,7 @@ function PageChip({
         type="button"
         className="pp-chip pp-chip-add"
         aria-busy={preparing}
-        disabled={preparing && extensionPlatform.os !== 'windows'}
+        disabled={preparing && !policy.explicitPageAttachment}
         aria-disabled={preparing}
         onClick={() => {
           if (!preparing) onChange(true);
@@ -168,6 +158,7 @@ export function Composer({
   takeOwnInput: () => OwnInput | undefined;
 }) {
   const { t } = useTranslation('panel');
+  const policy = usePlatformPolicy();
   const noteId = useId();
   const field = useRef<HTMLTextAreaElement>(null);
   const focusField = useCallback(() => field.current?.focus(), []);
@@ -191,17 +182,13 @@ export function Composer({
   useEffect(() => {
     if (replyAt !== undefined) field.current?.focus({ preventScroll: true });
   }, [replyAt]);
-  const note = noteOf(t, composer.failure, block, page, composer.attachmentNotice);
+  const note = noteOf(t, policy, composer.failure, block, page, composer.attachmentNotice);
   const withPage = page.kind === 'web' && composer.includePage;
   const placeholder = reply
     ? t('compose.placeholderReply')
     : withPage
       ? t('compose.placeholder')
-      : t(
-          extensionPlatform.os === 'windows'
-            ? 'compose.placeholderNoPageWindows'
-            : 'compose.placeholderNoPage',
-        );
+      : t(policy.copy.placeholderNoPage);
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -220,7 +207,7 @@ export function Composer({
           ref={field}
           className="pp-compose-field"
           rows={2}
-          maxLength={MAX_TEXT}
+          maxLength={policy.composerMaxText}
           enterKeyHint="send"
           value={composer.text}
           readOnly={composer.sending}
@@ -249,7 +236,7 @@ export function Composer({
             onChange={(include) => {
               composer.setIncludePage(include);
               if (
-                extensionPlatform.os !== 'windows' ||
+                !policy.explicitPageAttachment ||
                 !include ||
                 composer.confirmPage ||
                 (page.kind === 'web' && page.selection !== undefined)
@@ -274,7 +261,7 @@ export function Composer({
           </button>
         </div>
       </div>
-      {extensionPlatform.os === 'windows' ? (
+      {policy.explicitPageAttachment ? (
         <output className="sr-only">
           {composer.attachmentNotice === 'confirm' ? note?.text : ''}
         </output>

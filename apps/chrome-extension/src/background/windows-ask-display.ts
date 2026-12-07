@@ -1,9 +1,9 @@
 import type { RunView } from '../channel/payloads.ts';
-import { samePageSelection, selectedPage } from '../messages/page-selection.ts';
 import { ENDED_RUN_STATUSES } from '../messages/views.ts';
 import type { HiddenRuns } from './hidden-runs.ts';
 import type { TabRuns } from './projection.ts';
 import type { RunPageSelection } from './run-links.ts';
+import { verifyVisibleSelectedTab } from './selected-tab.ts';
 import type { Store } from './store.ts';
 
 /** A local HUD view expires with the shell's terminal-run retention. */
@@ -28,10 +28,13 @@ export class WindowsAskDisplay {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private selectionRevision = 0;
 
-  constructor(
-    private readonly store: Store,
-    private readonly changed: () => void,
-  ) {}
+  private readonly store: Store;
+  private readonly changed: () => void;
+
+  constructor(store: Store, changed: () => void) {
+    this.store = store;
+    this.changed = changed;
+  }
 
   admit(scope: RunPageSelection, taskId: string): DisplayEntry | undefined {
     const { tabId, documentId, windowId } = scope;
@@ -169,18 +172,16 @@ export class WindowsAskDisplay {
   }
 
   private async check(entry: DisplayEntry): Promise<boolean> {
-    if (!this.live(entry)) return false;
     const { tabId, url, windowId, documentId } = entry.scope;
-    const tab = await chrome.tabs.get(tabId).catch(() => undefined);
-    const focused =
-      tab?.id === tabId &&
-      tab.active &&
-      tab.windowId === windowId &&
-      tab.url === url &&
-      tab.pendingUrl === undefined &&
-      (await chrome.windows.get(windowId).catch(() => undefined))?.focused === true;
-    const page = focused && this.live(entry) ? await selectedPage(tabId, documentId) : undefined;
-    const matches = focused && page?.visible === true && samePageSelection(page, entry.scope);
+    const verified = await verifyVisibleSelectedTab({
+      tabId,
+      url,
+      windowId,
+      selection: entry.scope,
+      documentId,
+      stillValid: () => this.live(entry),
+    });
+    const matches = verified !== undefined;
     if (!matches && this.entries.get(tabId) === entry) this.withdraw(tabId);
     return matches && this.live(entry);
   }

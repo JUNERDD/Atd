@@ -1,5 +1,5 @@
 import type { RunView } from '../channel/payloads.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import {
   ACTIVE_RUN_STATUSES,
   ENDED_RUN_STATUSES,
@@ -34,16 +34,18 @@ export function needsPerson(status: RunView['status']): boolean {
  * The runs as the surfaces show them. While the channel is not ready an active run becomes
  * `disconnected`: its last known state, never claiming progress the worker cannot see.
  */
-export function projectRuns(state: BackgroundState): RunView[] {
-  const runs =
-    extensionPlatform.os === 'windows'
-      ? state.runs.map((run) => ({
-          ...run,
-          requests: run.requests.filter(
-            (request) => request.kind !== 'confirmation' || request.access === undefined,
-          ),
-        }))
-      : state.runs;
+export function projectRuns(
+  state: BackgroundState,
+  policy: PlatformPolicy = getPlatformPolicy(),
+): RunView[] {
+  const runs = policy.sitesEnabled
+    ? state.runs
+    : state.runs.map((run) => ({
+        ...run,
+        requests: run.requests.filter(
+          (request) => request.kind !== 'confirmation' || request.access === undefined,
+        ),
+      }));
   if (state.connection === 'ready') return [...runs];
   return runs.map((run): RunView =>
     isActiveStatus(run.status) ? { ...run, status: 'disconnected' } : run,
@@ -61,6 +63,7 @@ export function panelView(
   state: BackgroundState,
   fallbackBrowser: string,
   pageAuthorization?: string,
+  policy: PlatformPolicy = getPlatformPolicy(),
 ): PanelView {
   return {
     ...(pageAuthorization === undefined ? {} : { pageAuthorization }),
@@ -68,7 +71,7 @@ export function panelView(
     pairing: state.pairing,
     profileLabel: state.browser || fallbackBrowser,
     prefs: effectivePrefs(state.prefs),
-    runs: projectRuns(state).map(surfaceRun),
+    runs: projectRuns(state, policy).map(surfaceRun),
     sites: [...state.sites],
     askShortcut: askShortcut(state.shortcuts),
     outdated: state.outdated,
@@ -121,8 +124,13 @@ export function runForTab(
 }
 
 /** The run the tab's HUD shows (`runForTab` over the runs as the surfaces see them). */
-export function shownRun(state: BackgroundState, tabId: number, tabRuns: TabRuns): RunView | null {
-  return runForTab(projectRuns(state), tabId, tabRuns);
+export function shownRun(
+  state: BackgroundState,
+  tabId: number,
+  tabRuns: TabRuns,
+  policy: PlatformPolicy = getPlatformPolicy(),
+): RunView | null {
+  return runForTab(projectRuns(state, policy), tabId, tabRuns);
 }
 
 /**
@@ -149,8 +157,9 @@ export function tabView(
   url: string,
   tabRuns: TabRuns,
   panel: PanelSurface | null,
+  policy: PlatformPolicy = getPlatformPolicy(),
 ): TabView {
-  const runs = projectRuns(state);
+  const runs = projectRuns(state, policy);
   const run = runForTab(runs, tabId, tabRuns);
   return {
     tabId,
@@ -165,7 +174,7 @@ export function tabView(
             .filter((turn) => !tabRuns.localOnly || tabRuns.linked.includes(turn.runId))
             .map(surfaceRun),
     busy: runs.some((run) => isActiveStatus(run.status)),
-    site: extensionPlatform.os === 'windows' ? null : siteView(url, state.sites),
+    site: policy.sitesEnabled ? siteView(url, state.sites) : null,
     panel,
   };
 }

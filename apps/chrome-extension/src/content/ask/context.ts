@@ -1,7 +1,7 @@
 import { Globe, Plus, Reply, SquareMousePointer, X, createElement, type IconNode } from 'lucide';
 import type { PickedElement, RunView } from '../../channel/payloads.ts';
 import { turnTitle } from '../../messages/views.ts';
-import { extensionPlatform } from '../../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../../platform.ts';
 import { h, iconAttrs } from '../dom.ts';
 import { t } from '../i18n.ts';
 import type { InspectedElement } from '../inspector/inspector.ts';
@@ -57,11 +57,19 @@ export class AskContext {
   reply: ReplyTarget | null = null;
   private picked: Picked[] = [];
   private host = '';
+  private readonly strip: ChipStrip;
+  private readonly events: ContextEvents;
+  private readonly policy: PlatformPolicy;
 
   constructor(
-    private readonly strip: ChipStrip,
-    private readonly events: ContextEvents,
-  ) {}
+    strip: ChipStrip,
+    events: ContextEvents,
+    policy: PlatformPolicy = getPlatformPolicy(),
+  ) {
+    this.strip = strip;
+    this.events = events;
+    this.policy = policy;
+  }
 
   /** Shows the page as `host` (the tab's site). */
   setHost(host: string): void {
@@ -70,7 +78,7 @@ export class AskContext {
   }
 
   get full(): boolean {
-    if (extensionPlatform.os !== 'windows') return this.picked.length >= MAX_ELEMENTS;
+    if (!this.policy.bindElementPicksToDocument) return this.picked.length >= MAX_ELEMENTS;
     const page = currentPageSelection();
     return (
       this.picked.filter(
@@ -86,7 +94,7 @@ export class AskContext {
   /** Adds a picked element (never twice, at most `MAX_ELEMENTS`), and the page with it. */
   add(element: Element, inspected: InspectedElement): void {
     const windows = 'initial' in inspected ? inspected : undefined;
-    if (extensionPlatform.os === 'windows') {
+    if (this.policy.bindElementPicksToDocument) {
       const page = currentPageSelection();
       if (
         windows === undefined ||
@@ -100,7 +108,7 @@ export class AskContext {
       );
     }
     const data = 'initial' in inspected ? inspected.initial : inspected;
-    // On Windows a freshly picked element may occupy a different element's old path.
+    // A bound freshly picked element may occupy a different element's old path.
     const twice =
       windows === undefined && this.picked.some((entry) => entry.data.selector === data.selector);
     if (this.full || twice || this.has(element)) return;
@@ -116,7 +124,7 @@ export class AskContext {
   /** The elements that go with the request: only together with the page. */
   elements(): PickedElement[] {
     if (!this.includePage) return [];
-    if (extensionPlatform.os !== 'windows') return this.picked.map((entry) => entry.data);
+    if (!this.policy.bindElementPicksToDocument) return this.picked.map((entry) => entry.data);
     const page = currentPageSelection();
     const picked: Picked[] = [];
     const selectors = new Set<string>();

@@ -1,5 +1,5 @@
 import type { SurfaceRun } from '../../messages/views.ts';
-import { extensionPlatform } from '../../platform.ts';
+import type { PlatformPolicy } from '../../platform.ts';
 import { replyKeys, replyShortcut } from './shortcuts.ts';
 import type { RunRender } from './intents.ts';
 
@@ -7,8 +7,9 @@ import type { RunRender } from './intents.ts';
  * The reply card's shortcuts, as the island's answer card takes them, named in its controls'
  * tooltips. They work while focus is on the card (a click on it, or Tab), never from the page.
  */
-const windows = extensionPlatform.os === 'windows';
-export const REPLY_KEYS = replyKeys(windows);
+export function replyKeysFor(policy: PlatformPolicy) {
+  return replyKeys(policy.useControlShortcuts);
+}
 
 /**
  * Whether text is selected inside the HUD (its shadow root, which `card` is in). A selection left on
@@ -28,7 +29,7 @@ function selectsInHud(card: HTMLElement): boolean {
  */
 export function wireReplyKeys(card: HTMLElement, ctx: RunRender, turn: SurfaceRun): void {
   card.addEventListener('keydown', (event) => {
-    const shortcut = replyShortcut(event, windows);
+    const shortcut = replyShortcut(event, ctx.policy.useControlShortcuts);
     if (shortcut === 'dismiss') {
       event.preventDefault();
       return ctx.intent({ kind: 'dismiss' });

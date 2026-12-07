@@ -56,7 +56,11 @@ export class CdpConnection {
   /** Tabs the worker detached from on purpose: not announced to it again. */
   private readonly declined = new Set<number>();
 
-  constructor(private readonly host: CdpHost) {}
+  private readonly host: CdpHost;
+
+  constructor(host: CdpHost) {
+    this.host = host;
+  }
 
   /** Tabs this connection uses, announced or being announced: they keep their attachment. */
   usedTabs(): number[] {

@@ -1,5 +1,6 @@
 import type { BackgroundToContent } from '../messages/content.ts';
 import { ACTIVE_RUN_STATUSES, type TabView } from '../messages/views.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { watchActivity } from './activity.ts';
 import { createContentDiag } from './diag.ts';
 import { EdgeLight } from './glow/edge-light.ts';
@@ -20,31 +21,34 @@ import { ContentPort } from './port.ts';
  * sampling stays in the page. Commands on selected text are Atd's own selection toolbar, not the
  * extension's.
  */
-export function startContent(): void {
+export function startContent(policy: PlatformPolicy = getPlatformPolicy()): void {
   removeStaleHosts();
   let tab: TabView | null = null;
 
-  const port = new ContentPort({
-    message: (message) => receive(message),
-    disconnected: () => {
-      if (tab !== null)
-        apply({
-          ...tab,
-          connection: 'connecting',
-          paired: false,
-          run: null,
-          earlier: [],
-          busy: false,
-        });
-      pointerLayer.update(null, true);
+  const port = new ContentPort(
+    {
+      message: (message) => receive(message),
+      disconnected: () => {
+        if (tab !== null)
+          apply({
+            ...tab,
+            connection: 'connecting',
+            paired: false,
+            run: null,
+            earlier: [],
+            busy: false,
+          });
+        pointerLayer.update(null, true);
+      },
+      invalidated: () => {
+        // The extension was reloaded or removed: leave the page as it was.
+        endLifetime();
+        light.dispose();
+        removeLayers();
+      },
     },
-    invalidated: () => {
-      // The extension was reloaded or removed: leave the page as it was.
-      endLifetime();
-      light.dispose();
-      removeLayers();
-    },
-  });
+    policy,
+  );
   const send = port.send.bind(port);
   const diag = createContentDiag(send);
 
@@ -65,6 +69,7 @@ export function startContent(): void {
     takeOwnInput: () => activity.takeOwnInput(),
     changed: () => light.show(hud.glowMode()),
     onDiag: diag,
+    policy,
   });
   setLayersLanguage(currentDocumentLanguage());
   onReducedMotionChange(() => light.refresh());

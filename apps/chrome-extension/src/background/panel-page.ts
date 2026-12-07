@@ -20,10 +20,13 @@ export class PanelPagePreparation {
   private candidate: Candidate | undefined;
   private revision = 0;
 
-  constructor(
-    private readonly store: Store,
-    private readonly injector: ContentInjector,
-  ) {}
+  private readonly store: Store;
+  private readonly injector: ContentInjector;
+
+  constructor(store: Store, injector: ContentInjector) {
+    this.store = store;
+    this.injector = injector;
+  }
 
   async selectedDocument(
     tabId: number,

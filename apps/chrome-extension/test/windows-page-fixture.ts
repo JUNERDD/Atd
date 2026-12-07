@@ -1,78 +1,35 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach } from 'node:test';
 import { setImmediate } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { sendAsk } from '../src/background/asks.ts';
+import type { Debuggee } from '../src/background/cdp/debuggee.ts';
+import { CdpTranslator } from '../src/background/cdp/translator.ts';
+import { handleContentIntent, type ContentIntentDeps } from '../src/background/content-intents.ts';
+import { HiddenRuns } from '../src/background/hidden-runs.ts';
+import type { ContentInjector } from '../src/background/inject.ts';
+import type { NativeChannel, OutboundFrame } from '../src/background/native.ts';
+import { OwnedTabs } from '../src/background/owned-tabs.ts';
+import { Ownership } from '../src/background/ownership.ts';
+import { Pairing } from '../src/background/pairing.ts';
+import type { Pointers } from '../src/background/pointer.ts';
+import { tabView } from '../src/background/projection.ts';
+import { PendingRequests } from '../src/background/requests.ts';
+import { RunLinks } from '../src/background/run-links.ts';
+import type { SelfReload } from '../src/background/self-reload.ts';
+import { handleShellFrame, type ShellFrameDeps } from '../src/background/shell-frames.ts';
+import { Store } from '../src/background/store.ts';
+import { Surfaces, type ContentIntent, type ContentReply } from '../src/background/surfaces.ts';
+import { listenToTabs } from '../src/background/tab-events.ts';
+import type { TabGroups } from '../src/background/tab-group.ts';
+import { windowsTabRuns } from '../src/background/windows-ask-display.ts';
+import { WindowsPageAccess } from '../src/background/windows-page-access.ts';
+import type { ShellFrame } from '../src/channel/protocol.ts';
+import type { DiagRecorder } from '../src/diagnostics/recorder.ts';
+import { createPlatformPolicy, extensionEnvironment } from '../src/platform.ts';
 import { contentPort, event } from './chrome-fixture-port.ts';
 
-const resolveDir = fileURLToPath(new URL('../src/background', import.meta.url));
-const { outputFiles } = await build({
-  stdin: {
-    resolveDir,
-    loader: 'ts',
-    contents: `
-      export { handleShellFrame } from './shell-frames.ts';
-      export { listenToTabs } from './tab-events.ts';
-      export { WindowsPageAccess } from './windows-page-access.ts';
-      export { sendAsk } from './asks.ts';
-      export { PendingRequests } from './requests.ts';
-      export { Store } from './store.ts';
-      export { OwnedTabs } from './owned-tabs.ts';
-      export { Ownership } from './ownership.ts';
-      export { Pairing } from './pairing.ts';
-      export { RunLinks } from './run-links.ts';
-      export { Surfaces } from './surfaces.ts';
-      export { HiddenRuns } from './hidden-runs.ts';
-      export { handleContentIntent } from './content-intents.ts';
-      export { tabView } from './projection.ts';
-      export { windowsTabRuns } from './windows-ask-display.ts';
-      export { CdpTranslator } from './cdp/translator.ts';
-    `,
-  },
-  platform: 'browser',
-  bundle: true,
-  format: 'esm',
-  write: false,
-  conditions: ['source'],
-  define: { 'import.meta.env.MODE': JSON.stringify('dev') },
-  plugins: [
-    {
-      name: 'workspace-typescript',
-      setup(builder) {
-        builder.onResolve({ filter: /\.js$/ }, ({ path, resolveDir }) => {
-          if (!path.startsWith('.')) return;
-          const source = resolve(resolveDir, path.replace(/\.js$/, '.ts'));
-          return existsSync(source) ? { path: source } : undefined;
-        });
-      },
-    },
-  ],
-});
-Object.defineProperty(globalThis, 'navigator', {
-  configurable: true,
-  value: { platform: 'Win32', userAgent: 'Chrome/150' },
-});
-const {
-  handleShellFrame,
-  listenToTabs,
-  WindowsPageAccess,
-  sendAsk,
-  PendingRequests,
-  Store,
-  OwnedTabs,
-  Ownership,
-  Pairing,
-  RunLinks,
-  Surfaces,
-  HiddenRuns,
-  handleContentIntent,
-  tabView,
-  windowsTabRuns,
-  CdpTranslator,
-} = await import(
-  `data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`
+export const windowsPolicy = createPlatformPolicy(
+  extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/150' }),
 );
 
 export const url = 'https://fixture.invalid/selected';
@@ -96,7 +53,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
   const ops: string[] = [];
   const frames: any[] = [];
   const answers: any[] = [];
-  const sent = (frame: unknown) => {
+  const sent = (frame: OutboundFrame) => {
     frames.push(frame);
     return true;
   };
@@ -108,8 +65,14 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     windowId: 1,
     url: 'https://private.invalid/',
     title: 'Private popup',
-  };
-  const tab = { id: 7, windowId: 1, url, title: 'Stale tab title', active: true };
+  } as chrome.tabs.Tab;
+  const tab = {
+    id: 7,
+    windowId: 1,
+    url,
+    title: 'Stale tab title',
+    active: true,
+  } as chrome.tabs.Tab;
   const onCreated = event();
   const onUpdated = event();
   Object.defineProperty(globalThis, 'chrome', {
@@ -164,22 +127,29 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     prefs: { language: 'en', glowEffects: true },
   });
   const requests = new PendingRequests();
-  const links = new RunLinks(() => {});
+  const links = new RunLinks(() => {}, windowsPolicy);
   const owned = new OwnedTabs();
-  const groups = { take: async () => {}, add: async () => {}, letGo: async () => {} };
-  const ownership = new Ownership(
+  const groups = {
+    take: async () => {},
+    add: async () => {},
+    letGo: async () => {},
+  } as unknown as TabGroups;
+  const ownership = new Ownership({
     owned,
     groups,
-    { ensure: async () => {} },
-    { clear: () => {} },
-    sent,
-    undefined,
-    0,
-    (scope: unknown) => windowsAccess.current(scope),
-  );
+    injector: { ensure: async () => true } as unknown as ContentInjector,
+    pointers: { clear: () => {} } as unknown as Pointers,
+    send: sent,
+    policy: windowsPolicy,
+    targetRetryMs: 0,
+    currentPage: (scope) => windowsAccess.current(scope),
+  });
   const translator = new CdpTranslator({
     send: sent,
     visibleTabs: () => owned.activeTabs(),
+    openTab: async () => assert.fail('Windows opened a tab'),
+    closeTab: async () => {},
+    version: async () => '150.0.0.0',
     debuggee: {
       attach: async () => {
         ops.push('attach');
@@ -192,7 +162,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
         return {};
       },
       attachedTabs: () => [],
-    },
+    } as unknown as Debuggee,
   });
   const windowsAccess = new WindowsPageAccess({
     store,
@@ -206,15 +176,23 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
   const hidden = new HiddenRuns(() => surfaces.schedulePush());
   const surfaces = new Surfaces(
     {
+      panel: () => assert.fail('Windows fixture requested panel view'),
+      options: () => assert.fail('Windows fixture requested options view'),
       tab: () => assert.fail('Windows asked for the macOS HUD'),
-      windowsTab: async (id: number, href: string, doc: string) => {
+      windowsTab: async (id: number, href: string, doc: string | undefined) => {
         const runs = await windowsTabRuns(windowsAccess.display, hidden, id, href, doc);
-        return tabView(store.state, id, href, runs, null);
+        return tabView(store.state, id, href, runs, null, windowsPolicy);
       },
     },
     {
       lostDocument: (tabId: number) => windowsAccess.withdraw(tabId),
-      content: (tabId: number, intent: unknown, reply: unknown, origin: string, id: string) =>
+      content: (
+        tabId: number,
+        intent: ContentIntent,
+        reply: ContentReply,
+        origin: string | undefined,
+        id: string | undefined,
+      ) =>
         handleContentIntent(
           {
             store,
@@ -222,8 +200,14 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
             surfaces,
             hidden,
             forward: sent,
+            toShell: sent,
+            ownership,
+            followUps: {} as ContentIntentDeps['followUps'],
+            diagnostics: {} as DiagRecorder,
+            shownRun: () => null,
             display: windowsAccess.display,
             selectionWitness: () => windowsAccess.display.selectionWitness(),
+            policy: windowsPolicy,
           },
           tabId,
           intent,
@@ -231,24 +215,33 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
           origin,
           id,
         ),
+      invalidContent: () => {},
+      panel: () => {},
+      options: () => {},
+      pageOpened: () => {},
     },
+    windowsPolicy,
   );
   store.subscribe(() => surfaces.schedulePush());
   cleanups.add(() => windowsAccess.display.withdraw());
   await Promise.all([links.restore(), owned.restore(), translator.restoreCaptureReceipts()]);
   windowsAccess.revokeAll();
   windowsAccess.observeRevocation();
-  const deps = {
+  const deps: ShellFrameDeps = {
     store,
     links,
     requests,
     ownership,
     pairing,
+    pointers: { apply: () => {} } as unknown as Pointers,
     translator,
     windowsAccess,
-    channel: { send: sent },
-    diagnostics: { setPaired: () => {}, forgetTab: () => {} },
+    channel: { send: sent } as unknown as NativeChannel,
+    diagnostics: { setPaired: () => {}, forgetTab: () => {} } as unknown as DiagRecorder,
     hidden,
+    followUps: {} as ShellFrameDeps['followUps'],
+    selfReload: {} as SelfReload,
+    policy: windowsPolicy,
   };
   listenToTabs({
     ...deps,
@@ -256,14 +249,16 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     groups,
     booted: Promise.resolve(),
     surfaces,
+    policy: windowsPolicy,
   });
-  const route = (frame: object) => handleShellFrame(deps, { v: 1, ...frame });
+  const route = (frame: object) => handleShellFrame(deps, { v: 1, ...frame } as ShellFrame);
   const ask = (id = requestId, selected = documentA) =>
     sendAsk(
       {
         store,
         requests,
         forward: sent,
+        policy: windowsPolicy,
         selectionWitness: () => windowsAccess.display.selectionWitness(),
       },
       {
@@ -275,7 +270,10 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
         pageSelection: { document: selected, url },
         documentId: selected === documentB ? 'browser-document-B' : 'browser-document-A',
       },
-      (answer: unknown) => answers.push(answer),
+      (answer: unknown) => {
+        answers.push(answer);
+        return true;
+      },
     );
   const accept = (id = requestId, runId = selection.runId) =>
     route({ t: 'ask.accepted', requestId: id, runId, taskId: 'task' });
@@ -294,12 +292,12 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     hand();
     await setImmediate();
   };
-  const navigate = (event: boolean) => {
+  const navigate = (emitEvent: boolean) => {
     document = documentB;
     browserDocument = 'browser-document-B';
     epoch += 1;
     loaderId = 'loader-reloaded';
-    if (event) onUpdated.emit(7, { status: 'loading' });
+    if (emitEvent) onUpdated.emit(7, { status: 'loading' });
   };
   const content = () => contentPort(surfaces, tab, browserDocument);
   return {
@@ -333,7 +331,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     },
     unfocus: () => {
       focused = false;
-      chrome.windows.onFocusChanged.emit(-1);
+      (chrome.windows.onFocusChanged as unknown as { emit: (...args: unknown[]) => void }).emit(-1);
     },
     background: () => {
       tab.active = false;

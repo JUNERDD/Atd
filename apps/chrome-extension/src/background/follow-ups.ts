@@ -11,8 +11,12 @@ const ANSWER_MS = 2 * 60_000;
 export class FollowUps {
   private readonly sentAt = new Map<string, number>();
 
+  private readonly failed: (taskId: string) => void;
+
   /** `failed` tells the HUDs showing the task's run that its follow-up did not reach Atd. */
-  constructor(private readonly failed: (taskId: string) => void) {}
+  constructor(failed: (taskId: string) => void) {
+    this.failed = failed;
+  }
 
   sent(taskId: string): void {
     const now = Date.now();

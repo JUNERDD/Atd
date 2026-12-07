@@ -4,7 +4,7 @@ import type { RunView } from '../channel/payloads.ts';
 import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { MAX_REQUEST_TEXT } from '../messages/content.ts';
 import { canReply, ENDED_RUN_STATUSES } from '../messages/views.ts';
-import { extensionPlatform } from '../platform.ts';
+import { getPlatformPolicy, type PlatformPolicy } from '../platform.ts';
 import { openPanel } from './action-surface.ts';
 import { sendAsk, type AskDeps } from './asks.ts';
 import type { FollowUps } from './follow-ups.ts';
@@ -17,7 +17,7 @@ import type { Store } from './store.ts';
 import type { ContentIntent, ContentReply, Surfaces } from './surfaces.ts';
 import { windowsTabRuns, type WindowsAskDisplay } from './windows-ask-display.ts';
 
-export interface ContentIntentDeps extends Pick<AskDeps, 'selectionWitness'> {
+export interface ContentIntentDeps extends Pick<AskDeps, 'selectionWitness' | 'policy'> {
   store: Store;
   /** `send` for frames that need Atd: dropped while the channel is not ready. */
   forward: SendFrame;
@@ -88,7 +88,7 @@ export function handleContentIntent(
         return;
       }
       if (
-        extensionPlatform.os === 'windows' &&
+        !(deps.policy ?? getPlatformPolicy()).sitesEnabled &&
         shown.kind === 'confirmation' &&
         shown.access !== undefined
       )
@@ -134,15 +134,16 @@ async function askFromTab(
   documentId: string | undefined,
 ): Promise<void> {
   const { requestId, taskId, includePage, text, elements, ownInput, pageSelection } = intent;
-  const windows = extensionPlatform.os === 'windows';
-  const answer = windows
+  const policy = deps.policy ?? getPlatformPolicy();
+  const selectedOnly = policy.selectedCaptureOnly;
+  const answer = selectedOnly
     ? reply
     : (status: Parameters<ContentReply>[0]) => deps.surfaces.postToTab(tabId, status);
   const generation = deps.store.state.authorizationGeneration;
   let continueDisplay: ReturnType<WindowsAskDisplay['continuation']>;
   if (taskId !== undefined) {
-    if (windows) {
-      const run = await displayRun(deps, tabId, documentId);
+    if (selectedOnly) {
+      const run = await displayRun(deps, tabId, documentId, policy);
       if (
         run?.taskId !== taskId ||
         !canReply(run) ||
@@ -187,9 +188,10 @@ async function hideFromTab(
   intent: Extract<ContentIntent, { type: 'run.hide' | 'run.dismiss' }>,
   documentId: string | undefined,
 ): Promise<void> {
-  const windows = extensionPlatform.os === 'windows';
-  const run = windows
-    ? await displayRun(deps, tabId, documentId)
+  const policy = deps.policy ?? getPlatformPolicy();
+  const selectedOnly = policy.selectedCaptureOnly;
+  const run = selectedOnly
+    ? await displayRun(deps, tabId, documentId, policy)
     : shows(deps, tabId, intent.taskId, intent.runId);
   if (
     run?.taskId !== intent.taskId ||
@@ -199,18 +201,19 @@ async function hideFromTab(
     return;
   if (intent.type === 'run.dismiss')
     deps.forward({ t: 'run.dismiss', taskId: intent.taskId, runId: intent.runId });
-  const earlier = windows ? [] : earlierTurns(deps.store.state.runs, run);
+  const earlier = selectedOnly ? [] : earlierTurns(deps.store.state.runs, run);
   deps.hidden.hide(
     [run, ...earlier].map((turn) => turn.runId),
     tabId,
   );
-  if (windows) deps.display.withdraw(tabId);
+  if (selectedOnly) deps.display.withdraw(tabId);
 }
 
 async function displayRun(
   deps: ContentIntentDeps,
   tabId: number,
   documentId: string | undefined,
+  policy: PlatformPolicy,
 ): Promise<RunView | null> {
   if (documentId === undefined || deps.surfaces.contentDocumentId(tabId) !== documentId)
     return null;
@@ -222,7 +225,7 @@ async function displayRun(
     documentId,
   );
   if (deps.surfaces.contentDocumentId(tabId) !== documentId) return null;
-  return shownRun(deps.store.state, tabId, runs);
+  return shownRun(deps.store.state, tabId, runs, policy);
 }
 
 /**
@@ -241,8 +244,9 @@ export function handleInvalidContent(
     return;
   }
   const text: unknown = Reflect.get(message, 'text');
+  const policy = deps.policy ?? getPlatformPolicy();
   const tooLong =
-    extensionPlatform.os === 'windows' && typeof text === 'string'
+    policy.enforceUtf16RequestLimit && typeof text === 'string'
       ? text.length > MAX_REQUEST_TEXT
       : overCap(text);
   console.warn('[atd] refused an invalid ask');

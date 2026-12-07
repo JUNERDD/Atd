@@ -2,6 +2,7 @@ import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { sanitizeOrigin, summarizeError } from '../diagnostics/sanitize.ts';
 import { selectedPage, type PageSelection } from '../messages/page-selection.ts';
 import { openPanel } from './action-surface.ts';
+import { verifyVisibleSelectedTab } from './selected-tab.ts';
 import type { Surfaces } from './surfaces.ts';
 
 /** How long a freshly injected content script gets to say `ready`. */
@@ -15,11 +16,12 @@ const READY_TIMEOUT_MS = 1_500;
 export class ContentInjector {
   /** Whether the person allowed file URLs, as last read (unknown until the first read returns). */
   private fileAccess: boolean | undefined;
+  private readonly surfaces: Surfaces;
+  private readonly onDiagnostic: BackgroundDiagReporter | undefined;
 
-  constructor(
-    private readonly surfaces: Surfaces,
-    private readonly onDiagnostic?: BackgroundDiagReporter,
-  ) {
+  constructor(surfaces: Surfaces, onDiagnostic?: BackgroundDiagReporter) {
+    this.surfaces = surfaces;
+    this.onDiagnostic = onDiagnostic;
     this.readFileAccess().catch(() => undefined);
   }
 
@@ -84,11 +86,8 @@ export class ContentInjector {
   ): Promise<string | undefined> {
     if (!authorized() || !scriptable(url, false)) return;
     try {
-      const tab = await chrome.tabs.get(tabId);
-      if (tab.id !== tabId || !tab.active || tab.url !== url || tab.pendingUrl !== undefined)
-        return;
-      const window = await chrome.windows.get(tab.windowId);
-      if (!window.focused || !authorized()) return;
+      const visible = await verifyVisibleSelectedTab({ tabId, url, stillValid: authorized });
+      if (visible === undefined) return;
       const [frame] = await chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
         injectImmediately: true,
@@ -177,11 +176,49 @@ function scriptable(url: string, fileAccess: boolean): boolean {
  * turns out not to run after all, Atd's panel opens instead; Chrome may refuse that this long after
  * the person's action, which leaves nothing more to do.
  */
-export async function openAsk(
+async function openAsk(
   tab: { id: number; windowId: number },
   injector: ContentInjector,
   surfaces: Surfaces,
 ): Promise<void> {
   if ((await injector.ensure(tab.id)) && surfaces.postToTab(tab.id, { type: 'ask.open' })) return;
   await openPanel({ windowId: tab.windowId });
+}
+
+/**
+ * The person asked for Atd in `tab` (the toolbar button, the ask shortcut): the in-page ask where
+ * the tab's content script can run, in every connection state, else Atd's panel. Decided before
+ * anything is awaited, so the panel opens within the person's gesture; the in-page ask waits for
+ * the restored state (a click may have woken the worker).
+ */
+export function askInTab(
+  tab: chrome.tabs.Tab,
+  injector: ContentInjector,
+  surfaces: Surfaces,
+  booted: Promise<void>,
+): void {
+  const tabId = tab.id;
+  if (tabId === undefined || !injector.reaches(tab)) {
+    void openPanel({ windowId: tab.windowId });
+    return;
+  }
+  void booted.then(() => openAsk({ id: tabId, windowId: tab.windowId }, injector, surfaces));
+}
+
+/**
+ * The ask shortcut: the in-page ask (or the panel where it cannot run) whatever the person chose
+ * for the toolbar button. Chrome names the tab for a shortcut pressed in a browser window; without
+ * one, the query costs the gesture and the panel may no longer open.
+ */
+export async function askFromShortcut(
+  tab: chrome.tabs.Tab | undefined,
+  injector: ContentInjector,
+  surfaces: Surfaces,
+  booted: Promise<void>,
+): Promise<void> {
+  const target =
+    tab?.id === undefined
+      ? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]
+      : tab;
+  if (target !== undefined) askInTab(target, injector, surfaces, booted);
 }
