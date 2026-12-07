@@ -1,0 +1,14 @@
+[package]
+name = "ai-win-launcher"
+version = "0.1.0"
+description = "Windows plugin CLI launcher"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "atd-cli-launcher"
+path = "src/main.rs"
+
+[lints]
+workspace = true

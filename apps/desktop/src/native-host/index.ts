@@ -6,7 +6,8 @@ import {
   type AgentChannelValues,
 } from '../client/agent/bridge-client';
 import type { DesktopBridge } from '../client/contract';
-import type { NativeBridge } from '../native-bridge/client';
+import { nativeBridgePlatform, type NativeBridge } from '../native-bridge/client';
+import { PanelEventQueue } from '../native-bridge/panel-event-queue';
 import { nativePluginSurfaces } from './native-plugin-surfaces';
 import { preferencePusher } from './preference-push';
 import { nativeAddons } from './native-addons';
@@ -56,7 +57,7 @@ function pageOrigin(): string {
 }
 
 /**
- * Installs `window.desktop` for a page the macOS shell hosts in a WKWebView. It runs the shared
+ * Installs `window.desktop` for a page hosted by the native shell. It runs the shared
  * request handling, task cache and provider client (`src/client`), reaching the service through
  * the shell's relay: HTTP as same-origin fetches the scheme handler forwards, the
  * stream over virtual sockets. Host abilities go through native calls. Only the panel owns the
@@ -71,6 +72,7 @@ export async function installNativeHost(
 ): Promise<void> {
   // Before the first await: the shell replays `update.state` as soon as the page is ready, and
   // can send an Ask or the mini panel's New task before this host is installed.
+  const panelEvents = surface === 'panel' ? native.panelEvents : null;
   const update = surface === 'panel' ? nativeUpdate(native) : undefined;
   const onSelectionAsk =
     surface === 'panel' ? nativeHeldRequest(native, 'selection.ask') : undefined;
@@ -102,11 +104,20 @@ export async function installNativeHost(
   const emit = <C extends AgentChannel>(channel: C, value: AgentChannelValues[C]) => {
     for (const listener of channels[channel]) listener(value);
   };
+  const shortcutLaunches =
+    panelEvents &&
+    new PanelEventQueue<AgentChannelValues['launch']>(
+      panelEvents.signal,
+      'command launch',
+      (launch) => emit('launch', launch),
+    );
+  shortcutLaunches?.setReady(() => channels.launch.size > 0);
   const listen = <C extends AgentChannel>(
     channel: C,
     listener: (value: AgentChannelValues[C]) => void,
   ) => {
     channels[channel].add(listener);
+    if (channel === 'launch') shortcutLaunches?.flush();
     return () => {
       channels[channel].delete(listener);
     };
@@ -131,6 +142,7 @@ export async function installNativeHost(
     toolbar?.sync();
     miniPanel?.sync();
     commandOptions?.sync();
+    panelEvents?.shortcuts.flush();
   });
   const requests = new AgentRequests<PageHolder>(
     connection,
@@ -142,6 +154,9 @@ export async function installNativeHost(
     },
     (_page, event) => emit('changed', event),
   );
+  type Catalog = ReturnType<NativeCommands['list']>;
+  let pushingCatalog: Catalog | undefined;
+  let routedCatalog: Catalog | undefined;
   const shortcutsApplied = (state: GlobalShortcutState) => {
     settings.setShell({
       shortcutAvailable: state.panelAvailable,
@@ -149,15 +164,25 @@ export async function installNativeHost(
       recordShortcutAvailable: state.recordAvailable,
     });
     requests.broadcast();
+    routedCatalog = pushingCatalog;
+    panelEvents?.shortcuts.flush();
   };
   const shortcuts =
     surface === 'panel'
       ? nativeShortcuts(native, commands, messages, {
-          appShortcuts: () => (settings.loaded() ? latest.shortcuts : null),
+          appShortcuts: () => {
+            if (!settings.loaded()) return null;
+            if (panelEvents) pushingCatalog = commands.list();
+            return latest.shortcuts;
+          },
           applied: shortcutsApplied,
-          launch: (launch) => emit('launch', launch),
+          launch: (launch) => {
+            if (shortcutLaunches) shortcutLaunches.push(launch);
+            else emit('launch', launch);
+          },
         })
       : null;
+  panelEvents?.shortcuts.setReady(({ id }) => commands.canDispatchShortcut(id, routedCatalog));
   if (surface !== 'panel') followShortcutState(messages, commands, shortcutsApplied);
   const toolbar =
     surface === 'panel'
@@ -219,8 +244,13 @@ export async function installNativeHost(
   void settings.ready.catch((error: unknown) => {
     console.error('The native shell did not report its window state:', error);
   });
+  const light = surface === 'panel' ? nativeLightCommand(native, requests) : null;
+  if (light && panelEvents) {
+    const { onAction } = light;
+    light.onAction = (listener) => panelEvents.progress.listen(listener, onAction);
+  }
   const bridge: DesktopBridge = {
-    platform: 'darwin',
+    platform: nativeBridgePlatform(),
     beginShortcutRecording: nativeShortcutRecording(native),
     settings: settings.bridge,
     ...(surface === 'panel'
@@ -248,7 +278,7 @@ export async function installNativeHost(
       }, listen),
       rememberArguments: (commandId, values, shortcutId) =>
         commands.remember(commandId, values, shortcutId),
-      ...(surface === 'panel' ? { light: nativeLightCommand(native, requests) } : {}),
+      ...(light ? { light } : {}),
       ...(focusWrite ? { focusWrite } : {}),
     },
     service,

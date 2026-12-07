@@ -1,4 +1,4 @@
-import type { NativeBridge, PostParams } from '../native-bridge/client';
+import { nativeBridgePlatform, type NativeBridge, type PostParams } from '../native-bridge/client';
 
 type Rect = PostParams<'window.dragRegions'>['rects'][number];
 
@@ -73,15 +73,26 @@ function portalHoles(root: Element): Rect[] {
     .filter(area);
 }
 
+// getBoundingClientRect supplies viewport CSS coordinates even when a subtree uses CSS zoom.
+// Pinch zoom moves and scales the visible viewport independently of the layout viewport.
+function captionControls(): Rect[] {
+  if (window !== window.top || nativeBridgePlatform() !== 'win32') return [];
+  const viewport = window.visualViewport;
+  const scale = viewport?.scale || 1;
+  const right = viewport ? viewport.offsetLeft + viewport.width : window.innerWidth;
+  const width = 138 / scale;
+  return [{ x: right - width, y: viewport?.offsetTop ?? 0, width, height: 52 / scale }];
+}
+
 function dragSnapshot(root: Element): { rects: Rect[]; chrome: boolean } {
-  const portals = portalHoles(root);
+  const windowHoles = [...portalHoles(root), ...captionControls()];
   let chrome = false;
   const rects = [...document.querySelectorAll(DRAG_AREAS)].flatMap((element) => {
     const initial = [bounds(element)].filter(area);
     if (initial.length > 0) chrome = true;
     const holes = [...element.querySelectorAll(NO_DRAG)].map(bounds).filter(area);
     let current = initial;
-    for (const hole of [...holes, ...portals])
+    for (const hole of [...holes, ...windowHoles])
       current = current.flatMap((rect) => subtract(rect, hole));
     return current;
   });
@@ -222,6 +233,8 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
   const clear = () => bridge.post('window.dragRegions', { rects: [], chrome: false });
   document.addEventListener('visibilitychange', onDocumentVisibility);
   window.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('resize', schedule);
+  window.visualViewport?.addEventListener('scroll', schedule);
   window.addEventListener('pagehide', clear);
   observeAreas();
   schedule();
@@ -234,6 +247,8 @@ export function publishDragRegions(bridge: NativeBridge, root: HTMLElement): () 
     stopVisibility();
     document.removeEventListener('visibilitychange', onDocumentVisibility);
     window.removeEventListener('resize', schedule);
+    window.visualViewport?.removeEventListener('resize', schedule);
+    window.visualViewport?.removeEventListener('scroll', schedule);
     window.removeEventListener('pagehide', clear);
     clear();
   };

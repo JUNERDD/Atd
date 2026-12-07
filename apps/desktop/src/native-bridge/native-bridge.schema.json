@@ -3475,6 +3475,10 @@
                       {
                         "type": "string",
                         "const": "shift"
+                      },
+                      {
+                        "type": "string",
+                        "const": "control"
                       }
                     ]
                   },
@@ -13300,6 +13304,10 @@
               {
                 "type": "string",
                 "const": "shift"
+              },
+              {
+                "type": "string",
+                "const": "control"
               }
             ]
           },

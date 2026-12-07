@@ -2,6 +2,7 @@ import { parse } from '@atd/agent-contracts';
 import { Type, type Static } from 'typebox';
 import { NativeCalls, type ShortcutResultSchema } from './calls';
 import { MESSAGE_HANDLER, NativeEvents, type NativePosts } from './contract';
+import { PanelEventQueue } from './panel-event-queue';
 
 export type NativeCallName = keyof typeof NativeCalls;
 export type NativePostName = keyof typeof NativePosts;
@@ -20,13 +21,21 @@ declare global {
   interface Window {
     /** WebKit's script message handlers; only the macOS shell registers `aiNative`. */
     webkit?: { messageHandlers?: Record<string, ScriptMessageHandler | undefined> };
-    /** The delivery function Swift calls (`DELIVER_SCRIPT`). */
+    /** WebView2's native script transport. */
+    chrome?: { webview?: ScriptMessageHandler };
+    /** The Windows shell sets this on the renderer's top-level document before page scripts. */
+    readonly __atdPlatform?: 'win32';
+    /** Delivery from the native shell. */
     aiNative?: { deliver: (message: unknown) => void };
   }
 }
 
+export function nativeBridgePlatform(): 'darwin' | 'win32' {
+  return window.__atdPlatform === 'win32' ? 'win32' : 'darwin';
+}
+
 /**
- * The outer shape of a Swift message. Each part is then checked against its own schema from the
+ * The outer shape of a message from the shell. Each part is then checked against its schema from the
  * contract (a result against its call, an event payload against its event), so every message is
  * fully validated once.
  */
@@ -61,11 +70,14 @@ function isEventName(name: string): name is NativeEventName {
 }
 
 /**
- * The page's end of the bridge to the macOS shell. Calls resolve with their validated result;
+ * The page's end of the bridge to the native shell. Calls resolve with their validated result;
  * events reach the listeners registered with `on`. A message that fails validation is dropped and
  * reported, and a failed result rejects its call.
  */
 export class NativeBridge {
+  private static panelLifetime: AbortController | null = null;
+  readonly panelEvents = this.connectPanelEvents();
+
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
   private readonly listeners: Listeners = {
@@ -113,16 +125,40 @@ export class NativeBridge {
   private constructor(private readonly handler: ScriptMessageHandler) {}
 
   /**
-   * The bridge when the macOS shell hosts this page, with its delivery function installed and
-   * Swift told the page is ready; null in tests and in a plain browser.
+   * Install delivery before telling the hosting shell the page is ready.
    */
   static connect(): NativeBridge | null {
-    const handler = window.webkit?.messageHandlers?.[MESSAGE_HANDLER];
+    const handler = window.webkit?.messageHandlers?.[MESSAGE_HANDLER] ?? window.chrome?.webview;
     if (!handler) return null;
+    NativeBridge.panelLifetime?.abort();
+    NativeBridge.panelLifetime = null;
     const bridge = new NativeBridge(handler);
     window.aiNative = { deliver: (message) => bridge.deliver(message) };
     bridge.post('bridge.ready', {});
     return bridge;
+  }
+
+  private connectPanelEvents() {
+    // The Windows shell navigates the Panel to the root URL and gives the other surfaces hashes.
+    if (nativeBridgePlatform() !== 'win32' || window.top !== window || window.location.hash)
+      return null;
+    const lifetime = new AbortController();
+    NativeBridge.panelLifetime = lifetime;
+    const { signal } = lifetime;
+    window.addEventListener('pagehide', () => lifetime.abort(), { once: true, signal });
+    return {
+      signal,
+      shortcuts: new PanelEventQueue<EventPayload<'shortcut.command'>>(
+        signal,
+        'shortcut.command',
+        (value) => this.notify('shortcut.command', value),
+      ),
+      progress: new PanelEventQueue<EventPayload<'commandProgress.action'>>(
+        signal,
+        'commandProgress.action',
+        (value) => this.notify('commandProgress.action', value),
+      ),
+    };
   }
 
   call<M extends NativeCallName>(method: M, params: CallParams<M>): Promise<CallResult<M>> {
@@ -133,7 +169,12 @@ export class NativeBridge {
         settle: (value) => resolve(parse(result, value)),
         reject,
       });
-      this.handler.postMessage({ type: 'call', id, method, params });
+      try {
+        this.handler.postMessage({ type: 'call', id, method, params });
+      } catch (error) {
+        this.pending.delete(id);
+        reject(error);
+      }
     });
   }
 
@@ -150,13 +191,18 @@ export class NativeBridge {
     return () => listeners.delete(listener);
   }
 
-  /** Swift's entry point. Synchronous: Swift keeps at most one delivery in flight. */
+  /** The shell's synchronous delivery entry point. */
   private deliver(raw: unknown): void {
     try {
       const message = parse(EnvelopeSchema, raw);
       if (message.type === 'event') {
         if (!isEventName(message.event)) throw new TypeError(`Unknown event ${message.event}.`);
-        this.emit(message.event, message.payload);
+        const { event, payload } = message;
+        if (this.panelEvents && event === 'shortcut.command')
+          this.panelEvents.shortcuts.push(parse(NativeEvents[event], payload));
+        else if (this.panelEvents && event === 'commandProgress.action')
+          this.panelEvents.progress.push(parse(NativeEvents[event], payload));
+        else this.emit(event, payload);
         return;
       }
       const pending = this.pending.get(message.id);
@@ -177,7 +223,10 @@ export class NativeBridge {
 
   private emit<E extends NativeEventName>(event: E, payload: unknown): void {
     const schema: (typeof NativeEvents)[E] = NativeEvents[event];
-    const value = parse(schema, payload);
+    this.notify(event, parse(schema, payload));
+  }
+
+  private notify<E extends NativeEventName>(event: E, value: EventPayload<E>): void {
     const listeners: Set<(payload: EventPayload<E>) => void> = this.listeners[event];
     for (const listener of listeners) {
       // One failing listener must not keep the event from the others.
