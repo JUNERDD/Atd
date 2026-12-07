@@ -1,0 +1,219 @@
+name: Rehearse signed Windows updates through an isolated R2 mirror
+on:
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.mode == 'rehearsal'
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.select.outputs.base }}
+      id: ${{ steps.select.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - id: select
+        env:
+          TARGET: ${{ inputs.version }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { appendFileSync } from 'node:fs';
+          import { baseVersion, rehearsalPrefix } from './ops/release-downloads/windows-rehearsal.mjs';
+          const id = process.env.GITHUB_RUN_ID + '-' + process.env.GITHUB_RUN_ATTEMPT;
+          rehearsalPrefix(id);
+          const tags = execFileSync('git', ['tag', '--list', 'v*'], {encoding:'utf8'}).trim().split('\n');
+          const base = baseVersion(process.env.TARGET,tags);
+          appendFileSync(process.env.GITHUB_OUTPUT, 'base=' + base + '\nid=' + id + '\n');
+          NODE
+
+  base_x64:
+    needs: versions
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      arch: x64
+      marketing_version: ${{ needs.versions.outputs.base }}
+      rehearsal_run: ${{ needs.versions.outputs.id }}
+      no_delta: true
+
+  target_x64:
+    needs: [versions, base_x64]
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      arch: x64
+      marketing_version: ${{ inputs.version }}
+      rehearsal_run: ${{ needs.versions.outputs.id }}
+      rehearsal_previous_id: ${{ needs.base_x64.outputs.artifact-id }}
+
+  base_arm64:
+    needs: versions
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      arch: arm64
+      marketing_version: ${{ needs.versions.outputs.base }}
+      rehearsal_run: ${{ needs.versions.outputs.id }}
+      no_delta: true
+
+  target_arm64:
+    needs: [versions, base_arm64]
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/release-windows.yml
+    with:
+      arch: arm64
+      marketing_version: ${{ inputs.version }}
+      rehearsal_run: ${{ needs.versions.outputs.id }}
+      rehearsal_previous_id: ${{ needs.base_arm64.outputs.artifact-id }}
+
+  mirror:
+    needs: [versions, base_x64, target_x64, base_arm64, target_arm64]
+    environment: windows-rehearsal-storage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.base_x64.outputs.artifact-id }}
+          path: evidence/base/win-x64
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.target_x64.outputs.artifact-id }}
+          path: evidence/target/win-x64
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.base_arm64.outputs.artifact-id }}
+          path: evidence/base/win-arm64
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.target_arm64.outputs.artifact-id }}
+          path: evidence/target/win-arm64
+      - name: Upload and read back both catalogs, packages and private test feeds
+        env:
+          R2_DOWNLOAD_ACCOUNT_ID: ${{ secrets.R2_REHEARSAL_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_REHEARSAL_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_REHEARSAL_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BASE: ${{ needs.versions.outputs.base }}
+          TARGET: ${{ inputs.version }}
+          PREFIX_ID: ${{ needs.versions.outputs.id }}
+        run: node ops/release-downloads/windows-rehearsal.mjs publish evidence "$BASE" "$TARGET" "$PREFIX_ID"
+
+  update:
+    name: Installed ${{ matrix.arch }} ${{ matrix.route }} update
+    needs: [versions, mirror, base_x64, target_x64, base_arm64, target_arm64]
+    # Disposable client desktop with a logged-in fixture account and no installed Atd.
+    # These environment-protected machines run the genuine native confirmation.
+    environment: windows-rehearsal-desktop
+    runs-on:
+      group: atd-windows-rehearsal
+      labels: ${{ matrix.arch }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        route: [Full, Delta]
+    defaults:
+      run:
+        shell: pwsh
+    permissions:
+      contents: read
+      actions: read
+    env:
+      ATD_WINDOWS_ISOLATED_TESTS: '1'
+      ATD_AZURE_PUBLISHER_SUBJECT: ${{ vars.ATD_AZURE_PUBLISHER_SUBJECT }}
+      ATD_AZURE_ROOT_SHA256: ${{ vars.ATD_AZURE_ROOT_SHA256 }}
+      ATD_AZURE_PROFILE_EKU: ${{ vars.ATD_AZURE_PROFILE_EKU }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ matrix.arch == 'x64' && needs.base_x64.outputs.artifact-id || needs.base_arm64.outputs.artifact-id }}
+          path: base
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ matrix.arch == 'x64' && needs.target_x64.outputs.artifact-id || needs.target_arm64.outputs.artifact-id }}
+          path: target-evidence
+      - name: Install the signed base and fetch the update through the real native entry
+        env:
+          BASE: ${{ needs.versions.outputs.base }}
+          TARGET: ${{ inputs.version }}
+          PREFIX_ID: ${{ needs.versions.outputs.id }}
+          ROUTE: ${{ matrix.route }}
+        run: |
+          ./apps/windows/test/rehearse-r2-update.ps1 -BaseDirectory base -TargetDirectory target-evidence -BaseVersion $env:BASE -TargetVersion $env:TARGET -RunId $env:PREFIX_ID -Route $env:ROUTE -EvidenceFile results.json
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: windows-rehearsal-${{ matrix.arch }}-${{ matrix.route }}-evidence
+          path: results.json
+          if-no-files-found: error
+
+  cleanup:
+    needs: [versions, mirror, update]
+    if: always() && needs.versions.result == 'success' && needs.mirror.result != 'skipped'
+    environment: windows-rehearsal-storage
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Remove only this attempt's explicit test objects
+        env:
+          R2_DOWNLOAD_ACCOUNT_ID: ${{ secrets.R2_REHEARSAL_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_REHEARSAL_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_REHEARSAL_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          BASE: ${{ needs.versions.outputs.base }}
+          TARGET: ${{ inputs.version }}
+          PREFIX_ID: ${{ needs.versions.outputs.id }}
+        run: node ops/release-downloads/windows-rehearsal.mjs clean . "$BASE" "$TARGET" "$PREFIX_ID"

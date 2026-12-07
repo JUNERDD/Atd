@@ -806,6 +806,18 @@ architecture, both for macOS 15 or later:
 `https://downloads.atd.best/latest/Atd-x64.dmg` (Intel). These permanent URLs track the newest
 verified stable installer without rebuilding the website for each release, and save as
 `Atd-<version>-<arch>.dmg`.
+When the stable mirror includes `win-x64` or `win-arm64`, the same section offers the verified Setup.exe for that architecture. Windows visitors initially see Windows; the text control switches platforms. The public build reads the stable manifest for prerendering and structured data. An offline build can supply its file with `ATD_WEBSITE_DOWNLOAD_MANIFEST`. The hydrated page refreshes availability from the same-origin `/downloads/latest.json` and preview versions from `/downloads/rc.json`. Mac-only manifests retain the two Mac links. The Windows desktop and compact review frames in English and Chinese are in the Website page section `project/5238:37045`.
+
+#### Refresh the static download snapshot
+
+Publish the bilingual release articles first. The build takes its Windows installer list from the live stable pointer, so those pages can go online before the installers exist. After the stable mirror job verifies its pointers, wait for the mirror's 60-second public cache to expire and confirm the public stable manifest shows the intended architectures. The release operator then rebuilds the site's production deployment. Repeat this step after a stable mirror rollback, including a rollback to a Mac-only release.
+
+1. In Vercel, open the `atd-agent` project's **Deployments**, select the current reviewed production deployment for `main`, and choose **Redeploy** to Production. Clear **Use existing Build Cache** to read the updated mirror during prerendering. [Vercel deployment management](https://vercel.com/docs/deployments/managing-deployments)
+2. Once the rebuilt deployment serves the production domain, run `node apps/website/scripts/verify-download-snapshot.mjs` from the repository root. It reads the public stable manifest and both production home pages and checks their HTML titles, noscript installer links and SoftwareApplication URLs before hydration.
+3. Record the mirror run ID, Vercel deployment ID, commit and successful checker output in the release or rollback log. If they disagree, check the active deployment and its build log, then repeat the rebuild and check. The release articles stay online throughout.
+
+For an offline rehearsal, set `ATD_WEBSITE_DOWNLOAD_MANIFEST` to the absolute path of the fixture, run `pnpm --filter @atd/website build`, then run `node apps/website/scripts/verify-download-snapshot.mjs --manifest <fixture> --site-dir apps/website/dist/client`.
+
 The release workflow mirrors GitHub's original bytes to the separate `atd-releases` R2 bucket;
 the latest URL's cache expires within 60 seconds. The root README also keeps a GitHub alternative.
 A quiet line under the keys offers the preview builds, `https://downloads.atd.best/rc/Atd-arm64.dmg`

@@ -38,13 +38,14 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const byPath = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
 
 /** The manifest and archive bytes of one payload; `addon.json` first, then files by path. */
-function archive(payload, arch) {
+function archive(payload, arch, platform) {
   const files = [...payload.files].sort(byPath);
   const manifest = {
     schemaVersion: 1,
     id: payload.id,
     version: payload.version,
     arch,
+    platform,
     entries: payload.entries,
     executables: files.filter((file) => file.executable).map((file) => file.path),
     files: files.map((file) => ({
@@ -64,24 +65,32 @@ function archive(payload, arch) {
     })),
   ];
   const unpackedSize = entries.reduce((total, entry) => total + entry.data.length, 0);
-  return { manifest, bytes: writeArchive(entries), unpackedSize };
+  return { manifestSha256: sha256(manifestBytes), bytes: writeArchive(entries), unpackedSize };
 }
 
 /**
  * Packs every add-on for `arch` into `outDir`, replacing an earlier run's archives and lock there,
  * and returns the lock file's path and the lock. `urls(artifact, file)` lists an archive's URLs.
  */
-export async function packAddons({ arch, outDir, urls }) {
+export async function packAddons({ arch, outDir, urls, platform = 'darwin' }) {
   await mkdir(outDir, { recursive: true });
   for (const name of await readdir(outDir))
     if (ARCHIVE_PATTERN.test(name) || name === LOCK_FILE) await rm(path.join(outDir, name));
   const addons = [];
+  const manifestHashes = {};
   for (const payload of [
     await browserPayload({ repoRoot }),
     await wpsSelectionPayload({ repoRoot }),
   ]) {
-    const { bytes, unpackedSize } = archive(payload, arch);
-    const artifact = { id: payload.id, version: payload.version, arch, sha256: sha256(bytes) };
+    const { bytes, unpackedSize, manifestSha256 } = archive(payload, arch, platform);
+    manifestHashes[payload.id] = manifestSha256;
+    const artifact = {
+      id: payload.id,
+      version: payload.version,
+      arch,
+      platform,
+      sha256: sha256(bytes),
+    };
     const file = path.join(outDir, archiveName(artifact));
     await writeFile(file, bytes);
     addons.push({ ...artifact, size: bytes.length, unpackedSize, urls: urls(artifact, file) });
@@ -94,7 +103,7 @@ export async function packAddons({ arch, outDir, urls }) {
   const lockFile = path.join(outDir, LOCK_FILE);
   await writeFile(lockFile, `${JSON.stringify(lock, null, 2)}\n`);
   process.stdout.write(`Wrote ${lockFile}\n`);
-  return { lockFile, lock };
+  return { lockFile, lock, manifestHashes };
 }
 
 /** Release URLs for `appVersion`, which names the GitHub release that carries the archives. */
@@ -140,7 +149,7 @@ async function main() {
   await verifyAddons({ node, lock: lockFile, dir: DEV_ADDONS_DIR, arch });
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     await main();
   } catch (error) {

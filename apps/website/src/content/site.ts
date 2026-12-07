@@ -61,4 +61,5 @@ export const site = {
   licenseUrl: 'https://github.com/JUNERDD/Atd/blob/main/LICENSE',
   /** The default global shortcut that shows and hides the panel. */
   shortcut: ['⌘', '⇧', 'Space'],
+  windowsShortcut: ['Ctrl', 'Shift', 'Space'],
 } as const;

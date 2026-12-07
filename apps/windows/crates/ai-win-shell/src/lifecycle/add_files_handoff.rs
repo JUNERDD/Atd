@@ -21,6 +21,10 @@ use std::{
 pub enum Entry {
     Normal,
     Silent,
+    InstallPending {
+        restart: bool,
+        check: bool,
+    },
     Files(Ticket),
     Toast,
     #[cfg(feature = "win11-widgets-board")]
@@ -32,6 +36,37 @@ impl Entry {
         let args: Vec<_> = std::env::args_os().skip(1).collect();
         Ok(match args.as_slice() {
             [] => Self::Normal,
+            [flag] if flag == "--pending-update-session" => Self::InstallPending {
+                restart: true,
+                check: false,
+            },
+            [flag, option] if flag == "--pending-update-session" && option == "--no-restart" => {
+                Self::InstallPending {
+                    restart: false,
+                    check: false,
+                }
+            }
+            [flag, check]
+                if flag == "--pending-update-session"
+                    && check == "--check-mirror"
+                    && option_env!("ATD_WINDOWS_REHEARSAL_MIRROR_ID").is_some() =>
+            {
+                Self::InstallPending {
+                    restart: true,
+                    check: true,
+                }
+            }
+            [flag, check, no_restart]
+                if flag == "--pending-update-session"
+                    && check == "--check-mirror"
+                    && no_restart == "--no-restart"
+                    && option_env!("ATD_WINDOWS_REHEARSAL_MIRROR_ID").is_some() =>
+            {
+                Self::InstallPending {
+                    restart: false,
+                    check: true,
+                }
+            }
             [argument] if argument == "--launched-at-login" => Self::Silent,
             [argument] if embedding(argument) => Self::Toast,
             [one, two] if embedding(one) && embedding(two) => Self::Toast,
@@ -61,7 +96,7 @@ impl Entry {
 
     pub fn background(&self) -> bool {
         match self {
-            Self::Silent | Self::Toast => true,
+            Self::Silent | Self::Toast | Self::InstallPending { .. } => true,
             #[cfg(feature = "win11-widgets-board")]
             Self::Board => true,
             _ => false,
@@ -74,7 +109,7 @@ impl Entry {
             Self::Files(ticket) => Some(Command::AddFiles {
                 ticket: ticket.clone(),
             }),
-            Self::Silent | Self::Toast => None,
+            Self::Silent | Self::Toast | Self::InstallPending { .. } => None,
             #[cfg(feature = "win11-widgets-board")]
             Self::Board => Some(Command::WidgetBoard),
         }

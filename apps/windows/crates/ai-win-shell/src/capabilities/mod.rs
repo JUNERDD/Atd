@@ -5,6 +5,7 @@ mod cancellation;
 pub(crate) mod client;
 mod clipboard;
 mod computer;
+pub(crate) use computer::verify_browser_command;
 mod control;
 pub(crate) mod file_dialogs;
 mod host_report;

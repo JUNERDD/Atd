@@ -259,7 +259,7 @@ jobs:
       - name: Stage the add-ons beside the dmg
         run: |
           cp "$RUNNER_TEMP/handoff"/Atd-addon-*.tar.gz dist/
-          cp "$RUNNER_TEMP/handoff"/addons.lock.json "dist/addons-$RELEASE_ARCH.lock.json"
+          cp "$RUNNER_TEMP/handoff"/addons.lock.json "dist/addons-darwin-$RELEASE_ARCH.lock.json"
           ls -l dist
       - name: Upload the dmg and add-ons
         id: dmg
@@ -356,7 +356,7 @@ jobs:
         run: |
           lock="$APP/Contents/Resources/agent-service/addons.lock.json"
           node="$APP/Contents/Resources/node/bin/node"
-          cmp "$lock" "dmg/addons-$ADDON_ARCH.lock.json"
+          cmp "$lock" "dmg/addons-darwin-$ADDON_ARCH.lock.json"
           "$node" apps/macos/scripts/verify-app.mjs addons --node "$node" --lock "$lock" \
             --dir dmg --arch "$ADDON_ARCH"
       # Reuse the verified x64 Release bundle. Only the test driver is compiled here; the app

@@ -43,10 +43,10 @@ impl SuspendedService {
     }
 }
 
-fn handle(value: &OwnedHandle) -> HANDLE {
+pub(crate) fn handle(value: &OwnedHandle) -> HANDLE {
     HANDLE(value.as_raw_handle())
 }
-fn own(h: HANDLE) -> OwnedHandle {
+pub(crate) fn own(h: HANDLE) -> OwnedHandle {
     // SAFETY: callers transfer a newly created, unique handle on a successful Win32 call.
     unsafe { OwnedHandle::from_raw_handle(h.0) }
 }
@@ -133,19 +133,19 @@ pub(super) fn fixed_member(root: &Path, relative: &Path) -> io::Result<PathBuf> 
     Ok(expected)
 }
 
-struct Attributes {
-    list: LPPROC_THREAD_ATTRIBUTE_LIST,
+pub(crate) struct Attributes {
+    pub(crate) list: LPPROC_THREAD_ATTRIBUTE_LIST,
     _memory: Vec<usize>,
 }
 impl Attributes {
-    fn new() -> windows::core::Result<Self> {
+    pub(crate) fn new(count: u32) -> windows::core::Result<Self> {
         let mut bytes = 0;
         // SAFETY: first call queries the required size; memory is suitably aligned and owned.
         unsafe {
-            let _ = InitializeProcThreadAttributeList(None, 2, None, &mut bytes);
+            let _ = InitializeProcThreadAttributeList(None, count, None, &mut bytes);
             let mut memory = vec![0usize; bytes.div_ceil(size_of::<usize>())];
             let list = LPPROC_THREAD_ATTRIBUTE_LIST(memory.as_mut_ptr().cast());
-            InitializeProcThreadAttributeList(Some(list), 2, None, &mut bytes)?;
+            InitializeProcThreadAttributeList(Some(list), count, None, &mut bytes)?;
             Ok(Self {
                 list,
                 _memory: memory,
@@ -160,7 +160,7 @@ impl Drop for Attributes {
     }
 }
 
-fn inheritable(file: &File) -> io::Result<OwnedHandle> {
+pub(crate) fn inheritable(file: &impl AsRawHandle) -> io::Result<OwnedHandle> {
     let mut result = HANDLE::default();
     // SAFETY: Duplicates an open file for inheritance only by the explicit handle list.
     unsafe {
@@ -201,7 +201,7 @@ fn environment(bin: &Path, broker_pipe: &str) -> io::Result<Vec<u16>> {
     Ok(block)
 }
 
-fn quote(args: &[&OsStr]) -> Vec<u16> {
+pub(crate) fn quote(args: &[&OsStr]) -> Vec<u16> {
     let mut out = Vec::new();
     for arg in args {
         if !out.is_empty() {
@@ -260,7 +260,7 @@ pub(super) fn launch_suspended(
             (&raw const limits).cast(),
             size_of_val(&limits) as u32,
         )?;
-        let attrs = Attributes::new()?;
+        let attrs = Attributes::new(2)?;
         let jobs = [handle(&job)];
         for (attr, values) in [
             (PROC_THREAD_ATTRIBUTE_HANDLE_LIST, handles.as_slice()),

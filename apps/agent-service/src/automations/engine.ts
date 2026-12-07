@@ -121,6 +121,10 @@ export class AutomationEngine {
     return this.ticking;
   }
 
+  busyForUpdate(): boolean {
+    return this.dispatcher.busyForUpdate();
+  }
+
   /** Whether the automation has a run that has not ended. */
   running(automationId: string): boolean {
     const runs = this.deps.store.data.state.automations[automationId]?.runs ?? [];
@@ -150,6 +154,7 @@ export class AutomationEngine {
    * refused for a plugin automation not set up yet.
    */
   async runNow(automationId: string): Promise<AutomationRun> {
+    this.deps.manager.updateQuiescence?.assertOpen();
     if (this.deps.store.problem)
       throw new ConflictError('Automations cannot run until their saved data can be read.');
     const automation = this.deps.store.data.definitions.automations.find(

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { windowsVersions, publishedWindows } from '../../content/windows-downloads';
 import { site, type Download } from '../../content/site';
 
 type Arch = Download['arch'];
@@ -44,16 +45,24 @@ function archVersion(manifest: unknown, arch: Arch): unknown {
  * while the manifest loads, when it can't be read, and whenever the channel serves the stable
  * release or an older candidate, so a preview link never offers a build behind the stable one.
  */
-export function usePreviewArchs(): ReadonlySet<Arch> {
+export function useDownloadChannels() {
+  const [windows, setWindows] = useState(publishedWindows);
+  const [previewWindows, setPreviewWindows] = useState<ReturnType<typeof windowsVersions>>({});
   const [archs, setArchs] = useState<ReadonlySet<Arch>>(() => new Set());
 
   useEffect(() => {
     const stable = parseVersion(site.version);
     if (!stable) return;
     const controller = new AbortController();
+    fetch('/downloads/latest.json', { signal: controller.signal })
+      .then(async (response) => {
+        if (response.ok) setWindows(windowsVersions(await response.json(), 'latest'));
+      })
+      .catch(() => {});
     fetch(site.previewManifestUrl, { signal: controller.signal })
       .then((response) => (response.ok ? response.json() : null))
       .then((manifest: unknown) => {
+        setPreviewWindows(windowsVersions(manifest, 'rc'));
         const newer = site.downloads.filter((download) => {
           const version = parseVersion(archVersion(manifest, download.arch));
           return version !== null && isNewer(version, stable);
@@ -65,5 +74,12 @@ export function usePreviewArchs(): ReadonlySet<Arch> {
     return () => controller.abort();
   }, []);
 
-  return archs;
+  const newerWindows = Object.entries(previewWindows)
+    .filter(([arch, v]) => {
+      const version = parseVersion(v);
+      const stable = parseVersion(windows[arch as keyof typeof windows] ?? site.version);
+      return version && stable && isNewer(version, stable);
+    })
+    .map(([arch]) => arch);
+  return { archs, windows, newerWindows };
 }

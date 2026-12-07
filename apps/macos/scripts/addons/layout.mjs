@@ -22,8 +22,9 @@ export const MIRROR_ORIGIN = 'https://downloads.atd.best';
 export const RELEASE_REPO = 'JUNERDD/Atd';
 
 /** An archive's file name, also its GitHub release asset name. */
-export function archiveName({ id, version, arch }) {
-  return `Atd-addon-${id}-${version}-${arch}.tar.gz`;
+export function archiveName({ id, version, platform, arch }) {
+  const suffix = platform ? `${platform}-${arch}` : arch;
+  return `Atd-addon-${id}-${version}-${suffix}.tar.gz`;
 }
 
 /** The archives a packer run writes into its output directory (and removes from an earlier run). */

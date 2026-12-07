@@ -1,10 +1,12 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
+import { windowsArches, windowsDownload } from '../../content/windows-downloads';
 import { site } from '../../content/site';
 import { useCopy, useLang } from '../../i18n/lang';
+import { useWindowsVisitor } from '../../lib/use-hydrated';
 import { Section } from '../../ui/section';
-import { downloadCopy } from './copy';
+import { downloadCopy, windowsCopy } from './copy';
 import { LedWord } from './led-word';
-import { usePreviewArchs } from './use-preview-archs';
+import { useDownloadChannels } from './use-preview-archs';
 import './download.css';
 
 /**
@@ -17,19 +19,59 @@ import './download.css';
 export function DownloadSection() {
   const t = useCopy(downloadCopy);
   const lang = useLang();
-  const previewArchs = usePreviewArchs();
-  const previews = site.downloads.filter((download) => previewArchs.has(download.arch));
+  const { archs, windows, newerWindows } = useDownloadChannels();
+  const w = useCopy(windowsCopy);
+  const windowsVisitor = useWindowsVisitor();
+  const [selected, select] = useState<'mac' | 'windows'>();
+  const platform = selected ?? (windowsVisitor ? 'windows' : 'mac');
+  const available = windowsArches.filter((arch) => windows[arch]);
+  const canSwitch = available.length > 0 || newerWindows.length > 0;
+  const win = platform === 'windows' && canSwitch;
+  const winLabel = (arch: string) => 'Windows ' + (arch === 'win-arm64' ? 'ARM64' : 'x64');
+  const downloads = win
+    ? available.map((arch) => ({
+        arch,
+        label: winLabel(arch),
+        url: windowsDownload(arch, 'latest'),
+      }))
+    : site.downloads.map((d) => ({ arch: d.arch, label: d.chip[lang], url: d.url }));
+  const previews = win
+    ? windowsArches
+        .filter((a) => newerWindows.includes(a))
+        .map((arch) => ({ arch, label: winLabel(arch), url: windowsDownload(arch, 'rc') }))
+    : site.downloads
+        .filter((d) => archs.has(d.arch))
+        .map((d) => ({ arch: d.arch, label: d.chip[lang], url: d.previewUrl }));
+  const specs = win
+    ? t.specs.flatMap((spec, index) => {
+        if (index === 0) return [{ ...spec, value: 'Windows 10 21H2+ · Windows 11 22H2+' }];
+        if (index === 1)
+          return [
+            {
+              ...spec,
+              label: w.processor,
+              value: windowsArches
+                .filter((a) => windows[a] || newerWindows.includes(a))
+                .map((a) => (a === 'win-arm64' ? 'ARM64' : 'x64'))
+                .join(' · '),
+            },
+          ];
+        if (index === 2)
+          return available[0] ? [{ ...spec, value: 'v' + windows[available[0]] }] : [];
+        return [spec];
+      })
+    : t.specs;
 
   return (
-    <Section id="download" title={t.title} lede={t.lede}>
+    <Section id="download" title={t.title} lede={win ? w.lede : t.lede}>
       <div className="download__stage">
         <dl className="download__specs" data-reveal-group="" data-reveal-stagger="80">
-          {t.specs.map((spec) => (
+          {specs.map((spec) => (
             <div className="download__spec" key={spec.label} data-reveal="fade">
               <dt className="legend">{spec.label}</dt>
               {/* A text effect only plays on an element holding just its text, so a linked
                   readout decodes in its link. */}
-              {spec.href ? (
+              {'href' in spec && spec.href ? (
                 <dd className="readout">
                   <a className="download__link" href={spec.href} data-reveal="decode">
                     {spec.value}
@@ -48,8 +90,8 @@ export function DownloadSection() {
             <LedWord />
           </div>
           <div className="download__actions">
-            <ul className="download__keys" aria-label={t.choose}>
-              {site.downloads.map((download, index) => (
+            <ul className="download__keys" aria-label={win ? w.choose : t.choose}>
+              {downloads.map((download, index) => (
                 <li className="download__key" key={download.arch}>
                   <a
                     className="btn-filled btn-large download__cta"
@@ -57,22 +99,44 @@ export function DownloadSection() {
                     data-reveal="rise"
                     data-reveal-delay={420 + index * 80}
                   >
-                    {t.key(download.chip[lang])}
+                    {win && lang === 'zh' ? '下载 ' + download.label : t.key(download.label)}
                   </a>
                 </li>
               ))}
             </ul>
             <div className="download__notes" data-reveal="fade" data-reveal-delay="580">
-              <p className="download__note legend">{t.which}</p>
-              <p className="download__note legend">{t.firstLaunch}</p>
+              <p className="download__note legend">{win ? w.which : t.which}</p>
+              <p className="download__note legend">{win ? w.firstLaunch : t.firstLaunch}</p>
+              {canSwitch && (
+                <p className="download__note legend">
+                  <button
+                    type="button"
+                    className="download__link"
+                    onClick={() => select(win ? 'mac' : 'windows')}
+                  >
+                    {win ? w.other : w.switchTo}
+                  </button>
+                </p>
+              )}
+              {available.length > 0 && (
+                <noscript>
+                  <ul>
+                    {available.map((arch) => (
+                      <li key={arch}>
+                        <a href={windowsDownload(arch, 'latest')}>{winLabel(arch)}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </noscript>
+              )}
               {previews.length > 0 && (
                 <p className="download__note legend">
                   {t.preview}
                   {previews.map((download, index) => (
                     <Fragment key={download.arch}>
                       {index > 0 && ' · '}
-                      <a className="download__link" href={download.previewUrl}>
-                        {download.chip[lang]}
+                      <a className="download__link" href={download.url}>
+                        {download.label}
                       </a>
                     </Fragment>
                   ))}

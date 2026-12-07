@@ -6,10 +6,16 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "cargo test --locked --package \"ai-win-*\" && node --test test/*.test.mjs && node scripts/smoke.mjs --check-fixture && pnpm --dir ../desktop exec vitest run --config ../windows/test/vitest-bridge.config.mjs",
+    "test": "cargo test --locked --package \"ai-win-*\" && node --test test/*.test.mjs && node scripts/smoke.mjs --check-fixture && pnpm --dir ../desktop exec vitest run --config ../windows/test/vitest-bridge.config.mjs && pnpm run test:native",
     "smoke": "node scripts/smoke.mjs",
     "codegen": "node scripts/generate-bridge-types.mjs",
-    "codegen:check": "node ../desktop/scripts/export-bridge-schema.mjs --check && node scripts/generate-bridge-types.mjs --check"
+    "codegen:check": "node ../desktop/scripts/export-bridge-schema.mjs --check && node scripts/generate-bridge-types.mjs --check",
+    "prepare:release": "node scripts/build-installer.mjs --phase prepare",
+    "build:release": "node scripts/build-installer.mjs --phase build",
+    "installer:pack": "node scripts/build-installer.mjs --phase package",
+    "installer:verify": "node scripts/build-installer.mjs --phase verify",
+    "test:native": "node test/windows-ci.mjs",
+    "test:attended": "pwsh -NoProfile -File test/attended-release.ps1"
   },
   "devDependencies": {
     "@atd/file-index": "workspace:*"

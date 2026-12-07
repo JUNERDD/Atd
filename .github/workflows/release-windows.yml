@@ -1,0 +1,191 @@
+name: Build and verify one Windows release architecture
+
+on:
+  workflow_call:
+    inputs:
+      arch:
+        type: string
+        required: true
+      marketing_version:
+        type: string
+        required: true
+      no_delta:
+        type: boolean
+        default: false
+      rehearsal_run:
+        type: string
+        default: ''
+      rehearsal_previous_id:
+        type: string
+        default: ''
+    outputs:
+      artifact-id:
+        value: ${{ jobs.windows.outputs.artifact-id }}
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  guard:
+    name: Check the signed release flavor
+    runs-on: ubuntu-latest
+    env:
+      REHEARSAL_RUN: ${{ inputs.rehearsal_run }}
+      PREVIOUS_ID: ${{ inputs.rehearsal_previous_id }}
+      NO_DELTA: ${{ inputs.no_delta }}
+      REF_PROTECTED: ${{ github.ref_protected }}
+    steps:
+      - run: |
+          if [[ -z "$REHEARSAL_RUN" && -z "$PREVIOUS_ID" ]]; then exit 0; fi
+          [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REF_PROTECTED" == true ]]
+          [[ "$(jq -r '.inputs.mode' "$GITHUB_EVENT_PATH")" == rehearsal ]]
+          [[ "$REHEARSAL_RUN" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$REHEARSAL_RUN" == "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" ]]
+          if [[ -z "$PREVIOUS_ID" ]]; then
+            [[ "$NO_DELTA" == true ]]
+          else
+            [[ "$NO_DELTA" == false && "$PREVIOUS_ID" =~ ^[1-9][0-9]*$ ]]
+          fi
+  service:
+    needs: guard
+    name: Windows unsigned service component
+    uses: ./.github/workflows/release-component.yml
+    with:
+      kind: windows-service
+      arch: ${{ inputs.arch }}
+      marketing_version: ${{ inputs.marketing_version }}
+      build_version: ${{ inputs.marketing_version }}
+      windows_handoff: ${{ inputs.rehearsal_run != '' && format('rehearsal-{0}', inputs.rehearsal_run) || 'release' }}
+  windows:
+    needs: service
+    name: Signed Windows ${{ inputs.arch }} installer
+    runs-on: ${{ inputs.arch == 'arm64' && 'windows-11-arm' || 'windows-latest' }}
+    # The Entra app must federate only this protected GitHub environment. Restrict it
+    # to reviewed release and candidate refs and require approval for candidate jobs.
+    environment: ${{ inputs.rehearsal_run != '' && 'windows-rehearsal-signing' || 'windows-release-signing' }}
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      artifact-id: ${{ steps.artifact.outputs.artifact-id }}
+    env:
+      VERSION: ${{ inputs.marketing_version }}
+      ARCH: ${{ inputs.arch }}
+      ATD_AZURE_ENDPOINT: ${{ vars.ATD_AZURE_ENDPOINT }}
+      ATD_AZURE_SIGNING_ACCOUNT: ${{ vars.ATD_AZURE_SIGNING_ACCOUNT }}
+      ATD_AZURE_CERTIFICATE_PROFILE: ${{ vars.ATD_AZURE_CERTIFICATE_PROFILE }}
+      ATD_AZURE_PROFILE_EKU: ${{ vars.ATD_AZURE_PROFILE_EKU }}
+      ATD_AZURE_ROOT_SHA256: ${{ vars.ATD_AZURE_ROOT_SHA256 }}
+      ATD_AZURE_PUBLISHER_SUBJECT: ${{ vars.ATD_AZURE_PUBLISHER_SUBJECT }}
+      REHEARSAL_RUN: ${{ inputs.rehearsal_run }}
+      ATD_WINDOWS_ISOLATED_TESTS: '1'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          architecture: ${{ inputs.arch }}
+          cache: pnpm
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Set the stage path
+        run: |
+          Add-Content -LiteralPath $env:GITHUB_ENV -Value "ATD_WINDOWS_RELEASE_WORK=$(Join-Path $env:RUNNER_TEMP 'atd-release')"
+          if ($env:REHEARSAL_RUN) {
+            Add-Content -LiteralPath $env:GITHUB_ENV -Value "ATD_WINDOWS_REHEARSAL_MIRROR_ID=$env:REHEARSAL_RUN"
+          }
+      - name: Install Windows packaging and native build tools
+        shell: pwsh
+        run: ./apps/windows/packaging/release/native-tools.ps1 -Arch $env:ARCH -InstallerTools
+      # Reuse dependency compilation, never a previous signed shell or a compiled signer pin.
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: windows-release-${{ inputs.arch }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the workspace
+        run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ fromJSON(needs.service.outputs.component).id }}
+          path: ${{ env.ATD_WINDOWS_RELEASE_WORK }}-component
+      - name: Verify and relocate the current unsigned service pack before signing the probe
+        env:
+          COMPONENT_DIGEST: ${{ fromJSON(needs.service.outputs.component).digest }}
+        run: |
+          pnpm --filter @atd/windows prepare:release --work-dir $env:ATD_WINDOWS_RELEASE_WORK --version $env:VERSION --component "$env:ATD_WINDOWS_RELEASE_WORK-component" --component-sha256 $env:COMPONENT_DIGEST
+      - uses: Azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.ATD_AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.ATD_AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.ATD_AZURE_SUBSCRIPTION_ID }}
+      - name: Sign the publisher probe with the approved profile
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.ATD_AZURE_ENDPOINT }}
+          signing-account-name: ${{ vars.ATD_AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ATD_AZURE_CERTIFICATE_PROFILE }}
+          exclude-environment-credential: true
+          files: ${{ env.ATD_WINDOWS_RELEASE_WORK }}\Atd.SigningProbe.exe
+      - name: Verify the profile and build the signer-pinned application
+        run: pnpm --filter @atd/windows build:release --work-dir $env:ATD_WINDOWS_RELEASE_WORK --version $env:VERSION
+      - name: Sign the staged executables and sparse packages with the same profile
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.ATD_AZURE_ENDPOINT }}
+          signing-account-name: ${{ vars.ATD_AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ATD_AZURE_CERTIFICATE_PROFILE }}
+          exclude-environment-credential: true
+          files-catalog: ${{ env.ATD_WINDOWS_RELEASE_WORK }}\layout\atd-signing-files.txt
+      - name: Sign isolated sparse package migration fixtures
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.ATD_AZURE_ENDPOINT }}
+          signing-account-name: ${{ vars.ATD_AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ATD_AZURE_CERTIFICATE_PROFILE }}
+          exclude-environment-credential: true
+          files-folder: ${{ env.ATD_WINDOWS_RELEASE_WORK }}\scratch\migration
+          files-folder-filter: msix
+      - uses: actions/download-artifact@v8.0.2
+        if: inputs.rehearsal_previous_id != ''
+        with:
+          artifact-ids: ${{ inputs.rehearsal_previous_id }}
+          path: ${{ env.ATD_WINDOWS_RELEASE_WORK }}-previous
+      - name: Pack and sign Setup and generate the update catalog
+        env:
+          NO_DELTA: ${{ inputs.no_delta }}
+          PREVIOUS_ID: ${{ inputs.rehearsal_previous_id }}
+        run: |
+          $options = @()
+          if ($env:NO_DELTA -eq 'true') { $options += '--no-delta' }
+          if ($env:PREVIOUS_ID) { $options += @('--previous-artifact', "$env:ATD_WINDOWS_RELEASE_WORK-previous") }
+          pnpm --filter @atd/windows installer:pack --work-dir $env:ATD_WINDOWS_RELEASE_WORK --version $env:VERSION @options
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Sign the confirming installer and versioned update catalog
+        uses: Azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.ATD_AZURE_ENDPOINT }}
+          signing-account-name: ${{ vars.ATD_AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.ATD_AZURE_CERTIFICATE_PROFILE }}
+          exclude-environment-credential: true
+          files: |
+            ${{ env.ATD_WINDOWS_RELEASE_WORK }}\release\Atd-${{ inputs.marketing_version }}-win-${{ inputs.arch }}.cat
+            ${{ env.ATD_WINDOWS_RELEASE_WORK }}\release\Atd-${{ inputs.marketing_version }}-win-${{ inputs.arch }}-Setup.exe
+      - name: Verify the actual Windows release payload and catalog
+        run: pnpm --filter @atd/windows installer:verify --work-dir $env:ATD_WINDOWS_RELEASE_WORK --version $env:VERSION
+      - uses: actions/upload-artifact@v7.0.2
+        id: artifact
+        with:
+          name: windows-${{ inputs.arch }}-${{ inputs.rehearsal_run != '' && format('rehearsal-{0}-{1}', inputs.rehearsal_run, inputs.marketing_version) || 'release' }}
+          path: ${{ env.ATD_WINDOWS_RELEASE_WORK }}\release\
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true

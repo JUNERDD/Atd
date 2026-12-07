@@ -61,7 +61,7 @@ fn document(bytes: &[u8]) -> Result<XmlDocument, String> {
 }
 
 #[cfg(feature = "win11-widgets-board")]
-pub(crate) fn board_provider_declared(
+pub fn board_provider_declared(
     package_path: &Path,
     class: windows::core::GUID,
 ) -> Result<bool, String> {
@@ -105,7 +105,21 @@ fn kind(bytes: &[u8]) -> Result<Kind, String> {
     Ok(Kind::Modern)
 }
 
-pub(super) fn archive(archive: &Path, requested: Kind) -> Result<Identity, String> {
+pub(super) fn archive(
+    archive: &Path,
+    requested: Kind,
+) -> Result<(std::fs::File, Identity), String> {
+    let file = crate::authenticode::hold(archive)?;
+    if !cfg!(debug_assertions) {
+        let pin =
+            option_env!("ATD_WINDOWS_PUBLISHER_SHA256").ok_or("Missing Atd MSIX signer pin.")?;
+        crate::authenticode::product(archive, &file, pin)?;
+    }
+    let identity = read_archive(archive, requested)?;
+    Ok((file, identity))
+}
+
+fn read_archive(archive: &Path, requested: Kind) -> Result<Identity, String> {
     if !atd_explorer_ext::handoff::absolute_selection(archive)
         || !archive
             .extension()

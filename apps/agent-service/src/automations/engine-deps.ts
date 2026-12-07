@@ -17,6 +17,7 @@ import type { AutomationStore } from './store.js';
 /** The part of the `RunnerManager` automations use; the service passes the manager itself. */
 export interface AutomationRuns {
   submit: RunnerManager['submit'];
+  updateQuiescence?: RunnerManager['updateQuiescence'];
   cancel(taskId: string, runId: string): Promise<unknown>;
   /** The task's transcript, live or read from its session. */
   snapshot(taskId: string): Promise<{ blocks: readonly ServiceBlock[] }>;

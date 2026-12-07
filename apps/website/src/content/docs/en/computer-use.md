@@ -1,20 +1,21 @@
 ---
 title: Computer use
-description: Let Atd work in Mac apps and websites, or ask Atd on any webpage with Atd for Chrome. Set up permissions, approve access, follow along and stop it.
+description: Let Atd work in desktop apps and websites, or ask Atd on any webpage with Atd for Chrome. Set up permissions, approve access, follow along and stop it.
 section: use
 order: 8
-updated: 2026-12-05
+updated: 2026-12-07
 ---
 
-Computer use lets Atd work in Mac apps and on websites the way you would: it reads what is on screen, clicks, types, chooses menu commands and scrolls. It works only in the apps and sites you approve, in the background where it can, and it checks the result of each action before it goes on.
+Computer use lets Atd work in desktop apps and on websites the way you would: it reads what is on screen, clicks, types, chooses menu commands and scrolls. It works only in the apps and sites you approve, in the background where it can, and it checks the result of each action before it goes on.
 
 ## What computer use can do
 
-You ask in a task, for example to fill in a web form from a document or to update an entry in a Mac app. When Atd reaches the step that needs an app or a site, it asks for access, works there, and tells you what it did and anything it could not confirm. If a file tool or a terminal command can do the job directly, Atd uses that instead of the interface.
+You ask in a task, for example to fill in a web form from a document or to update an entry in a desktop app. When Atd reaches the step that needs an app or a site, it asks for access, works there, and tells you what it did and anything it could not confirm. If a file tool or a terminal command can do the job directly, Atd uses that instead of the interface.
 
 | Where Atd works                   | What it needs                                                                                                      |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Mac apps                          | Nothing to install. Two macOS permissions: app control and Screen Recording.                                       |
+| Windows apps                      | An approved target in your unlocked desktop session. Actions that need the foreground request your consent.        |
 | Websites in a browser environment | The browser engine and Google Chrome. Atd uses a separate Chrome profile that it manages, never your everyday one. |
 | Websites in your own Chrome       | The browser engine and Atd for Chrome. Atd works in your signed-in sessions, in tabs it keeps together.            |
 
@@ -66,10 +67,12 @@ Each target's More menu offers Sign in again, for a browser environment, and Dis
 
 ## Work in your own Chrome
 
-With Atd for Chrome, you can ask Atd about any webpage you are reading and let it work in your own Chrome—or another signed Chromium browser such as Arc—signed in as you. Driving sites needs the browser engine too. Atd for Chrome is not in the Chrome Web Store: Atd keeps it in a folder on your Mac and updates it when Atd updates. Settings › Computer use › Atd for Chrome shows the folder and these steps:
+With Atd for Chrome, you can ask Atd about any webpage you are reading and let it work in your own Chrome—or a compatible signed Chromium browser—signed in as you. Driving sites needs the browser engine too. Atd keeps the extension in a local folder and updates it with the app. Find that folder in Settings › Computer use › Atd for Chrome, then load it in your browser.
+
+On Windows the host checks the signed browser product and its live connection. Registration covers Chrome, Edge, stable Brave and the existing Arc desktop package. Arc’s publisher says its desktop apps will stop working on December 22, 2026. [Arc sunset timeline](https://resources.arc.net/hc/en-us/articles/44412972248471-Arc-Sunset-Key-Dates-and-What-to-Expect)
 
 1. Open `chrome://extensions` and turn on Developer mode.
-2. Click Load unpacked and choose the folder Atd shows. Show in Finder opens it.
+2. Click Load unpacked and choose the folder Atd shows.
 3. Click Atd for Chrome in the toolbar, choose Connect…, then confirm in Atd after checking that both sides show the same 4-character code.
 
 The connected profile then appears under Atd for Chrome with the number of sites you allowed. To connect another profile, load Atd for Chrome in it and choose Connect… there. In the extension panel's More › Extension Settings…, you can choose whether clicking the toolbar button opens Ask on This Page or Open Side Panel, open `chrome://extensions/shortcuts` to change shortcuts, and remove allowed websites.
@@ -126,7 +129,7 @@ Some steps only you can do. Atd stops there and the conversation says what to do
 - Areas an app draws itself, such as a canvas or a video, with no controls Atd can reach.
 - Password fields, which take only your own typing.
 - A minimized window, a window on another Space or in full screen. Atd does not restore windows or switch Spaces.
-- A locked Mac. Unlock it and tell Atd to continue.
+- A locked desktop session. Unlock it and tell Atd to continue.
 
 When Atd cannot confirm whether an action worked, it marks the step Result unknown or Result unconfirmed and never repeats it on its own. Later actions in that app or site wait. Look at it yourself, fix anything that is wrong, then choose Mark as checked on the step and confirm with I checked it. Tell Atd to continue.
 
@@ -135,7 +138,7 @@ If an action changed something of yours, such as the app in front, the clipboard
 ## Limits
 
 - Atd acts only in the apps and sites approved for the task, and in a browser environment only on its allowed sites.
-- It cannot hover, drag between windows or apps, or act while your Mac is locked, and it never opens context menus.
+- It cannot hover, drag between windows or apps, or act while your desktop session is locked, and it never opens context menus.
 - Unless the model is checked for acting on pictures of the screen, Atd works only through the controls it can read and the text it recognizes. A control it can only see, such as an icon without text, is a step for you.
 - A task can use up to eight apps and sites in one run. Only the task itself can ask for new access; its subagents cannot.
 - Only one copy of Atd at a time can act on apps and websites.

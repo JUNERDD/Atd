@@ -6,9 +6,12 @@
 //
 // Images are any format macOS reads (PNG, JPEG, HEIC, TIFF, GIF, BMP, WebP). Pages render at up
 // to 2400 pixels on their long side, which keeps small print legible.
-ObjC.import('Vision');
-ObjC.import('PDFKit');
-ObjC.import('AppKit');
+if (typeof ObjC !== 'undefined') {
+  ObjC.import('Vision');
+  ObjC.import('PDFKit');
+  ObjC.import('AppKit');
+  globalThis.run = recognizeFile;
+}
 
 function recognize(handler) {
   const request = $.VNRecognizeTextRequest.alloc.init;
@@ -42,11 +45,12 @@ function isPdf(path) {
     handle.readDataOfLength(5),
     $.NSASCIIStringEncoding,
   );
-  handle.closeFile;
+  // JXA sends zero-argument Objective-C selectors on property access.
+  Reflect.get(handle, 'closeFile');
   return !head.isNil() && head.js === '%PDF-';
 }
 
-function run(argv) {
+function recognizeFile(argv) {
   const [path, firstArg, lastArg] = argv;
   if (!path) throw new Error('Usage: ocr.js <file> [first page] [last page]');
   const url = $.NSURL.fileURLWithPath(path);
@@ -68,4 +72,61 @@ function run(argv) {
     sections.push(`--- Page ${n} (OCR) ---\n${body}`);
   }
   return sections.join('\n\n');
+}
+
+// The JXA entry above serves macOS. On Windows Atd's own Node locates its matching native helper.
+if (typeof process !== 'undefined' && process.platform === 'win32') {
+  const path = process.getBuiltinModule('node:path');
+  const { spawnSync } = process.getBuiltinModule('node:child_process');
+  const nodeDir = path.dirname(process.execPath);
+  const resources = path.dirname(nodeDir);
+  if (
+    path.basename(nodeDir).toLowerCase() !== 'node' ||
+    path.basename(resources).toLowerCase() !== 'resources'
+  ) {
+    throw new Error("Run this script with the Node executable in Atd's resources/node directory.");
+  }
+  const helper = path.join(path.dirname(resources), 'atd-sandbox-helper.exe');
+  const fs = process.getBuiltinModule('node:fs');
+  const [input, first, last, ...extra] = process.argv.slice(2);
+  if (!input || extra.length) throw new Error('Expected a PDF or image, and optional page range.');
+  const file = path.resolve(input);
+  const fd = fs.openSync(file, 'r');
+  const head = Buffer.alloc(5);
+  try {
+    fs.readSync(fd, head, 0, head.length, 0);
+  } finally {
+    fs.closeSync(fd);
+  }
+  function invoke(args) {
+    const child = spawnSync(helper, args, {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 30000,
+      maxBuffer: 4 * 1024 * 1024,
+    });
+    if (child.error) throw child.error;
+    if (child.status !== 0) throw new Error(child.stderr.trim() || 'Windows recognition failed.');
+    return child.stdout.trimEnd();
+  }
+  if (head.toString('ascii') === '%PDF-') {
+    const count = Number(invoke(['pdf-count', file]));
+    const start = Number(first ?? 1),
+      end = Math.min(Number(last ?? count), count);
+    if (
+      !Number.isSafeInteger(count) ||
+      !Number.isSafeInteger(start) ||
+      !Number.isSafeInteger(end) ||
+      start < 1 ||
+      end < start
+    )
+      throw new Error('Invalid PDF page range.');
+    for (let page = start; page <= end; page++) {
+      const body = invoke(['pdf-ocr', file, String(page)]);
+      console.log(`--- Page ${page} (OCR) ---\n${body || '[No text recognized]'}`);
+    }
+  } else {
+    if (first || last) throw new Error('A page range requires a PDF.');
+    console.log(invoke(['image-ocr', file]) || '[No text recognized]');
+  }
 }

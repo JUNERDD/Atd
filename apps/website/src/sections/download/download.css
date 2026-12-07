@@ -46,6 +46,7 @@
 }
 
 .download__spec {
+  max-inline-size: 100%;
   display: grid;
   gap: 4px;
 }
@@ -64,6 +65,18 @@
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
   transition: text-decoration-color var(--dur-fast) linear;
+}
+
+button.download__link {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  min-block-size: 24px;
+  padding: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: pointer;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -100,6 +113,12 @@
 .download__cta {
   flex: 1 1 auto;
   padding-inline: 28px;
+}
+
+@media (width < 400px) {
+  .download__cta {
+    padding-inline: 12px;
+  }
 }
 
 @media (width >= 700px) {

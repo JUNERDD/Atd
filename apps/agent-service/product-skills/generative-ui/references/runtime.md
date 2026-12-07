@@ -2,6 +2,8 @@
 
 How a view's two documents are built, what their scripts can call, how the window sends messages without script, and two complete examples. The examples show the mechanics (documents, data, sends and updates) on deliberately plain markup: take the API from them, not their layout or look, which each view decides from its own subject and data (`SKILL.md`, workflow step 3, and `design.md`).
 
+The same document runs in WebKit on macOS and WebView2 on Windows. Keep the kit’s desktop typography selector below and use feature detection for browser APIs.
+
 ## The documents
 
 The service builds a full document around each surface's markup each time it is shown: around `widget` for the widget in the conversation, and around `html` for the window. Both look like this, with `data-surface` naming the surface:
@@ -65,19 +67,19 @@ What follows from it:
 
 ## `window.atd`
 
-| Member                 | What it does                                                                                                                                                                                                                   |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `atd.ready`            | A promise that resolves once the host has connected.                                                                                                                                                                           |
-| `atd.data`             | The current data: `show_ui`'s `data`, replaced by each later `update_ui`. `null` before `ready`, or when there is none.                                                                                                        |
-| `atd.onData(callback)` | Calls `callback(data)` once after `ready` with the current data, possibly `null`, then after every `update_ui`. Returns a function that unsubscribes. Render from here.                                                        |
-| `atd.surface`          | `"widget"` or `"window"`: which document this is, also set as `data-surface` on the document.                                                                                                                                  |
-| `atd.state`            | In the window, what `setState` last saved for this view, or `null`. Read it after `ready`. Always `null` in the widget.                                                                                                        |
-| `atd.setState(value)`  | Window only. Saves JSON of at most 65,536 bytes, about 250 ms after the last call. It comes back when the user opens the window again; it is kept on this Mac only for a while; the agent never sees it. Throws in the widget. |
-| `atd.send(text)`       | Window only. Sends `text`, trimmed, as the user's message. Returns a promise; rejects in the widget.                                                                                                                           |
-| `atd.openLink(url)`    | Window only. Opens an `http:` or `https:` URL in the user's browser. Returns a promise; rejects in the widget.                                                                                                                 |
-| `atd.theme`            | `"light"` or `"dark"`: the app's appearance, also set as `data-theme` on the document.                                                                                                                                         |
-| `atd.locale`           | The app's language as a BCP 47 tag, such as `en` or `zh-CN`. The view's copy follows the user's language, which may differ.                                                                                                    |
-| `atd:context` event    | Fired on `window` when the theme or the language changes. Tokens follow by themselves; redraw only what your script painted, such as a canvas.                                                                                 |
+| Member                 | What it does                                                                                                                                                                                                                        |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `atd.ready`            | A promise that resolves once the host has connected.                                                                                                                                                                                |
+| `atd.data`             | The current data: `show_ui`'s `data`, replaced by each later `update_ui`. `null` before `ready`, or when there is none.                                                                                                             |
+| `atd.onData(callback)` | Calls `callback(data)` once after `ready` with the current data, possibly `null`, then after every `update_ui`. Returns a function that unsubscribes. Render from here.                                                             |
+| `atd.surface`          | `"widget"` or `"window"`: which document this is, also set as `data-surface` on the document.                                                                                                                                       |
+| `atd.state`            | In the window, what `setState` last saved for this view, or `null`. Read it after `ready`. Always `null` in the widget.                                                                                                             |
+| `atd.setState(value)`  | Window only. Saves JSON of at most 65,536 bytes, about 250 ms after the last call. It comes back when the user opens the window again; it is kept on this computer only for a while; the agent never sees it. Throws in the widget. |
+| `atd.send(text)`       | Window only. Sends `text`, trimmed, as the user's message. Returns a promise; rejects in the widget.                                                                                                                                |
+| `atd.openLink(url)`    | Window only. Opens an `http:` or `https:` URL in the user's browser. Returns a promise; rejects in the widget.                                                                                                                      |
+| `atd.theme`            | `"light"` or `"dark"`: the app's appearance, also set as `data-theme` on the document.                                                                                                                                              |
+| `atd.locale`           | The app's language as a BCP 47 tag, such as `en` or `zh-CN`. The view's copy follows the user's language, which may differ.                                                                                                         |
+| `atd:context` event    | Fired on `window` when the theme or the language changes. Tokens follow by themselves; redraw only what your script painted, such as a canvas.                                                                                      |
 
 `atd.send` goes to the waiting `show_ui` call as its answer while that call still waits; otherwise it becomes a user message in the task, a new turn when the agent is idle and a queued one while it works. It rejects with an `Error` whose message says why when the text is empty or longer than 10,000 characters, when the user has not interacted with the window yet, or when the host refuses it: no recent interaction with the window, less than a second after its previous message, or more than ten in a minute. Show that message next to the control the user used.
 

@@ -1,5 +1,6 @@
 #[path = "../computer/mod.rs"]
 mod provider;
+pub(crate) use provider::browser::verify_browser_command;
 
 use super::shell_modules::Register;
 

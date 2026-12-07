@@ -69,12 +69,12 @@ Apps' model requests (`ctx.ai.generate`, `ctx.ai.stream`, and tasks started by `
 
 ## What the page runs on
 
-Atd runs on macOS 15.0 and later, and the page runs in the WebKit of the user's system. Write for WebKit 18.0, the engine of macOS 15.0: the build compiles syntax for it, but a newer API still fails on the older system.
+Atd hosts the page in system WebKit on macOS and WebView2 on Windows. Write for WebKit 18.0, the engine of macOS 15.0: the build compiles syntax for it, but a newer API still fails on the older system.
 
 - **Type checking is advisory and covers only ECMAScript built-ins.** The checker allows ES2024 and the ES2025 Set methods, and it does not know which DOM or CSS APIs the user's WebKit has. In `web/` and `shared/`, a TS2550 or TS2339 on a built-in (for example `Promise.try` or `Iterator.prototype.map`) is a real bug: use an equivalent that exists in ES2024. In `server/`, the same class of error about ES2025 built-ins is a false alarm, because the backend runs on Node 24, which has them: leave working backend code as it is and do not spend builds on those diagnostics. Every other diagnostic stays a bug.
 - **DOM and CSS APIs need feature detection.** The checker will not flag an API that macOS 15.0 lacks. Guard a newer one with `CSS.supports`, `@supports` or an `in` check and give it a fallback that works.
-- **The window's material differs by system.** The native window draws Liquid Glass on macOS 26 and a standard blurred system material on macOS 15, and the page and its tokens are the same on both. Keep the page root transparent, do not imitate either material with `backdrop-filter` or gradients, and choose colors by their contrast against the dark surface, not by how strong the blur looks.
-- **Symbols must exist on macOS 15.0.** For `symbol()` and a list row's `symbol` in widgets (`references/sdk.md`), use only SF Symbols that the SF Symbols app lists as available from macOS 15.0 or earlier.
+- **The window's material differs by system.** The native window draws Liquid Glass on macOS 26 and a standard blurred system material on macOS 15, and the page and its tokens are the same on both. On Windows the host selects the available backdrop at runtime. Keep the page root transparent, do not imitate either material with `backdrop-filter` or gradients, and choose colors by their contrast against the dark surface, not by how strong the blur looks.
+- **Symbols must exist on macOS 15.0.** For `symbol()` and a list row's `symbol` in widgets (`references/sdk.md`), use only SF Symbols that the SF Symbols app lists as available from macOS 15.0 or earlier. Keep a text label for Windows, where the host maps known symbols and supplies a fallback for other names.
 
 ## Hard constraints
 

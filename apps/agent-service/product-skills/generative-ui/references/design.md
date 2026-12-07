@@ -1,6 +1,6 @@
 # Designing a view: its widget and its window
 
-These are the project's Apple design rules (the Human Interface Guidelines of the Liquid Glass era), narrowed to what a view needs in a macOS app. A view has two surfaces, both on the host's glass and in the app's appearance: the widget, a glance inside a card in the conversation, 320–640 px wide (the kit's compact width band) and at most 240 px tall; and the window, the whole view in a window of its own that the user opens from the widget. `kit.md` has the markup of every block; this file says which ones to use and how. These rules keep views consistent and accessible, not identical: within them each view takes its form, accent and rhythm from its own subject and data (`SKILL.md`, workflow step 3).
+These are the project's Apple design rules (the Human Interface Guidelines of the Liquid Glass era), narrowed to what a view needs in an Atd view, including on WebView2. A view has two surfaces, both on the host's glass and in the app's appearance: the widget, a glance inside a card in the conversation, 320–640 px wide (the kit's compact width band) and at most 240 px tall; and the window, the whole view in a window of its own that the user opens from the widget. `kit.md` has the markup of every block; this file says which ones to use and how. These rules keep views consistent and accessible, not identical: within them each view takes its form, accent and rhythm from its own subject and data (`SKILL.md`, workflow step 3).
 
 ## Layout
 
@@ -32,7 +32,7 @@ These are the project's Apple design rules (the Human Interface Guidelines of th
 
 ## Type
 
-The host sets `data-platform="macos"`, so the `.t-*` classes give the macOS text styles:
+The view document keeps the kit’s `data-platform="macos"` typography selector on both hosts, so the `.t-*` classes give the macOS text styles:
 
 | Class                        | Size / line height (px) | Weight          |
 | ---------------------------- | ----------------------- | --------------- |

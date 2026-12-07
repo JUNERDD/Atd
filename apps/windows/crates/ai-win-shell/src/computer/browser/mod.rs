@@ -1,6 +1,8 @@
 mod actions;
 mod addon_installs;
 mod attestation;
+mod verify_command;
+pub(crate) use verify_command::verify_browser_command;
 mod authorization;
 mod desktop;
 mod dialog;

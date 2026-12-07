@@ -44,9 +44,21 @@ pub(super) const WAKE: u32 = WM_APP + 1;
 
 pub fn run() -> Result<(), String> {
     let entry = Entry::parse()?;
+    let pending_update = match &entry {
+        Entry::InstallPending { restart, check } => Some((*restart, *check)),
+        _ => None,
+    };
     let Some(instance) = single_instance::claim(entry.forwarded().as_ref())? else {
+        if pending_update.is_some() {
+            return Err("Use Settings to install the pending update while Atd is open.".into());
+        }
         return Ok(());
     };
+    let _session = atd_install::transition::claim_shell()?;
+    if !cfg!(debug_assertions) {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        atd_install::webview::ensure(exe.parent().ok_or("Missing Atd install directory.")?)?;
+    }
     let _apartment = Apartment::open()?;
     wndproc::register().map_err(|error| error.to_string())?;
     let data = lifecycle::data_dir()?;
@@ -83,6 +95,11 @@ pub fn run() -> Result<(), String> {
         explorer_imports.accept(ticket);
     }
     let app = Rc::new(App {
+        updater: crate::updater::Updater::new(
+            crate::capabilities::client::Service::new(relay.clone())?,
+            &data,
+            pending_update,
+        ),
         explorer_imports,
         background,
         imports: FileImports::new(host.drop_importer(), wake.clone()),
@@ -128,6 +145,7 @@ pub fn run() -> Result<(), String> {
 }
 
 pub struct App {
+    pub updater: crate::updater::Updater,
     pub host: Host,
     pub module_windows: ModuleWindows,
     pub deferred: Deferred,
@@ -287,6 +305,10 @@ impl App {
         {
             self.explorer_imports.accept(ticket);
             Imports::show(self);
+        }
+        self.updater.tick(self);
+        if self.quitting.get() {
+            return;
         }
         self.explorer_imports.tick(self);
         if self

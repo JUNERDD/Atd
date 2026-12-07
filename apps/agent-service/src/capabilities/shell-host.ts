@@ -17,6 +17,7 @@ import {
 } from '@atd/agent-contracts';
 import type { EventLog } from '../event-log.js';
 import type { Logger } from '../logging.js';
+import type { UpdateQuiescence } from '../update-quiescence.js';
 import { CapabilityFailure, capabilityUnavailable, toCapabilityFailure } from './errors.js';
 import type { HostHandle, ModuleRegistry, OpHandler, TaskApproval } from './registry.js';
 import { registerShellModule, type ShellForward } from './shell-host-modules.js';
@@ -62,6 +63,7 @@ const disconnected = () =>
  * task's summary while it runs, so the conversation shows it waits for the desktop.
  */
 export class ShellHost {
+  private updateQuiescence?: UpdateQuiescence;
   private readonly declared = new Map<string, HostHandle[]>();
   private readonly calls = new Map<string, ForwardedCall>();
   /** Interface requests for work that started outside the app (`shell.present`). */
@@ -69,6 +71,15 @@ export class ShellHost {
 
   constructor(private readonly deps: ShellHostDeps) {
     this.presenter = new ShellPresenter(deps.log);
+  }
+
+  setUpdateQuiescence(gate: UpdateQuiescence): void {
+    this.updateQuiescence = gate;
+    this.presenter.setUpdateQuiescence(gate);
+  }
+
+  busyForUpdate(): boolean {
+    return this.calls.size > 0 || this.presenter.busyForUpdate();
   }
 
   /** Registers the modules a `capability.declare` frame names for `link`, answering `declared`. */
@@ -161,6 +172,8 @@ export class ShellHost {
     signal: AbortSignal,
     limits: { timeoutMs: number },
   ): Promise<unknown> {
+    if (this.updateQuiescence?.held())
+      return Promise.reject(capabilityUnavailable('An app update is preparing to restart Atd.'));
     return new Promise((resolve, reject) => {
       if (signal.aborted) return reject(toCapabilityFailure(signal.reason));
       const id = randomUUID();

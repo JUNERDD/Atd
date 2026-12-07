@@ -25,6 +25,12 @@ Atd 的安装方式和大多数 Mac 应用一样：下载适合你 Mac 的安装
 
 如果在 Apple 芯片的 Mac 上装了 Intel 版，下次更新时 Atd 会自动换成 Apple 芯片版。
 
+## Windows 安装与更新
+
+下载区列出已发布的 Windows 安装包。系统要求为 Windows 10 21H2 或更新版本，或 Windows 11 22H2 或更新版本。在“设置 → 系统 → 系统信息”查看系统类型，选择 x64 或 ARM64。运行 Setup.exe 可为当前用户安装。Windows 版通过 WebView2 显示界面，默认用 Ctrl + Shift + Space 呼出面板。
+
+正式版的数据目录为 `%LOCALAPPDATA%\AgentService`，个人技能在 `%USERPROFILE%\.atd`。开发版使用独立的数据目录。安装更新时，请先让正在进行的任务完成。卸载程序会保留用户数据。
+
 ## 欢迎指南
 
 第一次打开 Atd 时，会出现“欢迎使用 Atd”窗口。点按“开始设置”或按回车键，然后依次完成以下步骤：

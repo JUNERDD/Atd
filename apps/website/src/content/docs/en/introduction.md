@@ -1,18 +1,20 @@
 ---
 title: Introduction
-description: What Atd is, where it appears on your Mac, how a task runs, what stays on your Mac and what goes to your model provider, and where to read next.
+description: What Atd is, where to find it, how a task runs, what stays on your computer and what goes to your model provider, and where to read next.
 section: start
 order: 1
 updated: 2026-12-05
 ---
 
-Atd is a free, open-source AI agent for macOS. It runs on your Mac and takes on the tasks you give it with the models you connect: it answers questions, writes and rewrites text, works with files and the terminal, and, with your permission, works in websites and Mac apps.
+Atd is a free, open-source AI desktop agent. It runs locally and takes on the tasks you give it with the models you connect: it answers questions, writes and rewrites text, works with files and the terminal, and, with your permission, works in websites and desktop apps.
 
-Atd has no account of its own. You connect a model provider with an account sign-in or an API key, or connect a local model. This page shows where Atd appears, how a task runs and what stays on your Mac.
+Atd has no account of its own. You connect a model provider with an account sign-in or an API key, or connect a local model. This page shows where Atd appears, how a task runs and what stays on your computer.
 
 ## Where Atd appears
 
-Atd runs in the background and lives in the menu bar. It comes up where you are working:
+On Windows, find Atd in the notification area or press Ctrl + Shift + Space to open its panel. [Install and set up](/docs/install) lists the operating system requirements and where to find an available installer.
+
+On macOS, Atd runs in the background and lives in the menu bar.
 
 - **The menu bar icon.** Click it to show or hide the task panel. Right-click it for Atd's menu, with Settings…, Welcome Guide…, Check for Updates… and Quit Atd.
 - **The task panel.** Where you ask for things and follow your tasks. Press ⌘ ⇧ Space in any app to show it, and press it again to hide it.
@@ -30,7 +32,7 @@ The shortcuts, the panel's position, the mini panel and when the selection toolb
 A task is one request and the work Atd does for it:
 
 1. **You ask.** Write what you want in the task panel and press Return. You can attach files and images, or start from text you selected or a screenshot.
-2. **The agent works.** It plans the steps and carries them out with tools: it reads and writes files, runs terminal commands, searches the web, and uses the skills, subagents and MCP servers you add. Each task gets its own folder on your Mac for the files it makes.
+2. **The agent works.** It plans the steps and carries them out with tools: it reads and writes files, runs terminal commands, searches the web, and uses the skills, subagents and MCP servers you add. Each task gets its own folder on your computer for the files it makes.
 3. **You follow along.** The panel shows each step as it happens, with tool activity, file changes and terminal output.
 4. **It asks when it should.** Depending on the task's permission level, it waits for your approval before steps such as running a terminal command or changing a file outside its folder. When it needs to know something, it asks you a question and waits for your answer.
 5. **You carry on.** When it is done, ask a follow-up in the same task, or start a new one. To stop a task while it runs, choose Stop task.
@@ -49,17 +51,17 @@ Tasks keep running when you hide the panel. The menu bar icon's tooltip and the 
 
 ## Your data and your model provider
 
-Atd runs a local agent service that starts when you open Atd and stops when you quit it. What it keeps stays on your Mac:
+Atd runs a local agent service that starts when you open Atd and stops when you quit it. What it keeps stays on your computer:
 
 - Your task history, settings and memories, and each task's folder.
 - Your personal skills and subagents.
-- Provider and MCP server credentials, which go in your Mac's keychain.
+- Provider and MCP server credentials. macOS uses Keychain. Windows keeps encryption keys in Credential Manager and long credentials in a local encrypted vault.
 
 [Where Atd keeps your data](/docs/install#where-atd-keeps-your-data) lists the folders.
 
-What leaves your Mac:
+What leaves your computer:
 
-- **To your model provider:** your messages, the conversation so far, and the attachments and tool results the task includes. Requests go directly from your Mac to the providers you connect. Some features call your model on their own: Auto approval's check of each action, memory learning and summary titles.
+- **To your model provider:** your messages, the conversation so far, and the attachments and tool results the task includes. Requests go directly from your computer to the providers you connect. Some features call your model on their own: Auto approval's check of each action, memory learning and summary titles.
 - **To the web:** the agent's web searches go to DuckDuckGo, and the pages it opens come from their own sites.
 - **To your tools:** tools and MCP servers reach the files and services that their configuration and the task's permission level allow.
 - **For updates:** Atd checks downloads.atd.best for new versions.

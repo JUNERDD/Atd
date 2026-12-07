@@ -33,14 +33,14 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const RELEASE_VERSION = /\/releases\/download\/v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\//;
 
 /** All `file:` URLs naming `file` (development), or exactly the release URLs of one version. */
-function checkUrls(artifact, file) {
+function checkUrls(artifact, file, appVersion) {
   const { urls } = artifact;
-  if (urls.every((url) => url.startsWith('file:'))) {
+  if (appVersion === undefined && urls.every((url) => url.startsWith('file:'))) {
     const wrong = urls.filter((url) => fileURLToPath(url) !== file);
     if (wrong.length > 0) throw new Error(`${file}: the lock names ${wrong.join(', ')}.`);
     return 'development';
   }
-  const version = RELEASE_VERSION.exec(urls[1] ?? '')?.[1];
+  const version = appVersion ?? RELEASE_VERSION.exec(urls[1] ?? '')?.[1];
   const expected = version === undefined ? [] : releaseUrls(artifact, version);
   if (urls.length !== 2 || urls.some((url, index) => url !== expected[index]))
     throw new Error(`${file}: the lock's URLs ${urls.join(', ')} are not the release URLs.`);
@@ -60,6 +60,8 @@ function checkArchive(artifact, bytes, file) {
       throw new Error(
         `${file}: ${MANIFEST_FILE} ${key} is ${manifest[key]}, the lock's ${artifact[key]}.`,
       );
+  if ((manifest.platform ?? 'darwin') !== (artifact.platform ?? 'darwin'))
+    throw new Error(`${file}: ${MANIFEST_FILE} platform differs from the lock.`);
   const listed = manifest.files.map((entry) => entry.path);
   const found = rest.map((entry) => entry.path);
   const sorted = listed.every((name, index) => index === 0 || listed[index - 1] < name);
@@ -92,6 +94,16 @@ function checkArchive(artifact, bytes, file) {
   return { manifest, entries };
 }
 
+/** Checks the locked bytes and payload identity without running any add-on code. */
+export async function readLockedArchive(artifact, file, appVersion) {
+  const bytes = await readFile(file);
+  if (bytes.length !== artifact.size || sha256(bytes) !== artifact.sha256)
+    throw new Error(file + " does not match the lock's size and SHA-256.");
+  const kind = checkUrls(artifact, file, appVersion);
+  const { manifest, entries } = checkArchive(artifact, bytes, file);
+  return { kind, manifest, entries, manifestSha256: sha256(entries[0].data) };
+}
+
 async function unpack(entries, root) {
   for (const entry of entries) {
     const target = path.join(root, ...entry.path.split('/'));
@@ -100,7 +112,15 @@ async function unpack(entries, root) {
   }
 }
 
-async function checkBrowser({ root, manifest, node }) {
+async function checkBrowser({
+  root,
+  manifest,
+  node,
+  env,
+  prepareBrowser,
+  checkAdditionalBrowser,
+  artifact,
+}) {
   const native = await findMachO([root]);
   if (native.length > 0)
     throw new Error(
@@ -117,12 +137,14 @@ async function checkBrowser({ root, manifest, node }) {
         `${COMPUTER_BROWSER} must hold exactly ${keep.join(', ')} of ${name}; it holds ${held.join(', ')}.`,
       );
   }
+  await prepareBrowser?.({ root, manifest, node, env, artifact });
   await checkComputerWorker({
     node,
     root,
     entry: path.join(root, manifest.entries.worker),
-    env: CHILD_ENV,
+    env,
   });
+  await checkAdditionalBrowser?.({ root, manifest, node, env, artifact });
 }
 
 async function checkWpsSelection({ root, manifest }) {
@@ -143,21 +165,34 @@ const CHECKS = { [COMPUTER_BROWSER]: checkBrowser, [WPS_SELECTION]: checkWpsSele
  * Verifies the archives `lock` (a lock file) pins for `arch` against the files in `dir`; `node`
  * runs the browser worker.
  */
-export async function verifyAddons({ node, lock: lockFile, dir, arch }) {
+export async function verifyAddons({
+  node,
+  lock: lockFile,
+  dir,
+  arch,
+  platform,
+  env = CHILD_ENV,
+  prepareBrowser,
+  checkAdditionalBrowser,
+}) {
   const lock = JSON.parse(await readFile(lockFile, 'utf8'));
-  checkBuildLock(lock, arch, lockFile);
+  checkBuildLock(lock, arch, lockFile, platform);
   const work = await mkdtemp(path.join(os.tmpdir(), 'atd-addons-check-'));
   try {
     for (const artifact of lock.addons) {
       const file = path.join(dir, archiveName(artifact));
-      const bytes = await readFile(file);
-      if (bytes.length !== artifact.size || sha256(bytes) !== artifact.sha256)
-        throw new Error(`${file} does not match the lock's size and SHA-256.`);
-      const kind = checkUrls(artifact, file);
-      const { manifest, entries } = checkArchive(artifact, bytes, file);
+      const { kind, manifest, entries } = await readLockedArchive(artifact, file);
       const root = path.join(work, artifact.id);
       await unpack(entries, root);
-      await CHECKS[artifact.id]({ root, manifest, node });
+      await CHECKS[artifact.id]({
+        root,
+        manifest,
+        node,
+        env,
+        prepareBrowser,
+        checkAdditionalBrowser,
+        artifact,
+      });
       process.stdout.write(
         `${path.basename(file)}: ${artifact.size} bytes, ${manifest.files.length} files (${artifact.unpackedSize} unpacked), ${kind} URLs, deterministic format\n`,
       );

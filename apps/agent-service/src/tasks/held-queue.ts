@@ -39,6 +39,10 @@ export class HeldQueue {
     return this.held !== null;
   }
 
+  get count(): number {
+    return this.held?.length ?? 0;
+  }
+
   /** The queue the task shows while holding; null when its Pi session's queue is the one. */
   state(): QueueState | null {
     return this.held && { steering: [], followUp: [...this.held] };

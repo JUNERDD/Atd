@@ -7,6 +7,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
+    { "source": "/downloads/latest.json", "destination": "https://downloads.atd.best/latest.json" },
     {
       "source": "/downloads/debug.json",
       "destination": "https://downloads.atd.best/debug/manifest.json"

@@ -9,6 +9,8 @@ mod diagnostics;
 #[cfg(windows)]
 mod lifecycle;
 #[cfg(windows)]
+mod updater;
+#[cfg(windows)]
 mod widgets;
 #[cfg(any(windows, test))]
 mod win32;
@@ -25,10 +27,26 @@ fn main() -> std::process::ExitCode {
             }
         };
     }
+    if let Some(code) = updater::verify_command(&args) {
+        return code;
+    }
+    if let Some(code) = updater::maintenance_cli::command(&args) {
+        return code;
+    }
+    if let Some(result) = capabilities::verify_browser_command(&args) {
+        return result;
+    }
     match app::app_loop::run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
-            app::platform::report_startup_failure(&error);
+            if args
+                .first()
+                .is_some_and(|arg| arg == "--pending-update-session")
+            {
+                updater::maintenance_cli::report(Err(error), None, None);
+            } else {
+                app::platform::report_startup_failure(&error);
+            }
             std::process::ExitCode::FAILURE
         }
     }
@@ -57,3 +75,7 @@ mod widget_portable_tests;
 #[cfg(all(test, not(windows)))]
 #[path = "app/activation_inbox.rs"]
 mod activation_inbox;
+
+#[cfg(all(test, not(windows)))]
+#[path = "updater/portable_tests.rs"]
+mod updater;

@@ -164,6 +164,7 @@ fn verify_server_ends(input: &File, output: &File, input_opener: u32) -> io::Res
             "unexpected server-end PIDs: {observed:?}"
         )));
     }
+    eprintln!("server-end input/output [server, opener]: {observed:?}");
     Ok(())
 }
 
@@ -206,12 +207,23 @@ fn stdio_fixture_child() {
         "valid" => {
             let mut pair = BrowserStdio::inherit(&parent, FIXTURE_VENDOR).unwrap();
             let evidence = pair.verify(&parent, FIXTURE_VENDOR).unwrap();
-            for (reported, endpoint) in evidence.into_iter().zip([&pair.input, &pair.output]) {
+            for (direction, (reported, endpoint)) in ["in", "out"]
+                .into_iter()
+                .zip(evidence.into_iter().zip([&pair.input, &pair.output]))
+            {
+                let actual = pipe::peer_pid(endpoint, false).map_err(|e| e.raw_os_error());
+                eprintln!(
+                    "low-rights {direction} launch-parent={} child={} opener={actual:?}",
+                    parent.pid, child.pid
+                );
                 match reported {
                     ClientOpener::Verified => {
                         assert_eq!(pipe::peer_pid(endpoint, false).unwrap(), parent.pid)
                     }
-                    ClientOpener::ChromiumNamePair(code) => assert!(matches!(code, 1 | 50)),
+                    ClientOpener::ChromiumNamePair(code) => {
+                        assert!(matches!(code, 1 | 50));
+                        assert_eq!(actual, Err(Some(code)));
+                    }
                 }
             }
             eprintln!("inherited minimum-rights endpoints: {evidence:?}");

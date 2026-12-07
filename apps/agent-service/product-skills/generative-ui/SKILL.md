@@ -46,7 +46,7 @@ What `atd.send` delivers from the window, and what a `data-atd-send` form or but
 
 Send only from the user's own action: a click, a submit, a deliberate choice. Never send on load, from a timer, or on every keystroke or slider move. The host refuses a message without recent user interaction with the window, within a second of the previous one, or past ten a minute; show the reason it gives next to the control. Whatever the window can do with what it already has stays in the window and sends nothing. The widget sends nothing at all: `atd.send` and `atd.openLink` reject there.
 
-Data flows in through `data`; messages flow out of the window through `atd.send`; nothing else crosses. `atd.setState` keeps the window's own UI state (a selection, an expanded row, a draft) for when the user opens the window again; you never see it, it stays on this Mac only for a while, and the widget cannot save or read it, so anything that must last reaches you as a message or comes back as data.
+Data flows in through `data`; messages flow out of the window through `atd.send`; nothing else crosses. `atd.setState` keeps the window's own UI state (a selection, an expanded row, a draft) for when the user opens the window again; you never see it, it stays on this computer only for a while, and the widget cannot save or read it, so anything that must last reaches you as a message or comes back as data.
 
 ## What a view runs on
 
@@ -57,7 +57,7 @@ The service builds a full document around each surface's markup: the kit CSS of 
 - In the window, `<a href="https://…">` opens in the user's browser; nothing else leaves the view.
 - Your scripts run where they stand in the body, before the kit's own script: start your code in a `DOMContentLoaded` listener, so that `AppleFeedback`, `AppleMotion` and `AppleBlocks` exist when it runs.
 - You never see either surface render, and their script errors reach only a warning beside the widget or in the window. Write defensively: handle `null` data, missing fields, empty lists and long text, and keep scripts short.
-- The frames run WebKit 18 (macOS 15) or later: write ES2022, and guard newer DOM and CSS features with `CSS.supports`, `@supports` or an `in` check.
+- The frames run in WebKit 18+ on macOS and WebView2 on Windows: write ES2022, and guard newer DOM and CSS features with `CSS.supports`, `@supports` or an `in` check.
 
 ## Design
 

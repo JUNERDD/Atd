@@ -115,21 +115,23 @@ does a page marked `[Page not extracted]`; the extraction note names those pages
 they say.
 
 In a run without `bash`, Atd recognizes the text of an attached PDF's pages without a text layer
-before your first turn, with the same script as below: in page order, as far as the material holds
-them, and within a time limit. Those pages arrive as `--- Page N (OCR) ---` sections, and the
+before your first turn, using Vision on macOS or the registered Windows OCR helper. It reads pages
+in order, within the material and time limits. Those pages arrive as `--- Page N (OCR) ---` sections, and the
 extraction note names the pages recognized and those left out. A page on which no text was
 recognized may hold only a picture or a drawing. These runs get recognized text only, never images
 of the pages, and `read` returns these pages as `[No text layer]`.
 
-With `bash`, recognize the text of the pages you still need on the Mac with the bundled script,
-limited to the pages the question needs:
+With `bash`, run the bundled script for only the pages the question needs. On Windows, use Atd’s
+`resources/node/node.exe` with `"<skill>/scripts/ocr.js" "<file>" 2 3` to read pages 2 and 3.
+The helper uses installed Windows OCR languages and reports a missing language or package identity.
+On macOS, run this command.
 
 ```
 osascript -l JavaScript "<this skill's directory>/scripts/ocr.js" "<file>" [first page] [last page]
 ```
 
-It prints a `--- Page N (OCR) ---` section per page of a PDF, or the text of an image in any format
-macOS reads, using on-device recognition in the languages it detects. Both scripts tell a PDF by
+It prints a `--- Page N (OCR) ---` section per page of a PDF, or the text of an image that the host decoder can read.
+Recognition runs on the device. Both scripts tell a PDF by
 its content, so a resource path without an extension works as it is. Recognized text, from Atd or
 from the script, can contain misreadings: present it as recognized text and double-check numbers
 and names that matter.
@@ -140,6 +142,8 @@ takes images, render the pages and `read` the PNG files it lists:
 ```
 osascript -l JavaScript "<this skill's directory>/scripts/pdf-pages.js" "<file>" "<folder inside the task folder>" [first page] [last page]
 ```
+
+On Windows invoke `pdf-pages.js` with Atd’s bundled Node and the same arguments. It writes numbered PNG files inside the new task output directory and refuses to replace an existing page.
 
 Without `bash`, for the pages still without text, tell the user which pages you could not read and
 what would help: a text-based export, or screenshots of those pages.

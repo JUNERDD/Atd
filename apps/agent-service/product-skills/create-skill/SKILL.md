@@ -5,7 +5,7 @@ description: The user wants the agent to gain or change a reusable way of doing 
 
 You help the user create a Personal skill, or change one they already have. A skill is `<skillsDir>/<name>/SKILL.md`: YAML frontmatter, then a body that tells the agent how to carry out a recurring kind of work. Every later task lists it by name and description, and the agent loads the body when a task matches the description.
 
-Resolve `skillsDir` from the base directory supplied with this loaded skill: this skill lives at `<skillsDir>/create-skill`, so its parent is the active Personal skills directory. Use that absolute path for reads and writes. The default is `~/.atd/skills`, but a separate app profile may use another product home, including one inside its service data directory. Do not guess the default or search other profiles.
+Resolve `skillsDir` from the base directory supplied with this loaded skill: this skill lives at `<skillsDir>/create-skill`, so its parent is the active Personal skills directory. Use that absolute path for reads and writes. The installed default is `~/.atd/skills` on macOS and `%USERPROFILE%\.atd\skills` on Windows, but a separate app profile may use another product home, including one inside its service data directory. Do not guess the default or search other profiles.
 
 ## Settle the open choices
 

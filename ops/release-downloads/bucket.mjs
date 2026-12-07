@@ -1,4 +1,7 @@
+import { compareVersions } from './artifacts.mjs';
 import assert from 'node:assert/strict';
+import { statSync } from 'node:fs';
+import { checkObjectSize, WINDOWS, windowsBase } from './windows.mjs';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ADDON_TYPE } from './addons.mjs';
@@ -28,7 +31,8 @@ export function publishesFeeds(channel) {
 
 /** The permanent download the website links to. */
 export function latestKey(prefix, channel, arch) {
-  return `${prefix}${CHANNEL_KEYS[channel].directory}/Atd-${arch}.dmg`;
+  const suffix = WINDOWS.includes(arch) ? '-Setup.exe' : '.dmg';
+  return `${prefix}${CHANNEL_KEYS[channel].directory}/Atd-${arch}${suffix}`;
 }
 
 /** The feed installed Release builds read (`SUFeedURL`, chosen per architecture at build time). */
@@ -65,7 +69,7 @@ export function openBucket({ bucket, prefix, directory }) {
   const aws = (args) => command('aws', [...args, '--endpoint-url', endpoint, '--region', 'auto']);
   const dmgHeaders = (artifact, version, cacheControl) => [
     '--content-type',
-    DMG_TYPE,
+    artifact.contentType ?? DMG_TYPE,
     '--content-disposition',
     `attachment; filename="${artifact.name}"`,
     '--cache-control',
@@ -76,13 +80,14 @@ export function openBucket({ bucket, prefix, directory }) {
 
   return {
     /** Uploads a versioned DMG under the one-year immutable cache policy. */
-    uploadImmutable(artifact, key, version) {
+    uploadImmutable(artifact, key, version, cacheControl = IMMUTABLE_CACHE) {
+      checkObjectSize(statSync(artifact.file).size, artifact.name);
       aws([
         's3',
         'cp',
         artifact.file,
         `s3://${bucket}/${key}`,
-        ...dmgHeaders(artifact, version, IMMUTABLE_CACHE),
+        ...dmgHeaders(artifact, version, cacheControl),
         '--only-show-errors',
         '--no-progress',
       ]);
@@ -94,6 +99,7 @@ export function openBucket({ bucket, prefix, directory }) {
      * @param {import('./addons.mjs').Addon} addon
      */
     uploadAddon(addon) {
+      checkObjectSize(statSync(addon.file).size, addon.name);
       aws([
         's3',
         'cp',
@@ -114,6 +120,7 @@ export function openBucket({ bucket, prefix, directory }) {
 
     /** Server-side copies a verified versioned DMG to its architecture's permanent URL. */
     promote(artifact, sourceKey, key, version) {
+      checkObjectSize(artifact.size, key);
       aws([
         's3api',
         'copy-object',
@@ -130,7 +137,8 @@ export function openBucket({ bucket, prefix, directory }) {
     },
 
     /** Writes a feed or manifest under the 60-second cache policy. */
-    async putText(key, body, contentType) {
+    async putText(key, body, contentType, cacheControl = LATEST_CACHE) {
+      checkObjectSize(Buffer.byteLength(body), key);
       const file = join(directory, key.replaceAll('/', '_'));
       await writeFile(file, body);
       aws([
@@ -141,7 +149,7 @@ export function openBucket({ bucket, prefix, directory }) {
         '--content-type',
         contentType,
         '--cache-control',
-        LATEST_CACHE,
+        cacheControl,
         '--only-show-errors',
       ]);
     },
@@ -159,7 +167,7 @@ export function openBucket({ bucket, prefix, directory }) {
      * outside its prefix. GitHub keeps the full release archive.
      * @param {{ referenced: Set<string>, versions: keyof typeof PRUNABLE_VERSIONS }} options
      */
-    prune({ referenced, versions }) {
+    prune({ referenced, versions, channel }) {
       const releases = `${prefix}releases/`;
       const listing = JSON.parse(
         aws(['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', releases]) || '{}',
@@ -173,6 +181,39 @@ export function openBucket({ bucket, prefix, directory }) {
         const arch = pattern.exec(item.Key)?.[2];
         if (!arch) continue;
         groups.set(arch, [...(groups.get(arch) ?? []), item]);
+      }
+      for (const arch of WINDOWS) {
+        const base = windowsBase(prefix, channel, arch);
+        const files =
+          JSON.parse(
+            aws(['s3api', 'list-objects-v2', '--bucket', bucket, '--prefix', base]) || '{}',
+          ).Contents ?? [];
+        const byVersion = new Map();
+        const match = new RegExp(
+          '^' +
+            escapeRegExp(base) +
+            'Atd-(' +
+            PRUNABLE_VERSIONS.any +
+            ')-' +
+            arch +
+            '(?:-(?:delta|full)\\.nupkg|\\.trust\\.json|\\.cat)$',
+        );
+        for (const file of files) {
+          const v = match.exec(file.Key)?.[1];
+          if (v) byVersion.set(v, [...(byVersion.get(v) ?? []), file]);
+        }
+        const newest = [...byVersion.keys()].sort((a, b) => compareVersions(b, a));
+        for (const v of newest.slice(KEEP_PER_ARCH))
+          for (const file of byVersion.get(v))
+            if (!referenced.has(file.Key))
+              aws(['s3api', 'delete-object', '--bucket', bucket, '--key', file.Key]);
+        const setup = new RegExp(
+          '^' + escapeRegExp(releases) + 'v(' + version + ')/Atd-\\1-' + arch + '-Setup\\.exe$',
+        );
+        groups.set(
+          arch,
+          (listing.Contents ?? []).filter((item) => setup.test(item.Key)),
+        );
       }
       for (const items of groups.values()) {
         items.sort((a, b) => b.LastModified.localeCompare(a.LastModified));

@@ -111,7 +111,10 @@ export async function verifyDelivery({ url, artifact, cacheControl, full }) {
   await verifyRequest(url, { method: 'HEAD' }, (head) => {
     assert.equal(head.status, 200, `HEAD failed for ${url.pathname}`);
     assert.equal(Number(head.headers.get('content-length')), size, 'Wrong public file size.');
-    assert.equal(head.headers.get('content-type'), 'application/x-apple-diskimage');
+    assert.equal(
+      head.headers.get('content-type')?.split(';')[0],
+      artifact.contentType ?? 'application/x-apple-diskimage',
+    );
     assert.equal(head.headers.get('cache-control'), cacheControl);
     // Both keys save under the versioned name, so a download from the permanent URL names its version.
     assert.equal(

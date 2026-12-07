@@ -12,6 +12,7 @@ import {
   downloadGitHubRelease,
   readGitHubRelease,
   readSourceDir,
+  obtainWindowsAsset,
 } from './artifacts.mjs';
 import {
   feedKey,
@@ -31,6 +32,7 @@ import {
   verifyDelivery,
   verifyText,
 } from './delivery.mjs';
+import { WINDOWS, windowsBase, readWindowsChannel, windowsFeed } from './windows.mjs';
 import { EMPTY_FEED, mirrorFeed } from './feeds.mjs';
 
 const options = readOptions();
@@ -58,7 +60,9 @@ function describe() {
         bytes: artifact.size,
         url: href(versionedKey(prefix, release, artifact)),
         latest: href(latestKey(prefix, channel, artifact.arch)),
-        ...(feeds && { feed: href(feedKey(prefix, artifact.feedName)) }),
+        ...(WINDOWS.includes(artifact.arch)
+          ? { feed: href(windowsBase(prefix, channel, artifact.arch) + artifact.feedName) }
+          : feeds && { feed: href(feedKey(prefix, artifact.feedName)) }),
       },
     ]),
   );
@@ -70,10 +74,23 @@ function describe() {
  * Each artifact's versioned key and mirror feed. Every feed is checked before any write, also on
  * a channel that does not publish feeds: they must still describe exactly these DMGs.
  */
-async function prepare() {
+async function prepare(directory) {
   const entries = [];
   for (const artifact of release.artifacts) {
     const key = versionedKey(prefix, release, artifact);
+    if (WINDOWS.includes(artifact.arch)) {
+      const base = windowsBase(prefix, channel, artifact.arch);
+      const windows = await readWindowsChannel({
+        directory,
+        version: release.version,
+        artifact,
+        obtain: sourceDir
+          ? undefined
+          : (name, file) => obtainWindowsAsset(release, name, file, directory),
+      });
+      entries.push({ artifact, key, base, windows });
+      continue;
+    }
     const feed = mirrorFeed({
       feed: await readFile(artifact.feedFile, 'utf8'),
       release,
@@ -102,10 +119,17 @@ function stopsAt(point) {
 async function run(directory) {
   const bucket = openBucket({ bucket: options.bucket, prefix, directory });
   if (!sourceDir) await downloadGitHubRelease(release, directory);
-  const entries = await prepare();
+  const entries = await prepare(sourceDir ?? directory);
   const addons = await readAddons(release, { sourceDir, directory, prefix });
 
-  for (const { artifact, key } of entries) {
+  const objects = entries.flatMap((entry) => [
+    { artifact: entry.artifact, key: entry.key },
+    ...(entry.windows?.inputs ?? []).map((artifact) => ({
+      artifact,
+      key: entry.base + artifact.name,
+    })),
+  ]);
+  for (const { artifact, key } of objects) {
     // A rerun keeps an object that already holds these exact bytes.
     if (await holdsArtifact(freshUrl(baseUrl, key, nonce), artifact)) {
       console.log(`Already mirrored: ${key}`);
@@ -154,6 +178,37 @@ async function run(directory) {
     });
   }
 
+  for (const arch of WINDOWS) {
+    const base = windowsBase(prefix, channel, arch);
+    const latest = latestKey(prefix, channel, arch);
+    const entry = entries.find((e) => e.artifact.arch === arch);
+    if (!entry) {
+      for (const key of [latest, base + windowsFeed(arch), base + 'RELEASES']) {
+        bucket.remove(key);
+        await verifyAbsent(freshUrl(baseUrl, key, nonce));
+      }
+      continue;
+    }
+    bucket.promote(entry.artifact, entry.key, latest, release.version);
+    await verifyDelivery({
+      url: freshUrl(baseUrl, latest, nonce),
+      artifact: entry.artifact,
+      cacheControl: LATEST_CACHE,
+      full: false,
+    });
+    for (const [name, body, type] of [
+      ['RELEASES', entry.windows.legacy, 'text/plain'],
+      [entry.artifact.feedName, entry.windows.feed, 'application/json'],
+    ]) {
+      const key = base + name;
+      await bucket.putText(key, body, type);
+      await verifyText({
+        url: freshUrl(baseUrl, key, nonce),
+        expected: body,
+        cacheControl: LATEST_CACHE,
+      });
+    }
+  }
   const metadata = `${JSON.stringify(describe(), null, 2)}\n`;
   const manifestKey = metadataKey(prefix, channel);
   await bucket.putText(manifestKey, metadata, 'application/json');
@@ -163,7 +218,8 @@ async function run(directory) {
     cacheControl: LATEST_CACHE,
   });
   bucket.prune({
-    referenced: new Set(entries.map(({ key }) => key)),
+    referenced: new Set(objects.map(({ key }) => key)),
+    channel,
     versions: channel === 'rc' ? 'rc' : sourceDir ? 'any' : 'stable',
   });
   return true;
@@ -184,7 +240,7 @@ if (options.dryRun) {
   // A local source can be checked completely; a GitHub release's feeds and add-ons are not
   // downloaded, only its add-on locks named.
   if (sourceDir) {
-    await prepare();
+    await prepare(sourceDir);
     const addons = await readAddons(release, { sourceDir, prefix });
     console.log(JSON.stringify({ addons: addons.map(({ key, size }) => ({ key, size })) }));
   } else {

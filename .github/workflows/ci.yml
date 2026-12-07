@@ -67,6 +67,69 @@ jobs:
       # On Linux this skips the Swift and Rust checks (scripts/on-macos.mjs); the swift and rust
       # jobs run them.
       - run: pnpm check
+      # pnpm check finishes the service and site builds before the cases that replace
+      # prerendered output. The full checkout above includes the released skill histories.
+      - name: Verify download snapshots, mirror contracts and released skill upgrades
+        run: |
+          node --test ops/release-downloads/test/*.test.mjs apps/windows/test/unsigned-service-component.test.mjs
+          pwsh -NoProfile -File apps/windows/test/update-result.ps1
+          node --test apps/windows/test/released-product-skills.mjs
+          node --test apps/website/test/release-downloads.mjs
+
+  windows:
+    name: Windows native checks / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: x64, runner: windows-latest }
+          - { arch: arm64, runner: windows-11-arm }
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      ATD_WINDOWS_ISOLATED_TESTS: '1'
+      TURBO_FORCE: 'true'
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version-file: .node-version
+          architecture: ${{ matrix.arch }}
+          cache: pnpm
+      - name: Prepare native Rust, ripgrep and the SDK tools
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ./apps/windows/packaging/release/native-tools.ps1 -Arch $env:ARCH
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: windows-check-${{ matrix.arch }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: pnpm install --frozen-lockfile
+      - name: Build the checkout sandbox helper before the general package tests
+        run: node apps/agent-service/scripts/ensure-windows-helper.mjs
+      # The root check includes check:windows. Its package script forces the four M2
+      # suites, reports counts and asserts positive native cases before process tests.
+      - name: Run workspace and native Windows checks
+        run: pnpm check
+      - name: Build and sign the opt-in Widgets Board package
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ./apps/windows/packaging/release/board-native.ps1 -Arch $env:ARCH
+      - name: Record the attended Windows acceptance commands
+        run: |
+          @'
+          ### Windows gates requiring an attended isolated desktop
+          - Run `pnpm --filter @atd/windows test:attended -EvidenceDirectory <new-path> -InstalledVersion <version>` in the disposable Windows account for each OS and architecture.
+          - `node apps/windows/crates/ai-win-driver/tests/run-signed-fixture.mjs` uses the signed P-256 synthetic-window suite and requires every listed test to run.
+          - Validate ordinary and protected Edit windows, WGC picker allow and deny, consent and unavailable capability states, cold Toast activation, Explorer selection and Win+W.
+          - Repeat clean installation, upgrade and removal on Win10 19044 and Win11 22621 or later on native x64 and arm64.
+          '@ | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
 
   # A pull request runs the Swift and Rust checks only when it touches their inputs; a push to
   # main always runs both. The Intel packaging rehearsal follows `package` on release/ branches.
@@ -151,6 +214,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
     uses: ./.github/workflows/release-candidate.yml
     with:
       marketing_version: ${{ needs.changes.outputs.marketing-version }}

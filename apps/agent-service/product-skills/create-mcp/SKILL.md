@@ -39,7 +39,7 @@ When the settings are complete, call the `configure_mcp` tool with those fields,
 
 Relay what its result says, including when the user must approve the server before it can run, from the approval banner under that step or in Settings › Extensions.
 
-After saving a server with bearer auth, tell the user the exact variable name (`tokenEnv`) and that they set it themselves: the service reads the token from its own environment each time it connects, and it inherits that environment when Atd starts it. A variable exported only in a shell profile does not reach Atd opened from the Dock or Finder, so they set it for apps the Mac opens, for example with `launchctl setenv` in Terminal, and then quit and reopen Atd.
+After saving a server with bearer auth, tell the user the exact variable name (`tokenEnv`) and that they set it themselves: the service reads the token from its own environment each time it connects, and it inherits that environment when Atd starts it. On Windows, the user sets it in their user environment and reopens Atd from a process that inherited the change. On macOS, a variable exported only in a shell profile does not reach Atd opened from the Dock or Finder, so they set it for apps the Mac opens, for example with `launchctl setenv` in Terminal, and then quit and reopen Atd.
 
 ## Update an existing server
 

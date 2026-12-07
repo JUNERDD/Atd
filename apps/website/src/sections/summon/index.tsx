@@ -46,14 +46,16 @@ export function SummonSection() {
               {KEYS.map((key, index) => (
                 <Keycap
                   key={key}
-                  label={site.shortcut[index] ?? ''}
+                  label={(demo.windows ? site.windowsShortcut : site.shortcut)[index] ?? ''}
                   wide={key === 'space'}
                   pressed={demo.pressed(key)}
                   data-reveal="rise"
                 />
               ))}
             </span>
-            <span className="sr-only">{t.shortcutName}</span>
+            <span className="sr-only">
+              {demo.windows ? 'Ctrl + Shift + Space' : t.shortcutName}
+            </span>
           </p>
           <div className="summon__actions">
             <button
@@ -67,7 +69,7 @@ export function SummonSection() {
               {t.tryIt}
             </button>
             <p className="summon__hint legend" data-reveal="fade" data-reveal-delay="400">
-              {t.hint}
+              {demo.windows ? t.hint.replace('⌘ ⇧ Space', 'Ctrl + Shift + Space') : t.hint}
             </p>
           </div>
           <p className="sr-only" aria-live="polite">

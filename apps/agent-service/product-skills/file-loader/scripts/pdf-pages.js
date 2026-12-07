@@ -5,10 +5,13 @@
 //   osascript -l JavaScript pdf-pages.js <pdf> <output folder> [first page] [last page]
 //
 // Pages render at up to 1600 pixels on their long side, about what a model sees of an image.
-ObjC.import('PDFKit');
-ObjC.import('AppKit');
+if (typeof ObjC !== 'undefined') {
+  ObjC.import('PDFKit');
+  ObjC.import('AppKit');
+  globalThis.run = renderPages;
+}
 
-function run(argv) {
+function renderPages(argv) {
   const [path, outDir, firstArg, lastArg] = argv;
   if (!path || !outDir) throw new Error('Usage: pdf-pages.js <pdf> <output folder> [first] [last]');
   const doc = $.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(path));
@@ -33,4 +36,29 @@ function run(argv) {
     written.push(out);
   }
   return `Pages ${first}-${last} of ${count}:\n${written.join('\n')}`;
+}
+
+// The JXA entry above serves macOS. On Windows Atd's own Node locates its matching native helper.
+if (typeof process !== 'undefined' && process.platform === 'win32') {
+  const path = process.getBuiltinModule('node:path');
+  const { spawnSync } = process.getBuiltinModule('node:child_process');
+  const nodeDir = path.dirname(process.execPath);
+  const resources = path.dirname(nodeDir);
+  if (
+    path.basename(nodeDir).toLowerCase() !== 'node' ||
+    path.basename(resources).toLowerCase() !== 'resources'
+  ) {
+    throw new Error("Run this script with the Node executable in Atd's resources/node directory.");
+  }
+  const helper = path.join(path.dirname(resources), 'atd-sandbox-helper.exe');
+  const [pdf, destination, ...range] = process.argv.slice(2);
+  if (!pdf || !destination || range.length > 2)
+    throw new Error('Expected PDF, output directory and optional page range.');
+  const child = spawnSync(
+    helper,
+    ['pdf-pages', path.resolve(pdf), path.resolve(destination), ...range],
+    { stdio: 'inherit', windowsHide: true, timeout: 120000 },
+  );
+  if (child.error) throw child.error;
+  process.exitCode = child.status ?? 1;
 }

@@ -4,7 +4,7 @@
  * native TypeScript compiler and the packages apps may import), which the service runs offline
  * from inside the bundle, and npm, which installs the packages an app declares in its own sandbox.
  */
-import { access, readdir, realpath, rm } from 'node:fs/promises';
+import { access, lstat, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -39,9 +39,18 @@ const UNUSED_FILES = new Map([
   ['npm', ['docs', 'man']],
 ]);
 
+export async function trimPackageFiles(name, dir, { allowMissing = false } = {}) {
+  for (const file of UNUSED_FILES.get(name) ?? [])
+    await rm(path.join(dir, file), { recursive: true, force: allowMissing });
+}
+
 /** True when `file` is `root` or lies inside it. */
 function isInside(file, root) {
-  return file === root || file.startsWith(`${root}${path.sep}`);
+  const relative = path.relative(root, file);
+  return (
+    relative === '' ||
+    (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))
+  );
 }
 
 /** The packages in a `node_modules` directory (scopes expanded), skipping `.bin` and the like. */
@@ -57,17 +66,31 @@ async function packageEntries(modulesDir) {
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
     const full = path.join(modulesDir, entry.name);
-    const scoped = entry.name.startsWith('@') && entry.isDirectory();
+    const scoped =
+      entry.name.startsWith('@') && entry.isDirectory() && !(await isLink(full, entry));
     const children = scoped ? await readdir(full, { withFileTypes: true }) : [entry];
     for (const child of children) {
+      const file = scoped ? path.join(full, child.name) : full;
       packages.push({
         name: scoped ? `${entry.name}/${child.name}` : child.name,
-        path: scoped ? path.join(full, child.name) : full,
-        link: child.isSymbolicLink(),
+        path: file,
+        link: await isLink(file, child),
       });
     }
   }
   return packages;
+}
+
+// NTFS junctions can appear as directories in a listing. Resolve against the real parent
+// so a junction in an ancestor does not make ordinary package children look like links.
+async function isLink(file, entry) {
+  if (entry.isSymbolicLink()) return true;
+  if (process.platform !== 'win32') return false;
+  const stat = await lstat(file);
+  if (stat.isSymbolicLink()) return true;
+  if (!stat.isDirectory()) return false;
+  const parent = await realpath(path.dirname(file));
+  return path.relative(path.join(parent, path.basename(file)), await realpath(file)) !== '';
 }
 
 /** The virtual-store entry (`.pnpm/<id>`) holding a package directory, or null outside it. */
@@ -86,6 +109,7 @@ function storeEntry(store, dir) {
  * fallback links to them, and trims `UNUSED_FILES` from what stays.
  */
 export async function pruneStore(modules, rootUnused = []) {
+  modules = await realpath(modules);
   const store = path.join(modules, '.pnpm');
   const live = new Set();
   const pending = [];
@@ -120,11 +144,7 @@ export async function pruneStore(modules, rootUnused = []) {
       return UNUSED_LINKS.get(pkg.name) ?? [];
     });
     await follow(entryModules, unused);
-    for (const pkg of own) {
-      for (const file of UNUSED_FILES.get(pkg.name) ?? []) {
-        await rm(path.join(pkg.path, file), { recursive: true });
-      }
-    }
+    for (const pkg of own) await trimPackageFiles(pkg.name, pkg.path);
   }
   const stale = [...UNUSED_LINKS.keys()].filter((name) => !matchedRules.has(name));
   if (stale.length > 0)
@@ -134,7 +154,12 @@ export async function pruneStore(modules, rootUnused = []) {
   const removeDead = async (dir) => {
     for (const child of await readdir(dir, { withFileTypes: true })) {
       const full = path.join(dir, child.name);
-      if (!child.isDirectory() || full === path.join(store, 'node_modules') || live.has(full))
+      if (
+        !child.isDirectory() ||
+        (await isLink(full, child)) ||
+        full === path.join(store, 'node_modules') ||
+        live.has(full)
+      )
         continue;
       if ([...live].some((entry) => isInside(entry, full))) {
         await removeDead(full);

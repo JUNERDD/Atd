@@ -7,8 +7,9 @@ import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { MIRROR_ORIGIN, archiveName, mirrorKey } from '../../apps/macos/scripts/addons/layout.mjs';
-import { checkLock } from '../../apps/macos/scripts/addons/schema.mjs';
+import { checkBuildLock, checkLock } from '../../apps/macos/scripts/addons/schema.mjs';
 import { ARCHES, REPO, hashFile } from './artifacts.mjs';
+import { checkObjectSize } from './windows.mjs';
 import { command } from './command.mjs';
 import {
   hashBody,
@@ -22,9 +23,15 @@ import {
 export const ADDON_TYPE = 'application/gzip';
 
 /** The release asset (and `--source-dir` file) holding one architecture's lock. */
-export function addonLockName(arch) {
-  return `addons-${arch}.lock.json`;
+export function addonLockName(arch, platform) {
+  return platform ? `addons-${platform}-${arch}.lock.json` : `addons-${arch}.lock.json`;
 }
+
+const lockCandidates = ARCHES.flatMap(({ arch }) => [
+  { arch, platform: 'darwin', name: addonLockName(arch) },
+  { arch, platform: 'darwin', name: addonLockName(arch, 'darwin') },
+  { arch, platform: 'win32', name: addonLockName(arch, 'win32') },
+]);
 
 /**
  * One archive to mirror: the lock's entry plus its file name, local copy and mirror key.
@@ -34,9 +41,11 @@ export function addonLockName(arch) {
 
 /** The lock assets a GitHub release carries, for `--dry-run`. */
 export function listedAddonLocks(release) {
-  return ARCHES.map(({ arch }) => addonLockName(arch)).filter((name) =>
-    release.assets.some((asset) => asset.name === name && asset.state === 'uploaded'),
-  );
+  return lockCandidates
+    .map(({ name }) => name)
+    .filter((name) =>
+      release.assets.some((asset) => asset.name === name && asset.state === 'uploaded'),
+    );
 }
 
 function uploadedAsset(release, name) {
@@ -55,22 +64,33 @@ function uploadedAsset(release, name) {
 export async function readAddons(release, { sourceDir, directory, prefix }) {
   const addons = new Map();
   const from = sourceDir ?? directory;
-  for (const { arch } of ARCHES) {
-    const lockName = addonLockName(arch);
+  const seen = new Set();
+  for (const { arch, platform, name: lockName } of lockCandidates) {
     if (sourceDir) {
       if (!(await stat(join(sourceDir, lockName)).catch(() => undefined))?.isFile()) continue;
     } else {
       if (!uploadedAsset(release, lockName)) continue;
       download(release, [lockName], directory);
     }
+    const keyArch = platform === 'win32' ? `win-${arch}` : arch;
+    assert(!seen.has(keyArch), `Multiple add-on locks for ${keyArch}.`);
+    seen.add(keyArch);
     assert(
-      release.artifacts.some((artifact) => artifact.arch === arch),
-      `${lockName} has no ${arch} DMG beside it.`,
+      release.artifacts.some((a) => a.arch === keyArch),
+      `${lockName} has no ${keyArch} installer beside it.`,
     );
+    checkObjectSize((await stat(join(from, lockName))).size, lockName);
     const lock = JSON.parse(await readFile(join(from, lockName), 'utf8'));
-    checkLock(lock, lockName);
+    if (platform === 'win32') checkBuildLock(lock, arch, lockName, platform);
+    else checkLock(lock, lockName);
     for (const artifact of lock.addons) {
+      assert.equal(artifact.platform ?? 'darwin', platform, 'Add-on lock mixes platforms.');
       const name = archiveName(artifact);
+      assert(
+        /^(?:Atd-addon-)[A-Za-z0-9._+-]+\.tar\.gz$/.test(name),
+        'Invalid release archive basename.',
+      );
+      checkObjectSize(artifact.size, name);
       assert.equal(artifact.arch, arch, `${lockName} pins ${name} for another architecture.`);
       assert.equal(
         artifact.urls[0],
@@ -94,6 +114,9 @@ export async function readAddons(release, { sourceDir, directory, prefix }) {
       const key = `${prefix}${mirrorKey(artifact)}`;
       addons.set(key, { ...artifact, name, file, key });
     }
+  }
+  for (const installer of release.artifacts.filter((a) => a.arch.startsWith('win-'))) {
+    assert(seen.has(installer.arch), `Missing add-on lock for ${installer.arch}.`);
   }
   return [...addons.values()];
 }

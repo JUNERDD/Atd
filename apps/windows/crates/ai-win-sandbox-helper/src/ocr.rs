@@ -1,7 +1,8 @@
 use std::error::Error;
 use std::ffi::OsString;
+use std::io::Write;
 use std::path::Path;
-use windows::Data::Pdf::{PdfDocument, PdfPageRenderOptions};
+use windows::Data::Pdf::{PdfDocument, PdfPage, PdfPageRenderOptions};
 use windows::Graphics::Imaging::{
     BitmapAlphaMode, BitmapDecoder, BitmapEncoder, BitmapPixelFormat, SoftwareBitmap,
 };
@@ -143,6 +144,15 @@ pub fn run(args: &[OsString]) -> Result<()> {
             .checked_sub(1)
             .ok_or("Page numbers start at 1")?,
     )?;
+    let stream = page_stream(&page, OcrEngine::MaxImageDimension()?.min(4096), false)?;
+    let image = BitmapDecoder::CreateAsync(&stream)?
+        .join()?
+        .GetSoftwareBitmapConvertedAsync(BitmapPixelFormat::Gray8, BitmapAlphaMode::Ignore)?
+        .join()?;
+    recognize(&engine, &image)
+}
+
+fn page_stream(page: &PdfPage, limit: u32, png: bool) -> Result<InMemoryRandomAccessStream> {
     let size = page.Size()?;
     if !size.Width.is_finite()
         || !size.Height.is_finite()
@@ -151,20 +161,74 @@ pub fn run(args: &[OsString]) -> Result<()> {
     {
         return Err("Invalid PDF page dimensions".into());
     }
-    let limit = OcrEngine::MaxImageDimension()?.min(4096) as f32;
+    let limit = limit as f32;
     let scale = (limit / size.Width.max(size.Height)).min(2.0);
     let render = PdfPageRenderOptions::new()?;
     render.SetDestinationWidth((size.Width * scale).round().max(1.0) as u32)?;
     render.SetDestinationHeight((size.Height * scale).round().max(1.0) as u32)?;
+    if png {
+        render.SetBitmapEncoderId(BitmapEncoder::PngEncoderId()?)?;
+    }
     let stream = InMemoryRandomAccessStream::new()?;
     page.RenderWithOptionsToStreamAsync(&stream, &render)?
         .join()?;
     stream.Seek(0)?;
-    let image = BitmapDecoder::CreateAsync(&stream)?
-        .join()?
-        .GetSoftwareBitmapConvertedAsync(BitmapPixelFormat::Gray8, BitmapAlphaMode::Ignore)?
-        .join()?;
-    recognize(&engine, &image)
+    Ok(stream)
+}
+
+pub fn page_count(input: &OsString) -> Result<()> {
+    let _apartment = Apartment::enter()?;
+    let document = PdfDocument::LoadFromFileAsync(&file(input)?)?.join()?;
+    println!("{}", document.PageCount()?);
+    Ok(())
+}
+
+pub fn render_pages(args: &[OsString]) -> Result<()> {
+    let [input, directory, pages @ ..] = args else {
+        return Err("Expected PDF path, output directory and optional first and last page".into());
+    };
+    let directory = Path::new(directory);
+    if !directory.is_absolute() || pages.len() > 2 {
+        return Err("Expected an absolute output directory and at most two page numbers".into());
+    }
+    let _apartment = Apartment::enter()?;
+    let document = PdfDocument::LoadFromFileAsync(&file(input)?)?.join()?;
+    let count = document.PageCount()?;
+    let number = |index: usize, default| -> Result<u32> {
+        match pages.get(index) {
+            Some(arg) => Ok(arg.to_str().ok_or("Invalid page number")?.parse()?),
+            None => Ok(default),
+        }
+    };
+    let first = number(0, 1)?;
+    let last = number(1, count)?.min(count);
+    if first < 1 || last < first {
+        return Err("Invalid PDF page range".into());
+    }
+    std::fs::create_dir_all(directory)?;
+    for i in first..=last {
+        let stream = page_stream(&document.GetPage(i - 1)?, 1600, true)?;
+        let bytes = u32::try_from(stream.Size()?)?;
+        if !(1..=32 * 1024 * 1024).contains(&bytes) {
+            return Err("PDF page exceeds the encoded image budget".into());
+        }
+        let reader =
+            windows::Storage::Streams::DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
+        if reader.LoadAsync(bytes)?.join()? != bytes {
+            return Err("Incomplete PDF page image".into());
+        }
+        let mut image = vec![0u8; bytes as usize];
+        reader.ReadBytes(&mut image)?;
+        let out = directory.join(format!("page-{i}.png"));
+        let mut file = std::fs::File::create_new(&out)?;
+        if let Err(err) = file.write_all(&image) {
+            drop(file);
+            std::fs::remove_file(&out)?;
+            return Err(err.into());
+        }
+        println!("{}", out.display());
+    }
+    Ok(())
 }
 
 fn recognize(engine: &OcrEngine, image: &SoftwareBitmap) -> Result<()> {

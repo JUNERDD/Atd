@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState, type RefObject } from 'react';
+import { useWindowsVisitor } from '../../lib/use-hydrated';
 import { useInView } from '../../lib/use-in-view';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import { useRevealed } from '../../motion/use-revealed';
@@ -40,16 +41,19 @@ function reduce(state: DemoState, action: DemoAction): DemoState {
   }
 }
 
-function keyOf(event: KeyboardEvent): SummonKey | null {
-  if (event.key === 'Meta') return 'meta';
+function keyOf(event: KeyboardEvent, windows: boolean): SummonKey | null {
+  if (event.key === (windows ? 'Control' : 'Meta')) return 'meta';
   if (event.key === 'Shift') return 'shift';
   if (event.code === 'Space') return 'space';
   return null;
 }
 
-function isChord(event: KeyboardEvent): boolean {
+function isChord(event: KeyboardEvent, windows: boolean): boolean {
   return (
-    event.code === 'Space' && event.metaKey && event.shiftKey && !event.altKey && !event.ctrlKey
+    event.code === 'Space' &&
+    event.shiftKey &&
+    !event.altKey &&
+    (windows ? event.ctrlKey && !event.metaKey : event.metaKey && !event.ctrlKey)
   );
 }
 
@@ -77,6 +81,7 @@ export function useSummonDemo(
   controlsRef: RefObject<Element | null>,
   displayRef: RefObject<Element | null>,
 ) {
+  const windows = useWindowsVisitor();
   const reduced = useReducedMotion();
   const [state, dispatch] = useReducer(reduce, { open: false, hides: 0, by: 'none' });
   const [held, setHeld] = useState<Held>(NONE);
@@ -131,14 +136,14 @@ export function useSummonDemo(
   useEffect(() => {
     if (!near) return;
     const press = (event: KeyboardEvent) => {
-      const key = keyOf(event);
+      const key = keyOf(event, windows);
       if (key) setHeld((current) => (current[key] ? current : { ...current, [key]: true }));
-      if (!isChord(event)) return;
+      if (!isChord(event, windows)) return;
       event.preventDefault();
       if (!event.repeat) dispatch({ type: 'toggle' });
     };
     const release = (event: KeyboardEvent) => {
-      const key = keyOf(event);
+      const key = keyOf(event, windows);
       if (!key) return;
       // macOS sends no keyup for other keys while Command is down, so letting go of Command lets go
       // of every key.
@@ -157,7 +162,7 @@ export function useSummonDemo(
       window.removeEventListener('blur', releaseAll);
       releaseAll();
     };
-  }, [near]);
+  }, [near, windows]);
 
   const toggle = useCallback(() => {
     dispatch({ type: 'toggle' });
@@ -167,6 +172,7 @@ export function useSummonDemo(
   const phase: DemoPhase = state.open ? 'shown' : state.hides > 0 ? 'hidden' : 'idle';
 
   return {
+    windows,
     open: state.open,
     /** The panel is back after being hidden, with the same draft. */
     kept: state.open && state.hides > 0,

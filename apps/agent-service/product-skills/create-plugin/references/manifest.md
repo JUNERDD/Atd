@@ -169,7 +169,7 @@ The handler decides what the command does:
 
 ### Other fields
 
-- **`symbol`.** An SF Symbol name that exists on macOS 15.0. `icon` is instead a path to a small SVG file in the plugin.
+- **`symbol`.** An SF Symbol name that exists on macOS 15.0. `icon` is instead a path to a small SVG file in the plugin. For a consistent cross-platform command icon, provide that SVG.
 - **`placements`.** Where else the command is offered; see `ui.md`. At most 16.
 - **`suggestedShortcut`.** An accelerator such as `CommandOrControl+Shift+I`. It is only a suggestion: the user takes it or not in Settings › Commands.
 - **Saved commands.** A plugin's prompt command is read-only to the user, who can duplicate it to Personal to change it. A prompt the user only wants saved for themselves is a saved command (`create-command`), not a plugin.
@@ -190,7 +190,7 @@ Atd edits these properties (keys match `^[A-Za-z_][A-Za-z0-9_]*$`):
 
 How the values behave:
 
-- **Secrets.** Atd keeps a secret in the keychain and only shows whether it is set. The runtime receives its value.
+- **Secrets.** Atd protects secrets with macOS Keychain or the Windows encrypted local vault and only shows whether it is set. The runtime receives its value.
 - **Unsupported properties.** The page names any other property as unsupported, and the runtime gets its `default`.
 - **Required properties.** `required` lists the keys the plugin cannot work without. The user cannot clear a required property that has no default, but it stays empty until they fill it, so the code must check for it (`sdk.md`).
 - **What the runtime receives.** The stored value, or else the default (`sdk.md`).

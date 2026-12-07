@@ -198,6 +198,8 @@ export async function createService(
     newTaskTier: () => settings.newTaskTier(),
     titles,
   });
+  confirms.setUpdateQuiescence(manager.updateQuiescence);
+  shellHost.setUpdateQuiescence(manager.updateQuiescence);
   plugins.attachAgent({ paths: config.paths, ledger, manager, events });
   // After recovery and before any run dispatches: its reconciliation may cancel queued runs.
   const automations = await AutomationService.create({
