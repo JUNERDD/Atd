@@ -2,6 +2,8 @@
 pub mod browser_stdio;
 #[cfg(windows)]
 mod dev_receipt;
+#[cfg(any(windows, test))]
+mod frame_progress;
 pub mod framing;
 pub mod hello;
 #[cfg(windows)]
@@ -18,6 +20,8 @@ mod product;
 pub mod relay;
 #[cfg(windows)]
 mod signer;
+#[cfg(any(windows, test))]
+mod stdio_pair;
 #[cfg(any(windows, test))]
 mod version_info;
 

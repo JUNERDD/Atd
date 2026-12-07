@@ -1,5 +1,10 @@
 use sha2::{Digest, Sha256};
-use std::{fs::File, io, os::windows::io::AsRawHandle, path::Path};
+use std::{
+    fs::File,
+    io::{self, Read},
+    os::windows::io::AsRawHandle,
+    path::Path,
+};
 use windows::{
     Win32::{
         Foundation::{HANDLE, HWND},
@@ -63,12 +68,6 @@ unsafe fn read_signer(state: HANDLE) -> Option<Signer> {
         }
         let cert = signer.pasCertChain.as_ref()?.pCert;
         let context = cert.as_ref()?;
-        if context.pbCertEncoded.is_null() || context.cbCertEncoded == 0 {
-            return None;
-        }
-        let encoded =
-            std::slice::from_raw_parts(context.pbCertEncoded, context.cbCertEncoded as usize);
-
         // szOID_ORGANIZATION_NAME selects the certificate's organization attribute even
         // if the common name is different. Do not trust unverified file version resources.
         let oid = szOID_ORGANIZATION_NAME;
@@ -87,7 +86,56 @@ unsafe fn read_signer(state: HANDLE) -> Option<Signer> {
         };
         Some(Signer {
             organization,
-            fingerprint: format!("{:x}", Sha256::digest(encoded)),
+            fingerprint: certificate_fingerprint(context)?,
         })
     }
+}
+
+pub fn appx_signature_matches(file: &File, fingerprint: &str) -> io::Result<()> {
+    const LIMIT: u64 = 1024 * 1024;
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut bytes)?;
+    let signature = bytes
+        .strip_prefix(b"PKCX")
+        .filter(|sig| !sig.is_empty() && bytes.len() as u64 <= LIMIT)
+        .ok_or_else(denied)?;
+    let parameters = CRYPT_VERIFY_MESSAGE_PARA {
+        cbSize: size_of::<CRYPT_VERIFY_MESSAGE_PARA>() as u32,
+        dwMsgAndCertEncodingType: (X509_ASN_ENCODING | PKCS_7_ASN_ENCODING).0,
+        ..Default::default()
+    };
+    // SAFETY: The package PKCS#7 and parameters stay live. CryptoAPI verifies it and returns
+    // an owned signer context that is released before returning.
+    unsafe {
+        if CryptGetMessageSignerCount(parameters.dwMsgAndCertEncodingType, signature) != 1 {
+            return Err(denied());
+        }
+        let mut cert = std::ptr::null_mut();
+        let mut decoded_len = 0;
+        CryptVerifyMessageSignature(
+            &parameters,
+            0,
+            signature,
+            None,
+            Some(&mut decoded_len),
+            Some(&mut cert),
+        )
+        .map_err(super::identity::io_error)?;
+        let actual = cert.as_ref().and_then(|cert| certificate_fingerprint(cert));
+        let _ = CertFreeCertificateContext(Some(cert));
+        if decoded_len == 0 || actual.as_deref() != Some(fingerprint) {
+            return Err(denied());
+        }
+    }
+    Ok(())
+}
+
+unsafe fn certificate_fingerprint(cert: &CERT_CONTEXT) -> Option<String> {
+    if cert.pbCertEncoded.is_null() || cert.cbCertEncoded == 0 {
+        return None;
+    }
+    // SAFETY: The context's encoded certificate is valid for its declared length.
+    let encoded =
+        unsafe { std::slice::from_raw_parts(cert.pbCertEncoded, cert.cbCertEncoded as usize) };
+    Some(format!("{:x}", Sha256::digest(encoded)))
 }

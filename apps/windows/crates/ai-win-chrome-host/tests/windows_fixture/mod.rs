@@ -16,6 +16,11 @@ use windows::{
 };
 
 pub fn named_pair(browser_writes: bool) -> io::Result<(File, File)> {
+    let (name, server) = named_server(browser_writes)?;
+    Ok((server, open_client(&name, browser_writes)?))
+}
+
+pub fn named_server(browser_writes: bool) -> io::Result<(HSTRING, File)> {
     static NEXT: AtomicU64 = AtomicU64::new(0);
     let sid = identity::current_sid()?;
     let nonce = SystemTime::now()
@@ -28,18 +33,19 @@ pub fn named_pair(browser_writes: bool) -> io::Result<(File, File)> {
         std::process::id(),
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
+    let server = named_server_at(&pipe_name, browser_writes)?;
+    Ok((pipe_name, server))
+}
+
+pub fn named_server_at(pipe_name: &HSTRING, browser_writes: bool) -> io::Result<File> {
+    let sid = identity::current_sid()?;
     let direction = if browser_writes {
         PIPE_ACCESS_OUTBOUND
     } else {
         PIPE_ACCESS_INBOUND
     };
-    let access = if browser_writes {
-        FILE_READ_DATA
-    } else {
-        FILE_WRITE_DATA
-    };
     // SAFETY: This is a uniquely named local fixture pipe. Its descriptor and pointers live
-    // throughout the calls, and the returned ends are owned independently.
+    // throughout the calls, and the returned server end is owned independently.
     unsafe {
         let mut descriptor = PSECURITY_DESCRIPTOR::default();
         ConvertStringSecurityDescriptorToSecurityDescriptorW(
@@ -55,7 +61,7 @@ pub fn named_pair(browser_writes: bool) -> io::Result<(File, File)> {
             bInheritHandle: false.into(),
         };
         let server = identity::own(CreateNamedPipeW(
-            &pipe_name,
+            pipe_name,
             direction | FILE_FLAG_FIRST_PIPE_INSTANCE,
             PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
             1,
@@ -65,10 +71,21 @@ pub fn named_pair(browser_writes: bool) -> io::Result<(File, File)> {
             Some(&attributes),
         ));
         LocalFree(Some(HLOCAL(descriptor.0)));
-        let server = server?;
-        // Match LaunchNativeExeDirectly's data-only client rights.
+        Ok(File::from(server?))
+    }
+}
+
+pub fn open_client(pipe_name: &HSTRING, browser_writes: bool) -> io::Result<File> {
+    let access = if browser_writes {
+        FILE_READ_DATA
+    } else {
+        FILE_WRITE_DATA
+    };
+    // SAFETY: Open the fixture endpoint with the same data-only rights as
+    // LaunchNativeExeDirectly and take ownership of the returned handle.
+    unsafe {
         let client = CreateFileW(
-            &pipe_name,
+            pipe_name,
             (access | SYNCHRONIZE).0,
             FILE_SHARE_MODE(0),
             None,
@@ -77,6 +94,6 @@ pub fn named_pair(browser_writes: bool) -> io::Result<(File, File)> {
             None,
         )
         .map_err(identity::io_error)?;
-        Ok((File::from(server), File::from(identity::own(client)?)))
+        Ok(File::from(identity::own(client)?))
     }
 }

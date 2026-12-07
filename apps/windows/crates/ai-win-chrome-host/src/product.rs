@@ -7,29 +7,32 @@ use super::{
 pub struct Product {
     pub vendor: &'static str,
     pub label: &'static str,
+    pub install_path: Option<&'static str>,
 }
 
-/// Only the Windows Chrome and Edge versioned executables have verified combinations.
-/// The basename and signer organization alone also describe unrelated renamed vendor tools.
+/// Authenticate the product using fields read from the same image as the trusted signer.
 pub fn identify(basename: &str, signer: &str, version: &Version) -> Option<Product> {
-    let product = match (signer, version.product.as_str()) {
-        ("Google LLC" | "Google Inc", "Google Chrome") => Product {
-            vendor: "chrome",
-            label: "Google Chrome",
-        },
-        ("Microsoft Corporation", "Microsoft Edge") => Product {
-            vendor: "edge",
-            label: "Microsoft Edge",
-        },
+    let (vendor, label, expected, install_path) = match (signer, version.product.as_str()) {
+        ("Google LLC" | "Google Inc", "Google Chrome") => {
+            ("chrome", "Google Chrome", "chrome.exe", None)
+        }
+        ("Microsoft Corporation", "Microsoft Edge") => {
+            ("edge", "Microsoft Edge", "msedge.exe", None)
+        }
+        ("Brave Software, Inc.", "Brave Browser") => (
+            "brave",
+            "Brave",
+            "brave.exe",
+            Some(r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+        ),
         _ => return None,
     };
-    let expected = if product.vendor == "chrome" {
-        "chrome.exe"
-    } else {
-        "msedge.exe"
-    };
     (basename.eq_ignore_ascii_case(expected) && version.original.eq_ignore_ascii_case(expected))
-        .then_some(product)
+        .then_some(Product {
+            vendor,
+            label,
+            install_path,
+        })
 }
 
 pub(super) fn embedded_version(bytes: &[u8]) -> Option<Version> {
@@ -63,6 +66,43 @@ pub(super) fn held_version(mut file: &std::fs::File) -> std::io::Result<Version>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn brave_stable_requires_exact_signed_product_and_install_path() {
+        let brave = Version {
+            product: "Brave Browser".into(),
+            original: "brave.exe".into(),
+        };
+        assert_eq!(
+            identify("brave.EXE", "Brave Software, Inc.", &brave),
+            Some(Product {
+                vendor: "brave",
+                label: "Brave",
+                install_path: Some(r"BraveSoftware\Brave-Browser\Application\brave.exe"),
+            })
+        );
+        assert!(identify("brave.exe", "Brave Software", &brave).is_none());
+        assert!(identify("chrome.exe", "Brave Software, Inc.", &brave).is_none());
+        for (signer, product, original) in [
+            ("Brave Software, Inc.", "Brave Browser", "BraveUpdate.exe"),
+            ("Brave Software, Inc.", "Brave Origin", "brave.exe"),
+            ("The Chromium Authors", "Chromium", "chrome.exe"),
+            ("Google LLC", "Chromium", "chrome.exe"),
+            ("THE BROWSER COMPANY OF NEW YORK INC.", "Arc", "Arc.exe"),
+        ] {
+            assert!(
+                identify(
+                    original,
+                    signer,
+                    &Version {
+                        product: product.into(),
+                        original: original.into(),
+                    }
+                )
+                .is_none()
+            );
+        }
+    }
 
     #[test]
     fn basename_signer_and_two_embedded_fields_must_agree() {

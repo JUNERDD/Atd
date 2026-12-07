@@ -1,5 +1,5 @@
 use ai_win_chrome_host::{
-    browser_stdio::BrowserStdio,
+    browser_stdio::{BrowserStdio, ClientOpener},
     framing::{self, FROM_CHROME, TO_CHROME},
     hello::{self, HostHello},
     identity::{self, HeldProcess},
@@ -56,13 +56,13 @@ pub fn run(origin: &str) -> ! {
         77,
         "could not verify a live parent browser",
     );
-    checked(
-        identity::verified_browser(&parent.file, &parent.path),
+    let publisher = checked(
+        parent.verified_browser(),
         77,
         "Native Messaging requires a verified browser direct launch. A cmd.exe intermediary is unsupported.",
     );
     let browser = checked(
-        BrowserStdio::inherit(&parent),
+        BrowserStdio::inherit(&parent, publisher.vendor),
         77,
         "browser stdin and stdout are not distinct client pipes owned by the verified parent",
     );
@@ -79,7 +79,7 @@ pub fn run(origin: &str) -> ! {
     .and_then(|body| framing::decode(&body).ok());
     if body == Some(json!({"v":1,"t":"host.refused","reason":"publisherChanged"})) {
         let message = "The verified browser certificate changed. In Atd, go to Settings → Computer use → Atd for Chrome and choose Refresh to review it.";
-        if browser.verify(&parent).is_ok() {
+        if browser.verify(&parent, publisher.vendor).is_ok() {
             relay::notify_browser(
                 browser.output,
                 json!({
@@ -92,11 +92,20 @@ pub fn run(origin: &str) -> ! {
     if body != Some(json!({"v":1, "t":"host.ready"})) {
         crate::exit(77, "Atd did not authenticate the native host");
     }
-    checked(
-        server.ensure_live().and_then(|()| browser.verify(&parent)),
+    let openers = checked(
+        server
+            .ensure_live()
+            .and_then(|()| browser.verify(&parent, publisher.vendor)),
         77,
-        "the browser or Atd exited",
+        "could not revalidate the Atd listener and inherited browser pipes",
     );
+    for (endpoint, evidence) in ["stdin", "stdout"].into_iter().zip(openers) {
+        if let ClientOpener::ChromiumNamePair(code) = evidence {
+            eprintln!(
+                "Native Messaging {endpoint}: verified the Chromium pipe pair (client opener query unavailable, Windows {code})"
+            );
+        }
+    }
     let msg = HostHello {
         v: 1,
         t: "host.hello".into(),
@@ -137,6 +146,9 @@ fn end(result: io::Result<()>) -> ! {
         }
         Err(io::ErrorKind::InvalidData | io::ErrorKind::UnexpectedEof) => {
             crate::exit(65, "invalid K2 frame")
+        }
+        Err(io::ErrorKind::TimedOut) => {
+            crate::exit(74, "Native Messaging frame made no I/O progress")
         }
         Err(_) => crate::exit(74, "Native Messaging transport failed"),
     }

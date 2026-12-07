@@ -91,7 +91,7 @@ impl Read for ObservedIo {
 
 impl Write for ObservedIo {
     fn write(&mut self, data: &[u8]) -> io::Result<usize> {
-        if data.len() > 65536 {
+        if data.len() > 4 {
             self.mark_entered();
         }
         self.file.write(data)
@@ -122,9 +122,20 @@ impl Read for RepeatFrame {
 }
 
 #[test]
-fn peer_exit_cancels_blocked_native_reads_and_backpressured_native_writes() {
-    let mut peer = FixturePeer::open();
-    let held = peer.identity.take().unwrap();
+fn either_peer_exit_cancels_native_read_and_backpressured_write() {
+    for closing in [Some(0), Some(1)] {
+        blocked_session(closing);
+    }
+}
+
+#[test]
+fn live_peers_with_a_stalled_in_flight_frame_time_out() {
+    blocked_session(None);
+}
+
+fn blocked_session(closing: Option<usize>) {
+    let mut peers = [FixturePeer::open(), FixturePeer::open()];
+    let [browser, shell] = peers.each_mut().map(|peer| peer.identity.take().unwrap());
     let (browser_input, reader) = windows_fixture::named_pair(true).unwrap();
     let (browser_output, writer) = windows_fixture::named_pair(false).unwrap();
     let (entries, entered) = mpsc::channel();
@@ -139,34 +150,41 @@ fn peer_exit_cancels_blocked_native_reads_and_backpressured_native_writes() {
         entered: Some(entries),
         ended: exits,
     };
-    let payload = format!(
-        r#"{{"v":1,"t":"fixture","data":"{}"}}"#,
-        "a".repeat(512 * 1024)
-    );
-    let mut frame = Vec::new();
-    framing::write(&mut frame, payload.as_bytes(), TO_CHROME).unwrap();
+    let frame = encode(&payload(512 * 1024));
     let (result, finished) = mpsc::sync_channel(1);
     let owner = thread::spawn(move || {
         let _ = result.send(relay::run(
             (reader, io::sink(), FROM_CHROME),
             (RepeatFrame(Cursor::new(frame)), writer, TO_CHROME),
             Arc::new(AtomicBool::new(false)),
-            || held.has_exited(),
+            || browser.has_exited() || shell.has_exited(),
         ));
     });
     entered.recv_timeout(Duration::from_secs(3)).unwrap();
     entered.recv_timeout(Duration::from_secs(3)).unwrap();
+    let started = Instant::now();
     assert!(matches!(
         finished.recv_timeout(Duration::from_millis(130)),
         Err(mpsc::RecvTimeoutError::Timeout)
     ));
-    let closing = Instant::now();
-    peer.close();
-    finished
-        .recv_timeout(Duration::from_secs(2))
-        .unwrap()
-        .unwrap();
-    assert!(closing.elapsed() < Duration::from_secs(2));
+    if let Some(index) = closing {
+        let closing = Instant::now();
+        peers[index].close();
+        finished
+            .recv_timeout(Duration::from_secs(2))
+            .unwrap()
+            .unwrap();
+        assert!(closing.elapsed() < Duration::from_secs(2));
+    } else {
+        let result = finished.recv_timeout(Duration::from_secs(7)).unwrap();
+        assert_eq!(result.unwrap_err().kind(), io::ErrorKind::TimedOut);
+        assert!(started.elapsed() > Duration::from_secs(4));
+        assert!(
+            peers
+                .iter_mut()
+                .all(|peer| peer.child.try_wait().unwrap().is_none())
+        );
+    }
     for _ in 0..2 {
         dropped.recv_timeout(Duration::from_millis(200)).unwrap();
     }
@@ -174,10 +192,70 @@ fn peer_exit_cancels_blocked_native_reads_and_backpressured_native_writes() {
     std::hint::black_box((browser_input, browser_output));
 }
 
+struct SlowReader(File);
+
+impl Read for SlowReader {
+    fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
+        thread::sleep(Duration::from_millis(220));
+        let size = bytes.len().min(1024);
+        self.0.read(&mut bytes[..size])
+    }
+}
+
 #[test]
-fn idle_live_session_remains_open_and_relays_binary_frames_in_both_directions() {
-    let mut peer = FixturePeer::open();
-    let held = peer.identity.take().unwrap();
+fn slow_native_writes_with_real_progress_relay_a_complete_frame() {
+    let (browser_input, inbound) = windows_fixture::named_pair(true).unwrap();
+    let (browser_output, outbound) = windows_fixture::named_pair(false).unwrap();
+    let contents = payload(32 * 1024);
+    let frame = encode(&contents);
+    let (result, finished) = mpsc::sync_channel(1);
+    let (received, body) = mpsc::sync_channel(1);
+    let started = Instant::now();
+    let owner = thread::spawn(move || {
+        let _ = result.send(relay::run(
+            (inbound, io::sink(), FROM_CHROME),
+            (Cursor::new(frame), outbound, TO_CHROME),
+            Arc::new(AtomicBool::new(false)),
+            || false,
+        ));
+    });
+    let receiver = thread::spawn(move || {
+        let mut reader = SlowReader(browser_output);
+        let _ = received.send(framing::read(&mut reader, TO_CHROME));
+    });
+    assert!(matches!(
+        finished.recv_timeout(Duration::from_millis(5300)),
+        Err(mpsc::RecvTimeoutError::Timeout)
+    ));
+    assert_eq!(
+        body.recv_timeout(Duration::from_secs(12))
+            .unwrap()
+            .unwrap()
+            .unwrap(),
+        contents
+    );
+    assert!(started.elapsed() > Duration::from_secs(5));
+    finished
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap()
+        .unwrap();
+    owner.join().unwrap();
+    receiver.join().unwrap();
+    drop(browser_input);
+}
+
+fn payload(size: usize) -> Vec<u8> {
+    format!(r#"{{"v":1,"t":"fixture","data":"{}"}}"#, "a".repeat(size)).into_bytes()
+}
+
+fn encode(payload: &[u8]) -> Vec<u8> {
+    let mut frame = Vec::new();
+    framing::write(&mut frame, payload, TO_CHROME).unwrap();
+    frame
+}
+
+#[test]
+fn idle_session_relays_fragmented_frames_and_closes_on_clean_eof() {
     let (mut browser_input, inbound) = windows_fixture::named_pair(true).unwrap();
     let (mut shell_input, bridge_in) = windows_fixture::named_pair(false).unwrap();
     let (mut shell_output, bridge_out) = windows_fixture::named_pair(true).unwrap();
@@ -188,7 +266,7 @@ fn idle_live_session_remains_open_and_relays_binary_frames_in_both_directions() 
             (inbound, bridge_in, FROM_CHROME),
             (bridge_out, outbound, TO_CHROME),
             Arc::new(AtomicBool::new(false)),
-            || held.has_exited(),
+            || false,
         ));
     });
     let (send, receives) = mpsc::sync_channel::<()>(2);
@@ -196,7 +274,11 @@ fn idle_live_session_remains_open_and_relays_binary_frames_in_both_directions() 
     let traffic = thread::spawn(move || {
         for () in receives {
             let payload = "{\r\n\"v\":1,\"t\":\"门🦉\"\r\n}".as_bytes();
-            framing::write(&mut browser_input, payload, FROM_CHROME).unwrap();
+            let wire = encode(payload);
+            for piece in wire.chunks(2) {
+                browser_input.write_all(piece).unwrap();
+                thread::sleep(Duration::from_millis(15));
+            }
             assert_eq!(
                 framing::read(&mut shell_input, FROM_CHROME)
                     .unwrap()
@@ -212,23 +294,23 @@ fn idle_live_session_remains_open_and_relays_binary_frames_in_both_directions() 
             );
             ack.send(()).unwrap();
         }
-        // Let the supervisor observe peer exit before closing these valid stdio endpoints.
         (browser_input, shell_input, shell_output, browser_output)
     });
-    for _ in 0..2 {
+    for idle in [Duration::from_millis(5300), Duration::from_millis(300)] {
         assert!(matches!(
-            finished.recv_timeout(Duration::from_millis(300)),
+            finished.recv_timeout(idle),
             Err(mpsc::RecvTimeoutError::Timeout)
         ));
         send.send(()).unwrap();
         acknowledged.recv_timeout(Duration::from_secs(2)).unwrap();
     }
-    peer.close();
+    drop(send);
+    let (browser_input, shell_input, shell_output, browser_output) = traffic.join().unwrap();
+    drop(browser_input);
     finished
         .recv_timeout(Duration::from_secs(2))
         .unwrap()
         .unwrap();
     owner.join().unwrap();
-    drop(send);
-    drop(traffic.join().unwrap());
+    drop((shell_input, shell_output, browser_output));
 }

@@ -13,10 +13,14 @@ use std::{
 };
 use windows::Win32::{Foundation::HANDLE, System::IO::CancelSynchronousIo};
 
-use super::framing;
+use super::{frame_progress::FrameProgress, framing};
 
 const CHECK_INTERVAL: Duration = Duration::from_millis(25);
 const CANCEL_BUDGET: Duration = Duration::from_millis(420);
+const IN_FLIGHT_TIMEOUT: Duration = Duration::from_secs(5);
+// A synchronous pipe write may wait for its entire buffer. Submit bounded writes so a slow
+// reader that drains the pipe a piece at a time produces actual successful byte counts.
+const WRITE_SLICE: usize = 4096;
 
 /// The supervisor retains both authenticated peer identities. Windows only cancels a synchronous
 /// operation already issued by that thread, so repeat cancellation during the short drain window
@@ -34,8 +38,10 @@ where
     W2: Write + Send + 'static,
 {
     let (done, completed) = mpsc::sync_channel(2);
-    let first = start_pump(first, stop.clone(), done.clone())?;
-    let second = match start_pump(second, stop.clone(), done) {
+    let first_progress = Arc::new(FrameProgress::default());
+    let second_progress = Arc::new(FrameProgress::default());
+    let first = start_pump(first, stop.clone(), first_progress.clone(), done.clone())?;
+    let second = match start_pump(second, stop.clone(), second_progress.clone(), done) {
         Ok(worker) => worker,
         Err(error) => {
             drain(stop, &[&first]);
@@ -45,6 +51,15 @@ where
     let result = loop {
         if peer_exited() {
             break Ok(());
+        }
+        let now = Instant::now();
+        if first_progress.expired(now, IN_FLIGHT_TIMEOUT)
+            || second_progress.expired(now, IN_FLIGHT_TIMEOUT)
+        {
+            break Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                "Native Messaging frame made no I/O progress",
+            ));
         }
         match completed.recv_timeout(CHECK_INTERVAL) {
             Ok(result) => break result,
@@ -81,6 +96,7 @@ pub fn notify_browser(mut output: File, frame: Value) {
 fn start_pump<R, W>(
     (input, output, limit): (R, W, usize),
     stop: Arc<AtomicBool>,
+    progress: Arc<FrameProgress>,
     done: mpsc::SyncSender<io::Result<()>>,
 ) -> io::Result<JoinHandle<()>>
 where
@@ -90,7 +106,12 @@ where
     thread::Builder::new()
         .name("chrome-host-pump".into())
         .spawn(move || {
-            let result = pump(Cancellable(input, &stop), Cancellable(output, &stop), limit);
+            let result = pump(
+                Cancellable(input, &stop, &progress),
+                Cancellable(output, &stop, &progress),
+                limit,
+                &progress,
+            );
             let _ = done.send(result);
         })
 }
@@ -113,14 +134,20 @@ fn drain(stop: Arc<AtomicBool>, threads: &[&JoinHandle<()>]) {
     }
 }
 
-fn pump(mut input: impl Read, mut output: impl Write, limit: usize) -> io::Result<()> {
+fn pump(
+    mut input: impl Read,
+    mut output: impl Write,
+    limit: usize,
+    progress: &FrameProgress,
+) -> io::Result<()> {
     while let Some(body) = framing::read(&mut input, limit)? {
         framing::write(&mut output, &body, limit)?;
+        progress.complete();
     }
     Ok(())
 }
 
-struct Cancellable<'a, T>(T, &'a AtomicBool);
+struct Cancellable<'a, T>(T, &'a AtomicBool, &'a FrameProgress);
 
 impl<T> Cancellable<'_, T> {
     fn inner(&mut self) -> io::Result<&mut T> {
@@ -133,13 +160,19 @@ impl<T> Cancellable<'_, T> {
 
 impl<T: Read> Read for Cancellable<'_, T> {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
-        self.inner()?.read(bytes)
+        let count = self.inner()?.read(bytes)?;
+        self.2.bytes(count, Instant::now());
+        Ok(count)
     }
 }
 
 impl<T: Write> Write for Cancellable<'_, T> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.inner()?.write(bytes)
+        let count = self
+            .inner()?
+            .write(&bytes[..bytes.len().min(WRITE_SLICE)])?;
+        self.2.bytes(count, Instant::now());
+        Ok(count)
     }
     fn flush(&mut self) -> io::Result<()> {
         self.inner()?.flush()
