@@ -1,14 +1,16 @@
+use super::super::shared;
 use super::{Entry, Plan};
 use crate::{
-    acl_object::{Marker, Object},
+    acl_object::{Label, Marker, MicOwner, Object},
     policy::invalid,
 };
-use std::io;
+use std::{io, path::Path};
 use windows_sys::Win32::Security::PSID;
 
 impl Plan {
     pub(in super::super) fn grant(
         &self,
+        directory: &Path,
         sid: PSID,
         mut alive: impl FnMut() -> io::Result<()>,
     ) -> io::Result<()> {
@@ -30,14 +32,19 @@ impl Plan {
                 if let Some(expected) = &entry.label
                     && &object.label()? != expected
                 {
+                    if !entry.lower && entry.mic_owner == MicOwner::Lease {
+                        return shared::refuse_changed_label(directory, root, entry.id);
+                    }
                     return Err(invalid("sandbox integrity label changed before grant"));
                 }
                 if let Some(marker) = &marker {
                     marker.place(&object)?;
                 }
                 object.grant(sid, root.write)?;
-                if root.write {
-                    object.set_low()?;
+                if entry.lower
+                    && let Some(observed) = &entry.label
+                {
+                    object.replace_label(observed, &Label::direct_low(object.directory()))?;
                 }
             }
         }

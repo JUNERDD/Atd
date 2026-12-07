@@ -1,4 +1,8 @@
-import type { McpServerConfig, McpServerUpsertRequest } from '@atd/agent-contracts';
+import type {
+  McpLaunchApproveRequest,
+  McpServerConfig,
+  McpServerUpsertRequest,
+} from '@atd/agent-contracts';
 import { McpError } from './errors.js';
 import type { LaunchApprovals } from './launch-approvals.js';
 import { upsertRecord } from './server-edits.js';
@@ -56,9 +60,14 @@ export class McpCatalogEditor {
 
   remove(serverId: string): Promise<void> {
     return this.edit(async () => {
+      if (!this.servers.find(serverId) && (await this.servers.retryRemovedApproval(serverId)))
+        return;
       await this.apply('mcp:remove', this.servers.removeUser(serverId));
-      await this.launches.forget(serverId);
     });
+  }
+
+  approve(request: McpLaunchApproveRequest) {
+    return this.edit(() => this.launches.approve(request));
   }
 
   refreshPlugins(): Promise<void> {

@@ -16,6 +16,8 @@ import {
   type PluginServerLayer,
   type PluginServerSource,
 } from './plugin-servers.js';
+import { LaunchStore } from './launch-store.js';
+import { launchKind } from './launch-fingerprint.js';
 import { McpServerStore } from './server-store.js';
 import { parseServerConfigs, reviseRecords } from './servers.js';
 
@@ -40,6 +42,7 @@ export class McpServerRecords implements ServerResolver {
     private readonly dataDir: string,
     private readonly log: Logger,
     private readonly store: McpServerStore,
+    readonly launchStore: LaunchStore,
     private user: McpServerConfig[],
     private plugins: PluginServerLayer,
   ) {}
@@ -49,7 +52,15 @@ export class McpServerRecords implements ServerResolver {
       McpServerStore.load(dataDir, serviceId, log),
       loadPluginServerLayer(dataDir, log),
     ]);
-    return new McpServerRecords(dataDir, log, store, records, plugins);
+    const launchStore = await LaunchStore.load(
+      dataDir,
+      log,
+      async () =>
+        plugins.legacyApprovals ||
+        [...records, ...plugins.records].some((record) => launchKind(record) !== null),
+    );
+    await store.receipt.attach(launchStore);
+    return new McpServerRecords(dataDir, log, store, launchStore, records, plugins);
   }
 
   /** The user's servers: the ones clients and `configure_mcp` edit. */
@@ -84,9 +95,11 @@ export class McpServerRecords implements ServerResolver {
     return this.plugins.rendered.get(renderedToolKey(serverId, tool));
   }
 
-  /** Whether plugin state still holds approvals from before the service owned them. */
-  legacyPluginApprovals(): boolean {
-    return this.plugins.legacyApprovals;
+  /** A retry after a committed deletion can complete an interrupted approval revocation. */
+  async retryRemovedApproval(serverId: string): Promise<boolean> {
+    if (!this.store.receipt.pending.approvals?.includes(serverId)) return false;
+    await this.store.receipt.retry();
+    return true;
   }
 
   /** The servers a run may reference and bind: the user's and its frozen plugin servers. */

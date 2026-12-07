@@ -6,6 +6,7 @@ import {
   McpNoneAuthSchema,
   McpOAuthAuthSchema,
   McpServerConfigSchema,
+  Identifier,
   McpServerExposureSchema,
   McpStdioSchema,
   parse,
@@ -78,6 +79,7 @@ const ServerFileSchema = Type.Object(
         {
           accounts: Type.Array(Type.String()),
           removed: Type.Array(Type.String()),
+          approvals: Type.Optional(Type.Array(Identifier)),
         },
         { additionalProperties: false },
       ),
@@ -132,6 +134,9 @@ export async function writeStoredServers(
   servers: StoredServer[],
   cleanup?: StoredCleanup,
 ): Promise<void> {
-  const pending = cleanup && (cleanup.removed.length || cleanup.accounts.length) ? { cleanup } : {};
+  const pending =
+    cleanup && (cleanup.removed.length || cleanup.accounts.length || cleanup.approvals?.length)
+      ? { cleanup }
+      : {};
   await atomicWrite(serversFile(dataDir), { version: 1, servers, ...pending });
 }

@@ -29,6 +29,7 @@ export function planCleanup(
       accounts.add(base);
   }
   return {
+    ...(outstanding.approvals?.length ? { approvals: outstanding.approvals } : {}),
     removed: [...removed].filter((base) => !current.has(base)),
     accounts: [...accounts].filter(
       (account) => !named.has(account) && current.get(account) !== 'bearer',
@@ -55,7 +56,7 @@ export function validateCleanup(serviceId: string, cleanup: StoredCleanup): void
 }
 
 export function pending(cleanup: StoredCleanup): boolean {
-  return cleanup.accounts.length > 0 || cleanup.removed.length > 0;
+  return Boolean(cleanup.accounts.length || cleanup.removed.length || cleanup.approvals?.length);
 }
 
 /** Each operation is idempotent. Enumeration failures retain the exact removed server prefixes. */
@@ -82,7 +83,7 @@ export async function runCleanup(
       left.accounts.push(account);
     }
   }
-  if (pending(left))
+  if (left.accounts.length || left.removed.length)
     log.warn(
       'MCP credential cleanup is pending. The service retries on the next catalog save or load.',
       {

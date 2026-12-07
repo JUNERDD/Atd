@@ -20,9 +20,20 @@ use crate::{
 };
 
 impl Object {
+    pub(crate) fn reopen(path: &Path, id: Id, write: bool) -> io::Result<Option<Self>> {
+        if let Ok(Some(object)) = Self::open_for_update(path, write, true)
+            && object.id() == id
+        {
+            return Ok(Some(object));
+        }
+        // The old pathname might now belong to another object. In particular SQLite and npm use
+        // rename/replacement. Never apply a saved label to the replacement by pathname.
+        Self::by_id(path, id, write)
+    }
+
     /// Reopen the same NTFS object after a rename or crash. A drive letter reassignment must
     /// never direct restoration to the same file index on another volume.
-    pub(crate) fn by_id(path: &Path, id: Id, write: bool) -> io::Result<Option<Self>> {
+    fn by_id(path: &Path, id: Id, write: bool) -> io::Result<Option<Self>> {
         let drive = path
             .ancestors()
             .last()

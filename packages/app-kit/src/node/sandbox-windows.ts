@@ -7,6 +7,7 @@ import type { RuntimeNetwork } from './seatbelt.js';
 import { windowsBrokerEnvironment } from './windows-broker.js';
 import type { WindowsRuntimePaths } from './windows-runtime-paths.js';
 
+const CAPSULE_COMMAND_TIMEOUT_MS = 7_000;
 const HELPER = 'atd-sandbox-helper.exe';
 const WORKSPACE = fileURLToPath(new URL('../../../..', import.meta.url));
 
@@ -109,7 +110,7 @@ export interface WindowsLaunch {
   args: string[];
   env: Record<string, string>;
   profilePath: string;
-  cleanup: () => void;
+  cleanup: () => Promise<void>;
   supervised: true;
 }
 
@@ -136,6 +137,32 @@ function capsuleCommand(
     throw new Error(`The Windows sandbox could not ${action} (exit ${result.status}).`);
 }
 
+async function releaseCapsule(helper: string, local: string, id: string): Promise<void> {
+  const release = () =>
+    new Promise<void>((resolve, reject) => {
+      const child = spawn(helper, ['capsule-release', id], {
+        env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: local },
+        stdio: 'ignore',
+        windowsHide: true,
+        timeout: CAPSULE_COMMAND_TIMEOUT_MS,
+        killSignal: 'SIGKILL',
+      });
+      child.once('error', reject);
+      child.once('close', (code, signal) => {
+        if (code === 0) resolve();
+        else
+          reject(
+            new Error(
+              `The Windows sandbox could not release its capsule (exit ${code ?? signal}).`,
+            ),
+          );
+      });
+    });
+
+  // A terminated helper may have exited before recording the release or during deletion.
+  await release().catch(() => release());
+}
+
 function privateCapsule(helper: string, local: string) {
   const id = randomBytes(16).toString('hex');
   const name = `launch-${id}`;
@@ -153,7 +180,7 @@ function privateCapsule(helper: string, local: string) {
         continue;
       const directory = path.join(base, entry.name, name);
       if (fs.lstatSync(directory, { throwIfNoEntry: false })?.isDirectory())
-        return { directory, cleanup };
+        return { id, directory, cleanup };
     }
     throw new Error('The Windows sandbox did not publish a private launch capsule.');
   } catch (error) {
@@ -167,7 +194,7 @@ export function windowsLaunch(options: WindowsPolicyOptions): WindowsLaunch {
   const command = resolveWindowsSandboxHelper();
   const cwd = options.runtime?.data.path ?? fs.realpathSync.native(options.cwd);
   const local = localAppData();
-  const { directory, cleanup } = privateCapsule(command, local);
+  const { id, directory, cleanup } = privateCapsule(command, local);
   const profilePath = path.join(directory, 'policy.json');
   try {
     const [exe, ...args] = options.argv;
@@ -209,7 +236,7 @@ export function windowsLaunch(options: WindowsPolicyOptions): WindowsLaunch {
       args: ['run', '--policy', profilePath],
       env,
       profilePath,
-      cleanup,
+      cleanup: () => releaseCapsule(command, local, id),
       supervised: true,
     };
   } catch (error) {

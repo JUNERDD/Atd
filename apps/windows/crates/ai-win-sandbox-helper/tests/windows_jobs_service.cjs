@@ -153,12 +153,20 @@ async function main() {
     const { pid, guardian } = await callWorker(live);
     const unstarted = path.dirname(configure('unstarted').spec.profilePath);
     fs.writeFileSync(path.join(unstarted, 'ipc.key'), 'synthetic material before guardian startup');
+    const retired = path.dirname(configure('interrupted-release').spec.profilePath);
+    fs.writeFileSync(path.join(retired, 'ipc.key'), 'synthetic material left during a release');
+    const retiredId = path.basename(retired).slice('launch-'.length);
+    const receipt = path.join(path.dirname(retired), `released-${retiredId}`);
+    // Model a release helper interrupted after publishing the reader-release receipt.
+    fs.writeFileSync(receipt, '', { flag: 'wx' });
     const scan = spawnSync(path.join(root, 'atd-sandbox-helper.exe'), ['capsule-recover'], {
       stdio: 'ignore',
       windowsHide: true,
     });
     assert.ifError(scan.error);
     assert.equal(scan.status, 0);
+    assert.ok(!fs.existsSync(retired), 'recovery resumes a committed release for the live service');
+    assert.ok(!fs.existsSync(receipt), 'recovery retires the receipt after deleting the capsule');
     assert.ok(fs.existsSync(unstarted), 'an active service can still launch the prepared worker');
     assert.ok(fs.existsSync(live.capsulePath), 'recovery cannot delete active IPC or output');
     await callWorker(live);

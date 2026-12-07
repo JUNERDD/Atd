@@ -11,7 +11,7 @@ export interface LaunchSpec {
   profilePath?: string;
   /** The helper writes its target PID to the first stderr line. */
   supervised?: boolean;
-  cleanup?: () => void;
+  cleanup?: () => Promise<void>;
 }
 
 interface LaunchOptions {

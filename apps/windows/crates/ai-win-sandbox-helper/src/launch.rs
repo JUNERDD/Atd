@@ -162,15 +162,19 @@ pub(crate) fn run_guarded(id: &OsStr, ipc: &OsStr, handles: &[OsString]) -> io::
         }
         launch_worker::run(&capsule, ipc == "1", &owners)
     })();
-    let cleanup = if job::parent_alive(owner)? {
+    let completed = if job::parent_alive(owner)? {
         capsule.mark("guardian.done")
     } else {
-        drop(capsule);
-        stage(
-            "reclaim abandoned sandbox capsule",
-            lifecycle::reap(id, owner),
-        )
+        Ok(())
     };
+    // If the wrapper exited before the guardian finished, Node may have closed its
+    // readers already. Either side may finish second and reclaim the capsule.
+    drop(capsule);
+    let cleanup = stage(
+        "reclaim released sandbox capsule",
+        lifecycle::reap(id, owner),
+    );
+    let cleanup = completed.and(cleanup);
     match (outcome, cleanup) {
         (Ok(code), Ok(())) => Ok(code),
         (Ok(_), Err(error)) | (Err(error), Ok(())) => Err(error),

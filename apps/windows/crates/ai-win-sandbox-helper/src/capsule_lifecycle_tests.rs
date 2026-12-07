@@ -137,3 +137,79 @@ fn scavenge_reaps_unstarted_sibling_while_guardian_still_holds_owner() -> io::Re
     assert!(!stale.exists());
     Ok(())
 }
+
+#[test]
+fn late_guardian_reaps_its_released_capsule_while_service_and_sibling_live() -> io::Result<()> {
+    let root = tempfile::tempdir()?;
+    let registry = fixture_registry(root.path())?;
+    // SAFETY: GetCurrentProcess returns the test service's process pseudohandle.
+    let service = unsafe { GetCurrentProcess() };
+    let owner = registry.owner_path(LaunchOwner::read(service)?);
+    let id = "844229708f8b416bb09c4560bf8f195c";
+    let finished = owner.join(format!("launch-{id}"));
+    let active = owner.join("launch-844229708f8b416bb09c4560bf8f195d");
+    for dir in [&owner, &finished, &active] {
+        private(dir)?;
+    }
+    for file in ["stdout", "stderr", "ipc.key", "guardian.started"] {
+        fs::write(finished.join(file), b"synthetic finished run data")?;
+        fs::write(active.join(file), b"synthetic active run data")?;
+    }
+    let pin = directory_pin(&finished)?;
+    let sibling_pin = directory_pin(&active)?;
+
+    // Before Node finishes reading, even a completed guardian leaves all files intact.
+    reap_released(&owner, id)?;
+    assert!(finished.join("stdout").is_file());
+    // Node can publish its release before the guardian's delayed teardown finishes.
+    record_release(&owner, id)?;
+    record_release(&owner, id)?;
+    assert!(reap_released(&owner, id).is_err_and(|error| busy(&error)));
+    registry.scavenge()?;
+    assert!(finished.join("ipc.key").is_file());
+    fs::write(finished.join("guardian.done"), [])?;
+    drop(pin);
+
+    reap_released(&owner, id)?;
+    assert!(!finished.exists());
+    assert!(!owner.join(format!("{RELEASED}{id}")).exists());
+    assert!(parent_alive(service)?);
+    assert!(active.join("ipc.key").is_file());
+    assert!(active.join("stderr").is_file());
+    drop(sibling_pin);
+    registry.scavenge()?;
+    assert!(active.join("stdout").is_file());
+    Ok(())
+}
+
+#[test]
+fn recovery_retries_interrupted_releases_while_the_owner_is_still_live() -> io::Result<()> {
+    let root = tempfile::tempdir()?;
+    let registry = fixture_registry(root.path())?;
+    // SAFETY: GetCurrentProcess returns the test service's process pseudohandle.
+    let owner = registry.owner_path(LaunchOwner::read(unsafe { GetCurrentProcess() })?);
+    private(&owner)?;
+    let interrupted = "f9fb46877646402e8383b1368da6db88";
+    let removed = "f9fb46877646402e8383b1368da6db89";
+    let reader = owner.join(format!("launch-{interrupted}"));
+    private(&reader)?;
+    fs::write(reader.join("stdout"), b"synthetic retained output")?;
+
+    // Model both breakpoints in deletion: some final files remain, or only the receipt remains.
+    record_release(&owner, interrupted)?;
+    record_release(&owner, removed)?;
+    let receipt = owner.join(format!("{RELEASED}{interrupted}"));
+    let output = open(&reader.join("stdout"), FILE_READ_DATA, SHARE)?;
+    registry.scavenge()?;
+    assert!(receipt.is_file());
+    assert!(reader.join("stdout").is_file());
+    assert!(!owner.join(format!("{RELEASED}{removed}")).exists());
+    drop(output);
+
+    registry.scavenge()?;
+    registry.scavenge()?;
+    assert!(owner.is_dir());
+    assert!(!receipt.exists());
+    assert!(!reader.exists());
+    Ok(())
+}

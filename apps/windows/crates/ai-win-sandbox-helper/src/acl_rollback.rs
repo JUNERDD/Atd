@@ -1,6 +1,6 @@
 use super::{Root, shared::Active, visit};
 use crate::{
-    acl_object::{Id, Label, Marker, Object, parse_sid, sid_text},
+    acl_object::{Id, Label, LowSource, Marker, MicOwner, Object, parse_sid, sid_text},
     policy::invalid,
 };
 use serde::{Deserialize, Serialize};
@@ -39,6 +39,13 @@ pub(super) struct Entry {
     pub(super) path: PathBuf,
     pub(super) id: Id,
     pub(super) label: Option<Label>,
+    // Published with the original label before the first MIC write on this identity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) low_source: Option<LowSource>,
+    #[serde(default)]
+    pub(super) mic_owner: MicOwner,
+    #[serde(skip)]
+    pub(super) lower: bool,
     #[serde(skip)]
     pub(super) marked: bool,
     #[serde(skip)]
@@ -85,10 +92,6 @@ impl Plan {
         self.entries.iter().any(|entry| !entry.covered)
     }
 
-    pub(super) fn retain_missing(&mut self) {
-        self.entries.retain(|entry| !entry.covered);
-    }
-
     fn observe<'a>(
         roots: impl Iterator<Item = &'a Root>,
         sid: PSID,
@@ -125,9 +128,8 @@ impl Plan {
                 if seen.insert(object.id()) {
                     let has_grant = check_grant && object.has_grant(sid)?;
                     let label = root.write.then(|| object.label()).transpose()?;
-                    let covered = has_grant
-                        && label.as_ref().is_some_and(Label::temporary_low)
-                        && peer.map_or(Ok(true), |peer| peer.marker.present(object))?;
+                    let covered =
+                        has_grant && peer.map_or(Ok(true), |peer| peer.marker.present(object))?;
                     plan.entries.push(Entry {
                         path: path.to_owned(),
                         id: object.id(),
@@ -135,6 +137,9 @@ impl Plan {
                             || peer.map_or(Ok(false), |group| group.marked(object))?,
                         directory: object.directory(),
                         covered,
+                        low_source: root.write.then_some(LowSource::Direct),
+                        mic_owner: MicOwner::Lease,
+                        lower: root.write,
                         label,
                     });
                 }
@@ -163,30 +168,31 @@ impl Plan {
     }
 }
 
-fn reopen(path: &Path, id: Id, write: bool) -> io::Result<Option<Object>> {
-    if let Ok(Some(object)) = Object::open_for_update(path, write, true)
-        && object.id() == id
-    {
-        return Ok(Some(object));
-    }
-    // The old pathname might now belong to another object. In particular SQLite and npm use
-    // rename/replacement. Never apply a saved label to the replacement by pathname.
-    Object::by_id(path, id, write)
-}
+type Originals<'a> = BTreeMap<Id, Option<(&'a Label, Option<LowSource>)>>;
 
 pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
     if !plan.sid.starts_with("S-1-15-2-") {
         return Err(invalid("invalid sandbox recovery SID"));
     }
     let sid = parse_sid(&plan.sid)?;
+    let pre_group = plan.roots.iter().all(|root| root.group.is_none());
     let originals = plan
         .entries
         .iter()
-        .filter_map(|entry| Some((entry.id, entry.label.as_ref()?)))
+        .filter(|_| restore_mic)
+        .filter_map(|entry| {
+            let source = entry.low_source.or(pre_group.then_some(LowSource::Direct));
+            let saved = (entry.label.as_ref()?, source);
+            Some((
+                entry.id,
+                (entry.mic_owner == MicOwner::Lease).then_some(saved),
+            ))
+        })
         .collect::<BTreeMap<_, _>>();
     let marker = plan
         .roots
         .first()
+        .filter(|_| restore_mic)
         .and_then(|root| root.group.as_deref())
         .map(Marker::new)
         .transpose()?;
@@ -195,30 +201,15 @@ pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
         remember(
             &mut first,
             (|| {
-                if let Some(object) = reopen(&entry.path, entry.id, entry.label.is_some())? {
-                    if entry.label.is_none() {
-                        object.revoke(sid.0)?;
-                        return Ok(());
-                    }
-                    let marked = object.has_grant(sid.0)?;
-                    if restore_mic && let Some(original) = &entry.label {
-                        let member_or_group = marked
-                            || marker
-                                .as_ref()
-                                .map_or(Ok(false), |group| group.present(&object))?;
-                        // A group writes its marker before MIC and clears it after verification.
-                        // A later retry must respect edits made after this object was released.
-                        if member_or_group || marker.is_none() {
-                            object
-                                .recover_label(original, !plan.direct_labels && member_or_group)?;
-                        }
-                    }
-                    if marked {
-                        object.revoke(sid.0)?;
-                    }
-                    if restore_mic && let Some(marker) = &marker {
-                        marker.clear(&object)?;
-                    }
+                if let Some(object) = Object::reopen(&entry.path, entry.id, entry.label.is_some())?
+                {
+                    revoke(
+                        &object,
+                        sid.0,
+                        marker.as_ref(),
+                        originals.get(&entry.id).copied().flatten(),
+                        !plan.direct_labels,
+                    )?;
                 }
                 Ok(())
             })(),
@@ -229,7 +220,7 @@ pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
         remember(
             &mut first,
             (|| {
-                if let Some(object) = reopen(&root.path, root.id, root.write)?
+                if let Some(object) = Object::reopen(&root.path, root.id, root.write)?
                     && object.traversable()
                 {
                     restore_new(
@@ -254,29 +245,61 @@ fn remember(first: &mut Option<io::Error>, result: io::Result<()>) {
     }
 }
 
+// A file ID identifies the object, never ownership of its current MIC. A retry after
+// successful per-object cleanup must preserve later edits, including on pre-marker journals.
+fn revoke(
+    object: &Object,
+    sid: PSID,
+    marker: Option<&Marker>,
+    original: Option<(&Label, Option<LowSource>)>,
+    legacy_medium: bool,
+) -> io::Result<()> {
+    let granted = object.has_grant(sid)?;
+    if let Some((label, source)) = original
+        && (granted || marker.map_or(Ok(false), |group| group.present(object))?)
+    {
+        object.recover_label(label, source, legacy_medium)?;
+    }
+    if granted {
+        object.revoke(sid)?;
+    }
+    if let Some(marker) = marker {
+        marker.clear(object)?;
+    }
+    Ok(())
+}
+
 fn restore_new(
     directory: Object,
     restore_mic: bool,
     sid: PSID,
-    originals: &BTreeMap<Id, &Label>,
+    originals: &Originals<'_>,
     marker: Option<&Marker>,
     plan: &Plan,
 ) -> io::Result<()> {
     // Keep traversed ancestors pinned, without using the call stack for worker-created trees.
-    let baseline = |object: &Object| -> io::Result<Option<Label>> {
-        if !restore_mic {
+    let baseline = |object: &Object, parent_owned: bool| -> io::Result<Option<Label>> {
+        let known = originals.get(&object.id());
+        if !restore_mic || known == Some(&None) || (known.is_none() && !parent_owned) {
             return Ok(None);
         }
-        if let Some(original) = originals.get(&object.id()) {
-            return Ok(Some((*original).clone()));
+        let current = object.label()?;
+        if let Some(&Some((original, expected))) = known
+            && current.matches_low(object.directory(), expected)
+            && (object.has_grant(sid)?
+                || marker.map_or(Ok(false), |group| group.present(object))?)
+        {
+            // A previous restore attempt can fail on the parent and still visit its children.
+            return Ok(Some(original.clone()));
         }
-        object.label().map(Some)
+        // The parent may now carry an independent host edit that its new children inherited.
+        Ok(Some(current))
     };
     let mut first = None;
     let mut levels = vec![(
         fs::read_dir(directory.current_path()?)?,
         None::<Object>,
-        baseline(&directory)?,
+        baseline(&directory, true)?,
     )];
     while let Some((entries, _, parent_label)) = levels.last_mut() {
         let Some(entry) = entries.next() else {
@@ -291,30 +314,20 @@ fn restore_new(
                 Err(error) if Object::missing(&error) => return Ok(None),
                 Err(error) => return Err(error),
             };
-            let marked = object.has_grant(sid)?;
-            if let Some(parent) = parent_label {
-                let known = originals.get(&object.id());
-                // Old records predate provenance markers. New groups require an observed identity,
-                // member ACE or their independent marker; a birth time cannot prove parentage.
-                let tagged = marked || marker.map_or(Ok(false), |group| group.present(&object))?;
-                if tagged || (marker.is_none() && known.is_some()) {
-                    let original = known.map_or_else(
-                        || parent.inherited(object.directory()),
-                        |original| (*original).clone(),
-                    );
-                    object.recover_label(&original, !plan.direct_labels && tagged)?;
+            let inherited;
+            let original = match (parent_label.as_ref(), originals.get(&object.id())) {
+                (None, _) => None,
+                (Some(_), Some(original)) => *original,
+                (Some(parent), None) => {
+                    inherited = parent.inherited(object.directory());
+                    Some((&inherited, Some(LowSource::Inherited)))
                 }
-            }
-            if marked {
-                object.revoke(sid)?;
-            }
-            if restore_mic && let Some(marker) = marker {
-                marker.clear(&object)?;
-            }
+            };
+            revoke(&object, sid, marker, original, !plan.direct_labels)?;
             // Reparse leaves can inherit our metadata. The security update uses only the verified
             // OPEN_REPARSE_POINT handle; neither enumerate nor change their external targets.
             if object.traversable() {
-                let label = baseline(&object)?;
+                let label = baseline(&object, parent_label.is_some())?;
                 Ok(Some((fs::read_dir(path)?, Some(object), label)))
             } else {
                 Ok(None)

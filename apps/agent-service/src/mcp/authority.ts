@@ -1,5 +1,6 @@
 import {
   errorMessage,
+  type McpLaunchApproveRequest,
   type McpServerConfig,
   type McpServerUpsertRequest,
   type McpSnapshot,
@@ -152,8 +153,11 @@ export class McpAuthority {
     await migrateSignIns(deps, records, providers, states);
     // The gate needs the connections' launch spec and the connections need the gate: the closure
     // breaks the cycle, and nothing calls it before `connections` exists.
-    const launches = await LaunchApprovals.load(deps, records, (record) =>
-      connections.launchSpec(record),
+    const launches = new LaunchApprovals(
+      deps,
+      records,
+      (record) => connections.launchSpec(record),
+      records.launchStore,
     );
     const connections = new ConnectionManager({
       servers: records,
@@ -242,7 +246,11 @@ export class McpAuthority {
     return this.editor.setEnabled(serverId, enabled, 'mcp:enabled');
   }
 
-  /** Commits removal and its credential cleanup receipt together. */
+  approveLaunch(request: McpLaunchApproveRequest) {
+    return this.editor.approve(request);
+  }
+
+  /** Commits removal and its cleanup receipt together. */
   async remove(serverId: string): Promise<void> {
     return this.editor.remove(serverId);
   }

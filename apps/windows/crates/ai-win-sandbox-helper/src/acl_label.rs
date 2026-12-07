@@ -5,7 +5,8 @@ use crate::{
     native::{Local, check, status, wide},
     policy::invalid,
 };
-use serde::{Deserialize, Serialize};
+use inheritance::Ace;
+pub(crate) use inheritance::{Label, LowSource, MicOwner};
 use std::{io, ptr, slice};
 use windows_sys::Win32::Security::{
     ACL, ACL_REVISION, AddMandatoryAce,
@@ -39,36 +40,6 @@ pub(crate) fn parse_sid(text: &str) -> io::Result<Local> {
     // SAFETY: input is NUL-terminated and the output is LocalFree-owned on success.
     check(unsafe { ConvertStringSidToSidW(wide(text).as_ptr(), &mut sid) })?;
     Ok(Local(sid))
-}
-
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
-pub(crate) struct Label(Vec<Ace>);
-
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-struct Ace {
-    flags: u32,
-    mask: u32,
-    sid: String,
-}
-
-impl Label {
-    pub(crate) fn temporary_low(&self) -> bool {
-        matches!(self.0.as_slice(), [ace] if ace.sid == "S-1-16-4096" && ace.mask == SYSTEM_MANDATORY_LABEL_NO_WRITE_UP)
-    }
-
-    pub(crate) fn inherited(&self, directory: bool) -> Self {
-        Self(
-            self.0
-                .iter()
-                .filter_map(|ace| {
-                    inheritance::child_flags(ace.flags, directory).map(|flags| Ace {
-                        flags,
-                        ..ace.clone()
-                    })
-                })
-                .collect(),
-        )
-    }
 }
 
 impl Object {
@@ -110,40 +81,55 @@ impl Object {
         Ok(Label(label))
     }
 
+    #[cfg(test)]
     pub(crate) fn set_low(&self) -> io::Result<()> {
-        self.restore_label(&Label(vec![Ace {
-            flags: self.inheritance(),
-            mask: SYSTEM_MANDATORY_LABEL_NO_WRITE_UP,
-            sid: "S-1-16-4096".into(),
-        }]))
+        self.restore_label(&Label::direct_low(self.directory()))
     }
 
     /// Recover the exact temporary Low label, or an old interrupted Low-to-empty transition.
     /// A new-format journal never wrote explicit Medium on its way to an unlabelled object.
-    pub(crate) fn recover_label(&self, original: &Label, legacy_medium: bool) -> io::Result<()> {
+    pub(crate) fn recover_label(
+        &self,
+        original: &Label,
+        expected: Option<LowSource>,
+        legacy_medium: bool,
+    ) -> io::Result<()> {
         let current = self.label()?;
         let intermediate = matches!(current.0.as_slice(), [ace] if ace.sid == "S-1-16-8192"
             && ace.mask == SYSTEM_MANDATORY_LABEL_NO_WRITE_UP && ace.flags == 0);
-        if current.temporary_low() || (legacy_medium && original.0.is_empty() && intermediate) {
-            self.restore_label(original)?;
+        if current.matches_low(self.directory(), expected)
+            || (legacy_medium && original.0.is_empty() && intermediate)
+        {
+            self.replace_label(&current, original)?;
         }
         Ok(())
     }
 
+    #[cfg(test)]
     pub(crate) fn restore_label(&self, label: &Label) -> io::Result<()> {
-        if self.label()? == *label {
+        self.replace_label(&self.label()?, label)
+    }
+
+    pub(crate) fn replace_label(&self, observed: &Label, label: &Label) -> io::Result<()> {
+        if self.label()? != *observed {
+            return Err(invalid("sandbox integrity label changed before update"));
+        }
+        if observed == label {
             return Ok(());
         }
-        // Both representations request the same final state, using LABEL_SECURITY_INFORMATION
-        // alone. Never publish a different intermediate MIC. Re-read before releasing any ACE.
+        // The null-SACL fallback is another encoding of the same empty final label.
+        // Recheck our prior observation before each write, including after a failed first form.
         let written = self.write_label(label);
-        if written.is_ok() && self.label()? == *label {
+        let actual = self.label()?;
+        if actual == *label {
             return Ok(());
         }
         if !label.0.is_empty() {
             written?;
-        } else {
+        } else if actual == *observed {
             self.set_acl(LABEL_SECURITY_INFORMATION, ptr::null())?;
+        } else {
+            return Err(invalid("sandbox integrity label changed while clearing it"));
         }
         if self.label()? != *label {
             return Err(invalid(

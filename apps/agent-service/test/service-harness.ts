@@ -14,9 +14,12 @@ export async function startTestService() {
   const dataDir = await mkdtemp(path.join(tmpdir(), 'agent-service-test-'));
   const atdHome = await mkdtemp(path.join(tmpdir(), 'agent-service-atd-'));
   process.env.AI_ATD_HOME = atdHome;
-  const config = await prepareServe({ flagDir: dataDir, host: '127.0.0.1', port: 0 });
-  const service = await createService(config);
-  const baseUrl = (await service.start()).url;
+  async function start() {
+    const config = await prepareServe({ flagDir: dataDir, host: '127.0.0.1', port: 0 });
+    const service = await createService(config);
+    return { config, service, baseUrl: (await service.start()).url };
+  }
+  let running = await start();
 
   /** Fetches with the main token (unless `anonymous`), a JSON body type and an optional relay epoch. */
   function call(
@@ -25,10 +28,10 @@ export async function startTestService() {
   ) {
     const { epoch, anonymous, ...rest } = init;
     const headers = new Headers(rest.headers);
-    if (!anonymous) headers.set('authorization', `Bearer ${config.token}`);
+    if (!anonymous) headers.set('authorization', `Bearer ${running.config.token}`);
     if (epoch !== undefined) headers.set(RELAY_EPOCH_HEADER, epoch);
     if (rest.body !== undefined) headers.set('content-type', 'application/json');
-    return fetch(`${baseUrl}${pathname}`, { ...rest, headers });
+    return fetch(`${running.baseUrl}${pathname}`, { ...rest, headers });
   }
 
   // Suggested next steps add a background model request after each completed run, which tests
@@ -40,10 +43,27 @@ export async function startTestService() {
   if (!settings.ok) throw new Error(`Next steps stayed on: ${await settings.text()}`);
 
   async function stop(): Promise<void> {
-    await service.stop();
+    await running.service.stop();
     await rm(dataDir, { recursive: true, force: true });
     await rm(atdHome, { recursive: true, force: true });
   }
 
-  return { config, service, baseUrl, call, stop };
+  async function restart(): Promise<void> {
+    await running.service.stop();
+    running = await start();
+  }
+  return {
+    get config() {
+      return running.config;
+    },
+    get service() {
+      return running.service;
+    },
+    get baseUrl() {
+      return running.baseUrl;
+    },
+    call,
+    stop,
+    restart,
+  };
 }

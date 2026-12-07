@@ -140,20 +140,20 @@ impl Grants {
         };
         #[cfg(test)]
         let _fixture_lock = tests::after_capture()?;
-        grants.journal.plan().grant(sid, alive)?;
+        grants.journal.plan().grant(&directory, sid, alive)?;
         if grants.journal.plan().joining {
             // The first worker may have created descendants between capture and the parent's
             // inheritable grant. Include only identities still missing this SID after that grant.
             // Publish their rollback entries before modifying any of them.
             let mut retries = 4;
             loop {
-                let missing =
+                let mut missing =
                     grants
                         .journal
                         .plan()
                         .missing(&grants.anchors, sid, &active, alive)?;
                 // Remember every visited identity even if its new ACEs were already inherited.
-                shared::extend_baselines(&directory, &missing)?;
+                shared::extend_baselines(&directory, &mut missing)?;
                 if !missing.any_missing() {
                     break;
                 }

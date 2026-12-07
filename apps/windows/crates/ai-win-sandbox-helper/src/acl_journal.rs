@@ -130,10 +130,10 @@ impl Journal {
         sid: windows_sys::Win32::Security::PSID,
         alive: impl Fn() -> io::Result<()>,
     ) -> io::Result<()> {
-        snapshot.retain_missing();
+        snapshot.entries.retain(|entry| !entry.covered);
         self.plan.entries.extend(snapshot.entries.iter().cloned());
         write_record(&self.base.with_extension("json"), &self.plan, true)?;
-        snapshot.grant(sid, alive)
+        snapshot.grant(self.base.parent().unwrap(), sid, alive)
     }
 
     pub(super) fn plan(&self) -> &Plan {

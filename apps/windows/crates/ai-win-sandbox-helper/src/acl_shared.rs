@@ -3,7 +3,7 @@ use super::{
     rollback::{Anchor, Entry, Plan, restore},
 };
 use crate::{
-    acl_object::{Id, Label, Marker, Object, parse_sid},
+    acl_object::{Id, Label, LowSource, Marker, MicOwner, Object, parse_sid},
     appcontainer::random_id,
     capsule::is_id,
     native::Local,
@@ -129,7 +129,7 @@ pub(super) fn prepare(directory: &Path, plan: &mut Plan) -> io::Result<()> {
         }
         let root = &plan.roots[n];
         if joining {
-            extend(directory, plan, root)?;
+            extend(directory, &mut plan.entries, root)?;
             plan.joining = true;
         } else {
             journal::publish(&baseline_path(directory, root)?, &portion(plan, root))?;
@@ -138,63 +138,102 @@ pub(super) fn prepare(directory: &Path, plan: &mut Plan) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn extend_baselines(directory: &Path, snapshot: &Plan) -> io::Result<()> {
+pub(super) fn extend_baselines(directory: &Path, snapshot: &mut Plan) -> io::Result<()> {
     for root in snapshot.roots.iter().filter(|root| root.write) {
-        extend(directory, snapshot, root)?;
+        extend(directory, &mut snapshot.entries, root)?;
     }
     Ok(())
 }
 
-fn extend(directory: &Path, snapshot: &Plan, root: &Anchor) -> io::Result<()> {
+fn extend(directory: &Path, entries: &mut [Entry], root: &Anchor) -> io::Result<()> {
     let mut baseline = load(directory, root)?;
-    let mut originals: BTreeMap<Id, Label> = baseline
+    let known: BTreeMap<_, _> = baseline
         .entries
         .iter()
-        .filter_map(|entry| Some((entry.id, entry.label.clone()?)))
+        .enumerate()
+        .map(|(index, entry)| (entry.id, index))
         .collect();
     let mut parents = BTreeMap::new();
-    let mut added = false;
+    let mut additions = Vec::new();
     // Capture visits pinned directories before their children. An identity first seen by a
     // later lease may already carry our temporary Low MIC; derive its ordinary inheritance
     // from the original parent, including custom mandatory policies.
-    for entry in snapshot
-        .entries
-        .iter()
+    for entry in entries
+        .iter_mut()
         .filter(|entry| entry.path.starts_with(&root.path))
     {
-        let label = if let Some(label) = originals.get(&entry.id) {
-            label.clone()
-        } else {
-            let observed = entry
+        let observed = entry
+            .label
+            .as_ref()
+            .ok_or_else(|| invalid("missing writable ACL label"))?;
+        let label = if let Some(index) = known.get(&entry.id) {
+            let saved = &baseline.entries[*index];
+            if !observed.can_share(entry.directory, saved.low_source, saved.mic_owner) {
+                return refuse_changed_label(directory, root, entry.id);
+            }
+            entry.mic_owner = saved.mic_owner;
+            entry.low_source = saved.low_source;
+            entry.lower = false;
+            saved
                 .label
-                .as_ref()
-                .ok_or_else(|| invalid("missing writable ACL label"))?;
-            let original = if observed.temporary_low() && entry.marked {
-                let parent: &Label = entry
-                    .path
-                    .parent()
-                    .and_then(|path| parents.get(path))
-                    .ok_or_else(|| invalid("missing shared ACL parent baseline"))?;
+                .clone()
+                .ok_or_else(|| invalid("missing shared ACL baseline label"))?
+        } else {
+            let (parent, owner): &(Label, MicOwner) = entry
+                .path
+                .parent()
+                .and_then(|path| parents.get(path))
+                .ok_or_else(|| invalid("missing shared ACL parent baseline"))?;
+            let original = if entry.marked && *owner == MicOwner::Lease {
+                if observed.low_source(entry.directory) != Some(LowSource::Inherited) {
+                    return Err(invalid(
+                        "active sandbox descendant has an independent integrity label",
+                    ));
+                }
+                entry.low_source = Some(LowSource::Inherited);
+                entry.lower = false;
                 parent.inherited(entry.directory)
             } else {
+                // A move into an active root does not give us ownership of its existing MIC.
+                // No MIC write is pending if a later file open, marker or SID grant fails.
+                entry.mic_owner = MicOwner::Host;
+                entry.low_source = None;
+                entry.lower = false;
                 observed.clone()
             };
-            baseline.entries.push(Entry {
+            additions.push(Entry {
                 label: Some(original.clone()),
                 ..entry.clone()
             });
-            originals.insert(entry.id, original.clone());
-            added = true;
             original
         };
         if entry.directory {
-            parents.insert(entry.path.clone(), label);
+            parents.insert(entry.path.clone(), (label, entry.mic_owner));
         }
     }
-    if added {
+    if !additions.is_empty() {
+        baseline.entries.extend(additions);
         journal::write_record(&baseline_path(directory, root)?, &baseline, true)?;
     }
     Ok(())
+}
+
+pub(super) fn refuse_changed_label(directory: &Path, root: &Anchor, id: Id) -> io::Result<()> {
+    let mut baseline = load(directory, root)?;
+    let saved = baseline
+        .entries
+        .iter_mut()
+        .find(|entry| entry.id == id)
+        .ok_or_else(|| invalid("missing changed sandbox label identity"))?;
+    if saved.low_source.is_some() && saved.mic_owner == MicOwner::Lease {
+        // Persist the transfer before refusing. A later host ACE can be identical to our
+        // former Low and must still survive recovery, including edits observed during grant.
+        saved.mic_owner = MicOwner::Relinquished;
+        journal::write_record(&baseline_path(directory, root)?, &baseline, true)?;
+    }
+    Err(invalid(
+        "active sandbox integrity label changed or its source is unknown",
+    ))
 }
 
 pub(super) fn release(base: &Path, plan: &Plan) -> io::Result<()> {

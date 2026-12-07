@@ -9,24 +9,25 @@ use std::{
 };
 
 use windows_sys::Win32::{
-    Foundation::{ERROR_DIR_NOT_EMPTY, ERROR_INVALID_PARAMETER, ERROR_SHARING_VIOLATION, HANDLE},
+    Foundation::{ERROR_DIR_NOT_EMPTY, ERROR_SHARING_VIOLATION, HANDLE},
     Storage::FileSystem::{
         DELETE, FILE_DISPOSITION_FLAG_DELETE, FILE_DISPOSITION_FLAG_POSIX_SEMANTICS,
         FILE_DISPOSITION_INFO_EX, FILE_LIST_DIRECTORY, FILE_READ_DATA, FILE_SHARE_READ,
         FILE_SHARE_WRITE, FileDispositionInfoEx, SetFileInformationByHandle,
     },
-    System::Threading::{GetProcessId, PROCESS_SYNCHRONIZE},
+    System::Threading::PROCESS_SYNCHRONIZE,
 };
 
-use super::{directory_pin, is_id, open, verify};
+use super::{create_file, directory_pin, is_id, open, owner::LaunchOwner, verify};
 use crate::{
     job::parent_alive,
-    native::{check, creation_time, open_process, parent_with_access},
+    native::{check, parent_with_access},
     policy::invalid,
     storage::create_launch_directory,
 };
 
 const BASE: &str = "atd-sandbox-launches-v1";
+const RELEASED: &str = "released-";
 const SHARE: u32 = FILE_SHARE_READ | FILE_SHARE_WRITE;
 const FILES: &[&str] = &[
     "policy.json",
@@ -38,51 +39,6 @@ const FILES: &[&str] = &[
     "guardian.done",
     "spool.owner", // Keep legacy ownership evidence until all other files have been deleted.
 ];
-
-#[derive(Clone, Copy)]
-pub(super) struct LaunchOwner {
-    pid: u32,
-    created: u64,
-}
-
-impl LaunchOwner {
-    pub(super) fn read(handle: HANDLE) -> io::Result<Self> {
-        // SAFETY: The process handle has query rights and stays open for the call.
-        let pid = unsafe { GetProcessId(handle) };
-        if pid == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        Ok(Self {
-            pid,
-            created: creation_time(handle)?,
-        })
-    }
-
-    fn parse(stamp: &str, separator: char) -> Option<Self> {
-        fn decimal<T: std::str::FromStr>(field: &str) -> Option<T> {
-            if field.starts_with('0') || !field.bytes().all(|byte| byte.is_ascii_digit()) {
-                return None;
-            }
-            field.parse().ok()
-        }
-        let (pid, created) = stamp.split_once(separator)?;
-        Some(Self {
-            pid: decimal(pid)?,
-            created: decimal(created)?,
-        })
-    }
-
-    fn alive(self) -> io::Result<bool> {
-        match open_process(self.pid, PROCESS_SYNCHRONIZE) {
-            Ok(process) => {
-                let handle = process.as_raw_handle();
-                Ok(creation_time(handle)? == self.created && parent_alive(handle)?)
-            }
-            Err(error) if error.raw_os_error() == Some(ERROR_INVALID_PARAMETER as i32) => Ok(false),
-            Err(error) => Err(error),
-        }
-    }
-}
 
 pub(super) struct Registry {
     pub(super) base: PathBuf,
@@ -114,9 +70,7 @@ impl Registry {
                 .strip_prefix("owner-")
                 .and_then(|stamp| LaunchOwner::parse(stamp, '-'))
             {
-                if !owner.alive()? {
-                    self.reap_owner(path)?;
-                }
+                self.reap_owner(path, owner.alive()?)?;
             } else if launch_name(name) {
                 self.reap_legacy(path)?;
             }
@@ -124,17 +78,21 @@ impl Registry {
         })
     }
 
-    fn reap_owner(&self, owner: &Path) -> io::Result<()> {
+    fn reap_owner(&self, owner: &Path, live: bool) -> io::Result<()> {
         if let Some(pin) = optional(directory_pin(owner))? {
             let scanned = visit(owner, |name, capsule| {
-                if launch_name(name) {
+                if let Some(id) = name.strip_prefix(RELEASED).filter(|id| is_id(id)) {
+                    reap_released(owner, id)?;
+                } else if !live && launch_name(name) {
                     remove_capsule(capsule)?;
                 }
                 Ok(())
             });
             drop(pin);
             scanned?;
-            try_remove_empty_owner(owner)?;
+            if !live {
+                try_remove_empty_owner(owner)?;
+            }
         }
         Ok(())
     }
@@ -165,12 +123,10 @@ fn launch_name(name: &str) -> bool {
     name.strip_prefix("launch-").is_some_and(is_id)
 }
 
-fn id_name(id: &OsStr) -> io::Result<String> {
-    let id = id
-        .to_str()
+fn launch_id(id: &OsStr) -> io::Result<&str> {
+    id.to_str()
         .filter(|id| is_id(id))
-        .ok_or_else(|| invalid("invalid sandbox launch ID"))?;
-    Ok(format!("launch-{id}"))
+        .ok_or_else(|| invalid("invalid sandbox launch ID"))
 }
 
 fn optional<T>(outcome: io::Result<T>) -> io::Result<Option<T>> {
@@ -274,8 +230,27 @@ fn remove_capsule(path: &Path) -> io::Result<()> {
     Ok(())
 }
 
+// Keep the release receipt beside the capsule, so deleting any subset of the capsule's
+// files cannot erase the service's decision to release it.
+fn record_release(owner: &Path, id: &str) -> io::Result<()> {
+    match create_file(&owner.join(format!("{RELEASED}{id}"))) {
+        Ok(_) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
+fn reap_released(owner: &Path, id: &str) -> io::Result<()> {
+    let receipt = owner.join(format!("{RELEASED}{id}"));
+    if let Some(record) = optional(open_removable(&receipt, false))? {
+        remove_capsule(&owner.join(format!("launch-{id}")))?;
+        remove_link(&record)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn prepare(id: &OsStr) -> io::Result<()> {
-    let name = id_name(id)?;
+    let id = launch_id(id)?;
     let service = parent_with_access(PROCESS_SYNCHRONIZE)?;
     let registry = Registry::open(true)?;
     if let Err(error) = registry.scavenge() {
@@ -287,21 +262,25 @@ pub(crate) fn prepare(id: &OsStr) -> io::Result<()> {
     if !parent_alive(service.as_raw_handle())? {
         return Err(invalid("sandbox capsule owner has exited"));
     }
-    let capsule = owner.join(name);
+    let capsule = owner.join(format!("launch-{id}"));
     create_launch_directory(&capsule, true)?;
     directory_pin(&capsule).map(drop)
 }
 
 pub(crate) fn release(id: &OsStr) -> io::Result<()> {
-    let name = id_name(id)?;
+    let id = launch_id(id)?;
     let service = parent_with_access(PROCESS_SYNCHRONIZE)?;
     let registry = Registry::open(false)?;
     let owner = registry.owner_path(LaunchOwner::read(service.as_raw_handle())?);
     let Some(_owner) = optional(directory_pin(&owner))? else {
         return Ok(());
     };
-    let capsule = owner.join(name);
-    retry_busy(|| remove_capsule(&capsule))
+    record_release(&owner, id)?;
+    match retry_busy(|| reap_released(&owner, id)) {
+        // A still-active guardian will retry the exact capsule when it drops its pin.
+        Err(error) if busy(&error) => Ok(()),
+        outcome => outcome,
+    }
 }
 
 pub(crate) fn recover() -> io::Result<()> {
@@ -312,17 +291,21 @@ pub(crate) fn recover() -> io::Result<()> {
 }
 
 pub(crate) fn reap(id: &str, service: HANDLE) -> io::Result<()> {
-    if parent_alive(service)? {
-        return Ok(());
-    }
+    let id = launch_id(OsStr::new(id))?;
     let registry = Registry::open(false)?;
     let owner = registry.owner_path(LaunchOwner::read(service)?);
-    let capsule = owner.join(id_name(OsStr::new(id))?);
     retry_busy(|| {
+        let live = parent_alive(service)?;
         if let Some(_owner) = optional(directory_pin(&owner))? {
-            remove_capsule(&capsule)?;
+            if !live {
+                remove_capsule(&owner.join(format!("launch-{id}")))?;
+            }
+            reap_released(&owner, id)?;
         }
-        try_remove_empty_owner(&owner)
+        if !live {
+            try_remove_empty_owner(&owner)?;
+        }
+        Ok(())
     })
 }
 

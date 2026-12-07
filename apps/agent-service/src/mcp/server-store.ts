@@ -8,21 +8,15 @@ import {
   readServerFile,
   secretAccount,
   writeStoredServers,
-  type StoredCleanup,
   type SecretKind,
   type StoredAuth,
   type StoredServer,
   type StoredValue,
   type StoredValues,
 } from './server-file.js';
+import { CleanupReceipt } from './server-cleanup-receipt.js';
 import { announceMcpChanged } from './changes.js';
-import {
-  pending,
-  planCleanup,
-  runCleanup,
-  serverAccounts,
-  validateCleanup,
-} from './server-cleanup.js';
+import { planCleanup, serverAccounts, validateCleanup } from './server-cleanup.js';
 import { parseServerConfigs } from './servers.js';
 
 /** Plugin listings read the stored servers without touching the keyring (plugins/host-plugins.ts). */
@@ -67,8 +61,7 @@ export class McpServerStore {
   private plain = new Map<string, string>();
   /** The saved servers' bearer token accounts, and whether each server uses bearer auth. */
   private saved: ReturnType<typeof serverAccounts> = new Map();
-  private cleanup: StoredCleanup = { accounts: [], removed: [] };
-  private committed: StoredServer[] = [];
+  readonly receipt: CleanupReceipt;
   /** Saves run one at a time, so each sees the keyring as the previous one left it. */
   private queue: Promise<void> = Promise.resolve();
 
@@ -77,7 +70,9 @@ export class McpServerStore {
     private readonly serviceId: string,
     private readonly log: Logger,
     private readonly keyring: KeyringBackend,
-  ) {}
+  ) {
+    this.receipt = new CleanupReceipt(dataDir, keyring, log);
+  }
 
   /** Reads `servers.json` and hydrates every keyring value into full records. */
   static async load(
@@ -96,17 +91,17 @@ export class McpServerStore {
     for (const server of snapshot.servers) records.push(await store.hydrate(server));
     const parsed = parseServerConfigs({ servers: records });
     store.saved = serverAccounts(serviceId, parsed);
-    store.committed = snapshot.servers;
+    store.receipt.servers = snapshot.servers;
     if (snapshot.cleanup) {
       validateCleanup(serviceId, snapshot.cleanup);
-      store.cleanup = planCleanup(
+      store.receipt.pending = planCleanup(
         new Map(),
         store.saved,
         [],
         new Set(store.held.keys()),
         snapshot.cleanup,
       );
-      await store.retryCleanup();
+      await store.receipt.retry();
     }
     return { store, records: parsed };
   }
@@ -176,39 +171,9 @@ export class McpServerStore {
     }
   }
 
-  private async retryCleanup(): Promise<void> {
-    if (!pending(this.cleanup)) return;
-    this.cleanup = await runCleanup(this.cleanup, this.keyring, this.log);
-    try {
-      await writeStoredServers(this.dataDir, this.committed, this.cleanup);
-    } catch {
-      // The prior atomic snapshot still carries every obligation. Replay is idempotent.
-      this.log.warn(
-        'MCP credential cleanup could not update its receipt. It will be retried on reload.',
-      );
-    }
-  }
-
   private async write(next: McpServerConfig[], onCommitted?: () => Promise<void>): Promise<void> {
     const active = serverAccounts(this.serviceId, next);
-    // A removed identity can carry an old OAuth sign-in or bearer. Reuse only after revocation.
-    const overlaps = () =>
-      [...active].some(
-        ([base, auth]) =>
-          this.cleanup.removed.includes(base) ||
-          this.cleanup.accounts.some(
-            (account) =>
-              (account === base && auth === 'bearer') ||
-              (!this.saved.has(base) && account.startsWith(base + ':')),
-          ),
-      );
-    if (overlaps()) {
-      await this.retryCleanup();
-      if (overlaps())
-        throw new Error(
-          'MCP credentials from the prior configuration still require cleanup. Retry when the keyring is available.',
-        );
-    }
+    await this.receipt.beforeReuse(next, active, this.saved);
     const written: Written[] = [];
     const named = new Set<string>();
     const plain = new Map<string, string>();
@@ -229,17 +194,24 @@ export class McpServerStore {
           },
         });
       }
-      const cleanup = planCleanup(this.saved, active, this.held.keys(), named, this.cleanup);
+      const cleanup = planCleanup(
+        this.saved,
+        active,
+        this.held.keys(),
+        named,
+        this.receipt.pending,
+      );
+      this.receipt.includeRemovedApprovals(cleanup, servers);
       await writeStoredServers(this.dataDir, servers, cleanup);
-      this.committed = servers;
-      this.cleanup = cleanup;
+      this.receipt.servers = servers;
+      this.receipt.pending = cleanup;
     } catch (error) {
       await this.restore(written);
       throw error;
     }
     this.plain = plain;
     this.saved = active;
-    for (const account of this.cleanup.accounts) this.held.delete(account);
+    for (const account of this.receipt.pending.accounts) this.held.delete(account);
     // Stop old credential writers after the catalog and its cleanup receipt are durable.
     await onCommitted?.();
     try {
@@ -247,7 +219,7 @@ export class McpServerStore {
     } catch {
       this.log.warn('A listener could not announce the committed MCP configuration.');
     }
-    await this.retryCleanup();
+    await this.receipt.retry();
   }
 
   /** One env or header map as stored (see `stashValue`). */

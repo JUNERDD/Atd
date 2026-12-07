@@ -152,21 +152,30 @@ export function spawnWindowsChild(spec: ChildLaunchSpec, result: SandboxChild): 
         failed = true;
         result.emit('error', error instanceof Error ? error : new Error(String(error)));
       }
-      const finish = () => {
-        for (const release of [stdout?.close, stderr?.close, reaped ? spec.cleanup : undefined]) {
+      const report = (error: unknown) => {
+        failed = true;
+        result.emit('error', error instanceof Error ? error : new Error(String(error)));
+      };
+      const finish = async () => {
+        for (const reader of [stdout, stderr]) {
           try {
-            release?.();
+            reader?.close();
           } catch (error) {
-            failed = true;
-            result.emit('error', error instanceof Error ? error : new Error(String(error)));
+            report(error);
           }
         }
         result.stdout.end();
         result.stderr.end();
+        // Even on a timeout, publish that Node no longer needs this capsule. The native
+        // guardian still pins it until its worker and filesystem grants have been reaped.
+        const release = spec.cleanup?.();
+        if (reaped) await release?.catch(report);
+        else void release?.catch((error: unknown) => console.warn(error));
         result.emit('close', failed ? null : code, signal);
       };
-      if (pipe) pipe.drainAndClose(finish);
-      else finish();
+      const finishClose = () => void finish();
+      if (pipe) pipe.drainAndClose(finishClose);
+      else finishClose();
     };
     child.on('close', (code, signal) => {
       void closed(code, signal);
@@ -174,7 +183,7 @@ export function spawnWindowsChild(spec: ChildLaunchSpec, result: SandboxChild): 
   } catch (error) {
     stdout?.close();
     stderr?.close();
-    spec.cleanup?.();
+    void spec.cleanup?.().catch((cleanupError: unknown) => console.warn(cleanupError));
     throw error;
   } finally {
     if (stdout) fs.closeSync(stdout.fd);

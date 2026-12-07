@@ -2,6 +2,8 @@ use super::*;
 
 pub(super) const SECOND: &str = "S-1-15-2-7001-7002-7003-7004-7005-7006-7007";
 
+pub(super) const THIRD: &str = "S-1-15-2-8001-8002-8003-8004-8005-8006-8007";
+
 pub(super) fn hold(root: &Path, role: &str) {
     fs::write(root.join(format!("{role}-ready")), b"1").unwrap();
     let stop = root.join(format!("{role}-stop"));
@@ -43,7 +45,13 @@ fn check_sids(file: &Path, first: bool, second: bool) {
         );
     }
     if first || second {
-        assert!(object.label().unwrap().temporary_low());
+        assert!(
+            object
+                .label()
+                .unwrap()
+                .low_source(object.directory())
+                .is_some()
+        );
     }
 }
 
@@ -64,7 +72,7 @@ fn shared(first_dies: bool) {
     let incoming = low.join("incoming");
     fs::write(&incoming, b"already Low outside the data directory").unwrap();
     let incoming_security = security(&incoming);
-    assert!(incoming_security.0.temporary_low());
+    assert!(incoming_security.0.low_source(false).is_some());
     let mut first = start(&root, "first");
     let imported = data.join("imported");
     fs::rename(&incoming, &imported).unwrap();
@@ -188,3 +196,6 @@ fn shared_snapshot_reconciles_atomic_replacements_and_refuses_exclusive_lock() {
 
 #[path = "acl_retry_tests.rs"]
 mod retry;
+
+#[path = "acl_edit_tests.rs"]
+mod edits;

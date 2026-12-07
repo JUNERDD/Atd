@@ -38,7 +38,7 @@ use crate::native::{Local, check, status};
 mod identity;
 #[path = "acl_label.rs"]
 mod label;
-pub(crate) use label::{Label, parse_sid, sid_text};
+pub(crate) use label::{Label, LowSource, MicOwner, parse_sid, sid_text};
 
 #[derive(
     Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, serde::Serialize, serde::Deserialize,

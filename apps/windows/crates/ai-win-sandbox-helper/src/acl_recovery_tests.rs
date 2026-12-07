@@ -63,7 +63,12 @@ fn fixture_entry() {
         "maxProcesses":1,"lowPriority":false,"env":{},"argv":[]
     }))
     .unwrap();
-    let fixture_sid = if matches!(role.as_str(), "second" | "replace" | "locked") {
+    let fixture_sid = if matches!(role.as_str(), "edited" | "edit-after-capture") {
+        shared::THIRD
+    } else if matches!(
+        role.as_str(),
+        "second" | "replace" | "locked" | "locked-import"
+    ) {
         shared::SECOND
     } else {
         SID
@@ -71,7 +76,20 @@ fn fixture_entry() {
     let sid = parse_sid(fixture_sid).unwrap();
     // SAFETY: GetCurrentProcess is a valid waitable process pseudohandle.
     let grants = Grants::apply(&policy, sid.0, unsafe { GetCurrentProcess() }, None);
-    if role == "locked" {
+    if matches!(role.as_str(), "edited" | "edit-after-capture") {
+        let error = grants
+            .err()
+            .expect("an independent MIC edit must refuse a new shared lease");
+        assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
+        assert!(
+            error
+                .to_string()
+                .contains("active sandbox integrity label changed"),
+            "{error}"
+        );
+        return;
+    }
+    if matches!(role.as_str(), "locked" | "locked-import") {
         let error = grants
             .err()
             .expect("exclusive file lock must refuse ACL setup");
@@ -215,16 +233,28 @@ pub(super) fn after_capture() -> std::io::Result<Option<fs::File>> {
     let Ok(role) = env::var(ROLE) else {
         return Ok(None);
     };
-    if !matches!(role.as_str(), "replace" | "locked") {
+    if role == "edit-after-capture" {
+        let root = PathBuf::from(env::var_os(FIXTURE).expect("isolated ACL fixture directory"));
+        let object = Object::open_for_update(&root.join("data/ordinary"), true, false)?.unwrap();
+        let medium =
+            serde_json::from_value(serde_json::json!([{"sid":"S-1-16-8192","flags":0,"mask":1}]))?;
+        object.restore_label(&medium)?;
+        return Ok(None);
+    }
+    if !matches!(role.as_str(), "replace" | "locked" | "locked-import") {
         return Ok(None);
     }
     let root = PathBuf::from(env::var_os(FIXTURE).expect("isolated ACL fixture directory"));
     let data = root.join("data");
-    if role == "locked" {
+    if matches!(role.as_str(), "locked" | "locked-import") {
         return fs::OpenOptions::new()
             .read(true)
             .share_mode(0)
-            .open(data.join("live"))
+            .open(data.join(if role == "locked-import" {
+                "imported"
+            } else {
+                "live"
+            }))
             .map(Some);
     }
     fs::remove_file(data.join("gone"))?;

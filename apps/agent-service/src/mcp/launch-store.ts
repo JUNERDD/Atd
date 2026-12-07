@@ -95,6 +95,24 @@ export class LaunchStore {
     }));
   }
 
+  /** User approvals whose catalog entries are gone, including removals from older profiles. */
+  orphanedUserApprovals(current: ReadonlySet<string>): string[] {
+    return this.file.approvals
+      .filter((entry) => entry.layer === 'user' && !current.has(entry.serverId))
+      .map((entry) => entry.serverId);
+  }
+
+  /** The catalog serializes grants with removal. Other identities and plugin approvals survive. */
+  async removeUsers(ids: ReadonlySet<string>): Promise<void> {
+    const retired = (entry: McpLaunchApprovalRecord) =>
+      entry.layer === 'user' && ids.has(entry.serverId);
+    if (!this.file.approvals.some(retired)) return;
+    await this.write((file) => ({
+      ...file,
+      approvals: file.approvals.filter((entry) => !retired(entry)),
+    }));
+  }
+
   /** Drops a server's approval; answers whether it had one. */
   async remove(serverId: string): Promise<boolean> {
     if (!this.get(serverId)) return false;

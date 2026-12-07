@@ -36,7 +36,11 @@ pub(crate) use crate::broker_request::is_id;
 #[path = "capsule_lifecycle.rs"]
 pub(crate) mod lifecycle;
 
-use lifecycle::{LaunchOwner, Registry};
+#[path = "capsule_owner.rs"]
+mod owner;
+
+use lifecycle::Registry;
+use owner::LaunchOwner;
 
 pub(crate) struct Capsule {
     pub id: String,
@@ -172,15 +176,7 @@ impl Capsule {
     }
 
     pub(crate) fn create(&self, name: &'static str) -> io::Result<File> {
-        let file = OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .access_mode(FILE_WRITE_DATA | READ_CONTROL | FILE_READ_ATTRIBUTES | SYNCHRONIZE)
-            .share_mode(FILE_SHARE_READ)
-            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
-            .open(self.directory.join(name))?;
-        verify(&file, false)?;
-        Ok(file)
+        create_file(&self.directory.join(name))
     }
 
     pub(crate) fn mark(&self, name: &'static str) -> io::Result<()> {
@@ -206,6 +202,18 @@ fn open(path: &Path, access: u32, share: u32) -> io::Result<File> {
         .share_mode(share)
         .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS)
         .open(path)
+}
+
+fn create_file(path: &Path) -> io::Result<File> {
+    let file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .access_mode(FILE_WRITE_DATA | READ_CONTROL | FILE_READ_ATTRIBUTES | SYNCHRONIZE)
+        .share_mode(FILE_SHARE_READ)
+        .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)?;
+    verify(&file, false)?;
+    Ok(file)
 }
 
 fn directory_pin(path: &Path) -> io::Result<File> {
