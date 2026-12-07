@@ -36,13 +36,20 @@ function check(
 }
 
 const checks = [
-  check('windows.webview2'),
-  check('windows.microphone', 'system-microphone'),
-  check('windows.uipi'),
+  check('windows.webview2', undefined, 'available', 'pass'),
+  check('windows.microphone', 'system-microphone', 'unavailable'),
+  check('windows.uipi', undefined, 'target_required', 'skipped'),
   check('windows.ocr_languages', 'system-language', 'language_pack_missing'),
-  check('windows.startup', 'system-startup'),
-  check('windows.uia'),
-  check('windows.capture'),
+  check('windows.startup', 'system-startup', 'observed', 'pass'),
+  check('windows.uia', undefined, 'available', 'pass'),
+  check('windows.capture', undefined, 'available', 'pass'),
+  check('windows.signature', undefined, 'available', 'pass'),
+  check('windows.installation', undefined, 'available', 'pass'),
+  check('windows.architecture', undefined, 'available', 'pass'),
+  check('windows.proxy', undefined, 'automatic_proxy_unsupported'),
+  check('windows.root_store', undefined, 'available', 'pass'),
+  check('windows.crash_dumps', undefined, 'unavailable'),
+  check('windows.chrome_host', undefined, 'probe_unavailable', 'skipped'),
   check('native.chrome_extension_channel', 'computer'),
   check('windows.unrecognized', 'system-unrecognized'),
 ];
@@ -99,6 +106,21 @@ it.each([
       'Startup apps',
       'App automation (UI Automation)',
       'Screen capture',
+      'App signature',
+      'App installation',
+      'Process and system architecture',
+      'Windows proxy',
+      'Windows root certificate store',
+      'Windows crash dump folder',
+      'Chrome native messaging host',
+    ],
+    reasons: [
+      'A WebView2 runtime was found.',
+      'Windows denied microphone access.',
+      'This check requires a specific target window.',
+      'Atd read the current Windows startup setting.',
+      'Atd read the process and system architectures.',
+      'Atd needs a supported manual HTTP proxy with this Windows configuration.',
     ],
     native: 'Open Windows Settings',
     internal: 'Open settings',
@@ -113,13 +135,28 @@ it.each([
       '启动应用',
       '应用自动化（UI Automation）',
       '屏幕采集',
+      '应用签名',
+      '应用安装',
+      '进程与系统架构',
+      'Windows 代理',
+      'Windows 根证书存储',
+      'Windows 崩溃转储文件夹',
+      'Chrome 原生消息宿主',
+    ],
+    reasons: [
+      '已找到 WebView2 运行时。',
+      'Windows 拒绝了麦克风访问。',
+      '需要指定目标窗口才能完成此项检查。',
+      'Atd 已读取当前的 Windows 启动设置。',
+      'Atd 已读取进程和系统架构。',
+      '当前 Windows 配置需要为 Atd 提供受支持的手动 HTTP 代理。',
     ],
     native: '打开 Windows 设置',
     internal: '前往对应设置',
   },
 ] as const)(
   'localizes Doctor rows and routes remediation in $locale',
-  async ({ locale, labels, native, internal }) => {
+  async ({ locale, labels, reasons, native, internal }) => {
     await changeAppLanguage(locale);
     const openSection = install();
     const navigate = vi.fn();
@@ -131,7 +168,7 @@ it.each([
       </SettingsNavigationContext>,
     );
     expect(await screen.findByText(labels[0])).toBeVisible();
-    for (const label of labels) expect(screen.getByText(label)).toBeVisible();
+    for (const label of [...labels, ...reasons]) expect(screen.getByText(label)).toBeVisible();
     for (const [row, section] of [
       [labels[1], 'system-microphone'],
       [labels[3], 'system-language'],

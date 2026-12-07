@@ -21,14 +21,14 @@ import { IconButton } from '../../components/icon-button';
 import {
   DOCTOR_CHECK_NAMESPACES,
   STATUS_KEYS,
+  translateCheckReason,
   translateCheckTitle,
-  translateReason,
   translateRemediation,
   translateRemediationAction,
 } from './diagnostics-labels';
 import type { UnifiedDoctorCheck } from './diagnostics-model';
 import { settingsRemediationTarget } from './settings-remediation';
-import { canOpenOcrLanguageSettings, windowsOcrReason } from './windows-ocr-readiness';
+import { canOpenOcrLanguageSettings } from './windows-ocr-readiness';
 import { WINDOWS_CHECKS, WINDOWS_SETTINGS_SECTIONS } from './windows-readiness';
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
@@ -92,8 +92,7 @@ export function DoctorCheckRow({
   const [open, setOpen] = useState(false);
 
   const title = translateCheckTitle(t, check.id);
-  const ocrReason = windowsOcrReason(check);
-  const reason = ocrReason ? t(ocrReason) : translateReason(t, check.reasonCode);
+  const reason = translateCheckReason(t, check);
   const concernsOcr =
     check.id === WINDOWS_CHECKS.ocrLanguages.id ||
     check.remediation?.settingsSection === WINDOWS_SETTINGS_SECTIONS.ocrLanguages;
