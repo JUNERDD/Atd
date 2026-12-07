@@ -1,7 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { findOnPath } from '../../packaging/release/identity.mjs';
 
 export async function withIsolatedEnvironment(layout, callback) {
   const sysroot = process.env.SystemRoot;
@@ -69,10 +70,7 @@ export function powershell(script, env, variables = {}) {
 }
 
 export async function sdkTool(tool) {
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
-    if (!directory) continue;
-    const file = path.resolve(directory.replace(/^"|"$/g, ''), tool);
-    if ((await stat(file, { throwIfNoEntry: false }))?.isFile()) return file;
-  }
-  throw new Error(`The Windows SDK's ${tool} must be on PATH.`);
+  const file = await findOnPath(tool);
+  if (!file) throw new Error(`The Windows SDK's ${tool} must be on PATH.`);
+  return file;
 }

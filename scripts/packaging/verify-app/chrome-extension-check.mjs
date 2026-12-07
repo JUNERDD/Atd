@@ -20,9 +20,9 @@ export const CHROME_EXTENSION = 'chrome-extension';
  */
 export function extensionIdOf(key) {
   const digest = createHash('sha256').update(Buffer.from(key, 'base64')).digest('hex');
-  return [...digest.slice(0, 32)]
-    .map((digit) => String.fromCharCode('a'.charCodeAt(0) + Number.parseInt(digit, 16)))
-    .join('');
+  return Array.from(digest.slice(0, 32), (digit) =>
+    String.fromCharCode('a'.charCodeAt(0) + Number.parseInt(digit, 16)),
+  ).join('');
 }
 
 async function readJson(file) {

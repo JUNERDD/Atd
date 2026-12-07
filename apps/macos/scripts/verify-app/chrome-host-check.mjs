@@ -20,7 +20,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { MACHO_ARCHS } from '../arch.mjs';
 import { checkThinExecutable } from './macho.mjs';
-import { CHILD_ENV } from './pack-layout.mjs';
+import { CHILD_ENV } from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 
 /** The host's file name in `Contents/MacOS` (project.yml: the `atd-chrome-host` target). */
 export const CHROME_HOST = 'atd-chrome-host';

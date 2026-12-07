@@ -28,9 +28,14 @@ import { isDeepStrictEqual } from 'node:util';
 import { emitEnvelopes } from './bridge-envelopes.mjs';
 import { createEmitter } from './bridge-emitter.mjs';
 import { emitUserAppEnvelopes } from './user-app-envelopes.mjs';
-import { widgetSchema, widgetSections } from './widget-schema.mjs';
-import { taskActivitySchema, taskActivitySections } from './task-activity-schema.mjs';
-import { shellModulesSchema, shellModulesSections } from './bridge-shell-modules.mjs';
+import { widgetSchema } from '../../../scripts/packaging/bridge/widget-schema.mjs';
+import { taskActivitySchema } from '../../../scripts/packaging/bridge/task-activity-schema.mjs';
+import { shellModulesSchema } from '../../../scripts/packaging/bridge/bridge-shell-modules.mjs';
+import {
+  shellModulesSections,
+  taskActivitySections,
+  widgetSections,
+} from './swift-contract-sections.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const schemaDir = path.resolve(root, '../desktop/src/native-bridge');

@@ -32,9 +32,10 @@
  */
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { verifyAddons } from '../../../scripts/packaging/verify-app/addon-checks.mjs';
 import { MACHO_ARCHS } from './arch.mjs';
-import { verifyAddons } from './verify-app/addon-checks.mjs';
 import { verifyApp } from './verify-app/app-checks.mjs';
+import { assertNoMachO } from './verify-app/macho.mjs';
 import { verifyPack } from './verify-app/pack-checks.mjs';
 
 const MODES = {
@@ -78,6 +79,7 @@ try {
       lock: path.resolve(values.lock),
       dir: path.resolve(values.dir),
       arch: values.arch,
+      verifyNativeArchive: assertNoMachO,
     });
   else
     await verifyApp({

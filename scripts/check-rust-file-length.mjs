@@ -17,8 +17,15 @@ const sources = [
   '*.swift',
   ':(glob)scripts/check*.mjs',
   ':(glob)scripts/dev*.mjs',
+  ':(glob)scripts/ensure-windows-helper.mjs',
   ':(glob)scripts/on-*.mjs',
+  ':(glob)scripts/packaging/**/*.mjs',
+  ':(glob)scripts/test-local-app-data.mjs',
   ':(glob)packages/file-index/scripts/*.mjs',
+  ':(glob)apps/windows/scripts/**/*.mjs',
+  ':(glob)apps/windows/packaging/**/*.mjs',
+  ':(glob)ops/release-downloads/**/*.mjs',
+  ':(glob)apps/desktop/src/**/*.mjs',
 ];
 
 const files = new Set(

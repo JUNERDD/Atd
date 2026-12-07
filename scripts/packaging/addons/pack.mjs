@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 /**
- * Packs the add-ons for this Mac's native architecture and writes the lock that pins them
+ * Packs the add-ons for the host architecture and writes the lock that pins them
  * (packages/agent-contracts/src/addons.ts: AddonLock, AddonManifest):
  *
- *   node scripts/addons/pack.mjs
- *   node scripts/addons/pack.mjs --release --out <dir> [--marketing-version <version>]
+ *   node scripts/packaging/addons/pack.mjs
+ *   node scripts/packaging/addons/pack.mjs --release --out <dir> --marketing-version <version>
  *
- * Development (the default, `pnpm --filter @atd/macos addons:pack`) writes the archives and
- * `addons.lock.json` with `file:` URLs to tmp/addons, where a `--development` service finds the
- * lock, and stages the pinned Node the Debug app runs the browser worker with (tmp/t7-node), then
- * checks the result with verify-app's add-on checks. Release writes them to `--out` with the
- * mirror's content-addressed URL and the GitHub release asset of `v<marketing version>` (default
- * apps/macos/package.json's version); prepare-service-pack.mjs runs it for every Release build and
- * embeds the lock in the service pack, so the app's signature covers it.
+ * Development writes the archives and `addons.lock.json` with `file:` URLs to tmp/addons, where a
+ * `--development` service finds the lock, stages the pinned Node the Debug app runs the browser
+ * worker with (tmp/t7-node), and checks the result with verify-app's add-on checks. Release writes
+ * them to `--out` with the mirror's content-addressed URL and the GitHub release asset of
+ * `v<marketing version>`. Platform wrappers (such as the macOS `addons:pack` entry) pass their
+ * default version manifest and native-binary verifier hook (`verifyNativeArchive`).
  *
  * Each archive is deterministic (addons/archive.mjs), so unchanged inputs give the same SHA-256.
  * Needs the service build (`pnpm build`) for the browser worker.
@@ -29,7 +28,7 @@ import { wpsSelectionPayload } from './wps-selection.mjs';
 import { ARCHIVE_PATTERN, LOCK_FILE, MANIFEST_FILE, archiveName, releaseUrls } from './layout.mjs';
 import { checkLock, checkManifest } from './schema.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 /** Where the development lock lives; the service's `--development` lookup reads it there. */
 export const DEV_ADDONS_DIR = path.join(repoRoot, 'tmp', 'addons');
 const VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
@@ -112,14 +111,20 @@ export function releaseUrlsFor(appVersion) {
   return (artifact) => releaseUrls(artifact, appVersion);
 }
 
-/** The app version the release lock names unless one is given: apps/macos/package.json's. */
-export async function packageVersion() {
-  const manifest = path.join(repoRoot, 'apps', 'macos', 'package.json');
-  return JSON.parse(await readFile(manifest, 'utf8')).version;
+/** Reads the `version` field from an explicit package manifest file. */
+export async function packageVersion(manifestPath) {
+  if (!manifestPath) throw new Error('packageVersion requires an explicit package.json path.');
+  return JSON.parse(await readFile(manifestPath, 'utf8')).version;
 }
 
-async function main() {
+/** CLI runner for development and release add-on packing; platform wrappers supply hooks. */
+export async function runAddonsPackCli({
+  args = process.argv.slice(2),
+  defaultVersion,
+  verifyNativeArchive,
+} = {}) {
   const { values } = parseArgs({
+    args,
     options: {
       release: { type: 'boolean', default: false },
       out: { type: 'string' },
@@ -130,7 +135,8 @@ async function main() {
   const arch = nativeHostArch();
   if (values.release) {
     if (!values.out) throw new Error('--release needs --out <dir>.');
-    const appVersion = values['marketing-version'] ?? (await packageVersion());
+    const appVersion = values['marketing-version'] ?? (await defaultVersion?.());
+    if (!appVersion) throw new Error('--release needs --marketing-version <version>.');
     await packAddons({ arch, outDir: path.resolve(values.out), urls: releaseUrlsFor(appVersion) });
     return;
   }
@@ -146,12 +152,18 @@ async function main() {
     outDir: DEV_ADDONS_DIR,
     urls: (artifact, file) => [pathToFileURL(file).href],
   });
-  await verifyAddons({ node, lock: lockFile, dir: DEV_ADDONS_DIR, arch });
+  await verifyAddons({
+    node,
+    lock: lockFile,
+    dir: DEV_ADDONS_DIR,
+    arch,
+    verifyNativeArchive,
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    await main();
+    await runAddonsPackCli();
   } catch (error) {
     process.stderr.write(`addons: ${error.message}\n`);
     process.exit(1);

@@ -71,7 +71,7 @@ async function nativeContext() {
   if (process.platform === 'win32') {
     try {
       const [msvc, tools] = await Promise.all([
-        windowsMsvcContext(process.arch, path.join(cwd, native.addon)),
+        windowsMsvcContext(process.arch),
         toolIdentities(
           [
             ['rustc.exe', ['-vV']],

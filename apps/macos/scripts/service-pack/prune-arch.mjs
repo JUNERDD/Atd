@@ -8,7 +8,12 @@
 import { access, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { MACHO_ARCHS } from '../arch.mjs';
-import { PI_TUI, fileIndexAddon, piTuiAddon, storeCopies } from '../verify-app/pack-layout.mjs';
+import {
+  PI_TUI,
+  fileIndexAddon,
+  piTuiAddon,
+  storeCopies,
+} from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 
 /** Prunes the pack at `packRoot` down to `arch` (a Node architecture name). */
 export async function pruneForArch(packRoot, arch) {

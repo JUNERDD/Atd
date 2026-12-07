@@ -9,17 +9,17 @@ import {
   realpath,
   rename,
   rm,
-  stat,
   writeFile,
 } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { COMPUTER_BROWSER } from '../../macos/scripts/addons/layout.mjs';
-import { packAddons, releaseUrlsFor } from '../../macos/scripts/addons/pack.mjs';
-import { deployService, runPnpm } from '../../macos/scripts/service-pack/deploy.mjs';
-import { stageNode } from '../../macos/scripts/service-pack/node-release.mjs';
+import { COMPUTER_BROWSER } from '../../../scripts/packaging/addons/layout.mjs';
+import { packAddons, releaseUrlsFor } from '../../../scripts/packaging/addons/pack.mjs';
+import { deployService, runPnpm } from '../../../scripts/packaging/service-pack/deploy.mjs';
+import { stageNode } from '../../../scripts/packaging/service-pack/node-release.mjs';
+import { findOnPath } from '../packaging/release/identity.mjs';
 import { pruneWindowsPack } from './service-pack/prune.mjs';
 import { hashFile, nodePath, ripgrepPath, servicePath } from './verify-app/paths.mjs';
 import { requireArchitecture } from './verify-app/pe.mjs';
@@ -29,12 +29,17 @@ const defaultLayout = path.join(repoRoot, 'target', 'windows-app', 'release');
 const defaultAddons = path.join(repoRoot, 'tmp', 'windows-addons-release');
 const targets = { x64: 'x86_64-pc-windows-msvc', arm64: 'aarch64-pc-windows-msvc' };
 
-async function resolveRipgrep() {
-  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
-    const file = path.resolve(directory.replace(/^"|"$/g, ''), 'rg.exe');
-    if (directory && (await stat(file, { throwIfNoEntry: false }))?.isFile()) return file;
-  }
-  throw new Error('Supply --rg with the native rg.exe to include in the installer.');
+async function resolveRipgrep(arch) {
+  const file = await findOnPath('rg.exe', async (exe) => {
+    try {
+      await requireArchitecture(exe, arch);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+  if (!file) throw new Error('Supply --rg with the native rg.exe to include in the installer.');
+  return file;
 }
 
 function requireNativeNode() {
@@ -119,7 +124,7 @@ export async function prepareServicePack({
     await readFile(new URL('../package.json', import.meta.url), 'utf8'),
   ).version;
   const urls = releaseUrlsFor(marketingVersion ?? windowsVersion);
-  const ripgrep = await checkRipgrepInput(rg ?? (await resolveRipgrep()), layout, addonsDir);
+  const ripgrep = await checkRipgrepInput(rg ?? (await resolveRipgrep(arch)), layout, addonsDir);
   await requireArchitecture(ripgrep, arch);
 
   // Force the normal dependency graph and service compile before the add-on reads dist.

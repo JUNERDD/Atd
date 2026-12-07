@@ -134,7 +134,7 @@ function Confirm-Install([string] $Release, [string] $Signer, [string] $Candidat
   }
   $manifest = [xml](Get-Content -Raw -LiteralPath (Join-Path $layout 'sq.version'))
   if ($manifest.package.metadata.version -cne $Release) { throw 'Unexpected installed Velopack version.' }
-  $signingVerifier = Join-Path $PSScriptRoot 'verify-signer.ps1'
+  $signingVerifier = Join-Path $PSScriptRoot '../../packaging/release/verify-signer.ps1'
   foreach ($name in @('Atd.exe', 'Atd.Base.msix', 'Atd.Explorer.msix', 'atd-install-integration.exe', 'atd-computer-driver.exe',
                       'atd-sandbox-helper.exe', 'atd-chrome-host.exe', 'bin\atd.exe')) {
     & $signingVerifier -File (Join-Path $layout $name) -Leaf $Signer
@@ -186,7 +186,7 @@ function Confirm-Install([string] $Release, [string] $Signer, [string] $Candidat
 
 function Test-Lifecycle {
   if (!$NextBase -or !$FallbackBase) { return }
-  $signingVerifier = Join-Path $PSScriptRoot 'verify-signer.ps1'
+  $signingVerifier = Join-Path $PSScriptRoot '../../packaging/release/verify-signer.ps1'
   & $signingVerifier -File $NextBase -Leaf $Leaf
   & $signingVerifier -File $FallbackBase -Leaf $Leaf
   $original = Invoke-Checked $exe @('--probe-system-integration') | ConvertFrom-Json
@@ -270,7 +270,7 @@ function Install-PendingUpdate {
     Copy-Item -LiteralPath $assetFile -Destination $receipt
     if ([Environment]::UserInteractive) {
       foreach ($decision in @('Cancel','Busy')) {
-        & (Join-Path $PSScriptRoot '../../test/maintenance-recovered.ps1') -Image $exe -TargetVersion $Version -Decision $decision
+        & (Join-Path $PSScriptRoot '../maintenance-recovered.ps1') -Image $exe -TargetVersion $Version -Decision $decision
       }
       if ($R2Route) {
         # Start the measured network update with a freshly installed base and empty pending slot.
@@ -385,7 +385,7 @@ function Install-PendingUpdate {
   if ($observerHash -cne (Get-FileHash -LiteralPath $targetIntegrator -Algorithm SHA256).Hash) {
     throw 'The outside-root update observer differs from the signed candidate.'
   }
-  & (Join-Path $PSScriptRoot 'verify-signer.ps1') -File $observer -Leaf $Leaf
+  & (Join-Path $PSScriptRoot '../../packaging/release/verify-signer.ps1') -File $observer -Leaf $Leaf
   Invoke-Checked $observer @('--await-update-result', $Version) | Out-Null
   return 'prepared-applied'
 }

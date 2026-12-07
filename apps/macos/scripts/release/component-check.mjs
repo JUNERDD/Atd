@@ -13,8 +13,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { archiveName, LOCK_FILE, releaseUrls } from '../addons/layout.mjs';
-import { checkBuildLock } from '../addons/schema.mjs';
+import {
+  archiveName,
+  LOCK_FILE,
+  releaseUrls,
+} from '../../../../scripts/packaging/addons/layout.mjs';
+import { checkBuildLock } from '../../../../scripts/packaging/addons/schema.mjs';
 import { MACHO_ARCHS } from '../arch.mjs';
 
 const [action, kind, directory, exact] = process.argv.slice(2);

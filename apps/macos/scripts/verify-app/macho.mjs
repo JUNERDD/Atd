@@ -144,3 +144,13 @@ export async function checkThinExecutable(file, { machOArch, maxMinos }) {
     throw new Error(`${file} is not a Mach-O executable.`);
   return minimumSystem(file, machOArch);
 }
+
+/** Rejects any Mach-O binary inside an unpacked add-on root on macOS. */
+export async function assertNoMachO({ root, platform, artifact }) {
+  if (platform !== 'darwin') return;
+  const native = await findMachO([root]);
+  if (native.length > 0)
+    throw new Error(
+      `${artifact?.id ?? 'add-on'} holds native code: ${native.map((m) => m.file).join(', ')}`,
+    );
+}

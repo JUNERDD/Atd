@@ -3,7 +3,7 @@ import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const workspace = fileURLToPath(new URL('../../../', import.meta.url));
+const workspace = fileURLToPath(new URL('../', import.meta.url));
 const targetDir = path.join(workspace, 'target');
 const localHelper = path.join(targetDir, 'debug', 'atd-sandbox-helper.exe');
 

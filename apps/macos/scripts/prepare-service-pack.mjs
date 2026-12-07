@@ -35,18 +35,22 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { packAddons, packageVersion, releaseUrlsFor } from './addons/pack.mjs';
+import {
+  packAddons,
+  packageVersion,
+  releaseUrlsFor,
+} from '../../../scripts/packaging/addons/pack.mjs';
 import { nativeHostArch } from './arch.mjs';
-import { deployService } from './service-pack/deploy.mjs';
-import { stageNode } from './service-pack/node-release.mjs';
+import { deployService } from '../../../scripts/packaging/service-pack/deploy.mjs';
+import { stageNode } from '../../../scripts/packaging/service-pack/node-release.mjs';
 import { pruneForArch } from './service-pack/prune-arch.mjs';
-import { pruneStore } from './service-pack/prune-store.mjs';
+import { pruneStore } from '../../../scripts/packaging/service-pack/prune-store.mjs';
 import { signUnsigned } from './service-pack/sign-native.mjs';
 import {
   ADDON_ONLY_LINKS,
   COMPUTER_WORKER_DIR,
   PACK_ADDONS_LOCK,
-} from './verify-app/pack-layout.mjs';
+} from '../../../scripts/packaging/verify-app/pack-layout.mjs';
 
 const scriptsDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptsDir, '../../..');
@@ -102,7 +106,9 @@ function verify(mode, options) {
 
 async function main() {
   const { values } = parseArgs({ options: { 'marketing-version': { type: 'string' } } });
-  const appVersion = values['marketing-version'] ?? (await packageVersion());
+  const appVersion =
+    values['marketing-version'] ??
+    (await packageVersion(path.join(repoRoot, 'apps', 'macos', 'package.json')));
   const arch = targetArch();
   for (const file of builtFiles) {
     await access(file).catch(() => {

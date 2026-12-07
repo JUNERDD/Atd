@@ -1,4 +1,4 @@
-import { ADDON_IDS, archiveName, releaseUrls } from '../../macos/scripts/addons/layout.mjs';
+import { ADDON_IDS, archiveName, releaseUrls } from '../../../scripts/packaging/addons/layout.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';

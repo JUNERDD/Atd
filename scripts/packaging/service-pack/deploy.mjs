@@ -23,21 +23,15 @@ async function restoreSnapshot(file, bytes) {
 
 export function runPnpm(args, { cwd, env = process.env }) {
   const options = { cwd, env, stdio: 'inherit', windowsHide: true };
-  // Windows package managers can install pnpm as a .cmd, .ps1 or native binary.
-  // Pass arguments as data, including paths that contain spaces or shell syntax.
-  const run =
-    process.platform === 'win32'
-      ? spawnSync(
-          'powershell.exe',
-          [
-            '-NoProfile',
-            '-NonInteractive',
-            '-Command',
-            '$ErrorActionPreference = "Stop"; $arguments = ConvertFrom-Json $env:ATD_PACK_PNPM_ARGS; $pnpm = Get-Command pnpm.exe,pnpm.cmd -ErrorAction SilentlyContinue | Select-Object -First 1; if ($pnpm) { & $pnpm.Source @arguments } else { & pnpm @arguments }; exit $LASTEXITCODE',
-          ],
-          { ...options, env: { ...env, ATD_PACK_PNPM_ARGS: JSON.stringify(args) } },
-        )
-      : spawnSync('pnpm', args, options);
+  const windows = process.platform === 'win32';
+  // pnpm supplies the underlying executable or JS entrypoint even when PATH contains only a .cmd shim.
+  const executable = windows ? env.npm_execpath || 'pnpm.exe' : 'pnpm';
+  const isJavaScript = windows && /\.[cm]?js$/i.test(executable);
+  const run = spawnSync(
+    isJavaScript ? process.execPath : executable,
+    isJavaScript ? [executable, ...args] : args,
+    options,
+  );
   if (run.error) throw run.error;
   if (run.status !== 0)
     throw new Error(`pnpm ${args.join(' ')} exited with ${run.status ?? run.signal}.`);

@@ -17,7 +17,7 @@
     "test": "turbo run test",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
-    "check": "pnpm format:check && node scripts/dev-turbo-config.mjs --check && node scripts/check-rust-file-length.mjs && turbo run lint typecheck test build --filter=!@atd/macos --filter=!@atd/windows && node scripts/on-linux.mjs && node scripts/on-macos.mjs pnpm check:macos && node scripts/on-windows.mjs pnpm check:windows",
+    "check": "pnpm format:check && node scripts/dev-turbo-config.mjs --check && node scripts/on-platform.mjs linux node scripts/check-rust-file-length.mjs && turbo run lint typecheck test build --filter=!@atd/macos --filter=!@atd/windows && node scripts/on-platform.mjs linux cargo test --locked -p win-path -p ai-win-core -p ai-win-driver-kit -p ai-win-shell && node scripts/on-platform.mjs darwin pnpm check:macos && node scripts/on-platform.mjs win32 pnpm check:windows",
     "check:macos": "pnpm check:swift && pnpm check:rust",
     "check:windows": "pnpm check:rust && turbo run codegen:check test build --filter=@atd/windows --concurrency=1",
     "check:swift": "turbo run codegen:check format:check lint test build --filter=@atd/macos --concurrency=1",

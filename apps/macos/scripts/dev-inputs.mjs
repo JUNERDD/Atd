@@ -44,6 +44,10 @@ export const codegenFiles = [
   '../../pnpm-lock.yaml',
   '../../pnpm-workspace.yaml',
   '../desktop/scripts/export-bridge-schema.mjs',
+  '../../scripts/packaging/bridge/contract-schema.mjs',
+  '../../scripts/packaging/bridge/task-activity-schema.mjs',
+  '../../scripts/packaging/bridge/bridge-shell-modules.mjs',
+  '../../scripts/packaging/bridge/widget-schema.mjs',
   'scripts/dev-cache.mjs',
   'scripts/dev-codegen-cache.mjs',
   'scripts/dev-inputs.mjs',
@@ -68,7 +72,7 @@ export const codegenDependencyParents = [
 ];
 
 export function isCodegenScript(name) {
-  return /^(generate-bridge-types|bridge-.+|user-app-envelopes|widget-schema|contract-schema|task-activity-schema)\.mjs$/.test(
+  return /^(generate-bridge-types|bridge-.+|swift-contract-sections|user-app-envelopes|widget-schema|contract-schema|task-activity-schema)\.mjs$/.test(
     path.basename(name),
   );
 }

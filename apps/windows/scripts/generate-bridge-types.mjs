@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { taskActivitySchema } from '../../macos/scripts/task-activity-schema.mjs';
-import { shellModulesSchema } from '../../macos/scripts/bridge-shell-modules.mjs';
-import { widgetSchema } from '../../macos/scripts/widget-schema.mjs';
+import { taskActivitySchema } from '../../../scripts/packaging/bridge/task-activity-schema.mjs';
+import { shellModulesSchema } from '../../../scripts/packaging/bridge/bridge-shell-modules.mjs';
+import { widgetSchema } from '../../../scripts/packaging/bridge/widget-schema.mjs';
 import { emitTypes } from './rust-emitter.mjs';
 import { bridgeSections, shellContract, widgetContract } from './rust-envelopes.mjs';
 import { emitStrings } from './xcstrings-emitter.mjs';
@@ -100,9 +100,10 @@ pub mod widgets;
 );
 packs.set(path.join(source, 'bridge/generated'), bridgeFiles);
 
-const catalog = read('apps/macos/App/Localizable.xcstrings');
+const macosCatalog = read('apps/macos/App/Localizable.xcstrings');
+const windowsCatalog = read('apps/windows/Localizable.xcstrings');
 const stringFiles = new Map();
-for (const [name, blocks] of emitStrings(catalog)) {
+for (const [name, blocks] of emitStrings(macosCatalog, windowsCatalog)) {
   const paths = addGroup(stringFiles, '', `${name}_entries`, blocks, 75);
   stringFiles.set(name + '.rs', `${header}\nuse super::Message;\n\n${includes(paths)}\n`);
 }

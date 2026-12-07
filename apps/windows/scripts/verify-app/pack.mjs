@@ -5,9 +5,9 @@ import {
   COMPUTER_WORKER_DIR,
   PACK_ADDONS_LOCK,
   PI_TUI,
-} from '../../../macos/scripts/verify-app/pack-layout.mjs';
-import { checkAppToolchain } from '../../../macos/scripts/verify-app/toolchain-check.mjs';
-import { checkBuildLock } from '../../../macos/scripts/addons/schema.mjs';
+} from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
+import { checkAppToolchain } from '../../../../scripts/packaging/verify-app/toolchain-check.mjs';
+import { checkBuildLock } from '../../../../scripts/packaging/addons/schema.mjs';
 import { fileIndexBinary, packageRoots, piTuiBinary } from '../service-pack/prune.mjs';
 import { native } from './native.mjs';
 import {

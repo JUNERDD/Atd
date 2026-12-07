@@ -123,7 +123,7 @@
         "tsconfig.json",
         "scripts/dev.mjs",
         "scripts/ensure-dev-addons.mjs",
-        "$TURBO_ROOT$/apps/macos/scripts/addons/**"
+        "$TURBO_ROOT$/scripts/packaging/addons/**"
       ],
       "cache": false,
       "persistent": true,
@@ -161,17 +161,6 @@
     },
     "@atd/windows#build": {
       "cache": false
-    },
-    "@atd/windows#dev": {
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/Cargo.toml",
-        "$TURBO_ROOT$/Cargo.lock",
-        "$TURBO_ROOT$/rust-toolchain.toml"
-      ],
-      "cache": false,
-      "persistent": true,
-      "interruptible": true
     },
     "@atd/windows#test": {
       "dependsOn": ["^build"],

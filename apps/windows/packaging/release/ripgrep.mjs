@@ -1,7 +1,7 @@
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { requireArchitecture } from '../../scripts/verify-app/pe.mjs';
-import { sha256 } from './identity.mjs';
+import { findOnPath, sha256 } from './identity.mjs';
 import { download, run } from './tools.mjs';
 
 const version = '16.0.0';
@@ -21,13 +21,15 @@ export async function prepareRipgrep(directory, { checkPath = true } = {}) {
   if (process.platform !== 'win32' || !builds[arch])
     throw new Error('Requires native Windows x64 or arm64.');
   if (checkPath) {
-    for (const item of process.env.PATH.split(path.delimiter).filter(Boolean)) {
+    const found = await findOnPath('rg.exe', async (exe) => {
       try {
-        const exe = path.resolve(item.replace(/^"|"$/g, ''), 'rg.exe');
         await requireArchitecture(exe, arch);
-        return path.dirname(exe);
-      } catch {}
-    }
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (found) return path.dirname(found);
   }
   await mkdir(directory, { recursive: true });
   const [target, digest] = builds[arch];

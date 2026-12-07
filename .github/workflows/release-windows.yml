@@ -49,13 +49,11 @@ jobs:
   service:
     needs: guard
     name: Windows unsigned service component
-    uses: ./.github/workflows/release-component.yml
+    uses: ./.github/workflows/release-windows-component.yml
     with:
-      kind: windows-service
       arch: ${{ inputs.arch }}
       marketing_version: ${{ inputs.marketing_version }}
-      build_version: ${{ inputs.marketing_version }}
-      windows_handoff: ${{ inputs.rehearsal_run != '' && format('rehearsal-{0}', inputs.rehearsal_run) || 'release' }}
+      handoff: ${{ inputs.rehearsal_run != '' && format('rehearsal-{0}', inputs.rehearsal_run) || 'release' }}
   windows:
     needs: service
     name: Signed Windows ${{ inputs.arch }} installer

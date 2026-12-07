@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { MIRROR_ORIGIN, archiveName, mirrorKey } from '../../apps/macos/scripts/addons/layout.mjs';
-import { checkBuildLock, checkLock } from '../../apps/macos/scripts/addons/schema.mjs';
+import { MIRROR_ORIGIN, archiveName, mirrorKey } from '../../scripts/packaging/addons/layout.mjs';
+import { checkBuildLock, checkLock } from '../../scripts/packaging/addons/schema.mjs';
 import { ARCHES, REPO, hashFile } from './artifacts.mjs';
 import { checkObjectSize } from './windows.mjs';
 import { command } from './command.mjs';

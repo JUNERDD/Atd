@@ -5,8 +5,9 @@
  * writes (addons/archive.mjs) with an `addon.json` that lists exactly its other files, hashes,
  * sizes and modes. Each archive is then unpacked to a temporary directory and exercised:
  *
- * - `computer-browser`: no native code, the run-time packages hold exactly the files the packer
- *   keeps, and the given Node runs the worker (worker-check.mjs).
+ * - `computer-browser`: optional platform native-code check (`verifyNativeArchive`), the run-time
+ *   packages hold exactly the files the packer keeps, and the given Node runs the worker
+ *   (worker-check.mjs).
  */
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -25,7 +26,6 @@ import {
   runtimePackageDir,
 } from '../addons/layout.mjs';
 import { checkBuildLock, checkManifest } from '../addons/schema.mjs';
-import { findMachO } from './macho.mjs';
 import { CHILD_ENV } from './pack-layout.mjs';
 import { checkComputerWorker } from './worker-check.mjs';
 
@@ -117,15 +117,18 @@ async function checkBrowser({
   manifest,
   node,
   env,
+  platform,
+  verifyNativeArchive,
   prepareBrowser,
   checkAdditionalBrowser,
   artifact,
 }) {
-  const native = await findMachO([root]);
-  if (native.length > 0)
-    throw new Error(
-      `${COMPUTER_BROWSER} holds native code: ${native.map((m) => m.file).join(', ')}`,
-    );
+  await verifyNativeArchive?.({
+    root,
+    manifest,
+    platform: platform ?? artifact.platform ?? 'darwin',
+    artifact,
+  });
   const paths = manifest.files.map((entry) => entry.path);
   for (const [name, keep] of Object.entries(RUNTIME_PACKAGES)) {
     const prefix = `${runtimePackageDir(name)}/`;
@@ -172,6 +175,7 @@ export async function verifyAddons({
   arch,
   platform,
   env = CHILD_ENV,
+  verifyNativeArchive,
   prepareBrowser,
   checkAdditionalBrowser,
 }) {
@@ -189,6 +193,8 @@ export async function verifyAddons({
         manifest,
         node,
         env,
+        platform,
+        verifyNativeArchive,
         prepareBrowser,
         checkAdditionalBrowser,
         artifact,

@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { nativeHostArch } from '../../macos/scripts/arch.mjs';
-import { ADDON_IDS, LOCK_FILE } from '../../macos/scripts/addons/layout.mjs';
+import { nativeHostArch } from '../../../scripts/packaging/arch.mjs';
+import { ADDON_IDS, LOCK_FILE } from '../../../scripts/packaging/addons/layout.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const DEV_ADDONS_DIR = path.join(REPO_ROOT, 'tmp', 'addons');
@@ -31,7 +31,7 @@ async function computeFingerprint(arch) {
   hash.update(`arch:${arch}\n`);
 
   const inputDirs = [
-    path.join(REPO_ROOT, 'apps', 'macos', 'scripts', 'addons'),
+    path.join(REPO_ROOT, 'scripts', 'packaging', 'addons'),
     path.join(REPO_ROOT, 'apps', 'agent-service', 'addons'),
   ];
   const inputFiles = [

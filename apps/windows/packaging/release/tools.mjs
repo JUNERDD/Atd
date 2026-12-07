@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { maxAssetBytes } from './identity.mjs';
+import { checkAssetSize, maxAssetBytes } from './identity.mjs';
 
 export const repo = fileURLToPath(new URL('../../../../', import.meta.url));
 const verifier = fileURLToPath(new URL('./verify-signer.ps1', import.meta.url));
@@ -38,9 +38,9 @@ export function run(
 
 export async function checkedAsset(file) {
   const info = await stat(file);
-  if (!info.isFile() || info.size === 0 || info.size >= maxAssetBytes)
+  if (!info.isFile())
     throw new Error(`Release asset must be a nonempty file smaller than 512 MiB: ${file}`);
-  return info.size;
+  return checkAssetSize(info.size, file);
 }
 
 export async function download(

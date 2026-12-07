@@ -12,8 +12,12 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { archiveName, releaseUrls } from '../../macos/scripts/addons/layout.mjs';
-import { checkBuildLock, checkLock, checkManifest } from '../../macos/scripts/addons/schema.mjs';
+import { archiveName, releaseUrls } from '../../../scripts/packaging/addons/layout.mjs';
+import {
+  checkBuildLock,
+  checkLock,
+  checkManifest,
+} from '../../../scripts/packaging/addons/schema.mjs';
 import { fileIndexBinary, piTuiBinary, pruneWindowsPack } from '../scripts/service-pack/prune.mjs';
 import { checkRipgrepInput } from '../scripts/prepare-service-pack.mjs';
 import { verifyPack } from '../scripts/verify-app/pack.mjs';

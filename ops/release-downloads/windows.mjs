@@ -4,19 +4,25 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import {
+  assetNames,
+  checkAssetSize,
+  validateFeed,
+  validateTrustDocument,
+  windowsChannelPath,
+  windowsChannels,
+  windowsFeedName,
+} from '../../apps/windows/packaging/release/identity.mjs';
 
-export const WINDOWS = ['win-x64', 'win-arm64'];
+export const WINDOWS = windowsChannels;
 export const WINDOWS_BINARY_TYPE = 'application/octet-stream';
 export const windowsBase = (prefix, channel, arch) =>
-  `${prefix}${channel === 'rc' ? 'rc/' : ''}windows/${arch}/`;
-export const setupName = (version, arch) => `Atd-${version}-${arch}-Setup.exe`;
-export const windowsFeed = (arch) => `releases.${arch}.json`;
+  `${prefix}${windowsChannelPath(arch, channel === 'rc')}/`;
+export const setupName = (version, arch) => assetNames(version, arch.slice(4)).setup;
+export const windowsFeed = windowsFeedName;
 
 export function checkObjectSize(size, name) {
-  assert(
-    Number.isSafeInteger(size) && size > 0 && size < 512 * 1024 ** 2,
-    `${name} must be nonempty and smaller than 512 MiB.`,
-  );
+  checkAssetSize(size, name);
 }
 
 export function windowsInstallers(version, assets) {
@@ -55,7 +61,8 @@ async function hashes(file, algorithms) {
 
 export async function readWindowsChannel({ directory, version, artifact, obtain, rehearsalId }) {
   const { arch, feedName } = artifact;
-  const stem = `Atd-${version}-${arch}`;
+  const rawArch = arch.slice(4);
+  const channelNames = assetNames(version, rawArch);
   async function inspect(name, contentType = WINDOWS_BINARY_TYPE, algorithms = ['sha256']) {
     assert(/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(name), 'Invalid Windows release file name.');
     const file = join(directory, name);
@@ -68,32 +75,17 @@ export async function readWindowsChannel({ directory, version, artifact, obtain,
   }
   const inputs = [];
   const feedFile = await inspect(feedName, 'application/json');
-  const legacyFile = await inspect(`RELEASES-${arch}`, 'text/plain');
-  const trustFile = await inspect(`${stem}.trust.json`, 'application/json');
-  const catalog = await inspect(`${stem}.cat`);
+  const legacyFile = await inspect(channelNames.legacy, 'text/plain');
+  const trustFile = await inspect(channelNames.trust, 'application/json');
+  const catalog = await inspect(channelNames.catalog);
   inputs.push(trustFile, catalog);
-  const trust = JSON.parse(await readFile(trustFile.file, 'utf8'));
-  assert.equal(trust.version, version);
-  assert.equal(trust.arch, arch.slice(4));
-  assert.equal(trust.packageId, 'Atd');
-  assert.equal(trust.flavor, 'release');
-  if (rehearsalId === undefined) {
-    assert(
-      !Object.hasOwn(trust, 'rehearsalId'),
-      'Rehearsal trust cannot enter a production channel.',
-    );
-  } else {
-    assert.equal(
-      trust.rehearsalId,
-      rehearsalId,
-      'Signed rehearsal domain differs from the expected run.',
-    );
-  }
-  assert(/^[0-9a-f]{64}$/.test(trust.leafSha256), 'Missing versioned publisher pin.');
+  const trust = validateTrustDocument(JSON.parse(await readFile(trustFile.file, 'utf8')), {
+    version,
+    arch: rawArch,
+    rehearsalId: rehearsalId ?? null,
+  });
   const feed = JSON.parse((await readFile(feedFile.file, 'utf8')).replace(/^\uFEFF/, ''));
-  assert(Array.isArray(feed.Assets), 'Missing Velopack Assets.');
-  assert(feed.Assets.length <= 100, 'Unexpected number of Velopack assets.');
-  const assets = feed.Assets.filter((item) => item.Version === version);
+  const assets = validateFeed(feed, rawArch).filter((item) => item.Version === version);
   assert(
     assets.filter((item) => item.Type === 'Full').length === 1 &&
       assets.filter((item) => item.Type === 'Delta').length <= 1,
@@ -103,17 +95,13 @@ export async function readWindowsChannel({ directory, version, artifact, obtain,
   const keep = [];
   const names = new Set();
   for (const item of assets) {
-    assert.equal(item.PackageId, 'Atd');
-    assert(['Delta', 'Full'].includes(item.Type), 'Invalid Velopack package type.');
     const name = item.FileName;
-    assert.equal(name, `${stem}-${item.Type.toLowerCase()}.nupkg`, 'Unexpected package filename.');
-    assert(!names.has(name), 'Duplicate Velopack asset.');
     names.add(name);
     const entry = await inspect(name, WINDOWS_BINARY_TYPE, ['sha256', 'sha1']);
     assert.equal(item.Size, entry.size);
     assert.equal(item.SHA256?.toLowerCase(), entry.sha256);
     assert(
-      Array.isArray(trust.packages?.[name]) && trust.packages[name].includes(entry.sha256),
+      Array.isArray(trust.packages[name]) && trust.packages[name].includes(entry.sha256),
       'Package digest differs from the version trust document.',
     );
     const line = legacy.find((line) => line.trim().split(/\s+/)[1] === name);

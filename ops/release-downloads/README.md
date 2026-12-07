@@ -41,7 +41,7 @@ Refresh the prerendered site after changing the stable pointer. [Website release
 Optional parts of the app, such as the computer-use browser worker, are not in the DMG. The app
 downloads them on demand as add-on archives that its own lock pins: each build embeds
 `addons.lock.json` in its service pack, listing every archive's SHA-256, size and URLs
-(`packages/agent-contracts/src/addons.ts`, packed by `apps/macos/scripts/addons/pack.mjs`). The
+(`packages/agent-contracts/src/addons.ts`, packed by `scripts/packaging/addons/pack.mjs`). The
 first URL is this mirror's, content-addressed by the archive's SHA-256; the second is the GitHub
 release asset:
 

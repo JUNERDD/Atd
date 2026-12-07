@@ -1,18 +1,11 @@
-import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
 import { lstat, readdir, realpath } from 'node:fs/promises';
 import path from 'node:path';
+export { hashFile } from '../../packaging/release/identity.mjs';
 
 export const servicePath = 'resources/agent-service';
 export const nodePath = 'resources/node/node.exe';
 export const ripgrepPath = 'resources/node/rg.exe';
 export const sandboxPath = 'atd-sandbox-helper.exe';
-
-export const hashFile = async (file) => {
-  const hash = createHash('sha256');
-  for await (const chunk of createReadStream(file)) hash.update(chunk);
-  return hash.digest('hex');
-};
 
 /** Reject a redirected root or ancestor before interpreting any relative image path. */
 export async function physicalLayout(root) {

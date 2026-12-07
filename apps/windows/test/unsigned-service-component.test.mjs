@@ -17,14 +17,18 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { FILE_MODE, readArchive, writeArchive } from '../../macos/scripts/addons/archive.mjs';
+import {
+  FILE_MODE,
+  readArchive,
+  writeArchive,
+} from '../../../scripts/packaging/addons/archive.mjs';
 import {
   ADDON_IDS,
   archiveName,
   LOCK_FILE,
   releaseUrls,
   WPS_SELECTION,
-} from '../../macos/scripts/addons/layout.mjs';
+} from '../../../scripts/packaging/addons/layout.mjs';
 import {
   componentKey,
   componentReceipt,
@@ -34,7 +38,7 @@ import {
 } from '../packaging/release/service-component.mjs';
 import { stageWindowsReleaseAddons } from '../scripts/prepare-service-pack.mjs';
 import { nodePath, ripgrepPath, servicePath } from '../scripts/verify-app/paths.mjs';
-import { releaseUrlsFor } from '../../macos/scripts/addons/pack.mjs';
+import { releaseUrlsFor } from '../../../scripts/packaging/addons/pack.mjs';
 
 const digest = (value) => createHash('sha256').update(value).digest('hex');
 const version = '0.13.0-rc.2';

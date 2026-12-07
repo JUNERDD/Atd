@@ -1,4 +1,4 @@
-import '../../../apps/agent-service/scripts/test-local-app-data.mjs';
+import '../../../scripts/test-local-app-data.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';

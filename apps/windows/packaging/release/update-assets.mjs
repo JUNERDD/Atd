@@ -1,44 +1,24 @@
 import { cp, mkdir, open, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assetNames, isEarlierVersion, readJson, releaseVersion, sha256 } from './identity.mjs';
+import {
+  assetNames,
+  expectedPackage,
+  isEarlierVersion,
+  readJson,
+  releaseVersion,
+  sha256,
+  validateFeed,
+  validateTrustChannel,
+  validateTrustDocument,
+  windowsChannelPath,
+} from './identity.mjs';
 import { checkedAsset, download, run, verifyMember, verifySigner } from './tools.mjs';
+
+export { expectedPackage, validateFeed, validateTrustChannel };
 
 const extractScript = fileURLToPath(new URL('./extract-package.ps1', import.meta.url));
 const feedOrigin = 'https://downloads.atd.best';
-
-export function validateTrustChannel(trust, rehearsalId = null) {
-  const accepted =
-    rehearsalId === null
-      ? !Object.hasOwn(trust, 'rehearsalId')
-      : /^[1-9][0-9]*-[1-9][0-9]*$/.test(rehearsalId) && trust.rehearsalId === rehearsalId;
-  if (!accepted)
-    throw new Error('The signed Windows trust document belongs to a different release channel.');
-}
-
-export function expectedPackage(version, arch, type) {
-  releaseVersion(version);
-  if (!['Full', 'Delta'].includes(type)) throw new Error('Unknown Velopack package type.');
-  return `Atd-${version}-${assetNames(version, arch).channel}-${type.toLowerCase()}.nupkg`;
-}
-
-export function validateFeed(feed, arch) {
-  if (!Array.isArray(feed.Assets) || feed.Assets.length < 1 || feed.Assets.length > 10)
-    throw new Error('Invalid Velopack release feed.');
-  const names = new Set();
-  for (const asset of feed.Assets) {
-    if (
-      asset.PackageId !== 'Atd' ||
-      asset.FileName !== expectedPackage(asset.Version, arch, asset.Type) ||
-      names.has(asset.FileName) ||
-      !/^[0-9a-f]{64}$/i.test(asset.SHA256) ||
-      !Number.isSafeInteger(asset.Size)
-    )
-      throw new Error(`Invalid Velopack feed entry: ${asset.FileName}`);
-    names.add(asset.FileName);
-  }
-  return feed.Assets;
-}
 
 export function extractPayload(file, destination, { perUser = false } = {}) {
   return run('pwsh.exe', [
@@ -66,7 +46,7 @@ export async function previousFull({
   const versionInfo = releaseVersion(version);
   // Stable releases never derive from previews. Preview catalog generation can use a prior
   // preview from the same feed. Preview installs can still fall back to the next stable full.
-  const prefix = `${upstream}${versionInfo.rc === undefined ? '' : '/rc'}/windows/${names.channel}`;
+  const prefix = `${upstream}/${windowsChannelPath(names.channel, versionInfo.rc !== undefined)}`;
   async function obtain(name, file, options = {}) {
     if (!local) return download(`${prefix}/${name}`, file, options);
     const source = path.join(local, name);
@@ -98,15 +78,8 @@ export async function previousFull({
   const rehearsalId = local ? process.env.ATD_WINDOWS_REHEARSAL_MIRROR_ID : null;
   if (local && !rehearsalId)
     throw new Error('A local previous package requires the approved rehearsal ID.');
-  validateTrustChannel(trust, rehearsalId);
-  if (
-    trust.version !== prior.Version ||
-    trust.arch !== arch ||
-    trust.flavor !== 'release' ||
-    trust.packageId !== 'Atd' ||
-    trust.leafSha256 !== leaf ||
-    !trust.packages?.[prior.FileName]?.includes(prior.SHA256.toLowerCase())
-  )
+  validateTrustDocument(trust, { version: prior.Version, arch, leaf, rehearsalId });
+  if (!trust.packages[prior.FileName]?.includes(prior.SHA256.toLowerCase()))
     throw new Error('The previous release feed disagrees with its signed trust file.');
   await obtain(prior.FileName, file);
   if (

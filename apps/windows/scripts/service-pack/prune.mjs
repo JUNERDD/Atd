@@ -4,8 +4,8 @@ import {
   ADDON_ONLY_LINKS,
   COMPUTER_WORKER_DIR,
   PI_TUI,
-} from '../../../macos/scripts/verify-app/pack-layout.mjs';
-import { trimPackageFiles } from '../../../macos/scripts/service-pack/prune-store.mjs';
+} from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
+import { trimPackageFiles } from '../../../../scripts/packaging/service-pack/prune-store.mjs';
 import { filesIn } from '../verify-app/paths.mjs';
 
 export const piTuiBinary = (arch) =>

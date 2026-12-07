@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { verifyChromeExtension } from '../../../macos/scripts/verify-app/chrome-extension-check.mjs';
+import { verifyChromeExtension } from '../../../../scripts/packaging/verify-app/chrome-extension-check.mjs';
 import { bootstrap, productFiles } from '../../packaging/release/identity.mjs';
 import { checkPackageIdentity } from './identity.mjs';
 import { native } from './native.mjs';

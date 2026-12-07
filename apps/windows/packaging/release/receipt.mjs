@@ -1,11 +1,19 @@
-import { archiveName, releaseUrls } from '../../../macos/scripts/addons/layout.mjs';
-import { checkBuildLock } from '../../../macos/scripts/addons/schema.mjs';
+import { archiveName, releaseUrls } from '../../../../scripts/packaging/addons/layout.mjs';
+import { checkBuildLock } from '../../../../scripts/packaging/addons/schema.mjs';
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { assetNames, isEarlierVersion, readJson, sha256, windowsArches } from './identity.mjs';
+import {
+  assetNames,
+  expectedPackage,
+  isEarlierVersion,
+  readJson,
+  sha256,
+  validateFeed,
+  validateTrustDocument,
+  windowsArches,
+} from './identity.mjs';
 import { checkedAsset } from './tools.mjs';
-import { expectedPackage, validateFeed, validateTrustChannel } from './update-assets.mjs';
 
 const byName = (left, right) => left.localeCompare(right, 'en');
 
@@ -85,18 +93,15 @@ async function verifiedArchitecture(directory, version, arch) {
   validateInstallation(receipt.installation, arch, version);
   const lock = await readJson(path.join(directory, names.lock));
   const feed = validateFeed(await readJson(path.join(directory, names.feed)), arch);
-  const trust = await readJson(path.join(directory, names.trust));
-  validateTrustChannel(trust);
+  const trust = validateTrustDocument(await readJson(path.join(directory, names.trust)), {
+    version,
+    arch,
+  });
   const current = feed.filter((asset) => asset.Version === version);
   if (
     !current.some(
       (asset) => asset.Type === 'Full' && asset.FileName === expectedPackage(version, arch, 'Full'),
     ) ||
-    trust.version !== version ||
-    trust.arch !== arch ||
-    trust.flavor !== 'release' ||
-    trust.packageId !== 'Atd' ||
-    !/^[a-f0-9]{64}$/.test(trust.leafSha256) ||
     JSON.stringify(Object.keys(trust.packages).sort(byName)) !==
       JSON.stringify(current.map((asset) => asset.FileName).sort(byName))
   )

@@ -5,8 +5,8 @@ import { appendFile, copyFile, mkdir, readFile, rename, writeFile } from 'node:f
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import path from 'node:path';
-import { verifyAddons as verifyArchives } from '../../../macos/scripts/verify-app/addon-checks.mjs';
-import { PACK_ADDONS_LOCK } from '../../../macos/scripts/verify-app/pack-layout.mjs';
+import { verifyAddons as verifyArchives } from '../../../../scripts/packaging/verify-app/addon-checks.mjs';
+import { PACK_ADDONS_LOCK } from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 import { filesIn, hashFile, nodePath, servicePath } from './paths.mjs';
 import { native } from './native.mjs';
 

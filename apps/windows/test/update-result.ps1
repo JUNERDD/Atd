@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $dir = Join-Path ([IO.Path]::GetTempPath()) ('atd-observer-fixture-' + [guid]::NewGuid().ToString('n'))
 New-Item -ItemType Directory -Path $dir | Out-Null
-$read = Join-Path $PSScriptRoot '../packaging/release/wait-update-result.ps1'
+$read = Join-Path $PSScriptRoot 'release/wait-update-result.ps1'
 $file = Join-Path $dir 'result.json'
 $writer = $null
 try {

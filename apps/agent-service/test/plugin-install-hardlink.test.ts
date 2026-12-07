@@ -1,4 +1,4 @@
-import '../scripts/test-local-app-data.mjs';
+import '../../../scripts/test-local-app-data.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { link, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';

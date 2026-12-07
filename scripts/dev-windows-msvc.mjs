@@ -44,7 +44,7 @@ async function onPath(executable, searchPath) {
   return null;
 }
 
-export async function windowsMsvcContext(arch, addon, env = process.env) {
+export async function windowsMsvcContext(arch, env = process.env) {
   const environment = Object.fromEntries(
     [...variables, ...optionalVariables].map((name) => [name, env[name]?.trim() || null]),
   );
@@ -109,14 +109,8 @@ export async function windowsMsvcContext(arch, addon, env = process.env) {
     path.join(umLib, 'kernel32.lib'),
     path.join(ucrtLib, 'ucrt.lib'),
   ];
-  const [toolchain, addonHash] = await Promise.all([
-    Promise.all(files.map(async (file) => [file, await hashFile(file)])),
-    hashFile(addon).catch((error) => {
-      if (error.code === 'ENOENT') return null;
-      throw error;
-    }),
-  ]);
-  return { environment, toolchain, addonHash };
+  const toolchain = await Promise.all(files.map(async (file) => [file, await hashFile(file)]));
+  return { environment, toolchain };
 }
 
 async function hashFile(file) {

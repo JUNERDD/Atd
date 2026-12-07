@@ -30,11 +30,8 @@ const child = spawn(
     '--continue=dependencies-successful',
   ],
   {
-    // Turbo runs the Windows shell and service in separate package directories.
-    env:
-      windows && dataDir
-        ? { ...process.env, AI_AGENT_DATA_DIR: path.resolve(dataDir) }
-        : process.env,
+    // Turbo runs the native shells and service in separate package directories.
+    env: dataDir ? { ...process.env, AI_AGENT_DATA_DIR: path.resolve(dataDir) } : process.env,
     stdio: windows ? ['ignore', 'inherit', 'inherit'] : 'inherit',
     detached: true,
     windowsHide: windows,

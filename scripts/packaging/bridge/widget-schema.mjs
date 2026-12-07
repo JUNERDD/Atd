@@ -1,15 +1,12 @@
-// The widget target of generate-bridge-types.mjs: the view tree (`widgets.ts`) and the sync
-// payload (`widget-sync.ts`) of packages/agent-contracts, loaded as TypeScript through Node's type
-// stripping. Those files import their siblings by `.js` names (they are compiled with tsc), so a
-// resolve hook maps such an import to the `.ts` file beside it when one exists.
-import { createEmitter } from './bridge-emitter.mjs';
+// Loads the widget view tree (`widgets.ts`) and sync payload (`widget-sync.ts`) schemas from
+// packages/agent-contracts for both native shell code generators.
 import { loadContract } from './contract-schema.mjs';
 
 /** A plain JSON copy: drops TypeBox's non-enumerable bookkeeping and fixes key order. */
 const json = (schema) => JSON.parse(JSON.stringify(schema));
 
 /** Definitions, in the order they are emitted; each later one refers to the earlier by name. */
-const shared = [
+export const WIDGET_SHARED_NAMES = Object.freeze([
   'WidgetFamily',
   'WidgetColor',
   'WidgetBackground',
@@ -25,7 +22,7 @@ const shared = [
   'WidgetLauncherApp',
   'WidgetSnapshot',
   'WidgetInstance',
-];
+]);
 
 export async function widgetSchema() {
   const widgets = await loadContract('widgets.ts');
@@ -62,44 +59,4 @@ export async function widgetSchema() {
       launcherIconMaxBytes: sync.WIDGET_LAUNCHER_ICON_MAX_BYTES,
     },
   };
-}
-
-const int = (value) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '_');
-
-export function widgetSections(schema) {
-  const defs = schema.$defs;
-  const limits = schema['x-widgets'];
-  const emitter = createEmitter({ defs, shared, recursive: ['WidgetNode'], splitUnions: true });
-  const constants = [
-    '/// Limits the widget contract states (`widgets.ts`, `widget-sync.ts`).',
-    'public enum WidgetContract {',
-    '  /// `<appId>/<widgetId>/<family>`, the keys of `WidgetSync.snapshots`.',
-    `  public static let snapshotKeyPattern = ${JSON.stringify(limits.snapshotKeyPattern)}`,
-    '  /// The deepest view tree the service accepts.',
-    `  public static let maxDepth = ${int(limits.maxDepth)}`,
-    '  /// One serialized snapshot, in UTF-8 bytes.',
-    `  public static let snapshotMaxBytes = ${int(limits.snapshotMaxBytes)}`,
-    "  /// One `image` node's file, PNG or JPEG.",
-    `  public static let imageMaxBytes = ${int(limits.imageMaxBytes)}`,
-    '  /// Apps the "My Apps" launcher lists at most (`WidgetSync.launcher`).',
-    `  public static let launcherMaxApps = ${int(limits.launcherMaxApps)}`,
-    "  /// One launcher app's `icon.svg`, copied as bytes and drawn only by the extension.",
-    `  public static let launcherIconMaxBytes = ${int(limits.launcherIconMaxBytes)}`,
-    '}',
-  ].join('\n');
-  return [
-    {
-      title: 'Tree',
-      blocks: [
-        constants,
-        ...shared.slice(0, 10).flatMap((name) => emitter.definition(name, defs[name])),
-      ],
-    },
-    {
-      title: 'Sync',
-      blocks: [...shared.slice(10), 'WidgetSync', 'WidgetInstancesRequest'].flatMap((name) =>
-        emitter.definition(name, defs[name]),
-      ),
-    },
-  ];
 }

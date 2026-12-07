@@ -12,7 +12,7 @@
 import { spawnSync } from 'node:child_process';
 import { MACHO_ARCHS } from '../arch.mjs';
 import { checkThinExecutable } from './macho.mjs';
-import { CHILD_ENV } from './pack-layout.mjs';
+import { CHILD_ENV } from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 
 /** The helper's file name in `Contents/MacOS` (project.yml: the `atd-computer-driver` target). */
 export const DRIVER_HELPER = 'atd-computer-driver';

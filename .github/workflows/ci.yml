@@ -112,7 +112,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: pnpm install --frozen-lockfile
       - name: Build the checkout sandbox helper before the general package tests
-        run: node apps/agent-service/scripts/ensure-windows-helper.mjs
+        run: node scripts/ensure-windows-helper.mjs
       # The root check includes check:windows. Its package script forces the four M2
       # suites, reports counts and asserts positive native cases before process tests.
       - name: Run workspace and native Windows checks
@@ -120,7 +120,7 @@ jobs:
       - name: Build and sign the opt-in Widgets Board package
         env:
           ARCH: ${{ matrix.arch }}
-        run: ./apps/windows/packaging/release/board-native.ps1 -Arch $env:ARCH
+        run: ./apps/windows/test/release/board-native.ps1 -Arch $env:ARCH
       - name: Record the attended Windows acceptance commands
         run: |
           @'
@@ -164,6 +164,7 @@ jobs:
             swift:
               - *shared
               - apps/macos/**
+              - scripts/packaging/bridge/**
               - apps/desktop/src/native-bridge/*schema.json
               - packages/agent-contracts/**
             rust:
@@ -180,6 +181,7 @@ jobs:
             package:
               - *shared
               - apps/macos/**
+              - scripts/packaging/**
               - apps/agent-service/**
               - apps/desktop/**
               - apps/chrome-extension/**

@@ -12,8 +12,8 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { MACHO_ARCHS } from '../arch.mjs';
 import { checkMachO, findMachO } from './macho.mjs';
-import { ADDON_IDS } from '../addons/layout.mjs';
-import { checkBuildLock } from '../addons/schema.mjs';
+import { ADDON_IDS } from '../../../../scripts/packaging/addons/layout.mjs';
+import { checkBuildLock } from '../../../../scripts/packaging/addons/schema.mjs';
 import {
   ADDON_ONLY_LINKS,
   CHILD_ENV,
@@ -24,8 +24,8 @@ import {
   fileIndexAddon,
   piTuiAddon,
   storeCopies,
-} from './pack-layout.mjs';
-import { checkAppToolchain } from './toolchain-check.mjs';
+} from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
+import { checkAppToolchain } from '../../../../scripts/packaging/verify-app/toolchain-check.mjs';
 
 const exists = (file) =>
   access(file).then(

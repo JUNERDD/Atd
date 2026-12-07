@@ -16,7 +16,7 @@ if ($imagePath -ine (Join-Path $layout 'Atd.exe') -or (Get-Process -Name Atd -Er
 if (!(Test-Path -LiteralPath (Join-Path (Split-Path $layout) 'packages\atd-pending.json'))) {
   throw 'Expected the genuine pending-update receipt for the signed target.'
 }
-. (Join-Path $PSScriptRoot '../packaging/release/approve-update-fixture.ps1')
+. (Join-Path $PSScriptRoot 'release/approve-update-fixture.ps1')
 $work = Join-Path ([IO.Path]::GetTempPath()) ('atd-refusal-' + [Guid]::NewGuid().ToString('n'))
 New-Item -ItemType Directory -Path $work | Out-Null
 $vars = @{

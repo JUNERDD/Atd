@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
+  assetNames,
+  expectedPackage,
   isEarlierVersion,
   releaseVersion,
 } from '../../apps/windows/packaging/release/identity.mjs';
@@ -48,7 +50,9 @@ export async function plan(directory, base, version, id) {
       ['target', version],
     ]) {
       const dir = join(directory, stage, arch);
-      const trust = JSON.parse(await readFile(join(dir, `Atd-${v}-${arch}.trust.json`), 'utf8'));
+      const trust = JSON.parse(
+        await readFile(join(dir, assetNames(v, arch.slice(4)).trust), 'utf8'),
+      );
       const release = await readWindowsChannel({
         directory: dir,
         version: v,
@@ -100,9 +104,13 @@ async function run() {
       for (const arch of WINDOWS) {
         const names = [windowsFeed(arch), 'RELEASES'];
         for (const version of [base, target]) {
-          const stem = 'Atd-' + version + '-' + arch;
+          const rawArch = arch.slice(4);
+          const channelNames = assetNames(version, rawArch);
           names.push(
-            ...['.trust.json', '.cat', '-full.nupkg', '-delta.nupkg'].map((s) => stem + s),
+            channelNames.trust,
+            channelNames.catalog,
+            expectedPackage(version, rawArch, 'Full'),
+            expectedPackage(version, rawArch, 'Delta'),
           );
         }
         for (const name of names) {

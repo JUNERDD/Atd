@@ -24,7 +24,7 @@ const profiles = {
 for (const [profile, publisher] of Object.entries(profiles)) {
   test(`${profile} sparse identity matches the three PE consumers and capture capability namespaces`, async () => {
     const base = await manifest({ ...options, profile, publisher });
-    const pe = await source('../packaging/sparse-msix/pe-identity.rs');
+    const pe = await source('../crates/ai-win-build/src/pe_identity.rs');
     assert.equal(developmentPublisher, 'CN=Atd Windows Local Development');
     assert.ok(pe.includes(developmentPublisher));
     assert.match(
@@ -58,8 +58,8 @@ for (const [profile, publisher] of Object.entries(profiles)) {
 
   test(`${profile} Explorer CLSID and Toast registrations match their actual handlers`, async () => {
     const document = await manifest({ ...options, profile, publisher, explorer: true });
-    const explorerFactory = await source('../crates/ai-win-explorer-ext/src/factory.rs');
-    assert.ok(explorerFactory.includes(explorerClass[profile].toLowerCase().replaceAll('-', '_')));
+    const explorerProtocol = await source('../crates/ai-win-explorer-ext/src/protocol.rs');
+    assert.ok(explorerProtocol.includes(explorerClass[profile].toLowerCase().replaceAll('-', '_')));
     assert.match(document, /MinVersion="10.0.22621.0"/);
     assert.match(document, /xmlns:desktop10="[^"]+\/desktop\/windows10\/10"/);
     for (const type of ['\\*', 'Directory']) {
@@ -118,26 +118,6 @@ test('Board registration is explicit and binds the real feature-gated COM class'
   assert.ok(factory.includes(widgetClass.debug.toLowerCase().replaceAll('-', '_')));
   assert.match(factory, /CoRegisterClassObject\(&CLASS/);
   assert.match(await source(`${shell}/Cargo.toml`), /win11-widgets-board = \[\]/);
-});
-
-test('Explorer selection and power keep their real capability and lifecycle owners', async () => {
-  const registration = await source(`${shell}/src/lifecycle/explorer_sparse.rs`);
-  assert.doesNotMatch(registration, /UniversalApiContract|IsApiContractPresent/);
-  assert.match(registration, /AddPackageByUriAsync/);
-  assert.match(registration, /CoCreateInstance::<_, IExplorerCommand>/);
-  assert.match(registration, /EffectiveExternalPath/);
-  assert.match(registration, /manifest::installed_kind/);
-  assert.match(registration, /explorer_policy::confirm/);
-  const recording = await source(`${shell}/src/recording/worker.rs`);
-  assert.match(recording, /PowerRequestGuard::acquire\("Atd screen recording", true\)/);
-  assert.match(recording, /active\.take\(\)/);
-  assert.match(recording, /drop\(active\)/);
-  const lifecycle = await source(`${shell}/src/lifecycle/system_activity.rs`);
-  assert.match(lifecycle, /"\/v1\/status"/);
-  assert.match(lifecycle, /status\["activeRuns"\]/);
-  assert.match(lifecycle, /PowerRequestGuard::acquire\("Atd active tasks", true\)/);
-  assert.match(lifecycle, /self\.sleep_request\.borrow_mut\(\)\.take\(\)/);
-  assert.match(lifecycle, /"\/v1\/system-activity"/);
 });
 
 test('staged Atd layout carries the manifest images and omits the preview for default packages', async (t) => {

@@ -17,12 +17,15 @@ import { access, lstat } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { nodeArchOf } from '../arch.mjs';
-import { CHROME_EXTENSION, verifyChromeExtension } from './chrome-extension-check.mjs';
+import {
+  CHROME_EXTENSION,
+  verifyChromeExtension,
+} from '../../../../scripts/packaging/verify-app/chrome-extension-check.mjs';
 import { CHROME_HOST, verifyChromeHost } from './chrome-host-check.mjs';
 import { DRIVER_HELPER, verifyDriverHelper } from './helper-check.mjs';
 import { verifyLauncher } from './launcher-check.mjs';
 import { sliceArchs } from './macho.mjs';
-import { PACK_ADDONS_LOCK } from './pack-layout.mjs';
+import { PACK_ADDONS_LOCK } from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 import { verifyPack } from './pack-checks.mjs';
 
 function readPlist(file) {

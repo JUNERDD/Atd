@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { archiveName, releaseUrls } from '../../../apps/macos/scripts/addons/layout.mjs';
+import { archiveName, releaseUrls } from '../../../scripts/packaging/addons/layout.mjs';
 import { baseVersion, plan, rehearsalPrefix } from '../windows-rehearsal.mjs';
 import { checkObjectSize, WINDOWS } from '../windows.mjs';
 

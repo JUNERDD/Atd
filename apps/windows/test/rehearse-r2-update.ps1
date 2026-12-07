@@ -67,7 +67,7 @@ try {
         UpgradePackage = $target.full; UpgradeEvidenceDirectory = $target.directory
         RequireUpgrade = $true; R2Route = $Route; RehearsalRun = $RunId
     }
-    & (Join-Path $release 'installation-smoke.ps1') @options
+    & (Join-Path $PSScriptRoot 'release/installation-smoke.ps1') @options
     $audit = Get-Content -LiteralPath $detail -Raw | ConvertFrom-Json
     if ($audit.upgrade -cne 'prepared-applied' -or !$audit.verifiedDownload -or !$audit.immediateReinstallVerified) {
         throw 'The installed rehearsal did not confirm the full transaction.'

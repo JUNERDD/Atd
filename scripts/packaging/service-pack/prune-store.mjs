@@ -4,7 +4,7 @@
  * native TypeScript compiler and the packages apps may import), which the service runs offline
  * from inside the bundle, and npm, which installs the packages an app declares in its own sandbox.
  */
-import { access, lstat, readdir, realpath, rm } from 'node:fs/promises';
+import { access, readdir, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -66,31 +66,18 @@ async function packageEntries(modulesDir) {
   for (const entry of entries) {
     if (entry.name.startsWith('.')) continue;
     const full = path.join(modulesDir, entry.name);
-    const scoped =
-      entry.name.startsWith('@') && entry.isDirectory() && !(await isLink(full, entry));
+    const scoped = entry.name.startsWith('@') && entry.isDirectory() && !entry.isSymbolicLink();
     const children = scoped ? await readdir(full, { withFileTypes: true }) : [entry];
     for (const child of children) {
       const file = scoped ? path.join(full, child.name) : full;
       packages.push({
         name: scoped ? `${entry.name}/${child.name}` : child.name,
         path: file,
-        link: await isLink(file, child),
+        link: child.isSymbolicLink(),
       });
     }
   }
   return packages;
-}
-
-// NTFS junctions can appear as directories in a listing. Resolve against the real parent
-// so a junction in an ancestor does not make ordinary package children look like links.
-async function isLink(file, entry) {
-  if (entry.isSymbolicLink()) return true;
-  if (process.platform !== 'win32') return false;
-  const stat = await lstat(file);
-  if (stat.isSymbolicLink()) return true;
-  if (!stat.isDirectory()) return false;
-  const parent = await realpath(path.dirname(file));
-  return path.relative(path.join(parent, path.basename(file)), await realpath(file)) !== '';
 }
 
 /** The virtual-store entry (`.pnpm/<id>`) holding a package directory, or null outside it. */
@@ -156,7 +143,7 @@ export async function pruneStore(modules, rootUnused = []) {
       const full = path.join(dir, child.name);
       if (
         !child.isDirectory() ||
-        (await isLink(full, child)) ||
+        child.isSymbolicLink() ||
         full === path.join(store, 'node_modules') ||
         live.has(full)
       )

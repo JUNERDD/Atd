@@ -112,7 +112,7 @@ const work = await mkdtemp(path.join(tmpdir(), 'atd-windows-release-ci-'));
 try {
   const rg = await prepareRipgrep(path.join(work, 'tools'));
   process.env.PATH = `${rg}${path.delimiter}${process.env.PATH}`;
-  await run(process.execPath, ['apps/agent-service/scripts/ensure-windows-helper.mjs']);
+  await run(process.execPath, ['scripts/ensure-windows-helper.mjs']);
   await run('rg.exe', ['--version']);
   await verifyM2();
   if (isolated) {

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const runner = new URL('../scripts/test-local-app-data.mjs', import.meta.url);
+const runner = new URL('../../../scripts/test-local-app-data.mjs', import.meta.url);
 
 test('the Windows test runner isolates Node test files and removes profiles after either result', async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), 'atd-test-profile-fixture-'));

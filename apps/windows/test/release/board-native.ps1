@@ -21,7 +21,7 @@ try {
   # Microsoft.WindowsAppSDK 2.1.3 uses the Widgets 2.0.5 metadata pinned by
   # the product. The runtime installer below is the official 2.1.3 redistributable.
   Invoke-WebRequest -Uri "https://aka.ms/windowsappsdk/2.1/2.1.3/windowsappruntimeinstall-$Arch.exe" -OutFile $installer
-  & (Join-Path $PSScriptRoot 'verify-signer.ps1') -File $installer -Microsoft
+  & (Join-Path $PSScriptRoot '../../packaging/release/verify-signer.ps1') -File $installer -Microsoft
   $p = Start-Process -PassThru -FilePath $installer -ArgumentList '--quiet'
   try {
     if (!$p.WaitForExit(120000)) { $p.Kill($true); throw 'Windows App SDK installation timed out.' }

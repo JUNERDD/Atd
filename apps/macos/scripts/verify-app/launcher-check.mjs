@@ -7,7 +7,7 @@
 import { access, constants, readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { CHILD_ENV } from './pack-layout.mjs';
+import { CHILD_ENV } from '../../../../scripts/packaging/verify-app/pack-layout.mjs';
 
 export const LAUNCHER = path.join('bin', 'atd');
 

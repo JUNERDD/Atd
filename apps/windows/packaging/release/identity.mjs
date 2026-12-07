@@ -1,9 +1,13 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
 
 export const maxAssetBytes = 512 * 1024 * 1024;
+export const maxFeedAssets = 64;
 export const windowsArches = ['x64', 'arm64'];
+export const windowsChannels = windowsArches.map((arch) => `win-${arch}`);
+export const rehearsalIdPattern = /^[1-9][0-9]*-[1-9][0-9]*$/;
 export const packageName = 'com.junerdd.ai';
 export const applicationId = 'Atd';
 export const vpkVersion = '1.2.161';
@@ -57,6 +61,11 @@ export function publisherId(subject) {
     .join('');
 }
 
+export const windowsChannelPath = (channel, isRc = false) =>
+  `${isRc ? 'rc/' : ''}windows/${channel}`;
+
+export const windowsFeedName = (channel) => `releases.${channel}.json`;
+
 export function assetNames(version, arch) {
   releaseVersion(version);
   if (!windowsArches.includes(arch)) throw new Error('Expected Windows x64 or arm64.');
@@ -67,11 +76,75 @@ export function assetNames(version, arch) {
     setup: `${stem}-Setup.exe`,
     catalog: `${stem}.cat`,
     trust: `${stem}.trust.json`,
-    feed: `releases.${channel}.json`,
+    feed: windowsFeedName(channel),
     legacy: `RELEASES-${channel}`,
     lock: `addons-win32-${arch}.lock.json`,
     receipt: `windows-${arch}.manifest.json`,
   };
+}
+
+export function expectedPackage(version, arch, type) {
+  releaseVersion(version);
+  if (!['Full', 'Delta'].includes(type)) throw new Error('Unknown Velopack package type.');
+  return `Atd-${version}-${assetNames(version, arch).channel}-${type.toLowerCase()}.nupkg`;
+}
+
+export function checkAssetSize(size, name) {
+  if (!Number.isSafeInteger(size) || size <= 0 || size >= maxAssetBytes)
+    throw new Error(`Release asset must be a nonempty file smaller than 512 MiB: ${name}`);
+  return size;
+}
+
+export function validateTrustChannel(trust, rehearsalId = null) {
+  const accepted =
+    rehearsalId === null
+      ? !Object.hasOwn(trust, 'rehearsalId')
+      : rehearsalIdPattern.test(rehearsalId) && trust.rehearsalId === rehearsalId;
+  if (!accepted)
+    throw new Error(
+      'The signed Windows trust document belongs to a different release channel (rehearsal domain differs).',
+    );
+}
+
+export function validateTrustDocument(trust, { version, arch, leaf = null, rehearsalId = null }) {
+  validateTrustChannel(trust, rehearsalId);
+  if (
+    !trust ||
+    trust.version !== version ||
+    trust.arch !== arch ||
+    trust.flavor !== 'release' ||
+    trust.packageId !== 'Atd' ||
+    !/^[a-f0-9]{64}$/.test(trust.leafSha256 ?? '') ||
+    (leaf !== null && trust.leafSha256 !== leaf) ||
+    !trust.packages ||
+    typeof trust.packages !== 'object' ||
+    Array.isArray(trust.packages)
+  )
+    throw new Error('The signed Windows trust document disagrees with the release metadata.');
+  return trust;
+}
+
+export function validateFeed(feed, arch) {
+  if (
+    !feed ||
+    !Array.isArray(feed.Assets) ||
+    feed.Assets.length < 1 ||
+    feed.Assets.length > maxFeedAssets
+  )
+    throw new Error('Invalid Velopack release feed.');
+  const names = new Set();
+  for (const asset of feed.Assets) {
+    if (
+      asset.PackageId !== 'Atd' ||
+      asset.FileName !== expectedPackage(asset.Version, arch, asset.Type) ||
+      names.has(asset.FileName) ||
+      !/^[0-9a-f]{64}$/i.test(asset.SHA256 ?? '') ||
+      !Number.isSafeInteger(asset.Size)
+    )
+      throw new Error(`Invalid Velopack feed entry: ${asset.FileName}`);
+    names.add(asset.FileName);
+  }
+  return feed.Assets;
 }
 
 const uniquePublicProfile =
@@ -94,6 +167,18 @@ export async function sha256(file) {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(file)) hash.update(chunk);
   return hash.digest('hex');
+}
+
+export const hashFile = sha256;
+
+export async function findOnPath(name, accept) {
+  for (const directory of (process.env.PATH ?? '').split(path.delimiter)) {
+    if (!directory) continue;
+    const file = path.resolve(directory.replace(/^"|"$/g, ''), name);
+    if (!(await stat(file, { throwIfNoEntry: false }))?.isFile()) continue;
+    if (!accept || (await accept(file))) return file;
+  }
+  return null;
 }
 
 export async function readJson(file) {

@@ -14,9 +14,9 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { archiveName, COMPUTER_BROWSER } from '../../../macos/scripts/addons/layout.mjs';
-import { readLockedArchive } from '../../../macos/scripts/verify-app/addon-checks.mjs';
-import { checkBuildLock } from '../../../macos/scripts/addons/schema.mjs';
+import { archiveName, COMPUTER_BROWSER } from '../../../../scripts/packaging/addons/layout.mjs';
+import { readLockedArchive } from '../../../../scripts/packaging/verify-app/addon-checks.mjs';
+import { checkBuildLock } from '../../../../scripts/packaging/addons/schema.mjs';
 import {
   filesIn,
   nodePath,
