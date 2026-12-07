@@ -26,6 +26,7 @@ pub(crate) mod system_proxy;
 pub(crate) mod add_files_handoff;
 
 pub(crate) mod explorer_classic;
+mod explorer_policy;
 pub(crate) mod explorer_sparse;
 pub(crate) mod idle;
 mod idle_policy;

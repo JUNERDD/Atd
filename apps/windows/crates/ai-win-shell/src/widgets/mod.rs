@@ -5,6 +5,7 @@ mod pin_menu;
 mod pins_model;
 mod presentation;
 mod preview_capture;
+mod report_retry;
 mod sync_controller;
 mod webview;
 mod widget_files;

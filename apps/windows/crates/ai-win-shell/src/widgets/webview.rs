@@ -6,10 +6,12 @@ use webview2_com::{
 };
 use windows::core::{HSTRING, PWSTR, Result};
 
+pub(super) type Loaded = Rc<dyn Fn(&ICoreWebView2, bool)>;
+
 pub fn configure(
     controller: &ICoreWebView2Controller,
     open: Option<Rc<dyn Fn(String)>>,
-    loaded: Rc<dyn Fn(&ICoreWebView2, bool)>,
+    loaded: Loaded,
 ) -> Result<ICoreWebView2> {
     // SAFETY: All controls and event cookies belong to this new card's own controller and STA.
     unsafe {

@@ -76,16 +76,23 @@ impl Controller {
             }
             _ => frame_for(owner, position, widget.as_ref(), model.items())?,
         };
-        model.put(Pin {
+        let replacement = Pin {
             app_id,
             widget,
             frame,
-        })?;
+        };
+        if existing == Some(&replacement) {
+            return Ok(());
+        }
+        let added = existing.is_none();
+        model.put(replacement)?;
         self.changed();
-        self.report_due.set(Instant::now());
-        self.due.set(Instant::now());
-        if self.pending.get() {
-            self.sync_again.set(true);
+        if added {
+            // A newly pinned app may need an icon outside the launcher list.
+            self.due.set(Instant::now());
+            if self.pending.get() {
+                self.sync_again.set(true);
+            }
         }
         Ok(())
     }

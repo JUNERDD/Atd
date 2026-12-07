@@ -147,16 +147,20 @@ impl Manager {
     }
 
     pub fn infos(&self) -> Result<Array<WidgetInfo>> {
-        let mut result = std::mem::MaybeUninit::<Array<WidgetInfo>>::zeroed();
-        // SAFETY: The Rust array owns the exact WinRT array returned by GetWidgetInfos. The
-        // layout and ownership transfer match windows-bindgen's projection of this method.
+        let mut count = 0;
+        let mut data: *mut Raw = std::ptr::null_mut();
+        // SAFETY: These are the two ABI out-parameters for a CoTaskMem-allocated WinRT array.
+        // WidgetInfo uses pointer-sized optional interfaces for its owned element representation.
         unsafe {
-            (self.vtable().infos)(
-                self.as_raw(),
-                Array::<WidgetInfo>::set_abi_len(std::mem::transmute(&mut result)),
-                result.as_mut_ptr().cast(),
-            )
-            .map(|| result.assume_init())
+            (self.vtable().infos)(self.as_raw(), &mut count, &mut data).ok()?;
+            if count == 0 {
+                windows::Win32::System::Com::CoTaskMemFree(Some(data.cast()));
+                return Ok(Array::new());
+            }
+            if data.is_null() {
+                return Err(windows::Win32::Foundation::E_POINTER.into());
+            }
+            Ok(Array::from_raw_parts(data.cast(), count))
         }
     }
 

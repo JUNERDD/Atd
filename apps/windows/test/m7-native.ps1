@@ -3,6 +3,8 @@ param(
   [Parameter(Mandatory)] [string] $BaseMsix,
   [string] $ExplorerMsix,
   [string] $PublicCertificate,
+  [string] $DevelopmentIdentity,
+  [switch] $WidgetsBoard,
   [ValidateSet('Debug','Release')] [string] $Profile = 'Debug',
   [ValidateSet('Modern','Classic')] [Parameter(Mandatory)] [string] $ExpectedMenu,
   [string] $OcrImage
@@ -31,11 +33,11 @@ New-Item -ItemType Directory -Path $temp | Out-Null
 $atd = Join-Path $root 'Atd.exe'
 $helper = Join-Path $root 'atd-sandbox-helper.exe'
 
-function Invoke-Atd([string[]] $Arguments, [int] $ExpectedExit = 0) {
+function Invoke-Atd([string[]] $Arguments, [int] $ExpectedExit = 0, [string] $Image = $atd) {
   $out = Join-Path $temp 'atd-stdout'
   $err = Join-Path $temp 'atd-stderr'
   $options = @{
-    FilePath=$atd; ArgumentList=($Arguments -join ' '); PassThru=$true; Wait=$true
+    FilePath=$Image; ArgumentList=($Arguments -join ' '); PassThru=$true; Wait=$true
     RedirectStandardOutput=$out; RedirectStandardError=$err
   }
   $child = Start-Process @options
@@ -43,6 +45,41 @@ function Invoke-Atd([string[]] $Arguments, [int] $ExpectedExit = 0) {
     throw "Unexpected Atd exit code $($child.ExitCode): $(Get-Content -Raw -LiteralPath $err)"
   }
   Get-Content -Raw -LiteralPath $out -ErrorAction SilentlyContinue
+}
+
+function Get-MsixIdentity([string] $Archive) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Archive).Path)
+  try {
+    $reader = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open())
+    try { ([xml]$reader.ReadToEnd()).Package.Identity }
+    finally { $reader.Dispose() }
+  } finally { $zip.Dispose() }
+}
+
+function Get-DerSha256($Certificate) {
+  $sha256 = [Security.Cryptography.SHA256]::Create()
+  try { [BitConverter]::ToString($sha256.ComputeHash($Certificate.RawData)).Replace('-', '') }
+  finally { $sha256.Dispose() }
+}
+
+function Remove-FixturePackage {
+  $installed = Get-AppxPackage -Name $identity
+  if ($installed) {
+    Remove-AppxPackage -Package $installed.PackageFullName -ErrorAction Stop
+  }
+  if (Get-AppxPackage -Name $identity) { throw 'External removal left a registered Atd package.' }
+}
+
+function Unregister-Atd {
+  try {
+    Invoke-Atd @('--unregister-system-integration') | Out-Null
+  } catch {
+    if ($_.Exception.Message -notmatch '80073D02') { throw }
+    Write-Output 'The identity-bearing Atd.exe returned ERROR_PACKAGES_IN_USE. Testing external removal.'
+    Remove-FixturePackage
+    Invoke-Atd @('--unregister-system-integration') | Out-Null
+  }
 }
 
 Add-Type -TypeDefinition @'
@@ -59,15 +96,29 @@ public static class AtdM7ProcessIdentity {
 '@
 
 try {
-  if ($PublicCertificate) {
-    if ($Profile -cne 'Debug') { throw 'Use the release trust chain for Release builds.' }
-    $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new(
-      (Resolve-Path -LiteralPath $PublicCertificate).Path
-    )
-    if ($certificate.Subject -cne 'CN=Atd Windows Local Development') { throw 'Unexpected development subject.' }
+  if ($Profile -ceq 'Debug') {
+    if (!$PublicCertificate) { throw 'Supply the pinned development public certificate for Debug.' }
+    $publicPath = (Resolve-Path -LiteralPath $PublicCertificate).Path
+    if (!$DevelopmentIdentity) { $DevelopmentIdentity = Join-Path (Split-Path $publicPath) 'identity.json' }
+    $pinned = Get-Content -Raw -LiteralPath $DevelopmentIdentity | ConvertFrom-Json
+    $certificate = [Security.Cryptography.X509Certificates.X509Certificate2]::new($publicPath)
+    if ($pinned.Sha256 -cnotmatch '^[0-9A-F]{64}$' -or $pinned.Thumbprint -cnotmatch '^[0-9A-F]{40}$' -or
+        $certificate.Subject -cne 'CN=Atd Windows Local Development' -or
+        (Get-DerSha256 $certificate) -cne $pinned.Sha256 -or $certificate.Thumbprint -cne $pinned.Thumbprint) {
+      throw 'The development public certificate differs from the pinned signing identity.'
+    }
     if (-not (Test-Path -LiteralPath "Cert:\CurrentUser\TrustedPeople\$($certificate.Thumbprint)")) {
       Import-Certificate -FilePath $PublicCertificate -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
       $addedCertificate = $certificate.Thumbprint
+    }
+  } elseif ($PublicCertificate -or $DevelopmentIdentity) {
+    throw 'Use the release trust chain for Release builds.'
+  }
+
+  foreach ($asset in @('Logo.png') + $(if ($WidgetsBoard) { @('WidgetPreview.png') } else { @() })) {
+    $png = [IO.File]::ReadAllBytes((Join-Path $root ('Assets\' + $asset)))
+    if ($png.Length -lt 24 -or [BitConverter]::ToString($png, 0, 8) -cne '89-50-4E-47-0D-0A-1A-0A') {
+      throw "The external asset is missing a PNG header: $asset."
     }
   }
 
@@ -75,8 +126,10 @@ try {
   foreach ($name in $executables) {
     $signature = Get-AuthenticodeSignature -FilePath (Join-Path $root $name)
     if ($signature.Status -ne 'Valid') { throw "$name signature is $($signature.Status)." }
-    if ($Profile -eq 'Debug' -and $signature.SignerCertificate.Subject -cne 'CN=Atd Windows Local Development') {
-      throw "$name does not carry the expected development signature."
+    if ($Profile -ceq 'Debug' -and
+        ((Get-DerSha256 $signature.SignerCertificate) -cne $pinned.Sha256 -or
+        $signature.SignerCertificate.Thumbprint -cne $pinned.Thumbprint)) {
+      throw "$name signer differs from the pinned development certificate."
     }
   }
 
@@ -90,9 +143,27 @@ try {
     throw "Wrong package or menu capability: $($probe | ConvertTo-Json -Compress)"
   }
   $system = Get-AppxPackage -Name $identity
+  $expectedIdentity = Get-MsixIdentity $(if ($ExpectedMenu -ceq 'Modern') { $ExplorerMsix } else { $BaseMsix })
   if ($system.PackageFullName -cne $probe.packageFullName -or
+      $system.Version.ToString() -cne $expectedIdentity.Version -or
+      $system.Architecture.ToString() -ine $expectedIdentity.ProcessorArchitecture -or
+      $system.Publisher -cne $expectedIdentity.Publisher -or
       (Resolve-Path -LiteralPath $probe.externalRoot).Path -ine $root) {
     throw 'Windows registered a different package or external path.'
+  }
+  if ($ExpectedMenu -ceq 'Modern') {
+    Invoke-Atd @($registration[0], $registration[1]) 1 | Out-Null
+    if ((Get-AppxPackage -Name $identity).PackageFullName -cne $probe.packageFullName) {
+      throw 'A request for the lower base version replaced the existing modern package.'
+    }
+    $rival = Join-Path $temp 'other-install'
+    New-Item -ItemType Directory -Path $rival | Out-Null
+    $rivalAtd = Join-Path $rival 'Atd.exe'
+    Copy-Item -LiteralPath $atd -Destination $rivalAtd
+    Invoke-Atd @('--register-system-integration') 1 $rivalAtd | Out-Null
+    if ((Get-AppxPackage -Name $identity).PackageFullName -cne $probe.packageFullName) {
+      throw 'An Atd.exe in another folder changed the actual package registration.'
+    }
   }
   foreach ($key in $paths) {
     $exists = Test-Path -LiteralPath $key
@@ -147,7 +218,7 @@ try {
     }
   }
 
-  Invoke-Atd @('--unregister-system-integration') | Out-Null
+  Unregister-Atd
   Invoke-Atd @('--unregister-system-integration') | Out-Null
   if (Get-AppxPackage -Name $identity) { throw 'The package survived idempotent unregistration.' }
   foreach ($key in $paths) {
@@ -157,6 +228,7 @@ try {
 } finally {
   try {
     if ($attemptedRegistration) {
+      Remove-FixturePackage
       Invoke-Atd @('--unregister-system-integration') | Out-Null
     }
   } finally {

@@ -1,4 +1,5 @@
 use super::{
+    activation_inbox::Control,
     deferred::Deferred,
     file_imports::FileImports,
     module_windows::ModuleWindows,
@@ -272,20 +273,20 @@ impl App {
     }
 
     pub(super) fn tick(self: &Rc<Self>, instance: &Instance) {
-        while self.explorer_imports.has_room()
-            && let Some(activation) = instance.take()
-        {
-            match activation {
-                atd_explorer_ext::protocol::Command::ShowPanel => Imports::show(self),
-                atd_explorer_ext::protocol::Command::WidgetBoard => {
+        while let Some(control) = instance.take_control() {
+            match control {
+                Control::ShowPanel => Imports::show(self),
+                Control::WidgetBoard => {
                     #[cfg(feature = "win11-widgets-board")]
                     self.host.widget_board_activation();
                 }
-                atd_explorer_ext::protocol::Command::AddFiles { ticket } => {
-                    self.explorer_imports.accept(ticket);
-                    Imports::show(self);
-                }
             }
+        }
+        while self.explorer_imports.has_room()
+            && let Some(ticket) = instance.take_import()
+        {
+            self.explorer_imports.accept(ticket);
+            Imports::show(self);
         }
         self.explorer_imports.tick(self);
         if self

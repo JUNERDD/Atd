@@ -3,11 +3,12 @@ mod factory;
 mod host;
 mod projection;
 mod provider_abi;
+mod recovery;
 
 pub use host::BoardHost;
 
 use super::{
-    pins_model::Face,
+    pins_model::{self, Face},
     presentation::valid_route_if_present,
     sync_controller::Data,
     widget_files::{find_snapshot, timeline_entry},
@@ -15,14 +16,14 @@ use super::{
 use crate::app::module_windows::ModuleWindows;
 use ai_win_core::{
     bridge::generated::widgets::{
-        WidgetCatalogAppAppId, WidgetFamily, WidgetInstance, WidgetInstanceKind,
+        WidgetCatalogAppAppId, WidgetDeclId, WidgetFamily, WidgetInstance, WidgetInstanceKind,
     },
     localization::Locale,
 };
 use factory::{Event, Installed, Registration};
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -31,7 +32,7 @@ use windows::core::Result;
 #[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize)]
 struct Selection {
     app: WidgetCatalogAppAppId,
-    widget: ai_win_core::bridge::generated::widgets::WidgetDeclId,
+    widget: WidgetDeclId,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -54,7 +55,7 @@ pub struct Board {
     _registration: Registration,
     retry: Instant,
     survey_at: Instant,
-    hydrated: bool,
+    confirmed: bool,
 }
 
 impl Board {
@@ -70,12 +71,12 @@ impl Board {
             _registration: registration,
             retry: Instant::now(),
             survey_at: Instant::now(),
-            hydrated: false,
+            confirmed: false,
         })
     }
 
     pub fn known(&self) -> bool {
-        self.hydrated
+        self.confirmed
     }
 
     pub fn recheck(&mut self) {
@@ -86,77 +87,119 @@ impl Board {
         if self.survey_at > Instant::now() {
             return;
         }
-        let result: Result<_> = self.manager.infos().or_else(|_| {
+        if let Err(error) = self.survey_complete() {
+            self.confirmed = false;
+            self.survey_at = Instant::now() + recovery::RETRY;
+            eprintln!("Atd Widgets Board survey: {error}");
+        }
+    }
+
+    fn survey_complete(&mut self) -> Result<()> {
+        use windows::Win32::Foundation::{E_INVALIDARG, E_POINTER};
+        let infos = self.manager.infos().or_else(|_| {
             // Broker restoration can invalidate the previous manager object.
             let manager = abi::Manager::activate()?;
             let infos = manager.infos()?;
             self.manager = manager;
-            Ok(infos)
-        });
-        let Ok(infos) = result else {
-            self.survey_at = Instant::now() + Duration::from_secs(5);
-            return;
-        };
-        let mut present = std::collections::BTreeSet::new();
-        for widget in infos.iter().flatten() {
-            let Ok(context) = widget.context() else {
-                return;
-            };
-            let Ok(current) = Installed::read(&context) else {
-                continue;
-            };
-            present.insert(current.id.clone());
-            let published = widget
-                .state()
-                .ok()
-                .and_then(|state| read_state(&state.to_string_lossy()));
-            self.see(current, published);
+            Ok::<_, windows::core::Error>(infos)
+        })?;
+        let observed = recovery::snapshot(
+            infos.iter().map(|widget| {
+                let widget = widget.as_ref().ok_or(E_POINTER)?;
+                let current = Installed::read(&widget.context()?)?;
+                let state = widget.state()?.to_string_lossy();
+                let published = read_state(&state);
+                if !state.is_empty() && published.is_none() {
+                    return Err(E_INVALIDARG.into());
+                }
+                Ok((current.id.clone(), (current, published)))
+            }),
+            || windows::core::Error::from(E_INVALIDARG),
+        )?;
+        self.slots.retain(|id, _| observed.contains_key(id));
+        for (current, published) in observed.into_values() {
+            self.see(current, Some(published));
         }
-        self.slots.retain(|id, _| present.contains(id));
-        self.hydrated = true;
+        self.confirmed = true;
         self.survey_at = Instant::now() + Duration::from_secs(60);
+        Ok(())
     }
 
-    pub fn tick(&mut self, data: Option<&Data>, windows: &ModuleWindows, locale: Locale) {
-        self.survey();
-        let events: Vec<_> = self
-            .queue
-            .lock()
-            .expect("Widgets Board queue")
-            .drain(..)
-            .collect();
-        for event in events {
+    fn actions(&mut self) -> Vec<Published> {
+        let queue = self.queue.clone();
+        let mut queue = queue.lock().expect("Widgets Board queue");
+        let mut opens = VecDeque::new();
+        let mut deleted = BTreeSet::new();
+        for event in queue.drain(..) {
             match event {
                 Event::Seen(current) => {
+                    deleted.remove(&current.id);
                     self.see(current, None);
                     self.retry = Instant::now();
                 }
                 Event::Deleted(id) => {
                     self.slots.remove(&id);
+                    deleted.insert(id);
                 }
                 Event::Inactive(id) => {
                     if let Some(widget) = self.slots.get_mut(&id) {
                         widget.current.active = false;
                     }
                 }
-                Event::Open(id, state) => {
-                    if let Some(widget) = self.slots.get(&id)
-                        && let Some(presented) = read_state(&state)
-                        && widget.published.as_ref() == Some(&presented)
-                    {
-                        if let Some(selected) = presented.selection
-                            && data.is_none_or(|data| data.app(&selected.app.0).is_some())
-                        {
-                            let _ = windows.open_widget_app(&selected.app.0, &presented.route);
-                        } else {
-                            let _ = windows.show(
-                                ai_win_core::capabilities::surfaces::RendererSurface::Panel,
-                                true,
-                            );
-                        }
-                    }
+                Event::Open { .. } => opens.push_back(event),
+            }
+        }
+        let mut ready = Vec::new();
+        for event in opens {
+            let Event::Open {
+                ref id,
+                ref state,
+                expires,
+            } = event
+            else {
+                unreachable!()
+            };
+            let Some(presented) = read_state(state) else {
+                eprintln!("Atd Widgets Board discarded an invalid action state.");
+                continue;
+            };
+            let published = self
+                .slots
+                .get(id)
+                .and_then(|widget| widget.published.as_ref());
+            match recovery::action(
+                self.confirmed,
+                deleted.contains(id),
+                published,
+                &presented,
+                Instant::now(),
+                expires,
+            ) {
+                recovery::Action::Wait => queue.push_back(event),
+                recovery::Action::Open => ready.push(presented),
+                recovery::Action::Reject => {
+                    eprintln!("Atd Widgets Board discarded an expired or unmatched action.")
                 }
             }
+        }
+        ready
+    }
+
+    pub fn tick(&mut self, data: Option<&Data>, windows: &ModuleWindows, locale: Locale) {
+        self.survey();
+        for presented in self.actions() {
+            if let Some(selected) = presented.selection
+                && data.is_none_or(|data| data.app(&selected.app.0).is_some())
+                && windows
+                    .open_widget_app(&selected.app.0, &presented.route)
+                    .is_ok()
+            {
+                continue;
+            }
+            let _ = windows.show(
+                ai_win_core::capabilities::surfaces::RendererSurface::Panel,
+                true,
+            );
         }
         if self.retry > Instant::now() {
             return;
@@ -220,7 +263,7 @@ impl Board {
 
     pub fn instances(&self) -> impl Iterator<Item = WidgetInstance> + '_ {
         self.slots.values().filter_map(|slot| {
-            let selected = slot.selected.as_ref()?;
+            let selected = slot.published.as_ref()?.selection.as_ref()?;
             Some(WidgetInstance {
                 kind: WidgetInstanceKind("AtdWidgetsBoard".into()),
                 family: slot.current.family,
@@ -230,17 +273,21 @@ impl Board {
         })
     }
 
-    fn see(&mut self, current: Installed, published: Option<Published>) {
+    fn see(&mut self, current: Installed, survey: Option<Option<Published>>) {
         if let Some(widget) = self.slots.get_mut(&current.id) {
             if widget.current.family != current.family {
                 widget.delivered = None;
             }
             widget.current = current;
-            if let Some(published) = published {
-                widget.selected = published.selection.clone();
-                widget.published = Some(published);
+            if let Some(published) = survey {
+                if widget.published != published {
+                    widget.delivered = None;
+                }
+                widget.selected = published.as_ref().and_then(|state| state.selection.clone());
+                widget.published = published;
             }
         } else if self.slots.len() < 128 {
+            let published = survey.flatten();
             self.slots.insert(
                 current.id.clone(),
                 Instance {
@@ -266,6 +313,10 @@ fn read_state(value: &str) -> Option<Published> {
                 route: "/".into(),
             })
     })?;
+    if let Some(selected) = &previous.selection {
+        WidgetCatalogAppAppId::try_from(selected.app.0.clone()).ok()?;
+        WidgetDeclId::try_from(selected.widget.0.clone()).ok()?;
+    }
     super::presentation::route(&previous.route).then_some(previous)
 }
 
@@ -295,5 +346,3 @@ fn choose(data: &Data, family: WidgetFamily, previous: Option<Selection>) -> Opt
             })
         })
 }
-
-use super::pins_model;

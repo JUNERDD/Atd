@@ -77,8 +77,12 @@ impl WidgetProviderVtable {
                     &*((this as *const *const ()).offset(OFFSET) as *const Identity);
                 IWidgetProvider_Impl::delete_widget(
                     this,
-                    core::mem::transmute(&widgetid),
-                    core::mem::transmute(&customstate),
+                    core::mem::transmute::<&*mut core::ffi::c_void, &windows_core::HSTRING>(
+                        &widgetid,
+                    ),
+                    core::mem::transmute::<&*mut core::ffi::c_void, &windows_core::HSTRING>(
+                        &customstate,
+                    ),
                 )
                 .into()
             }
@@ -146,7 +150,13 @@ impl WidgetProviderVtable {
             unsafe {
                 let this: &Identity =
                     &*((this as *const *const ()).offset(OFFSET) as *const Identity);
-                IWidgetProvider_Impl::deactivate(this, core::mem::transmute(&widgetid)).into()
+                IWidgetProvider_Impl::deactivate(
+                    this,
+                    core::mem::transmute::<&*mut core::ffi::c_void, &windows_core::HSTRING>(
+                        &widgetid,
+                    ),
+                )
+                .into()
             }
         }
         Self {

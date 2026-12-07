@@ -7,6 +7,7 @@ use std::{
     collections::VecDeque,
     ffi::c_void,
     sync::{Arc, Mutex},
+    time::Instant,
 };
 use windows::{
     Win32::{
@@ -74,7 +75,11 @@ pub enum Event {
     Seen(Installed),
     Deleted(String),
     Inactive(String),
-    Open(String, String),
+    Open {
+        id: String,
+        state: String,
+        expires: Instant,
+    },
 }
 
 #[implement(IClassFactory)]
@@ -151,10 +156,19 @@ impl IWidgetProvider_Impl for Provider_Impl {
         if action.verb()? != "atd.open" {
             return Err(E_INVALIDARG.into());
         }
-        self.push(Event::Open(
-            Installed::read(&action.context()?)?.id,
-            action.state()?.to_string_lossy(),
-        ))
+        let context = action.context()?;
+        if context.definition()? != "AtdWidget" {
+            return Err(E_INVALIDARG.into());
+        }
+        let state = action.state()?.to_string_lossy();
+        if super::read_state(&state).is_none() {
+            return Err(E_INVALIDARG.into());
+        }
+        self.push(Event::Open {
+            id: id(&context.id()?)?,
+            state,
+            expires: Instant::now() + super::recovery::OPEN_TIMEOUT,
+        })
     }
 
     fn on_widget_context_changed(&self, args: Ref<ContextArgs>) -> Result<()> {

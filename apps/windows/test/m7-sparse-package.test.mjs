@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 import {
   developmentPublisher,
@@ -7,6 +9,7 @@ import {
   manifest,
   microsoftPublisher,
   releaseToast,
+  stageSparseAssets,
   widgetClass,
 } from '../packaging/sparse-msix/manifest.mjs';
 
@@ -123,6 +126,8 @@ test('Explorer selection and power keep their real capability and lifecycle owne
   assert.match(registration, /AddPackageByUriAsync/);
   assert.match(registration, /CoCreateInstance::<_, IExplorerCommand>/);
   assert.match(registration, /EffectiveExternalPath/);
+  assert.match(registration, /manifest::installed_kind/);
+  assert.match(registration, /explorer_policy::confirm/);
   const recording = await source(`${shell}/src/recording/worker.rs`);
   assert.match(recording, /PowerRequestGuard::acquire\("Atd screen recording", true\)/);
   assert.match(recording, /active\.take\(\)/);
@@ -133,4 +138,29 @@ test('Explorer selection and power keep their real capability and lifecycle owne
   assert.match(lifecycle, /PowerRequestGuard::acquire\("Atd active tasks", true\)/);
   assert.match(lifecycle, /self\.sleep_request\.borrow_mut\(\)\.take\(\)/);
   assert.match(lifecycle, /"\/v1\/system-activity"/);
+});
+
+test('staged Atd layout carries the manifest images and omits the preview for default packages', async (t) => {
+  const layout = await mkdtemp(path.join(await realpath(tmpdir()), 'atd-m7-assets-'));
+  t.after(() => rm(layout, { recursive: true, force: true }));
+  const icon = new URL(
+    '../../../packages/ui/src/assets/brands/atd/app-icon-dev.png',
+    import.meta.url,
+  );
+  const pickerImage = path.join(layout, 'canonical-picker-fixture.png');
+  const preview = await readFile(
+    new URL('../../../packages/ui/src/assets/brands/atd/symbol-dev.png', import.meta.url),
+  );
+  await writeFile(pickerImage, preview);
+  await stageSparseAssets({ layout, icon, widgets: true, pickerImage });
+  assert.deepEqual(await readFile(path.join(layout, 'Assets', 'Logo.png')), await readFile(icon));
+  assert.deepEqual(await readFile(path.join(layout, 'Assets', 'WidgetPreview.png')), preview);
+  await stageSparseAssets({ layout, icon, widgets: false });
+  await assert.rejects(readFile(path.join(layout, 'Assets', 'WidgetPreview.png')), {
+    code: 'ENOENT',
+  });
+  await assert.rejects(
+    stageSparseAssets({ layout, icon, widgets: true }),
+    /canonical Widgets Board/,
+  );
 });

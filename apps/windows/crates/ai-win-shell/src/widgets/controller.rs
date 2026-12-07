@@ -5,8 +5,9 @@ use super::{
     desktop_pins::Card,
     pin_input,
     pins_model::{self, Face, Model},
+    report_retry::ReportRetry,
     sync_controller::{Data, WidgetSyncController},
-    widget_files::{WidgetFiles, find_snapshot, timeline_entry},
+    widget_files::{WidgetFiles, find_snapshot, timeline_boundary, timeline_entry},
     windows::Windows,
     z_order::MinimizeHook,
 };
@@ -18,7 +19,7 @@ use crate::{
     },
 };
 use ai_win_core::{
-    bridge::generated::widgets::{WidgetCatalogAppAppId, WidgetInstancesRequest},
+    bridge::generated::widgets::{WidgetCatalogAppAppId, WidgetDeclId, WidgetInstancesRequest},
     capabilities::{
         arbiter::{DeviceArbiter, DeviceResource, Lease},
         surfaces::{
@@ -76,7 +77,7 @@ pub fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, String>
         connected: Cell::new(None),
         closed: Cell::new(false),
         due: Cell::new(Instant::now()),
-        report_due: Cell::new(Instant::now()),
+        report_retry: RefCell::new(ReportRetry::new()),
         dirty: Cell::new(true),
         pending: Cell::new(false),
         sync_again: Cell::new(false),
@@ -110,12 +111,12 @@ struct Controller {
     connected: Cell<Option<u64>>,
     closed: Cell<bool>,
     due: Cell<Instant>,
-    report_due: Cell<Instant>,
+    report_retry: RefCell<ReportRetry<WidgetInstancesRequest>>,
     dirty: Cell<bool>,
     pending: Cell<bool>,
     sync_again: Cell<bool>,
     report: RefCell<Option<WidgetInstancesRequest>>,
-    rendered: Cell<Option<Instant>>,
+    rendered: Cell<Option<(Instant, Option<time::OffsetDateTime>)>>,
     #[cfg(feature = "win11-widgets-board")]
     board: RefCell<super::board_provider::BoardHost>,
 }
@@ -214,7 +215,7 @@ impl Extension for Controller {
             _ => return,
         }
         self.report.take();
-        self.report_due.set(Instant::now());
+        self.report_retry.borrow_mut().clear();
         self.due.set(Instant::now());
         if self.pending.get() {
             self.sync_again.set(true);
@@ -262,17 +263,28 @@ impl Extension for Controller {
                     .publish_state(surface, "userApp.pins", state.clone());
             }
         }
-        if self
-            .rendered
-            .get()
-            .is_none_or(|time| time.elapsed() >= Duration::from_secs(30))
-            && let Some(data) = self.data.borrow().as_ref()
+        let now = time::OffsetDateTime::now_utc();
+        if self.rendered.get().is_none_or(|(rendered, boundary)| {
+            boundary.is_some_and(|date| date <= now)
+                || rendered.elapsed() >= Duration::from_secs(30)
+        }) && let Some(data) = self.data.borrow().as_ref()
             && self.windows.widget_environment().is_ok()
         {
+            let model = self.model.borrow();
+            let boundary = model
+                .items()
+                .iter()
+                .filter_map(|pin| {
+                    let face = pin.widget.as_ref()?;
+                    let snapshot =
+                        find_snapshot(&data.sync, &pin.app_id.0, &face.widget_id.0, face.family)?;
+                    timeline_boundary(snapshot, now)
+                })
+                .min();
             self.cards
                 .borrow_mut()
-                .reconcile(&self.windows, self.model.borrow().items(), data);
-            self.rendered.set(Some(Instant::now()));
+                .reconcile(&self.windows, model.items(), data);
+            self.rendered.set(Some((Instant::now(), boundary)));
         }
     }
 
@@ -299,8 +311,10 @@ fn app_id(args: &Value) -> Result<WidgetCatalogAppAppId, String> {
 
 fn preview_face(args: &Value) -> Result<(WidgetCatalogAppAppId, Face), String> {
     let id = app_id(args)?;
-    let face =
+    let face: Face =
         serde_json::from_value(json!({ "widgetId":args["widgetId"], "family":args["family"] }))
             .map_err(|_| "Invalid desktop widget preview.")?;
+    WidgetDeclId::try_from(face.widget_id.0.clone())
+        .map_err(|_| "Invalid desktop widget preview.")?;
     Ok((id, face))
 }

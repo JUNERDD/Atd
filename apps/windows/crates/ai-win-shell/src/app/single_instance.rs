@@ -1,6 +1,7 @@
+use super::activation_inbox::{Control, Inbox, Sender};
 use atd_explorer_ext::{
     handoff::{Identity, Peer, Transport, client_peer, send},
-    protocol::{Command, Frame},
+    protocol::{Command, Frame, Ticket},
 };
 use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
@@ -8,7 +9,6 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, SyncSender},
     },
     time::{Duration, Instant},
 };
@@ -45,7 +45,7 @@ impl Drop for LocalAllocation {
 
 pub struct Instance {
     _mutex: Owned,
-    inbox: Receiver<Command>,
+    inbox: Inbox<Ticket>,
     stop: Arc<AtomicBool>,
 }
 
@@ -108,7 +108,7 @@ pub fn claim(activation: Option<&Command>) -> Result<Option<Instance>, String> {
 
 impl Instance {
     fn start(guard: Owned, pipe: OwnedHandle, image: PathBuf) -> Result<Self, String> {
-        let (send, inbox) = mpsc::sync_channel(4096);
+        let (send, inbox) = Inbox::open();
         let stop = Arc::new(AtomicBool::new(false));
         let closing = stop.clone();
         std::thread::Builder::new()
@@ -136,8 +136,12 @@ impl Instance {
         })
     }
 
-    pub fn take(&self) -> Option<Command> {
-        self.inbox.try_recv().ok()
+    pub(super) fn take_control(&self) -> Option<Control> {
+        self.inbox.take_control()
+    }
+
+    pub(super) fn take_import(&self) -> Option<Ticket> {
+        self.inbox.take_import()
     }
 }
 
@@ -151,7 +155,7 @@ struct Listener {
 }
 
 impl Listener {
-    fn poll(&mut self, send: &SyncSender<Command>) {
+    fn poll(&mut self, send: &Sender<Ticket>) {
         let pipe = HANDLE(self.pipe.as_raw_handle());
         // SAFETY: This reader thread exclusively owns the nonblocking pipe and all its buffers.
         unsafe {
@@ -195,7 +199,14 @@ impl Listener {
                 let accepted = outcome.is_ok_and(|command| {
                     let signed = !matches!(command, Command::ShowPanel);
                     self.peer = client_peer(pipe, &self.image, signed);
-                    self.peer.as_ref().is_some_and(Peer::is_alive) && send.try_send(command).is_ok()
+                    self.peer.as_ref().is_some_and(Peer::is_alive)
+                        && match command {
+                            Command::ShowPanel => send.control.try_send(Control::ShowPanel).is_ok(),
+                            Command::WidgetBoard => {
+                                send.control.try_send(Control::WidgetBoard).is_ok()
+                            }
+                            Command::AddFiles { ticket } => send.imports.try_send(ticket).is_ok(),
+                        }
                 });
                 let _ = WriteFile(pipe, Some(&[u8::from(accepted)]), None, None);
                 self.acknowledged = true;

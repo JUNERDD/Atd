@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm } from 'node:fs/promises';
+import path from 'node:path';
 
 export const microsoftPublisher =
   'CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US';
@@ -129,4 +130,15 @@ export async function manifest({
   };
   const template = await readFile(new URL('./AppxManifest.xml.template', import.meta.url), 'utf8');
   return template.replace(/@([A-Z_]+)@/g, (_, name) => entries[name]);
+}
+
+export async function stageSparseAssets({ layout, icon, widgets, pickerImage }) {
+  if (widgets && !pickerImage)
+    throw new Error('Use --picker-preview with the canonical Widgets Board picker PNG.');
+  const assets = path.join(layout, 'Assets');
+  const preview = path.join(assets, 'WidgetPreview.png');
+  await mkdir(assets, { recursive: true });
+  await copyFile(icon, path.join(assets, 'Logo.png'));
+  if (widgets) await copyFile(pickerImage, preview);
+  else await rm(preview, { force: true });
 }

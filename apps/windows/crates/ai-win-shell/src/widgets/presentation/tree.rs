@@ -72,6 +72,11 @@ pub fn render(
         }
         "image" => {
             if let Some(data) = node["src"].as_str().and_then(image) {
+                let class = if node["width"].is_number() && node["height"].is_number() {
+                    " class='fixed-image'"
+                } else {
+                    ""
+                };
                 let width = number("width", 64.0).clamp(1.0, 512.0);
                 let height = number("height", 64.0).clamp(1.0, 512.0);
                 let fit = if node["contentMode"] == "fill" {
@@ -81,7 +86,7 @@ pub fn render(
                 };
                 let _ = write!(
                     out,
-                    "<img alt='' src='{data}' width='{width}' height='{height}' style='object-fit:{fit}'>"
+                    "<img{class} alt='' src='{data}' width='{width}' height='{height}' style='object-fit:{fit}'>"
                 );
             }
         }

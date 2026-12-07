@@ -41,6 +41,9 @@ fn main() -> std::process::ExitCode {
 }
 
 #[cfg(all(test, not(windows)))]
+#[path = "lifecycle/explorer_policy.rs"]
+mod explorer_policy;
+#[cfg(all(test, not(windows)))]
 #[path = "lifecycle/idle_policy.rs"]
 mod idle_policy;
 #[cfg(all(test, not(windows)))]
@@ -50,3 +53,7 @@ mod startup_policy;
 #[cfg(all(test, not(windows)))]
 #[path = "widgets/portable_tests.rs"]
 mod widget_portable_tests;
+
+#[cfg(all(test, not(windows)))]
+#[path = "app/activation_inbox.rs"]
+mod activation_inbox;

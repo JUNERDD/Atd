@@ -17,10 +17,13 @@ application ID is fixed to `Atd`. The driver and OCR helper embed their own appl
 Build and stage the matching architecture before signing. The layout places `Atd.exe`,
 `atd-sandbox-helper.exe`, `atd-computer-driver.exe` and `atd_explorer_ext.dll` in one directory.
 Create each manifest with `manifest.mjs` and package the manifest with the matching architecture
-and original Atd artwork. The `pack` function exported by `scripts/development-signing.mjs` can
-assemble an unsigned MSIX for a release installer to sign. The base package uses a lower
-fourth version component than the Explorer variant. Keep version ordering monotonic across
-updates. Use the same full publisher subject for the manifests and the signer.
+and original Atd artwork. The Windows build stages `Assets/Logo.png` beside `Atd.exe`
+and includes `Assets/WidgetPreview.png` for Board builds. Install these files under the same
+external root as the executables. The `pack({ manifestOptions, output, layout, ... })` function
+in `scripts/development-signing.mjs` reads the matching assets from that staged layout and
+assembles an unsigned MSIX for a release installer to sign. The base package uses a lower
+fourth version component than the Explorer variant. Both use the same first three version
+components. Keep version ordering monotonic across updates. Use the same full publisher subject for the manifests and the signer.
 
 Call the staged image from the installer after staging and verifying signatures.
 
@@ -31,11 +34,38 @@ Call the staged image from the installer after staging and verifying signatures.
 ```
 
 Use absolute local archive paths. The second archive is optional. PackageManager decides
-whether it can install the modern package. The shell confirms the effective location and
-checks the registered COM command before removing its classic Explorer verb. If package
-deployment fails, Atd still tries to reconcile the user's classic verb and returns the
-deployment error to the installer. Stop the running Atd instance and close Explorer menus
-before changing or removing the package.
+whether it can install the modern package. Atd confirms the requested full package name,
+publisher, external location and manifest kind, then checks the registered COM command
+before removing its classic Explorer verb. If deployment fails while a prior modern
+package remains installed, the installer receives an error and the prior registration
+remains available. A confirmed absence or base package permits the classic verb.
+Ownership conflicts and query failures leave menu registration alone.
+
+Stop Atd and close Explorer menus before updates and uninstall. On the Windows fixture,
+record the exit status and stderr from an identity-bearing `Atd.exe` that attempts to
+upgrade or unregister its own package. If it returns `0x80073D02` (packages in use), wait
+for that process to exit and repeat the operation from the installer's PowerShell process,
+which has no Atd package identity. The fixture exercises the removal fallback when
+Windows reports that error. For an installer upgrade, pass the preverified signed archive
+as a path argument and check the exact full name before reconciling the verb.
+
+```powershell
+Add-AppxPackage -Path $NextMsix -ExternalLocation $Layout -ErrorAction Stop
+$actual = Get-AppxPackage -Name $PackageName
+if ($actual.PackageFullName -cne $NextPackageFullName) { throw 'Unexpected package after update.' }
+$probe = & $AtdExe --probe-system-integration | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $probe.packageFullName -cne $NextPackageFullName -or
+    (Resolve-Path -LiteralPath $probe.externalRoot).Path -ine (Resolve-Path -LiteralPath $Layout).Path) {
+  throw 'Unexpected effective package registration.'
+}
+& $AtdExe --register-system-integration
+if ($LASTEXITCODE -ne 0) { throw 'Could not reconcile the Explorer verb.' }
+```
+
+For uninstall, run `Remove-AppxPackage -Package $actual.PackageFullName -ErrorAction Stop`
+from the installer. Query `Get-AppxPackage -Name $PackageName` again and require absence,
+then run `Atd.exe --unregister-system-integration` to remove the owned classic verb and
+startup command before deleting program files.
 
 Release declares the Toast activation extension and its matching COM executable server.
 The Debug manifest omits Toast activation. Shell, helper, driver and Explorer DLL signing
@@ -72,7 +102,7 @@ signer obtains the actual name, publisher, architecture and version from the cur
 registered `Microsoft.WindowsAppRuntime.2` framework.
 
 ```powershell
-node apps/windows/scripts/build.mjs --widgets-board
+node apps/windows/scripts/build.mjs --widgets-board --picker-preview $CanonicalWidgetPng
 node apps/windows/scripts/development-signing.mjs --state-dir $state --widgets-board --picker-preview $CanonicalWidgetPng
 ```
 
@@ -97,6 +127,12 @@ $env:ATD_M7_ISOLATED_WINDOWS_TEST = '1'
 .\apps\windows\test\m7-native.ps1 -Layout $Layout -BaseMsix $BaseMsix -ExplorerMsix $ExplorerMsix -PublicCertificate $PublicCertificate -ExpectedMenu Modern -OcrImage $FixturePng
 cargo test --locked -p ai-win-shell app::single_instance::native_tests::simultaneous_activations_reach_the_background_inbox_while_the_sta_is_busy -- --ignored --exact
 ```
+
+For a Board package also pass `-WidgetsBoard`. For Debug the fixture compares the SHA-256
+of the DER certificate with the persistent `identity.json` next to the public certificate
+(or supplied with `-DevelopmentIdentity`) and with each of the four staged PE signers.
+Run a negative case with another test certificate carrying the same subject and the
+original `-DevelopmentIdentity`. It must fail before trusting the mismatched certificate.
 
 The activation test checks that 24 separate Atd processes get acknowledgments while the main
 thread leaves its receive queue untouched, then compares the distinct tickets on that queue.

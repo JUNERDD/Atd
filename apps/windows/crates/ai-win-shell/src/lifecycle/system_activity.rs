@@ -14,7 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{idle, power, sleep_guard::PowerRequestGuard};
+use super::{idle, idle_policy::long_task_inhibits, power, sleep_guard::PowerRequestGuard};
 
 const IDLE_REPORT: Duration = Duration::from_secs(60);
 const RUN_POLL: Duration = Duration::from_secs(3);
@@ -30,7 +30,7 @@ struct Observation {
     epoch: u64,
     transition: u64,
     idle_failed: bool,
-    active: bool,
+    active_runs: Option<u64>,
 }
 
 pub struct SystemActivity {
@@ -68,18 +68,17 @@ impl SystemActivity {
                         )
                         .is_ok_and(|response| response.status().is_success())
                     });
-                    let active = api
+                    let active_runs = api
                         .request(ep, Method::GET, "/v1/status", None)
                         .and_then(decode)
                         .ok()
-                        .and_then(|status| status["activeRuns"].as_u64())
-                        .is_some_and(|num| num > 0);
+                        .and_then(|status| status["activeRuns"].as_u64());
                     if results
                         .send(Observation {
                             epoch: work.epoch,
                             transition: work.transition,
                             idle_failed,
-                            active,
+                            active_runs,
                         })
                         .is_err()
                     {
@@ -138,7 +137,8 @@ impl SystemActivity {
             if result.idle_failed {
                 self.last_report.set(None);
             }
-            match (result.active, guard.is_some()) {
+            let current = guard.is_some();
+            match (long_task_inhibits(current, result.active_runs), current) {
                 (true, false) => *guard = PowerRequestGuard::acquire("Atd active tasks", true).ok(),
                 (false, true) => {
                     guard.take();

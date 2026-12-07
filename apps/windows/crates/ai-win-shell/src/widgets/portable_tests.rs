@@ -1,8 +1,13 @@
+#[cfg(feature = "win11-widgets-board")]
+#[path = "board_provider/recovery.rs"]
+mod board_recovery;
 #[path = "presentation/format.rs"]
 mod format;
 #[cfg(feature = "win11-widgets-board")]
 #[path = "board_provider/projection.rs"]
 mod projection;
+#[path = "report_retry.rs"]
+mod report_retry;
 #[path = "presentation/symbols.rs"]
 mod symbols;
 #[path = "presentation/tree.rs"]
@@ -62,6 +67,7 @@ fn gauges_assets_symbols_and_routes_obey_the_validated_tree() {
     assert!(doc.contains("<progress aria-label='' value='75'"));
     assert!(doc.contains("color:var(--warning)"));
     assert!(doc.contains("color:var(--destructive)"));
+    assert!(doc.contains("class='fixed-image'"));
     assert!(doc.contains("width='36' height='21' style='object-fit:cover'"));
     assert!(doc.contains("M12 2v2"));
     assert!(doc.contains("route=%2Fitem%2F1%3Ftab%3Dnotes"));

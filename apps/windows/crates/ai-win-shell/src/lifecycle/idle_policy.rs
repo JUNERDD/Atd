@@ -15,3 +15,21 @@ mod tests {
         );
     }
 }
+
+pub(super) fn long_task_inhibits(current: bool, active_runs: Option<u64>) -> bool {
+    active_runs.map_or(current, |count| count > 0)
+}
+
+#[cfg(test)]
+#[test]
+fn unknown_run_status_preserves_the_last_power_request_until_confirmed_completion() {
+    let holding = [Some(1), None, Some(0)]
+        .into_iter()
+        .scan(false, |holding, count| {
+            *holding = long_task_inhibits(*holding, count);
+            Some(*holding)
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(holding, [true, true, false]);
+    assert!(!long_task_inhibits(false, None));
+}

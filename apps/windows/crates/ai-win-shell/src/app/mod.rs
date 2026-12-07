@@ -1,3 +1,4 @@
+mod activation_inbox;
 pub mod app_loop;
 pub mod single_instance;
 

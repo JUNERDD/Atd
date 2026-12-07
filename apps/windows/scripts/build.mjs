@@ -1,3 +1,4 @@
+import { parseArgs } from 'node:util';
 import { spawn } from 'node:child_process';
 import { createHash, generateKeyPairSync, sign } from 'node:crypto';
 import {
@@ -28,6 +29,7 @@ import {
   MANIFEST_FILE,
 } from '../../macos/scripts/addons/layout.mjs';
 import { checkLock, checkManifest } from '../../macos/scripts/addons/schema.mjs';
+import { stageSparseAssets } from '../packaging/sparse-msix/manifest.mjs';
 
 export const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -441,6 +443,7 @@ export async function build({
   signal,
   developmentSigning,
   widgetsBoard = false,
+  pickerImage,
 } = {}) {
   if (process.platform !== 'win32') {
     if (release || output) throw new Error('Staging Windows executables requires Windows.');
@@ -449,6 +452,8 @@ export async function build({
     await run('cargo', args, { signal });
     return;
   }
+  if (widgetsBoard && !pickerImage)
+    throw new Error('Use --picker-preview with the canonical Widgets Board picker PNG.');
   await run(process.execPath, ['apps/desktop/scripts/export-bridge-schema.mjs', '--check'], {
     signal,
   });
@@ -527,15 +532,30 @@ export async function build({
     if (signal?.aborted) throw error;
     console.warn(`The optional debug browser worker lock could not be updated: ${error.message}`);
   });
+  await stageSparseAssets({
+    layout,
+    widgets: widgetsBoard,
+    pickerImage,
+    icon: path.join(
+      root,
+      'packages/ui/src/assets/brands/atd',
+      release ? 'app-icon.png' : 'app-icon-dev.png',
+    ),
+  });
   return layout;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const flags = process.argv.slice(2);
-  if (flags.some((flag) => !['--release', '--widgets-board'].includes(flag)))
-    throw new Error('Usage: build.mjs [--release] [--widgets-board]');
+  const { values } = parseArgs({
+    options: {
+      release: { type: 'boolean' },
+      'widgets-board': { type: 'boolean' },
+      'picker-preview': { type: 'string' },
+    },
+  });
   await build({
-    release: flags.includes('--release'),
-    widgetsBoard: flags.includes('--widgets-board'),
+    release: values.release,
+    widgetsBoard: values['widgets-board'],
+    pickerImage: values['picker-preview'],
   });
 }

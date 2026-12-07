@@ -144,23 +144,47 @@ pub fn find_snapshot<'a>(
         .get(&format!("{app}/{widget}/{}", family_key(family)))
 }
 
+fn dated_entries(
+    snapshot: &WidgetSnapshot,
+) -> impl Iterator<
+    Item = (
+        time::OffsetDateTime,
+        &ai_win_core::bridge::generated::widgets::WidgetEntry,
+    ),
+> {
+    use time::{OffsetDateTime, format_description::well_known::Rfc3339};
+    snapshot.timeline.entries.0.iter().filter_map(|entry| {
+        OffsetDateTime::parse(&entry.date.0, &Rfc3339)
+            .ok()
+            .map(|time| (time, entry))
+    })
+}
+
 pub fn timeline_entry(
     snapshot: &WidgetSnapshot,
 ) -> Option<&ai_win_core::bridge::generated::widgets::WidgetEntry> {
-    use time::{OffsetDateTime, format_description::well_known::Rfc3339};
-    let now = OffsetDateTime::now_utc();
-    let entries = || {
-        snapshot.timeline.entries.0.iter().filter_map(|entry| {
-            OffsetDateTime::parse(&entry.date.0, &Rfc3339)
-                .ok()
-                .map(|time| (time, entry))
-        })
-    };
-    entries()
+    timeline_entry_at(snapshot, time::OffsetDateTime::now_utc())
+}
+
+fn timeline_entry_at(
+    snapshot: &WidgetSnapshot,
+    now: time::OffsetDateTime,
+) -> Option<&ai_win_core::bridge::generated::widgets::WidgetEntry> {
+    dated_entries(snapshot)
         .filter(|(time, _)| *time <= now)
         .max_by_key(|(time, _)| *time)
-        .or_else(|| entries().min_by_key(|(time, _)| *time))
+        .or_else(|| dated_entries(snapshot).min_by_key(|(time, _)| *time))
         .map(|(_, entry)| entry)
+}
+
+pub fn timeline_boundary(
+    snapshot: &WidgetSnapshot,
+    now: time::OffsetDateTime,
+) -> Option<time::OffsetDateTime> {
+    dated_entries(snapshot)
+        .map(|(time, _)| time)
+        .filter(|time| *time > now)
+        .min()
 }
 
 pub fn read_json<T: DeserializeOwned>(file: &Path, limit: u64) -> io::Result<T> {
@@ -209,6 +233,39 @@ mod tests {
             timeline_entry(&snapshot).unwrap().route.as_ref().unwrap().0,
             "/first"
         );
+    }
+
+    #[test]
+    fn timeline_boundary_advances_a_snapshot_between_periodic_renders() {
+        use time::format_description::well_known::Rfc3339;
+        let snapshot = serde_json::from_value(serde_json::json!({
+          "generatedAt":"2026-12-07T00:00:00Z", "timeline":{"entries":[
+              {"date":"2026-12-07T00:00:00Z","route":"/first","view":{"type":"text","text":"First"}},
+              {"date":"2026-12-07T00:00:01Z","route":"/next","view":{"type":"text","text":"Next"}}
+          ]}
+        })).unwrap();
+        let now = time::OffsetDateTime::parse("2026-12-07T00:00:00Z", &Rfc3339).unwrap();
+        let boundary = timeline_boundary(&snapshot, now).unwrap();
+        assert_eq!(boundary - now, time::Duration::seconds(1));
+        assert_eq!(
+            timeline_entry_at(&snapshot, now)
+                .unwrap()
+                .route
+                .as_ref()
+                .unwrap()
+                .0,
+            "/first"
+        );
+        assert_eq!(
+            timeline_entry_at(&snapshot, boundary)
+                .unwrap()
+                .route
+                .as_ref()
+                .unwrap()
+                .0,
+            "/next"
+        );
+        assert_eq!(timeline_boundary(&snapshot, boundary), None);
     }
 
     #[test]

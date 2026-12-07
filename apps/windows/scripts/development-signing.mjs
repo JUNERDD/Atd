@@ -112,23 +112,15 @@ async function identity(state, signal) {
   return { thumbprint, pin: sha256.toLowerCase(), publicFile };
 }
 
-export async function pack({
-  manifestOptions,
-  output,
-  icon,
-  pickerImage,
-  makeappx = 'makeappx.exe',
-  signal,
-}) {
+export async function pack({ manifestOptions, output, layout, makeappx = 'makeappx.exe', signal }) {
   await mkdir(path.dirname(output), { recursive: true });
   const temporary = await mkdtemp(path.join(path.dirname(output), '.atd-msix-'));
   try {
     const assets = path.join(temporary, 'Assets');
     await mkdir(assets);
-    await copyFile(icon, path.join(assets, 'Logo.png'));
-    if (manifestOptions.widgets) {
-      if (!pickerImage) throw new Error('Use the canonical Widgets Board picker image.');
-      await copyFile(pickerImage, path.join(assets, 'WidgetPreview.png'));
+    const filenames = manifestOptions.widgets ? ['Logo.png', 'WidgetPreview.png'] : ['Logo.png'];
+    for (const filename of filenames) {
+      await copyFile(path.join(layout, 'Assets', filename), path.join(assets, filename));
     }
     await writeFile(path.join(temporary, 'AppxManifest.xml'), await manifest(manifestOptions));
     await run(makeappx, ['pack', '/o', '/nv', '/d', temporary, '/p', output], { signal });
@@ -186,10 +178,11 @@ export async function signedDevelopment({
   const { thumbprint, pin, publicFile } = await identity(state, signal);
   const sign = (file) =>
     run(signtool, ['sign', '/s', 'My', '/sha1', thumbprint, '/fd', 'SHA256', file], { signal });
-  const { build, root } = await import('./build.mjs');
+  const { build } = await import('./build.mjs');
   const layout = await build({
     signal,
     widgetsBoard,
+    pickerImage,
     developmentSigning: {
       pin,
       async sign(staged, basename) {
@@ -197,7 +190,6 @@ export async function signedDevelopment({
       },
     },
   });
-  const icon = path.join(root, 'packages/ui/src/assets/brands/atd/app-icon-dev.png');
   const outputDir = path.join(layout, 'system-integration');
   const profile = 'debug';
   for (const explorer of [false, true]) {
@@ -213,8 +205,7 @@ export async function signedDevelopment({
         widgetDependency,
       },
       output,
-      icon,
-      pickerImage,
+      layout,
       makeappx,
       signal,
     });

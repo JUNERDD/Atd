@@ -1,5 +1,4 @@
 use super::*;
-use atd_explorer_ext::protocol::Ticket;
 use std::{collections::HashSet, process::Command as Child};
 
 const RUNNER: &str = "ATD_M7_ISOLATED_WINDOWS_TEST";
@@ -31,7 +30,7 @@ fn simultaneous_activations_reach_the_background_inbox_while_the_sta_is_busy() {
         assert!(child.wait().unwrap().success());
     }
     let mut actual = HashSet::new();
-    while let Some(Command::AddFiles { ticket }) = shell.take() {
+    while let Some(ticket) = shell.take_import() {
         assert!(actual.insert(ticket.name().to_owned()));
     }
     assert_eq!(actual, expected);

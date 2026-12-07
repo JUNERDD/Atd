@@ -13,8 +13,11 @@ impl Controller {
                 if let Some((reported, result)) = outcome.instances {
                     if result.is_ok() {
                         self.report.replace(Some(reported));
+                        self.report_retry.borrow_mut().clear();
                     } else {
-                        self.report_due.set(Instant::now() + Duration::from_secs(5));
+                        self.report_retry
+                            .borrow_mut()
+                            .failed(reported, Instant::now());
                     }
                 }
                 if let Some(result) = outcome.pull {
@@ -59,7 +62,7 @@ impl Controller {
         #[cfg(not(feature = "win11-widgets-board"))]
         let board_ready = true;
         let instances = (board_ready
-            && Instant::now() >= self.report_due.get()
+            && self.report_retry.borrow().allows(&complete, Instant::now())
             && self.report.borrow().as_ref() != Some(&complete))
         .then_some(complete);
         let pull = Instant::now() >= self.due.get();

@@ -23,13 +23,13 @@ use windows::{
     core::{HSTRING, Result},
 };
 
-type Loaded = Rc<dyn Fn(&ICoreWebView2, bool)>;
+type Menu = Rc<dyn Fn((HWND, POINT))>;
 type Failure = Rc<dyn Fn(String)>;
 
 pub struct CardActions {
     pub open: Rc<dyn Fn(String)>,
     pub moved: Rc<dyn Fn((HWND, RECT))>,
-    pub menu: Rc<dyn Fn((HWND, POINT))>,
+    pub menu: Menu,
 }
 
 pub struct Card {
@@ -46,7 +46,7 @@ struct State {
     drag: Cell<Option<Drag>>,
     moved: Cell<bool>,
     on_frame: Rc<dyn Fn((HWND, RECT))>,
-    menu: Option<Rc<dyn Fn((HWND, POINT))>>,
+    menu: Option<Menu>,
 }
 
 pub enum Mode {
@@ -80,7 +80,7 @@ impl Card {
         rect: RECT,
         document: String,
         mode: Mode,
-        loaded: Loaded,
+        loaded: webview::Loaded,
         failed: Failure,
     ) -> Result<Self> {
         let ghost = matches!(mode, Mode::Ghost);
