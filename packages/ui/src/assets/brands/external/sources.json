@@ -37,6 +37,64 @@
       "sha256": "abd66e7868b2d24f0f0895f9237ee8a6dcb22337583b0dc54aeb595acecb4d6b",
       "rendering": "original-colors",
       "note": "Radius is the Pi gateway and publishes no separate mark. This is the Pi logo."
+    },
+    {
+      "brand": "Bigin",
+      "file": "bigin.svg",
+      "source": "https://www.zohowebstatic.com/sites/zweb/images/productlogos/bigin.svg",
+      "sha256": "d0259960963d397abe3aac0bb92bd22a334a096732936f2058e5f1700f3d70f4",
+      "rendering": "original-colors",
+      "note": "Marketplace artwork uses the unchanged green symbol path of the official wordmark."
+    },
+    {
+      "brand": "Harvey",
+      "file": "harvey.png",
+      "source": "https://www.harvey.ai/icons/brand-favicon.png",
+      "sha256": "84ecac480db644bea938ff76e302b9476d539d50c446d96e99815ca1b7dc9460",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Adspirer",
+      "file": "adspirer.svg",
+      "source": "https://www.adspirer.com/favicon.svg",
+      "sha256": "2ee9a0f92aa9b4433d4356f10bd0812af2c4f1f7f83879e3279fc5e4bd4e566f",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "cobrief",
+      "file": "cobrief.svg",
+      "source": "https://www.cobrief.app/favicon.svg",
+      "sha256": "d9b617301821324ec3fc10fe5d93f12f86e4e04861afe15a11b508cad0e13086",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Any.do",
+      "file": "anydo.ico",
+      "source": "https://www.any.do/favicon.ico",
+      "sha256": "fea55b56eebe74cca7aee7918afcc0543d5bea00469f2a56701faff05607c3f3",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Open Targets",
+      "file": "opentargets.png",
+      "source": "https://opentargets.org/assets/img/favicons/open-targets-favicon.png",
+      "sha256": "c744ac08c5b4a9d8d57ddb3723dc1ab45929e2e658597e3d2d8acd62de61d13d",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Tiger Data",
+      "file": "tigerdata.svg",
+      "source": "https://assets.tigerdata.com/timescale-web/brand/tiger-data/flat-logos/logo-badge-black.svg",
+      "sha256": "e97d189a745c2fbd98ca04123be195ee3e40aa99da2f3ffef73724325d049fd0",
+      "rendering": "original-colors"
+    },
+    {
+      "brand": "Europe PMC",
+      "file": "europe-pmc.png",
+      "source": "https://avatars.githubusercontent.com/u/24224151?v=4",
+      "sha256": "5207378724ed31c8fb8db6161d3576db80e6b30ade1fdf46d913ffb6424587cf",
+      "rendering": "original-colors",
+      "note": "Unmodified artwork from the EuropePMC publisher profile on GitHub. Display the entire mark with clear space on a light background."
     }
   ]
 }
