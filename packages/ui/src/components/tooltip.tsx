@@ -3,6 +3,13 @@
 import * as React from 'react';
 import { cn } from '@atd/ui/lib/utils';
 import { ignoreComposingEscape } from '@atd/ui/lib/ime';
+import {
+  isTriggerUnavailable,
+  setForwardedRef,
+  TooltipDelayContext,
+  TooltipInstanceContext,
+  useTooltipSession,
+} from '@atd/ui/lib/tooltip';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 
 function TooltipProvider({
@@ -10,28 +17,123 @@ function TooltipProvider({
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
   return (
-    <TooltipPrimitive.Provider
-      data-slot="tooltip-provider"
-      delayDuration={delayDuration}
-      {...props}
-    />
+    <TooltipDelayContext value={delayDuration}>
+      <TooltipPrimitive.Provider
+        data-slot="tooltip-provider"
+        delayDuration={delayDuration}
+        {...props}
+      />
+    </TooltipDelayContext>
   );
 }
 
-function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} disableHoverableContent />;
+function Tooltip({
+  open,
+  defaultOpen = false,
+  onOpenChange,
+  disabled = false,
+  pinned = false,
+  dismissOnClick = true,
+  ...props
+}: React.ComponentProps<typeof TooltipPrimitive.Root> & {
+  /** Suppresses the tooltip and closes any open or pending state when true. */
+  disabled?: boolean | undefined;
+  /** Holds the tooltip open while true (unless disabled or hidden); normal dismissal resumes once cleared. */
+  pinned?: boolean | undefined;
+  /** Whether pressing the trigger closes the tooltip. Defaults to true. */
+  dismissOnClick?: boolean | undefined;
+}) {
+  const { shown, instance, handleRadixOpenChange } = useTooltipSession({
+    open,
+    defaultOpen,
+    onOpenChange,
+    delayDuration: props.delayDuration,
+    disabled,
+    pinned,
+    dismissOnClick,
+  });
+
+  return (
+    <TooltipInstanceContext value={instance}>
+      <TooltipPrimitive.Root
+        data-slot="tooltip"
+        {...props}
+        open={shown}
+        onOpenChange={handleRadixOpenChange}
+        disableHoverableContent
+      />
+    </TooltipInstanceContext>
+  );
 }
 
 function TooltipTrigger({
+  ref,
   onFocus,
+  onBlur,
+  onPointerEnter,
+  onPointerMove,
+  onPointerLeave,
+  onPointerDown,
+  onClick,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+  const instance = React.useContext(TooltipInstanceContext);
+  const setTrigger = instance?.setTrigger;
+  const setRefs = React.useCallback(
+    (element: HTMLButtonElement | null) => {
+      setTrigger?.(element);
+      const cleanup = setForwardedRef(ref, element);
+      return () => {
+        setTrigger?.(null);
+        if (typeof cleanup === 'function') cleanup();
+        else setForwardedRef(ref, null);
+      };
+    },
+    [ref, setTrigger],
+  );
+
   return (
     <TooltipPrimitive.Trigger
+      ref={setRefs}
       data-slot="tooltip-trigger"
+      onPointerEnter={(event) => {
+        onPointerEnter?.(event);
+        if (event.pointerType === 'touch') return;
+        instance?.onPointerEnter(event.currentTarget);
+      }}
+      onPointerMove={(event) => {
+        onPointerMove?.(event);
+        if (event.pointerType === 'touch') return;
+        instance?.onPointerMove(event.currentTarget);
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        instance?.onPointerLeave();
+      }}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        instance?.onPointerDown();
+      }}
+      onClick={(event) => {
+        onClick?.(event);
+        instance?.onClick();
+      }}
       onFocus={(event) => {
         onFocus?.(event);
-        if (!event.target.matches(':focus-visible')) event.preventDefault();
+        if (
+          !event.target.matches(':focus-visible') ||
+          instance?.disabled ||
+          isTriggerUnavailable(event.currentTarget)
+        ) {
+          event.preventDefault();
+          return;
+        }
+        instance?.onFocus(event.currentTarget);
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        if (event.defaultPrevented) return;
+        instance?.onBlur();
       }}
       {...props}
     />

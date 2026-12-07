@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Ellipsis, Info } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -121,12 +121,11 @@ export function ExtensionRowActions({
 }) {
   const { t } = useTranslation('settings');
   const reasonId = useId();
-  const [tip, setTip] = useState(false);
   const locked = Boolean(lockedReason);
   // Locked by its plugin or busy saving, the switch stays focusable (`aria-disabled`, not
   // `disabled`) and ignores changes, so a tooltip can say why and a save keeps the focus. The
   // tooltip hangs on a wrapper: as the trigger itself it would replace the switch's checked
-  // `data-state`. Keyboard focus opens it like hover does.
+  // `data-state`. `TooltipTrigger` opens on child `:focus-visible` and closes on blur.
   const toggle = (
     <Switch
       aria-label={t('extensions.enableFor', { name })}
@@ -139,17 +138,13 @@ export function ExtensionRowActions({
       onCheckedChange={(checked) => {
         if (!locked && !pending) onEnabledChange(checked);
       }}
-      onFocus={(event) => {
-        if (locked && event.currentTarget.matches(':focus-visible')) setTip(true);
-      }}
-      onBlur={() => setTip(false)}
     />
   );
   return (
     <ItemActions data-more-column={trailing || menu ? '' : undefined}>
       {leading}
       {!showSwitch ? null : locked ? (
-        <Tooltip open={tip} onOpenChange={setTip}>
+        <Tooltip>
           <TooltipTrigger asChild>
             <span className="inline-flex">
               {toggle}
