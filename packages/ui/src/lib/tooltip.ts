@@ -2,6 +2,14 @@ import * as React from 'react';
 
 /** Matches Radix Tooltip's global open broadcast so fallback opens still close other tooltips. */
 const TOOLTIP_OPEN_EVENT = 'tooltip.open';
+const AVAILABILITY_ATTRIBUTES = [
+  'disabled',
+  'hidden',
+  'inert',
+  'style',
+  'class',
+  'data-window-visible',
+];
 
 export const TooltipDelayContext = React.createContext(0);
 
@@ -153,7 +161,7 @@ export function useTooltipSession({
     sync();
     const observer = new MutationObserver(sync);
     for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
-      observer.observe(node, { attributes: true });
+      observer.observe(node, { attributes: true, attributeFilter: AVAILABILITY_ATTRIBUTES });
     }
     document.addEventListener('visibilitychange', sync);
     return () => {

@@ -1,6 +1,7 @@
 import type { AgentRequests } from '../client/agent/agent-requests';
 import type { CommandProgressAction, LightCommandBridge, TaskDetail } from '../client/agent/bridge';
 import type { NativeBridge } from '../native-bridge/client';
+import type { PanelEventQueue } from '../native-bridge/panel-event-queue';
 
 /**
  * The views that hold a task's transcript in the page (`TaskClient`): the panel's view, and one per
@@ -17,11 +18,16 @@ export type PageHolder = 'page' | `light:${string}`;
 export function nativeLightCommand(
   native: NativeBridge,
   requests: AgentRequests<PageHolder>,
+  progressQueue?: PanelEventQueue<CommandProgressAction> | null,
 ): LightCommandBridge {
   const listeners = new Set<(action: CommandProgressAction) => void>();
   native.on('commandProgress.action', (action) => {
     for (const listener of listeners) listener(action);
   });
+  const subscribe = (listener: (action: CommandProgressAction) => void) => {
+    listeners.add(listener);
+    return () => void listeners.delete(listener);
+  };
   return {
     // The request handler answers `unknown`; a submit resolves with the task's detail.
     submit: (key, request) =>
@@ -30,9 +36,6 @@ export function nativeLightCommand(
     show: async (target, state) =>
       void (await native.call('commandProgress.show', { target, state })),
     hide: async (target) => void (await native.call('commandProgress.hide', { target })),
-    onAction(listener) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
+    onAction: progressQueue ? (listener) => progressQueue.listen(listener, subscribe) : subscribe,
   };
 }

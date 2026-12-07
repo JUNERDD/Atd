@@ -100,18 +100,15 @@ export const settingsSearchEntries: readonly SettingsSearchEntry[] = [
     description: 'shortcuts.preferenceNotes.openAtLogin',
     keywords: 'search.keywords.openAtLogin',
   },
-  ...(rendererPlatform() === 'darwin'
-    ? [
-        {
-          id: 'window-show-in-dock',
-          section: 'general',
-          anchor: 'settings-show-in-dock',
-          label: 'shortcuts.showInDock',
-          description: 'shortcuts.preferenceNotes.showInDock',
-          keywords: 'search.keywords.showInDock',
-        } satisfies SettingsSearchEntry,
-      ]
-    : []),
+  {
+    id: 'window-show-in-dock',
+    section: 'general',
+    anchor: 'settings-show-in-dock',
+    label: 'shortcuts.showInDock',
+    description: 'shortcuts.preferenceNotes.showInDock',
+    keywords: 'search.keywords.showInDock',
+    available: () => rendererPlatform() === 'darwin',
+  },
   {
     id: 'window-always-on-top',
     section: 'general',

@@ -13,6 +13,12 @@ export type PostParams<P extends NativePostName> = Static<(typeof NativePosts)[P
 export type EventPayload<E extends NativeEventName> = Static<(typeof NativeEvents)[E]>;
 export type ShortcutResult = Static<typeof ShortcutResultSchema>;
 
+export type NativeSurface = 'panel' | 'settings' | 'onboarding' | 'view';
+
+export interface NativeBridgeConnectOptions {
+  surface?: NativeSurface;
+}
+
 interface ScriptMessageHandler {
   postMessage(message: unknown): void;
 }
@@ -24,7 +30,7 @@ declare global {
     /** WebView2's native script transport. */
     chrome?: { webview?: ScriptMessageHandler };
     /** The Windows shell sets this on the renderer's top-level document before page scripts. */
-    readonly __atdPlatform?: 'win32';
+    readonly __atdPlatform?: 'darwin' | 'win32';
     /** Delivery from the native shell. */
     aiNative?: { deliver: (message: unknown) => void };
   }
@@ -69,6 +75,12 @@ function isEventName(name: string): name is NativeEventName {
   return Object.hasOwn(NativeEvents, name);
 }
 
+interface PanelEvents {
+  signal: AbortSignal;
+  shortcuts: PanelEventQueue<EventPayload<'shortcut.command'>>;
+  progress: PanelEventQueue<EventPayload<'commandProgress.action'>>;
+}
+
 /**
  * The page's end of the bridge to the native shell. Calls resolve with their validated result;
  * events reach the listeners registered with `on`. A message that fails validation is dropped and
@@ -76,7 +88,7 @@ function isEventName(name: string): name is NativeEventName {
  */
 export class NativeBridge {
   private static panelLifetime: AbortController | null = null;
-  readonly panelEvents = this.connectPanelEvents();
+  readonly panelEvents: PanelEvents | null;
 
   private nextId = 1;
   private readonly pending = new Map<number, Pending>();
@@ -122,25 +134,29 @@ export class NativeBridge {
     'diagnostics.liveProbe.event': new Set(),
   };
 
-  private constructor(private readonly handler: ScriptMessageHandler) {}
+  private constructor(
+    private readonly handler: ScriptMessageHandler,
+    surface?: NativeSurface,
+  ) {
+    this.panelEvents = this.connectPanelEvents(surface);
+  }
 
   /**
    * Install delivery before telling the hosting shell the page is ready.
    */
-  static connect(): NativeBridge | null {
+  static connect(options?: NativeBridgeConnectOptions): NativeBridge | null {
     const handler = window.webkit?.messageHandlers?.[MESSAGE_HANDLER] ?? window.chrome?.webview;
     if (!handler) return null;
     NativeBridge.panelLifetime?.abort();
     NativeBridge.panelLifetime = null;
-    const bridge = new NativeBridge(handler);
+    const bridge = new NativeBridge(handler, options?.surface);
     window.aiNative = { deliver: (message) => bridge.deliver(message) };
     bridge.post('bridge.ready', {});
     return bridge;
   }
 
-  private connectPanelEvents() {
-    // The Windows shell navigates the Panel to the root URL and gives the other surfaces hashes.
-    if (nativeBridgePlatform() !== 'win32' || window.top !== window || window.location.hash)
+  private connectPanelEvents(surface?: NativeSurface): PanelEvents | null {
+    if (nativeBridgePlatform() !== 'win32' || surface !== 'panel' || window.top !== window)
       return null;
     const lifetime = new AbortController();
     NativeBridge.panelLifetime = lifetime;

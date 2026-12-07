@@ -1,4 +1,5 @@
 import { useRef, useState, type FocusEvent, type RefObject } from 'react';
+import { isTriggerUnavailable } from '@atd/ui/lib/tooltip';
 
 /**
  * The follow-up row the card's prompt preview points at, and how far that row sits from the card's
@@ -30,13 +31,7 @@ export function useNextStepPreview(card: RefObject<HTMLElement | null>) {
   function onOpenChange(next: boolean) {
     if (next) {
       engaged.current = true;
-    } else if (
-      !card.current ||
-      !card.current.isConnected ||
-      document.hidden ||
-      document.documentElement.dataset.windowVisible === 'false' ||
-      Boolean(card.current.closest('[inert], [hidden]'))
-    ) {
+    } else if (!card.current || isTriggerUnavailable(card.current)) {
       engaged.current = false;
       setTarget(null);
       setDismissed(null);

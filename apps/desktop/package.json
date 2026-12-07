@@ -12,6 +12,7 @@
     "lint": "oxlint src tests plugins scripts *.ts && node scripts/export-bridge-schema.mjs --check && node scripts/brand-loader-motion.mjs --check",
     "bridge-schema": "node scripts/export-bridge-schema.mjs",
     "brand-loader-motion": "node scripts/brand-loader-motion.mjs",
+    "verify:windows-surfaces": "node scripts/verify-windows-surfaces.mjs",
     "test": "vitest run",
     "test:watch": "vitest"
   },

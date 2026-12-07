@@ -35,7 +35,7 @@ const windowKind = (() => {
 const root = document.getElementById('root')!;
 // The macOS shell hosts this page and installs `window.desktop` from its message handler before
 // the first render. A plain browser on the dev server has no shell, so it gets only a notice.
-const nativeBridge = NativeBridge.connect();
+const nativeBridge = NativeBridge.connect({ surface: windowKind });
 if (nativeBridge) await renderWindow(nativeBridge);
 else await renderHostRequired();
 

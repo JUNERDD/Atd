@@ -73,6 +73,17 @@ function portalHoles(root: Element): Rect[] {
     .filter(area);
 }
 
+const DEFAULT_CAPTION_CONTROLS_WIDTH = 138;
+const DEFAULT_CAPTION_CONTROLS_HEIGHT = 52;
+
+function captionControlsInset(): number {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(
+    '--win-caption-controls-inset',
+  );
+  const parsed = Number.parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_CAPTION_CONTROLS_WIDTH;
+}
+
 // getBoundingClientRect supplies viewport CSS coordinates even when a subtree uses CSS zoom.
 // Pinch zoom moves and scales the visible viewport independently of the layout viewport.
 function captionControls(): Rect[] {
@@ -80,8 +91,15 @@ function captionControls(): Rect[] {
   const viewport = window.visualViewport;
   const scale = viewport?.scale || 1;
   const right = viewport ? viewport.offsetLeft + viewport.width : window.innerWidth;
-  const width = 138 / scale;
-  return [{ x: right - width, y: viewport?.offsetTop ?? 0, width, height: 52 / scale }];
+  const width = captionControlsInset() / scale;
+  return [
+    {
+      x: right - width,
+      y: viewport?.offsetTop ?? 0,
+      width,
+      height: DEFAULT_CAPTION_CONTROLS_HEIGHT / scale,
+    },
+  ];
 }
 
 function dragSnapshot(root: Element): { rects: Rect[]; chrome: boolean } {

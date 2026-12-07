@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ShellDoctorReport } from '../../client/diagnostics-contract';
+import { WINDOWS_SYSTEM_SETTINGS_SECTIONS } from '../../client/settings-contract';
 import { onWindowActive } from '../../window-state';
 
 export const WINDOWS_CHECKS = {
@@ -18,11 +19,7 @@ export const WINDOWS_CHECKS = {
 export type WindowsCheck = keyof typeof WINDOWS_CHECKS;
 type ShellCheck = ShellDoctorReport['checks'][number];
 
-export const WINDOWS_SETTINGS_SECTIONS = {
-  microphone: 'system-microphone',
-  ocrLanguages: 'system-language',
-  startup: 'system-startup',
-} as const;
+export const WINDOWS_SETTINGS_SECTIONS = WINDOWS_SYSTEM_SETTINGS_SECTIONS;
 
 export function useWindowsReadiness() {
   const shellReport = window.desktop?.diagnostics?.shellReport;

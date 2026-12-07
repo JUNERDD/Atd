@@ -1,7 +1,7 @@
-import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
+import { rendererPlatform } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
 
-const hasAdvancedToolbar = () => rendererPlatform() !== 'win32';
+const hasAdvancedToolbar = () => rendererPlatform() === 'darwin';
 
 /**
  * General › Selection toolbar, in page order (`selection-toolbar-settings.tsx` and its row
@@ -31,7 +31,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'selectionToolbar.hud.title',
     description: 'selectionToolbar.hud.description',
     keywords: 'search.keywords.selectionToolbarHud',
-    available: () => hasAdvancedToolbar() && supportsModifierDoubleTap(),
+    available: hasAdvancedToolbar,
   },
   {
     id: 'selection-toolbar-small-icon',

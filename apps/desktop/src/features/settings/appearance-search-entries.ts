@@ -1,6 +1,9 @@
 import { rendererPlatform } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
 
+const isDarwin = () => rendererPlatform() === 'darwin';
+const CROSS_PLATFORM_PANEL_BACKGROUND_ROWS = new Set(['transparency', 'tone', 'tint']);
+
 /**
  * The rows of General › Panel background (`panel-background-rows.tsx` and
  * `panel-background-glass.tsx`), in page order; each opens the sub-page at its row. The Liquid
@@ -16,20 +19,16 @@ const panelBackgroundEntries = (
     ['refractionWidth', 'panelRefraction'],
     ['refractionStrength', 'panelRefraction'],
   ] as const
-)
-  .filter(
-    ([row]) =>
-      rendererPlatform() === 'darwin' || row === 'transparency' || row === 'tone' || row === 'tint',
-  )
-  .map(([row, keywords]): SettingsSearchEntry => ({
-    id: `panel-background-${row}`,
-    section: 'general',
-    page: 'panelBackground',
-    anchor: `panel-background-${row}`,
-    label: `panelBackground.${row}.title`,
-    description: `panelBackground.${row}.description`,
-    keywords: `search.keywords.${keywords}`,
-  }));
+).map(([row, keywords]): SettingsSearchEntry => ({
+  id: `panel-background-${row}`,
+  section: 'general',
+  page: 'panelBackground',
+  anchor: `panel-background-${row}`,
+  label: `panelBackground.${row}.title`,
+  description: `panelBackground.${row}.description`,
+  keywords: `search.keywords.${keywords}`,
+  ...(CROSS_PLATFORM_PANEL_BACKGROUND_ROWS.has(row) ? {} : { available: isDarwin }),
+}));
 
 /**
  * General › Appearance, in page order (`appearance-row.tsx`, `color-theme-row.tsx`, the Interface

@@ -1,3 +1,5 @@
+import { nativeBridgePlatform } from './native-bridge/client';
+
 /**
  * Window state on the root element for styles: `data-window-active="false"` turns the glass
  * surfaces into their dimmed fill (`surface-glass` in `@atd/ui`), `data-window-visible="false"`
@@ -10,8 +12,9 @@ export type RendererPlatform = 'darwin' | 'win32';
 /** WebView2 supplies the platform before any modules run. WKWebView uses the original default. */
 export function rendererPlatform(): RendererPlatform {
   if (typeof window === 'undefined') return 'darwin';
-  const marker = (window as Window & { readonly __atdPlatform?: unknown }).__atdPlatform;
-  if (marker === 'win32' || marker === 'darwin') return marker;
+  if (window.__atdPlatform === 'win32' || window.__atdPlatform === 'darwin') {
+    return nativeBridgePlatform();
+  }
   return window.desktop?.platform === 'win32' ? 'win32' : 'darwin';
 }
 
@@ -20,11 +23,6 @@ export function isPrimaryModifier(
   platform: string = rendererPlatform(),
 ) {
   return platform === 'darwin' ? event.metaKey : event.ctrlKey;
-}
-
-// Windows does not advertise the native modifier hook until the shell implements it.
-export function supportsModifierDoubleTap(platform: string = rendererPlatform()) {
-  return platform === 'darwin';
 }
 
 const activeListeners = new Set<(active: boolean) => void>();

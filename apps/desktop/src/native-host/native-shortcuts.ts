@@ -73,6 +73,8 @@ export interface ShortcutSync {
    * one more push.
    */
   sync(force?: boolean): void;
+  /** Whether a queued `shortcut.command` id can dispatch against the last acknowledged routes. */
+  canDispatch(id: string): boolean;
 }
 
 /**
@@ -117,6 +119,8 @@ export function nativeShortcuts(
   let revision = 0;
   /** What each command shortcut the shell last took launches, by registration id. */
   let routes = new Map<string, { commandId: string; shortcutId: string }>();
+  /** The command catalog snapshot that produced `routes`. */
+  let routedCatalog: readonly CommandDefinition[] | undefined;
   /** The shell's answer to that set, shared with settings windows; null before the first. */
   let state: Extract<WindowMessage, { type: 'shortcutState' }> | null = null;
   /** The shell's Accessibility trust, which a double-tap needs; null before it reports it. */
@@ -157,6 +161,7 @@ export function nativeShortcuts(
         { commandId: command.id, shortcutId: shortcut.id },
       ]),
     );
+    routedCatalog = list;
     const doubleTaps = new Set(
       params.registrations.flatMap(({ id, accelerator }) =>
         doubleTapModifier(accelerator) ? [id] : [],
@@ -253,6 +258,7 @@ export function nativeShortcuts(
       if (force) refresh();
       else void run();
     },
+    canDispatch: (id) => commands.canDispatchShortcut(id, routedCatalog),
   };
 }
 

@@ -154,9 +154,6 @@ export async function installNativeHost(
     },
     (_page, event) => emit('changed', event),
   );
-  type Catalog = ReturnType<NativeCommands['list']>;
-  let pushingCatalog: Catalog | undefined;
-  let routedCatalog: Catalog | undefined;
   const shortcutsApplied = (state: GlobalShortcutState) => {
     settings.setShell({
       shortcutAvailable: state.panelAvailable,
@@ -164,17 +161,12 @@ export async function installNativeHost(
       recordShortcutAvailable: state.recordAvailable,
     });
     requests.broadcast();
-    routedCatalog = pushingCatalog;
     panelEvents?.shortcuts.flush();
   };
   const shortcuts =
     surface === 'panel'
       ? nativeShortcuts(native, commands, messages, {
-          appShortcuts: () => {
-            if (!settings.loaded()) return null;
-            if (panelEvents) pushingCatalog = commands.list();
-            return latest.shortcuts;
-          },
+          appShortcuts: () => (settings.loaded() ? latest.shortcuts : null),
           applied: shortcutsApplied,
           launch: (launch) => {
             if (shortcutLaunches) shortcutLaunches.push(launch);
@@ -182,7 +174,7 @@ export async function installNativeHost(
           },
         })
       : null;
-  panelEvents?.shortcuts.setReady(({ id }) => commands.canDispatchShortcut(id, routedCatalog));
+  panelEvents?.shortcuts.setReady(({ id }) => shortcuts?.canDispatch(id) ?? false);
   if (surface !== 'panel') followShortcutState(messages, commands, shortcutsApplied);
   const toolbar =
     surface === 'panel'
@@ -244,11 +236,8 @@ export async function installNativeHost(
   void settings.ready.catch((error: unknown) => {
     console.error('The native shell did not report its window state:', error);
   });
-  const light = surface === 'panel' ? nativeLightCommand(native, requests) : null;
-  if (light && panelEvents) {
-    const { onAction } = light;
-    light.onAction = (listener) => panelEvents.progress.listen(listener, onAction);
-  }
+  const light =
+    surface === 'panel' ? nativeLightCommand(native, requests, panelEvents?.progress) : null;
   const bridge: DesktopBridge = {
     platform: nativeBridgePlatform(),
     beginShortcutRecording: nativeShortcutRecording(native),

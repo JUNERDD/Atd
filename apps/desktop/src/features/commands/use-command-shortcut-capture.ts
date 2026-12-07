@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { rendererPlatform } from '../../window-state';
 import { useShortcutCapture } from '../settings/use-shortcut-capture';
 
 /**
@@ -10,7 +11,7 @@ import { useShortcutCapture } from '../settings/use-shortcut-capture';
 export function useCommandShortcutCapture(onRecorded: (shortcut: string) => void) {
   const { t } = useTranslation('commands');
   const { t: tCommon } = useTranslation('common');
-  const platform = window.desktop?.platform ?? 'web';
+  const platform = rendererPlatform();
   const [failure, setFailure] = useState<'invalid' | 'unavailable' | null>(null);
   const capture = useShortcutCapture({
     doubleTap: true,

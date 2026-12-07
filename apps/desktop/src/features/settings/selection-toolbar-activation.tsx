@@ -1,4 +1,4 @@
-import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
+import { rendererPlatform } from '../../window-state';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert } from 'lucide-react';
 import {
@@ -55,7 +55,7 @@ export function SelectionToolbarActivationRows({
   const platform = rendererPlatform();
   const windows = platform === 'win32';
   const activation = windows ? 'hold' : settings.value.activation;
-  const toggleAvailable = !windows && supportsModifierDoubleTap(platform);
+  const toggleAvailable = platform === 'darwin';
   const activations = SELECTION_TOOLBAR_ACTIVATIONS.filter(
     (mode) => mode !== 'toggle' || toggleAvailable || activation === 'toggle',
   );

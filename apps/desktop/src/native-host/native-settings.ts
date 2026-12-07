@@ -18,6 +18,7 @@ import {
   isLongScreenshotConfirmAction,
   isScreenshotConfirmAction,
   isViewInitiative,
+  isWindowsSystemSettingsSection,
   type SettingsBridge,
   type SettingsSnapshot,
 } from '../client/settings-contract';
@@ -163,11 +164,7 @@ export function nativeSettings(
       await native.call('settings.open', { commandId, section: null });
     },
     openSection: async (section) => {
-      const systemSection =
-        section === 'system-microphone' ||
-        section === 'system-language' ||
-        section === 'system-startup';
-      if (!systemSection || nativeBridgePlatform() !== 'win32')
+      if (!isWindowsSystemSettingsSection(section) || nativeBridgePlatform() !== 'win32')
         messages.post({ type: 'openSection', section });
       await native.call('settings.open', { commandId: null, section });
     },

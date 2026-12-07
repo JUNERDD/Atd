@@ -118,7 +118,7 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
   function gestureConflict(next: SelectionToolbarSettings): string | null {
     const tap = selectionToolbarDoubleTap(next);
     if (!tap) return null;
-    const platform = window.desktop?.platform ?? 'web';
+    const platform = rendererPlatform();
     const holder = shortcutHolder(
       tap,
       snapshot?.shortcuts ?? DEFAULT_SHORTCUTS,

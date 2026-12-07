@@ -12,6 +12,7 @@ import {
   shortcutHolder,
 } from '@atd/agent-contracts';
 import { shortcutKeys } from '../../lib/shortcuts';
+import { rendererPlatform } from '../../window-state';
 import { useAgentCommands } from '../agent/use-agent';
 import { useShortcutNames } from '../commands/shortcut-names';
 import {
@@ -79,7 +80,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
   const { t: tCommon } = useTranslation('common');
   const desktop = window.desktop;
   const bridge = desktop?.settings;
-  const platform = desktop?.platform ?? 'web';
+  const platform = rendererPlatform();
   const bindings: ShortcutBindings = snapshot?.shortcuts ?? DEFAULT_SHORTCUTS;
   const pinned = snapshot?.pinned ?? false;
   const showInDock = snapshot?.showInDock ?? false;
@@ -139,9 +140,12 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
       : t('shortcuts.errors.unboundHeldByCommand', { keys, name: names.holder(holder, commands) });
   }
 
-  const setError = useCallback((owner: ErrorOwner, text: string | undefined) => {
-    setErrors((current) => ({ ...current, [owner]: text }));
-  }, []);
+  const setError = useCallback(
+    (owner: ErrorOwner, text: string | undefined) => {
+      setErrors((current) => ({ ...current, [owner]: text }));
+    },
+    [setErrors],
+  );
 
   const { start, cancel, doubleTap, isRecording } = useShortcutCapture({
     doubleTap: recordingAction !== null && isGlobalAction(recordingAction),

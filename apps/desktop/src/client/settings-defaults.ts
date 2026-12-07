@@ -131,6 +131,16 @@ export const DEFAULT_SELECTION_TOOLBAR: SelectionToolbarSettings = {
 /** Apps the selection toolbar can be kept away from (`SelectionToolbarSettingsSchema`). */
 export const MAX_EXCLUDED_APPS = 100;
 
+/** Settings sections the Windows shell opens directly in Windows Settings rather than the app. */
+export const WINDOWS_SYSTEM_SETTINGS_SECTIONS = {
+  microphone: 'system-microphone',
+  ocrLanguages: 'system-language',
+  startup: 'system-startup',
+} as const;
+
+export const isWindowsSystemSettingsSection = (value: string): boolean =>
+  (Object.values(WINDOWS_SYSTEM_SETTINGS_SECTIONS) as readonly string[]).includes(value);
+
 function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === 'string' && (values as readonly string[]).includes(value);
 }

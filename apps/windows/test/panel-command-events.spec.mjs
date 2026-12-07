@@ -125,7 +125,7 @@ function startPanel({ initial = [], holdCapture = false } = {}) {
       },
     },
   });
-  const bridge = NativeBridge.connect();
+  const bridge = NativeBridge.connect({ surface: 'panel' });
   const { deliver } = window.aiNative;
   const [translate] = fixtureCommands();
   return {
@@ -330,7 +330,9 @@ test.each(['darwin', 'settings', 'onboarding', 'view?taskId=synthetic'])(
       vi.stubGlobal('__atdPlatform', 'win32');
       vi.stubGlobal('chrome', { webview: { postMessage } });
     }
-    const bridge = NativeBridge.connect();
+    const bridge = NativeBridge.connect({
+      surface: surface === 'darwin' ? 'panel' : surface.split('?')[0],
+    });
     const launch = vi.fn();
     const action = vi.fn();
     bridge.on('shortcut.command', launch);

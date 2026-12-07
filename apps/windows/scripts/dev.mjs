@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { watch } from 'node:fs';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { build, root } from './build.mjs';
+import { build, root, run } from './build.mjs';
 import { serviceDataOverride } from './dev-profile.mjs';
 
 if (process.platform !== 'win32')
@@ -32,6 +33,42 @@ if (
   origin.password
 ) {
   throw new Error('The renderer development origin must be a loopback HTTP origin.');
+}
+
+async function newestMtimeMs(entry) {
+  const info = await stat(entry);
+  if (!info.isDirectory()) return info.mtimeMs;
+  const children = await readdir(entry, { withFileTypes: true });
+  let newest = info.mtimeMs;
+  for (const child of children) {
+    const mtime = await newestMtimeMs(path.join(entry, child.name));
+    if (mtime > newest) newest = mtime;
+  }
+  return newest;
+}
+
+async function ensureOverlayAssets(signal) {
+  const desktop = path.join(root, 'apps', 'desktop');
+  const inputs = [
+    path.join(desktop, 'src', 'windows-surfaces'),
+    path.join(desktop, 'windows-overlay.html'),
+  ];
+  const newestSource = Math.max(...(await Promise.all(inputs.map(newestMtimeMs))));
+  const assets = ['surface.js', 'markdown.js'].map((file) =>
+    path.join(desktop, 'dist-native', 'windows-surfaces', file),
+  );
+  const fresh = await Promise.all(
+    assets.map((file) =>
+      stat(file).then(
+        (info) => info.isFile() && info.mtimeMs >= newestSource,
+        () => false,
+      ),
+    ),
+  );
+  if (fresh.every(Boolean)) return;
+  const require = createRequire(path.join(desktop, 'package.json'));
+  const cli = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
+  await run(process.execPath, [cli, 'build'], { cwd: desktop, signal });
 }
 
 async function waitForRenderer() {
@@ -69,6 +106,7 @@ async function rebuild() {
       const output = path.join(session, String(++revision));
       try {
         await build({ output, signal: controller.signal });
+        await ensureOverlayAssets(controller.signal);
         await waitForRenderer();
         if (dirty || controller.signal.aborted) continue;
         await stopChild();
@@ -105,6 +143,7 @@ const directories = [
   'apps/windows/crates',
   'apps/windows/scripts',
   'apps/desktop/src/native-bridge',
+  'apps/desktop/src/windows-surfaces',
   'packages/agent-contracts/src',
 ];
 const files = [
@@ -112,10 +151,12 @@ const files = [
   'Cargo.lock',
   'apps/windows/package.json',
   'apps/macos/App/Localizable.xcstrings',
+  'apps/windows/Localizable.xcstrings',
+  'apps/desktop/windows-overlay.html',
   'apps/desktop/scripts/export-bridge-schema.mjs',
-  'apps/macos/scripts/task-activity-schema.mjs',
-  'apps/macos/scripts/bridge-shell-modules.mjs',
-  'apps/macos/scripts/widget-schema.mjs',
+  'scripts/packaging/bridge/task-activity-schema.mjs',
+  'scripts/packaging/bridge/bridge-shell-modules.mjs',
+  'scripts/packaging/bridge/widget-schema.mjs',
 ];
 const watchers = [
   ...directories.map((entry) => watch(path.join(root, entry), { recursive: true }, schedule)),

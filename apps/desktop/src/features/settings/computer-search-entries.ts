@@ -34,12 +34,19 @@ export const computerSearchEntries: readonly SettingsSearchEntry[] = [
     id: 'computer-capture',
     section: 'computer',
     anchor: 'computer-capture',
-    label:
-      rendererPlatform() === 'win32'
-        ? 'computer.windows.capture.title'
-        : 'computer.capture.prepare',
+    label: 'computer.capture.prepare',
     description: 'computer.capture.searchDescription',
     keywords: 'search.keywords.computerCapture',
+    available: () => rendererPlatform() !== 'win32',
+  },
+  {
+    id: 'computer-capture-windows',
+    section: 'computer',
+    anchor: 'computer-capture',
+    label: 'computer.windows.capture.title',
+    description: 'computer.capture.searchDescription',
+    keywords: 'search.keywords.computerCapture',
+    available: () => rendererPlatform() === 'win32',
   },
   {
     id: 'computer-pointer',
