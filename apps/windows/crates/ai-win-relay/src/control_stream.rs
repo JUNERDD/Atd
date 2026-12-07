@@ -5,7 +5,7 @@ use tokio::{
     sync::{OwnedSemaphorePermit, Semaphore, mpsc, watch},
     task::JoinHandle,
 };
-use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::{Error, Message, error::CapacityError};
 
 pub use crate::control_frames::{ComputerCancel, ComputerCancelReason, ComputerRequestFrame};
 
@@ -17,7 +17,7 @@ use crate::{
 };
 
 mod stream;
-use stream::{announce, exchange};
+use stream::{ControlSocket, announce, exchange};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct ControlAnnouncements {
@@ -61,9 +61,28 @@ pub enum ControlEvent {
     },
 }
 
-#[derive(Debug)]
+// The transport constructs refusals from three ASCII identifiers (each at most 128 bytes),
+// a JS-safe generation, and fixed protocol fields and messages.
+const MAX_OBSERVATION_REFUSAL_BYTES: usize = 1024;
+
+type CheckObservation = Box<dyn Fn() -> Result<Option<Message>, Error> + Send>;
+
+struct ControlFrame {
+    message: Message,
+    observation: Option<CheckObservation>,
+}
+
+impl From<Message> for ControlFrame {
+    fn from(message: Message) -> Self {
+        Self {
+            message,
+            observation: None,
+        }
+    }
+}
+
 struct Outgoing {
-    frame: Message,
+    frame: ControlFrame,
     _reserved: OwnedSemaphorePermit,
 }
 
@@ -117,23 +136,59 @@ impl ControlReply {
         {
             return false;
         }
-        self.enqueue(frame.to_string(), kind == "computer.progress")
+        self.enqueue(frame.to_string(), kind == "computer.progress", None)
     }
 
     pub(crate) fn send_capability_reply(&self, text: String) -> bool {
-        self.is_connected() && self.enqueue(text, false)
+        self.is_connected() && self.enqueue(text, false, None)
     }
 
-    fn enqueue(&self, text: String, progress: bool) -> bool {
-        let sent = text.len() <= MAX_MESSAGE_BYTES
+    pub(crate) fn send_observation(
+        &self,
+        value: Value,
+        refuse: impl Fn() -> Option<Value> + Send + 'static,
+    ) -> bool {
+        if !self.is_connected() {
+            return false;
+        }
+        // The queued closure watches the generation without keeping a sender to its own queue.
+        let connected = self.connected.subscribe();
+        let check = Box::new(move || {
+            if !*connected.borrow() {
+                return Err(Error::ConnectionClosed);
+            }
+            let Some(refusal) = refuse() else {
+                return Ok(None);
+            };
+            let text = refusal.to_string();
+            if text.len() > MAX_OBSERVATION_REFUSAL_BYTES {
+                return Err(Error::Capacity(CapacityError::MessageTooLong {
+                    size: text.len(),
+                    max_size: MAX_OBSERVATION_REFUSAL_BYTES,
+                }));
+            }
+            Ok(Some(Message::Text(text.into())))
+        });
+        self.enqueue(value.to_string(), false, Some(check))
+    }
+
+    fn enqueue(&self, text: String, progress: bool, observation: Option<CheckObservation>) -> bool {
+        let mut bytes = text.len();
+        if observation.is_some() {
+            bytes = bytes.max(MAX_OBSERVATION_REFUSAL_BYTES);
+        }
+        let sent = bytes <= MAX_MESSAGE_BYTES
             && self
                 .bytes
                 .clone()
-                .try_acquire_many_owned(text.len() as u32)
+                .try_acquire_many_owned(bytes as u32)
                 .is_ok_and(|reserved| {
                     self.outgoing
                         .try_send(Outgoing {
-                            frame: Message::Text(text.into()),
+                            frame: ControlFrame {
+                                message: Message::Text(text.into()),
+                                observation,
+                            },
                             _reserved: reserved,
                         })
                         .is_ok()
@@ -220,7 +275,9 @@ async fn run(
         };
         if let Ok(mut socket) = socket {
             let current = updates.borrow_and_update().clone();
-            if announce(&mut socket, &current, None).await.is_ok()
+            if announce(&mut ControlSocket(&mut socket), &current, None)
+                .await
+                .is_ok()
                 && !endpoints.has_changed().unwrap_or(true)
             {
                 generation += 1;

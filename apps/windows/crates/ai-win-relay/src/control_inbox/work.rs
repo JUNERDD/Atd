@@ -1,7 +1,7 @@
 use super::{ComputerCancelReason, ComputerRequestFrame, ControlReply};
 use serde_json::{Value, json};
 use std::{
-    sync::{Arc, Condvar, Mutex},
+    sync::{Arc, Condvar, Mutex, OnceLock},
     time::Duration,
 };
 
@@ -25,7 +25,8 @@ impl ComputerStop {
 
 #[derive(Debug, Default)]
 struct StopSignal {
-    reason: Mutex<Option<ComputerStop>>,
+    reason: OnceLock<ComputerStop>,
+    wait: Mutex<()>,
     changed: Condvar,
 }
 
@@ -36,32 +37,36 @@ pub struct ComputerCancellation(Arc<StopSignal>);
 
 impl ComputerCancellation {
     pub fn reason(&self) -> Option<ComputerStop> {
-        *self.0.reason.lock().expect("computer cancellation")
+        self.0.reason.get().copied()
     }
 
     pub fn wait(&self) -> ComputerStop {
-        let state = self.0.reason.lock().expect("computer cancellation");
-        self.0
+        let _wait = self
+            .0
             .changed
-            .wait_while(state, |reason| reason.is_none())
-            .expect("computer cancellation")
-            .expect("cancellation was signalled")
+            .wait_while(self.0.wait.lock().expect("computer cancellation"), |_| {
+                self.reason().is_none()
+            })
+            .expect("computer cancellation");
+        self.reason().expect("cancellation was signalled")
     }
 
     pub fn wait_timeout(&self, timeout: Duration) -> Option<ComputerStop> {
-        let state = self.0.reason.lock().expect("computer cancellation");
-        *self
+        let _wait = self
             .0
             .changed
-            .wait_timeout_while(state, timeout, |reason| reason.is_none())
-            .expect("computer cancellation")
-            .0
+            .wait_timeout_while(
+                self.0.wait.lock().expect("computer cancellation"),
+                timeout,
+                |_| self.reason().is_none(),
+            )
+            .expect("computer cancellation");
+        self.reason()
     }
 
     fn cancel(&self, reason: ComputerStop) {
-        let mut state = self.0.reason.lock().expect("computer cancellation");
-        if state.is_none() {
-            *state = Some(reason);
+        let _wait = self.0.wait.lock().expect("computer cancellation");
+        if self.0.reason.set(reason).is_ok() {
             self.0.changed.notify_all();
         }
     }
@@ -70,7 +75,9 @@ impl ComputerCancellation {
 #[derive(Debug)]
 pub(super) struct Work {
     pub frame: ComputerRequestFrame,
-    reply: ControlReply,
+    generation: u64,
+    // Admission takes the sender so a queued observation can retain Work without retaining its queue.
+    pending_reply: Mutex<Option<ControlReply>>,
     cancellation: ComputerCancellation,
 }
 
@@ -78,13 +85,14 @@ impl Work {
     pub(super) fn new(frame: ComputerRequestFrame, reply: ControlReply) -> Self {
         Self {
             frame,
-            reply,
+            generation: reply.generation(),
+            pending_reply: Mutex::new(Some(reply)),
             cancellation: ComputerCancellation::default(),
         }
     }
 
     pub(super) fn generation(&self) -> u64 {
-        self.reply.generation()
+        self.generation
     }
 
     pub(super) fn cancel(&self, reason: ComputerStop) {
@@ -99,13 +107,21 @@ impl Work {
 #[derive(Debug)]
 pub struct ComputerRequest {
     work: Arc<Work>,
+    reply: ControlReply,
     settled: bool,
 }
 
 impl ComputerRequest {
     pub(super) fn new(work: Arc<Work>) -> Self {
+        let reply = work
+            .pending_reply
+            .lock()
+            .expect("computer request admission")
+            .take()
+            .expect("computer request is admitted once");
         Self {
             work,
+            reply,
             settled: false,
         }
     }
@@ -127,7 +143,7 @@ impl ComputerRequest {
         let stopped = self
             .cancellation()
             .reason()
-            .or_else(|| (!self.work.reply.is_connected()).then_some(ComputerStop::Disconnected));
+            .or_else(|| (!self.reply.is_connected()).then_some(ComputerStop::Disconnected));
         if let Some(reason) = stopped {
             self.complete(Err(reason.error()));
             None
@@ -137,8 +153,7 @@ impl ComputerRequest {
     }
 
     pub fn progress(&self, progress: Value) -> bool {
-        self.work
-            .reply
+        self.reply
             .send(json!({"type":"computer.progress","progress":progress}))
     }
 
@@ -146,7 +161,29 @@ impl ComputerRequest {
     /// identity. A provider must preserve evidence of dispatch in the result even on cancellation.
     pub fn complete(mut self, result: Result<Value, Value>) -> bool {
         self.settled = true;
-        self.work.reply.send(self.frame().reply(result))
+        self.reply.send(self.frame().reply(result))
+    }
+
+    /// Enqueue an authorized, read-only observation. The source guard must be cheap and safe
+    /// to call on the socket writer immediately before the WebSocket accepts the reply.
+    /// Returns whether a terminal reply entered the transport queue.
+    pub fn complete_observation(
+        mut self,
+        value: Value,
+        is_current: Arc<dyn Fn() -> bool + Send + Sync>,
+    ) -> bool {
+        self.settled = true;
+        let work = self.work.clone();
+        self.reply
+            .send_observation(self.frame().reply(Ok(value)), move || {
+                let current = is_current();
+                let stop = work.cancellation.reason();
+                if current && stop.is_none() {
+                    return None;
+                }
+                let reason = stop.unwrap_or(ComputerStop::Service(ComputerCancelReason::Revoked));
+                Some(work.frame.reply(Err(reason.error())))
+            })
     }
 }
 
@@ -155,7 +192,7 @@ impl Drop for ComputerRequest {
         if !self.settled {
             // The operation may have dispatched. Force reconciliation rather than synthesizing
             // a reply which would tell the service that no action took place.
-            self.work.reply.disconnect();
+            self.reply.disconnect();
         }
     }
 }
