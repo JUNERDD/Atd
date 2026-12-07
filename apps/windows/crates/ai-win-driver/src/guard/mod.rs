@@ -8,7 +8,9 @@ pub(crate) use expiry::Expiry;
 pub(crate) use target::Target;
 
 use crate::server::authorization::Shell;
-use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code, SESSION_REVOKED_MESSAGE};
+use ai_win_driver_kit::{
+    DriverFailure, DriverRefusalCode as Code, SECURE_DESKTOP_MESSAGE, SESSION_REVOKED_MESSAGE,
+};
 use std::{
     os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle},
     sync::{
@@ -176,6 +178,16 @@ impl Revocation {
         self.0.input_generation.load(Ordering::Acquire)
     }
 
+    pub(crate) fn require_input_generation(&self, generation: u64) -> Result<(), DriverFailure> {
+        if self.input_generation() == generation {
+            return Ok(());
+        }
+        Err(DriverFailure::new(
+            Code::StaleElement,
+            "The authorized control or protection state changed before dispatch",
+        ))
+    }
+
     pub(crate) fn input_changed(&self) {
         self.0.input_generation.fetch_add(1, Ordering::AcqRel);
     }
@@ -247,6 +259,20 @@ impl Operation<'_> {
     pub(crate) fn input_preflight(&self) -> Result<(), DriverFailure> {
         self.liveness()?;
         active_desktop(self.desktop, self.target.hwnd)
+    }
+
+    pub(crate) fn check_input_generation(&self, generation: u64) -> Result<(), DriverFailure> {
+        self.check_lifetime()?;
+        if !crate::screen_state::interactive_desktop() {
+            self.cancellation.stop(Stop::Secure);
+            return Err(DriverFailure::new(
+                Code::SecureInput,
+                SECURE_DESKTOP_MESSAGE,
+            ));
+        }
+        self.cancellation.require_input_generation(generation)?;
+        self.cancellation.check()?;
+        self.request_cancel.check()
     }
 
     fn liveness(&self) -> Result<(), DriverFailure> {

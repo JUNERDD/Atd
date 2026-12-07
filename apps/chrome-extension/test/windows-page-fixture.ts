@@ -213,7 +213,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
       },
     },
     {
-      lostDocument: (tabId: number) => windowsAccess.display.withdraw(tabId),
+      lostDocument: (tabId: number) => windowsAccess.withdraw(tabId),
       content: (tabId: number, intent: unknown, reply: unknown, origin: string, id: string) =>
         handleContentIntent(
           {

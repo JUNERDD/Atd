@@ -175,3 +175,22 @@ test('a Windows shell cannot open an arbitrary tab on the native channel', async
     [['tab.openFailed', requestId]],
   );
 });
+
+test('only losing the active content port releases a confirmed document on K2', async () => {
+  const f = await fixture();
+  const old = f.content();
+  await f.open();
+  const current = f.content();
+  old.close();
+  assert.equal(f.owned.get(7).selection.requestId, requestId);
+  assert.ok(!f.frames.some((frame) => frame.t === 'tab.released'));
+  current.close();
+  assert.equal(f.owned.get(7), undefined);
+  assert.equal(
+    f.frames.filter((frame) => frame.t === 'tab.released' && frame.tabId === 7).length,
+    1,
+  );
+  f.operation('f'.repeat(64));
+  await setImmediate();
+  assert.deepEqual(f.ops, []);
+});

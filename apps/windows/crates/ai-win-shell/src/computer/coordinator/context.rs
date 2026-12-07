@@ -14,10 +14,22 @@ pub(super) struct BrowserSource {
     pub reference: Value,
     pub observed: bool,
     pub expires: std::time::Instant,
-    pub last_frame: Option<(std::time::Instant, Value)>,
+    pub last_frame: Option<(std::time::Instant, Value, super::visual_delivery::Guard)>,
 }
 
 impl BrowserSource {
+    pub fn frame_guard(
+        &self,
+        reply: &Value,
+        scope: Option<&super::visual_delivery::Guard>,
+    ) -> Option<super::visual_delivery::Guard> {
+        let prior = scope?.clone();
+        let observation = reply["observation"]["ref"]["id"].as_str()?;
+        let env = json!({"taskId":self.preview["taskId"], "runId":self.preview["runId"], "observationRefId":observation});
+        let document = chrome::preview_guard(&env, &self.reference)?;
+        Some(std::sync::Arc::new(move || prior() && document()))
+    }
+
     pub fn image(&self, reply: &Value) -> Option<Value> {
         let data = reply["observation"]["screenshot"]["base64"].as_str()?;
         let jpeg = super::super::imaging::preview_jpeg(data).ok()?;
@@ -88,7 +100,13 @@ pub(super) fn window_frame(
 }
 
 impl Worker {
-    pub(super) fn context(&mut self, op: &Value, env: &Value, stop: &dyn Fn() -> bool) -> Reply {
+    pub(super) fn context(
+        &mut self,
+        op: &Value,
+        env: &Value,
+        stop: &dyn Fn() -> bool,
+        scopes: &mut super::visual_delivery::Sources,
+    ) -> Reply {
         let limit = op["limit"]
             .as_u64()
             .filter(|n| (1..=4).contains(n))
@@ -128,10 +146,16 @@ impl Worker {
                         .and_then(Result::ok)
                         .filter(|_| !ended())
                         .and_then(|v| {
-                            super::super::imaging::preview_jpeg(
+                            let guard = b.frame_guard(&v, scopes.get(id))?;
+                            if !guard() {
+                                return None;
+                            }
+                            let jpeg = super::super::imaging::preview_jpeg(
                                 v["observation"]["screenshot"]["base64"].as_str()?,
                             )
-                            .ok()
+                            .ok()?;
+                            scopes.insert(id.to_owned(), guard);
+                            Some(jpeg)
                         })
                 } else {
                     None

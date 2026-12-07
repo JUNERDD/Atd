@@ -1,8 +1,5 @@
 use super::super::imaging;
-use std::sync::{
-    Arc,
-    atomic::{AtomicBool, Ordering},
-};
+use super::delivery::SourceLifetime;
 use windows::{
     Graphics::{
         Capture::*,
@@ -24,11 +21,12 @@ pub(super) struct Source {
     context: ID3D11DeviceContext,
     direct: IDirect3DDevice,
     size: SizeInt32,
-    closed: Arc<AtomicBool>,
+    lifetime: SourceLifetime,
     token: i64,
     pub label: String,
     pub sequence: u64,
     captured_qpc: i64,
+    frame_epoch: Option<u64>,
     pub frame: Option<(u32, u32, Vec<u8>, String)>,
 }
 fn check_size(size: SizeInt32) -> Result<()> {
@@ -38,7 +36,7 @@ fn check_size(size: SizeInt32) -> Result<()> {
     Ok(())
 }
 impl Source {
-    pub fn new(item: GraphicsCaptureItem) -> Result<Self> {
+    pub fn new(item: GraphicsCaptureItem, consent: i64) -> Result<Self> {
         let size = item.Size()?;
         check_size(size)?;
         let label = item
@@ -78,10 +76,10 @@ impl Source {
             size,
         )?;
         let session = pool.CreateCaptureSession(&item)?;
-        let closed = Arc::new(AtomicBool::new(false));
-        let signal = closed.clone();
+        let lifetime = SourceLifetime::new(consent);
+        let signal = lifetime.clone();
         let token = item.Closed(&windows::Foundation::TypedEventHandler::new(move |_, _| {
-            signal.store(true, Ordering::Release);
+            signal.revoke();
             Ok(())
         }))?;
         let source = Self {
@@ -93,25 +91,50 @@ impl Source {
             direct,
             size,
             label,
-            closed,
+            lifetime,
             token,
             sequence: 0,
             captured_qpc: 0,
+            frame_epoch: None,
             frame: None,
         };
         // Keep the system border and the user's capture policy unchanged.
         source.session.StartCapture()?;
+        if source.closed() {
+            return Err(E_FAIL.into());
+        }
         Ok(source)
     }
     pub fn closed(&self) -> bool {
-        self.closed.load(Ordering::Acquire)
+        self.lifetime.closed()
     }
-    pub fn update(&mut self, since: i64) -> Result<bool> {
-        if self.captured_qpc <= since {
-            self.frame = None;
+
+    pub fn lifetime(&self) -> SourceLifetime {
+        self.lifetime.clone()
+    }
+
+    pub fn revoke(&self) {
+        self.lifetime.revoke();
+    }
+
+    pub fn discard_frame(&mut self) {
+        self.frame = None;
+        self.frame_epoch = None;
+    }
+
+    pub fn matches_frame(&self, sequence: u64, generation: u64) -> bool {
+        !self.closed()
+            && self.sequence == sequence
+            && self.frame_epoch == Some(generation)
+            && self.frame.is_some()
+    }
+
+    pub fn update(&mut self, generation: u64, protection_cutoff: i64) -> Result<bool> {
+        let since = self.lifetime.cutoff(protection_cutoff);
+        if self.captured_qpc <= since || self.frame_epoch != Some(generation) || self.closed() {
+            self.discard_frame();
         }
         if self.closed() {
-            self.frame = None;
             return Err(E_FAIL.into());
         }
         let frame = match self.pool.TryGetNextFrame() {
@@ -128,7 +151,7 @@ impl Source {
         check_size(size)?;
         if size.Width != self.size.Width || size.Height != self.size.Height {
             frame.Close()?;
-            self.frame = None;
+            self.discard_frame();
             self.pool.Recreate(
                 &self.direct,
                 DirectXPixelFormat::B8G8R8A8UIntNormalized,
@@ -185,19 +208,25 @@ impl Source {
             .iter()
             .all(|p| p[..3] == [0, 0, 0])
         {
-            self.frame = None;
+            self.discard_frame();
             return Ok(false);
         }
         let bytes = imaging::jpeg(w, h, &pixels)?;
+        if self.closed() {
+            self.discard_frame();
+            return Err(E_FAIL.into());
+        }
         let (w, h) = imaging::scaled(w, h, 1280);
         self.sequence += 1;
         self.captured_qpc = ticks;
+        self.frame_epoch = Some(generation);
         self.frame = Some((w, h, bytes, captured_at));
         Ok(true)
     }
 }
 impl Drop for Source {
     fn drop(&mut self) {
+        self.revoke();
         let _ = self.item.RemoveClosed(self.token);
         let _ = self.session.Close();
         let _ = self.pool.Close();

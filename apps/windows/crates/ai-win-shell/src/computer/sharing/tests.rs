@@ -3,6 +3,7 @@
 // cargo test -p ai-win-shell sharing::tests -- --ignored --nocapture --test-threads=1
 // Follow the console prompts and select only the named windows on the picker Windows tab.
 // On systems that show a system capture border, verify it stays visible around each selected sample.
+mod budget;
 mod controls;
 mod epoch;
 mod fixture;
@@ -78,12 +79,14 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
     fixture.assert_empty();
 
     let mut ids = Vec::new();
+    let mut cursor = Vec::new();
     for index in 0..4 {
         fixture.expect_selection(index);
-        fixture
+        let ack = fixture
             .sharing
             .handle(&start(), &env, &fixture.stop())
             .unwrap();
+        cursor = assert_selection_ack(&ack, index + 1);
         let previews = fixture.sharing.previews();
         assert_eq!(previews.len(), index + 1);
         let preview = previews
@@ -103,11 +106,11 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
     );
 
     let deadline = Instant::now() + Duration::from_secs(15);
-    loop {
+    let (mut queued, delivery) = loop {
         let reply = fixture
             .sharing
             .handle(
-                &json!({"kind":"screenShare","mode":"read","timeoutMs":0}),
+                &json!({"kind":"screenShare","mode":"read","timeoutMs":0,"after":cursor}),
                 &env,
                 &|| false,
             )
@@ -115,41 +118,34 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
         assert_eq!(reply["state"], "sharing");
         let frames = reply["sources"].as_array().unwrap();
         assert_eq!(frames.len(), 4);
-        if frames.iter().all(|f| f["state"] == "frame") {
+        if frames.iter().all(|f| f["state"] == "frame")
+            && let Some(delivery) = fixture.sharing.frame_guard(frames)
+            && delivery()
+        {
             frames.iter().for_each(assert_jpeg);
-            break;
+            break (frames.clone(), delivery);
         }
         assert!(
             Instant::now() < deadline,
             "selected windows did not produce four frames"
         );
         thread::sleep(Duration::from_millis(50));
-    }
+    };
 
-    let context = json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":2});
-    let shared = fixture.sharing.handle(&context, &env, &|| false).unwrap();
-    let sources = shared["sources"].as_array().unwrap();
-    let cursor = shared["sharedSources"].as_array().unwrap();
-    assert_eq!(sources.len(), 2);
-    assert_eq!(cursor.len(), 2);
-    for (frame, position) in sources.iter().zip(cursor) {
-        assert_eq!(frame["sourceId"], position["sourceId"]);
-        assert_eq!(frame["sequence"], position["sequence"]);
-    }
+    budget::check(&mut fixture, &env, &ids);
 
     let mut other = env.clone();
     other["taskId"] = json!("other-task");
-    assert_eq!(
-        fixture
-            .sharing
-            .handle(
-                &json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":4}),
-                &other,
-                &|| false
-            )
-            .unwrap()["sources"],
-        json!([])
-    );
+    let foreign = fixture
+        .sharing
+        .handle(
+            &json!({"kind":"screenContext","targetRefIds":[],"includeShared":true,"limit":4}),
+            &other,
+            &|| false,
+        )
+        .unwrap();
+    assert_eq!(foreign["sources"], json!([]));
+    assert_eq!(foreign["sharedSources"], json!([]));
     assert_eq!(
         fixture
             .sharing
@@ -162,8 +158,8 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
         ended("stopped")
     );
     assert_eq!(fixture.sharing.previews().len(), 4);
-    for id in &ids[..3] {
-        fixture
+    for (index, id) in ids[..3].iter().enumerate() {
+        let ack = fixture
             .sharing
             .handle(
                 &json!({"kind":"screenShare","mode":"stop","sourceId":id}),
@@ -171,6 +167,15 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
                 &|| false,
             )
             .unwrap();
+        assert_selection_ack(&ack, 3 - index);
+        assert!(!delivery());
+        fixture.sharing.validate_delivery(&mut queued);
+        let revoked = queued
+            .iter()
+            .find(|frame| frame["sourceId"] == *id)
+            .unwrap();
+        assert_eq!(revoked["state"], "unavailable");
+        assert!(revoked.get("base64").is_none());
         assert!(
             fixture
                 .sharing
@@ -185,16 +190,35 @@ fn four_selected_sources_hold_one_lease_until_the_final_window_closes() {
     assert_cancelled_selection(&mut fixture, &env);
     assert_eq!(fixture.sharing.previews().len(), 1);
     assert_eq!(fixture.devices.held(), [DeviceResource::ScreenCapture]);
-    fixture.close.send(3).unwrap();
     let deadline = Instant::now() + Duration::from_secs(10);
-    while !fixture.sharing.previews().is_empty() {
-        fixture.sharing.maintain();
+    let (mut final_frame, final_guard) = loop {
+        let frames = fixture.sharing.monitor();
+        if let Some(guard) = fixture.sharing.frame_guard(&frames)
+            && guard()
+        {
+            break (frames, guard);
+        }
         assert!(
             Instant::now() < deadline,
-            "closing the last HWND did not release capture"
+            "remaining HWND produced no frame"
+        );
+        thread::sleep(Duration::from_millis(25));
+    };
+    let id = ids[3].as_str().unwrap();
+    let source = fixture.sharing.sources[id].lifetime();
+    fixture.close.send(3).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !source.closed() {
+        assert!(
+            Instant::now() < deadline,
+            "the selected HWND did not raise Closed"
         );
         thread::sleep(Duration::from_millis(25));
     }
+    assert!(!final_guard());
+    fixture.sharing.validate_delivery(&mut final_frame);
+    assert_eq!(final_frame[0]["state"], "unavailable");
+    assert!(final_frame[0].get("base64").is_none());
     fixture.assert_empty();
 }
 
@@ -232,6 +256,22 @@ fn lock_revokes_frames_and_releases_capture() {
     assert_eq!(frames[0]["reason"], "locked");
     assert!(frames[0].get("base64").is_none());
     fixture.assert_empty();
+}
+
+fn assert_selection_ack(reply: &Value, count: usize) -> Vec<Value> {
+    assert_eq!(reply["state"], "sharing");
+    let sources = reply["sources"].as_array().unwrap();
+    assert_eq!(sources.len(), count);
+    sources
+        .iter()
+        .map(|source| {
+            assert_eq!(source["state"], "unavailable");
+            assert_eq!(source["reason"], "starting");
+            assert_eq!(source["sequence"], 0);
+            assert!(source.get("base64").is_none());
+            json!({"sourceId":source["sourceId"],"sequence":0})
+        })
+        .collect()
 }
 
 fn assert_cancelled_selection(fixture: &mut Fixture, env: &Value) {

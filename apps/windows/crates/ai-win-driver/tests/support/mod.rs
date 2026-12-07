@@ -4,6 +4,7 @@ mod grants;
 mod input_controls;
 mod input_fixture;
 mod process;
+mod semantic_fixture;
 mod uia_password;
 
 use ai_win_driver_kit::*;

@@ -146,11 +146,14 @@ mod tests {
             properties
                 .HandlePropertyChangedEvent(None, UIA_NamePropertyId, &VARIANT::default())
                 .unwrap();
-            assert_eq!(state.input_generation(), initial);
+            state.require_input_generation(initial).unwrap();
             properties
                 .HandlePropertyChangedEvent(None, UIA_IsPasswordPropertyId, &VARIANT::from(true))
                 .unwrap();
-            assert_eq!(state.input_generation(), initial + 1);
+            let failure = state.require_input_generation(initial).unwrap_err();
+            assert_eq!(failure.code, Code::StaleElement);
+            assert!(!failure.may_have_dispatched);
+            state.require_input_generation(initial + 1).unwrap();
             structure
                 .HandleStructureChangedEvent(
                     None,
@@ -158,7 +161,8 @@ mod tests {
                     std::ptr::null(),
                 )
                 .unwrap();
-            assert_eq!(state.input_generation(), initial + 2);
+            assert!(state.require_input_generation(initial + 1).is_err());
+            state.require_input_generation(initial + 2).unwrap();
         }
         assert!(state.check().is_ok());
         assert!(state.can_restore());

@@ -2,6 +2,7 @@ mod actions;
 mod context;
 mod delivery;
 mod dispatch;
+mod frame_proofs;
 mod journal;
 mod native;
 mod planner;
@@ -9,6 +10,7 @@ mod policy;
 mod progress;
 mod select;
 mod service;
+mod visual_delivery;
 use super::{
     apps, browser, chrome,
     driver::Driver,
@@ -41,6 +43,7 @@ pub(crate) struct Worker {
     targets: Targets,
     browsers: BTreeMap<String, context::BrowserSource>,
     sharing: Sharing,
+    visual_watch: Option<super::sharing::Watch>,
     journal: Journal,
     devices: DeviceArbiter,
     board: Live,
@@ -106,6 +109,7 @@ impl Config {
             let seen = self.serial.load(Ordering::Acquire);
             let mut w = Worker {
                 sharing: Sharing::new(self.devices.clone(), self.picker, self.wake.clone()),
+                visual_watch: None,
                 journal,
                 devices: self.devices,
                 board: self.board,
@@ -176,6 +180,7 @@ impl Worker {
         self.targets.clear();
         self.browsers.clear();
         self.sharing.clear();
+        self.visual_watch.take();
         browser::disconnect();
         chrome::disconnect();
     }
@@ -231,9 +236,21 @@ impl Worker {
             self.browsers.retain(|_, b| b.preview["runId"] != run);
         }
         self.sharing.maintain();
+        if self.targets.is_empty() && self.browsers.is_empty() {
+            self.visual_watch.take();
+        }
         if self.next_preview <= Instant::now() {
             self.next_preview = Instant::now() + Duration::from_millis(500);
             let mut frames = self.sharing.monitor();
+            let ids = self
+                .targets
+                .iter()
+                .filter(|(_, t)| t.observed)
+                .take(4 - frames.len().min(4))
+                .map(|(id, _)| id.clone())
+                .collect::<Vec<_>>();
+            let mut scopes =
+                self.visual_sources(&ids.iter().map(String::as_str).collect::<Vec<_>>(), None);
             for (id, t) in self
                 .targets
                 .iter_mut()
@@ -248,32 +265,32 @@ impl Worker {
                 };
                 frames.push(context::window_frame(t, id, &self.devices, &stop));
             }
-            for b in self.browsers.values_mut() {
-                let current = b
-                    .last_frame
-                    .as_ref()
-                    .is_some_and(|(at, _)| at.elapsed() < Duration::from_secs(2))
-                    && Instant::now() < b.expires
-                    && desktop::interactive()
-                    && chrome::preview_current(&b.preview, &b.reference);
+            for (id, b) in &mut self.browsers {
+                let current =
+                    b.last_frame.as_ref().is_some_and(|(at, _, valid)| {
+                        at.elapsed() < Duration::from_secs(2) && valid()
+                    }) && Instant::now() < b.expires
+                        && desktop::interactive()
+                        && chrome::preview_current(&b.preview, &b.reference);
                 if !current {
                     b.last_frame = None;
                 }
-                if let Some((_, frame)) = &b.last_frame
+                if let Some((_, frame, valid)) = &b.last_frame
                     && frames.len() < 4
                 {
                     frames.push(frame.clone());
+                    scopes.insert(id.clone(), valid.clone());
                 }
             }
             self.publish();
             self.sharing.validate_delivery(&mut frames);
-            let guard = self.sharing.frame_guard();
+            let guards = self.frame_proofs(&frames, &scopes);
             if let Ok(mut b) = self.board.lock()
                 && self.serial.load(Ordering::Acquire) == serial
             {
                 b.publish_frames(frames, serial);
-                if let Some(guard) = guard {
-                    b.guard_sources(|id| self.sharing.contains_source(id), guard);
+                for (source, guard) in guards {
+                    b.guard_sources(|id| id == source, guard);
                 }
             }
             (self.wake)();

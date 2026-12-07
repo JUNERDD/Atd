@@ -76,6 +76,13 @@ pub(super) fn preview_current(env: &Value, reference: &Value) -> bool {
     channel().is_some_and(|channel| channel.preview_current(env, reference))
 }
 
+pub(super) fn preview_guard(
+    env: &Value,
+    reference: &Value,
+) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
+    channel()?.preview_guard(env, reference)
+}
+
 #[cfg(test)]
 pub(super) use session::fixture_recovery;
 

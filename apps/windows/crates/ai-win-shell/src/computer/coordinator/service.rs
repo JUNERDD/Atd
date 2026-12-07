@@ -54,14 +54,16 @@ impl Worker {
                 .get(request.frame().run_id())
                 .copied()
         };
-        let stop = || {
+        let end = parsed.end;
+        let stop = move || {
             run_deadline.is_some_and(|at| Instant::now() >= at)
                 || cancelled.reason().is_some()
                 || version.load(Ordering::Acquire) != serial
                 || closed.load(Ordering::Acquire)
-                || Instant::now() >= parsed.end
+                || Instant::now() >= end
         };
-        let mut result = if stop() {
+        let mut scopes = visual_delivery::Sources::new();
+        let result = if stop() {
             Err(error("cancelled", "The request is no longer active."))
         } else if self.revoked.contains(request.frame().run_id())
             && !matches!(parsed.op["kind"].as_str(), Some("status" | "release"))
@@ -71,15 +73,46 @@ impl Worker {
                 "The person stopped this computer session.",
             ))
         } else {
-            self.dispatch(&parsed.op, &parsed.env, owner, &stop, &request)
+            scopes = self.request_sources(&parsed.op, &parsed.env);
+            self.dispatch(&parsed.op, &parsed.env, owner, &stop, &request, &mut scopes)
         };
-        if matches!(
-            parsed.op["kind"].as_str(),
-            Some("screenContext" | "screenShare")
-        ) && let Ok(reply) = &mut result
-            && let Some(frames) = reply["sources"].as_array_mut()
-        {
-            self.sharing.validate_delivery(frames);
+        let kind = parsed.op["kind"].as_str();
+        let target = &parsed.op["targetRef"];
+        let scoped_observe =
+            kind == Some("observe") && matches!(target["engine"].as_str(), Some("atd" | "chrome"));
+        let observation = scoped_observe
+            || kind == Some("screenContext")
+            || (kind == Some("screenShare") && parsed.op["mode"] == "read");
+        if observation && let Ok(mut reply) = result {
+            let guards = if scoped_observe {
+                let id = target["id"].as_str().unwrap_or_default();
+                let scope = scopes.remove(id);
+                let proof = if target["engine"] == "chrome" {
+                    self.browsers.get_mut(id).and_then(|b| {
+                        let proof = b.frame_guard(&reply, scope.as_ref())?;
+                        let stopped = stop.clone();
+                        let display = proof.clone();
+                        let valid: visual_delivery::Guard =
+                            Arc::new(move || !stopped() && display());
+                        if valid() {
+                            b.last_frame =
+                                b.image(&reply).map(|frame| (Instant::now(), frame, valid));
+                        }
+                        Some(proof)
+                    })
+                } else {
+                    scope
+                };
+                vec![proof.unwrap_or_else(|| Arc::new(|| false))]
+            } else if let Some(frames) = reply.get_mut("sources").and_then(Value::as_array_mut) {
+                self.sharing.validate_delivery(frames);
+                self.frame_proofs(frames, &scopes).into_values().collect()
+            } else {
+                Vec::new()
+            };
+            let current = Arc::new(move || !stop() && guards.iter().all(|valid| valid()));
+            request.complete_observation(reply, current);
+            return;
         }
         if stop() && parsed.op["kind"] != "act" {
             request.complete(Err(error("cancelled", "The computer request ended.")));

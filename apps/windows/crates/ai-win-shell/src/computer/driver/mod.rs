@@ -5,7 +5,10 @@ mod tests;
 use ai_win_driver_kit::*;
 use process::Child;
 use std::{
-    sync::mpsc::{self, Receiver, Sender},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver, Sender},
+    },
     thread::{self, JoinHandle},
     time::{Duration, Instant},
 };
@@ -94,6 +97,10 @@ impl Driver {
         driver.hello = hello;
         Ok(driver)
     }
+    pub fn preview_guard(&self) -> Option<Arc<dyn Fn() -> bool + Send + Sync>> {
+        self.child.as_ref()?.preview_guard()
+    }
+
     pub fn running(&self) -> bool {
         self.child
             .as_ref()
@@ -168,6 +175,7 @@ impl Driver {
     fn stop(&mut self) {
         self.tx.take();
         if let Some(child) = self.child.take() {
+            child.revoke();
             child.exited(100);
             drop(child)
         }

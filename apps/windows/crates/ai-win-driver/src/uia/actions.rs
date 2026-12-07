@@ -14,14 +14,16 @@ impl Uia {
         operation: &Operation<'_>,
         primitive: &DriverPrimitive,
     ) -> Result<bool> {
+        let _watch = self.watch_input(operation)?;
+        let generation = operation.cancellation.input_generation();
         self.require_unprotected_focus()?;
         match primitive {
             DriverPrimitive::AxAction { element, action } => {
-                let element = self.element(operation, element)?;
+                let element = self.element(operation, element, generation)?;
                 self.action_pattern(operation, &element, *action)
             }
             DriverPrimitive::AxSetValue { element, value } => {
-                let element = self.element(operation, element)?;
+                let element = self.element(operation, element, generation)?;
                 self.write_text(operation, &element, value, None)
             }
             DriverPrimitive::AxInsertText {
@@ -35,14 +37,14 @@ impl Uia {
                         "Text insertion requires an explicit replacement range",
                     )
                 })?;
-                let element = self.element(operation, element)?;
+                let element = self.element(operation, element, generation)?;
                 self.write_text(operation, &element, text, Some(range))
             }
             DriverPrimitive::AxScroll {
                 element: Some(element),
                 kind,
             } => {
-                let element = self.element(operation, element)?;
+                let element = self.element(operation, element, generation)?;
                 self.scroll(operation, &element, *kind)
             }
             DriverPrimitive::AxFocus { .. } => Err(DriverFailure::new(
@@ -57,7 +59,12 @@ impl Uia {
         }
     }
 
-    fn element(&self, operation: &Operation<'_>, token: &str) -> Result<BoundElement> {
+    fn element(
+        &self,
+        operation: &Operation<'_>,
+        token: &str,
+        generation: u64,
+    ) -> Result<BoundElement> {
         let stale = || {
             DriverFailure::new(
                 Code::StaleElement,
@@ -79,6 +86,7 @@ impl Uia {
         Ok(BoundElement {
             element: element.clone(),
             original,
+            generation,
         })
     }
 }
@@ -93,11 +101,12 @@ fn no_route() -> DriverFailure {
 struct BoundElement {
     element: IUIAutomationElement,
     original: Path,
+    generation: u64,
 }
 
 impl Uia {
     fn recheck(&self, operation: &Operation<'_>, bound: &BoundElement) -> Result<()> {
-        self.require_unprotected_focus()?;
+        operation.input_preflight()?;
         let current = self.unprotected_path(
             operation.target.hwnd,
             operation.target.wire.pid,
@@ -105,7 +114,10 @@ impl Uia {
             Code::StaleElement,
         )?;
         self.require_unchanged_path(&bound.original, &current)?;
-        operation.check()
+        let focus = self.require_unprotected_focus()?;
+        current.require_native_owners(operation.target.hwnd, operation.target.wire.pid)?;
+        focus.require_current()?;
+        operation.check_input_generation(bound.generation)
     }
 
     fn dispatch(

@@ -165,6 +165,14 @@ impl Target {
             && self.window.current()
             && self.driver.running()
     }
+    pub fn visual_guard(&self) -> Option<super::visual_delivery::Guard> {
+        let driver = self.driver.preview_guard()?;
+        let window = self.window.visual_guard()?;
+        let expires = self.expires.min(self.last + Duration::from_secs(120));
+        Some(std::sync::Arc::new(move || {
+            Instant::now() < expires && driver() && window()
+        }))
+    }
     pub fn touch(&mut self) {
         self.last = Instant::now()
     }

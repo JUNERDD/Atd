@@ -2,7 +2,7 @@ use super::super::utils::id;
 use windows::{
     Win32::{
         Foundation::{HANDLE, HWND},
-        UI::WindowsAndMessaging::{GetPropW, RemovePropW, SetPropW},
+        UI::WindowsAndMessaging::{GetPropW, IsIconic, IsWindowVisible, RemovePropW, SetPropW},
     },
     core::HSTRING,
 };
@@ -29,6 +29,20 @@ impl Marker {
         &self.name
     }
 
+    pub fn visual_guard(&self) -> impl Fn() -> bool + Send + Sync + 'static {
+        let handle = self.hwnd.0.addr();
+        let name = self.wide.clone();
+        move || {
+            let hwnd = HWND(std::ptr::without_provenance_mut(handle));
+            // SAFETY: User32 reads the window's own property list. The proof owns no HWND or
+            // marker, so destruction, release, or numeric handle reuse invalidates it.
+            unsafe {
+                IsWindowVisible(hwnd).as_bool()
+                    && !IsIconic(hwnd).as_bool()
+                    && GetPropW(hwnd, &name) == tag()
+            }
+        }
+    }
     pub fn current(&self) -> bool {
         // SAFETY: A destroyed window or a different object returns a missing property.
         unsafe { GetPropW(self.hwnd, &self.wide) == tag() }
@@ -79,8 +93,13 @@ mod tests {
             let first = window();
             let marker = Marker::attach(first).unwrap();
             assert!(marker.current());
+            let guard = marker.visual_guard();
+            assert!(!guard());
+            let _ = ShowWindow(first, SW_SHOWNOACTIVATE);
+            assert!(guard());
             let name = marker.wide.clone();
             drop(marker);
+            assert!(!guard());
             assert!(GetPropW(first, &name).is_invalid());
             let marker = Marker::attach(first).unwrap();
             DestroyWindow(first).unwrap();

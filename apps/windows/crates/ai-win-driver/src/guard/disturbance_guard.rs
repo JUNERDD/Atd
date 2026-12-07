@@ -21,11 +21,11 @@ use windows::{
                 CallNextHookEx, DispatchMessageW, EVENT_OBJECT_CREATE, EVENT_OBJECT_DESTROY,
                 EVENT_OBJECT_FOCUS, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_REORDER,
                 EVENT_OBJECT_STATECHANGE, EVENT_SYSTEM_DESKTOPSWITCH, EVENT_SYSTEM_FOREGROUND,
-                GA_ROOT, GetAncestor, GetPropW, GetWindowThreadProcessId, HHOOK, KBDLLHOOKSTRUCT,
-                LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT, MWMO_INPUTAVAILABLE,
-                MsgWaitForMultipleObjectsEx, OBJID_WINDOW, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
-                SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL, WH_MOUSE_LL,
-                WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE, WTS_CONSOLE_DISCONNECT,
+                GA_ROOT, GetAncestor, GetForegroundWindow, GetPropW, GetWindowThreadProcessId,
+                HHOOK, KBDLLHOOKSTRUCT, LLKHF_INJECTED, LLMHF_INJECTED, MSG, MSLLHOOKSTRUCT,
+                MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, OBJID_WINDOW, PM_REMOVE,
+                PeekMessageW, QS_ALLINPUT, SetWindowsHookExW, UnhookWindowsHookEx, WH_KEYBOARD_LL,
+                WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WM_WTSSESSION_CHANGE, WTS_CONSOLE_DISCONNECT,
                 WTS_REMOTE_DISCONNECT, WTS_SESSION_LOCK,
             },
         },
@@ -118,8 +118,16 @@ unsafe extern "system" fn window_event(
         }
         let selected = HWND(std::ptr::without_provenance_mut(target.window_id as usize));
         // SAFETY: Lookup only the root of the observed metadata event; no provider calls.
-        let same_window = hwnd == selected || unsafe { GetAncestor(hwnd, GA_ROOT) } == selected;
-        if (same_window || (event == EVENT_OBJECT_DESTROY && thread == *target_thread))
+        let root = unsafe { GetAncestor(hwnd, GA_ROOT) };
+        let same_window = hwnd == selected || root == selected;
+        // Also invalidate background writes if another foreground window changes focus.
+        // SAFETY: This reads the current HWND only, retaining no foreign element metadata.
+        let foreground_focus = event == EVENT_OBJECT_FOCUS
+            && !root.is_invalid()
+            && root == unsafe { GetForegroundWindow() };
+        if (same_window
+            || foreground_focus
+            || (event == EVENT_OBJECT_DESTROY && thread == *target_thread))
             && (event == EVENT_OBJECT_FOCUS || (object == OBJID_WINDOW.0 && child == 0))
         {
             state.input_changed();

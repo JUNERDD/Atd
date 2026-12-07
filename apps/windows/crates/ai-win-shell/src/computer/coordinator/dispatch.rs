@@ -8,6 +8,7 @@ impl Worker {
         owner: HWND,
         stop: &dyn Fn() -> bool,
         request: &ComputerRequest,
+        scopes: &mut visual_delivery::Sources,
     ) -> Reply {
         let kind = op["kind"].as_str().unwrap_or("");
         if kind == "status" {
@@ -23,7 +24,7 @@ impl Worker {
             return Err(error("busy", "Another attended run owns the computer."));
         }
         if kind == "screenContext" {
-            return self.context(op, env, stop);
+            return self.context(op, env, stop, scopes);
         }
         if kind == "screenShare" {
             let reply = self.sharing.handle(op, env, stop);
@@ -182,11 +183,7 @@ impl Worker {
                 self.browsers.remove(id);
             } else if let Some(b) = self.browsers.get_mut(id) {
                 b.observed = result.is_ok();
-                b.last_frame = result
-                    .as_ref()
-                    .ok()
-                    .and_then(|v| b.image(v))
-                    .map(|v| (Instant::now(), v));
+                b.last_frame = None;
             }
             return result;
         }

@@ -77,6 +77,7 @@ try {
     sign('sha256', receipt, { key: privateKey, dsaEncoding: 'ieee-p1363' }),
   );
   const nativeTests = new Map([
+    ['uia::protection::tests::password_proof_accepts_only_explicit_uia_boolean_metadata', false],
     ['input::edge::tests::native_send_edge_rejects_same_window_focus_and_layout_changes', true],
     [
       'uia::input_watch::tests::ui_only_protection_and_reparent_notifications_invalidate_the_input_generation',
@@ -87,6 +88,7 @@ try {
   if (!native) throw new Error('Cargo did not build the Windows native edge fixture.');
   const tests = [
     'scoped_uia_foreground_policy_and_password_refusal',
+    'support::semantic_fixture::background_write_requires_bound_protection_without_activation',
     'support::input_fixture::ordinary_edit_cannot_receive_input_under_a_protected_native_ancestor',
     'support::input_fixture::pointer_refuses_a_different_focus_protected_only_by_uia',
     'support::input_fixture::click_failure_distinguishes_cursor_motion_from_a_delivered_first_button',

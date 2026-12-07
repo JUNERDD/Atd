@@ -1,5 +1,6 @@
 mod actions;
 mod input_watch;
+mod native_focus;
 mod pointer;
 mod protection;
 mod snapshot;
@@ -7,6 +8,7 @@ mod virtual_desktop;
 
 use crate::guard::Operation;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
+use native_focus::NativeFocus;
 pub(crate) use pointer::PointerBinding;
 pub(crate) use protection::native_input_blocked;
 use windows::Win32::{
@@ -21,7 +23,7 @@ use windows::Win32::{
             UIA_WindowPatternId, WindowVisualState_Minimized,
         },
         Shell::IVirtualDesktopManager,
-        WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId, IsIconic},
+        WindowsAndMessaging::IsIconic,
     },
 };
 
@@ -97,7 +99,7 @@ impl Uia {
         }
     }
 
-    pub(crate) fn require_unprotected_focus(&self) -> Result<(), DriverFailure> {
+    pub(crate) fn require_unprotected_focus(&self) -> Result<NativeFocus, DriverFailure> {
         let denied = || {
             DriverFailure::new(
                 Code::SecureInput,
@@ -107,21 +109,16 @@ impl Uia {
         // SAFETY: Only read focus, native ownership and protection metadata. Background UIA
         // work may target a different window, but never proceeds through unknown global focus.
         unsafe {
-            let window = GetForegroundWindow();
-            let mut pid = 0;
-            if GetWindowThreadProcessId(window, Some(&mut pid)) == 0 {
-                return Err(denied());
-            }
+            let binding = NativeFocus::read()?;
+            let (window, pid) = (binding.root, binding.pid);
             let focus = self.automation.GetFocusedElement().map_err(|_| denied())?;
             let path = self.unprotected_path(window, pid, &focus, Code::SecureInput)?;
             let current = self.automation.GetFocusedElement().map_err(|_| denied())?;
             let verified = self.unprotected_path(window, pid, &current, Code::SecureInput)?;
             self.require_unchanged_path(&path, &verified)?;
-            if GetForegroundWindow() != window {
-                return Err(denied());
-            }
+            binding.require_current()?;
+            Ok(binding)
         }
-        Ok(())
     }
 
     pub(crate) fn observed_focus(&self) -> Result<&IUIAutomationElement, DriverFailure> {

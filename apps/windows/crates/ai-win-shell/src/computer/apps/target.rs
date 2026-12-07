@@ -25,6 +25,9 @@ impl Window {
     pub fn property(&self) -> Option<&str> {
         self.marker.as_ref().map(|m| m.name())
     }
+    pub fn visual_guard(&self) -> Option<impl Fn() -> bool + Send + Sync + 'static> {
+        self.marker.as_ref().map(|m| m.visual_guard())
+    }
     pub fn current(&self) -> bool {
         let hwnd = HWND(self.target.window_id as usize as *mut _);
         let mut pid = 0;

@@ -95,7 +95,7 @@ const surfaces = new Surfaces(
     content: (tabId, intent, reply, origin, id) =>
       handleContentIntent(contentDeps, tabId, intent, reply, origin, id),
     invalidContent: (tabId, message) => handleInvalidContent(contentDeps, tabId, message),
-    lostDocument: (tabId) => windowsAccess.display.withdraw(tabId),
+    lostDocument: (tabId) => windowsAccess.withdraw(tabId),
     panel: (intent, reply) => handlePanelIntent(panelDeps, intent, reply),
     options: (intent, tab) => handleOptionsIntent(optionsDeps, intent, tab),
     pageOpened: () => void refreshShortcuts(store),

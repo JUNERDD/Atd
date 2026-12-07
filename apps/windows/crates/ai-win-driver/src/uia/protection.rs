@@ -1,9 +1,12 @@
 use super::Uia;
 use ai_win_driver_kit::{DriverFailure, DriverRefusalCode as Code};
-use windows::Win32::UI::Accessibility::IUIAutomationElement;
+use windows::Win32::UI::Accessibility::{IUIAutomationElement, UIA_IsPasswordPropertyId};
 use windows::{
     Win32::{
-        Foundation::{ERROR_SUCCESS, GetLastError, HWND, LPARAM, SetLastError},
+        Foundation::{
+            ERROR_SUCCESS, GetLastError, HWND, LPARAM, SetLastError, VARIANT_FALSE, VARIANT_TRUE,
+        },
+        System::Variant::{VARIANT, VT_BOOL},
         UI::WindowsAndMessaging::{
             ES_PASSWORD, EnumChildWindows, GA_PARENT, GWL_STYLE, GetAncestor, GetClassNameW,
             GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowVisible, RealGetWindowClassW,
@@ -67,6 +70,29 @@ pub(super) fn visible_password(window: HWND) -> bool {
 
 pub(super) struct Path {
     elements: Vec<(IUIAutomationElement, Vec<HWND>)>,
+}
+
+impl Path {
+    pub(super) fn require_native_owners(&self, root: HWND, pid: u32) -> Result<(), DriverFailure> {
+        for (_, expected) in &self.elements {
+            let Some(&owner) = expected.first() else {
+                continue;
+            };
+            let current = native_path(owner, root, pid).map_err(|_| {
+                DriverFailure::new(
+                    Code::SecureInput,
+                    "Native element ownership could not be verified",
+                )
+            })?;
+            if current != *expected {
+                return Err(DriverFailure::new(
+                    Code::StaleElement,
+                    "A native element ancestor changed",
+                ));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Uia {
@@ -246,7 +272,10 @@ pub(super) fn unprotected_owner(element: &IUIAutomationElement) -> Result<HWND, 
     // SAFETY: Read only native ownership and protection metadata. A null HWND is legitimate for
     // a virtual element; its owning path must still contain the selected root.
     unsafe {
-        if element.CurrentIsPassword().map_err(|_| denied())?.as_bool() {
+        let password = element
+            .GetCurrentPropertyValueEx(UIA_IsPasswordPropertyId, true)
+            .map_err(|_| denied())?;
+        if password_property(&password) != Some(false) {
             return Err(denied());
         }
         let owner = element.CurrentNativeWindowHandle().map_err(|_| denied())?;
@@ -254,5 +283,33 @@ pub(super) fn unprotected_owner(element: &IUIAutomationElement) -> Result<HWND, 
             return Err(denied());
         }
         Ok(owner)
+    }
+}
+
+fn password_property(value: &VARIANT) -> Option<bool> {
+    // SAFETY: Read the bool union member only for the documented VARIANT_BOOL tag.
+    unsafe {
+        let raw = &*value.Anonymous.Anonymous;
+        if raw.vt != VT_BOOL {
+            return None;
+        }
+        match raw.Anonymous.boolVal {
+            VARIANT_FALSE => Some(false),
+            VARIANT_TRUE => Some(true),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn password_proof_accepts_only_explicit_uia_boolean_metadata() {
+        assert_eq!(password_property(&VARIANT::from(false)), Some(false));
+        assert_eq!(password_property(&VARIANT::from(true)), Some(true));
+        assert_eq!(password_property(&VARIANT::default()), None);
+        assert_eq!(password_property(&VARIANT::from(0_i32)), None);
     }
 }

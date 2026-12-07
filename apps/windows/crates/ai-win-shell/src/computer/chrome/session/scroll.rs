@@ -27,6 +27,10 @@ pub(super) struct Observed {
 }
 
 impl Observed {
+    pub(super) fn preview(&self) -> (&str, &str, Instant) {
+        (&self.id, &self.document, self.at + OBSERVATION_LIFE)
+    }
+
     pub fn remember(run: &mut super::runs::Run, id: &str, document: &Value) {
         if let Some(record) = Self::new(id, document) {
             run.observations
