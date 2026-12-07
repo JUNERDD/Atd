@@ -1,5 +1,7 @@
 use std::{
+    pin::Pin,
     sync::atomic::{AtomicBool, Ordering},
+    task::{Context, Poll},
     time::Duration,
 };
 
@@ -8,18 +10,54 @@ use serde_json::{Value, json};
 use tokio::sync::{mpsc, watch};
 use tokio_tungstenite::tungstenite::{Error, Message};
 
-use super::{ControlAnnouncements, ControlEvent, ControlReply, Outgoing};
+use super::{ControlAnnouncements, ControlEvent, ControlFrame, ControlReply, Outgoing};
 use crate::{
     control_frames::{
         computer_binding_changed, computer_frame, is_control_frame, message_type,
         unreadable_call_id,
     },
     endpoint::ServiceConnection,
-    service_socket::{self, ServiceSocket},
+    service_socket,
 };
 
+// SplitSink stages an item before polling the underlying sink for readiness. Check inside
+// this adapter so the observation is still revocable while the actual WebSocket is blocked.
+pub(super) struct ControlSocket<S>(pub(super) S);
+
+impl<S: Stream + Unpin> Stream for ControlSocket<S> {
+    type Item = S::Item;
+
+    fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
+        Pin::new(&mut self.0).poll_next(cx)
+    }
+}
+
+impl<S: Sink<Message, Error = Error> + Unpin> Sink<ControlFrame> for ControlSocket<S> {
+    type Error = Error;
+
+    fn poll_ready(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Error>> {
+        Pin::new(&mut self.0).poll_ready(cx)
+    }
+
+    fn start_send(mut self: Pin<&mut Self>, frame: ControlFrame) -> Result<(), Error> {
+        let refusal = match &frame.observation {
+            Some(check) => check()?,
+            None => None,
+        };
+        Pin::new(&mut self.0).start_send(refusal.unwrap_or(frame.message))
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Error>> {
+        Pin::new(&mut self.0).poll_flush(cx)
+    }
+
+    fn poll_close(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Result<(), Error>> {
+        Pin::new(&mut self.0).poll_close(cx)
+    }
+}
+
 pub(super) async fn exchange(
-    socket: &mut ServiceSocket,
+    socket: &mut (impl Sink<Message, Error = Error> + Stream<Item = Result<Message, Error>> + Unpin),
     current: ControlAnnouncements,
     endpoints: &mut watch::Receiver<ServiceConnection>,
     updates: &mut watch::Receiver<ControlAnnouncements>,
@@ -27,7 +65,7 @@ pub(super) async fn exchange(
     reply: &ControlReply,
     receive: &impl Fn(ControlEvent),
 ) -> bool {
-    let (sink, source) = socket.split();
+    let (sink, source) = ControlSocket(socket).split();
     let awaiting_pong = AtomicBool::new(false);
     // Both directions run on this connection. If the peer stops reading a large reply, its
     // cancellation can still reach the worker while the bounded socket write waits for space.
@@ -39,7 +77,7 @@ pub(super) async fn exchange(
 }
 
 async fn write(
-    mut sink: impl Sink<Message> + Unpin,
+    mut sink: impl Sink<ControlFrame> + Unpin,
     mut current: ControlAnnouncements,
     updates: &mut watch::Receiver<ControlAnnouncements>,
     frames: &mut mpsc::Receiver<Outgoing>,
@@ -121,7 +159,7 @@ async fn read(
 }
 
 pub(super) async fn announce(
-    socket: &mut (impl Sink<Message> + Unpin),
+    socket: &mut (impl Sink<ControlFrame> + Unpin),
     current: &ControlAnnouncements,
     previous: Option<&ControlAnnouncements>,
 ) -> Result<(), ()> {
@@ -155,6 +193,9 @@ pub(super) async fn announce(
     Ok(())
 }
 
-async fn send_json(socket: &mut (impl Sink<Message> + Unpin), frame: &Value) -> Result<(), ()> {
-    service_socket::send(socket, Message::Text(frame.to_string().into())).await
+async fn send_json(
+    socket: &mut (impl Sink<ControlFrame> + Unpin),
+    frame: &Value,
+) -> Result<(), ()> {
+    service_socket::send(socket, Message::Text(frame.to_string().into()).into()).await
 }

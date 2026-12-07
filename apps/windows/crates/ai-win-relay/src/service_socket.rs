@@ -75,10 +75,7 @@ pub(crate) async fn connect(endpoint: &Endpoint) -> Result<ServiceSocket, ()> {
     Ok(connection)
 }
 
-pub(crate) async fn send(
-    socket: &mut (impl Sink<Message> + Unpin),
-    frame: Message,
-) -> Result<(), ()> {
+pub(crate) async fn send<T>(socket: &mut (impl Sink<T> + Unpin), frame: T) -> Result<(), ()> {
     tokio::time::timeout(Duration::from_secs(5), socket.send(frame))
         .await
         .map_err(|_| ())?
