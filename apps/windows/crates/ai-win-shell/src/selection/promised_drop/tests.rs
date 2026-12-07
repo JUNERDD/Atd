@@ -56,7 +56,7 @@ fn descriptors_reject_traversal_devices_ads_and_truncation() {
 
 #[test]
 fn refuses_synchronous_providers_and_validates_worker_side_contents() {
-    use super::super::{DropEvent, DropTarget};
+    use super::super::{DropAdmission, DropEvent, DropTarget};
     let _apartment = Apartment::open().unwrap();
     let formats = Formats::register();
     let requests = Rc::new(RefCell::new(Vec::new()));
@@ -78,13 +78,21 @@ fn refuses_synchronous_providers_and_validates_worker_side_contents() {
         let document = document.clone();
         Rc::new(move || document.get())
     };
+    let gate = live_document.clone();
+    let queue = queue::Queue::open(
+        Rc::new(move |event| observe.borrow_mut().push(event)),
+        Rc::new(move |admission| match admission {
+            DropAdmission::Offer { document, .. } | DropAdmission::Continue { document, .. } => {
+                gate() == Some(document)
+            }
+        }),
+    )
+    .unwrap();
     let target: IDropTarget = DropTarget {
-        notify: Rc::new(move |event| observe.borrow_mut().push(event)),
-        document: live_document.clone(),
-        allowed: Cell::new(None),
-        serial: Cell::new(0),
+        document: live_document,
+        source: Cell::new(None),
+        queue,
         png: 0,
-        virtual_drop: queue::Queue::open(Rc::new(|_| {}), live_document),
         promised: formats,
     }
     .into();
@@ -96,56 +104,24 @@ fn refuses_synchronous_providers_and_validates_worker_side_contents() {
         target
             .DragEnter(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
             .unwrap();
-        assert_eq!(effect, DROPEFFECT_COPY);
-        assert!(requests.borrow().is_empty());
-        target.DragLeave().unwrap();
-        target
-            .Drop(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
-            .unwrap();
         assert_eq!(effect, DROPEFFECT_NONE);
         assert!(requests.borrow().is_empty());
+        document.set(Some(2));
         effect = DROPEFFECT_COPY;
         target
-            .DragEnter(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
+            .DragOver(MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
             .unwrap();
+        assert_eq!(effect, DROPEFFECT_NONE);
         target
             .Drop(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
             .unwrap();
         assert_eq!(effect, DROPEFFECT_NONE);
     }
-    // SAFETY: Reuse the initialized synthetic OLE target and its owned provider for a drag
-    // that loses its original document before Drop.
-    unsafe {
-        let mut effect = DROPEFFECT_COPY;
-        target
-            .DragEnter(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
-            .unwrap();
-        assert_eq!(effect, DROPEFFECT_COPY);
-        let drag = match events.borrow().last().unwrap() {
-            DropEvent::Over {
-                document: 1,
-                drag,
-                files: 0,
-                attachable: 0,
-            } => *drag,
-            observed => panic!("Unexpected virtual drag event {observed:?}"),
-        };
-        document.set(Some(2));
-        target
-            .Drop(&data, MODIFIERKEYS_FLAGS(0), POINTL::default(), &mut effect)
-            .unwrap();
-        assert_eq!(effect, DROPEFFECT_NONE);
-        assert!(
-            matches!(events.borrow().last(), Some(DropEvent::Leave { document: 1, drag: old }) if *old == drag)
-        );
-    }
-    // This synchronous-only fixture must be declined by the production target. Exercise the
-    // worker-side descriptor and stream handling separately on this fixture's own COM apartment.
-    assert!(requests.borrow().is_empty());
     assert!(matches!(
         events.borrow().last(),
-        Some(DropEvent::Leave { .. })
+        Some(DropEvent::Leave { document: 1, .. })
     ));
+    assert!(requests.borrow().is_empty());
     let batch = formats.receive(&data, || true);
     let staging = batch._staging.as_ref().unwrap().path().to_owned();
     assert_eq!(batch.paths.len(), 2);

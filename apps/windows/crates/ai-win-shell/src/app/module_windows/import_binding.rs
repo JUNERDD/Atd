@@ -1,4 +1,4 @@
-use crate::app::{app_loop::App, module_windows::overlays::media::Media};
+use crate::app::app_loop::App;
 use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface::Panel};
 use ai_win_relay::{Endpoint, RelayState};
 use std::{
@@ -36,7 +36,6 @@ impl DocumentLife {
             endpoint: endpoint.clone(),
             relay: app.relay.clone(),
             live,
-            preview: None,
         })
     }
 
@@ -67,7 +66,6 @@ pub(in crate::app) struct Binding {
     pub endpoint: Endpoint,
     pub relay: Arc<RelayState>,
     pub(in crate::app) live: Arc<AtomicBool>,
-    pub preview: Option<Media>,
 }
 
 impl Binding {
@@ -86,6 +84,52 @@ impl Binding {
     }
     pub(in crate::app) fn current(&self, app: &App) -> bool {
         self.active() && app.module_windows.document(Panel) == Some(self.token)
+    }
+}
+
+pub(in crate::app) struct DragBinding {
+    pub(in crate::app) binding: Binding,
+    session: std::rc::Weak<ai_win_relay::RendererSession>,
+}
+
+impl DragBinding {
+    pub(in crate::app) fn offer(life: &DocumentLife, app: &App, document: u64) -> Option<Self> {
+        if !Self::owns_document(app, document) {
+            return None;
+        }
+        let endpoint = app.relay.endpoint()?;
+        if !endpoint.owner_is_current() {
+            return None;
+        }
+        let binding = life.bind(app, app.module_windows.document(Panel)?, &endpoint)?;
+        let session = super::renderer_session(app, &crate::win32::Surface::Panel)?;
+        Some(Self {
+            binding,
+            session: std::rc::Rc::downgrade(&session),
+        })
+    }
+
+    pub(in crate::app) fn active(&self) -> bool {
+        self.binding.active() && self.session.strong_count() != 0
+    }
+
+    pub(in crate::app) fn current(&self, app: &App, document: u64) -> bool {
+        Self::owns_document(app, document)
+            && self.binding.current(app)
+            && self.binding.endpoint.owner_is_current()
+            && self
+                .session
+                .upgrade()
+                .zip(super::renderer_session(app, &crate::win32::Surface::Panel))
+                .is_some_and(|(origin, current)| std::rc::Rc::ptr_eq(&origin, &current))
+    }
+
+    fn owns_document(app: &App, document: u64) -> bool {
+        !app.quitting.get()
+            && app
+                .windows
+                .get(&crate::win32::Surface::Panel)
+                .is_some_and(|window| window.document.get() == document && app.owns_window(&window))
     }
 }
 

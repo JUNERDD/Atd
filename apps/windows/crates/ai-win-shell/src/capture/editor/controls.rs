@@ -1,4 +1,4 @@
-use self::labels::STYLE;
+use self::labels::{FINISH, STYLE};
 use super::{
     canvas::fill,
     glyph,
@@ -32,6 +32,7 @@ pub(super) enum Action {
     AddText,
     Language,
     PreviewSensitive,
+    CancelSensitive,
     ApplySensitive,
     UseText,
     CancelText,
@@ -51,7 +52,6 @@ const TOOLS: [Tool; 11] = [
     Tool::Spotlight,
     Tool::Number,
 ];
-const FINISH: [Action; 3] = [Action::Cancel, Action::Pin, Action::Save];
 pub(super) const COLORS: [Color; 7] = [
     [66, 62, 242],
     [250, 120, 28],

@@ -148,7 +148,11 @@ impl App {
             presentation: Default::default(),
         })?;
         set_topmost(panel.hwnd.get(), self.prefs.borrow().pinned());
-        panel.enable_drop()?;
+        let app = Rc::downgrade(self);
+        panel.enable_drop(Rc::new(move |admission| {
+            app.upgrade()
+                .is_some_and(|app| app.imports.admit_drop(&app, admission))
+        }))?;
         self.set_shell_language(self.language.get());
         self.windows.show(&panel, false);
         let weak = Rc::downgrade(self);

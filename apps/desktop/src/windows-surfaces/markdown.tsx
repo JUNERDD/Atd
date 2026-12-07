@@ -57,26 +57,35 @@ export function Answer({ text }: { text: string }) {
 function PaintedAnswer({
   text,
   generation,
+  formatted,
   host,
 }: {
   text: string;
   generation: number;
+  formatted: boolean;
   host: HTMLElement;
 }) {
   useLayoutEffect(() => {
     host.dispatchEvent(new CustomEvent('answer-painted', { detail: generation }));
-  }, [text, generation, host]);
-  return <Answer text={text} />;
+  }, [text, generation, formatted, host]);
+  return formatted ? <Answer text={text} /> : <span className="plain-answer">{text}</span>;
 }
 
 const host = document.getElementById('answer');
 if (host) {
   const root = createRoot(host);
   host.addEventListener('render-answer', (event) => {
-    const payload = (event as CustomEvent<{ text: unknown; generation: unknown }>).detail;
+    const payload = (
+      event as CustomEvent<{ text: unknown; generation: unknown; formatted?: boolean }>
+    ).detail;
     if (typeof payload?.text === 'string' && typeof payload.generation === 'number')
       root.render(
-        <PaintedAnswer text={payload.text} generation={payload.generation} host={host} />,
+        <PaintedAnswer
+          text={payload.text}
+          generation={payload.generation}
+          host={host}
+          formatted={payload.formatted !== false}
+        />,
       );
   });
   host.dataset.ready = 'true';

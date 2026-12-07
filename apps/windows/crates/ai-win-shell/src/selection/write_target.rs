@@ -1,9 +1,16 @@
+mod edit;
+mod paste_proof;
+mod position;
+
 use super::{
     Failure,
-    target::Identity,
-    uia_reader::{explicit_false, focused, same_element, selection, verify_range},
+    target::{Identity, Target},
+    uia_reader::{explicit_false, focused, same_element, selection, verify_focused, verify_range},
     worker::Request,
 };
+use edit::Edit;
+use paste_proof::PasteProof;
+use position::{Observation, Position};
 use serde_json::{Value, json};
 use std::time::Instant;
 use windows::Win32::{
@@ -38,7 +45,23 @@ pub(super) struct Recorded {
     pub offer: Offer,
     element: IUIAutomationElement,
     range: IUIAutomationTextRange,
-    approved_range: Option<IUIAutomationTextRange>,
+    edit: Edit,
+    captured: Position,
+    approved: Option<(IUIAutomationTextRange, Position)>,
+    flight: Option<PasteProof>,
+    begun: bool,
+}
+
+pub(super) enum Check {
+    Before { collapse: bool, text: String },
+    After,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Progress {
+    Ready,
+    Pending,
+    Applied,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -61,11 +84,15 @@ impl Mode {
 
 impl Recorded {
     pub(super) fn capture(
+        automation: &IUIAutomation2,
         request: &Request,
         element: &IUIAutomationElement,
         ranges: &IUIAutomationTextRangeArray,
     ) -> Result<Self, Failure> {
-        let range = exact_range(ranges, request)?;
+        let range = exact_range(automation, ranges, request)?;
+        let edit = Edit::capture(element, request)?;
+        let captured = edit.position(request)?;
+        verify_focused(automation, request, element)?;
         let replaces = has_selection(&range, request)?;
         let id = random_id()?;
         let identity = request.target.identity;
@@ -81,7 +108,11 @@ impl Recorded {
             },
             element: element.clone(),
             range,
-            approved_range: None,
+            edit,
+            captured,
+            approved: None,
+            flight: None,
+            begun: false,
         })
     }
 
@@ -99,67 +130,133 @@ impl Recorded {
         {
             return Err(Failure::TargetChanged);
         }
-        let element = focused(automation, request)?;
-        same_element(automation, request, &self.element, &element)?;
-        let ranges = selection(&element, request)?;
-        let range = exact_range(&ranges, request)?;
+        let (range, position) = self.current(automation, request)?;
         if !focused_write && mode != Mode::Cursor {
-            // SAFETY: Both ranges belong to the same just-revalidated editable UIA element. Do
-            // not replace or collapse a different selection than the one captured for this ID.
-            let unchanged = unsafe { range.Compare(&self.range) }.is_ok_and(|same| same.as_bool());
-            if !unchanged {
+            same_range(&range, &self.range, request)?;
+            if position != self.captured {
                 return Err(Failure::TargetChanged);
             }
         }
         if mode != Mode::Cursor && !has_selection(&range, request)? {
             return Err(Failure::NoSelection);
         }
-        request.live()?;
-        // SAFETY: Clone the range positions on the MTA, without reading text or moving the caret.
-        self.approved_range = Some(unsafe { range.Clone() }.map_err(|_| Failure::Protected)?);
-        request.live()
+        self.approved = Some((range, position));
+        verify_focused(automation, request, &self.element)
     }
 
     pub(super) fn revalidate(
-        &self,
+        &mut self,
         automation: &IUIAutomation2,
         request: &Request,
         token: &str,
-        first: bool,
-        collapse: bool,
-    ) -> Result<(), Failure> {
+        check: Check,
+    ) -> Result<Progress, Failure> {
         if !self.offer.active()
             || self.offer.id != token
             || self.offer.identity != request.target.identity
         {
             return Err(Failure::TargetChanged);
         }
-        let focused = focused(automation, request)?;
-        same_element(automation, request, &self.element, &focused)?;
-        let ranges = selection(&focused, request)?;
-        let range = exact_range(&ranges, request)?;
-        request.live()?;
-        if first {
-            let before = self.approved_range.as_ref().ok_or(Failure::TargetChanged)?;
-            // SAFETY: Both ranges refer to the same previously confirmed UIA element.
-            if !unsafe { range.Compare(before) }.is_ok_and(|same| same.as_bool()) {
-                return Err(Failure::TargetChanged);
-            }
+        match check {
+            Check::Before { collapse, text } => self.before(automation, request, collapse, text),
+            Check::After => self.after(automation, request),
+        }
+    }
+
+    fn before(
+        &mut self,
+        automation: &IUIAutomation2,
+        request: &Request,
+        collapse: bool,
+        text: String,
+    ) -> Result<Progress, Failure> {
+        if self.flight.is_some() || collapse && self.begun {
+            return Err(Failure::Interrupted);
+        }
+        self.edit.representable(request, &text)?;
+        let (approved, expected) = self.approved.as_ref().ok_or(Failure::TargetChanged)?;
+        let (mut range, mut position) = self.current(automation, request)?;
+        same_range(&range, approved, request)?;
+        if position != *expected {
+            return Err(Failure::TargetChanged);
         }
         if collapse {
+            let collapsed = position.collapsed_after();
             request.live()?;
-            // SAFETY: Staging succeeded and the exact confirmed UIA element is still focused.
-            // This operation moves only its selected range to its end, before the first paste.
-            unsafe {
-                range
-                    .MoveEndpointByRange(Start, &range, End)
-                    .map_err(|_| Failure::Unavailable)?;
-                request.live()?;
-                range.Select().map_err(|_| Failure::Unavailable)?;
+            // SAFETY: Moving this verified range start to its end does not read any text.
+            unsafe { range.MoveEndpointByRange(Start, &range, End) }
+                .map_err(|_| Failure::Unavailable)?;
+            verify_focused(automation, request, &self.element)?;
+            // SAFETY: The focused element and allowed ancestor chain were revalidated above.
+            // Select only the approved degenerate range.
+            unsafe { range.Select() }.map_err(|_| Failure::Unavailable)?;
+            let (selected, after) = self.current(automation, request)?;
+            same_range(&selected, &range, request)?;
+            if after != collapsed {
+                return Err(Failure::TargetChanged);
             }
+            (range, position) = (selected, after);
         }
-        request.live()
+        let proof = PasteProof::new(&range, position, text, request)?;
+        let (last_range, last_position) = self.current(automation, request)?;
+        same_range(&last_range, &range, request)?;
+        if last_position != position {
+            return Err(Failure::TargetChanged);
+        }
+        self.flight = Some(proof);
+        self.begun = true;
+        Ok(Progress::Ready)
     }
+
+    fn after(
+        &mut self,
+        automation: &IUIAutomation2,
+        request: &Request,
+    ) -> Result<Progress, Failure> {
+        let proof = self.flight.as_ref().ok_or(Failure::TargetChanged)?;
+        let (range, position) = self.current(automation, request)?;
+        match proof.observe(position) {
+            Observation::Waiting => return Ok(Progress::Pending),
+            Observation::Changed => return Err(Failure::TargetChanged),
+            Observation::Candidate => {}
+        }
+        if has_selection(&range, request)? {
+            return Err(Failure::TargetChanged);
+        }
+        proof.verify(automation, request, &self.element, &range)?;
+        let (last_range, last_position) = self.current(automation, request)?;
+        same_range(&last_range, &range, request)?;
+        if last_position != position {
+            return Err(Failure::TargetChanged);
+        }
+        self.approved = Some((range, position));
+        self.flight = None;
+        Ok(Progress::Applied)
+    }
+
+    fn current(
+        &self,
+        automation: &IUIAutomation2,
+        request: &Request,
+    ) -> Result<(IUIAutomationTextRange, Position), Failure> {
+        let element = focused(automation, request)?;
+        same_element(automation, request, &self.element, &element)?;
+        let position = self.edit.position(request)?;
+        let ranges = selection(&element, request)?;
+        let range = exact_range(automation, &ranges, request)?;
+        // Confirm that UIA and Win32 observed the same settled native selection.
+        if has_selection(&range, request)? != (position.start != position.end)
+            || self.edit.position(request)? != position
+        {
+            return Err(Failure::TargetChanged);
+        }
+        verify_focused(automation, request, &self.element)?;
+        Ok((range, position))
+    }
+}
+
+pub(super) fn focused_edit(target: Target) -> Option<bool> {
+    Edit::peek(target)
 }
 
 pub(super) fn random_id() -> Result<String, Failure> {
@@ -171,6 +268,7 @@ pub(super) fn random_id() -> Result<String, Failure> {
 }
 
 fn exact_range(
+    automation: &IUIAutomation2,
     ranges: &IUIAutomationTextRangeArray,
     request: &Request,
 ) -> Result<IUIAutomationTextRange, Failure> {
@@ -184,7 +282,7 @@ fn exact_range(
         request.live()?;
         ranges.GetElement(0).map_err(|_| Failure::Protected)?
     };
-    verify_range(&range, request)?;
+    verify_range(automation, &range, request)?;
     request.live()?;
     // SAFETY: ReadOnly is metadata, not selected or document text. Unknown values are refused.
     let read_only = unsafe { range.GetAttributeValue(UIA_IsReadOnlyAttributeId) }
@@ -193,6 +291,17 @@ fn exact_range(
         return Err(Failure::Protected);
     }
     Ok(range)
+}
+
+fn same_range(
+    range: &IUIAutomationTextRange,
+    expected: &IUIAutomationTextRange,
+    request: &Request,
+) -> Result<(), Failure> {
+    request.live()?;
+    // SAFETY: Both ranges belong to the same freshly validated editable element.
+    let same = unsafe { range.Compare(expected) }.is_ok_and(|same| same.as_bool());
+    same.then_some(()).ok_or(Failure::TargetChanged)
 }
 
 fn has_selection(range: &IUIAutomationTextRange, request: &Request) -> Result<bool, Failure> {

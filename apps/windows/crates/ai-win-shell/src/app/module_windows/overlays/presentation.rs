@@ -3,6 +3,12 @@ use crate::win32::{
     dpi_geometry::pixels,
     windows::{monitor_at_cursor, monitor_of},
 };
+impl ModuleWindows {
+    pub(in crate::app::module_windows) fn refresh_overlay_environment(&self, display: bool) {
+        window::refresh_all(self, display);
+    }
+}
+
 impl Overlay {
     pub(crate) fn present(&self, card: Card, width: i32, height: i32) -> Result<(), String> {
         self.present_with_input(card, width, height, None)
@@ -46,36 +52,9 @@ impl Overlay {
         if card.buttons.len() > 64 || card.body.len() > 4_000_000 {
             return Err("Overlay content limit exceeded.".into());
         }
-        // Move the still-hidden window to the explicit physical pointer location before
-        // querying its monitor. Work-area clamping below also handles negative origins.
-        if let Position::Pointer(x, y) = self.position
-            && self.bounds.get().is_none()
-        {
-            // SAFETY: This only positions our hidden window without activation or Z-order changes.
-            unsafe {
-                SetWindowPos(
-                    self.hwnd,
-                    None,
-                    x,
-                    y,
-                    0,
-                    0,
-                    SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE,
-                )
-            }
-            .map_err(|e| e.to_string())?;
-        }
-        let monitor =
-            if self.bounds.get().is_some() || matches!(self.position, Position::Pointer(..)) {
-                monitor_of(self.hwnd)
-            } else {
-                monitor_at_cursor()
-            }
-            .ok_or("Display is unavailable.")?;
         let appearance = self.windows.owner(self.document.surface())?.appearance;
         self.update_material(&appearance);
         self.cancel_edge_drag();
-        let docking = self.edge_placement(width, height);
         let generation = self.generation.get().wrapping_add(1);
         self.generation.set(generation);
         self.action.take();
@@ -129,16 +108,50 @@ impl Overlay {
             }
             Content::Plain => {}
         }
+        self.set_style(&mut value);
         value["input"] = json!(input);
-        if let Some(place) = &docking {
-            value["edgeSide"] = json!(place.side.label());
+        if let Some(side) = self.place(width, height, true)? {
+            value["edgeSide"] = json!(side);
         }
+        self.requested_size.set(Some((width, height)));
         value["edge"] = json!(value["identity"] == "mini-panel");
         value["generation"] = json!(generation);
         value["dark"] = json!(appearance.dark);
         value["opaque"] = json!(appearance.reduce_transparency || appearance.high_contrast);
         value["language"] = json!(self.windows.locale().renderer_language());
         self.payload.replace(Some(value));
+        self.publish()
+    }
+
+    fn place(&self, width: i32, height: i32, raise: bool) -> Result<Option<&'static str>, String> {
+        // Move the still-hidden window to the explicit physical pointer location before
+        // querying its monitor. Work-area clamping below also handles negative origins.
+        if let Position::Pointer(x, y) = self.position
+            && self.bounds.get().is_none()
+        {
+            // SAFETY: This only positions our hidden window without activation or Z-order changes.
+            unsafe {
+                SetWindowPos(
+                    self.hwnd,
+                    None,
+                    x,
+                    y,
+                    0,
+                    0,
+                    SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOSIZE,
+                )
+            }
+            .map_err(|e| e.to_string())?;
+        }
+        let monitor =
+            if self.bounds.get().is_some() || matches!(self.position, Position::Pointer(..)) {
+                monitor_of(self.hwnd)
+            } else {
+                monitor_at_cursor()
+            }
+            .ok_or("Display is unavailable.")?;
+        let docking = self.edge_placement(width, height);
+        let edge_side = docking.as_ref().map(|place| place.side.label());
         let width = pixels(f64::from(width.clamp(10, 1100)), monitor.dpi).min(monitor.work.width);
         let height = pixels(f64::from(height.clamp(28, 760)), monitor.dpi).min(monitor.work.height);
         let inset = pixels(8.0, monitor.dpi);
@@ -150,7 +163,7 @@ impl Overlay {
             _ => (monitor.work.width - width) / 2,
         };
         let top = match self.position {
-            Position::Top => inset,
+            Position::Top => inset.min(monitor.work.height - height),
             Position::Pointer(_, y) => {
                 (y.saturating_sub(monitor.work.y) + inset).clamp(0, monitor.work.height - height)
             }
@@ -170,18 +183,89 @@ impl Overlay {
         unsafe {
             SetWindowPos(
                 self.hwnd,
-                Some(HWND_TOPMOST),
+                raise.then_some(HWND_TOPMOST),
                 left,
                 top,
                 width,
                 height,
-                SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+                SWP_NOACTIVATE
+                    | SWP_NOOWNERZORDER
+                    | if raise {
+                        SET_WINDOW_POS_FLAGS(0)
+                    } else {
+                        SWP_NOZORDER
+                    },
             )
         }
         .map_err(|e| e.to_string())?;
         window::round(self.hwnd, width, height, pixels(16.0, dpi));
         self.bounds.set(Some((width, height)));
-        self.publish()
+        Ok(edge_side)
+    }
+
+    pub(super) fn refresh_environment(&self, display: bool) {
+        if !self.current() {
+            return;
+        }
+        let Ok(owner) = self.windows.owner(self.document.surface()) else {
+            return;
+        };
+        self.refresh_style();
+        let appearance = owner.appearance;
+        self.update_material(&appearance);
+        let mut edge_side = None;
+        if display
+            && !self.dragging_edge()
+            && let Some((width, height)) = self.requested_size.get()
+            && self.payload.borrow().is_some()
+            && let Ok(side) = self.place(width, height, false)
+        {
+            edge_side = side;
+            if let Some(((width, height), composition)) =
+                self.bounds.get().zip(self.composition.borrow().clone())
+            {
+                composition.resize(RECT {
+                    left: 0,
+                    top: 0,
+                    right: width,
+                    bottom: height,
+                });
+            }
+        }
+        let Some(message) = self.environment_message(&appearance, edge_side) else {
+            return;
+        };
+        if self.visible.get()
+            && let Some(web) = self.web.borrow().clone()
+        {
+            // Only paint metadata crosses to this overlay's locked local document on
+            // its STA. The existing generation, input, Markdown and media resources stay live.
+            let _ = content::post(&web, &message);
+        }
+    }
+
+    fn environment_message(
+        &self,
+        appearance: &SystemAppearance,
+        side: Option<&'static str>,
+    ) -> Option<Value> {
+        let mut payload = self.payload.borrow_mut();
+        let payload = payload.as_mut()?;
+        let dark = appearance.dark;
+        let opaque = appearance.reduce_transparency || appearance.high_contrast;
+        let side_changed = side.is_some_and(|side| payload["edgeSide"] != side);
+        if !side_changed && payload["dark"] == dark && payload["opaque"] == opaque {
+            return None;
+        }
+        payload["dark"] = json!(dark);
+        payload["opaque"] = json!(opaque);
+        if let Some(side) = side {
+            payload["edgeSide"] = json!(side);
+        }
+        Some(json!({
+            "generation":self.generation.get(),
+            "appearance":{"dark":dark,"opaque":opaque,"edgeSide":payload["edgeSide"]}
+        }))
     }
 
     pub(crate) fn hovered(&self) -> bool {

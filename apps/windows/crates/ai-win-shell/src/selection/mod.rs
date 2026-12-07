@@ -1,3 +1,4 @@
+mod ancestry;
 mod clipboard_copy;
 mod clipboard_data;
 mod clipboard_paste;
@@ -7,6 +8,7 @@ mod foreground_identity;
 mod monitor;
 mod native_consent;
 mod paste_input;
+mod permission;
 mod provider;
 mod service;
 mod target;
@@ -69,6 +71,8 @@ pub(super) fn register(context: &Context) -> Result<Option<Box<dyn Extension>>, 
     };
     let state = Rc::new(State {
         worker,
+        permission: permission::Permission::default(),
+        service: RefCell::default(),
         toolbar: toolbar::Toolbar::new(context.windows.clone(), context.wake.clone()),
         windows: context.windows.clone(),
         devices: context.devices.clone(),
@@ -125,6 +129,8 @@ struct Selection(Rc<State>);
 struct State {
     worker: Worker,
     toolbar: toolbar::Toolbar,
+    permission: permission::Permission,
+    service: RefCell<Option<service::Read>>,
     windows: ModuleWindows,
     devices: DeviceArbiter,
     awaiting: RefCell<Option<Summon>>,
@@ -272,12 +278,5 @@ impl State {
         {
             self.stash.borrow_mut().take();
         }
-    }
-}
-
-fn selection_text(answer: Answer) -> Result<String, Failure> {
-    match answer {
-        Answer::Text(text) => Ok(text),
-        _ => Err(Failure::Unavailable),
     }
 }

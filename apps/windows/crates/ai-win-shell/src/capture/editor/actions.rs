@@ -17,6 +17,7 @@ impl State {
                 | Action::AddText
                 | Action::CancelText
                 | Action::PreviewSensitive
+                | Action::CancelSensitive
                 | Action::RunCommand
                 | Action::Pin
         ) {
@@ -27,11 +28,13 @@ impl State {
         let controls = controls_ref
             .as_ref()
             .ok_or("Screenshot controls are unavailable.")?;
-        if data.selection.preview().is_some() && matches!(action, Action::Save | Action::Pin) {
+        if data.history.review.blocks_manual_export()
+            && matches!(action, Action::Save | Action::Pin)
+        {
             controls.status(localized(
                 self.locale,
-                "Apply the mosaic or hide the preview before saving.",
-                "请先应用马赛克或结束预览。",
+                "Finish or cancel the sensitive-area check before saving.",
+                "请先完成或取消敏感区域检查。",
             ));
             return Ok(None);
         }
@@ -93,17 +96,20 @@ impl State {
                 selection.start(history, controls, self.locale, false);
             }
             Action::PreviewSensitive => {
-                if data.selection.scanned() || !data.history.review.known().is_empty() {
-                    let Data {
-                        history, selection, ..
-                    } = &mut *data;
-                    selection.toggle_preview(history.review.known(), controls, self.locale);
-                } else {
-                    let Data {
-                        history, selection, ..
-                    } = &mut *data;
+                let Data {
+                    history, selection, ..
+                } = &mut *data;
+                history.review.begin_sensitive();
+                if history.review.known().is_empty() {
                     selection.start(history, controls, self.locale, true);
+                } else {
+                    selection.show_sensitive(history.review.known(), controls, self.locale);
                 }
+            }
+            Action::CancelSensitive => {
+                data.history.review.cancel_sensitive();
+                data.selection.clear(controls);
+                data.repaint = true;
             }
             Action::ApplySensitive => {
                 if let Some(regions) = data.selection.preview().map(<[Region]>::to_vec) {

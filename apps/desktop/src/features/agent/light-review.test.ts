@@ -260,15 +260,20 @@ it('streams an answer onto the card and keeps what came when stopped', async () 
   expect(h.light.show).toHaveBeenCalledTimes(count);
 });
 
-it.each([true, false])(
-  'keeps clipboard contents when a Windows automatic write may have partially applied (card current=%s)',
-  async (current) => {
+it.each([
+  { current: true, reason: 'interrupted', note: 'Some text may already be there' },
+  { current: false, reason: 'interrupted', note: 'Some text may already be there' },
+  { current: true, reason: 'secureInput', note: 'Secure input is on in Editor' },
+  { current: false, reason: 'noSelection', note: 'No text is selected in Editor' },
+] as const)(
+  'keeps the Windows clipboard after $reason (card current=$current)',
+  async ({ current, reason, note }) => {
     const h = harness(true, 'write-run');
     Object.assign(window.desktop!, { platform: 'win32' });
     h.launch.output = { action: 'replaceSelection', review: false };
     const writeText = vi.fn<AgentBridge['writeText']>().mockResolvedValue({
       ok: false,
-      reason: 'interrupted',
+      reason,
     });
     Object.assign(h.api, { writeText });
     const notify = vi.spyOn(toasts, 'showToast').mockImplementation(() => {});
@@ -283,7 +288,7 @@ it.each([true, false])(
           expect.objectContaining({
             phase: 'answer',
             answer: 'Unconfirmed answer',
-            note: expect.stringContaining('Some text may already be there'),
+            note: expect.stringContaining(note),
           }),
         ),
       );
@@ -291,10 +296,22 @@ it.each([true, false])(
       await vi.waitFor(() =>
         expect(notify).toHaveBeenCalledExactlyOnceWith({
           kind: 'warning',
-          text: expect.stringContaining('Some text may already be there'),
+          text: expect.stringContaining(note),
         }),
       );
     }
     expect(h.api.copy).not.toHaveBeenCalled();
   },
 );
+
+it('keeps a Windows answer in its task when the answer card is no longer current', async () => {
+  const h = harness(false, 'offscreen-card');
+  Object.assign(window.desktop!, { platform: 'win32' });
+  h.launch.output = { action: 'replaceSelection', review: false };
+  await h.start();
+  clearIsland();
+  h.settle('offscreen-card-1', 'completed', 'Answer still available in the task');
+  expect(h.light.release).toHaveBeenCalledExactlyOnceWith('review-target');
+  expect(h.api.writeText).not.toHaveBeenCalled();
+  expect(h.api.copy).not.toHaveBeenCalled();
+});

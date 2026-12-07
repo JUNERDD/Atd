@@ -1,3 +1,6 @@
+#[path = "toolbar/command_options.rs"]
+mod command_options;
+
 use super::{
     State,
     monitor::{Gesture, Monitor},
@@ -9,6 +12,7 @@ use crate::app::module_windows::{
     Caller, ModuleWindows,
     overlays::{Button, Card, Overlay, Position},
 };
+use crate::capabilities::surfaces::island::command_options::{Launch, Menu};
 use ai_win_core::{
     capabilities::{
         arbiter::{DeviceResource, Lease},
@@ -38,6 +42,8 @@ pub(super) struct Toolbar {
 enum Choice {
     Ask,
     Run(String),
+    Options(String),
+    Launch(Launch),
 }
 
 struct Check {
@@ -53,6 +59,7 @@ struct Presented {
     target: Identity,
     proof: u64,
     choices: Vec<Choice>,
+    options: Option<Menu>,
     overlay: Rc<Overlay>,
     expires: Instant,
 }
@@ -152,21 +159,7 @@ impl Toolbar {
             }) => match pending.poll() {
                 Some(Ok(answer @ (Answer::Summoned { capture: Ok(_), .. } | Answer::Cells(_)))) => {
                     provider.store(panel, Ok(answer));
-                    let (event, payload) = match choice {
-                        Choice::Ask => ("selection.ask", json!({})),
-                        Choice::Run(id) => {
-                            let mut values = json!({"id":id});
-                            if let Some(target) = super::write_target(panel) {
-                                values["target"] = target;
-                            }
-                            ("shortcut.command", values)
-                        }
-                    };
-                    if event == "selection.ask" {
-                        let _ = self.windows.show(Panel, true);
-                    }
-                    let _ = self.windows.send(panel, event, payload);
-                    None
+                    self.dispatch_command(panel, choice)
                 }
                 Some(_) => None,
                 None => Some(Phase::Capturing {
@@ -245,14 +238,7 @@ impl Toolbar {
                 primary: true,
             });
         }
-        for command in &config.commands {
-            choices.push(Choice::Run(command.id.clone()));
-            buttons.push(Button {
-                label: command.label.clone(),
-                dismiss: false,
-                primary: false,
-            });
-        }
+        self.append_commands(config, check.panel, &mut choices, &mut buttons);
         if choices.is_empty() {
             return None;
         }
@@ -292,12 +278,13 @@ impl Toolbar {
             target: check.target,
             proof,
             choices,
+            options: None,
             overlay,
             expires: cell_deadline.unwrap_or_else(|| Instant::now() + CARD_TIME),
         }))
     }
 
-    fn handle_card(&self, provider: &State, card: Presented) -> Option<Phase> {
+    fn handle_card(&self, provider: &State, mut card: Presented) -> Option<Phase> {
         if card.expires <= Instant::now() || !card.target.is_foreground() {
             card.overlay.hide();
             return None;
@@ -305,8 +292,18 @@ impl Toolbar {
         let Some(clicked) = card.overlay.take_action() else {
             return Some(Phase::Presented(card));
         };
+        let may_write = provider
+            .current_offer(card.panel, None)
+            .is_some_and(|offer| offer.identity == card.target);
+        let choice = match self.route(&mut card, clicked, may_write) {
+            command_options::Route::Keep => return Some(Phase::Presented(card)),
+            command_options::Route::Close => {
+                card.overlay.hide();
+                return None;
+            }
+            command_options::Route::Capture(choice) => choice,
+        };
         card.overlay.hide();
-        let choice = card.choices.get(clicked)?.clone();
         let target = Target::capture(foreground())
             .ok()
             .filter(|target| target.identity == card.target)?;

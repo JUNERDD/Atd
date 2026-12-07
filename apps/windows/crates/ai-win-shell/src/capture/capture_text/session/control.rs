@@ -51,7 +51,7 @@ impl Session {
                     request.endpoint.clone(),
                     pixels,
                     self.live.clone(),
-                    request.lifetime.clone(),
+                    request.lifetime.live.clone(),
                     capture.wake.clone(),
                 );
                 self.phase = Phase::Importing { result, choice };

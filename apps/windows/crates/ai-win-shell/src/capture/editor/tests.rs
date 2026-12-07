@@ -180,3 +180,30 @@ fn native_image_only_editor_keeps_local_selection_without_dispatching_remote_act
         matches!(editor.take_text_intent(), Some(TextIntent::Run { selection, .. }) if selection == "synthetic local OCR text")
     );
 }
+
+#[test]
+#[ignore = "requires a native interactive Windows desktop and compositor"]
+fn native_sensitive_preview_pending_blocks_done_pin_and_command_until_cancelled() {
+    let fixture = Fixture::new();
+    let pixels = Pixels {
+        width: 64,
+        height: 48,
+        bgra: vec![155; 64 * 48 * 4],
+    };
+    let editor = Editor::open(fixture.0, pixels, Locale::English, false).unwrap();
+    let hwnd = editor.window.hwnd;
+    editor.remote_actions(false, true);
+    editor.state.action(Action::PreviewSensitive, hwnd).unwrap();
+    for action in [Action::Save, Action::Pin, Action::RunCommand] {
+        assert!(editor.state.action(action, hwnd).unwrap().is_none());
+    }
+    assert!(editor.take_pin().is_none());
+    assert!(editor.export_for_command().is_err());
+    editor.state.action(Action::Tool(Tool::Crop), hwnd).unwrap();
+    assert!(editor.state.action(Action::Save, hwnd).unwrap().is_none());
+    editor.state.action(Action::CancelSensitive, hwnd).unwrap();
+    assert!(matches!(
+        editor.state.action(Action::Save, hwnd).unwrap(),
+        Some(EditOutcome::Saved(_))
+    ));
+}

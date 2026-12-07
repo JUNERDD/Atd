@@ -109,7 +109,9 @@ impl super::Capture {
             "ok": true, "capturedAt": saved_at, "context": null, "file": file,
         });
         if let Some(command) = request.launch.take() {
-            reply["launch"] = serde_json::json!({"kind":"command","id":command});
+            reply["launch"] = serde_json::json!({
+                "kind":"command", "id":command.id, "arguments":command.arguments, "intent":command.intent
+            });
         }
         request.reply.complete(Ok(reply));
     }

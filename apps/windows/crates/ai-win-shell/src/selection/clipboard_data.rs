@@ -172,10 +172,6 @@ impl Privacy {
             .contains(&format)
     }
 
-    pub(super) fn marker(&self, entry: &Entry) -> bool {
-        [self.history, self.cloud, self.monitor].contains(&entry.format)
-    }
-
     pub fn entries(&self) -> Option<[Entry; 3]> {
         Some([
             Entry {

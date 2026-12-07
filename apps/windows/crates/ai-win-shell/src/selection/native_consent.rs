@@ -22,7 +22,7 @@ pub(super) fn confirm(owner: HWND, title: &str, message: &str, active: Gate) -> 
     if !active() || DIALOG.with(|slot| slot.borrow().is_some()) {
         return false;
     }
-    // SAFETY: The modal loop and its cancellation timer run only on the owning shell STA.
+    // SAFETY: The modal loop and its cancellation timer run on the same dedicated prompt thread.
     let timer = unsafe { SetTimer(None, 0, 80, Some(cancel_dialog)) };
     if timer == 0 {
         return false;
@@ -38,7 +38,7 @@ pub(super) fn confirm(owner: HWND, title: &str, message: &str, active: Gate) -> 
     });
     let result = actions::confirm(owner, title, message);
     DIALOG.with(|slot| slot.borrow_mut().take());
-    // SAFETY: This function owns exactly the timer it created on this STA.
+    // SAFETY: This function owns exactly the timer it created on this prompt thread.
     let _ = unsafe { KillTimer(None, timer) };
     result && active() && Instant::now() < deadline
 }
@@ -53,7 +53,7 @@ unsafe extern "system" fn cancel_dialog(_: HWND, _: u32, timer: usize, _: u32) {
     let Some(owner) = owner else {
         return;
     };
-    // SAFETY: Close only this STA's current MessageBox popup owned by the original window.
+    // SAFETY: Close only this thread’s current MessageBox popup owned by the original window.
     unsafe {
         let window = GetLastActivePopup(owner);
         if window == owner
@@ -64,7 +64,16 @@ unsafe extern "system" fn cancel_dialog(_: HWND, _: u32, timer: usize, _: u32) {
         }
         let mut name = [0u16; 8];
         if GetClassNameW(window, &mut name) == 6 && name[..6] == [35, 51, 50, 55, 55, 48] {
-            let _ = PostMessageW(Some(window), WM_CLOSE, WPARAM(0), LPARAM(0));
+            // The system may disable Close on a Yes/No prompt. Select the negative response
+            // on this thread's verified dialog, as if its own No button had been clicked.
+            if let Ok(no) = GetDlgItem(Some(window), IDNO.0) {
+                let _ = PostMessageW(
+                    Some(window),
+                    WM_COMMAND,
+                    WPARAM(IDNO.0 as usize),
+                    LPARAM(no.0 as isize),
+                );
+            }
         }
     }
 }

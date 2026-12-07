@@ -3,6 +3,7 @@ use crate::app::module_windows::{
     ModuleWindows,
     overlays::{Button, Card, Overlay, Position},
 };
+use crate::capabilities::surfaces::island::command_options::{self, Launch, Menu, Outcome};
 use ai_win_core::{capabilities::surfaces::DocumentToken, localization::Locale};
 use std::{
     rc::Rc,
@@ -13,6 +14,9 @@ const PAGE_SIZE: usize = 12;
 
 pub(in crate::capabilities::surfaces::capture) struct CommandPicker {
     overlay: Rc<Overlay>,
+    windows: ModuleWindows,
+    document: DocumentToken,
+    menu: Option<Menu>,
     commands: Vec<Command>,
     actions: Vec<Action>,
     page: usize,
@@ -24,12 +28,13 @@ enum Action {
     Close,
     Page(usize),
     Run(String),
+    Options(String),
 }
 
 pub(super) enum Pick {
     Waiting,
     Closed,
-    Selected(String),
+    Selected(Launch),
 }
 
 impl CommandPicker {
@@ -40,6 +45,9 @@ impl CommandPicker {
     ) -> Result<Self, String> {
         let mut picker = Self {
             overlay: windows.overlay(document, Position::Center)?,
+            windows: windows.clone(),
+            document,
+            menu: None,
             commands: commands.to_vec(),
             actions: Vec::new(),
             page: 0,
@@ -69,6 +77,14 @@ impl CommandPicker {
             .take(PAGE_SIZE)
         {
             button(&command.name, Action::Run(command.id.clone()), true);
+            if command_options::entry(&self.windows, self.document, &command.id).is_some() {
+                let shown = if self.zh {
+                    format!("{}的选项", command.name)
+                } else {
+                    format!("Options for {}", command.name)
+                };
+                button(&shown, Action::Options(command.id.clone()), false);
+            }
         }
         if self.page > 0 {
             button(
@@ -108,21 +124,45 @@ impl CommandPicker {
         {
             return Pick::Closed;
         }
-        match self
-            .overlay
-            .take_action()
-            .and_then(|index| self.actions.get(index))
-        {
-            None => Pick::Waiting,
-            Some(Action::Close) => Pick::Closed,
+        let Some(index) = self.overlay.take_action() else {
+            return Pick::Waiting;
+        };
+        if let Some(menu) = self.menu.as_mut() {
+            return match menu.choose(&self.windows, &self.overlay, index) {
+                Outcome::Waiting => Pick::Waiting,
+                Outcome::Cancel => Pick::Closed,
+                Outcome::Launch(launch)
+                    if commands.iter().any(|command| command.id == launch.id) =>
+                {
+                    Pick::Selected(launch)
+                }
+                Outcome::Launch(_) => Pick::Closed,
+            };
+        }
+        match self.actions.get(index) {
+            None | Some(Action::Close) => Pick::Closed,
             Some(Action::Page(page)) => {
                 self.page = *page;
                 self.render().map_or(Pick::Closed, |()| Pick::Waiting)
             }
             Some(Action::Run(id)) if commands.iter().any(|command| &command.id == id) => {
-                Pick::Selected(id.clone())
+                Pick::Selected(Launch {
+                    id: id.clone(),
+                    arguments: serde_json::json!({"choices":{},"toggles":{}}),
+                    intent: "run",
+                })
             }
-            Some(Action::Run(_)) => Pick::Closed,
+            Some(Action::Options(id)) if commands.iter().any(|command| &command.id == id) => {
+                let Some(mut menu) = Menu::open(&self.windows, self.document, id, false) else {
+                    return Pick::Closed;
+                };
+                if menu.present(&self.windows, &self.overlay).is_err() {
+                    return Pick::Closed;
+                }
+                self.menu = Some(menu);
+                Pick::Waiting
+            }
+            _ => Pick::Closed,
         }
     }
 }

@@ -1,3 +1,4 @@
+mod access;
 mod authority;
 mod evidence;
 mod geometry;
@@ -5,6 +6,8 @@ mod recheck;
 mod uia;
 
 use crate::capabilities::surfaces::selection::{ForegroundIdentity, capture_foreground};
+pub(super) use access::{Consent, Unavailable};
+pub(in crate::capabilities::surfaces::capture) use evidence::{Bounds, Verification};
 use geometry::Geometry;
 use std::{
     sync::{
@@ -16,9 +19,7 @@ use std::{
     time::{Duration, Instant},
 };
 use windows::{
-    Foundation::Metadata::ApiInformation,
-    Graphics::Capture::{GraphicsCaptureAccess, GraphicsCaptureAccessKind, GraphicsCaptureItem},
-    Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus,
+    Graphics::Capture::GraphicsCaptureItem,
     Win32::{
         Foundation::HWND,
         System::WinRT::{
@@ -27,21 +28,18 @@ use windows::{
         },
         UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW},
     },
-    core::{HSTRING, factory},
+    core::factory,
 };
-use windows_future::AsyncStatus;
-
-pub(in crate::capabilities::surfaces::capture) use evidence::{Bounds, Verification};
 
 const CHANGED: &str = "The selected foreground window changed.";
 const UNSUPPORTED: &str = "Windows cannot verify controls on this capture source.";
-const DENIED: &str = "Windows did not grant programmatic window capture.";
 const FRESHNESS: Duration = Duration::from_secs(1);
 static COLLECTING: AtomicBool = AtomicBool::new(false);
 
-pub(in crate::capabilities::surfaces::capture) struct Candidate {
+pub(super) struct Candidate {
     target: Target,
     label: String,
+    consent: Consent,
 }
 
 #[derive(Clone, Copy)]
@@ -61,14 +59,39 @@ impl Target {
     }
 }
 
-type Reply = Receiver<Result<Source, String>>;
+pub(super) type Reply = Receiver<Result<Source, Failure>>;
+
+pub(super) enum Failure {
+    Access(Unavailable),
+    Target(String),
+}
+
+impl From<Unavailable> for Failure {
+    fn from(reason: Unavailable) -> Self {
+        Self::Access(reason)
+    }
+}
+
+impl From<String> for Failure {
+    fn from(reason: String) -> Self {
+        Self::Target(reason)
+    }
+}
+
+impl From<&str> for Failure {
+    fn from(reason: &str) -> Self {
+        Self::Target(reason.into())
+    }
+}
+
+pub(super) fn programmatic_access() -> Result<Consent, Unavailable> {
+    access::exposure()
+}
 
 impl Candidate {
     /// Invoked only from the user-chosen control capture mode, before the confirmation card.
-    pub fn offer() -> Result<Self, String> {
-        if !programmatic_supported() {
-            return Err(DENIED.into());
-        }
+    pub fn offer() -> Result<Self, Failure> {
+        let consent = programmatic_access()?;
         // SAFETY: Queries the current foreground window, never a name or path supplied by UI.
         let window = unsafe { GetForegroundWindow() };
         let identity = capture_foreground(window.0 as usize).ok_or(CHANGED)?;
@@ -89,20 +112,29 @@ impl Candidate {
         if !target.current() {
             return Err(CHANGED.into());
         }
-        Ok(Self { target, label })
+        Ok(Self {
+            target,
+            label,
+            consent,
+        })
     }
 
     pub fn label(&self) -> &str {
         &self.label
     }
 
+    pub fn consent(&self) -> Consent {
+        self.consent
+    }
+
     /// Invoke only after the person confirms the displayed window on the owned overlay.
-    pub fn start(self, live: Arc<AtomicBool>) -> Result<Reply, String> {
+    pub fn start(self, live: Arc<AtomicBool>) -> Result<Reply, Failure> {
         if !active(self.target, &live) {
             return Err(CHANGED.into());
         }
         let reservation = Reservation::begin()?;
         let target = self.target;
+        let consent = self.consent;
         let (tx, rx) = mpsc::sync_channel(1);
         thread::Builder::new()
             .name("atd-capture-elements".into())
@@ -111,12 +143,12 @@ impl Candidate {
                 let apartment = match Apartment::open() {
                     Ok(apartment) => apartment,
                     Err(error) => {
-                        let _ = tx.send(Err(error));
+                        let _ = tx.send(Err(error.into()));
                         return;
                     }
                 };
                 let _apartment = apartment;
-                let (source, worker) = match prepare(target, live) {
+                let (source, worker) = match prepare(target, consent, live) {
                     Ok(result) => result,
                     Err(error) => {
                         let _ = tx.send(Err(error));
@@ -186,14 +218,18 @@ fn active(target: Target, live: &AtomicBool) -> bool {
     live.load(Ordering::Acquire) && target.current()
 }
 
-fn prepare(target: Target, live: Arc<AtomicBool>) -> Result<(Source, recheck::Watch), String> {
+fn prepare(
+    target: Target,
+    consent: Consent,
+    live: Arc<AtomicBool>,
+) -> Result<(Source, recheck::Watch), Failure> {
     let current = || active(target, &live);
     let automation = uia::Root::bind(target, &current)?;
     if !current() {
         return Err(CHANGED.into());
     }
-    request_permission(&live)?;
-    let access = authority::Access::watch(&live)?;
+    let capability = access::authorize(consent, &live, &current)?;
+    let access = authority::Access::watch(capability, &live)?;
     let deadline = Instant::now() + Duration::from_secs(1);
     while !current() && live.load(Ordering::Acquire) && Instant::now() < deadline {
         // The system consent UI may have taken focus. No source is observed until the exact
@@ -204,11 +240,15 @@ fn prepare(target: Target, live: Arc<AtomicBool>) -> Result<(Source, recheck::Wa
         return Err(CHANGED.into());
     }
     let interop =
-        factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>().map_err(|_| DENIED)?;
+        factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>().map_err(|_| UNSUPPORTED)?;
+    if !current() {
+        return Err(CHANGED.into());
+    }
+    access.recheck()?;
     // SAFETY: The HWND comes directly from the confirmed target. Programmatic Allowed and
     // identical foreground identity are verified on this worker before allocating the item.
     let item: GraphicsCaptureItem =
-        unsafe { interop.CreateForWindow(hwnd(target.hwnd)) }.map_err(|_| DENIED)?;
+        unsafe { interop.CreateForWindow(hwnd(target.hwnd)) }.map_err(|_| UNSUPPORTED)?;
     let closed = authority::ItemClosed::watch(&item, &live)?;
     let size = item.Size().map_err(|_| UNSUPPORTED)?;
     if size.Width <= 0
@@ -219,11 +259,10 @@ fn prepare(target: Target, live: Arc<AtomicBool>) -> Result<(Source, recheck::Wa
     {
         return Err(UNSUPPORTED.into());
     }
-    if !access.allowed() {
-        return Err(DENIED.into());
-    }
+    access.recheck()?;
     let first = automation.regions(target, &current)?;
-    if !access.allowed() || !automation.current(&current) {
+    access.recheck()?;
+    if !automation.current(&current) {
         return Err(CHANGED.into());
     }
     let verified = Arc::new(Mutex::new(Some(Instant::now())));
@@ -248,36 +287,6 @@ fn prepare(target: Target, live: Arc<AtomicBool>) -> Result<(Source, recheck::Wa
         },
         worker,
     ))
-}
-
-fn request_permission(live: &AtomicBool) -> Result<(), String> {
-    if !programmatic_supported() || !live.load(Ordering::Acquire) {
-        return Err(DENIED.into());
-    }
-    let request =
-        GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Programmatic)
-            .map_err(|_| DENIED)?;
-    let until = Instant::now() + Duration::from_secs(45);
-    while live.load(Ordering::Acquire) && Instant::now() < until {
-        match request.Status() {
-            Ok(AsyncStatus::Started) => thread::sleep(Duration::from_millis(20)),
-            Ok(AsyncStatus::Completed)
-                if request.GetResults().ok() == Some(AppCapabilityAccessStatus::Allowed) =>
-            {
-                return Ok(());
-            }
-            _ => return Err(DENIED.into()),
-        }
-    }
-    let _ = request.Cancel();
-    Err(DENIED.into())
-}
-
-pub(super) fn programmatic_supported() -> bool {
-    ApiInformation::IsTypePresent(&HSTRING::from(
-        "Windows.Graphics.Capture.GraphicsCaptureAccess",
-    ))
-    .unwrap_or(false)
 }
 
 fn hwnd(value: usize) -> HWND {

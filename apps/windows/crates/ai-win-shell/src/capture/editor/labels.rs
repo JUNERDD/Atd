@@ -27,6 +27,7 @@ pub(super) fn label(locale: Locale, action: Action) -> &'static str {
         Action::Size => ("Size", "大小"),
         Action::AddText => ("Add text", "添加文字"),
         Action::PreviewSensitive => ("Preview sensitive areas", "预览敏感区域"),
+        Action::CancelSensitive => ("Cancel sensitive-area check", "取消敏感区域检查"),
         Action::ApplySensitive => ("Apply mosaic", "应用马赛克"),
         Action::UseText => ("Use selected text", "使用选中文字"),
         Action::RunCommand => ("Run command", "运行命令"),
@@ -36,15 +37,18 @@ pub(super) fn label(locale: Locale, action: Action) -> &'static str {
     localized(locale, en, zh)
 }
 
-pub(super) const STYLE: [Action; 10] = [
+pub(super) const STYLE: [Action; 11] = [
     Action::Color,
     Action::Font,
     Action::Size,
     Action::AddText,
     Action::Language,
     Action::PreviewSensitive,
+    Action::CancelSensitive,
     Action::ApplySensitive,
     Action::UseText,
     Action::CancelText,
     Action::RunCommand,
 ];
+
+pub(super) const FINISH: [Action; 3] = [Action::Cancel, Action::Pin, Action::Save];

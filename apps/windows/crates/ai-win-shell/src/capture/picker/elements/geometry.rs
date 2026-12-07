@@ -113,6 +113,16 @@ impl Geometry {
             .all(|rect| rect.size() != size || rect == self.frame)
     }
 
+    pub(super) fn frame_bounds(self) -> Option<Bounds> {
+        let (right, bottom) = self.frame.size()?;
+        Some(Bounds {
+            left: 0,
+            top: 0,
+            right,
+            bottom,
+        })
+    }
+
     pub(super) fn bounds(self, rectangle: RECT) -> Option<Bounds> {
         let rect = Rect::from(rectangle);
         if !self.frame.contains(rect) {

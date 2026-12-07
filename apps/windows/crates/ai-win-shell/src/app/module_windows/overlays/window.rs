@@ -1,4 +1,4 @@
-use super::Overlay;
+use super::{ModuleWindows, Overlay};
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -18,6 +18,8 @@ use windows::{
     },
     core::{Error, Result, w},
 };
+
+const ENVIRONMENT: u32 = WM_APP + 11;
 
 thread_local! {
     static WINDOWS: RefCell<HashMap<usize, Weak<Overlay>>> = RefCell::default();
@@ -67,6 +69,28 @@ pub(super) fn owns(overlay: &Overlay) -> bool {
     })
 }
 
+pub(super) fn refresh_all(windows: &ModuleWindows, display: bool) {
+    WINDOWS.with_borrow(|entries| {
+        for owner in entries.values().filter_map(Weak::upgrade) {
+            if Rc::ptr_eq(&owner.windows.shared, &windows.shared) {
+                queue_environment(owner.hwnd, display);
+            }
+        }
+    });
+}
+
+fn queue_environment(hwnd: HWND, display: bool) {
+    // SAFETY: A scalar private message queues work on the live overlay's owning STA.
+    let _ = unsafe {
+        PostMessageW(
+            Some(hwnd),
+            ENVIRONMENT,
+            WPARAM(usize::from(display)),
+            LPARAM(0),
+        )
+    };
+}
+
 pub(super) fn round(hwnd: HWND, width: i32, height: i32, radius: i32) {
     // SAFETY: Windows takes ownership of the region only when SetWindowRgn succeeds.
     unsafe {
@@ -107,10 +131,20 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 }
                 return LRESULT(0);
             }
-            if (msg == WM_THEMECHANGED || msg == WM_SETTINGCHANGE)
-                && let Ok(window) = owner.windows.owner(owner.document.surface())
-            {
-                owner.update_material(&window.appearance);
+            match msg {
+                ENVIRONMENT => {
+                    owner.refresh_environment(w.0 == 1);
+                    return LRESULT(0);
+                }
+                WM_DPICHANGED if !owner.dragging_edge() => {
+                    // Native movement is committed before the queued monitor query. Keep
+                    // the presentation's own DIP extent and anchor for its new DPI.
+                    queue_environment(hwnd, true);
+                    return LRESULT(0);
+                }
+                WM_DISPLAYCHANGE => queue_environment(hwnd, true),
+                WM_THEMECHANGED | WM_SETTINGCHANGE => queue_environment(hwnd, false),
+                _ => {}
             }
             if msg == WM_TIMER && owner.edge_timer(w.0) {
                 return LRESULT(0);

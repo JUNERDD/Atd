@@ -1,54 +1,13 @@
 use super::*;
+use crate::app::module_windows::capture_delivery::{DeliveryOutcome, Destination};
 impl Capture {
     pub(super) fn active(&self, r: &Request) -> bool {
         r.reply.is_active()
-            && r.lifetime.load(std::sync::atomic::Ordering::Acquire)
+            && r.lifetime.active()
             && self.windows.document(Panel) == Some(r.token)
             && interactive()
             && self.relay.endpoint().as_ref() == Some(&r.endpoint)
     }
-    fn edit_stage(
-        &self,
-        token: DocumentToken,
-        pixels: texture::Pixels,
-        scrollable: bool,
-    ) -> Result<Stage, String> {
-        if self.windows.document(Panel) != Some(token) || !interactive() {
-            return Err("The editing document is unavailable.".into());
-        }
-        editor::Editor::open(
-            self.windows.owner(Panel)?.hwnd,
-            pixels,
-            self.windows.locale(),
-            scrollable,
-        )
-        .map(Stage::Editing)
-    }
-
-    fn frozen_picker(
-        &self,
-        pixels: texture::Pixels,
-        bounds: Option<Vec<picker::elements::Bounds>>,
-    ) -> Result<Stage, String> {
-        let owner = self.windows.owner(Panel)?.hwnd;
-        let locale = self.windows.locale();
-        let Some(bounds) = bounds else {
-            return picker::RegionPick::open(owner, pixels, locale).map(Stage::Region);
-        };
-        let source = (pixels.width, pixels.height);
-        let targets = bounds
-            .into_iter()
-            .map(|bounds| picker::Area {
-                source,
-                left: bounds.left,
-                top: bounds.top,
-                right: bounds.right,
-                bottom: bounds.bottom,
-            })
-            .collect();
-        picker::RegionPick::with_targets(owner, pixels, locale, targets).map(Stage::Region)
-    }
-
     pub(super) fn advance(&self, mut r: Request) {
         if !self.active(&r)
             || Instant::now() > r.deadline
@@ -114,8 +73,14 @@ impl Capture {
                 Ok(AsyncStatus::Canceled) => Err(windows::core::Error::from(E_ABORT)),
                 Ok(_) => match op.GetResults() {
                     Ok(item) if r.record => {
-                        self.recorder
-                            .begin(&self.windows, r.token, item, r.lease, r.reply);
+                        self.recorder.begin(
+                            &self.windows,
+                            r.token,
+                            item,
+                            r.lease,
+                            r.reply,
+                            r.lifetime,
+                        );
                         return;
                     }
                     Ok(item) => {
@@ -219,18 +184,6 @@ impl Capture {
                     }
                 }
             }
-            Stage::Saving(save) => match save.poll() {
-                Ok(Some(file)) => {
-                    let saved_at = save.captured_at.clone();
-                    self.finish_save(r, file, saved_at);
-                    return;
-                }
-                Ok(None) => Ok(None),
-                Err(error) => {
-                    r.reply.complete(Err(error));
-                    return;
-                }
-            },
             Stage::Loading(load) => match load.poll().and_then(|p| {
                 p.map(|pixels| self.edit_stage(r.token, pixels, false))
                     .transpose()
@@ -259,11 +212,23 @@ impl Capture {
             },
             Stage::Encoding(encoding) => match encoding.try_recv() {
                 Ok(Ok(file)) => {
+                    let pref = self.preferences.borrow();
+                    let destination = if r.copy_failed {
+                        Destination::CopyFailed
+                    } else if r.long {
+                        if pref.confirm.long_screenshot_confirm_action == preferences::Long::Save {
+                            Destination::Save(pref.screenshot_folder())
+                        } else {
+                            Destination::Card
+                        }
+                    } else {
+                        Destination::Attachment
+                    };
                     match self
                         .windows
-                        .import_long_screenshot(r.token, &r.endpoint, file)
+                        .import_screenshot(r.token, &r.endpoint, file, destination)
                     {
-                        Ok(receipt) => Ok(Some(Stage::LongImport(receipt))),
+                        Ok(receipt) => Ok(Some(Stage::Delivering(receipt))),
                         Err(error) => {
                             r.reply.complete(Err(error));
                             return;
@@ -280,23 +245,33 @@ impl Capture {
                 }
                 Err(std::sync::mpsc::TryRecvError::Empty) => Ok(None),
             },
-            Stage::LongImport(receipt) => match receipt.try_recv() {
-                Ok(id) => {
-                    if let Some(history) = r.history.take() {
+            Stage::Delivering(receipt) => match receipt.poll() {
+                Ok(Some(DeliveryOutcome::Imported(file))) if !r.long => {
+                    self.finish_save(r, file, crate::diagnostics::now());
+                    return;
+                }
+                Ok(Some(outcome)) => {
+                    if let DeliveryOutcome::Imported(file) = outcome
+                        && let Some(id) = file["id"].as_str()
+                        && let Some(history) = r.history.take()
+                    {
                         self.edit_cache
                             .borrow_mut()
-                            .remember(r.token, &r.endpoint, &id, history);
+                            .remember(r.token, &r.endpoint, id, history);
                     }
-                    r.reply
-                        .complete(Ok(json!({"ok":false,"reason":"longScreenshot"})));
+                    let result = if r.long {
+                        json!({"ok":false,"reason":"longScreenshot"})
+                    } else {
+                        cancelled()
+                    };
+                    r.reply.complete(Ok(result));
                     return;
                 }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    r.reply
-                        .complete(Err("The long screenshot could not be imported.".into()));
+                Ok(None) => Ok(None),
+                Err(error) => {
+                    r.reply.complete(Err(error));
                     return;
                 }
-                Err(std::sync::mpsc::TryRecvError::Empty) => Ok(None),
             },
             Stage::Editing(_) => {
                 self.advance_editor(r);
@@ -312,7 +287,10 @@ impl Capture {
                     r.deadline = Instant::now()
                         + if matches!(stage, Stage::Frame(_) | Stage::VerifyControls { .. }) {
                             Duration::from_secs(3)
-                        } else if matches!(stage, Stage::Editing(_) | Stage::Scrolling(_)) {
+                        } else if matches!(
+                            stage,
+                            Stage::Editing(_) | Stage::Scrolling(_) | Stage::Delivering(_)
+                        ) {
                             Duration::from_secs(1800)
                         } else {
                             Duration::from_secs(120)

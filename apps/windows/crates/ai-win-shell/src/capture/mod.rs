@@ -1,14 +1,18 @@
 mod attachment;
 mod capture_text;
+mod clipboard_image;
 mod display_freeze;
 mod edit_cache;
 mod editor;
+mod editor_stages;
 mod encode;
 mod long_screenshot;
 mod ocr;
 mod picker;
 mod pinned_window;
+mod preferences;
 mod save;
+pub(super) use save::stage as stage_image;
 mod scroll;
 mod stages;
 pub(super) mod texture;
@@ -32,7 +36,7 @@ use display_freeze::Freeze;
 use serde_json::{Value, json};
 use std::{
     cell::RefCell,
-    sync::{Arc, atomic::AtomicBool},
+    sync::Arc,
     time::{Duration, Instant},
 };
 use windows::{
@@ -51,6 +55,9 @@ pub(super) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, Stri
     };
     Ok(Some(Box::new(Capture {
         recorder: Recorder::new(ctx),
+        preferences: RefCell::default(),
+        preferences_loaded: std::cell::Cell::default(),
+        location_pick: RefCell::default(),
         windows: ctx.windows.clone(),
         devices: ctx.devices.clone(),
         relay: ctx.relay.clone(),
@@ -89,11 +96,11 @@ enum Stage {
     Region(picker::RegionPick),
     Loading(attachment::Loading),
     Cached(Option<editor::HistorySnapshot>),
-    Saving(save::Import),
+
     Editing(editor::Editor),
     Scrolling(scroll::Scroll),
     Encoding(save::Encoded),
-    LongImport(std::sync::mpsc::Receiver<String>),
+    Delivering(crate::app::module_windows::capture_delivery::Receipt),
 }
 impl Stage {
     fn cancel(&self) {
@@ -108,10 +115,9 @@ impl Stage {
             | Self::SystemPicker
             | Self::SourceChoice(_)
             | Self::Encoding(_)
-            | Self::LongImport(_)
+            | Self::Delivering(_)
             | Self::Loading(_)
             | Self::Cached(_)
-            | Self::Saving(_)
             | Self::Editing(_)
             | Self::Frame(_)
             | Self::VerifyControls { .. }
@@ -124,8 +130,10 @@ struct Request {
     record: bool,
     can_scroll: bool,
     allow_launch: bool,
+    from_composer: bool,
+    copy_failed: bool,
     allow_text: bool,
-    launch: Option<String>,
+    launch: Option<super::island::command_options::Launch>,
     command_choice: Option<capture_text::CommandPicker>,
     long: bool,
     source: Option<GraphicsCaptureItem>,
@@ -135,7 +143,7 @@ struct Request {
     history: Option<editor::HistorySnapshot>,
     token: DocumentToken,
     endpoint: Endpoint,
-    lifetime: Arc<AtomicBool>,
+    lifetime: std::rc::Rc<crate::app::module_windows::capture_delivery::CaptureReservation>,
     lease: Lease,
     reply: RendererCall,
     deadline: Instant,
@@ -143,6 +151,9 @@ struct Request {
     text: Option<capture_text::Session>,
 }
 struct Capture {
+    preferences_loaded: std::cell::Cell<bool>,
+    preferences: RefCell<preferences::Store>,
+    location_pick: RefCell<Option<preferences::Pending>>,
     recorder: Recorder,
     windows: ModuleWindows,
     devices: DeviceArbiter,
@@ -155,8 +166,21 @@ struct Capture {
     pin: RefCell<Option<(DocumentToken, pinned_window::PinnedWindow)>>,
 }
 impl Extension for Capture {
+    fn posts(&self) -> &[&'static str] {
+        &[
+            "screenshotPreferences.set",
+            "glowEffects.set",
+            "resultMarkdown.set",
+        ]
+    }
+    fn post(&self, caller: &Caller, name: &str, args: &Value) -> Result<(), String> {
+        self.preferences_post(caller, name, args)
+    }
     fn calls(&self) -> &[&'static str] {
         &[
+            "saveLocation.state",
+            "saveLocation.pick",
+            "saveLocation.set",
             "screenshot.capture",
             "screenshot.edit",
             "screenshotToolbar.set",
@@ -164,6 +188,11 @@ impl Extension for Capture {
         ]
     }
     fn start_call(&self, caller: &Caller, method: &str, args: &Value, reply: RendererCall) {
+        self.load_preferences();
+        if method.starts_with("saveLocation.") {
+            self.save_location(caller, method, args, reply);
+            return;
+        }
         if matches!(method, "screenshotToolbar.set" | "captureText.progress") {
             if reply.is_active() {
                 reply.complete(self.text_call(caller, method, args));
@@ -226,6 +255,8 @@ impl Extension for Capture {
             Ok((token, endpoint, lifetime, lease, stage, source_resource)) => {
                 self.request.replace(Some(Request {
                     record,
+                    copy_failed: false,
+                    from_composer: args["fromComposer"].as_bool() == Some(true),
                     can_scroll: method == "screenshot.capture"
                         && args["purpose"] == "capture"
                         && !record,
@@ -254,6 +285,8 @@ impl Extension for Capture {
         }
     }
     fn tick(&self) {
+        self.load_preferences();
+        self.advance_location();
         if interactive() {
             self.edit_cache
                 .borrow_mut()
@@ -273,6 +306,7 @@ impl Extension for Capture {
         }
     }
     fn shutdown(&self) {
+        self.cancel_location();
         self.edit_cache.borrow_mut().retain_scope(None, None);
         self.pin.take();
         self.recorder.cancel();

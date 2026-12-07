@@ -1,4 +1,5 @@
 mod card;
+pub(super) mod command_options;
 mod compose;
 pub(super) mod lightbox;
 mod options;
@@ -49,12 +50,6 @@ enum Action {
     RemoveFile(usize),
     Adjustment(usize),
     SubmitAdjustment,
-}
-
-impl Action {
-    fn event(name: &'static str) -> Self {
-        Self::Event(json!({"action":name}))
-    }
 }
 
 struct Current {
@@ -210,10 +205,17 @@ impl Island {
 
 impl Extension for Island {
     fn calls(&self) -> &[&'static str] {
-        &["commandProgress.show", "commandProgress.hide"]
+        &[
+            "commandProgress.show",
+            "commandProgress.hide",
+            "commandOptions.set",
+        ]
     }
 
     fn call(&self, caller: &Caller, name: &str, args: &Value) -> Result<Value, String> {
+        if name == "commandOptions.set" {
+            return command_options::replace(&self.windows, caller, args);
+        }
         let token = caller
             .token
             .filter(|t| t.surface() == Panel && self.windows.document(Panel) == Some(*t))
@@ -327,11 +329,8 @@ impl Extension for Island {
                     self.warm.replace(Some((token, view)));
                 }
             }
-            SurfaceChange::Invalidated(token) => self.invalidate(token),
-            SurfaceChange::Closed => {
-                self.warm.take();
-                self.current.take();
-            }
+            SurfaceChange::Invalidated(token) => self.retire_options(Some(token)),
+            SurfaceChange::Closed => self.retire_options(None),
             _ => {}
         }
     }
@@ -343,7 +342,6 @@ impl Extension for Island {
     }
 
     fn shutdown(&self) {
-        self.warm.take();
-        self.current.take();
+        self.shutdown_options();
     }
 }

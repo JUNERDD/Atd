@@ -27,9 +27,20 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Portable fixtures failed (exit $LASTEXITCODE)." }
 
     $fixtures = @(
+        'revoking_a_live_yes_no_prompt_closes_it_without_user_input',
+        'delayed_stop_is_not_finished_until_the_terminal_answer_arrives',
+        'an_unrelated_answer_never_replaces_the_current_result',
+        'native_window_display_protection_matrix',
+        'native_edit_fixture_does_not_admit_a_password_parent',
+        'native_edit_fixture_observes_only_actual_edit_progress',
+        'the_native_countdown_paints_without_activation_and_routes_cancel',
+        'the_native_layered_window_applies_alpha_and_updates_its_caption',
+        'blocked_get_data_retires_and_a_new_document_delivers_its_own_image',
+        'actual_system_tiff_codec_decodes_bounded_synthetic_pixel',
         'native_shortcut_registration_suspends_resumes_and_ignores_unobserved_messages',
         'native_editor_confirms_supplied_pixels_and_tears_down_on_close',
         'native_editor_command_cannot_bypass_known_sensitive_data_by_switching_tools',
+        'native_sensitive_preview_pending_blocks_done_pin_and_command_until_cancelled',
         'native_image_only_editor_keeps_local_selection_without_dispatching_remote_actions',
         'native_sink_writes_mp4_with_video_and_audio',
         'recording_stop_shortcut_is_one_shot_and_document_bound',
@@ -41,8 +52,7 @@ try {
         'refuses_synchronous_providers_and_validates_worker_side_contents'
     )
     foreach ($fixture in $fixtures) {
-        $flags = @('--nocapture')
-        if ($fixture.StartsWith('native_')) { $flags += '--ignored' }
+        $flags = @('--include-ignored', '--nocapture')
         $output = & cargo test --locked --offline -p ai-win-shell --target $target $fixture -- @flags
         $code = $LASTEXITCODE
         $output | Write-Host

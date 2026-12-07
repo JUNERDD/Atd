@@ -31,12 +31,83 @@ pub(super) fn ticks(duration: Duration) -> i64 {
 }
 
 pub(super) fn audio_ticks(frames: usize) -> i64 {
-    frames as i64 * TICKS_PER_SECOND / i64::from(RATE)
+    i64::try_from(frames as u128 * TICKS_PER_SECOND as u128 / u128::from(RATE)).unwrap_or(i64::MAX)
+}
+
+#[derive(Default)]
+pub(super) struct AudioTimeline {
+    next: usize,
+}
+
+impl AudioTimeline {
+    /// A new live device stream buffers samples from this segment only. Any unfilled span
+    /// before it remains a timestamp gap rather than being populated with freshly mixed audio.
+    pub fn begin_segment(&mut self, time: Duration) {
+        let frames = (time.as_nanos() * u128::from(RATE)).div_ceil(1_000_000_000);
+        self.next = self.next.max(usize::try_from(frames).unwrap_or(usize::MAX));
+    }
+
+    pub fn block(&self, until: i64, frames: usize) -> Option<(i64, i64)> {
+        let start = audio_ticks(self.next);
+        let end = audio_ticks(self.next.checked_add(frames)?);
+        (end <= until).then_some((start, end - start))
+    }
+
+    pub fn wrote(&mut self, frames: usize) {
+        self.next += frames;
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_bounded_pause_flush_never_dates_new_audio_before_the_resumed_video() {
+        let start = Instant::now();
+        let millis = Duration::from_millis;
+        let mut clock = Clock::default();
+        let mut audio = AudioTimeline::default();
+        let frames = RATE as usize / 100;
+        clock.resume(start);
+        audio.begin_segment(clock.timeline(start));
+        for _ in 0..6 {
+            audio.wrote(frames);
+        }
+        assert_eq!(
+            audio.block(ticks(millis(100)), frames).unwrap().0,
+            ticks(millis(60))
+        );
+        clock.pause(start + millis(1_200));
+        for _ in 0..16 {
+            audio.wrote(frames);
+        }
+        assert_eq!(
+            audio.block(ticks(millis(1_200)), frames).unwrap().0,
+            ticks(millis(220))
+        );
+
+        let resumed = start + millis(4_200);
+        clock.resume(resumed);
+        let segment = clock.timeline(resumed);
+        assert_eq!(segment, millis(1_200));
+        audio.begin_segment(segment);
+        let video_resume = ticks(segment);
+        assert!(
+            audio.block(video_resume, frames).is_none(),
+            "a complete new block has not arrived"
+        );
+        let (pts, duration) = audio
+            .block(ticks(clock.timeline(resumed + millis(100))), frames)
+            .unwrap();
+        assert!(pts >= video_resume);
+        assert_eq!(duration, ticks(millis(10)));
+        audio.wrote(frames);
+        assert_eq!(
+            audio.block(ticks(millis(1_300)), frames).unwrap().0,
+            pts + duration
+        );
+    }
+
     #[test]
     fn excludes_pause_and_repeated_state_changes() {
         let start = Instant::now();

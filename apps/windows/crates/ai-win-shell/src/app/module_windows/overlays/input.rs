@@ -112,7 +112,24 @@ fn process_stamp(pid: u32) -> Option<u64> {
     Some((u64::from(created.dwHighDateTime) << 32) | u64::from(created.dwLowDateTime))
 }
 
+pub(super) struct ActionCancellation {
+    generation: u64,
+    indices: [usize; 2],
+    cancel: Box<dyn FnOnce()>,
+}
+
 impl Overlay {
+    pub(crate) fn cancel_on_action(&self, indices: [usize; 2], cancel: impl FnOnce() + 'static) {
+        self.cancel_action.replace(Some(ActionCancellation {
+            generation: self.generation.get(),
+            indices,
+            cancel: Box::new(cancel),
+        }));
+    }
+
+    pub(crate) fn clear_action_cancellation(&self) {
+        self.cancel_action.take();
+    }
     pub(super) fn message(&self, raw: &str) {
         if !self.loaded.get()
             && serde_json::from_str::<Value>(raw).ok() == Some(json!({"ready":true}))
@@ -181,6 +198,12 @@ impl Overlay {
                 .is_some_and(|t| t.encode_utf16().count() > 4096)
         {
             return;
+        }
+        let cancels = self.cancel_action.borrow().as_ref().is_some_and(|entry| {
+            entry.generation == click.generation && entry.indices.contains(&click.index)
+        });
+        if cancels && let Some(entry) = self.cancel_action.take() {
+            (entry.cancel)();
         }
         self.action.replace(Some((click.index, click.text)));
         self.focus.restore(self.hwnd);

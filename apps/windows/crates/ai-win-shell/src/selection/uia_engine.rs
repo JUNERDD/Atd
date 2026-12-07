@@ -1,19 +1,21 @@
 use super::{
-    Failure, NATIVE_TEXT_LIMIT, clipboard_copy,
+    Failure, NATIVE_TEXT_LIMIT,
     monitor::Gesture,
     toolbar_probe::Proof,
-    uia_read_text::{read_ranges, selected_range},
-    uia_reader::{focused, same_element, selection},
+    uia_read_text::{read_selected, selected_range},
+    uia_reader::{focused, reject_non_edit_et, same_element, selection, verify_focused},
     worker::{Answer, Request},
     wps_adapter::{Wps, unix_millis},
     wps_sample::{RECENT_MS, Sample},
-    write_target::{Mode, Recorded, random_id},
+    write_target::{Check, Mode, Progress, Recorded, random_id},
 };
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use std::time::{Duration, Instant};
 use windows::Win32::{
     System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
-    UI::Accessibility::{CUIAutomation8, IUIAutomation2, IUIAutomationElement},
+    UI::Accessibility::{
+        CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTextRangeArray,
+    },
 };
 
 const PROVIDER_TIMEOUT_MS: u32 = 250;
@@ -191,35 +193,53 @@ impl Engine {
             return cells_answer(sample);
         }
         let observed = self.gesture.take().ok_or(Failure::TargetChanged)?;
-        observed.confirm(&self.automation, request, proof)?;
-        self.summon(request, true, false)
+        let (element, captured) = observed.confirm(&self.automation, request, proof)?;
+        let ranges = selection(&element, request)?;
+        let current = selected_range(&self.automation, &element, &ranges, request)?;
+        // SAFETY: Both ranges belong to the exact authorized focused element and are rooted.
+        if !unsafe { current.Compare(&captured) }.is_ok_and(|same| same.as_bool()) {
+            return Err(Failure::TargetChanged);
+        }
+        self.read_summon(request, &element, ranges, true)
     }
 
     pub(super) fn summon(
         &mut self,
         request: &Request,
         selection_wanted: bool,
-        allow_cells: bool,
     ) -> Result<Answer, Failure> {
         self.write = None;
         let element = focused(&self.automation, request)?;
         let cells = self.recent_cells(request, &element)?;
         if let Some(cells) = cells {
-            return if allow_cells {
-                cells_answer(cells)
-            } else {
-                Err(Failure::NoSelection)
-            };
+            return cells_answer(cells);
         }
+        reject_non_edit_et(&self.automation, request, &element)?;
         let ranges = selection(&element, request)?;
-        self.write = Recorded::capture(request, &element, &ranges).ok();
+        self.read_summon(request, &element, ranges, selection_wanted)
+    }
+
+    fn read_summon(
+        &mut self,
+        request: &Request,
+        element: &IUIAutomationElement,
+        ranges: IUIAutomationTextRangeArray,
+        selection_wanted: bool,
+    ) -> Result<Answer, Failure> {
+        self.write = Recorded::capture(&self.automation, request, element, &ranges).ok();
         let capture = if selection_wanted {
-            self.read_selected(request, &element, &ranges, NATIVE_TEXT_LIMIT)
+            read_selected(
+                &self.automation,
+                &self.devices,
+                request,
+                element,
+                &ranges,
+                NATIVE_TEXT_LIMIT,
+            )
         } else {
             Err(Failure::NoSelection)
         };
-        let after = focused(&self.automation, request)?;
-        same_element(&self.automation, request, &element, &after)?;
+        verify_focused(&self.automation, request, element)?;
         Ok(Answer::Summoned {
             capture,
             write: self.write.as_ref().map(|recorded| recorded.offer.clone()),
@@ -237,15 +257,30 @@ impl Engine {
         record.prepare(&self.automation, request, token, mode, focused)
     }
 
+    pub(super) fn prepare_focused_write(
+        &mut self,
+        request: &Request,
+        mode: Mode,
+    ) -> Result<String, Failure> {
+        self.write = None;
+        let element = focused(&self.automation, request)?;
+        reject_non_edit_et(&self.automation, request, &element)?;
+        let ranges = selection(&element, request)?;
+        let mut record = Recorded::capture(&self.automation, request, &element, &ranges)?;
+        let token = record.offer.id.clone();
+        record.prepare(&self.automation, request, &token, mode, true)?;
+        self.write = Some(record);
+        Ok(token)
+    }
+
     pub(super) fn revalidate_write(
-        &self,
+        &mut self,
         request: &Request,
         token: &str,
-        first: bool,
-        collapse: bool,
-    ) -> Result<(), Failure> {
-        let record = self.write.as_ref().ok_or(Failure::TargetChanged)?;
-        record.revalidate(&self.automation, request, token, first, collapse)
+        check: Check,
+    ) -> Result<Progress, Failure> {
+        let record = self.write.as_mut().ok_or(Failure::TargetChanged)?;
+        record.revalidate(&self.automation, request, token, check)
     }
 
     pub(super) fn read(
@@ -270,38 +305,20 @@ impl Engine {
         if self.recent_cells(request, &element)?.is_some() {
             return Err(Failure::NoSelection);
         }
+        reject_non_edit_et(&self.automation, request, &element)?;
         let ranges = selection(&element, request)?;
-        let text = self.read_selected(request, &element, &ranges, limit)?;
+        let text = read_selected(
+            &self.automation,
+            &self.devices,
+            request,
+            &element,
+            &ranges,
+            limit,
+        )?;
         let after = focused(&self.automation, request)?;
         same_element(&self.automation, request, &element, &after)?;
         request.live()?;
         Ok(text)
-    }
-
-    fn read_selected(
-        &self,
-        request: &Request,
-        element: &IUIAutomationElement,
-        ranges: &windows::Win32::UI::Accessibility::IUIAutomationTextRangeArray,
-        limit: usize,
-    ) -> Result<String, Failure> {
-        match read_ranges(ranges, request, limit) {
-            Err(Failure::Unavailable) if !Wps::is_spreadsheet(request) => {
-                let initial = selected_range(ranges, request)?;
-                clipboard_copy::read(&self.devices, request, limit, || {
-                    let current = focused(&self.automation, request)?;
-                    same_element(&self.automation, request, element, &current)?;
-                    let ranges = selection(&current, request)?;
-                    let range = selected_range(&ranges, request)?;
-                    // SAFETY: Both ranges still belong to the proven non-password UIA element.
-                    if !unsafe { range.Compare(&initial) }.is_ok_and(|same| same.as_bool()) {
-                        return Err(Failure::TargetChanged);
-                    }
-                    request.live()
-                })
-            }
-            result => result,
-        }
     }
 
     fn recent_cells(

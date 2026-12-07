@@ -1,4 +1,7 @@
-use super::DENIED;
+use super::{
+    UNSUPPORTED,
+    access::{self, Unavailable},
+};
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -7,9 +10,9 @@ use windows::{
     Foundation::TypedEventHandler,
     Graphics::Capture::GraphicsCaptureItem,
     Security::Authorization::AppCapabilityAccess::{
-        AppCapability, AppCapabilityAccessChangedEventArgs, AppCapabilityAccessStatus,
+        AppCapability, AppCapabilityAccessChangedEventArgs,
     },
-    core::{HSTRING, IInspectable},
+    core::IInspectable,
 };
 
 pub(super) struct Access {
@@ -19,9 +22,10 @@ pub(super) struct Access {
 
 impl Access {
     /// Check without prompting. The caller already obtained the explicit system WGC consent.
-    pub(super) fn watch(live: &Arc<AtomicBool>) -> Result<Self, String> {
-        let capability = AppCapability::Create(&HSTRING::from("graphicsCaptureProgrammatic"))
-            .map_err(|_| DENIED)?;
+    pub(super) fn watch(
+        capability: AppCapability,
+        live: &Arc<AtomicBool>,
+    ) -> Result<Self, Unavailable> {
         let revoked = live.clone();
         let changed = capability
             .AccessChanged(&TypedEventHandler::<
@@ -31,19 +35,21 @@ impl Access {
                 revoked.store(false, Ordering::Release);
                 Ok(())
             }))
-            .map_err(|_| DENIED)?;
+            .map_err(|_| Unavailable::Unverified)?;
         let access = Self {
             capability,
             changed,
         };
-        access
-            .allowed()
-            .then_some(access)
-            .ok_or_else(|| DENIED.into())
+        access.recheck()?;
+        Ok(access)
     }
 
     pub(super) fn allowed(&self) -> bool {
-        self.capability.CheckAccess().ok() == Some(AppCapabilityAccessStatus::Allowed)
+        self.recheck().is_ok()
+    }
+
+    pub(super) fn recheck(&self) -> Result<(), Unavailable> {
+        access::require_allowed(&self.capability)
     }
 }
 
@@ -71,7 +77,7 @@ impl ItemClosed {
                     Ok(())
                 }),
             )
-            .map_err(|_| DENIED)?;
+            .map_err(|_| UNSUPPORTED)?;
         Ok(Self {
             item: item.clone(),
             closed,

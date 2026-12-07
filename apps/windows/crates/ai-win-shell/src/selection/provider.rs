@@ -1,19 +1,20 @@
-use super::{Failure, PROVIDER, Selection, target};
+use super::{PROVIDER, Selection};
 use crate::{
     app::module_windows::Caller,
-    capabilities::shell_modules::{Extension, Invocation, RendererCall},
+    capabilities::shell_modules::{Extension, RendererCall, ServiceOperation},
 };
-use ai_win_core::capabilities::surfaces::{
-    RendererSurface::{Panel, Settings},
-    SurfaceChange, SurfaceEvent,
-};
-use serde_json::{Value, json};
+use ai_win_core::capabilities::surfaces::{RendererSurface::Panel, SurfaceChange, SurfaceEvent};
+use serde_json::Value;
 use std::{rc::Weak, sync::atomic::Ordering};
 use windows::Win32::Foundation::HWND;
 
 impl Extension for Selection {
     fn calls(&self) -> &[&'static str] {
         &["capture", "text.write", "text.writeFocused", "toolbar.set"]
+    }
+
+    fn posts(&self) -> &[&'static str] {
+        &["typing.set"]
     }
 
     fn operations(&self) -> &[&'static str] {
@@ -41,44 +42,45 @@ impl Extension for Selection {
         }
     }
 
-    fn operation(
+    fn post(&self, caller: &Caller, method: &str, args: &Value) -> Result<(), String> {
+        match method {
+            "typing.set" => self.0.permission.set_typing(&self.0, caller, args),
+            _ => Err("Unknown selection post.".into()),
+        }
+    }
+
+    fn start_operation(
         &self,
         owner: HWND,
         method: &str,
         input: &Value,
         consumer: &Value,
-        invocation: &Invocation,
-    ) -> Result<Value, String> {
-        if method != "selection.read" || !input.as_object().is_some_and(|obj| obj.is_empty()) {
-            return Err("Invalid selection request.".into());
+        reply: ServiceOperation,
+    ) {
+        if method != "selection.read" || !input.as_object().is_some_and(|input| input.is_empty()) {
+            reply.complete(Err("Invalid selection request.".into()));
+            return;
         }
-        self.0
-            .live_read(owner, consumer, invocation)
-            .map(|text| json!({"text":text}))
-            .map_err(Failure::message)
+        self.0.begin_service_read(owner, consumer, reply);
     }
 
     fn tick(&self) {
+        self.0.poll_service_read();
         self.0.tick();
         self.0.toolbar.tick(&self.0);
         self.0.finish_write();
         self.0.show_offer();
-        let trusted = target::desktop_ready() && self.0.toolbar.ready();
-        for surface in [Panel, Settings] {
-            let _ = self.0.windows.publish_state(
-                surface,
-                "accessibility.trust",
-                json!({"trusted":trusted}),
-            );
-        }
+        self.0.permission.publish(&self.0);
     }
 
     fn surface_event(&self, event: &SurfaceEvent) {
         if event.surface != Panel {
             return;
         }
+        self.0.service_changed(&event.change);
         match event.change {
             SurfaceChange::Invalidated(panel) => {
+                self.0.permission.clear_panel(panel);
                 self.0.clear(panel);
                 self.0.toolbar.dismiss(true);
             }
@@ -96,6 +98,7 @@ impl Extension for Selection {
     }
 
     fn shutdown(&self) {
+        self.0.cancel_service_read();
         self.0.worker.close();
         self.0.toolbar.dismiss(true);
         self.0.write_lifecycle.store(false, Ordering::Release);

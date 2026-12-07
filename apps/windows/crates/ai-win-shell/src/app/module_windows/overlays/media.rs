@@ -1,5 +1,8 @@
 //! Fixed local media resource for the current native result overlay.
 
+mod attachment;
+mod export;
+pub(crate) use attachment::{AttachmentStatus, ResultAttachment};
 mod range;
 mod stream;
 
@@ -15,7 +18,7 @@ use std::{
     path::{Component, Path, Prefix},
     sync::{
         Arc, Mutex, Weak,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -67,6 +70,8 @@ pub(crate) struct Media(Arc<LocalFile>);
 struct LocalFile {
     file: Mutex<File>,
     _directory: tempfile::TempDir,
+    identity: FILE_ID_INFO,
+    export_sequence: AtomicU64,
     bytes: u64,
     kind: Kind,
 }
@@ -90,6 +95,7 @@ impl Media {
                 .ok_or("The encoded capture is unavailable.")?,
         );
         let original = open_read(&input)?;
+        let identity = id(&original).ok_or("Could not identify the encoded preview.")?;
         let length = regular_length(&original, kind)?;
         let directory = tempfile::Builder::new()
             .prefix("atd-preview-")
@@ -99,7 +105,7 @@ impl Media {
         std::fs::hard_link(&input, &retained)
             .map_err(|_| "Windows could not retain the local preview.")?;
         let mut file = open_read(&retained)?;
-        if !same_file(&original, &file) || regular_length(&file, kind)? != length {
+        if !same_file(identity, &file) || regular_length(&file, kind)? != length {
             return Err("The local capture changed before preview.".into());
         }
         let mut header = [0; 24];
@@ -111,6 +117,8 @@ impl Media {
         Ok(Self(Arc::new(LocalFile {
             file: Mutex::new(file),
             _directory: directory,
+            identity,
+            export_sequence: AtomicU64::new(0),
             bytes: length,
             kind,
         })))
@@ -145,7 +153,7 @@ fn regular_length(file: &File, kind: Kind) -> std::result::Result<u64, String> {
     Ok(meta.len())
 }
 
-fn fixed_drive(path: &Path) -> bool {
+pub(in crate::app) fn fixed_drive(path: &Path) -> bool {
     let Some(Component::Prefix(prefix)) = path.components().next() else {
         return false;
     };
@@ -159,9 +167,10 @@ fn fixed_drive(path: &Path) -> bool {
     unsafe { GetDriveTypeW(&root) == DRIVE_FIXED }
 }
 
-fn same_file(expected: &File, retained: &File) -> bool {
-    id(expected).zip(id(retained)).is_some_and(|(a, b)| {
-        a.VolumeSerialNumber == b.VolumeSerialNumber && a.FileId.Identifier == b.FileId.Identifier
+fn same_file(expected: FILE_ID_INFO, retained: &File) -> bool {
+    id(retained).is_some_and(|actual| {
+        expected.VolumeSerialNumber == actual.VolumeSerialNumber
+            && expected.FileId.Identifier == actual.FileId.Identifier
     })
 }
 

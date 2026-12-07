@@ -9,46 +9,6 @@ use std::sync::{
 };
 use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize};
 
-pub(super) struct Import {
-    pub(super) captured_at: String,
-    live: Arc<AtomicBool>,
-    response: Receiver<Result<Value, String>>,
-}
-
-impl Import {
-    pub(super) fn poll(&self) -> Result<Option<Value>, String> {
-        use std::sync::mpsc::TryRecvError;
-        match self.response.try_recv() {
-            Ok(result) => result.map(Some),
-            Err(TryRecvError::Empty) => Ok(None),
-            Err(TryRecvError::Disconnected) => Err("Screenshot import stopped.".into()),
-        }
-    }
-}
-
-impl Drop for Import {
-    fn drop(&mut self) {
-        self.live.store(false, Ordering::Release);
-    }
-}
-
-pub(super) fn screenshot(
-    relay: &Arc<RelayState>,
-    api: Service,
-    endpoint: Endpoint,
-    pixels: Pixels,
-    document: Arc<AtomicBool>,
-    wake: Arc<dyn Fn() + Send + Sync>,
-) -> Import {
-    let live = Arc::new(AtomicBool::new(true));
-    let response = capture_text(relay, api, endpoint, pixels, live.clone(), document, wake);
-    Import {
-        captured_at: crate::diagnostics::now(),
-        live,
-        response,
-    }
-}
-
 fn import_image(
     api: &Service,
     endpoint: &Endpoint,
@@ -113,7 +73,9 @@ pub(super) fn encode_long(relay: &Arc<RelayState>, pixels: Pixels) -> Encoded {
     result
 }
 
-fn stage(pixels: Pixels) -> Result<tempfile::TempPath, String> {
+pub(in crate::capabilities::surfaces) fn stage(
+    pixels: Pixels,
+) -> Result<tempfile::TempPath, String> {
     // SAFETY: Balance this worker's successful COM initialization on the same thread.
     unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }.map_err(|e| e.to_string())?;
     struct Apartment;

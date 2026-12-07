@@ -43,7 +43,8 @@ impl Target {
         }
         let last_input = last_input().ok_or(Failure::TargetChanged)?;
         let identity = identify(expected)?;
-        if identity.process_created == 0 || !identity.is_foreground() {
+        identity.check_foreground()?;
+        if identity.process_created == 0 {
             return Err(Failure::TargetChanged);
         }
         Ok(Self {
@@ -60,14 +61,18 @@ impl Target {
         if !desktop_ready() {
             return Err(Failure::Protected);
         }
-        if track_input && last_input() != Some(self.last_input) || !self.identity.is_foreground() {
+        if track_input && last_input() != Some(self.last_input) {
             return Err(Failure::TargetChanged);
         }
-        Ok(())
+        self.identity.check_foreground()
     }
 }
 
 impl Identity {
+    pub(super) fn window_handle(self) -> usize {
+        self.hwnd
+    }
+
     pub(super) fn wps_window_handle(self) -> Option<u32> {
         // USER handles use the low 32 bits under Win32 interop. Permit only that value and its
         // ordinary sign-extended representation on the two supported 64-bit architectures.
@@ -87,7 +92,13 @@ impl Identity {
     }
 
     pub(super) fn is_foreground(self) -> bool {
-        identify(self.hwnd).is_ok_and(|identity| identity == self)
+        self.check_foreground().is_ok()
+    }
+
+    fn check_foreground(self) -> Result<(), Failure> {
+        (identify(self.hwnd)? == self)
+            .then_some(())
+            .ok_or(Failure::TargetChanged)
     }
 
     /// Following a successful prompt, foreground restoration is limited to the exact saved
@@ -166,13 +177,7 @@ fn identify(expected: usize) -> Result<Identity, Failure> {
         return Err(Failure::TargetChanged);
     }
     let (thread, process) = window_ids(hwnd(expected)).ok_or(Failure::TargetChanged)?;
-    let mut affinity = u32::MAX;
-    // SAFETY: Query the top-level external HWND, with an initialized writable output. The
-    // platform cannot report affinity for every provider/window. Failure confers no access.
-    let status = unsafe { GetWindowDisplayAffinity(hwnd(expected), &mut affinity) };
-    if !super::clipboard_version::allow_affinity(status.ok().map(|()| affinity), WDA_NONE.0) {
-        return Err(Failure::Protected);
-    }
+    display_protection(hwnd(expected))?;
     // SAFETY: GetCurrentProcessId reads this process's ID and has no arguments.
     if process == unsafe { GetCurrentProcessId() } {
         return Err(Failure::NoSelection);
@@ -212,6 +217,19 @@ fn identify(expected: usize) -> Result<Identity, Failure> {
         process_created,
     })
 }
+
+fn display_protection(window: HWND) -> Result<(), Failure> {
+    let mut affinity = u32::MAX;
+    // SAFETY: Query only. The output is meaningful only when the call succeeds.
+    unsafe { GetWindowDisplayAffinity(window, &mut affinity) }
+        .map_err(|_| Failure::DisplayProtectionUnavailable)?;
+    super::clipboard_version::allow_affinity(Some(affinity), WDA_NONE.0)
+        .then_some(())
+        .ok_or(Failure::Protected)
+}
+
+#[cfg(test)]
+mod affinity_tests;
 
 fn window_ids(window: HWND) -> Option<(u32, u32)> {
     let mut process = 0;

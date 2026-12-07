@@ -1,3 +1,6 @@
+mod controls;
+mod image;
+
 use super::{
     editor::{
         canvas::Canvas,
@@ -6,6 +9,11 @@ use super::{
     texture::Pixels,
 };
 use crate::capabilities::surfaces::hotkeys::keyboard_handoff::on_input_desktop;
+use crate::win32::{
+    SystemAppearance,
+    dpi_geometry::{constrain, pixels},
+    windows::{monitor_at_cursor, monitor_of},
+};
 use ai_win_core::localization::Locale;
 use std::{
     cell::{Cell, RefCell},
@@ -14,8 +22,8 @@ use std::{
 use windows::{
     Win32::{
         Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM},
-        Graphics::Gdi::InvalidateRect,
-        UI::WindowsAndMessaging::*,
+        System::SystemServices::MK_CONTROL,
+        UI::{HiDpi::GetDpiForWindow, WindowsAndMessaging::*},
     },
     core::w,
 };
@@ -31,6 +39,12 @@ struct Pin {
     live: Cell<bool>,
     pixels: Pixels,
     canvas: RefCell<Canvas>,
+    locale: Locale,
+    alpha: Cell<controls::Opacity>,
+    appearance: RefCell<SystemAppearance>,
+    zoom: Cell<i32>,
+    dpi: Cell<u32>,
+    image: Cell<HWND>,
 }
 
 impl PinnedWindow {
@@ -47,25 +61,51 @@ impl PinnedWindow {
         let scale = (460.0 / f64::from(pixels.width))
             .min(360.0 / f64::from(pixels.height))
             .min(1.0);
+        let dpi = monitor_at_cursor()
+            .ok_or("No Windows display is available.")?
+            .dpi;
         let kind = Kind {
             class: w!("AtdPinnedScreenshot"),
             procedure: Some(receive),
-            extended: WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST,
+            extended: WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_LAYERED,
             style: WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME,
-            width: (f64::from(pixels.width) * scale).round() as i32 + 24,
-            height: (f64::from(pixels.height) * scale).round() as i32 + 44,
+            width: crate::win32::dpi_geometry::pixels(
+                (f64::from(pixels.width) * scale + 24.0).max(240.0),
+                dpi,
+            ),
+            height: crate::win32::dpi_geometry::pixels(
+                f64::from(pixels.height) * scale + 62.0,
+                dpi,
+            ),
         };
         let state = Box::new(Pin {
             live: Cell::new(true),
             pixels,
             canvas: RefCell::default(),
+            locale,
+            alpha: Cell::default(),
+            appearance: RefCell::new(SystemAppearance::read()),
+            zoom: Cell::new(0),
+            dpi: Cell::new(dpi),
+            image: Cell::default(),
         });
-        let title = if locale == Locale::SimplifiedChinese {
-            "截图贴图"
-        } else {
-            "Pinned screenshot"
-        };
-        let window = Window::open(title, owner, ptr::from_ref(state.as_ref()).cast(), kind)?;
+        let window = Window::open(
+            &controls::title(locale, 100),
+            owner,
+            ptr::from_ref(state.as_ref()).cast(),
+            kind,
+        )?;
+        controls::apply(window.hwnd, locale, 100).map_err(|e| e.to_string())?;
+        let mut affinity = 0;
+        // SAFETY: Verify capture exclusion on the actual layered, still hidden HWND.
+        unsafe { GetWindowDisplayAffinity(window.hwnd, &mut affinity) }
+            .map_err(|e| e.to_string())?;
+        if affinity != WDA_EXCLUDEFROMCAPTURE.0 {
+            return Err("Windows could not exclude the pinned image from capture.".into());
+        }
+        let image = image::open(window.hwnd, &state)?;
+        state.image.set(image);
+        image::layout(window.hwnd, image);
         window.show(false);
         Ok(Self { window, state })
     }
@@ -99,7 +139,11 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     if let Some(pin) = unsafe { (GetWindowLongPtrW(hwnd, GWLP_USERDATA) as *const Pin).as_ref() } {
         match msg {
             WM_PAINT => {
-                pin.canvas.borrow_mut().paint_image(hwnd, &pin.pixels);
+                image::paint_footer(
+                    hwnd,
+                    controls::instructions(pin.locale),
+                    &pin.appearance.borrow(),
+                );
                 return LRESULT(0);
             }
             WM_ERASEBKGND => return LRESULT(1),
@@ -124,12 +168,33 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
                 }
             }
             WM_MOUSEWHEEL => {
-                zoom(hwnd, (wp.0 >> 16) as u16 as i16);
+                let delta = (wp.0 >> 16) as u16 as i16;
+                if wp.0 & MK_CONTROL.0 as usize != 0 {
+                    pin.change_alpha(hwnd, delta);
+                } else {
+                    let mut remainder = pin.zoom.get();
+                    let steps = controls::wheel_steps(&mut remainder, delta);
+                    pin.zoom.set(remainder);
+                    if steps != 0 {
+                        resize(hwnd, 1.12_f64.powi(steps));
+                    }
+                }
                 return LRESULT(0);
             }
+            WM_SETTINGCHANGE | WM_THEMECHANGED | WM_SYSCOLORCHANGE => pin.update_appearance(hwnd),
+            WM_DPICHANGED => {
+                // SAFETY: DPI is queried from our live HWND; no caller-supplied pointer is read.
+                let dpi = unsafe { GetDpiForWindow(hwnd) }.max(96);
+                let previous = pin.dpi.replace(dpi).max(96);
+                if dpi != previous {
+                    resize(hwnd, f64::from(dpi) / f64::from(previous));
+                }
+                image::layout(hwnd, pin.image.get());
+                return LRESULT(0);
+            }
+            WM_DISPLAYCHANGE => resize(hwnd, 1.0),
             WM_SIZE => {
-                // SAFETY: Windows will repaint the same owned, live window.
-                let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
+                image::layout(hwnd, pin.image.get());
                 return LRESULT(0);
             }
             WM_NCDESTROY => {
@@ -146,29 +211,47 @@ unsafe extern "system" fn receive(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) 
     unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
 }
 
-fn zoom(hwnd: HWND, delta: i16) {
-    let mut r = RECT::default();
-    // SAFETY: The owned pinned HWND stays live through this synchronous resize.
+impl Pin {
+    fn change_alpha(&self, hwnd: HWND, delta: i16) {
+        let mut next = self.alpha.get();
+        next.turn(delta);
+        let appearance = self.appearance.borrow();
+        let forced = appearance.reduce_transparency || appearance.high_contrast;
+        if controls::apply(hwnd, self.locale, next.effective(forced)).is_ok() {
+            self.alpha.set(next);
+        }
+    }
+
+    fn update_appearance(&self, hwnd: HWND) {
+        self.appearance.replace(SystemAppearance::read());
+        self.change_alpha(hwnd, 0);
+    }
+}
+
+fn resize(hwnd: HWND, factor: f64) {
+    let mut frame = RECT::default();
+    // SAFETY: All measurements and changes refer to the owned pinned HWND.
     unsafe {
-        if delta == 0 || GetWindowRect(hwnd, &mut r).is_err() {
+        if GetWindowRect(hwnd, &mut frame).is_err() {
             return;
         }
-        let Some(monitor) = crate::win32::windows::monitor_at_cursor() else {
+        let Some(monitor) = monitor_of(hwnd).or_else(monitor_at_cursor) else {
             return;
         };
-        let factor = if delta > 0 { 1.12 } else { 0.89 };
-        let w = (f64::from(r.right - r.left) * factor).round() as i32;
-        let h = (f64::from(r.bottom - r.top) * factor).round() as i32;
-        let w = w.clamp(100, monitor.work.width.max(100));
-        let h = h.clamp(86, monitor.work.height.max(86));
+        let mut bounds = crate::win32::dpi_geometry::Rect::from(frame);
+        bounds.width =
+            ((f64::from(bounds.width) * factor).round() as i32).max(pixels(216.0, monitor.dpi));
+        bounds.height =
+            ((f64::from(bounds.height) * factor).round() as i32).max(pixels(100.0, monitor.dpi));
+        let bounds = constrain(monitor.work, bounds);
         let _ = SetWindowPos(
             hwnd,
             None,
-            0,
-            0,
-            w,
-            h,
-            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOZORDER,
+            bounds.x,
+            bounds.y,
+            bounds.width,
+            bounds.height,
+            SWP_NOACTIVATE | SWP_NOZORDER,
         );
     }
 }

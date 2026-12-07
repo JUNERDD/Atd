@@ -25,7 +25,9 @@ mod input;
 pub(crate) mod media;
 mod picker_order;
 mod presentation;
+mod style;
 pub(crate) use picker_order::PickerOrder;
+pub(super) use style::ResultStyle;
 mod content;
 pub(crate) use content::{ActivityGroup, ActivityRow, Content, ReviewSegment};
 mod resources;
@@ -94,12 +96,14 @@ pub(crate) struct Overlay {
     composition: RefCell<Option<Rc<WindowComposition>>>,
     payload: RefCell<Option<Value>>,
     bounds: Cell<Option<(i32, i32)>>,
+    requested_size: Cell<Option<(i32, i32)>>,
     loaded: Cell<bool>,
     failed: Cell<bool>,
     visible: Cell<bool>,
     generation: Cell<u64>,
     painted: Cell<Option<u64>>,
     action: RefCell<Option<(usize, Option<String>)>>,
+    cancel_action: RefCell<Option<input::ActionCancellation>>,
     focus: input::Focus,
     hovered: Cell<bool>,
 }
@@ -136,12 +140,14 @@ impl ModuleWindows {
             composition: RefCell::default(),
             payload: RefCell::default(),
             bounds: Cell::new(None),
+            requested_size: Cell::default(),
             loaded: Cell::new(false),
             failed: Cell::new(false),
             visible: Cell::new(false),
             generation: Cell::new(0),
             painted: Cell::new(None),
             action: RefCell::default(),
+            cancel_action: RefCell::default(),
             focus: input::Focus::default(),
             hovered: Cell::new(false),
         });
@@ -239,6 +245,7 @@ impl Overlay {
         self.painted.take();
         self.visible.set(false);
         self.action.take();
+        self.cancel_action.take();
         self.payload.take();
         self.stream.take();
         self.media.take();

@@ -1,3 +1,5 @@
+mod progress;
+
 use super::{
     Failure,
     clipboard_data::{self as data, Clipboard, Entry, Privacy},
@@ -5,7 +7,10 @@ use super::{
     paste_input::{send_paste, stable_release},
     target::{Identity, desktop_ready},
     worker::Gate,
+    write_target::{Check, Progress},
 };
+pub(super) use progress::Dispatch;
+use progress::ProgressLedger;
 use std::{
     cell::{Cell, RefCell},
     ffi::c_void,
@@ -23,6 +28,7 @@ use windows::{
 
 const CLIPBOARD_CLASS: windows::core::PCWSTR = w!("Atd.Selection.Clipboard");
 const RENDER_WAIT: Duration = Duration::from_millis(300);
+const APPLY_WAIT: Duration = Duration::from_millis(650);
 const RESTORE_WAIT: Duration = Duration::from_millis(500);
 const MAX_TRANSACTION: Duration = Duration::from_secs(3);
 
@@ -40,7 +46,8 @@ pub(super) fn write(
     typing: bool,
     identity: Identity,
     gate: Gate,
-    revalidate: impl Fn(bool, Duration) -> Result<(), Failure>,
+    collapse: bool,
+    revalidate: impl Fn(Check, Duration) -> Result<Progress, Failure>,
 ) -> Result<(), Failure> {
     let active: Gate =
         std::sync::Arc::new(move || gate() && desktop_ready() && identity.is_foreground());
@@ -74,31 +81,40 @@ pub(super) fn write(
         original: Some(original),
         changed: false,
     };
-    let mut pasted = false;
+    let mut ledger = ProgressLedger::default();
     let result = (|| {
         for (index, part) in pieces(&text, typing).into_iter().enumerate() {
-            if !(source.active)() || Instant::now() >= deadline {
+            if !ledger.can_dispatch() || !(source.active)() || Instant::now() >= deadline {
                 return Err(Failure::Interrupted);
             }
             transaction.stage(part, &privacy, deadline)?;
-            revalidate(
-                index == 0,
-                deadline.saturating_duration_since(Instant::now()),
-            )?;
-            if !(source.active)() || !send_paste() {
+            let check = Check::Before {
+                collapse: index == 0 && collapse,
+                text: part.into(),
+            };
+            if revalidate(check, deadline.saturating_duration_since(Instant::now()))?
+                != Progress::Ready
+                || !(source.active)()
+            {
                 return Err(Failure::Interrupted);
             }
             source.armed.set(true);
+            let dispatched = send_paste();
+            ledger.dispatched(dispatched);
+            if dispatched != Dispatch::Queued {
+                return Err(Failure::Unavailable);
+            }
             transaction.await_render(deadline)?;
             source.armed.set(false);
-            pasted = true;
+            transaction.await_application(deadline, &revalidate)?;
+            ledger.confirm();
         }
         Ok(())
     })();
     source.armed.set(false);
     source.entry.borrow_mut().take();
     let restored = transaction.restore();
-    if restored.is_err() || pasted && result.is_err() {
+    if restored.is_err() || ledger.attempted() && result.is_err() {
         Err(Failure::Interrupted)
     } else {
         result
@@ -144,6 +160,32 @@ impl Transaction<'_> {
         Ok(())
     }
 
+    fn await_application(
+        &self,
+        deadline: Instant,
+        revalidate: &impl Fn(Check, Duration) -> Result<Progress, Failure>,
+    ) -> Result<(), Failure> {
+        let expires = (Instant::now() + APPLY_WAIT).min(deadline);
+        loop {
+            let budget = expires.saturating_duration_since(Instant::now());
+            if budget.is_zero()
+                || !(self.source.active)()
+                || !data::owned(self.window.0)
+                || data::sequence() != self.source.sequence.get()
+            {
+                return Err(Failure::Interrupted);
+            }
+            match revalidate(Check::After, budget)? {
+                Progress::Applied => return Ok(()),
+                Progress::Pending => {
+                    self.window.pump();
+                    thread::sleep(Duration::from_millis(16));
+                }
+                Progress::Ready => return Err(Failure::Interrupted),
+            }
+        }
+    }
+
     fn restore(&mut self) -> Result<(), Failure> {
         if !self.changed {
             return Ok(());
@@ -160,7 +202,7 @@ impl Transaction<'_> {
                     data::sequence(),
                     data::owned(self.window.0),
                 ) {
-                    return Ok(());
+                    return Err(Failure::Interrupted);
                 }
                 self.changed = false;
                 if !clipboard.clear() {

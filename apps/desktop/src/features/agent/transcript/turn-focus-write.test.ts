@@ -72,6 +72,14 @@ it.each([
   ['zh-CN', 'targetGone', '已无法访问 Editor 的输入框'],
   ['en', 'failed', 'could not confirm what was written'],
   ['zh-CN', 'failed', '无法确认已向 Editor 写入哪些文本'],
+  ['en', 'notTrusted', 'Windows blocked access to Editor'],
+  ['zh-CN', 'notTrusted', 'Windows 阻止了对 Editor 的访问'],
+  ['en', 'noSelection', 'No text is selected in Editor'],
+  ['zh-CN', 'noSelection', 'Editor 中没有选中文本'],
+  ['en', 'secureInput', 'Secure input is on in Editor'],
+  ['zh-CN', 'secureInput', 'Editor 正处于安全输入状态'],
+  ['en', 'unsupportedSelection', 'Choose a text insertion point in Editor'],
+  ['zh-CN', 'unsupportedSelection', '请在 Editor 中选择文本插入位置'],
 ] as const)('preserves the Windows clipboard after %s %s', async (language, reason, warning) => {
   const { api, bridge } = focus();
   Object.assign(window.desktop!, { platform: 'win32' });

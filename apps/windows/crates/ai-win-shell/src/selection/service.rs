@@ -1,142 +1,6 @@
-use super::{
-    Failure, SERVICE_TEXT_LIMIT, State, selection_text,
-    target::{Target, foreground},
-    worker::{self, Action, Answer, Gate},
-};
-use crate::capabilities::shell_modules::Invocation;
-use ai_win_core::{
-    capabilities::{
-        arbiter::DeviceResource, registry::needs_visible_panel, surfaces::RendererSurface::Panel,
-    },
-    localization::Locale,
-};
+mod pending;
+pub(super) use pending::Read;
 use serde_json::Value;
-use std::{sync::Arc, time::Instant};
-use windows::{
-    Win32::{
-        Foundation::HWND,
-        UI::WindowsAndMessaging::{
-            IDYES, MB_DEFBUTTON2, MB_ICONWARNING, MB_SETFOREGROUND, MB_YESNO, MessageBoxW,
-        },
-    },
-    core::HSTRING,
-};
-
-impl State {
-    pub(super) fn live_read(
-        &self,
-        owner: HWND,
-        consumer: &Value,
-        invocation: &Invocation,
-    ) -> Result<String, Failure> {
-        let consent = Consent::for_caller(consumer).ok_or(Failure::Declined)?;
-        let panel = self
-            .windows
-            .owner(Panel)
-            .map_err(|_| Failure::Unavailable)?;
-        if owner != panel.hwnd
-            || !invocation.is_active()
-            || (!panel.visible && needs_visible_panel(consumer, "selection.read"))
-        {
-            return Err(Failure::Declined);
-        }
-        let _lease = self
-            .devices
-            .claim(&[DeviceResource::ForegroundInput])
-            .map_err(|_| Failure::Busy)?;
-        let document = self.windows.document(Panel);
-        let control = invocation.clone();
-        let gate: Gate = Arc::new(move || control.is_active());
-        let target = Target::capture(foreground())?;
-        let (target, reservation, budget) = match consent {
-            Consent::Task => (target, None, worker::TIMEOUT),
-            Consent::Prompt(who) => {
-                let started = Instant::now();
-                let answer = self
-                    .worker
-                    .submit(target, Action::Probe, gate.clone())?
-                    .wait()?;
-                let elapsed = started.elapsed();
-                let Answer::Reserved(reservation) = answer else {
-                    return Err(Failure::Unavailable);
-                };
-                let _dialog_lease = self
-                    .devices
-                    .claim(&[DeviceResource::Dialog])
-                    .map_err(|_| Failure::Busy)?;
-                // The control host owns the only cancellation Watch throughout this invocation.
-                // Keep its same owner as the message-box parent, including when the panel is hidden.
-                let app = target.identity.app_name().ok_or(Failure::Unavailable)?;
-                if !approved(|| gate(), || self.confirm(owner, who, &app))
-                    || self.windows.document(Panel) != document
-                    || self
-                        .windows
-                        .owner(Panel)
-                        .map_or(true, |panel| panel.hwnd != owner)
-                {
-                    return Err(Failure::Declined);
-                }
-                let target = target.identity.restore(owner)?;
-                (
-                    target,
-                    Some(reservation),
-                    worker::TIMEOUT.saturating_sub(elapsed),
-                )
-            }
-        };
-        // The current host operation returns synchronously. The dedicated MTA is bounded;
-        // dispatching application messages from this wait could re-enter the host.
-        let text = self
-            .worker
-            .submit_until(
-                target,
-                Action::Read {
-                    reservation,
-                    limit: SERVICE_TEXT_LIMIT,
-                },
-                gate,
-                budget,
-            )?
-            .wait()
-            .and_then(selection_text)?;
-        let panel = self
-            .windows
-            .owner(Panel)
-            .map_err(|_| Failure::Unavailable)?;
-        if !invocation.is_active()
-            || panel.hwnd != owner
-            || self.windows.document(Panel) != document
-            || (!panel.visible && needs_visible_panel(consumer, "selection.read"))
-        {
-            return Err(Failure::Interrupted);
-        }
-        Ok(text)
-    }
-
-    fn confirm(&self, owner: HWND, requester: &str, source: &str) -> bool {
-        let (title, body) = if self.windows.locale() == Locale::SimplifiedChinese {
-            (
-                "读取选中的文本？",
-                format!("{requester} 请求读取 {source} 中选中的文本。"),
-            )
-        } else {
-            (
-                "Read the selected text?",
-                format!("{requester} wants to read the text selected in {source}."),
-            )
-        };
-        // SAFETY: This is the existing control Watch's shell-owned HWND and the local strings
-        // live for the entire modal call. Foreground the consent dialog itself, not its panel.
-        unsafe {
-            MessageBoxW(
-                Some(owner),
-                &HSTRING::from(body),
-                &HSTRING::from(title),
-                MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_SETFOREGROUND,
-            ) == IDYES
-        }
-    }
-}
 
 fn approved(active: impl Fn() -> bool, prompt: impl FnOnce() -> bool) -> bool {
     active() && prompt() && active()
@@ -172,7 +36,8 @@ impl<'a> Consent<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Consent, approved, needs_visible_panel};
+    use super::{Consent, approved};
+    use ai_win_core::capabilities::registry::needs_visible_panel;
     use serde_json::json;
     use std::cell::Cell;
 

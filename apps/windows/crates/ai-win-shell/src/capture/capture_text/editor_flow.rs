@@ -2,7 +2,13 @@ use super::{
     Capture, Request, Stage, editor,
     launch::{CommandPicker, Pick},
 };
-use crate::capabilities::surfaces::capture::{cancelled, save, scroll, texture::Pixels};
+use crate::capabilities::surfaces::capture::{
+    cancelled, clipboard_image,
+    preferences::{Action, Long},
+    save, scroll,
+    texture::Pixels,
+};
+use ai_win_core::capabilities::{arbiter::DeviceResource, surfaces::RendererSurface::Panel};
 use std::time::{Duration, Instant};
 
 impl Capture {
@@ -71,7 +77,8 @@ impl Capture {
             }
             Ok(Some(editor::EditOutcome::Saved(pixels))) => {
                 request.history = editor.take_history();
-                self.save_from_editor(&mut request, pixels);
+                self.save_from_editor(request, pixels);
+                return;
             }
             Ok(Some(editor::EditOutcome::Cancelled)) => {
                 self.close_text(&mut request);
@@ -90,14 +97,15 @@ impl Capture {
                 Pick::Closed => {
                     request.command_choice.take();
                 }
-                Pick::Selected(id) => {
+                Pick::Selected(launch) => {
                     request.command_choice.take();
                     if let Stage::Editing(editor) = &request.stage {
                         match editor.export_for_command() {
                             Ok((pixels, history)) => {
                                 request.history = history;
-                                request.launch = Some(id);
-                                self.save_from_editor(&mut request, pixels);
+                                request.launch = Some(launch);
+                                self.save_from_editor(request, pixels);
+                                return;
                             }
                             Err(error) => {
                                 request.reply.complete(Err(error));
@@ -111,21 +119,48 @@ impl Capture {
         self.request.replace(Some(request));
     }
 
-    pub(super) fn save_from_editor(&self, request: &mut Request, pixels: Pixels) {
-        self.close_text(request);
+    fn save_from_editor(&self, mut request: Request, pixels: Pixels) {
+        self.close_text(&mut request);
         request.command_choice.take();
-        request.stage = if request.long {
-            Stage::Encoding(save::encode_long(&self.relay, pixels))
+        if !self.active(&request) {
+            request.reply.complete(Ok(cancelled()));
+            return;
+        }
+        let prefs = self.preferences.borrow().confirm;
+        let action = if request.long {
+            if prefs.long_screenshot_confirm_action == Long::Copy {
+                Action::Copy
+            } else {
+                Action::Attach
+            }
         } else {
-            Stage::Saving(save::screenshot(
-                &self.relay,
-                self.api.clone(),
-                request.endpoint.clone(),
-                pixels,
-                request.lifetime.clone(),
-                self.wake.clone(),
-            ))
+            prefs.normal(
+                request.from_composer,
+                request.allow_launch && request.launch.is_none(),
+            )
         };
+        if action != Action::Attach {
+            let copied = (|| {
+                let _lease = self.devices.claim(&[DeviceResource::Clipboard])?;
+                clipboard_image::copy(self.windows.owner(Panel)?.hwnd, &pixels, || {
+                    self.active(&request)
+                })
+            })();
+            if copied.is_err() {
+                if !self.active(&request) {
+                    request.reply.complete(Ok(cancelled()));
+                    return;
+                }
+                if action == Action::Copy {
+                    request.copy_failed = true;
+                }
+            } else if action == Action::Copy {
+                request.reply.complete(Ok(cancelled()));
+                return;
+            }
+        }
+        request.stage = Stage::Encoding(save::encode_long(&self.relay, pixels));
         request.deadline = Instant::now() + Duration::from_secs(120);
+        self.request.replace(Some(request));
     }
 }

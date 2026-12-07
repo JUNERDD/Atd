@@ -47,15 +47,6 @@ pub struct ImportedPaths {
     _staging: Option<TempDir>,
 }
 
-impl ImportedPaths {
-    fn unavailable() -> Self {
-        Self {
-            failures: vec![ImportFailure::new(None, Error::Unreadable)],
-            ..Vec::new().into()
-        }
-    }
-}
-
 impl From<Vec<PathBuf>> for ImportedPaths {
     fn from(paths: Vec<PathBuf>) -> Self {
         Self {

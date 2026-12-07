@@ -29,7 +29,7 @@ impl Controls {
                 let enabled = match button.action {
                     Action::Undo => context.undo,
                     Action::Redo => context.redo,
-                    Action::Save | Action::Pin => !context.sensitive_preview,
+                    Action::Save | Action::Pin => !context.sensitive_block,
                     _ => true,
                 };
                 // SAFETY: Each child is a live control belonging to the current editor.
@@ -45,9 +45,13 @@ impl Controls {
                     Action::Font => (context.tool == Tool::Text && !context.reading, 95),
                     Action::AddText => (context.text_pending, 92),
                     Action::PreviewSensitive => (
-                        !context.text_pending && !context.scanning && !context.language,
+                        !context.text_pending
+                            && !context.scanning
+                            && !context.sensitive_preview
+                            && !context.language,
                         182,
                     ),
+                    Action::CancelSensitive => (context.sensitive_block, 172),
                     Action::ApplySensitive => (context.sensitive_preview, 106),
                     Action::UseText => (context.text_ready && !context.text_busy, 132),
                     Action::RunCommand => (
@@ -74,9 +78,12 @@ impl Controls {
                                 style.width
                             }
                         ),
-                        Action::PreviewSensitive if context.preview_mode => {
-                            localized(self.locale, "Hide preview", "结束预览").to_owned()
-                        }
+                        Action::PreviewSensitive if context.sensitive_block => localized(
+                            self.locale,
+                            "Retry sensitive-area check",
+                            "重试敏感区域检查",
+                        )
+                        .to_owned(),
                         _ => label(self.locale, button.action).to_owned(),
                     };
                     write(button.hwnd, &label);
@@ -145,7 +152,7 @@ pub(in crate::capabilities::surfaces::capture::editor) struct Context {
     pub language: bool,
     pub scanning: bool,
     pub sensitive_preview: bool,
-    pub preview_mode: bool,
+    pub sensitive_block: bool,
     pub text_ready: bool,
     pub command_ready: bool,
     pub text_busy: bool,

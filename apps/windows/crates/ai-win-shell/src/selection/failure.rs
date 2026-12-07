@@ -3,6 +3,7 @@ pub(super) enum Failure {
     NoSelection,
     TooLong,
     Protected,
+    DisplayProtectionUnavailable,
     TargetChanged,
     Interrupted,
     Unavailable,
@@ -15,6 +16,9 @@ impl Failure {
         match self {
             Self::NoSelection => "No text is selected in the foreground app.",
             Self::TooLong => "The selection exceeds the text limit.",
+            Self::DisplayProtectionUnavailable => {
+                "Windows could not verify display protection for the selected window."
+            }
             Self::Protected => "Windows does not permit reading this selection.",
             Self::TargetChanged => {
                 "The focused selection changed. Try again with the same app focused."
@@ -30,7 +34,9 @@ impl Failure {
     pub(super) fn capture_reason(self) -> &'static str {
         match self {
             Self::TooLong => "tooLong",
-            Self::Protected | Self::Unavailable => "notTrusted",
+            Self::Protected | Self::DisplayProtectionUnavailable | Self::Unavailable => {
+                "notTrusted"
+            }
             _ => "noSelection",
         }
     }

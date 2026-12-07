@@ -1,11 +1,15 @@
 mod card;
+mod export;
+mod question;
+use question::{Mode, Questions};
+use serde_json::Value;
 
 use crate::{
     app::module_windows::{
         ModuleWindows,
         overlays::{
             Overlay, Position,
-            media::{Media, Preview},
+            media::{Media, Preview, ResultAttachment},
         },
     },
     capabilities::{
@@ -18,6 +22,7 @@ use ai_win_core::capabilities::surfaces::{
 };
 use ai_win_relay::{Endpoint, RelayState};
 use card::{Action, actions, result_card};
+use export::Export;
 use std::{
     cell::RefCell,
     rc::{Rc, Weak},
@@ -47,6 +52,9 @@ pub(in crate::capabilities::surfaces) fn offer(
     token: DocumentToken,
     endpoint: &Endpoint,
     media: Media,
+    file: Value,
+    attachment: ResultAttachment,
+    keyframes: Vec<tempfile::TempPath>,
 ) -> Result<(), String> {
     if token.surface() != Panel || windows.document(Panel) != Some(token) {
         return Err("The preview's task panel has changed.".into());
@@ -54,7 +62,7 @@ pub(in crate::capabilities::surfaces) fn offer(
     let controller = LIVE
         .with(|slot| slot.borrow().upgrade())
         .ok_or("Result preview is unavailable.")?;
-    controller.offer(token, endpoint, media)
+    controller.offer(token, endpoint, media, file, attachment, keyframes)
 }
 
 struct Lightbox(Rc<Controller>);
@@ -66,6 +74,8 @@ struct Controller {
 }
 
 struct View {
+    owner: ModuleWindows,
+    relay: Arc<RelayState>,
     token: DocumentToken,
     endpoint: Endpoint,
     media: Media,
@@ -74,17 +84,43 @@ struct View {
     zoom_percent: u16,
     painted: Instant,
     transcription: Option<asr::Unavailable>,
+    questions: Questions,
+    export: Export,
+    attachment: ResultAttachment,
+}
+
+impl Drop for View {
+    fn drop(&mut self) {
+        self.export = Export::default();
+        if self.relay.endpoint().as_ref() == Some(&self.endpoint)
+            && self.owner.document(Panel) == Some(self.token)
+        {
+            self.questions.close(&self.owner, self.token);
+        }
+    }
 }
 
 impl Controller {
-    fn offer(&self, token: DocumentToken, endpoint: &Endpoint, media: Media) -> Result<(), String> {
+    fn offer(
+        &self,
+        token: DocumentToken,
+        endpoint: &Endpoint,
+        media: Media,
+        file: Value,
+        attachment: ResultAttachment,
+        keyframes: Vec<tempfile::TempPath>,
+    ) -> Result<(), String> {
         if self.windows.document(Panel) != Some(token)
             || self.relay.endpoint().as_ref() != Some(endpoint)
+            || !attachment.matches_origin(token, endpoint, &file)
         {
             return Err("The result preview is no longer current.".into());
         }
-        self.current.take();
-        let view = View {
+        self.dismiss();
+        let questions = Questions::new(media.kind(), file, keyframes)?;
+        let mut view = View {
+            owner: self.windows.clone(),
+            relay: self.relay.clone(),
             token,
             endpoint: endpoint.clone(),
             media,
@@ -93,17 +129,27 @@ impl Controller {
             zoom_percent: 100,
             painted: Instant::now(),
             transcription: None,
+            questions,
+            export: Export::default(),
+            attachment,
         };
-        self.draw(&view)?;
+        self.draw(&mut view)?;
         self.current.replace(Some(view));
         Ok(())
     }
 
-    fn draw(&self, view: &View) -> Result<(), String> {
+    fn draw(&self, view: &mut View) -> Result<(), String> {
+        view.painted = Instant::now();
+        view.overlay.clear_action_cancellation();
+        if view.questions.mode != Mode::Closed {
+            return view.questions.draw(&view.overlay, self.windows.locale());
+        }
         let card = result_card(
             view.media.kind(),
             view.full,
             view.transcription,
+            view.export.status(),
+            view.attachment.status(),
             self.windows.locale(),
         );
         let (width, height) = if view.full { (920, 600) } else { (460, 280) };
@@ -117,19 +163,44 @@ impl Controller {
                 view.endpoint.clone(),
             ),
             view.zoom_percent,
-        )
+        )?;
+        let save = actions(view.media.kind(), view.full)
+            .iter()
+            .position(|action| *action == Action::Save);
+        if let (Some(cancel), Some(save)) = (view.export.cancellation(), save) {
+            view.overlay.cancel_on_action([0, save], cancel);
+        }
+        Ok(())
     }
 
+    fn dismiss(&self) {
+        self.current.take();
+    }
     fn tick(&self) {
         let Some(mut view) = self.current.take() else {
             return;
         };
         if self.windows.document(Panel) != Some(view.token)
             || self.relay.endpoint().as_ref() != Some(&view.endpoint)
+            || !ModuleWindows::capture_desktop_active()
         {
             return;
         }
         if !view.overlay.ready() && view.painted.elapsed() >= Duration::from_secs(4) {
+            return;
+        }
+        let export_changed = view.export.refresh();
+        if view.questions.mode != Mode::Closed {
+            let changed = view.questions.tick(
+                &self.windows,
+                view.token,
+                &self.relay,
+                &view.endpoint,
+                &view.overlay,
+            );
+            if !changed || self.draw(&mut view).is_ok() {
+                self.current.replace(Some(view));
+            }
             return;
         }
         let action = view
@@ -138,6 +209,18 @@ impl Controller {
             .and_then(|index| actions(view.media.kind(), view.full).get(index).copied());
         match action {
             Some(Action::Close) => return,
+            Some(Action::Save) if !export_changed => {
+                view.export.activate(|choose_path| {
+                    self.windows.export_capture(
+                        view.token,
+                        &view.endpoint,
+                        &view.media,
+                        choose_path,
+                    )
+                });
+            }
+            Some(Action::Ask) => view.questions.reopen(),
+            Some(Action::Attach) => view.attachment.attach(&self.windows),
             Some(Action::Open) => {
                 view.overlay.hide();
                 let Ok(overlay) = self.windows.overlay(view.token, Position::Center) else {
@@ -152,26 +235,53 @@ impl Controller {
             Some(Action::ZoomOut) => view.zoom_percent = (view.zoom_percent - 25).max(50),
             Some(Action::ResetZoom) => view.zoom_percent = 100,
             Some(Action::ZoomIn) => view.zoom_percent = (view.zoom_percent + 25).min(250),
+            _ if export_changed => {}
             _ => {
                 self.current.replace(Some(view));
                 return;
             }
         }
-        view.painted = Instant::now();
-        if self.draw(&view).is_ok() {
+        if self.draw(&mut view).is_ok() {
             self.current.replace(Some(view));
         }
     }
 }
 
 impl Extension for Lightbox {
+    fn calls(&self) -> &[&'static str] {
+        &["recording.answer"]
+    }
+    fn call(
+        &self,
+        caller: &crate::app::module_windows::Caller,
+        name: &str,
+        args: &Value,
+    ) -> Result<Value, String> {
+        let mut current = self.0.current.borrow_mut();
+        let view = current
+            .as_mut()
+            .filter(|v| {
+                Some(v.token) == caller.token
+                    && ModuleWindows::capture_desktop_active()
+                    && self.0.relay.endpoint().as_ref() == Some(&v.endpoint)
+            })
+            .ok_or("The capture question expired.")?;
+        if name != "recording.answer" || !self.0.windows.admits(caller) {
+            return Err("Invalid result document.".into());
+        }
+        if view.questions.answer(args)? && view.questions.mode != Mode::Closed {
+            self.0.draw(view)?;
+        }
+        Ok(serde_json::json!({}))
+    }
+
     fn surface_event(&self, event: &SurfaceEvent) {
         if event.surface != Panel {
             return;
         }
         match event.change {
             SurfaceChange::Closed => {
-                self.0.current.take();
+                self.0.dismiss();
             }
             SurfaceChange::Invalidated(token)
                 if self
@@ -181,7 +291,7 @@ impl Extension for Lightbox {
                     .as_ref()
                     .is_some_and(|view| view.token == token) =>
             {
-                self.0.current.take();
+                self.0.dismiss();
             }
             _ => {}
         }
@@ -189,7 +299,7 @@ impl Extension for Lightbox {
 
     fn service_connection(&self, change: ServiceConnectionChange) {
         if matches!(change, ServiceConnectionChange::Disconnected(_)) {
-            self.0.current.take();
+            self.0.dismiss();
         }
     }
 
@@ -198,6 +308,6 @@ impl Extension for Lightbox {
     }
 
     fn shutdown(&self) {
-        self.0.current.take();
+        self.0.dismiss();
     }
 }

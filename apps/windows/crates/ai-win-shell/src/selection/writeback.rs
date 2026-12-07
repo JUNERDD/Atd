@@ -1,7 +1,10 @@
+mod dispatch;
+mod focus;
+
 use super::{
-    Failure, State, clipboard_paste, native_consent,
+    Failure, State, native_consent,
     target::{Target, desktop_ready, foreground},
-    worker::{self, Action, Answer, Gate, Pending, Worker},
+    worker::{Action, Answer, Gate, Pending, Worker},
     write_reply::{Completion, Reply, active, complete},
     write_target::{Mode, Offer},
 };
@@ -17,10 +20,7 @@ use ai_win_core::{
     localization::Locale,
 };
 use serde_json::{Value, json};
-use std::{
-    sync::{Arc, atomic::Ordering},
-    thread,
-};
+use std::sync::{Arc, atomic::Ordering};
 
 const MAX_WRITE_UNITS: usize = 1_000_000;
 
@@ -39,7 +39,7 @@ pub(super) struct PendingWrite {
     pending: Pending,
     gate: Gate,
     worker: Worker,
-    token: String,
+    token: Option<String>,
     collapse: bool,
     reply: Reply,
     target: Target,
@@ -49,21 +49,14 @@ pub(super) struct PendingWrite {
 
 impl State {
     pub(super) fn show_offer(&self) {
-        let offer = self.offer.borrow();
+        let visible = self.windows.owner(Panel).ok();
+        let recent = visible
+            .as_ref()
+            .and_then(|owner| focus::current(owner.hwnd, false));
         let active = desktop_ready() && hotkeys::input_watch().is_some();
-        let visible = self.windows.owner(Panel).is_ok_and(|window| window.visible);
-        let payload = match offer.as_ref().filter(|(panel, offer)| {
-            active
-                && visible
-                && self.windows.document(Panel) == Some(*panel)
-                && offer.active()
-                && (offer.identity.is_foreground()
-                    || self
-                        .windows
-                        .owner(Panel)
-                        .is_ok_and(|owner| owner.hwnd.0 as usize == foreground()))
-        }) {
-            Some((_, offer)) => json!({"offer":{"app":offer.app,"replaces":offer.replaces}}),
+        let payload = match recent.filter(|_| active && visible.is_some_and(|owner| owner.visible))
+        {
+            Some(offer) => json!({"offer":{"app":offer.app,"replaces":offer.replaces}}),
             None => json!({}),
         };
         let _ = self
@@ -162,9 +155,18 @@ impl State {
         {
             return Err(Failure::TooLong);
         }
-        let offer = self
-            .current_offer(panel, exact_offer)
-            .ok_or(Failure::TargetChanged)?;
+        let (identity, app, token) = if let Some(id) = exact_offer {
+            let offer = self
+                .current_offer(panel, Some(id))
+                .ok_or(Failure::TargetChanged)?;
+            (offer.identity, offer.app, Some(offer.id))
+        } else {
+            let recent = focus::current(owner, true).ok_or(Failure::TargetChanged)?;
+            if mode != Mode::Cursor && !recent.replaces {
+                return Err(Failure::NoSelection);
+            }
+            (recent.identity, recent.app, None)
+        };
         let lease = self
             .devices
             .claim(&[DeviceResource::ForegroundInput, DeviceResource::Clipboard])
@@ -174,7 +176,7 @@ impl State {
             .claim(&[DeviceResource::Dialog])
             .map_err(|_| Failure::Busy)?;
         let consent_reply = reply.clone();
-        let (title, body) = prompt(self.windows.locale(), &offer);
+        let (title, body) = prompt(self.windows.locale(), &app, token.is_some());
         if !native_consent::confirm(
             owner,
             title,
@@ -187,22 +189,22 @@ impl State {
         if !active(&reply) || !current() {
             return Err(Failure::Interrupted);
         }
-        let target = offer.identity.restore(owner)?;
+        let target = identity.restore(owner)?;
         let watch = hotkeys::input_watch().ok_or(Failure::Unavailable)?;
         let lifecycle = self.write_lifecycle.clone();
         let waiting = lifecycle.clone();
         let guarded_reply = reply.clone();
         let gate: Gate =
             Arc::new(move || waiting.load(Ordering::Acquire) && active(&guarded_reply) && watch());
-        let pending = self.worker.submit(
-            target,
-            Action::PrepareWrite {
-                token: offer.id.clone(),
+        let prepare = match token.as_ref() {
+            Some(token) => Action::PrepareWrite {
+                token: token.clone(),
                 mode,
-                focused: exact_offer.is_none(),
+                focused: false,
             },
-            gate.clone(),
-        )?;
+            None => Action::PrepareFocusedWrite { mode },
+        };
+        let pending = self.worker.submit(target, prepare, gate.clone())?;
         self.offer.borrow_mut().take();
         self.show_offer();
         self.writing.replace(Some(PendingWrite {
@@ -211,7 +213,7 @@ impl State {
             pending,
             gate,
             worker: self.worker.clone(),
-            token: offer.id,
+            token,
             collapse: mode == Mode::After,
             reply,
             target,
@@ -234,9 +236,17 @@ impl State {
             return;
         };
         match state {
-            Ok(Answer::WriteReady) if (write.gate)() && write.target.current().is_ok() => {
-                write.start()
-            }
+            Ok(answer) if (write.gate)() && write.target.current().is_ok() => match answer {
+                Answer::WriteReady => {
+                    if let Some(token) = write.token.clone() {
+                        write.start(token);
+                    } else {
+                        complete(&write.reply, Err(Failure::TargetChanged));
+                    }
+                }
+                Answer::WriteTarget(token) if write.token.is_none() => write.start(token),
+                _ => complete(&write.reply, Err(Failure::TargetChanged)),
+            },
             Ok(_) => complete(&write.reply, Err(Failure::TargetChanged)),
             Err(failure) => complete(&write.reply, Err(failure)),
         }
@@ -254,65 +264,23 @@ impl State {
     }
 }
 
-impl PendingWrite {
-    fn start(self) {
-        let fallback = self.reply.clone();
-        let task = thread::Builder::new()
-            .name("windows-text-paste".into())
-            .spawn(move || {
-                let _lease = self.lease;
-                if !(self.gate)() {
-                    complete(&self.reply, Err(Failure::Interrupted));
-                    return;
-                }
-                let revalidate = |first, budget: std::time::Duration| {
-                    let target = Target::capture(foreground())?;
-                    if target.identity != self.target.identity {
-                        return Err(Failure::TargetChanged);
-                    }
-                    let pending = self.worker.submit_until(
-                        target,
-                        Action::RevalidateWrite {
-                            token: self.token.clone(),
-                            first,
-                            collapse: first && self.collapse,
-                        },
-                        self.gate.clone(),
-                        budget.min(worker::TIMEOUT),
-                    )?;
-                    match pending.wait()? {
-                        Answer::WriteReady => Ok(()),
-                        _ => Err(Failure::Protected),
-                    }
-                };
-                let result = clipboard_paste::write(
-                    self.text,
-                    self.typing,
-                    self.target.identity,
-                    self.gate.clone(),
-                    revalidate,
-                );
-                complete(&self.reply, result);
-            });
-        if task.is_err() {
-            complete(&fallback, Err(Failure::Unavailable));
-        }
-    }
-}
-
-fn prompt(locale: Locale, offer: &Offer) -> (&'static str, String) {
-    if locale == Locale::SimplifiedChinese {
-        (
+fn prompt(locale: Locale, app: &str, exact: bool) -> (&'static str, String) {
+    match (locale == Locale::SimplifiedChinese, exact) {
+        (true, true) => (
             "写入文本？",
-            format!("允许 Atd 写入 {} 中先前选定的文本位置？", offer.app),
-        )
-    } else {
-        (
+            format!("允许 Atd 写入 {app} 中先前选定的文本位置？"),
+        ),
+        (true, false) => (
+            "写入文本？",
+            format!("允许 Atd 写入 {app} 中最近获得焦点的输入框？"),
+        ),
+        (false, true) => (
             "Write text?",
-            format!(
-                "Allow Atd to write into the selected field in {}?",
-                offer.app
-            ),
-        )
+            format!("Allow Atd to write into the selected field in {app}?"),
+        ),
+        (false, false) => (
+            "Write text?",
+            format!("Allow Atd to write into the field most recently focused in {app}?"),
+        ),
     }
 }

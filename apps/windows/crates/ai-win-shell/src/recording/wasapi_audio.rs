@@ -1,22 +1,25 @@
-use super::process_loopback;
+use super::{
+    endpoint_permit::{self, Key, Permit},
+    process_loopback,
+};
+#[path = "wasapi_stream.rs"]
+mod stream;
+
 use std::{
-    collections::VecDeque,
     sync::{
         Arc,
         atomic::{AtomicU8, Ordering},
     },
     time::{Duration, Instant},
 };
+use stream::Stream;
 use wasapi::{
-    AudioCaptureClient, AudioClient, DeviceEnumerator, DeviceEventCallbacks,
-    DeviceEventRegistration, Direction, Handle, Role, SampleType, StreamMode, WasapiError,
-    WaveFormat,
+    DeviceEnumerator, DeviceEventCallbacks, DeviceEventRegistration, Direction, Role, WasapiError,
 };
 
 pub(super) const RATE: u32 = 48_000;
 pub(super) const CHANNELS: u32 = 2;
 const BYTES_PER_FRAME: usize = CHANNELS as usize * 2;
-const MAX_BUFFER: usize = RATE as usize * BYTES_PER_FRAME / 2;
 const MIC: u8 = 1;
 const SYSTEM: u8 = 2;
 const RETRY: Duration = Duration::from_secs(1);
@@ -40,83 +43,11 @@ pub(super) struct State {
     pub includes_atd: bool,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub(super) enum Failure {
     MicrophonePermission,
     SystemPermission,
     AudioUnavailable,
-}
-
-struct Stream {
-    client: AudioClient,
-    capture: AudioCaptureClient,
-    event: Handle,
-    samples: VecDeque<u8>,
-}
-
-impl Stream {
-    fn open(mut client: AudioClient, allowed: &impl Fn() -> bool) -> Result<Self, WasapiError> {
-        let format = WaveFormat::new(
-            16,
-            16,
-            SampleType::Int,
-            RATE as usize,
-            CHANNELS as usize,
-            Some(3),
-        );
-        client.initialize_client(
-            &format,
-            Direction::Capture,
-            StreamMode::EventsShared {
-                autoconvert: true,
-                buffer_duration_hns: 1_000_000,
-            },
-            None,
-        )?;
-        let event = client.set_get_eventhandle()?;
-        let capture = client.get_audiocaptureclient()?;
-        if !allowed() {
-            return Err(windows::core::Error::from(windows::Win32::Foundation::E_ABORT).into());
-        }
-        client.start_stream()?;
-        Ok(Self {
-            client,
-            capture,
-            event,
-            samples: VecDeque::new(),
-        })
-    }
-
-    fn collect(&mut self) -> Result<(), WasapiError> {
-        if self.event.wait_for_event(0).is_err() {
-            return Ok(());
-        }
-        for _ in 0..64 {
-            if self.capture.get_next_packet_size()?.unwrap_or_default() == 0 {
-                break;
-            }
-            self.capture.read_from_device_to_deque(&mut self.samples)?;
-        }
-        let excess = self.samples.len().saturating_sub(MAX_BUFFER);
-        self.samples.drain(..excess);
-        Ok(())
-    }
-
-    fn take_sample(&mut self) -> i16 {
-        if self.samples.len() < 2 {
-            return 0;
-        }
-        i16::from_le_bytes([
-            self.samples.pop_front().unwrap(),
-            self.samples.pop_front().unwrap(),
-        ])
-    }
-}
-
-impl Drop for Stream {
-    fn drop(&mut self) {
-        let _ = self.client.stop_stream();
-    }
 }
 
 #[derive(Clone, Default)]
@@ -212,10 +143,10 @@ impl Audio {
 
     pub fn collect(&mut self, allowed: &impl Fn() -> bool) -> Result<State, Failure> {
         let mut changed = self.changed.swap(0, Ordering::AcqRel);
-        if !collect(&mut self.microphone, Failure::MicrophonePermission)? {
+        if !collect(&mut self.microphone, Failure::MicrophonePermission, allowed)? {
             changed |= MIC;
         }
-        if !collect(&mut self.system, Failure::SystemPermission)? {
+        if !collect(&mut self.system, Failure::SystemPermission, allowed)? {
             changed |= SYSTEM;
         }
         if Instant::now() >= self.retry {
@@ -264,8 +195,10 @@ impl Audio {
         {
             self.system.take();
             self.includes_atd = false;
-            let preferred = process_loopback::exclude_atd(allowed)
-                .and_then(|client| Stream::open(client, allowed));
+            let preferred = permit(Key::ProcessLoopback).and_then(|permit| {
+                process_loopback::exclude_atd(allowed)
+                    .and_then(|client| Stream::open(client, permit, allowed))
+            });
             let result = match preferred {
                 Err(ref error) if allowed() && process_loopback::unsupported(error) => {
                     self.includes_atd = true;
@@ -301,15 +234,32 @@ fn endpoint_stream(
     allowed: &impl Fn() -> bool,
 ) -> Result<Stream, WasapiError> {
     if !allowed() {
-        return Err(windows::core::Error::from(windows::Win32::Foundation::E_ABORT).into());
+        return Err(abort());
     }
     let endpoint = endpoint.ok_or_else(|| {
         windows::core::Error::from(windows::core::HRESULT::from_win32(
             windows::Win32::Foundation::ERROR_NOT_FOUND.0,
         ))
     })?;
+    let permit = permit(Key::Device(endpoint.to_owned()))?;
     let endpoint = enumerator.get_device(endpoint)?;
-    Stream::open(endpoint.get_iaudioclient()?, allowed)
+    if !allowed() {
+        return Err(abort());
+    }
+    Stream::open(endpoint.get_iaudioclient()?, permit, allowed)
+}
+
+fn permit(key: Key) -> Result<Permit<'static>, WasapiError> {
+    endpoint_permit::acquire(key).ok_or_else(|| {
+        windows::core::Error::from(windows::core::HRESULT::from_win32(
+            windows::Win32::Foundation::ERROR_BUSY.0,
+        ))
+        .into()
+    })
+}
+
+fn abort() -> WasapiError {
+    windows::core::Error::from(windows::Win32::Foundation::E_ABORT).into()
 }
 
 fn stream(
@@ -325,8 +275,12 @@ fn stream(
     }
 }
 
-fn collect(source: &mut Option<Stream>, access: Failure) -> Result<bool, Failure> {
-    match source.as_mut().map(Stream::collect) {
+fn collect(
+    source: &mut Option<Stream>,
+    access: Failure,
+    allowed: &impl Fn() -> bool,
+) -> Result<bool, Failure> {
+    match source.as_mut().map(|stream| stream.collect(allowed)) {
         Some(Err(error)) if process_loopback::permission_denied(&error) => Err(access),
         Some(Err(_)) => {
             source.take();

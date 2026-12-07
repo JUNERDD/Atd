@@ -13,7 +13,7 @@ use windows::{
         },
         UI::Shell::{DragQueryFileW, HDROP},
     },
-    core::{Ref, Result, implement, w},
+    core::{Interface, Ref, Result, implement, w},
 };
 
 #[path = "../selection/promised_drop.rs"]
@@ -61,15 +61,20 @@ pub enum DropEvent {
         drag: u64,
         content: DropContent,
     },
-    Paste {
-        document: u64,
-        content: DropContent,
-    },
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
+pub enum DropAdmission {
+    Offer { document: u64, drag: u64 },
+    Continue { document: u64, drag: u64 },
+}
+
 pub struct DropRegistration {
     hwnd: HWND,
+    queue: Rc<queue::Queue>,
+    pasted: Cell<Option<(queue::Key, usize)>>,
+    png: u16,
+    promised: Formats,
 }
 
 impl DropRegistration {
@@ -77,23 +82,59 @@ impl DropRegistration {
         hwnd: HWND,
         notify: Rc<dyn Fn(DropEvent)>,
         document: Rc<dyn Fn() -> Option<u64>>,
+        admit: Rc<dyn Fn(DropAdmission) -> bool>,
     ) -> Result<Self> {
-        // SAFETY: RegisterClipboardFormatW receives a static UTF-16 string.
+        // SAFETY: RegisterClipboardFormatW receives a static UTF-16 name.
         let png = unsafe { RegisterClipboardFormatW(w!("PNG")) } as u16;
-        let virtual_drop = queue::Queue::open(notify.clone(), document.clone());
+        let promised = Formats::register();
+        let queue = queue::Queue::open(notify, admit)
+            .ok_or_else(|| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
         let target: IDropTarget = DropTarget {
-            notify,
             document,
-            allowed: Cell::new(None),
-            serial: Cell::new(0),
+            source: Cell::new(None),
+            queue: queue.clone(),
             png,
-            virtual_drop,
-            promised: Formats::register(),
+            promised,
         }
         .into();
-        // SAFETY: OLE is initialized on the UI STA, hwnd is live and OLE retains the interface.
+        // SAFETY: The live STA HWND retains its single OLE target through registration.
         unsafe { RegisterDragDrop(hwnd, &target)? };
-        Ok(Self { hwnd })
+        Ok(Self {
+            hwnd,
+            queue,
+            pasted: Cell::new(None),
+            png,
+            promised,
+        })
+    }
+
+    pub fn reserve_paste(&self, document: u64, sequence: usize) -> bool {
+        if let Some((old, _)) = self.pasted.take() {
+            self.queue.abandon(old);
+        }
+        if let Some(key) = self.queue.admit(document) {
+            self.pasted.set(Some((key, sequence)));
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn cancel_paste(&self, sequence: usize) {
+        if let Some(key) = self.take_paste(sequence) {
+            self.queue.abandon(key);
+        }
+    }
+
+    pub fn paste(&self, sequence: usize) {
+        if let Some(key) = self.take_paste(sequence) {
+            self.queue.paste(key, sequence, self.promised, self.png);
+        }
+    }
+
+    fn take_paste(&self, sequence: usize) -> Option<queue::Key> {
+        self.pasted.get().filter(|entry| entry.1 == sequence)?;
+        self.pasted.take().map(|entry| entry.0)
     }
 }
 
@@ -101,17 +142,18 @@ impl Drop for DropRegistration {
     fn drop(&mut self) {
         // SAFETY: Release the target on the registering apartment before the HWND is destroyed.
         let _ = unsafe { RevokeDragDrop(self.hwnd) };
+        if let Some((key, _)) = self.pasted.take() {
+            self.queue.abandon(key);
+        }
     }
 }
 
 #[implement(IDropTarget)]
 struct DropTarget {
-    notify: Rc<dyn Fn(DropEvent)>,
     document: Rc<dyn Fn() -> Option<u64>>,
-    allowed: Cell<Option<(u64, u64)>>,
-    serial: Cell<u64>,
+    source: Cell<Option<(queue::Key, usize)>>,
+    queue: Rc<queue::Queue>,
     png: u16,
-    virtual_drop: Option<Rc<queue::Queue>>,
     promised: Formats,
 }
 
@@ -123,53 +165,38 @@ impl IDropTarget_Impl for DropTarget_Impl {
         _: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
-        let document = (self.document)();
-        let virtual_offer = data
-            .as_ref()
-            .is_some_and(|data| self.promised.offered(data));
-        let (count, attachable) = if virtual_offer {
-            (0, 0)
-        } else {
-            data.as_ref()
-                .map(|data| drop_count(data, self.png))
-                .unwrap_or_default()
-        };
-        let can_prepare = virtual_offer
-            && self
-                .virtual_drop
-                .as_ref()
-                .is_some_and(|queue| !queue.busy());
-        let allowed = copy_effect(
-            effect,
-            document.is_some() && document == (self.document)() && (count > 0 || can_prepare),
-        );
-        self.allowed.set(None);
-        if let Some(document) = document.filter(|_| allowed) {
-            let drag = self.serial.get().wrapping_add(1);
-            self.serial.set(drag);
-            self.allowed.set(Some((document, drag)));
-            (self.notify)(DropEvent::Over {
-                document,
-                drag,
-                files: count,
-                attachable,
-            });
+        if let Some((old, _)) = self.source.take() {
+            self.queue.abandon(old);
+        }
+        // Never call a provider from the STA to discover its formats. DragOver can advertise
+        // COPY once the bounded worker has reported an eligible format for this admitted offer.
+        // SAFETY: OLE supplies a writable DROPEFFECT slot for this callback.
+        let offered_copy =
+            unsafe { effect.as_ref() }.is_some_and(|effect| effect.contains(DROPEFFECT_COPY));
+        copy_effect(effect, false);
+        if offered_copy
+            && let Some(data) = data.as_ref()
+            && let Some(document) = (self.document)()
+            && let Some(key) = self.queue.admit(document)
+            && self.queue.probe(key, data, self.promised, self.png)
+        {
+            self.source.set(Some((key, data.as_raw() as usize)));
         }
         Ok(())
     }
 
     fn DragOver(&self, _: MODIFIERKEYS_FLAGS, _: &POINTL, effect: *mut DROPEFFECT) -> Result<()> {
-        let current = self
-            .allowed
+        let ready = self
+            .source
             .get()
-            .is_some_and(|(document, _)| (self.document)() == Some(document));
-        copy_effect(effect, current);
+            .is_some_and(|(key, _)| self.queue.ready(key));
+        copy_effect(effect, ready);
         Ok(())
     }
 
     fn DragLeave(&self) -> Result<()> {
-        if let Some((document, drag)) = self.allowed.take() {
-            (self.notify)(DropEvent::Leave { document, drag });
+        if let Some((key, _)) = self.source.take() {
+            self.queue.abandon(key);
         }
         Ok(())
     }
@@ -181,39 +208,17 @@ impl IDropTarget_Impl for DropTarget_Impl {
         _: &POINTL,
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
-        let Some((document, drag)) = self.allowed.take() else {
-            copy_effect(effect, false);
-            return Ok(());
-        };
-        if !copy_effect(effect, (self.document)() == Some(document)) {
-            (self.notify)(DropEvent::Leave { document, drag });
-            return Ok(());
-        }
-        let data = data.as_ref();
-        if let Some(data) = data
-            && self.promised.offered(data)
-        {
-            if !self
-                .virtual_drop
+        if let Some((key, source)) = self.source.take() {
+            let agreed = data
                 .as_ref()
-                .is_some_and(|queue| queue.start(data, self.promised, document, drag))
-            {
+                .is_some_and(|data| data.as_raw() as usize == source)
+                && self.queue.ready(key);
+            if !copy_effect(effect, agreed) || !self.queue.drop_offer(key) {
                 copy_effect(effect, false);
-                (self.notify)(DropEvent::Leave { document, drag });
+                self.queue.abandon(key);
             }
-            return Ok(());
-        }
-        if let Some(content) = data.and_then(|data| read_data(data, self.png))
-            && (self.document)() == Some(document)
-        {
-            (self.notify)(DropEvent::Drop {
-                document,
-                drag,
-                content,
-            });
         } else {
             copy_effect(effect, false);
-            (self.notify)(DropEvent::Leave { document, drag });
         }
         Ok(())
     }
@@ -231,21 +236,6 @@ pub fn clipboard_file_sequence() -> Option<usize> {
     }
 }
 
-pub fn paste(sequence: usize) -> Option<DropContent> {
-    // SAFETY: This GUI message runs on the OLE STA outside WebView's accelerator callback.
-    unsafe {
-        if GetClipboardSequenceNumber() as usize != sequence {
-            return None;
-        }
-        let data = OleGetClipboard().ok()?;
-        let png = RegisterClipboardFormatW(w!("PNG")) as u16;
-        let content = read_data(&data, png);
-        (GetClipboardSequenceNumber() as usize == sequence)
-            .then_some(content)
-            .flatten()
-    }
-}
-
 fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     // SAFETY: IDropTarget passes a writable drop effect for this synchronous callback.
     let Some(effect) = (unsafe { effect.as_mut() }) else {
@@ -260,56 +250,44 @@ fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     copy
 }
 
-fn drop_count(data: &IDataObject, png: u16) -> (u32, u32) {
-    if let Some(medium) = Medium::get(data, CF_HDROP.0) {
-        // SAFETY: A CF_HDROP HGLOBAL stores an HDROP valid until ReleaseStgMedium.
-        let count = medium
-            .global()
-            .map(|handle| {
-                // SAFETY: The medium keeps the HDROP alive while its file count is queried.
-                unsafe { DragQueryFileW(HDROP(handle.0), u32::MAX, None) }
-            })
-            .unwrap_or(0);
-        return (count, count.min(20));
-    }
-    let count = u32::from(supports(data, png) || supports(data, CF_DIB.0));
-    (count, count)
-}
-
 fn supports(data: &IDataObject, format: u16) -> bool {
     // SAFETY: OLE reads the initialized FORMATETC synchronously.
     format != 0 && unsafe { data.QueryGetData(&format_etc(format, -1, TYMED_HGLOBAL)) } == S_OK
 }
 
-fn read_data(data: &IDataObject, png: u16) -> Option<DropContent> {
-    if let Some(medium) = Medium::get(data, CF_HDROP.0) {
-        read_paths(&medium)
-    } else {
-        read_image(data, png)
+fn offered_format(data: &IDataObject, png: u16, active: impl Fn() -> bool) -> Option<u16> {
+    [CF_HDROP.0, png, CF_DIB.0]
+        .into_iter()
+        .find(|&format| active() && supports(data, format))
+}
+
+fn read_data(
+    data: &IDataObject,
+    format: u16,
+    png: u16,
+    active: impl Fn() -> bool,
+) -> Option<DropContent> {
+    active().then_some(())?;
+    let medium = Medium::get(data, format)?;
+    active().then_some(())?;
+    if format == CF_HDROP.0 {
+        let files = paths(HDROP(medium.global()?.0));
+        return (!files.is_empty()).then(|| DropContent::Paths(files.into()));
     }
-}
-
-fn read_paths(medium: &Medium) -> Option<DropContent> {
-    let files = paths(HDROP(medium.global()?.0));
-    (!files.is_empty()).then(|| DropContent::Paths(files.into()))
-}
-
-fn read_image(data: &IDataObject, png: u16) -> Option<DropContent> {
-    if let Some(bytes) = Medium::get(data, png)
-        .and_then(|medium| medium.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec))
-        && bytes.starts_with(b"\x89PNG\r\n\x1a\n")
-    {
-        return Some(DropContent::Image {
+    let bytes = medium.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec)?;
+    if format == png && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        Some(DropContent::Image {
             bytes,
             format: ImageFormat::Png,
-        });
+        })
+    } else if format == CF_DIB.0 {
+        Some(DropContent::Image {
+            bytes: bitmap_file(bytes)?,
+            format: ImageFormat::Bitmap,
+        })
+    } else {
+        None
     }
-    let dib = Medium::get(data, CF_DIB.0)?.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec)?;
-    let bytes = bitmap_file(dib)?;
-    Some(DropContent::Image {
-        bytes,
-        format: ImageFormat::Bitmap,
-    })
 }
 
 fn paths(drop: HDROP) -> Vec<PathBuf> {
@@ -324,7 +302,7 @@ fn paths(drop: HDROP) -> Vec<PathBuf> {
                 }
                 let mut path = vec![0u16; chars as usize + 1];
                 let written = DragQueryFileW(drop, index, Some(&mut path)) as usize;
-                let path = PathBuf::from(std::ffi::OsString::from_wide(&path[..written]));
+                let path = PathBuf::from(std::ffi::OsString::from_wide(path.get(..written)?));
                 path.is_absolute().then_some(path)
             })
             .collect()

@@ -54,6 +54,27 @@ impl Options {
         options
     }
 
+    pub(super) fn safe_menu(parameters: &Value, output: &Value, may_write: bool) -> Self {
+        let mut option = Self::new(parameters, Some(output), may_write);
+        if !may_write {
+            option
+                .outputs
+                .retain(|value| matches!(*value, "panel" | "card" | "copy"));
+            if let Some(output) = option.output.as_mut()
+                && output["value"]
+                    .as_str()
+                    .is_none_or(|value| !option.outputs.contains(&value))
+            {
+                output["value"] = json!("card");
+            }
+        }
+        option
+    }
+
+    pub(super) fn parameters_empty(&self) -> bool {
+        self.parameters.is_empty()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.parameters.is_empty() && self.output.is_none()
     }
@@ -66,7 +87,9 @@ impl Options {
                 continue;
             };
             match option["kind"].as_str() {
-                Some("choice") => choices[key] = option["value"].clone(),
+                Some("choice") if option["value"].as_str().is_some_and(|v| !v.is_empty()) => {
+                    choices[key] = option["value"].clone();
+                }
                 Some("toggle") => toggles[key] = option["value"].clone(),
                 _ => {}
             }
@@ -139,9 +162,7 @@ impl Options {
                             let selected = option["options"].as_array().and_then(|values| {
                                 values.iter().find(|v| v["value"] == option["value"])
                             });
-                            let value = selected
-                                .and_then(|item| item["label"].as_str())
-                                .unwrap_or_default();
+                            let value = selected.map_or("", choice_label);
                             ui.row(&group, label, value, Action::Browse(Page::Parameter(index)));
                         }
                         Some("toggle") => {
@@ -172,7 +193,7 @@ impl Options {
                     && let Some(items) = option["options"].as_array()
                 {
                     for (item, choice) in items.iter().enumerate() {
-                        let label = choice["label"].as_str().unwrap_or_default();
+                        let label = choice_label(choice);
                         let selected = choice["value"] == option["value"];
                         ui.row(
                             &group,
@@ -202,6 +223,14 @@ impl Options {
             }
         }
     }
+}
+
+fn choice_label(choice: &Value) -> &str {
+    choice["label"]
+        .as_str()
+        .filter(|label| !label.trim().is_empty())
+        .or_else(|| choice["value"].as_str())
+        .unwrap_or_default()
 }
 
 fn output_label(value: &str, zh: bool) -> &'static str {

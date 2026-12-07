@@ -74,6 +74,9 @@ impl Selection {
                     .finish_scan(version, !self.scan.truncated, findings);
                 self.findings = history.review.known().to_vec();
                 self.show_status(controls, locale);
+                if self.preview && self.findings.is_empty() && !self.scan.truncated {
+                    self.preview = false;
+                }
                 true
             }
             Err(error) => {
@@ -140,15 +143,11 @@ impl Selection {
         controls.status(message);
     }
 
-    pub fn toggle_preview(&mut self, known: &[Region], controls: &Controls, locale: Locale) {
-        self.preview = !self.preview;
+    pub fn show_sensitive(&mut self, known: &[Region], controls: &Controls, locale: Locale) {
+        self.preview = true;
         self.findings = known.to_vec();
         self.update_range(None, String::new(), controls);
         self.show_status(controls, locale);
-    }
-
-    pub fn previewing(&self) -> bool {
-        self.preview
     }
 
     pub fn preview(&self) -> Option<&[Region]> {

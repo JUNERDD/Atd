@@ -1,4 +1,8 @@
-use super::{Failure, target::Target, worker::Request};
+use super::{
+    Failure,
+    ancestry::{Ancestry, TextKind},
+    worker::Request,
+};
 use windows::Win32::{
     System::{
         Variant::{VARIANT, VT_BOOL, VariantClear},
@@ -6,8 +10,7 @@ use windows::Win32::{
     },
     UI::Accessibility::{
         IUIAutomation2, IUIAutomationElement, IUIAutomationTextPattern, IUIAutomationTextPattern2,
-        IUIAutomationTextRange, IUIAutomationTextRangeArray, UIA_IsPasswordPropertyId,
-        UIA_TextPattern2Id, UIA_TextPatternId,
+        IUIAutomationTextRange, IUIAutomationTextRangeArray, UIA_TextPattern2Id, UIA_TextPatternId,
     },
 };
 
@@ -34,16 +37,38 @@ pub(super) fn focused(
     automation: &IUIAutomation2,
     request: &Request,
 ) -> Result<IUIAutomationElement, Failure> {
-    request.live()?;
-    // SAFETY: The system UIA instance belongs to this initialized MTA.
-    let element = unsafe { automation.GetFocusedElement() }.map_err(|_| Failure::NoSelection)?;
-    validate(&element, request.target, request)?;
-    request.live()?;
-    // SAFETY: This focuses nothing and reads only whether the pinned element is still focused.
-    if !unsafe { element.CurrentHasKeyboardFocus() }.is_ok_and(|value| value.as_bool()) {
-        return Err(Failure::TargetChanged);
+    Ok(Ancestry::bind(automation, request)?.focus)
+}
+
+pub(super) fn verify_focused(
+    automation: &IUIAutomation2,
+    request: &Request,
+    expected: &IUIAutomationElement,
+) -> Result<(), Failure> {
+    Ancestry::bind(automation, request)?.require_current(expected)
+}
+
+pub(super) fn text_kind(
+    automation: &IUIAutomation2,
+    request: &Request,
+    expected: &IUIAutomationElement,
+) -> Result<TextKind, Failure> {
+    let proof = Ancestry::bind(automation, request)?;
+    proof.require_current(expected)?;
+    proof.text_kind()
+}
+
+pub(super) fn reject_non_edit_et(
+    automation: &IUIAutomation2,
+    request: &Request,
+    element: &IUIAutomationElement,
+) -> Result<(), Failure> {
+    if super::wps_adapter::Wps::is_spreadsheet(request)
+        && !text_kind(automation, request, element)?.permits_uia(true)
+    {
+        return Err(Failure::NoSelection);
     }
-    Ok(element)
+    Ok(())
 }
 
 pub(super) fn same_element(
@@ -89,13 +114,26 @@ pub(super) fn selection(
 }
 
 pub(super) fn verify_range(
+    automation: &IUIAutomation2,
     range: &IUIAutomationTextRange,
     request: &Request,
 ) -> Result<(), Failure> {
-    request.live()?;
-    // SAFETY: The range was announced as selected for this focused element on this apartment.
+    verify_range_for(automation, range, request, None)
+}
+
+pub(super) fn verify_range_for(
+    automation: &IUIAutomation2,
+    range: &IUIAutomationTextRange,
+    request: &Request,
+    focus: Option<&IUIAutomationElement>,
+) -> Result<(), Failure> {
+    let proof = Ancestry::bind(automation, request)?;
+    if let Some(focus) = focus {
+        proof.require_current(focus)?;
+    }
+    // SAFETY: The range and UIA proof belong to the same MTA. Inspect metadata only.
     let enclosing = unsafe { range.GetEnclosingElement() }.map_err(|_| Failure::Protected)?;
-    validate(&enclosing, request.target, request)?;
+    proof.containing(&enclosing, &proof.focus)?;
     request.live()?;
     // SAFETY: This inspects range metadata only, before asking its provider for any text.
     let nodes = unsafe { range.GetChildren() }.map_err(|_| Failure::Protected)?;
@@ -109,30 +147,9 @@ pub(super) fn verify_range(
         request.live()?;
         // SAFETY: The index is inside the reported element array.
         let embedded = unsafe { nodes.GetElement(index) }.map_err(|_| Failure::Protected)?;
-        validate(&embedded, request.target, request)?;
+        proof.containing(&embedded, &enclosing)?;
     }
-    Ok(())
-}
-
-fn validate(
-    element: &IUIAutomationElement,
-    target: Target,
-    request: &Request,
-) -> Result<(), Failure> {
-    request.live()?;
-    // SAFETY: This queries metadata, never a password or the element's value.
-    let pid = unsafe { element.CurrentProcessId() }.map_err(|_| Failure::Protected)?;
-    if pid as u32 != target.identity.process {
-        return Err(Failure::Protected);
-    }
-    request.live()?;
-    // SAFETY: Request a provider-supplied property instead of UIA's synthesized default.
-    let value = unsafe { element.GetCurrentPropertyValueEx(UIA_IsPasswordPropertyId, true) }
-        .map_err(|_| Failure::Protected)?;
-    if !explicit_false(value) {
-        return Err(Failure::Protected);
-    }
-    Ok(())
+    proof.fresh()
 }
 
 pub(super) fn explicit_false(mut value: VARIANT) -> bool {

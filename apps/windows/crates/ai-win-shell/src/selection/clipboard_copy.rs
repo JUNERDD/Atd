@@ -40,7 +40,6 @@ pub(super) fn read(
     }
     let window = MemoryWindow::open().ok_or(Failure::Unavailable)?;
     let privacy = Privacy::register().ok_or(Failure::Unavailable)?;
-    let markers = privacy.entries().ok_or(Failure::Unavailable)?;
     let (original, before) = {
         let clipboard = Clipboard::open(window.0).ok_or(Failure::Busy)?;
         let before = data::sequence();
@@ -76,8 +75,6 @@ pub(super) fn read(
         request.target.identity,
         observed,
         current,
-        &privacy,
-        markers,
         original,
     );
     result?;
@@ -141,8 +138,6 @@ fn restore(
     source: Identity,
     observed: u32,
     current: u32,
-    privacy: &Privacy,
-    markers: [Entry; 3],
     original: Vec<Entry>,
 ) -> Result<(), Failure> {
     if !may_restore(
@@ -152,14 +147,17 @@ fn restore(
     ) {
         return Err(Failure::Interrupted);
     }
-    if !clipboard.clear() || !markers.into_iter().all(Entry::set) {
+    // The backup is the user's original clipboard, including privacy records as supplied by
+    // its source. Do not republish it if privacy changed during the requested copy.
+    if !privacy_off() {
+        return Err(Failure::Protected);
+    }
+    if !clipboard.clear() {
         return Err(Failure::Unavailable);
     }
     let mut complete = true;
     for entry in original {
-        if !privacy.marker(&entry) {
-            complete &= entry.set();
-        }
+        complete &= entry.set();
     }
     complete.then_some(()).ok_or(Failure::Unavailable)
 }

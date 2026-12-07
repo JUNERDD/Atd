@@ -146,24 +146,71 @@ new ResizeObserver(() => {
   }
 }).observe(footer);
 
+function applyAppearance({ dark, opaque, edgeSide }) {
+  document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+  document.body.toggleAttribute('data-opaque', Boolean(opaque));
+  document.body.dataset.side = edgeSide ?? '';
+}
+
+function renderAnswer() {
+  if (answer.dataset.ready === 'true') {
+    answer.dispatchEvent(
+      new CustomEvent('render-answer', {
+        detail: { text: source, generation, formatted: current.formatAnswer !== false },
+      }),
+    );
+  } else {
+    answer.textContent = source;
+    paint(generation);
+  }
+}
+
+function applyPreferences() {
+  const working = current.identity.includes('/working/') || current.working === true;
+  document.body.toggleAttribute('data-working-glow', working && current.glow !== false);
+}
+
 bridge.addEventListener('message', ({ data }) => {
+  if (data.preferences) {
+    if (current && data.generation === generation) {
+      current.glow = data.preferences.glow === true;
+      current.formatAnswer = data.preferences.formatAnswer === true;
+      applyPreferences();
+      if (current.markdown) renderAnswer();
+    }
+    return;
+  }
+  if (data.appearance) {
+    const { dark, opaque, edgeSide } = data.appearance;
+    if (
+      current &&
+      data.generation === generation &&
+      typeof dark === 'boolean' &&
+      typeof opaque === 'boolean'
+    ) {
+      current.dark = dark;
+      current.opaque = opaque;
+      if (edgeSide === 'left' || edgeSide === 'right') current.edgeSide = edgeSide;
+      applyAppearance(current);
+      edges();
+    }
+    return;
+  }
   if (typeof data.chunk === 'string') {
     if (!current?.markdown || data.generation !== generation) return;
     source += data.chunk;
     if (data.end) {
-      if (answer.dataset.ready === 'true') {
-        answer.dispatchEvent(
-          new CustomEvent('render-answer', { detail: { text: source, generation } }),
-        );
-      } else {
-        answer.textContent = source;
-        paint(generation);
-      }
+      renderAnswer();
     }
     return;
   }
   const fresh = identity !== data.identity;
-  follow = fresh || content.scrollTop + content.clientHeight >= content.scrollHeight - 2;
+  follow =
+    !fresh &&
+    data.markdown === true &&
+    data.append === true &&
+    content.scrollTop + content.clientHeight >= content.scrollHeight - 2;
+  if (fresh) content.scrollTop = 0;
   identity = data.identity;
   generation = data.generation;
   current = data;
@@ -178,7 +225,6 @@ bridge.addEventListener('message', ({ data }) => {
   document.body.dataset.miniMode = data.miniMode ?? '';
   grip.hidden = !data.edgeSide || !data.edge || data.buttons.length < 2;
   grip.setAttribute('aria-label', data.language === 'zh-CN' ? '拖动迷你面板' : 'Move mini panel');
-  document.body.dataset.side = data.edgeSide ?? '';
   if (data.media && ['image', 'video'].includes(data.media.kind)) {
     const tag = data.media.kind === 'image' ? 'img' : 'video';
     let element = media.firstElementChild;
@@ -200,9 +246,9 @@ bridge.addEventListener('message', ({ data }) => {
     media.hidden = true;
   }
   document.documentElement.lang = data.language;
-  document.documentElement.style.colorScheme = data.dark ? 'dark' : 'light';
+  applyAppearance(data);
+  applyPreferences();
   document.body.toggleAttribute('data-compact', Boolean(data.compact));
-  document.body.toggleAttribute('data-opaque', Boolean(data.opaque));
   document.body.toggleAttribute('data-answer', !!data.markdown);
   title.textContent = data.title;
   body.textContent = data.body;

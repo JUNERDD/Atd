@@ -1,3 +1,4 @@
+mod format;
 use super::texture::Pixels;
 use crate::capabilities::client::Service;
 use ai_win_relay::{Endpoint, RelayState};
@@ -68,7 +69,19 @@ impl Loading {
                 let result = decode(&bytes);
                 // SAFETY: Matches the successful call on this worker above.
                 unsafe { CoUninitialize() };
-                result.map_err(|e| format!("Could not decode this image attachment: {e}"))
+                result.map_err(|e| {
+                    use windows::Win32::Foundation::{
+                        REGDB_E_CLASSNOTREG, WINCODEC_ERR_COMPONENTNOTFOUND,
+                    };
+                    if matches!(
+                        e.code(),
+                        REGDB_E_CLASSNOTREG | WINCODEC_ERR_COMPONENTNOTFOUND
+                    ) {
+                        "A Windows image codec for this attachment is unavailable.".into()
+                    } else {
+                        format!("Windows could not decode this image attachment: {e}")
+                    }
+                })
             })();
             let _ = send.send(result);
         });
@@ -91,16 +104,14 @@ impl Drop for Loading {
 }
 
 fn decode(bytes: &[u8]) -> WinResult<Pixels> {
-    let decoder_id = if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        CLSID_WICPngDecoder
-    } else if bytes.starts_with(&[0xff, 0xd8, 0xff]) {
-        CLSID_WICJpegDecoder
-    } else if bytes.starts_with(b"GIF89a") || bytes.starts_with(b"GIF87a") {
-        CLSID_WICGifDecoder
-    } else if bytes.starts_with(b"BM") {
-        CLSID_WICBmpDecoder
-    } else {
-        return Err(Error::from(E_INVALIDARG));
+    let decoder_id = match format::identify(bytes).ok_or(Error::from(E_INVALIDARG))? {
+        format::Format::Png => CLSID_WICPngDecoder,
+        format::Format::Jpeg => CLSID_WICJpegDecoder,
+        format::Format::Gif => CLSID_WICGifDecoder,
+        format::Format::Bmp => CLSID_WICBmpDecoder,
+        format::Format::Tiff => CLSID_WICTiffDecoder,
+        format::Format::Webp => CLSID_WICWebpDecoder,
+        format::Format::Heif => CLSID_WICHeifDecoder,
     };
     // SAFETY: Fixed system decoder and converter, bytes live longer than every COM object
     // accessing the memory stream. Dimensions and allocation size are checked before CopyPixels.
@@ -136,3 +147,6 @@ fn decode(bytes: &[u8]) -> WinResult<Pixels> {
         })
     }
 }
+
+#[cfg(test)]
+mod native_test;

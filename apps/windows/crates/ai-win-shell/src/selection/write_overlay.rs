@@ -47,7 +47,7 @@ pub(in crate::capabilities::surfaces) fn write_from_overlay(
         owner,
         mode,
         text: &text,
-        typing: false,
+        typing: provider.permission.typing_default(panel),
         exact_offer: Some(target),
     };
     if let Err(error) = provider.prepare_write(request, reply.clone()) {

@@ -1,5 +1,8 @@
+mod lifecycle;
+mod panel_read;
 mod surfaces;
 pub(super) use surfaces::fixed;
+pub(crate) mod capture_delivery;
 mod compose_files;
 pub(super) mod drop_content;
 pub(super) mod import_binding;
@@ -28,6 +31,8 @@ pub(crate) struct Caller {
 
 #[derive(Default)]
 struct Windows {
+    rendering: overlays::ResultStyle,
+    panel_read: panel_read::PanelRead,
     app: Weak<App>,
     lifecycle: SurfaceLifecycle,
     states: SurfaceStates,
@@ -228,92 +233,6 @@ impl ModuleWindows {
             session.state(event);
         }
         Ok(())
-    }
-
-    pub(super) fn bind(&self, app: &Rc<App>) {
-        self.shared.borrow_mut().app = Rc::downgrade(app);
-    }
-
-    pub(super) fn opened(&self, app: &App, window: &Window) {
-        let _ = overlays::protect(window.hwnd.get());
-        self.update(app, &window.surface, |tracker, surface| {
-            tracker.open(surface, window.visible());
-        });
-    }
-
-    pub(super) fn closed(&self, app: &App, surface: &Surface) {
-        if *surface == Surface::Panel {
-            app.imports.invalidate(app);
-        }
-        self.update(app, surface, SurfaceLifecycle::close);
-    }
-
-    pub(super) fn invalidated(&self, app: &App, window: &Window) {
-        if app.owns_window(window) {
-            if window.surface == Surface::Panel {
-                app.imports.invalidate(app);
-            }
-            self.update(app, &window.surface, SurfaceLifecycle::invalidate);
-        }
-    }
-
-    pub(super) fn visibility(&self, app: &App, surface: &Surface, visible: bool) {
-        self.update(app, surface, |tracker, surface| {
-            tracker.visibility(surface, visible)
-        });
-    }
-
-    pub(super) fn display_changed(&self, app: &App, surface: &Surface) {
-        self.update(app, surface, SurfaceLifecycle::display_changed);
-    }
-
-    pub(super) fn appearance_changed(&self, app: &App) {
-        self.shared.borrow_mut().lifecycle.appearance_changed();
-        (app.wake)();
-    }
-
-    fn update(
-        &self,
-        app: &App,
-        surface: &Surface,
-        update: impl FnOnce(&mut SurfaceLifecycle, RendererSurface),
-    ) {
-        if let Some(surface) = fixed(surface) {
-            update(&mut self.shared.borrow_mut().lifecycle, surface);
-            (app.wake)();
-        }
-    }
-
-    pub(super) fn ready(&self, app: &App, window: &Window) {
-        let Some(surface) = fixed(&window.surface) else {
-            return;
-        };
-        self.shared.borrow_mut().lifecycle.ready(surface);
-        if let Some(session) = renderer_session(app, &window.surface) {
-            for event in self.shared.borrow().states.replay(surface) {
-                session.state(event.clone());
-            }
-        }
-        // Deferred already left the WebView callback. Providers must see this token before
-        // subsequent renderer calls use it and before they could start cancellable work.
-        self.dispatch(app);
-    }
-
-    pub(super) fn dispatch(&self, app: &App) {
-        let events = self.shared.borrow_mut().lifecycle.drain();
-        for event in events {
-            let current = {
-                let lifecycle = &self.shared.borrow().lifecycle;
-                match event.change {
-                    SurfaceChange::Invalidated(_) | SurfaceChange::Closed => true,
-                    SurfaceChange::Ready(token) => lifecycle.is_current(token),
-                    _ => lifecycle.instance(event.surface) == Some(event.instance),
-                }
-            };
-            if current {
-                app.host.surface_event(event);
-            }
-        }
     }
 }
 

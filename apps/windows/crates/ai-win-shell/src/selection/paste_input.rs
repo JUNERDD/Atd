@@ -1,4 +1,4 @@
-use super::worker::Gate;
+use super::{clipboard_paste::Dispatch, worker::Gate};
 use crate::capabilities::surfaces::hotkeys::keyboard_handoff::ATD_INPUT_TAG;
 use std::{
     mem::size_of,
@@ -43,11 +43,15 @@ pub(super) fn release(active: impl Fn() -> bool, key: VIRTUAL_KEY) -> bool {
     false
 }
 
-pub(super) fn send_paste() -> bool {
-    send_control(VK_V)
+pub(super) fn send_paste() -> Dispatch {
+    dispatch_control(VK_V)
 }
 
 pub(super) fn send_control(key: VIRTUAL_KEY) -> bool {
+    dispatch_control(key) == Dispatch::Queued
+}
+
+fn dispatch_control(key: VIRTUAL_KEY) -> Dispatch {
     fn event(key: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS) -> INPUT {
         INPUT {
             r#type: INPUT_KEYBOARD,
@@ -71,7 +75,7 @@ pub(super) fn send_control(key: VIRTUAL_KEY) -> bool {
     // exact foreground checks and 32ms stability without pressed modifiers.
     let inserted = unsafe { SendInput(&input, size_of::<INPUT>() as i32) };
     if inserted == 4 {
-        return true;
+        return Dispatch::Queued;
     }
     let releases: &[INPUT] = match inserted {
         1 | 3 => &input[3..],
@@ -82,5 +86,9 @@ pub(super) fn send_control(key: VIRTUAL_KEY) -> bool {
         // SAFETY: Balance only key-down events Windows reported queuing for this synthetic paste.
         let _ = unsafe { SendInput(releases, size_of::<INPUT>() as i32) };
     }
-    false
+    if inserted >= 2 {
+        Dispatch::Partial
+    } else {
+        Dispatch::NoPaste
+    }
 }

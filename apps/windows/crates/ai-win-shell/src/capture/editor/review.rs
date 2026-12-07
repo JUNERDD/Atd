@@ -7,6 +7,7 @@ const MAX_KNOWN_AREAS: usize = 64;
 pub(super) struct Review {
     version: u64,
     required: bool,
+    sensitive_review: bool,
     verified: Option<u64>,
     known: Vec<Region>,
 }
@@ -17,7 +18,21 @@ impl Review {
     }
 
     pub fn can_export(&self) -> bool {
-        self.known.is_empty() && (!self.required || self.verified == Some(self.version))
+        self.known.is_empty()
+            && !self.sensitive_review
+            && (!self.required || self.verified == Some(self.version))
+    }
+
+    pub fn begin_sensitive(&mut self) {
+        self.sensitive_review = true;
+    }
+
+    pub fn cancel_sensitive(&mut self) {
+        self.sensitive_review = false;
+    }
+
+    pub fn blocks_manual_export(&self) -> bool {
+        self.sensitive_review
     }
 
     pub fn change(&mut self) {
@@ -47,6 +62,9 @@ impl Review {
                 .collect();
         }
         self.verified = complete.then_some(version);
+        if complete && self.known.is_empty() {
+            self.sensitive_review = false;
+        }
     }
 
     pub fn burned(&mut self) {
@@ -54,5 +72,42 @@ impl Review {
         self.required = true;
         self.verified = None;
         self.known.clear();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sensitive_preview_blocks_manual_output_until_explicit_cancel_or_a_complete_review() {
+        let mut review = Review::default();
+        assert!(!review.blocks_manual_export());
+        review.begin_sensitive();
+        let scan = review.start_scan();
+        assert!(review.blocks_manual_export());
+        assert!(!review.can_export());
+        review.change();
+        review.finish_scan(scan, true, vec![]);
+        assert!(
+            review.blocks_manual_export(),
+            "stale result cannot clear the new image"
+        );
+        let scan = review.start_scan();
+        review.finish_scan(scan, false, vec![]);
+        assert!(
+            review.blocks_manual_export(),
+            "truncated result cannot replace a review"
+        );
+        review.cancel_sensitive();
+        assert!(!review.blocks_manual_export());
+        assert!(
+            !review.can_export(),
+            "manual cancellation never grants a cloud export"
+        );
+        review.begin_sensitive();
+        let scan = review.start_scan();
+        review.finish_scan(scan, true, vec![]);
+        assert!(review.can_export());
     }
 }

@@ -19,9 +19,13 @@ main {
   gap: 6px;
   padding: 8px 12px;
   height: 100vh;
-  border: 1px solid light-dark(#0002, #fff2);
+  border: 1px solid var(--contrast-outline, light-dark(#0002, #fff2));
   border-radius: 16px;
-  background: light-dark(#fafafaf5, #252525f5);
+  color: var(--contrast-text, var(--surface-text, inherit));
+  background: var(
+    --contrast-fill,
+    var(--opaque-fill, var(--surface-fill, light-dark(#fafafaf5, #252525f5)))
+  );
 }
 header,
 footer {
@@ -89,20 +93,20 @@ body[data-compact] main {
 body[data-compact] footer {
   margin: 0;
 }
-body[data-opaque] main {
-  background: light-dark(#fafafa, #252525);
+body[data-opaque] {
+  --opaque-fill: var(--mini-opaque-fill, light-dark(#fafafa, #252525));
 }
 body[data-opaque] section.fade {
   mask: none;
   border-block: 1px solid currentColor;
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  main {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid CanvasText;
+  body {
+    --contrast-fill: Canvas;
+    --contrast-text: CanvasText;
+    --contrast-outline: CanvasText;
   }
-  section.fade {
+  body section.fade {
     mask: none;
     border-block: 1px solid CanvasText;
   }
@@ -264,9 +268,12 @@ footer details[open] div {
   height: 0;
   overflow: hidden;
 }
+body[data-mini-mode='expanded'] {
+  --surface-text: #fafafa;
+  --surface-fill: #252525f5;
+  --mini-opaque-fill: #252525;
+}
 body[data-mini-mode='expanded'] main {
-  color: #fafafa;
-  background: #252525f5;
   gap: 0;
 }
 body[data-mini-mode='expanded'] footer {
@@ -297,9 +304,29 @@ body[data-mini-mode='expanded'] #grip {
 body[data-mini-mode='expanded'][data-side='left'] button:last-child svg {
   transform: rotate(180deg);
 }
-@media (forced-colors: active) {
-  body[data-mini-mode='expanded'] main {
-    background: Canvas;
-    color: CanvasText;
+
+.plain-answer {
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-working-glow] #title {
+    background-image: linear-gradient(
+      100deg,
+      currentColor 30%,
+      light-dark(#787878, #aaa) 50%,
+      currentColor 70%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: working-shimmer 2s ease-in-out infinite;
+  }
+  @keyframes working-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
   }
 }

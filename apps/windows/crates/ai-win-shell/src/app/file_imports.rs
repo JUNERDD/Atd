@@ -1,48 +1,56 @@
 use super::{
     app_loop::App,
     module_windows::{
-        drop_content::{failed, failure, import},
-        import_binding::{Binding, DocumentLife},
-        overlays::media::{Kind, Media},
+        capture_delivery::{
+            CaptureReservation, CaptureSlot, Delivery, Destination, ImportCapture, Receipt,
+        },
+        drop_content::{failed, import},
+        import_binding::{Binding, DocumentLife, DragBinding},
+        overlays::media::Kind,
     },
 };
-use crate::win32::{DropContent, DropEvent, Surface};
-use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface::Panel};
+use crate::win32::{DropContent, DropEvent, Surface, windows::DropAdmission};
+use ai_win_core::capabilities::surfaces::DocumentToken;
 use ai_win_relay::Endpoint;
 use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeMap,
     path::PathBuf,
-    sync::{Arc, mpsc},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 
 enum Job {
-    Drop(DropContent),
-    Capture(tempfile::TempPath),
+    Drop(Work),
+    Capture(ImportCapture),
 }
-
 struct Work {
-    job: Job,
-    receipt: Option<mpsc::Sender<String>>,
+    content: DropContent,
     binding: Arc<Binding>,
 }
-
 struct Completed {
     value: Value,
-    receipt: Option<mpsc::Sender<String>>,
     binding: Arc<Binding>,
 }
+const MAX_DROPS: usize = 7;
 
 type DragKey = (u64, u64);
 type Hover = (DragKey, u32, u32);
-
 pub struct FileImports {
-    jobs: mpsc::SyncSender<Work>,
+    jobs: mpsc::SyncSender<Job>,
     results: mpsc::Receiver<Completed>,
     pending: RefCell<Vec<std::sync::Weak<Binding>>>,
     life: DocumentLife,
-    drags: RefCell<BTreeMap<DragKey, Binding>>,
+    capture_life: DocumentLife,
+    capture_slot: CaptureSlot,
+    capture_queued: Arc<AtomicBool>,
+    delivery: RefCell<Option<Delivery>>,
+    delivering: Cell<bool>,
+    drags: RefCell<BTreeMap<DragKey, DragBinding>>,
     virtual_preparing: Cell<Option<DragKey>>,
     hover: Cell<Option<Hover>>,
 }
@@ -52,38 +60,31 @@ impl FileImports {
         importer: impl Fn(&Endpoint, &[PathBuf]) -> Result<Value, String> + Send + 'static,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Self {
-        let (jobs, queue) = mpsc::sync_channel::<Work>(8);
+        let (jobs, queue) = mpsc::sync_channel::<Job>(MAX_DROPS + 1);
+        let capture_queued = Arc::new(AtomicBool::new(false));
+        let busy = capture_queued.clone();
         let (answer, results) = mpsc::channel();
         std::thread::spawn(move || {
-            for Work {
-                job,
-                binding,
-                receipt,
-            } in queue
-            {
-                let value = match job {
-                    Job::Drop(content) => import(
-                        &|paths| {
-                            if !binding.active() {
-                                return Err("The drop expired.".into());
-                            }
-                            importer(&binding.endpoint, paths)
-                        },
-                        content,
-                    ),
-                    Job::Capture(file) if binding.active() => {
-                        importer(&binding.endpoint, &[file.to_path_buf()])
-                            .unwrap_or_else(|_| failure(&[file.to_path_buf()]))
+            for job in queue {
+                match job {
+                    Job::Capture(capture) => {
+                        capture.run(&importer);
+                        busy.store(false, Ordering::Release);
                     }
-                    Job::Capture(_) => failure(&[]),
-                };
-                let result = Completed {
-                    value,
-                    binding,
-                    receipt,
-                };
-                if answer.send(result).is_err() {
-                    break;
+                    Job::Drop(Work { content, binding }) => {
+                        let value = import(
+                            &|paths| {
+                                if !binding.active() {
+                                    return Err("The drop expired.".into());
+                                }
+                                importer(&binding.endpoint, paths)
+                            },
+                            content,
+                        );
+                        if answer.send(Completed { value, binding }).is_err() {
+                            break;
+                        }
+                    }
                 }
                 wake();
             }
@@ -93,6 +94,11 @@ impl FileImports {
             results,
             pending: RefCell::default(),
             life: DocumentLife::default(),
+            capture_life: DocumentLife::default(),
+            capture_slot: CaptureSlot::default(),
+            capture_queued,
+            delivery: RefCell::default(),
+            delivering: Cell::default(),
             drags: RefCell::default(),
             virtual_preparing: Cell::default(),
             hover: Cell::new(None),
@@ -101,10 +107,16 @@ impl FileImports {
 
     pub(super) fn invalidate(&self, app: &App) {
         self.life.invalidate();
+        self.invalidate_capture();
         self.drags.borrow_mut().clear();
         self.virtual_preparing.take();
         self.hover.take();
         self.publish(app);
+    }
+
+    pub(super) fn invalidate_capture(&self) {
+        self.capture_life.invalidate();
+        self.delivery.take();
     }
 
     pub(super) fn capture_document_life(
@@ -112,22 +124,40 @@ impl FileImports {
         app: &App,
         token: DocumentToken,
         endpoint: &Endpoint,
-    ) -> Option<Arc<std::sync::atomic::AtomicBool>> {
-        self.life
-            .bind(app, token, endpoint)
-            .map(|binding| binding.live)
-    }
-
-    fn drop_binding(&self, app: &App, document: u64) -> Option<Binding> {
-        let window = app.windows.get(&Surface::Panel)?;
-        if window.document.get() != document || !app.owns_window(&window) {
+    ) -> Option<std::rc::Rc<CaptureReservation>> {
+        if self.delivering.get() || self.delivery.borrow().is_some() {
             return None;
         }
-        self.life.bind(
-            app,
-            app.module_windows.document(Panel)?,
-            &app.relay.endpoint()?,
-        )
+        self.capture_life
+            .bind(app, token, endpoint)
+            .and_then(|binding| self.capture_slot.reserve(binding.live))
+    }
+
+    pub(super) fn admit_drop(&self, app: &App, admission: DropAdmission) -> bool {
+        let (document, drag, offer) = match admission {
+            DropAdmission::Offer { document, drag } => (document, drag, true),
+            DropAdmission::Continue { document, drag } => (document, drag, false),
+        };
+        let key = (document, drag);
+        if !offer {
+            return self
+                .drags
+                .borrow()
+                .get(&key)
+                .is_some_and(|drop| drop.current(app, document));
+        }
+        let Some(binding) = DragBinding::offer(&self.life, app, document) else {
+            return false;
+        };
+
+        let mut drags = self.drags.borrow_mut();
+        let mut pending = self.pending.borrow_mut();
+        pending.retain(|work| work.strong_count() != 0);
+        if drags.len() + pending.len() >= MAX_DROPS || drags.contains_key(&key) {
+            return false;
+        }
+        drags.insert(key, binding);
+        true
     }
 
     pub fn event(&self, app: &App, event: DropEvent) {
@@ -138,12 +168,8 @@ impl FileImports {
                 files,
                 attachable,
             } => {
-                if let Some(binding) = self.drop_binding(app, document) {
-                    let mut drags = self.drags.borrow_mut();
-                    if drags.len() < 4 {
-                        drags.entry((document, drag)).or_insert(binding);
-                        self.hover.set(Some(((document, drag), files, attachable)));
-                    }
+                if self.admit_drop(app, DropAdmission::Continue { document, drag }) {
+                    self.hover.set(Some(((document, drag), files, attachable)));
                 }
             }
             DropEvent::Leave { document, drag } => {
@@ -161,7 +187,7 @@ impl FileImports {
                         .drags
                         .borrow()
                         .get(&(document, drag))
-                        .is_some_and(|b| b.current(app))
+                        .is_some_and(|b| b.current(app, document))
                     {
                         self.virtual_preparing.set(Some((document, drag)));
                     }
@@ -179,18 +205,13 @@ impl FileImports {
             } => {
                 self.end_hover((document, drag));
                 let binding = self.drags.borrow_mut().remove(&(document, drag));
-                if let Some(binding) = binding.filter(|b| b.current(app))
+                if let Some(binding) = binding.filter(|b| b.current(app, document))
                     && app
                         .windows
                         .get(&Surface::Panel)
                         .is_some_and(|w| w.document.get() == document)
                 {
-                    self.offer(app, binding, content);
-                }
-            }
-            DropEvent::Paste { document, content } => {
-                if let Some(binding) = self.drop_binding(app, document) {
-                    self.offer(app, binding, content);
+                    self.offer(app, binding.binding, content);
                 }
             }
         }
@@ -198,22 +219,20 @@ impl FileImports {
     }
 
     fn offer(&self, app: &App, binding: Binding, content: DropContent) {
-        if let Err(Work {
-            job: Job::Drop(content),
-            binding,
-            ..
-        }) = self.queue(Work {
-            job: Job::Drop(content),
-            receipt: None,
-            binding: Arc::new(binding),
-        }) && binding.current(app)
-        {
-            binding.deliver(app, failed(content));
+        let binding = Arc::new(binding);
+        let pending = Arc::downgrade(&binding);
+        match self.jobs.try_send(Job::Drop(Work { content, binding })) {
+            Ok(()) => self.pending.borrow_mut().push(pending),
+            Err(mpsc::TrySendError::Full(job) | mpsc::TrySendError::Disconnected(job)) => {
+                if let Job::Drop(work) = job
+                    && work.binding.current(app)
+                {
+                    work.binding.deliver(app, failed(work.content));
+                }
+            }
         }
     }
 
-    /// Own the completed capture until the pinned service has copied it, and deliver the
-    /// result only to the document that originally requested it.
     pub(super) fn capture(
         &self,
         app: &App,
@@ -221,68 +240,52 @@ impl FileImports {
         endpoint: &Endpoint,
         file: tempfile::TempPath,
         kind: Kind,
-        receipt: Option<mpsc::Sender<String>>,
-    ) -> Result<(), String> {
-        let extension = if kind.image() { "png" } else { "mp4" };
-        if file
-            .extension()
-            .is_none_or(|ext| !ext.eq_ignore_ascii_case(extension))
+        destination: Destination,
+    ) -> Result<Option<Receipt>, String> {
+        if self.delivery.borrow().is_some()
+            || self.delivering.get()
+            || (matches!(&destination, Destination::SaveFromResult { .. })
+                && self.capture_slot.busy())
         {
-            return Err("Capture output has an unexpected format.".into());
+            return Err("Finish saving the current capture first.".into());
         }
-        let mut binding = self
-            .life
+        let binding = self
+            .capture_life
             .bind(app, token, endpoint)
             .ok_or("The capture expired.")?;
-        binding.preview = Media::link(&file, kind).ok();
-        self.queue(Work {
-            job: Job::Capture(file),
-            receipt,
-            binding: Arc::new(binding),
-        })
-        .map_err(|_| "The resource import queue is unavailable.")?;
-        self.publish(app);
-        Ok(())
-    }
-
-    fn queue(&self, content: Work) -> Result<(), Work> {
-        let started = Arc::downgrade(&content.binding);
-        self.jobs.try_send(content).map_err(|error| match error {
-            mpsc::TrySendError::Full(content) | mpsc::TrySendError::Disconnected(content) => {
-                content
-            }
-        })?;
-        self.pending.borrow_mut().push(started);
-        Ok(())
+        let (delivery, receipt) = Delivery::new(binding, file, kind, destination)?;
+        self.delivery.replace(Some(delivery));
+        Ok(receipt)
     }
 
     pub fn drain(&self, app: &App) {
         let mut changed = false;
         while let Ok(result) = self.results.try_recv() {
             changed = true;
-            if result.binding.current(app) {
-                let imported = result.value["resources"][0]["id"]
-                    .as_str()
-                    .filter(|id| !id.is_empty())
-                    .map(str::to_owned);
-                let delivered = result.binding.deliver(app, result.value);
-                if delivered && let Some(id) = imported {
-                    if let Some(receipt) = result.receipt {
-                        let _ = receipt.send(id);
-                    }
-                    if let Some(preview) = result.binding.preview.clone() {
-                        preview.show_imported(
-                            &app.module_windows.for_surfaces(),
-                            result.binding.token,
-                            &result.binding.endpoint,
-                        );
-                    }
-                }
-            }
+            result.binding.deliver(app, result.value);
         }
         if changed {
             self.publish(app);
         }
+        if let Some(mut delivery) = self.delivery.take() {
+            self.delivering.set(true);
+            if delivery.tick(app, |work| self.submit_capture(work)) {
+                self.delivery.replace(Some(delivery));
+            }
+            self.delivering.set(false);
+        }
+    }
+
+    fn submit_capture(&self, work: ImportCapture) -> bool {
+        // Capture holds its own queue slot until the worker returns, even after navigation.
+        if self.capture_queued.swap(true, Ordering::AcqRel) {
+            return false;
+        }
+        if self.jobs.try_send(Job::Capture(work)).is_ok() {
+            return true;
+        }
+        self.capture_queued.store(false, Ordering::Release);
+        false
     }
 
     fn end_hover(&self, key: (u64, u64)) {
@@ -297,14 +300,17 @@ impl FileImports {
 
     pub fn state(&self) -> Value {
         let mut jobs = self.pending.borrow_mut();
-        jobs.retain(|weak| weak.upgrade().is_some_and(|binding| binding.active()));
+        jobs.retain(|work| work.strong_count() != 0);
         let drags = self.drags.borrow();
-        let active = |key| drags.get(&key).is_some_and(Binding::active);
+        let active = |key| drags.get(&key).is_some_and(DragBinding::active);
+        let importing = jobs
+            .iter()
+            .any(|work| work.upgrade().is_some_and(|binding| binding.active()));
         if let Some((key, files, attachable)) = self.hover.get()
             && active(key)
         {
             json!({ "phase": "over", "files": files, "attachable": attachable })
-        } else if !jobs.is_empty() || self.virtual_preparing.get().is_some_and(active) {
+        } else if importing || self.virtual_preparing.get().is_some_and(active) {
             json!({ "phase": "importing", "files": 0, "attachable": 0 })
         } else {
             json!({ "phase": "none", "files": 0, "attachable": 0 })

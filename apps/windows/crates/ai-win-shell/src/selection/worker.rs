@@ -4,7 +4,7 @@ use super::{
     target::Target,
     uia_engine::Engine,
     uia_reader::Mta,
-    write_target::{Mode, Offer},
+    write_target::{Check, Mode, Offer, Progress},
 };
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use std::{
@@ -27,11 +27,13 @@ pub(super) enum Action {
     CaptureToolbar(u64),
     RevalidateWrite {
         token: String,
-        first: bool,
-        collapse: bool,
+        check: Check,
     },
     Summon {
         selection_wanted: bool,
+    },
+    PrepareFocusedWrite {
+        mode: Mode,
     },
     PrepareWrite {
         token: String,
@@ -57,6 +59,8 @@ pub(super) enum Answer {
     },
     Cells(String),
     WriteReady,
+    WriteTarget(String),
+    WriteProgress(Progress),
 }
 
 type Result = std::result::Result<Answer, Failure>;
@@ -129,9 +133,11 @@ impl Worker {
         let busy = Arc::new(AtomicBool::new(false));
         let working = busy.clone();
         let closed = Arc::new(AtomicBool::new(false));
+        let exit = closed.clone();
         thread::Builder::new()
             .name("windows-selection".into())
             .spawn(move || {
+                let _exit = WorkerExit(exit);
                 // The UIA engine must release its COM interfaces before the MTA guard is dropped.
                 let Ok(_apartment) = Mta::enter() else {
                     return;
@@ -153,19 +159,18 @@ impl Worker {
                     };
                     let request = &job.request;
                     let answer = request.live().and_then(|()| match job.action {
-                        Action::RevalidateWrite {
-                            token,
-                            first,
-                            collapse,
-                        } => engine
-                            .revalidate_write(request, &token, first, collapse)
-                            .map(|()| Answer::WriteReady),
+                        Action::RevalidateWrite { token, check } => engine
+                            .revalidate_write(request, &token, check)
+                            .map(Answer::WriteProgress),
                         Action::ProbeToolbar(gesture) => engine.probe_toolbar(request, gesture),
                         Action::CaptureToolbar(gesture) => engine.capture_toolbar(request, gesture),
                         Action::Probe => engine.probe(request).map(Answer::Reserved),
                         Action::Summon { selection_wanted } => {
-                            engine.summon(request, selection_wanted, true)
+                            engine.summon(request, selection_wanted)
                         }
+                        Action::PrepareFocusedWrite { mode } => engine
+                            .prepare_focused_write(request, mode)
+                            .map(Answer::WriteTarget),
                         Action::PrepareWrite {
                             token,
                             mode,
@@ -256,8 +261,20 @@ impl Worker {
         })
     }
 
+    pub(super) fn ready(&self) -> bool {
+        !self.closed.load(Ordering::Acquire)
+    }
+
     pub(super) fn close(&self) {
         self.closed.store(true, Ordering::Release);
+    }
+}
+
+struct WorkerExit(Arc<AtomicBool>);
+
+impl Drop for WorkerExit {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
     }
 }
 
@@ -307,22 +324,4 @@ impl Drop for Pending {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn cancellation_wins_over_an_already_completed_worker_read() {
-        let (send, receive) = sync_channel(1);
-        send.send(Ok(Answer::Text("synthetic content".into())))
-            .unwrap();
-        let cancel = Arc::new(AtomicBool::new(false));
-        let pending = Pending {
-            receive,
-            cancel: cancel.clone(),
-            deadline: Instant::now() + TIMEOUT,
-            gate: Arc::new(|| false),
-        };
-        assert!(matches!(pending.poll(), Some(Err(Failure::Interrupted))));
-        assert!(cancel.load(Ordering::Acquire));
-    }
-}
+mod tests;

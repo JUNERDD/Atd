@@ -8,8 +8,10 @@ use windows::Win32::{
     },
     UI::Accessibility::{
         CUIAutomation8, IUIAutomation2, IUIAutomationElement, IUIAutomationTreeWalker,
-        UIA_IsPasswordPropertyId,
+        UIA_IsControlElementPropertyId, UIA_IsOffscreenPropertyId, UIA_IsPasswordPropertyId,
+        UIA_PROPERTY_ID,
     },
+    UI::WindowsAndMessaging::{GA_ROOT, GetAncestor},
 };
 
 const MAX_DEPTH: usize = 24;
@@ -22,6 +24,7 @@ pub(super) struct Root {
     window: IUIAutomationElement,
     focus: IUIAutomationElement,
     pid: u32,
+    hwnd: usize,
 }
 
 impl Root {
@@ -39,7 +42,7 @@ impl Root {
                 .SetTransactionTimeout(400)
                 .map_err(|_| UNSUPPORTED)?;
             check(active)?;
-            let walker = automation.ControlViewWalker().map_err(|_| UNSUPPORTED)?;
+            let walker = automation.RawViewWalker().map_err(|_| UNSUPPORTED)?;
             let window = automation
                 .ElementFromHandle(hwnd(target.hwnd))
                 .map_err(|_| UNSUPPORTED)?;
@@ -59,6 +62,7 @@ impl Root {
             window,
             focus,
             pid: target.identity.pid(),
+            hwnd: target.hwnd,
         };
         if !root.current(active) {
             return Err(CHANGED.into());
@@ -82,7 +86,7 @@ impl Root {
         let mut node = focused;
         for _ in 0..MAX_DEPTH {
             check(active)?;
-            if !self.identify(&node)? || !safe_input(&node)? {
+            if !self.identify(&node)? || !unprotected(password(&node)?)? {
                 return Err(UNSUPPORTED.into());
             }
             check(active)?;
@@ -110,44 +114,56 @@ impl Root {
         if !target.geometry.owns_uia_root(rectangle) {
             return Err(UNSUPPORTED.into());
         }
+        let frame = target.geometry.frame_bounds().ok_or(UNSUPPORTED)?;
         let mut pending = Vec::new();
         if let Some(first) = self.first(&self.window)? {
-            pending.push((first, 0));
+            pending.push((first, 0, frame));
         }
         let mut visited = 0;
         let mut regions = Vec::new();
-        while let Some((node, depth)) = pending.pop() {
+        while let Some((node, depth, parent)) = pending.pop() {
             check(&bounded)?;
             if visited >= MAX_NODES {
-                break;
+                return Err(UNSUPPORTED.into());
             }
             visited += 1;
             if let Some(sibling) = self.next(&node)? {
-                pending.push((sibling, depth));
+                pending.push((sibling, depth, parent));
             }
             check(&bounded)?;
-            if !self.identify(&node)? || !safe_input(&node).unwrap_or(false) {
+            if !self.identify(&node)? {
                 continue;
             }
-            // SAFETY: Read only structural visibility and screen coordinates for a verified
-            // same-process, explicitly non-password element. No UIA names, values, or text.
-            let is_visible = !unsafe { node.CurrentIsOffscreen() }
-                .map_err(|_| UNSUPPORTED)?
-                .as_bool();
-            if is_visible {
-                check(&bounded)?;
-                // SAFETY: Visibility/protection were checked above and the target stays live.
-                let rect = unsafe { node.CurrentBoundingRectangle() }.map_err(|_| UNSUPPORTED)?;
-                if let Some(bounds) = target.geometry.bounds(rect)
-                    && !regions.contains(&bounds)
-                {
-                    regions.push(bounds);
+            if !unprotected(password(&node)?)? {
+                continue;
+            }
+            check(&bounded)?;
+            if bool_property(&node, UIA_IsOffscreenPropertyId)? != Some(false) {
+                continue;
+            }
+            check(&bounded)?;
+            // SAFETY: Every raw ancestor through the window, as well as this node, is
+            // known visible and non-password. This reads only physical screen coordinates.
+            let rect = unsafe { node.CurrentBoundingRectangle() }.map_err(|_| UNSUPPORTED)?;
+            let Some(bounds) = target
+                .geometry
+                .bounds(rect)
+                .filter(|bounds| within(*bounds, parent))
+            else {
+                continue;
+            };
+            check(&bounded)?;
+            if bool_property(&node, UIA_IsControlElementPropertyId)? == Some(true)
+                && !regions.contains(&bounds)
+            {
+                regions.push(bounds);
+            }
+            check(&bounded)?;
+            if let Some(child) = self.first(&node)? {
+                if depth >= MAX_DEPTH {
+                    return Err(UNSUPPORTED.into());
                 }
-                if depth < MAX_DEPTH
-                    && let Some(child) = self.first(&node)?
-                {
-                    pending.push((child, depth + 1));
-                }
+                pending.push((child, depth + 1, bounds));
             }
         }
         self.focus_is_safe(&bounded)?;
@@ -159,10 +175,18 @@ impl Root {
     }
 
     fn identify(&self, element: &IUIAutomationElement) -> Result<bool, String> {
-        // SAFETY: This reads the provider process ID only.
-        unsafe { element.CurrentProcessId() }
-            .map(|pid| pid as u32 == self.pid)
-            .map_err(|_| UNSUPPORTED.into())
+        // SAFETY: These are provider identity properties. A virtual element may have
+        // no HWND; its exact raw ancestry still has to terminate at the verified window.
+        unsafe {
+            let pid = element.CurrentProcessId().map_err(|_| UNSUPPORTED)?;
+            if pid as u32 != self.pid {
+                return Ok(false);
+            }
+            let native = element
+                .CurrentNativeWindowHandle()
+                .map_err(|_| UNSUPPORTED)?;
+            Ok(native.is_invalid() || GetAncestor(native, GA_ROOT) == hwnd(self.hwnd))
+        }
     }
 
     fn same(&self, a: &IUIAutomationElement, b: &IUIAutomationElement) -> Result<bool, String> {
@@ -197,16 +221,85 @@ fn optional(
     }
 }
 
-fn safe_input(element: &IUIAutomationElement) -> Result<bool, String> {
+fn within(bounds: Bounds, scope: Bounds) -> bool {
+    bounds.left >= scope.left
+        && bounds.top >= scope.top
+        && bounds.right <= scope.right
+        && bounds.bottom <= scope.bottom
+}
+
+fn unprotected(password: Option<bool>) -> Result<bool, &'static str> {
+    match password {
+        Some(false) => Ok(true),
+        Some(true) => Err(UNSUPPORTED),
+        None => Ok(false),
+    }
+}
+
+fn password(element: &IUIAutomationElement) -> Result<Option<bool>, String> {
+    bool_property(element, UIA_IsPasswordPropertyId)
+}
+
+fn bool_property(
+    element: &IUIAutomationElement,
+    property: UIA_PROPERTY_ID,
+) -> Result<Option<bool>, String> {
     // SAFETY: Explicit boolean metadata only. Read the union arm only for VT_BOOL and clear
     // the provider's initialized VARIANT regardless of its type.
     unsafe {
         let mut value = element
-            .GetCurrentPropertyValueEx(UIA_IsPasswordPropertyId, true)
+            .GetCurrentPropertyValueEx(property, true)
             .map_err(|_| UNSUPPORTED)?;
         let inner = &*value.Anonymous.Anonymous;
-        let allowed = inner.vt == VT_BOOL && inner.Anonymous.boolVal.0 == 0;
+        let value_if_explicit = if inner.vt == VT_BOOL {
+            match inner.Anonymous.boolVal.0 {
+                0 => Some(false),
+                -1 => Some(true),
+                _ => None,
+            }
+        } else {
+            None
+        };
         let _ = VariantClear(&mut value);
-        Ok(allowed)
+        Ok(value_if_explicit)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explicit_protection_aborts_and_unknown_ancestry_contributes_no_bounds() {
+        assert_eq!(unprotected(Some(false)), Ok(true));
+        assert_eq!(unprotected(None), Ok(false));
+        assert_eq!(unprotected(Some(true)), Err(UNSUPPORTED));
+    }
+
+    #[test]
+    fn a_control_box_cannot_extend_outside_its_verified_parent() {
+        let parent = Bounds {
+            left: 10,
+            top: 20,
+            right: 80,
+            bottom: 100,
+        };
+        assert!(within(
+            Bounds {
+                left: 11,
+                top: 21,
+                right: 79,
+                bottom: 99
+            },
+            parent
+        ));
+        assert!(!within(Bounds { left: 9, ..parent }, parent));
+        assert!(!within(
+            Bounds {
+                bottom: 101,
+                ..parent
+            },
+            parent
+        ));
     }
 }

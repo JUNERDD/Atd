@@ -34,6 +34,10 @@ try {
   const errors = [];
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
+    if (url.origin === origin && url.pathname === '/media') {
+      await route.fulfill({ status: 204 });
+      return;
+    }
     const asset = url.origin === origin && bundle[url.pathname];
     if (!asset) {
       blocked.push(url.pathname);
@@ -166,11 +170,152 @@ try {
   assert.equal(await page.locator('#groups button').count(), 2);
   await page.getByRole('button', { name: /Review.*Approve changes/ }).click();
   await capture('tasks');
+  const approval = {
+    ...card,
+    identity: 'task-activity-detail',
+    generation: 3,
+    body: 'Approval details\n' + 'Verify one synthetic change.\n'.repeat(72),
+    input: { submit_index: 0, placeholder: 'Type a reply' },
+    buttons: [{ label: 'Reply', primary: true }],
+  };
+  await post(approval);
+  await capture('approval');
+  assert(await page.locator('#content').evaluate((node) => node.scrollHeight > node.clientHeight));
+  assert.equal(await page.locator('#content').evaluate((node) => node.scrollTop), 0);
+  await page.locator('#reply').fill('Draft reply');
+  await page.locator('#reply').evaluate((node) => {
+    window.overlayFixtureInput = node;
+    node.focus();
+    node.setSelectionRange(1, 4);
+  });
+  await post({ generation: 2, appearance: { dark: true, opaque: true } });
+  assert.equal(await page.locator('body[data-opaque]').count(), 0);
+  await post({ generation: 3, appearance: { dark: true, opaque: true } });
+  assert.equal(await page.locator('body[data-opaque]').count(), 1);
+  assert(
+    await page
+      .locator('#reply')
+      .evaluate(
+        (node) =>
+          node === window.overlayFixtureInput &&
+          node === document.activeElement &&
+          node.value === 'Draft reply' &&
+          node.selectionStart === 1 &&
+          node.selectionEnd === 4,
+      ),
+  );
+  assert.equal(await page.locator('#content').evaluate((node) => node.scrollTop), 0);
+
+  await post({
+    ...card,
+    identity: 'result-lightbox',
+    generation: 4,
+    media: { kind: 'video', zoomPercent: 100 },
+    buttons: [{ label: 'Close', dismiss: true }],
+  });
+  await page.locator('video').evaluate(async (video) => {
+    const canvas = document.createElement('canvas');
+    const painter = canvas.getContext('2d');
+    const stream = canvas.captureStream(24);
+    const timer = setInterval(() => {
+      painter.fillStyle = '#395acb';
+      painter.fillRect(0, 0, canvas.width, canvas.height);
+    }, 30);
+    video.removeAttribute('src');
+    video.srcObject = stream;
+    video.muted = true;
+    await video.play();
+    window.overlayFixtureVideo = { video, stream, timer };
+  });
+  await page.waitForFunction(() => window.overlayFixtureVideo.video.currentTime > 0);
+  await post({ generation: 4, appearance: { dark: true, opaque: true } });
+  await page.setViewportSize({ width: 360, height: 265 });
+  assert(
+    await page.locator('video').evaluate((node) => {
+      const { video, stream, timer } = window.overlayFixtureVideo;
+      const retained =
+        node === video && node.srcObject === stream && !node.paused && node.currentTime > 0;
+      clearInterval(timer);
+      stream.getTracks().forEach((track) => track.stop());
+      return retained;
+    }),
+  );
+
+  const streamCard = {
+    ...card,
+    identity: 'incremental-answer',
+    generation: 5,
+    markdown: true,
+    buttons: [{ label: 'Close', dismiss: true }],
+  };
+  const paragraphs = '\n\n' + 'A visible synthetic answer paragraph.\n\n'.repeat(48);
+  await post(streamCard);
+  await post({ generation: 5, chunk: paragraphs, end: true });
+  await page.waitForFunction(() => document.querySelectorAll('#answer p').length === 48);
+  await capture('stream-start');
+  assert.equal(await page.locator('#content').evaluate((node) => node.scrollTop), 0);
+  const scroll = () =>
+    page
+      .locator('#content')
+      .evaluate((node) => ({ top: node.scrollTop, max: node.scrollHeight - node.clientHeight }));
+  await page.locator('#content').evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  await post({ ...streamCard, generation: 6, append: true });
+  await post({ generation: 6, chunk: paragraphs, end: true });
+  await page.waitForFunction(() => document.querySelectorAll('#answer p').length === 96);
+  await capture('stream-follow');
+  let position = await scroll();
+  assert(Math.abs(position.max - position.top) < 2);
+  await page.locator('#content').evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await post({ ...streamCard, generation: 7, append: true });
+  await post({ generation: 7, chunk: paragraphs, end: true });
+  await page.waitForFunction(() => document.querySelectorAll('#answer p').length === 144);
+  await capture('stream-no-follow');
+  position = await scroll();
+  assert.equal(position.top, 0);
+
+  await post({
+    ...card,
+    identity: 'capture-answer-fixture',
+    generation: 12,
+    markdown: true,
+    buttons: [{ label: 'Stop', primary: true }],
+  });
+  await post({ generation: 12, chunk: '## A result\n\n**selected**', end: true });
+  await page.locator('#answer strong').waitFor();
+  await post({ generation: 12, preferences: { glow: false, formatAnswer: false } });
+  await page.locator('#answer .plain-answer').waitFor();
+  assert.equal(
+    await page.locator('#answer .plain-answer').innerText(),
+    '## A result\n\n**selected**',
+  );
+  await post({ generation: 12, preferences: { glow: true, formatAnswer: true } });
+  await page.locator('#answer strong').waitFor();
+  await post({
+    ...card,
+    identity: 'fixture/working/0',
+    generation: 13,
+    title: 'Reading',
+    buttons: [],
+  });
+  assert.equal(
+    await page.locator('#title').evaluate((node) => getComputedStyle(node).animationName),
+    'working-shimmer',
+  );
+  await post({ generation: 13, preferences: { glow: false, formatAnswer: true } });
+  assert.equal(
+    await page.locator('#title').evaluate((node) => getComputedStyle(node).animationName),
+    'none',
+  );
+
   await page.setViewportSize({ width: 48, height: 164 });
   await post({
     ...card,
     identity: 'mini-panel',
-    generation: 3,
+    generation: 8,
     title: '',
     edge: true,
     edgeSide: 'right',
@@ -182,9 +327,27 @@ try {
   const mini = await page.getByRole('button', { name: 'Screenshot', exact: true }).boundingBox();
   assert(mini && mini.x >= 0 && mini.x + mini.width <= 48);
   await capture('mini');
+  const miniBackground = () =>
+    page.locator('main').evaluate((node) => getComputedStyle(node).backgroundColor);
+  assert.equal(await miniBackground(), 'rgba(37, 37, 37, 0.96)');
+  await post({ generation: 8, appearance: { dark: false, opaque: true } });
+  assert.equal(await miniBackground(), 'rgb(37, 37, 37)');
+  await post({ generation: 8, appearance: { dark: false, opaque: false } });
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
+  });
+  assert(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches));
+  assert(!String(await miniBackground()).startsWith('rgba('));
+  await cdp.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'forced-colors', value: 'active' }],
+  });
+  assert(await page.evaluate(() => matchMedia('(forced-colors: active)').matches));
+  assert(!String(await miniBackground()).startsWith('rgba('));
+  await capture('mini-contrast');
   assert.deepEqual(errors, []);
   assert.deepEqual(blocked, []);
-  console.log('4 isolated Chromium surface scenarios passed. No external requests.');
+  console.log('9 isolated Chromium surface scenarios passed. No external requests.');
 } finally {
   await browser.close();
 }

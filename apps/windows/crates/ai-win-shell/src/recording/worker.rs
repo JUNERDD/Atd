@@ -1,11 +1,12 @@
 use super::{
     super::capture::texture::Device,
     super::hotkeys::keyboard_handoff::on_input_desktop,
+    audio_driver::Driver as AudioDriver,
     clock::Clock,
     encoding::Encoding,
     frames::{Live, Selected},
     mf_writer::Writer,
-    wasapi_audio::{Audio, Endpoints, Failure as AudioFailure, Options, State as AudioState},
+    wasapi_audio::{Options, State as AudioState},
 };
 use ai_win_core::capabilities::arbiter::Lease;
 use std::{
@@ -20,17 +21,13 @@ use std::{
 use tempfile::TempPath;
 use windows::{
     Graphics::Capture::GraphicsCaptureItem,
-    Win32::{
-        Foundation::{E_ABORT, E_ACCESSDENIED},
-        System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
-    },
-    core::Error,
+    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
 };
 
 pub(super) const RUN: u8 = 0;
 const PAUSE: u8 = 1;
 const STOP: u8 = 2;
-const CANCEL: u8 = 3;
+pub(super) const CANCEL: u8 = 3;
 const PREPARE_LIMIT: Duration = Duration::from_secs(4);
 const DESKTOP_POLL: Duration = Duration::from_millis(100);
 
@@ -53,7 +50,12 @@ pub(super) enum Failure {
     Storage,
 }
 
-pub(super) type Outcome = Result<Option<TempPath>, Failure>;
+pub(super) type Outcome = Result<Option<Recorded>, Failure>;
+
+pub(super) struct Recorded {
+    pub video: TempPath,
+    pub keyframes: Vec<TempPath>,
+}
 
 pub(super) struct Worker {
     command: Arc<AtomicU8>,
@@ -70,6 +72,7 @@ impl Worker {
         screen: Lease,
         microphone: Option<Lease>,
         wake: Arc<dyn Fn() + Send + Sync>,
+        capture_life: Arc<AtomicBool>,
     ) -> std::io::Result<Self> {
         let command = Arc::new(AtomicU8::new(RUN));
         let state = Arc::new(Mutex::new(State::Starting));
@@ -79,13 +82,13 @@ impl Worker {
             state: state.clone(),
             started: started.clone(),
             wake,
+            capture_life,
         };
         let (output, outcome) = mpsc::sync_channel(1);
         let thread = thread::Builder::new()
             .name("atd-recording".into())
             .spawn(move || {
-                let result = run(item, options, &recording);
-                drop(microphone);
+                let result = run(item, options, microphone, &recording);
                 drop(screen);
                 let _ = output.send(result);
                 (recording.wake)();
@@ -147,9 +150,20 @@ pub(super) struct Control {
     state: Arc<Mutex<State>>,
     started: Arc<AtomicBool>,
     wake: Arc<dyn Fn() + Send + Sync>,
+    capture_life: Arc<AtomicBool>,
 }
 
 impl Control {
+    pub fn capture_permitted(&self) -> bool {
+        self.capture_life.load(Ordering::Acquire) && on_input_desktop()
+    }
+
+    pub fn require_capture(&self) -> Result<(), Failure> {
+        self.capture_permitted()
+            .then_some(())
+            .ok_or(Failure::ScreenPermission)
+    }
+
     pub fn status(&self, next: State) {
         let mut current = self.state.lock().expect("Recording status");
         if *current != next {
@@ -180,7 +194,6 @@ impl Drop for Mta {
 
 pub(super) struct Segment {
     pub frames: Live,
-    pub audio: Option<Audio>,
 }
 
 impl Segment {
@@ -188,41 +201,45 @@ impl Segment {
         source: &Selected,
         device: &Device,
         thread: &thread::Thread,
-        options: Options,
-        endpoints: &mut Endpoints,
+        audio: Option<&AudioDriver>,
         control: &Control,
     ) -> Result<Option<Self>, Failure> {
-        if !on_input_desktop() {
-            return Err(Failure::ScreenPermission);
-        }
-        let allowed = || control.command() == RUN && !source.closed() && on_input_desktop();
-        let audio = Audio::start(
-            options,
-            endpoints,
-            &allowed,
-            !control.started.load(Ordering::Acquire),
-        )
-        .map_err(audio_error)?;
+        control.require_capture()?;
+        let allowed =
+            || control.command() == RUN && !source.closed() && control.capture_permitted();
+        let state = if let Some(audio) = audio {
+            let Some(state) = audio.begin(&allowed).map_err(audio_error)? else {
+                return Ok(None);
+            };
+            state
+        } else {
+            AudioState::default()
+        };
         if !allowed() {
+            if let Some(audio) = audio {
+                audio.pause();
+            }
             return Ok(None);
         }
         let frames = source.open(device, thread).map_err(screen_error)?;
         control.started.store(true, Ordering::Release);
-        control.status(State::Recording(
-            audio
-                .as_ref()
-                .map_or_else(AudioState::default, Audio::state),
-        ));
-        Ok(Some(Self { frames, audio }))
+        control.status(State::Recording(state));
+        Ok(Some(Self { frames }))
     }
 }
 
-fn run(item: GraphicsCaptureItem, options: Options, control: &Control) -> Outcome {
+fn run(
+    item: GraphicsCaptureItem,
+    options: Options,
+    microphone: Option<Lease>,
+    control: &Control,
+) -> Outcome {
     let _mta = Mta::open()?;
-    if !on_input_desktop() || control.command() != RUN {
+    if !control.capture_permitted() || control.command() != RUN {
         return Ok(None);
     }
     let selected = Selected::new(item, &thread::current()).map_err(screen_error)?;
+    control.require_capture()?;
     let device = Device::new().map_err(screen_error)?;
     let (width, height) = selected.dimensions();
     let path = tempfile::Builder::new()
@@ -231,16 +248,21 @@ fn run(item: GraphicsCaptureItem, options: Options, control: &Control) -> Outcom
         .tempfile()
         .map_err(|_| Failure::Storage)?
         .into_temp_path();
+    control.require_capture()?;
     let writer = Writer::open(&path, width, height, options.any()).map_err(|_| Failure::Encoder)?;
     let mut encoding = Encoding::new(writer, width, height);
     let mut clock = Clock::default();
     let mut active = None::<Segment>;
-    let mut endpoints = Endpoints::default();
+    let audio = AudioDriver::open(options, microphone, control.capture_life.clone())
+        .map_err(|_| Failure::AudioUnavailable)?;
     let mut desktop_at = Instant::now();
     let mut first_frame_by = Instant::now() + PREPARE_LIMIT;
     let thread = thread::current();
     loop {
         let now = Instant::now();
+        if !control.capture_life.load(Ordering::Acquire) {
+            return Ok(None);
+        }
         match control.command() {
             CANCEL => return Ok(None),
             STOP => break,
@@ -249,10 +271,12 @@ fn run(item: GraphicsCaptureItem, options: Options, control: &Control) -> Outcom
                     return Err(Failure::SourceLost);
                 }
                 clock.pause(now);
-                if let Some(mut segment) = active.take() {
-                    encoding.flush_audio(&mut segment, clock.timeline(now))?;
+                if active.take().is_some() {
+                    if let Some(audio) = audio.as_ref() {
+                        audio.pause();
+                    }
+                    encoding.flush_audio(audio.as_ref(), clock.timeline(now), control)?;
                 }
-                encoding.frame.take();
                 control.status(State::Paused);
                 thread::park_timeout(DESKTOP_POLL);
                 continue;
@@ -263,26 +287,23 @@ fn run(item: GraphicsCaptureItem, options: Options, control: &Control) -> Outcom
             return Err(Failure::SourceLost);
         }
         if now >= desktop_at {
-            if !on_input_desktop() {
+            if !control.capture_permitted() {
                 return Err(Failure::ScreenPermission);
             }
             desktop_at = now + DESKTOP_POLL;
         }
         if active.is_none() {
-            active = Segment::start(
-                &selected,
-                &device,
-                &thread,
-                options,
-                &mut endpoints,
-                control,
-            )?;
-            clock.resume(Instant::now());
+            active = Segment::start(&selected, &device, &thread, audio.as_ref(), control)?;
+            let started = Instant::now();
+            if active.is_some() {
+                clock.resume(started);
+                encoding.begin_segment(clock.timeline(started));
+            }
             first_frame_by = Instant::now() + PREPARE_LIMIT;
         }
         if let Some(segment) = active.as_mut() {
             let elapsed = clock.timeline(Instant::now());
-            if !encoding.step(segment, &device, &selected, elapsed, control)?
+            if !encoding.step(segment, &device, audio.as_ref(), elapsed, control)?
                 && Instant::now() >= first_frame_by
             {
                 return Err(Failure::SourceLost);
@@ -290,31 +311,25 @@ fn run(item: GraphicsCaptureItem, options: Options, control: &Control) -> Outcom
         }
         thread::park_timeout(Duration::from_millis(8));
     }
-    if let Some(mut segment) = active.take() {
-        encoding.flush_audio(&mut segment, clock.timeline(Instant::now()))?;
+    if active.take().is_some() {
+        if let Some(audio) = audio.as_ref() {
+            audio.pause();
+        }
+        encoding.flush_audio(audio.as_ref(), clock.timeline(Instant::now()), control)?;
     }
     if encoding.video_time == 0 {
         return Ok(None);
     }
+    control.require_capture()?;
     control.status(State::Finishing);
-    encoding.writer.finish().map_err(|_| Failure::Encoder)?;
-    if control.command() == CANCEL {
+    let keyframes = encoding.finish(control)?;
+    if control.command() == CANCEL || !control.capture_permitted() {
         return Ok(None);
     }
-    Ok(Some(path))
+    Ok(Some(Recorded {
+        video: path,
+        keyframes,
+    }))
 }
 
-pub(super) fn screen_error(error: Error) -> Failure {
-    match error.code() {
-        E_ACCESSDENIED => Failure::ScreenPermission,
-        E_ABORT => Failure::SourceLost,
-        _ => Failure::Encoder,
-    }
-}
-pub(super) fn audio_error(error: AudioFailure) -> Failure {
-    match error {
-        AudioFailure::MicrophonePermission => Failure::MicrophonePermission,
-        AudioFailure::SystemPermission => Failure::SystemPermission,
-        AudioFailure::AudioUnavailable => Failure::AudioUnavailable,
-    }
-}
+pub(super) use super::worker_errors::{audio_error, screen_error};

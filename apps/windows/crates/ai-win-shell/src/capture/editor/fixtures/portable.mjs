@@ -32,12 +32,25 @@ const declarations = Object.entries(testModules)
 const source = `
 mod capabilities {
     pub mod surfaces {
+        mod selection {
+            ${moduleFromShell('paste_progress', 'selection/clipboard_paste/progress.rs')}
+            ${moduleFromShell('edit_position', 'selection/write_target/position.rs')}
+        }
+        mod recording {
+            mod mf_writer { pub(super) const TICKS_PER_SECOND: i64 = 10_000_000; }
+            mod wasapi_audio { pub(super) const RATE: u32 = 48_000; }
+            ${moduleFromShell('clock', 'recording/clock.rs')}
+            ${moduleFromShell('endpoint_permit', 'recording/endpoint_permit.rs')}
+        }
         ${moduleFromShell('clipboard_version', 'selection/clipboard_version.rs')}
         ${moduleFromShell('bounded_io', 'selection/promised_drop/bounded_io.rs')}
         ${moduleFromShell('tray_model', 'tray/model.rs')}
         ${moduleFromShell('invocation', 'notifications/invocation.rs')}
         ${moduleFromShell('media_range', 'app/module_windows/overlays/media/range.rs')}
         pub mod capture {
+            mod attachment {
+                ${moduleFromShell('format', 'capture/attachment/format.rs')}
+            }
             // Windows also builds this module's native auto-scroll integration under Cargo.
             #[cfg(not(windows))]
             ${moduleFromShell('long_screenshot', 'capture/long_screenshot/mod.rs')}

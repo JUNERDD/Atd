@@ -1,11 +1,15 @@
 mod activation_wait;
 pub(super) mod asr;
+mod audio_driver;
 mod clock;
 mod countdown;
 mod encoding;
+mod endpoint_permit;
 mod frames;
+mod keyframes;
 mod media_foundation;
 mod mf_writer;
+mod native_hud;
 mod overlays;
 mod process_loopback;
 mod session_actions;
@@ -13,6 +17,7 @@ mod session_view;
 mod stop_shortcut;
 mod wasapi_audio;
 mod worker;
+mod worker_errors;
 
 use self::{
     countdown::Countdown,
@@ -25,6 +30,7 @@ use super::hotkeys::keyboard_handoff::on_input_desktop;
 use crate::{
     app::module_windows::{
         ModuleWindows,
+        capture_delivery::CaptureReservation,
         overlays::{Overlay, Position},
     },
     capabilities::shell_modules::{Context, RendererCall},
@@ -86,8 +92,12 @@ impl Recorder {
         item: GraphicsCaptureItem,
         lease: Lease,
         reply: RendererCall,
+        capture_life: Rc<CaptureReservation>,
     ) {
-        if !reply.is_active() || windows.document(token.surface()) != Some(token) {
+        if !reply.is_active()
+            || !capture_life.active()
+            || windows.document(token.surface()) != Some(token)
+        {
             reply.complete(Ok(outcome("cancelled")));
             return;
         }
@@ -109,7 +119,9 @@ impl Recorder {
                 windows: windows.clone(),
                 token,
                 overlay,
+                hud: None,
                 endpoint,
+                capture_life,
                 reply: None,
                 shown: None,
                 repaint: Instant::now(),
@@ -176,7 +188,9 @@ struct Session {
     windows: ModuleWindows,
     token: DocumentToken,
     overlay: Rc<Overlay>,
+    hud: Option<native_hud::Hud>,
     endpoint: Endpoint,
+    capture_life: Rc<CaptureReservation>,
     reply: Option<RendererCall>,
     shown: Option<View>,
     repaint: Instant,
@@ -184,19 +198,11 @@ struct Session {
 }
 
 impl Session {
-    fn current(&self, owner: &Recorder) -> bool {
-        self.overlay.available()
-            && on_input_desktop()
-            && self.windows.document(self.token.surface()) == Some(self.token)
-            && owner.relay.endpoint().as_ref() == Some(&self.endpoint)
-            && self.reply.as_ref().is_none_or(RendererCall::is_active)
-    }
-
     fn step(&mut self, owner: &Recorder) -> bool {
-        if !self.overlay.ready() {
+        if !self.presentation_ready() {
             return self.repaint.elapsed() < OVERLAY_TIMEOUT;
         }
-        let action = self.overlay.take_action();
+        let action = self.presentation_action();
         match &mut self.phase {
             Phase::Choice(source) => match action {
                 Some(0) => source.options.microphone = !source.options.microphone,
@@ -254,10 +260,18 @@ impl Session {
                     return true;
                 }
                 match active.worker.outcome.try_recv() {
-                    Ok(Ok(Some(file))) => {
+                    Ok(Ok(Some(recorded))) => {
+                        if !self.current(owner) {
+                            return false;
+                        }
                         if self
                             .windows
-                            .import_recording(self.token, &self.endpoint, file)
+                            .import_recording(
+                                self.token,
+                                &self.endpoint,
+                                recorded.video,
+                                recorded.keyframes,
+                            )
                             .is_ok()
                         {
                             return false;
@@ -292,37 +306,6 @@ impl Session {
             }
         }
         true
-    }
-
-    fn start(&mut self, owner: &Recorder, source: Source) {
-        let microphone = if source.options.microphone {
-            match owner.devices.claim(&[DeviceResource::Microphone]) {
-                Ok(lease) => Some(lease),
-                Err(_) => {
-                    self.phase = Phase::Failed(Failure::AudioUnavailable);
-                    return;
-                }
-            }
-        } else {
-            None
-        };
-        self.phase = match Worker::start(
-            source.item,
-            source.options,
-            source.screen,
-            microphone,
-            owner.wake.clone(),
-        ) {
-            Ok(worker) => Phase::Active(Active {
-                worker,
-                options: source.options,
-                desired_pause: false,
-                confirming_discard: false,
-                stop_key: stop_shortcut::StopShortcut::open(self.token),
-                badge: None,
-            }),
-            Err(_) => Phase::Failed(Failure::Encoder),
-        };
     }
 
     fn replace_phase(&mut self) -> Phase {

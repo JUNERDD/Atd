@@ -46,8 +46,17 @@ impl crate::app::module_windows::overlays::media::Media {
         windows: &crate::app::module_windows::ModuleWindows,
         token: ai_win_core::capabilities::surfaces::DocumentToken,
         endpoint: &ai_win_relay::Endpoint,
-    ) {
-        let _ = island::lightbox::offer(windows, token, endpoint, self);
+        file: serde_json::Value,
+        attachment: crate::app::module_windows::overlays::media::ResultAttachment,
+        keyframes: Vec<tempfile::TempPath>,
+    ) -> Result<(), String> {
+        island::lightbox::offer(windows, token, endpoint, self, file, attachment, keyframes)
+    }
+}
+
+impl crate::app::module_windows::ModuleWindows {
+    pub(crate) fn capture_desktop_active() -> bool {
+        hotkeys::keyboard_handoff::on_input_desktop()
     }
 }
 

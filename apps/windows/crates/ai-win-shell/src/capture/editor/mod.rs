@@ -291,7 +291,7 @@ impl State {
                     reading: data.selection.active,
                     language: data.selection.language,
                     scanning: data.selection.busy(),
-                    preview_mode: data.selection.previewing(),
+                    sensitive_block: data.history.review.blocks_manual_export(),
                     sensitive_preview: data.selection.preview().is_some(),
                     text_ready: self.remote.get().0
                         && data.history.can_export()

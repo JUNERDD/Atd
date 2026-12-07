@@ -10,8 +10,9 @@ import { valuesSummary } from '../../client/agent/command-arguments';
 import { isActive, type RunStatus } from '../../client/agent/task-schema';
 import { showErrorToast, showToast } from '../../components/toast-store';
 import i18n from '../../i18n';
+import { rendererPlatform } from '../../window-state';
 import { CardStream } from './card-stream';
-import { refusalText, unwrittenText, writeInto } from './command-answer';
+import { refusalText, unwrittenText, windowsWriteWarning, writeInto } from './command-answer';
 import { runWaits } from './light-answer';
 import { actOnIsland, followIsland, isCurrentIsland, replaceIsland } from './island-owner';
 import { chooseLightRun } from './light-command-choose';
@@ -35,7 +36,6 @@ import {
   settleReviewRun,
 } from './light-review';
 import { lastAnswerText } from './transcript/final-answer';
-import { windowsWriteWarning } from './transcript/turn-focus-write';
 import { agentApi } from './use-agent';
 
 /** What a light run asks of the panel when it needs it after all. */
@@ -63,16 +63,19 @@ function notice(run: LightRun, message: string) {
 
 /**
  * Shows `answer`, which could not be written, on the run's answer card, with why (`note`; none
- * when the field could never take it). A run whose HUD a newer launch replaced puts it on the
- * clipboard instead, where a background run's would go.
+ * when the field could never take it). If its HUD was replaced, Windows keeps the answer in the
+ * task and reports any failure in a toast. On macOS the answer goes to the clipboard.
  */
-function offer(run: LightRun, answer: string, note?: string, preserveClipboard = false) {
+function offer(run: LightRun, answer: string, note?: string) {
   if (isCurrentIsland(run)) {
     const { name } = run.launch.command;
     showHud(run, { phase: 'answer', command: name, answer, ...(note ? { note } : {}) });
     return;
   }
-  if (preserveClipboard && note) return notice(run, note);
+  if (rendererPlatform() === 'win32') {
+    if (note) notice(run, note);
+    return;
+  }
   agentApi()
     .copy(answer)
     .then(() => showToast({ kind: 'info', text: i18n.t('tasks:commandOutput.copied') }))
@@ -253,7 +256,7 @@ async function endLightRun(
     status === 'completed' && answer !== '' && writesBack(output.action) && output.review;
   if (reviewed && isCurrentIsland(run)) return beginReview(run, runId, answer);
   letGo(run);
-  // Never written by itself: one whose HUD a newer launch replaced goes on the clipboard.
+  // Keep a reviewed answer available without writing it into the target field.
   if (reviewed) return offer(run, answer);
   if (status !== 'completed' || !answer) {
     const stopped = status === 'stopped' || status === 'cancelled';
@@ -266,7 +269,7 @@ async function endLightRun(
   const reason = await writeInto(runId, target, output.action, answer);
   if (!reason) return;
   const warning = windowsWriteWarning(reason, target.app);
-  if (warning) return offer(run, answer, warning, true);
+  if (warning) return offer(run, answer, warning);
   if (reason !== 'interrupted') return offer(run, answer, unwrittenText(reason, target.app));
   // Only the beginning went in, while the person was working there: the whole answer goes on
   // the clipboard rather than a card over what they are doing.

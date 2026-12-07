@@ -2,7 +2,9 @@ use super::{
     Failure,
     monitor::Gesture,
     target::Identity,
-    uia_reader::{focused, same_element, selection, verify_range},
+    uia_reader::{
+        focused, reject_non_edit_et, same_element, selection, verify_focused, verify_range_for,
+    },
     worker::Request,
 };
 use std::{
@@ -47,7 +49,7 @@ impl Proof {
         if !array.matches(gesture) {
             return Err(Failure::NoSelection);
         }
-        request.live()?;
+        verify_focused(ui, request, &element)?;
         Ok(Self {
             key,
             identity: request.target.identity,
@@ -62,7 +64,7 @@ impl Proof {
         ui: &IUIAutomation2,
         request: &Request,
         key: u64,
-    ) -> Result<(), Failure> {
+    ) -> Result<(IUIAutomationElement, IUIAutomationTextRange), Failure> {
         if self.key != key
             || self.expires <= Instant::now()
             || self.identity != request.target.identity
@@ -76,7 +78,9 @@ impl Proof {
         if !unsafe { selected.Compare(&self.range) }.is_ok_and(|same| same.as_bool()) {
             return Err(Failure::TargetChanged);
         }
-        request.live()
+        verify_focused(ui, request, &actual)?;
+        verify_range_for(ui, &selected, request, Some(&actual))?;
+        Ok((actual, selected))
     }
 }
 
@@ -85,6 +89,7 @@ fn proof_range(
     request: &Request,
 ) -> Result<(IUIAutomationElement, IUIAutomationTextRange), Failure> {
     let element = focused(ui, request)?;
+    reject_non_edit_et(ui, request, &element)?;
     let ranges = selection(&element, request)?;
     request.live()?;
     // SAFETY: No range or text content leaves this apartment. Ambiguous disjoint ranges fail.
@@ -95,7 +100,7 @@ fn proof_range(
         request.live()?;
         ranges.GetElement(0).map_err(|_| Failure::Protected)?
     };
-    verify_range(&range, request)?;
+    verify_range_for(ui, &range, request, Some(&element))?;
     Ok((element, range))
 }
 
