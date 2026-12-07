@@ -1,0 +1,39 @@
+[package]
+name = "ai-win-chrome-host"
+version = "0.1.0"
+description = "Atd for Chrome Native Messaging host and authenticated Windows pipe"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "atd-chrome-host"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+
+[target.'cfg(windows)'.dependencies]
+sha2 = "=0.10.9"
+windows = { version = "=0.62.2", features = [
+  "Wdk_System_Threading",
+  "Win32_Foundation",
+  "Win32_Globalization",
+  "Win32_Security",
+  "Win32_Security_Authorization",
+  "Win32_Security_Cryptography",
+  "Win32_Security_Cryptography_Catalog",
+  "Win32_Security_Cryptography_Sip",
+  "Win32_Security_WinTrust",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Console",
+
+  "Win32_System_IO",
+  "Win32_System_Kernel",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
