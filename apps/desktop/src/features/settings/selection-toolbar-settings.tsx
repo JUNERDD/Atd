@@ -43,6 +43,7 @@ export function SelectionToolbarSettings({ snapshot }: { snapshot: SettingsSnaps
   const { t } = useTranslation('settings');
   const settings = useSelectionToolbarSettings(snapshot);
   const { value } = settings;
+  const windows = rendererPlatform() === 'win32';
   const apps = value.excludedApps;
   return (
     <section className="settings-shortcut-group" aria-labelledby="settings-selection-toolbar-group">
@@ -55,15 +56,21 @@ export function SelectionToolbarSettings({ snapshot }: { snapshot: SettingsSnaps
             id="settings-selection-toolbar"
             anchor="settings-selection-toolbar"
             title={t('selectionToolbar.enabled')}
-            description={t('selectionToolbar.enabledDescription')}
-            checked={value.enabled}
+            description={t(
+              windows
+                ? settings.unavailable
+                  ? 'selectionToolbar.windowsUnavailable'
+                  : 'selectionToolbar.windowsHoldDescription'
+                : 'selectionToolbar.enabledDescription',
+            )}
+            checked={settings.enabled}
             disabled={settings.unavailable}
             pending={settings.pending}
             note={settings.errors.toggle}
             onCheckedChange={settings.setEnabled}
           />
           <SelectionToolbarActivationRows settings={settings} />
-          <SelectionToolbarAppearanceRows settings={settings} />
+          {!windows && <SelectionToolbarAppearanceRows settings={settings} />}
           {rendererPlatform() === 'darwin' && value.enabled && settings.trusted === false && (
             <Item asChild size="sm" className="settings-card-row">
               <li>
@@ -94,68 +101,70 @@ export function SelectionToolbarSettings({ snapshot }: { snapshot: SettingsSnaps
         </ItemGroup>
       </Card>
       <WpsSelectionAddon />
-      <Card
-        size="sm"
-        className="settings-card"
-        data-settings-anchor="settings-selection-toolbar-apps"
-      >
-        <ItemGroup aria-label={t('selectionToolbar.excluded.title')}>
-          <Item asChild size="sm" className="settings-card-row">
-            <li>
-              <ItemContent className="min-w-[min(120px,100%)]">
-                <ItemTitle className="whitespace-normal">
-                  {t('selectionToolbar.excluded.title')}
-                </ItemTitle>
-                <ItemDescription className="whitespace-normal">
-                  {apps.length
-                    ? t('selectionToolbar.excluded.description')
-                    : t('selectionToolbar.excluded.empty')}
-                </ItemDescription>
-              </ItemContent>
-              <ItemActions className="ml-auto">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={settings.unavailable}
-                  aria-disabled={settings.pending || undefined}
-                  onClick={settings.addApps}
-                >
-                  <Plus data-icon="inline-start" />
-                  {t('selectionToolbar.excluded.add')}
-                </Button>
-              </ItemActions>
-              <RowError text={settings.errors.apps} />
-            </li>
-          </Item>
-          {apps.map((app) => (
-            <Item asChild key={app.bundleId} size="sm" className="settings-card-row">
+      {!windows && (
+        <Card
+          size="sm"
+          className="settings-card"
+          data-settings-anchor="settings-selection-toolbar-apps"
+        >
+          <ItemGroup aria-label={t('selectionToolbar.excluded.title')}>
+            <Item asChild size="sm" className="settings-card-row">
               <li>
-                <ItemContent>
-                  <ItemTitle className="max-w-full truncate" title={app.name}>
-                    {app.name}
+                <ItemContent className="min-w-[min(120px,100%)]">
+                  <ItemTitle className="whitespace-normal">
+                    {t('selectionToolbar.excluded.title')}
                   </ItemTitle>
-                  <ItemDescription className="truncate" title={app.bundleId}>
-                    {app.bundleId}
+                  <ItemDescription className="whitespace-normal">
+                    {apps.length
+                      ? t('selectionToolbar.excluded.description')
+                      : t('selectionToolbar.excluded.empty')}
                   </ItemDescription>
                 </ItemContent>
-                <ItemActions>
-                  <IconButton
-                    size="icon-xs"
-                    label={t('selectionToolbar.excluded.remove')}
-                    aria-label={t('selectionToolbar.excluded.removeLabel', { name: app.name })}
+                <ItemActions className="ml-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
                     disabled={settings.unavailable}
                     aria-disabled={settings.pending || undefined}
-                    onClick={() => settings.removeApp(app.bundleId)}
+                    onClick={settings.addApps}
                   >
-                    <Trash2 />
-                  </IconButton>
+                    <Plus data-icon="inline-start" />
+                    {t('selectionToolbar.excluded.add')}
+                  </Button>
                 </ItemActions>
+                <RowError text={settings.errors.apps} />
               </li>
             </Item>
-          ))}
-        </ItemGroup>
-      </Card>
+            {apps.map((app) => (
+              <Item asChild key={app.bundleId} size="sm" className="settings-card-row">
+                <li>
+                  <ItemContent>
+                    <ItemTitle className="max-w-full truncate" title={app.name}>
+                      {app.name}
+                    </ItemTitle>
+                    <ItemDescription className="truncate" title={app.bundleId}>
+                      {app.bundleId}
+                    </ItemDescription>
+                  </ItemContent>
+                  <ItemActions>
+                    <IconButton
+                      size="icon-xs"
+                      label={t('selectionToolbar.excluded.remove')}
+                      aria-label={t('selectionToolbar.excluded.removeLabel', { name: app.name })}
+                      disabled={settings.unavailable}
+                      aria-disabled={settings.pending || undefined}
+                      onClick={() => settings.removeApp(app.bundleId)}
+                    >
+                      <Trash2 />
+                    </IconButton>
+                  </ItemActions>
+                </li>
+              </Item>
+            ))}
+          </ItemGroup>
+        </Card>
+      )}
     </section>
   );
 }

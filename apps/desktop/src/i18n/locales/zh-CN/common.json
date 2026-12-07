@@ -17,6 +17,8 @@
     "pressKeysDoubleTap": "按下组合键或双击修饰键…",
     "recordingHint": "请按下快捷键。按 Escape 取消，按 Tab 移到下一个控件。",
     "recordingHintDoubleTap": "请按下快捷键，或快速连按两次 Command、Option、Control 或 Shift。按 Escape 取消，按 Tab 移到下一个控件。",
+    "recordingHintDoubleTap_win32": "请按下快捷键，或快速连按两次 Ctrl、Alt 或 Shift。按 Escape 取消，按 Tab 移到下一个控件。",
+    "recordingUnavailable": "无法录制快捷键。请将焦点切回 Atd 后重试。",
     "doubleTapNeedsAccessibility": "双击修饰键的快捷键需要控制应用的权限。请在“系统设置 › 隐私与安全性 › 设备控制和数据访问”（旧版 macOS 中为“辅助功能”）中允许 Atd。",
     "doubleTapNeedsAccessibility_win32": "此版本的 Atd 无法在 Windows 上使用双击修饰键的快捷键。请录制组合键。"
   },

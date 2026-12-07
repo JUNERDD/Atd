@@ -350,6 +350,8 @@
     "title": "Selection toolbar",
     "enabled": "Show toolbar when selecting text",
     "enabledDescription": "Ask Atd or run a selection command on text you select in other apps.",
+    "windowsHoldDescription": "Hold the activation keys while selecting text in another app to ask Atd or run a command.",
+    "windowsUnavailable": "The Windows selection toolbar is unavailable until its input hook and overlay are ready.",
     "activation": {
       "title": "Bring up the toolbar",
       "description": "Choose whether any selection brings up the toolbar, or only one made with a key.",

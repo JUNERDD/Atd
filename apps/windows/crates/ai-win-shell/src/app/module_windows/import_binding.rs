@@ -1,4 +1,4 @@
-use crate::app::app_loop::App;
+use crate::app::{app_loop::App, module_windows::overlays::media::Media};
 use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface::Panel};
 use ai_win_relay::{Endpoint, RelayState};
 use std::{
@@ -36,6 +36,7 @@ impl DocumentLife {
             endpoint: endpoint.clone(),
             relay: app.relay.clone(),
             live,
+            preview: None,
         })
     }
 
@@ -65,7 +66,8 @@ pub(in crate::app) struct Binding {
     pub token: DocumentToken,
     pub endpoint: Endpoint,
     pub relay: Arc<RelayState>,
-    live: Arc<AtomicBool>,
+    pub(in crate::app) live: Arc<AtomicBool>,
+    pub preview: Option<Media>,
 }
 
 impl Binding {

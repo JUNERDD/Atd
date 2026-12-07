@@ -1,7 +1,10 @@
 mod surfaces;
 pub(super) use surfaces::fixed;
+mod compose_files;
 pub(super) mod drop_content;
 pub(super) mod import_binding;
+pub(crate) mod overlays;
+mod tray;
 use super::{app_loop::App, renderer::Session};
 use crate::win32::{Surface, SystemAppearance, Window};
 use ai_win_core::capabilities::surfaces::{
@@ -140,7 +143,7 @@ impl ModuleWindows {
     }
 
     pub(crate) fn open_settings(&self, section: Option<&str>) -> Result<(), String> {
-        if !self.role.opens_settings() {
+        if !self.role.opens_settings_section(section) {
             return Err("This module cannot open Settings.".into());
         }
         if section.is_some_and(|section| !valid_settings_section(section)) {
@@ -232,6 +235,7 @@ impl ModuleWindows {
     }
 
     pub(super) fn opened(&self, app: &App, window: &Window) {
+        let _ = overlays::protect(window.hwnd.get());
         self.update(app, &window.surface, |tracker, surface| {
             tracker.open(surface, window.visible());
         });

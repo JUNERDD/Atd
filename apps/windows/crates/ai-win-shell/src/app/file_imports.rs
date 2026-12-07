@@ -1,12 +1,13 @@
 use super::{
     app_loop::App,
     module_windows::{
-        drop_content::{failed, import},
+        drop_content::{failed, failure, import},
         import_binding::{Binding, DocumentLife},
+        overlays::media::{Kind, Media},
     },
 };
 use crate::win32::{DropContent, DropEvent, Surface};
-use ai_win_core::capabilities::surfaces::RendererSurface::Panel;
+use ai_win_core::capabilities::surfaces::{DocumentToken, RendererSurface::Panel};
 use ai_win_relay::Endpoint;
 use serde_json::{Value, json};
 use std::{
@@ -16,13 +17,20 @@ use std::{
     sync::{Arc, mpsc},
 };
 
+enum Job {
+    Drop(DropContent),
+    Capture(tempfile::TempPath),
+}
+
 struct Work {
-    content: DropContent,
+    job: Job,
+    receipt: Option<mpsc::Sender<String>>,
     binding: Arc<Binding>,
 }
 
 struct Completed {
     value: Value,
+    receipt: Option<mpsc::Sender<String>>,
     binding: Arc<Binding>,
 }
 
@@ -47,17 +55,33 @@ impl FileImports {
         let (jobs, queue) = mpsc::sync_channel::<Work>(8);
         let (answer, results) = mpsc::channel();
         std::thread::spawn(move || {
-            for Work { content, binding } in queue {
-                let value = import(
-                    &|paths| {
-                        if !binding.active() {
-                            return Err("The drop expired.".into());
-                        }
-                        importer(&binding.endpoint, paths)
-                    },
-                    content,
-                );
-                let result = Completed { value, binding };
+            for Work {
+                job,
+                binding,
+                receipt,
+            } in queue
+            {
+                let value = match job {
+                    Job::Drop(content) => import(
+                        &|paths| {
+                            if !binding.active() {
+                                return Err("The drop expired.".into());
+                            }
+                            importer(&binding.endpoint, paths)
+                        },
+                        content,
+                    ),
+                    Job::Capture(file) if binding.active() => {
+                        importer(&binding.endpoint, &[file.to_path_buf()])
+                            .unwrap_or_else(|_| failure(&[file.to_path_buf()]))
+                    }
+                    Job::Capture(_) => failure(&[]),
+                };
+                let result = Completed {
+                    value,
+                    binding,
+                    receipt,
+                };
                 if answer.send(result).is_err() {
                     break;
                 }
@@ -81,6 +105,17 @@ impl FileImports {
         self.virtual_preparing.take();
         self.hover.take();
         self.publish(app);
+    }
+
+    pub(super) fn capture_document_life(
+        &self,
+        app: &App,
+        token: DocumentToken,
+        endpoint: &Endpoint,
+    ) -> Option<Arc<std::sync::atomic::AtomicBool>> {
+        self.life
+            .bind(app, token, endpoint)
+            .map(|binding| binding.live)
     }
 
     fn drop_binding(&self, app: &App, document: u64) -> Option<Binding> {
@@ -163,13 +198,51 @@ impl FileImports {
     }
 
     fn offer(&self, app: &App, binding: Binding, content: DropContent) {
-        if let Err(Work { content, binding }) = self.queue(Work {
-            content,
+        if let Err(Work {
+            job: Job::Drop(content),
+            binding,
+            ..
+        }) = self.queue(Work {
+            job: Job::Drop(content),
+            receipt: None,
             binding: Arc::new(binding),
         }) && binding.current(app)
         {
             binding.deliver(app, failed(content));
         }
+    }
+
+    /// Own the completed capture until the pinned service has copied it, and deliver the
+    /// result only to the document that originally requested it.
+    pub(super) fn capture(
+        &self,
+        app: &App,
+        token: DocumentToken,
+        endpoint: &Endpoint,
+        file: tempfile::TempPath,
+        kind: Kind,
+        receipt: Option<mpsc::Sender<String>>,
+    ) -> Result<(), String> {
+        let extension = if kind.image() { "png" } else { "mp4" };
+        if file
+            .extension()
+            .is_none_or(|ext| !ext.eq_ignore_ascii_case(extension))
+        {
+            return Err("Capture output has an unexpected format.".into());
+        }
+        let mut binding = self
+            .life
+            .bind(app, token, endpoint)
+            .ok_or("The capture expired.")?;
+        binding.preview = Media::link(&file, kind).ok();
+        self.queue(Work {
+            job: Job::Capture(file),
+            receipt,
+            binding: Arc::new(binding),
+        })
+        .map_err(|_| "The resource import queue is unavailable.")?;
+        self.publish(app);
+        Ok(())
     }
 
     fn queue(&self, content: Work) -> Result<(), Work> {
@@ -187,7 +260,25 @@ impl FileImports {
         let mut changed = false;
         while let Ok(result) = self.results.try_recv() {
             changed = true;
-            result.binding.deliver(app, result.value);
+            if result.binding.current(app) {
+                let imported = result.value["resources"][0]["id"]
+                    .as_str()
+                    .filter(|id| !id.is_empty())
+                    .map(str::to_owned);
+                let delivered = result.binding.deliver(app, result.value);
+                if delivered && let Some(id) = imported {
+                    if let Some(receipt) = result.receipt {
+                        let _ = receipt.send(id);
+                    }
+                    if let Some(preview) = result.binding.preview.clone() {
+                        preview.show_imported(
+                            &app.module_windows.for_surfaces(),
+                            result.binding.token,
+                            &result.binding.endpoint,
+                        );
+                    }
+                }
+            }
         }
         if changed {
             self.publish(app);

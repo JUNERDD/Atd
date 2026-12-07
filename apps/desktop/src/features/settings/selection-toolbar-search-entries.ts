@@ -1,5 +1,7 @@
-import { supportsModifierDoubleTap } from '../../window-state';
+import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
 import type { SettingsSearchEntry } from './settings-search-index';
+
+const hasAdvancedToolbar = () => rendererPlatform() !== 'win32';
 
 /**
  * General › Selection toolbar, in page order (`selection-toolbar-settings.tsx` and its row
@@ -29,7 +31,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'selectionToolbar.hud.title',
     description: 'selectionToolbar.hud.description',
     keywords: 'search.keywords.selectionToolbarHud',
-    available: supportsModifierDoubleTap,
+    available: () => hasAdvancedToolbar() && supportsModifierDoubleTap(),
   },
   {
     id: 'selection-toolbar-small-icon',
@@ -37,6 +39,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     anchor: 'settings-selection-toolbar-small-icon',
     label: 'selectionToolbar.smallIcon.title',
     keywords: 'search.keywords.selectionToolbarSmallIcon',
+    available: hasAdvancedToolbar,
   },
   {
     id: 'selection-toolbar-position',
@@ -44,6 +47,7 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     anchor: 'settings-selection-toolbar-position',
     label: 'selectionToolbar.position.title',
     keywords: 'search.keywords.selectionToolbarPosition',
+    available: hasAdvancedToolbar,
   },
   {
     id: 'selection-toolbar-apps',
@@ -52,5 +56,6 @@ export const selectionToolbarSearchEntries: readonly SettingsSearchEntry[] = [
     label: 'selectionToolbar.excluded.title',
     description: 'selectionToolbar.excluded.description',
     keywords: 'search.keywords.selectionToolbarApps',
+    available: hasAdvancedToolbar,
   },
 ];

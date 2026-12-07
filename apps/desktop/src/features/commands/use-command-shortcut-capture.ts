@@ -1,4 +1,3 @@
-import { supportsModifierDoubleTap } from '../../window-state';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useShortcutCapture } from '../settings/use-shortcut-capture';
@@ -10,24 +9,33 @@ import { useShortcutCapture } from '../settings/use-shortcut-capture';
  */
 export function useCommandShortcutCapture(onRecorded: (shortcut: string) => void) {
   const { t } = useTranslation('commands');
+  const { t: tCommon } = useTranslation('common');
   const platform = window.desktop?.platform ?? 'web';
-  const [invalid, setInvalid] = useState(false);
+  const [failure, setFailure] = useState<'invalid' | 'unavailable' | null>(null);
   const capture = useShortcutCapture({
-    // The shell registers command shortcuts globally, so on macOS one may be a double-tap.
-    doubleTap: supportsModifierDoubleTap(platform),
-    onStart: () => setInvalid(false),
-    onCancel: () => setInvalid(false),
+    doubleTap: true,
+    onStart: () => setFailure(null),
+    onCancel: () => setFailure(null),
+    onUnavailable: () => {
+      if (platform === 'win32') setFailure('unavailable');
+    },
     onRecorded: (shortcut) => {
       if (
         !shortcut ||
         !shortcut.includes('+') ||
         (shortcut.startsWith('Shift+') && shortcut.split('+').length === 2)
       ) {
-        setInvalid(true);
+        setFailure('invalid');
         return;
       }
       onRecorded(shortcut);
     },
   });
-  return { capture, platform, error: invalid ? t('shortcut.error') : '' };
+  const error =
+    failure === 'unavailable'
+      ? tCommon('shortcuts.recordingUnavailable')
+      : failure === 'invalid'
+        ? t('shortcut.error')
+        : '';
+  return { capture, platform, error };
 }

@@ -9,6 +9,7 @@ import {
   type ExcludedApp,
   type SelectionToolbarActivation,
   type SelectionToolbarIconMode,
+  type SelectionToolbarKey,
   type SelectionToolbarPosition,
   type SelectionToolbarSettings,
   type SettingsSnapshot,
@@ -30,8 +31,11 @@ const WINDOWS_KEY_ACCELERATORS = [
   ['control', 'Control'],
   ['option', 'Alt'],
   ['shift', 'Shift'],
-  ['command', 'Super'],
 ] as const;
+
+function windowsHoldKeys(keys: readonly SelectionToolbarKey[]): SelectionToolbarKey[] {
+  return WINDOWS_KEY_ACCELERATORS.map(([key]) => key).filter((key) => keys.includes(key));
+}
 
 /**
  * An activation key combination as an accelerator (`Command+Alt`), so it reads and draws with the
@@ -93,8 +97,16 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
     },
     queryClient,
   );
-  const unavailable = !bridge || !snapshot;
+  const windows = rendererPlatform() === 'win32';
+  const trusted = snapshot?.accessibilityTrusted ?? null;
+  const unavailable = !bridge || !snapshot || (windows && trusted !== true);
   const pending = saving.isPending;
+  const enabled =
+    value.enabled &&
+    (!windows ||
+      (value.activation === 'hold' &&
+        value.activationKeys.length > 0 &&
+        windowsHoldKeys(value.activationKeys).length === value.activationKeys.length));
   const commands = useAgent().snapshot?.commands ?? [];
   const names = useShortcutNames();
 
@@ -134,7 +146,20 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
     }
     setErrors({});
     try {
-      await saving.mutateAsync(next);
+      const activationKeys = windowsHoldKeys(next.activationKeys);
+      const settings = windows
+        ? {
+            ...next,
+            activation: 'hold' as const,
+            activationKeys: activationKeys.length
+              ? activationKeys
+              : DEFAULT_SELECTION_TOOLBAR.activationKeys,
+            showHud: false,
+            smallIcon: 'off' as const,
+            position: 'pointer' as const,
+          }
+        : next;
+      await saving.mutateAsync(settings);
     } catch {
       setErrors({ [owner]: t('selectionToolbar.errors.save') });
     }
@@ -184,11 +209,12 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
 
   return {
     value,
+    enabled,
     unavailable,
     pending,
     errors,
     /** False only once the shell reported it; null while unknown, which shows no warning. */
-    trusted: snapshot?.accessibilityTrusted ?? null,
+    trusted,
     setEnabled: (enabled: boolean) => void save('toggle', { ...value, enabled }),
     setActivation: (activation: SelectionToolbarActivation) =>
       void save('activation', { ...value, activation }),

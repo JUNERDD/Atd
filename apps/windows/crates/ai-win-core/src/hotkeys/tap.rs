@@ -16,7 +16,7 @@ impl Modifier {
         (Self::Win, [0x5b, 0x5c]),
     ];
 
-    fn family(self) -> u8 {
+    pub fn mask(self) -> u8 {
         match self {
             Self::Alt => MOD_ALT,
             Self::Control => MOD_CONTROL,
@@ -48,7 +48,7 @@ impl Sides {
         let mut modifiers = 0;
         for (offset, (modifier, _)) in Modifier::SIDES.iter().enumerate() {
             if self.0 & (3 << (offset * 2)) != 0 {
-                modifiers |= modifier.family();
+                modifiers |= modifier.mask();
             }
         }
         modifiers

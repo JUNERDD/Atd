@@ -23,6 +23,11 @@ impl Release {
         }
     }
 
+    /// A registered key can go down and back up between position polls.
+    pub fn restart_quiet(&mut self) {
+        self.quiet_since = None;
+    }
+
     /// Each poll confirms both the target and the observed keys. The clock wraps like
     /// GetTickCount; gaps longer than the bounded handoff lifetime always abort.
     pub fn poll(&mut self, now: u32, held: bool, valid: bool) -> ReleaseStep {
@@ -60,6 +65,16 @@ mod tests {
             assert_eq!(release.poll(at, held, true), Waiting);
         }
         assert_eq!(release.poll(112, false, true), Ready);
+    }
+
+    #[test]
+    fn hook_restarts_quiet_when_repress_has_already_ended_at_next_poll() {
+        let mut release = Release::new(0);
+        assert_eq!(release.poll(16, false, true), Waiting);
+        release.restart_quiet();
+        assert_eq!(release.poll(32, false, true), Waiting);
+        assert_eq!(release.poll(48, false, true), Waiting);
+        assert_eq!(release.poll(64, false, true), Ready);
     }
 
     #[test]

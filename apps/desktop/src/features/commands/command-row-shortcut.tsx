@@ -1,4 +1,3 @@
-import { supportsModifierDoubleTap } from '../../window-state';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, KeyboardOff } from 'lucide-react';
 import { hasOverrides, keyedShortcuts } from '@atd/agent-contracts';
@@ -44,7 +43,7 @@ export function CommandRowShortcut({
         <ShortcutRecorder
           keys={keys}
           recording={capture.isRecording}
-          doubleTap={supportsModifierDoubleTap(platform)}
+          doubleTap={capture.doubleTap}
           emptyText={t('list.setShortcut')}
           aria-label={
             capture.isRecording

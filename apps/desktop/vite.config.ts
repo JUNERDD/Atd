@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { windowsSurfaceAssets } from './src/windows-surfaces/build.js';
 import tailwindcss from '@tailwindcss/vite';
 import { componentInspector } from './plugins/component-inspector.js';
 import { reactPlugin, workspaceResolve } from './vite.shared.js';
@@ -17,7 +18,12 @@ if (!Number.isInteger(devPort) || devPort < 1 || devPort > 65535)
  */
 export default defineConfig(({ command }) => ({
   base: './',
-  plugins: [...(command === 'serve' ? [componentInspector()] : []), reactPlugin(), tailwindcss()],
+  plugins: [
+    ...(command === 'serve' ? [componentInspector()] : []),
+    reactPlugin(),
+    tailwindcss(),
+    windowsSurfaceAssets(),
+  ],
   resolve: workspaceResolve,
   server: {
     host: '127.0.0.1',

@@ -1,4 +1,3 @@
-import { supportsModifierDoubleTap } from '../../window-state';
 import { useCallback, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -77,6 +76,7 @@ function failureText(reason: unknown, fallback: string) {
  */
 export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
   const { t } = useTranslation('settings');
+  const { t: tCommon } = useTranslation('common');
   const desktop = window.desktop;
   const bridge = desktop?.settings;
   const platform = desktop?.platform ?? 'web';
@@ -143,12 +143,13 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
     setErrors((current) => ({ ...current, [owner]: text }));
   }, []);
 
-  const { start, cancel, isRecording } = useShortcutCapture({
-    doubleTap:
-      supportsModifierDoubleTap(platform) &&
-      recordingAction !== null &&
-      isGlobalAction(recordingAction),
+  const { start, cancel, doubleTap, isRecording } = useShortcutCapture({
+    doubleTap: recordingAction !== null && isGlobalAction(recordingAction),
     onCancel: () => setRecordingAction(null),
+    onUnavailable: () => {
+      if (recordingAction && platform === 'win32')
+        setError(recordingAction, tCommon('shortcuts.recordingUnavailable'));
+    },
     onRecorded: (shortcut) => {
       if (!recordingAction) return;
       const action = recordingAction;
@@ -252,6 +253,7 @@ export function useShortcutSettings(snapshot: SettingsSnapshot | null) {
     miniPanelShown,
     miniPanelOpenOn,
     recording,
+    doubleTap,
     shortcutBusy,
     preferencePending,
     errors,

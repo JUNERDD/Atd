@@ -10,6 +10,10 @@ import type { DoubleTapModifier } from '@atd/agent-contracts';
 export const DOUBLE_TAP_INTERVAL_MS = 400;
 export const SECOND_TAP_LIMIT_MS = 350;
 
+export function canRecordModifierDoubleTap(platform: string): boolean {
+  return platform === 'darwin' || platform === 'win32';
+}
+
 /** `KeyboardEvent.key` of each modifier a double-tap can use. */
 const MODIFIER_KEYS: Record<string, DoubleTapModifier> = {
   Meta: 'Command',
@@ -21,7 +25,15 @@ const MODIFIER_KEYS: Record<string, DoubleTapModifier> = {
 type TapEvent = Pick<
   KeyboardEvent,
   'type' | 'key' | 'repeat' | 'metaKey' | 'altKey' | 'ctrlKey' | 'shiftKey' | 'timeStamp'
->;
+> &
+  Partial<Pick<KeyboardEvent, 'code' | 'location'>>;
+
+function physicalSide(event: TapEvent): string | undefined {
+  if (event.code === `${event.key}Left` || event.code === `${event.key}Right`) return event.code;
+  if (event.location === 1) return `${event.key}Left`;
+  if (event.location === 2) return `${event.key}Right`;
+  return undefined;
+}
 
 type State =
   | { phase: 'idle' }
@@ -39,6 +51,7 @@ export function modifierDoubleTap(
   platform: string = rendererPlatform(),
 ): (event: TapEvent) => DoubleTapModifier | null {
   let state: State = { phase: 'idle' };
+  const sides = new Set<string>();
   return (event) => {
     if (event.repeat) return null;
     // The Windows key alone opens Start. It also cancels any other pending modifier tap.
@@ -48,9 +61,21 @@ export function modifierDoubleTap(
     }
     // Only modifier changes move a tap along, as the shell sees only those; any other key going
     // down starts over.
-    if (!(event.key in MODIFIER_KEYS)) {
+    if (!Object.hasOwn(MODIFIER_KEYS, event.key)) {
       if (event.type === 'keydown') state = { phase: 'idle' };
       return null;
+    }
+    const side = platform === 'win32' ? physicalSide(event) : event.code;
+    if (platform === 'win32' && !side) {
+      state = { phase: 'idle' };
+      return null;
+    }
+    if (side) {
+      if (event.type === 'keydown') sides.add(side);
+      else if (!sides.delete(side) && platform === 'win32') {
+        state = { phase: 'idle' };
+        return null;
+      }
     }
     const held = (
       [
@@ -62,9 +87,10 @@ export function modifierDoubleTap(
     ).flatMap(([down, modifier]) => (down ? [modifier] : []));
     const now = event.timeStamp;
     const [modifier, ...others] = held;
-    if (others.length > 0) {
+    if (others.length > 0 || sides.size > 1) {
       state = { phase: 'idle' };
     } else if (modifier) {
+      if (event.type !== 'keydown') return null;
       if (
         state.phase === 'tapped' &&
         state.modifier === modifier &&

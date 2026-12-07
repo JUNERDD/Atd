@@ -102,7 +102,7 @@ impl Service {
         self.imported_at(None, paths, broker)
     }
 
-    fn imported_at(
+    pub(crate) fn imported_at(
         &self,
         ep: Option<&Endpoint>,
         paths: &[PathBuf],

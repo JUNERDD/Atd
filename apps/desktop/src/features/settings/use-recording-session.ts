@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { rendererPlatform } from '../../window-state';
 
 interface Session {
   ready: boolean;
@@ -10,6 +11,7 @@ export function useRecordingSession(callbacks: {
   start: () => void;
   stop: () => void;
   onCancel?: () => void;
+  onUnavailable?: () => void;
 }) {
   const latest = useRef(callbacks);
   const current = useRef<Session | null>(null);
@@ -39,6 +41,8 @@ export function useRecordingSession(callbacks: {
     void (async () => {
       try {
         const acquire = window.desktop?.beginShortcutRecording;
+        if (rendererPlatform() === 'win32' && !acquire)
+          throw new Error('Global shortcut recording is unavailable.');
         const release = acquire ? await acquire() : undefined;
         if (current.current !== session) {
           release?.();
@@ -49,7 +53,10 @@ export function useRecordingSession(callbacks: {
         setPreparing(false);
         latest.current.start();
       } catch (error) {
-        if (current.current === session) cancel();
+        if (current.current === session) {
+          cancel();
+          latest.current.onUnavailable?.();
+        }
         console.error('Shortcut recording could not start:', error);
       }
     })();
