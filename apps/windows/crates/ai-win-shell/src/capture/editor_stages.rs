@@ -1,17 +1,24 @@
 use super::*;
 
 impl Capture {
+    pub(super) fn editor_owner(
+        &self,
+        token: DocumentToken,
+    ) -> Result<windows::Win32::Foundation::HWND, String> {
+        if self.windows.document(Panel) != Some(token) || !interactive() {
+            return Err("The editing document is unavailable.".into());
+        }
+        Ok(self.windows.owner(Panel)?.hwnd)
+    }
+
     pub(super) fn edit_stage(
         &self,
         token: DocumentToken,
         pixels: texture::Pixels,
         scrollable: bool,
     ) -> Result<Stage, String> {
-        if self.windows.document(Panel) != Some(token) || !interactive() {
-            return Err("The editing document is unavailable.".into());
-        }
         editor::Editor::open(
-            self.windows.owner(Panel)?.hwnd,
+            self.editor_owner(token)?,
             pixels,
             self.windows.locale(),
             scrollable,

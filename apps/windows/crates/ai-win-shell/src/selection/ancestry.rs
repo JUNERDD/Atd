@@ -15,8 +15,8 @@ use windows::Win32::{
             UIA_IsPasswordPropertyId,
         },
         WindowsAndMessaging::{
-            ES_PASSWORD, GA_ROOT, GWL_STYLE, GetAncestor, GetClassNameW, GetWindowLongPtrW,
-            GetWindowThreadProcessId, RealGetWindowClassW,
+            ES_PASSWORD, GA_ROOT, GetAncestor, GetClassNameW, GetWindowThreadProcessId,
+            RealGetWindowClassW,
         },
     },
 };
@@ -195,7 +195,7 @@ fn classify_edit(native: HWND, edit_type: bool) -> TextKind {
             && RealGetWindowClassW(native, &mut real) == 4
             && name[..4] == expected
             && real[..4] == expected
-            && GetWindowLongPtrW(native, GWL_STYLE) & ES_PASSWORD as isize == 0
+            && super::target::window_style(native).is_ok_and(|style| style & ES_PASSWORD == 0)
     };
     model::classify_edit(edit_type, Some(plain))
 }

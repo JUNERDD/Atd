@@ -29,7 +29,10 @@ impl State {
             .as_ref()
             .ok_or("Screenshot controls are unavailable.")?;
         if data.history.review.blocks_output()
-            && matches!(action, Action::Save | Action::Pin | Action::RunCommand)
+            && matches!(
+                action,
+                Action::Save | Action::Pin | Action::RunCommand | Action::Long
+            )
         {
             controls.status(if data.history.review.known().is_empty() {
                 localized(
@@ -48,7 +51,16 @@ impl State {
         }
         match action {
             Action::Cancel => return Ok(Some(EditOutcome::Cancelled)),
-            Action::Long => return Ok(Some(EditOutcome::Long)),
+            Action::Long => {
+                if let Some(review) = data.history.scroll_review() {
+                    return Ok(Some(EditOutcome::Long(review)));
+                }
+                controls.status(localized(
+                    self.locale,
+                    "Long capture would reveal areas hidden in this edit.",
+                    "长截图会重新显示本次编辑中已遮盖或裁去的区域。",
+                ));
+            }
             Action::RunCommand
                 if self.remote.get().1
                     && data.history.can_export()
@@ -164,5 +176,21 @@ impl State {
         drop(data);
         self.layout(hwnd);
         Ok(None)
+    }
+}
+
+impl super::Editor {
+    pub(in crate::capabilities::surfaces::capture) fn open_scrolled(
+        owner: HWND,
+        pixels: super::Pixels,
+        locale: ai_win_core::localization::Locale,
+        review: super::ScrollReview,
+    ) -> Result<Self, String> {
+        let history = super::History::from_scroll(pixels, review)?;
+        let editor = Self::open_editor(owner, history, locale, false)?;
+        if review == super::ScrollReview::Rescan {
+            editor.state.action(Action::Ocr, editor.window.hwnd)?;
+        }
+        Ok(editor)
     }
 }

@@ -103,6 +103,7 @@ mod write_target {
     pub struct Mode;
     pub struct Offer;
     pub struct Progress;
+    pub struct PressField;
 }
 mod uia_reader {
     pub struct Mta;
@@ -168,7 +169,12 @@ mod uia_engine {
         pub fn capture_toolbar(&self, _: &Request, _: u64) -> Result<Answer, Failure> {
             unreachable!()
         }
-        pub fn prepare_focused_write(&self, _: &Request, _: Mode) -> Result<String, Failure> {
+        pub fn prepare_focused_write(
+            &self,
+            _: &Request,
+            _: Mode,
+            _: Arc<super::write_target::PressField>,
+        ) -> Result<String, Failure> {
             unreachable!()
         }
         pub fn prepare_write(&self, _: &Request, _: &str, _: Mode, _: bool) -> Result<(), Failure> {

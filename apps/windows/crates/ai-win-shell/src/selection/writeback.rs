@@ -1,4 +1,5 @@
 pub(super) mod apply;
+pub(super) mod consent_gate;
 mod dispatch;
 mod focus;
 mod job_gate;
@@ -8,7 +9,7 @@ use super::{
     target::{Target, desktop_ready, foreground},
     worker::{Action, Answer, Gate, Pending, Worker},
     write_reply::{Completion, Reply, active, complete},
-    write_target::{Mode, Offer},
+    write_target::{Mode, Offer, focused_edit},
 };
 use crate::{
     app::module_windows::Caller,
@@ -56,7 +57,7 @@ impl State {
         let active = desktop_ready() && hotkeys::input_watch().is_some();
         let payload = match recent.filter(|_| active && visible.is_some_and(|owner| owner.visible))
         {
-            Some(offer) => json!({"offer":{"app":offer.app,"replaces":offer.replaces}}),
+            Some(offer) => json!({"offer":{"app":offer.app,"replaces":offer.replaces()}}),
             None => json!({}),
         };
         let _ = self
@@ -155,17 +156,22 @@ impl State {
         {
             return Err(Failure::TooLong);
         }
-        let (identity, app, token) = if let Some(id) = exact_offer {
+        let (identity, app, token, press) = if let Some(id) = exact_offer {
             let offer = self
                 .current_offer(panel, Some(id))
                 .ok_or(Failure::TargetChanged)?;
-            (offer.identity, offer.app, Some(offer.id))
+            (offer.identity, offer.app, Some(offer.id), None)
         } else {
-            let recent = focus::current(owner, true).ok_or(Failure::TargetChanged)?;
-            if mode != Mode::Cursor && !recent.replaces {
+            let press = focus::press(owner)?;
+            if mode != Mode::Cursor && !press.target.replaces() {
                 return Err(Failure::NoSelection);
             }
-            (recent.identity, recent.app, None)
+            (
+                press.target.identity,
+                press.target.app,
+                None,
+                Some(press.field),
+            )
         };
         let lease = self
             .devices
@@ -177,19 +183,24 @@ impl State {
             .map_err(|_| Failure::Busy)?;
         let consent_reply = reply.clone();
         let (title, body) = prompt(self.windows.locale(), &app, token.is_some());
-        if !native_consent::confirm(
+        let consent_field = press.clone();
+        let confirmed = native_consent::confirm(
             owner,
             title,
             &body,
-            Arc::new(move || active(&consent_reply)),
-        ) {
-            return Err(Failure::Declined);
-        }
+            Arc::new(move || {
+                active(&consent_reply)
+                    && consent_field
+                        .as_ref()
+                        .is_none_or(|field| field.live().is_ok())
+            }),
+        );
         drop(dialog);
-        if !active(&reply) || !current() {
-            return Err(Failure::Interrupted);
-        }
+        consent_gate::finish(confirmed, active(&reply) && current(), press.as_deref())?;
         let target = identity.restore(owner)?;
+        if let Some(field) = &press {
+            field.verify(focused_edit(target)?)?;
+        }
         let watch = hotkeys::input_watch().ok_or(Failure::Unavailable)?;
         let lifecycle = self.write_lifecycle.clone();
         let waiting = lifecycle.clone();
@@ -198,13 +209,14 @@ impl State {
             Arc::new(move || waiting.load(Ordering::Acquire) && active(&guarded_reply) && watch()),
             lease,
         );
-        let prepare = match token.as_ref() {
-            Some(token) => Action::PrepareWrite {
-                token: token.clone(),
+        let prepare = if let Some(press) = press {
+            Action::PrepareFocusedWrite { mode, press }
+        } else {
+            Action::PrepareWrite {
+                token: token.clone().ok_or(Failure::TargetChanged)?,
                 mode,
                 focused: false,
-            },
-            None => Action::PrepareFocusedWrite { mode },
+            }
         };
         let pending = self.worker.submit(target, prepare, gate.clone())?;
         self.offer.borrow_mut().take();

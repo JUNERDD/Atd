@@ -159,3 +159,76 @@ fn ordinary_command_rechecks_the_exact_image_and_never_forgets_a_known_candidate
         "a new annotation changes reviewed pixels"
     );
 }
+
+fn sampled(shade: u8) -> Pixels {
+    Pixels {
+        width: 16,
+        height: 16,
+        bgra: vec![shade; 16 * 16 * 4],
+    }
+}
+
+#[test]
+fn long_capture_rechecks_new_pixels_and_keeps_explicit_cancellation_local() {
+    let mut previous = History::new(sampled(10)).unwrap();
+    let stitched = |history: &History| {
+        history
+            .scroll_review()
+            .map(|policy| History::from_scroll(sampled(90), policy).unwrap())
+    };
+    assert!(stitched(&previous).unwrap().can_export());
+
+    let first = previous.review.start_scan();
+    assert!(stitched(&previous).is_none());
+    previous.review.finish_scan(first, false, vec![]);
+    assert!(stitched(&previous).is_none());
+    previous.review.cancel_scan();
+    let local = stitched(&previous).unwrap();
+    assert!(!local.review.blocks_output());
+    assert!(!local.can_export());
+
+    let second = previous.review.start_scan();
+    previous.review.finish_scan(second, true, vec![]);
+    assert!(previous.can_export());
+    let mut result = stitched(&previous).unwrap();
+    assert!(result.review.blocks_output());
+    assert!(!result.can_export());
+    let current = result.review.start_scan();
+    result
+        .review
+        .finish_scan(current, true, vec![result.bounds()]);
+    result.review.cancel_scan();
+    assert!(result.review.blocks_output());
+    assert!(stitched(&result).is_none());
+    assert!(History::new(sampled(90)).unwrap().can_export());
+}
+
+#[test]
+fn reusing_raw_capture_cannot_remove_active_or_burned_masks() {
+    let mut previous = History::new(sampled(33)).unwrap();
+    let secret = Region::new(Point { x: 2, y: 2 }, Point { x: 9, y: 9 });
+    for mark in [
+        Mark::Mosaic(secret, 4),
+        Mark::Batch(vec![Mark::Mosaic(secret, 4)]),
+        Mark::Crop(secret),
+        Mark::Replace(secret, "redacted".into(), Style::default()),
+    ] {
+        assert!(previous.push(mark));
+        assert!(previous.scroll_review().is_none());
+        previous.undo();
+        assert!(previous.scroll_review().is_some());
+        previous.redo();
+        assert!(previous.scroll_review().is_none());
+        previous.undo();
+    }
+    let scan = previous.review.start_scan();
+    previous.review.finish_scan(scan, true, vec![secret]);
+    previous.review.cancel_scan();
+    assert!(previous.scroll_review().is_none());
+    previous.flatten_sensitive(vec![secret]).unwrap();
+    let safe = previous.review.start_scan();
+    previous.review.finish_scan(safe, true, vec![]);
+    assert!(previous.can_export());
+    assert!(previous.scroll_review().is_none());
+    assert!(previous.snapshot().open().scroll_review().is_none());
+}

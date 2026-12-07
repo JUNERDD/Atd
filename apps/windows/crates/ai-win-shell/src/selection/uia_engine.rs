@@ -1,3 +1,5 @@
+mod writeback;
+
 use super::{
     Failure, NATIVE_TEXT_LIMIT,
     monitor::Gesture,
@@ -7,7 +9,7 @@ use super::{
     worker::{Answer, Gate, Request},
     wps_adapter::{Wps, unix_millis},
     wps_sample::{RECENT_MS, Sample},
-    write_target::{Check, Mode, Progress, Recorded, random_id},
+    write_target::{Recorded, random_id},
 };
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use std::time::{Duration, Instant};
@@ -244,43 +246,6 @@ impl Engine {
             capture,
             write: self.write.as_ref().map(|recorded| recorded.offer.clone()),
         })
-    }
-
-    pub(super) fn prepare_write(
-        &mut self,
-        request: &Request,
-        token: &str,
-        mode: Mode,
-        focused: bool,
-    ) -> Result<(), Failure> {
-        let record = self.write.as_mut().ok_or(Failure::TargetChanged)?;
-        record.prepare(&self.automation, request, token, mode, focused)
-    }
-
-    pub(super) fn prepare_focused_write(
-        &mut self,
-        request: &Request,
-        mode: Mode,
-    ) -> Result<String, Failure> {
-        self.write = None;
-        let element = focused(&self.automation, request)?;
-        reject_non_edit_et(&self.automation, request, &element)?;
-        let ranges = selection(&element, request)?;
-        let mut record = Recorded::capture(&self.automation, request, &element, &ranges)?;
-        let token = record.offer.id.clone();
-        record.prepare(&self.automation, request, &token, mode, true)?;
-        self.write = Some(record);
-        Ok(token)
-    }
-
-    pub(super) fn revalidate_write(
-        &mut self,
-        request: &Request,
-        token: &str,
-        check: Check,
-    ) -> Result<Progress, Failure> {
-        let record = self.write.as_mut().ok_or(Failure::TargetChanged)?;
-        record.revalidate(&self.automation, request, token, check)
     }
 
     pub(super) fn read(

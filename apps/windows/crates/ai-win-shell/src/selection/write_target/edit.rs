@@ -1,4 +1,8 @@
-use super::{Failure, Request, Target, position::Position, text::EditProfile};
+use super::{
+    EditSnapshot, Failure, Identity, PressField, Request, position::Position, text::EditProfile,
+};
+use crate::capabilities::surfaces::selection::target::window_style;
+use std::time::{Duration, Instant};
 use windows::Win32::{
     Foundation::{HWND, LPARAM, WPARAM},
     UI::{
@@ -6,9 +10,9 @@ use windows::Win32::{
         Controls::{EM_GETLIMITTEXT, EM_GETSEL, EM_REPLACESEL},
         WindowsAndMessaging::{
             ES_LOWERCASE, ES_MULTILINE, ES_NUMBER, ES_OEMCONVERT, ES_PASSWORD, ES_READONLY,
-            ES_UPPERCASE, GUITHREADINFO, GWL_STYLE, GetClassNameW, GetGUIThreadInfo,
-            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowUnicode, SMTO_ABORTIFHUNG,
-            SMTO_BLOCK, SMTO_ERRORONEXIT, SendMessageTimeoutW, WM_GETTEXTLENGTH,
+            ES_UPPERCASE, GUITHREADINFO, GetClassNameW, GetGUIThreadInfo, GetWindowThreadProcessId,
+            IsWindowUnicode, SMTO_ABORTIFHUNG, SMTO_BLOCK, SMTO_ERRORONEXIT, SendMessageTimeoutW,
+            WM_GETTEXTLENGTH,
         },
     },
 };
@@ -42,6 +46,7 @@ impl Edit {
         profile: EditProfile,
         expected: Position,
         text: &str,
+        press: Option<&PressField>,
     ) -> Result<(), Failure> {
         let payload: Vec<_> = text.encode_utf16().chain(std::iter::once(0)).collect();
         if self.profile(request)? != profile || self.position(request)? != expected {
@@ -51,6 +56,9 @@ impl Edit {
         let budget = request.remaining().as_millis().min(220) as u32;
         if budget == 0 {
             return Err(Failure::Interrupted);
+        }
+        if let Some(press) = press {
+            press.live()?;
         }
         if replace_text(self.0, &payload, budget) {
             Ok(())
@@ -66,26 +74,54 @@ impl Edit {
         Ok(position)
     }
 
-    pub fn peek(target: Target) -> Option<bool> {
-        target.verify(false).ok()?;
-        let hwnd = HWND(target.identity.window_handle() as *mut std::ffi::c_void);
-        // SAFETY: Find the current focus child on this already-verified native GUI thread.
-        let thread = unsafe { GetWindowThreadProcessId(hwnd, None) };
-        let edit = Self(focus_window(thread).ok()?);
-        let (_, thread) = inspect(edit.0, target.identity.process).ok()?;
+    pub fn inspect_snapshot(
+        identity: Identity,
+        verify: impl Fn() -> Result<(), Failure>,
+    ) -> Result<EditSnapshot, Failure> {
+        verify()?;
+        let edit = Self(HWND(identity.focus_handle() as *mut _));
+        let (_, thread) = inspect(edit.0, identity.process)?;
+        let expires = Instant::now() + Duration::from_millis(30);
         let position = read_position(|message| {
-            target.verify(false)?;
-            native_message(edit.0, message, 25)
+            verify()?;
+            let timeout = expires
+                .saturating_duration_since(Instant::now())
+                .as_millis() as u32;
+            if timeout == 0 {
+                return Err(Failure::TargetChanged);
+            }
+            native_message(edit.0, message, timeout)
+        })?;
+        let snapshot = edit.bind_position(identity, position)?;
+        if snapshot.thread != thread {
+            return Err(Failure::TargetChanged);
+        }
+        verify()?;
+        Ok(snapshot)
+    }
+
+    pub fn bind_position(
+        self,
+        identity: Identity,
+        position: Position,
+    ) -> Result<EditSnapshot, Failure> {
+        let (_, thread) = inspect(self.0, identity.process)?;
+        if self.0.0 as usize != identity.focus_handle() || focus_window(thread)? != self.0 {
+            return Err(Failure::TargetChanged);
+        }
+        Ok(EditSnapshot {
+            child: self.0.0 as usize,
+            thread,
+            position,
         })
-        .ok()?;
-        target.verify(false).ok()?;
-        (focus_window(thread).ok()? == edit.0).then_some(position.start != position.end)
     }
 
     fn writable(self, request: &Request) -> Result<i32, Failure> {
         request.live()?;
         let (style, thread) = inspect(self.0, request.target.identity.process)?;
-        if focus_window(thread)? != self.0 {
+        if self.0.0 as usize != request.target.identity.focus_handle()
+            || focus_window(thread)? != self.0
+        {
             return Err(Failure::TargetChanged);
         }
         request.live()?;
@@ -164,11 +200,10 @@ fn inspect(hwnd: HWND, expected_process: u32) -> Result<(i32, u32), Failure> {
     let mut class = [0u16; 12];
     let mut process = 0;
     // SAFETY: These calls inspect only window identity/class/style and writable local metadata.
-    let (length, thread, style, unicode) = unsafe {
+    let (length, thread, unicode) = unsafe {
         (
             GetClassNameW(hwnd, &mut class),
             GetWindowThreadProcessId(hwnd, Some(&mut process)),
-            GetWindowLongPtrW(hwnd, GWL_STYLE) as i32,
             IsWindowUnicode(hwnd).as_bool(),
         )
     };
@@ -180,6 +215,7 @@ fn inspect(hwnd: HWND, expected_process: u32) -> Result<(i32, u32), Failure> {
     {
         return Err(Failure::Unavailable);
     }
+    let style = window_style(hwnd)?;
     if style & (ES_PASSWORD | ES_READONLY) != 0 {
         return Err(Failure::Protected);
     }

@@ -49,6 +49,9 @@ impl Recorded {
         if position != approved.position || self.edit.profile(request)? != profile {
             return Err(Failure::TargetChanged);
         }
+        if let Some(press) = self.press.as_ref().filter(|_| !self.begun) {
+            press.begin(self.edit.bind_position(request.target.identity, position)?)?;
+        }
         if !self.begun && approved.mode == Mode::After {
             let collapsed = position.collapsed_after();
             request.live()?;
@@ -72,8 +75,13 @@ impl Recorded {
             return Err(Failure::TargetChanged);
         }
         self.begun = true;
-        self.edit
-            .replace(request, profile, position, proof.text())?;
+        self.edit.replace(
+            request,
+            profile,
+            position,
+            proof.text(),
+            self.press.as_deref(),
+        )?;
         self.flight = Some(proof);
         Ok(())
     }

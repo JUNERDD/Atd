@@ -80,11 +80,15 @@ impl Encoding {
         control.require_capture()?;
         let to = ticks(elapsed);
         if self.video_time <= to || self.needs_frame {
-            if let Some(frame) = segment.frames.read(device).map_err(screen_error)? {
-                self.frame = Some(frames::fit(frame, self.width, self.height));
-                self.needs_frame = false;
-            }
-            let Some(frame) = self.frame.as_ref().filter(|_| !self.needs_frame) else {
+            let new_frame = segment
+                .frames
+                .read(device)
+                .map_err(screen_error)?
+                .map(|frame| frames::fit(frame, self.width, self.height));
+            let Some(frame) = new_frame
+                .as_ref()
+                .or_else(|| self.frame.as_ref().filter(|_| !self.needs_frame))
+            else {
                 return Ok(false);
             };
             let pts = self
@@ -100,6 +104,10 @@ impl Encoding {
                 .map_err(|_| Failure::Encoder)?;
             self.video_time = pts + VIDEO_TICK;
             self.keyframes.encoded(pts, self.width, self.height, frame);
+            if let Some(frame) = new_frame {
+                self.frame = Some(frame);
+                self.needs_frame = false;
+            }
         }
         if let Some(audio) = audio {
             // Keep a short capture lead so both event-driven inputs can deliver their packets.
@@ -112,6 +120,25 @@ impl Encoding {
         }
         Ok(self.frame.is_some())
     }
+    /// A stop can arrive while the sink still owns the last write. Preserve the
+    /// active duration without obtaining any additional frames after the user's stop.
+    pub fn finish_video(&mut self, elapsed: Duration, control: &Control) -> Result<(), Failure> {
+        let end = ticks(elapsed);
+        if end <= self.video_time || control.command() == super::worker::CANCEL {
+            return Ok(());
+        }
+        let Some(frame) = &self.frame else {
+            return Ok(());
+        };
+        let start = self.video_time.max(end.saturating_sub(VIDEO_TICK));
+        control.require_capture()?;
+        self.writer
+            .video(frame, start, end - start)
+            .map_err(|_| Failure::Encoder)?;
+        self.video_time = end;
+        Ok(())
+    }
+
     pub fn finish(self, control: &Control) -> Result<Vec<tempfile::TempPath>, Failure> {
         let Self {
             writer,

@@ -27,6 +27,7 @@ impl Controls {
                 place(button.hwnd, next, y + 6, width, width, true);
                 next += width + 2;
                 let enabled = match button.action {
+                    Action::Long => context.can_scroll,
                     Action::Undo => context.undo,
                     Action::Redo => context.redo,
                     Action::Save | Action::Pin => !context.output_blocked,
@@ -148,6 +149,7 @@ fn place(hwnd: HWND, x: i32, y: i32, w: i32, h: i32, visible: bool) {
 pub(in crate::capabilities::surfaces::capture::editor) struct Context {
     pub tool: Tool,
     pub undo: bool,
+    pub can_scroll: bool,
     pub redo: bool,
     pub text_pending: bool,
     pub reading: bool,

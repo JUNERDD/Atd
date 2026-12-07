@@ -8,6 +8,7 @@ pub(super) struct Review {
     version: u64,
     required: bool,
     unresolved_scan: bool,
+    source_redacted: bool,
     verified: Option<u64>,
     known: Vec<Region>,
 }
@@ -31,6 +32,19 @@ impl Review {
 
     pub fn blocks_output(&self) -> bool {
         self.unresolved_scan || !self.known.is_empty()
+    }
+
+    pub(super) fn scroll_review(&self) -> Option<ScrollReview> {
+        if self.blocks_output() || self.source_redacted {
+            return None;
+        }
+        Some(if !self.required {
+            ScrollReview::Unreviewed
+        } else if self.verified.is_none() {
+            ScrollReview::LocallyCancelled
+        } else {
+            ScrollReview::Rescan
+        })
     }
 
     pub fn change(&mut self) {
@@ -67,11 +81,30 @@ impl Review {
     }
 
     pub fn burned(&mut self) {
+        self.source_redacted = true;
         self.change();
         self.required = true;
         self.verified = None;
         self.known.clear();
         self.unresolved_scan = true;
+    }
+}
+
+/// Review policy for new pixels sampled from the same source during this request.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::capabilities::surfaces::capture) enum ScrollReview {
+    Unreviewed,
+    LocallyCancelled,
+    Rescan,
+}
+
+impl ScrollReview {
+    pub(super) fn new_review(self) -> Review {
+        Review {
+            required: self != Self::Unreviewed,
+            unresolved_scan: self == Self::Rescan,
+            ..Review::default()
+        }
     }
 }
 

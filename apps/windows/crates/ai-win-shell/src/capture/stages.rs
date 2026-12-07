@@ -194,17 +194,21 @@ impl Capture {
                     return;
                 }
             },
-            Stage::Scrolling(view) => match view.poll() {
+            Stage::Scrolling(view, review) => match view.poll() {
                 Ok(scroll::Outcome::Waiting) => Ok(None),
                 Ok(scroll::Outcome::Cancel) => Err(windows::core::Error::from(E_ABORT)),
-                Ok(scroll::Outcome::Image(pixels)) => match self.edit_stage(r.token, pixels, false)
-                {
-                    Ok(stage) => Ok(Some(stage)),
-                    Err(e) => {
-                        r.reply.complete(Err(e));
-                        return;
+                Ok(scroll::Outcome::Image(pixels)) => {
+                    match self.editor_owner(r.token).and_then(|owner| {
+                        editor::Editor::open_scrolled(owner, pixels, self.windows.locale(), *review)
+                            .map(Stage::Editing)
+                    }) {
+                        Ok(stage) => Ok(Some(stage)),
+                        Err(e) => {
+                            r.reply.complete(Err(e));
+                            return;
+                        }
                     }
-                },
+                }
                 Err(e) => {
                     r.reply.complete(Err(e));
                     return;
@@ -289,7 +293,7 @@ impl Capture {
                             Duration::from_secs(3)
                         } else if matches!(
                             stage,
-                            Stage::Editing(_) | Stage::Scrolling(_) | Stage::Delivering(_)
+                            Stage::Editing(_) | Stage::Scrolling(..) | Stage::Delivering(_)
                         ) {
                             Duration::from_secs(1800)
                         } else {

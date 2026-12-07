@@ -1,4 +1,8 @@
-use super::{render, review::Review, text};
+use super::{
+    render,
+    review::{Review, ScrollReview},
+    text,
+};
 use crate::capabilities::surfaces::capture::texture::Pixels;
 use std::rc::Rc;
 
@@ -196,6 +200,27 @@ impl History {
             .map(count_steps)
             .sum::<usize>()
             + 1
+    }
+
+    pub fn scroll_review(&self) -> Option<ScrollReview> {
+        fn conceals_source(mark: &Mark) -> bool {
+            match mark {
+                Mark::Mosaic(..) | Mark::SensitiveMosaic(_) | Mark::Replace(..) => true,
+                Mark::Batch(marks) => marks.iter().any(conceals_source),
+                _ => false,
+            }
+        }
+        if self.crop() != self.bounds() || self.marks[..self.next].iter().any(conceals_source) {
+            return None;
+        }
+        self.review.scroll_review()
+    }
+
+    pub fn from_scroll(pixels: Pixels, policy: ScrollReview) -> Result<Self, String> {
+        Ok(Self {
+            review: policy.new_review(),
+            ..Self::new(pixels)?
+        })
     }
 
     pub fn can_export(&self) -> bool {

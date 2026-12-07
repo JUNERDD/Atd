@@ -39,6 +39,7 @@ use windows::{
 };
 
 pub(super) use history::HistorySnapshot;
+pub(super) use review::ScrollReview;
 pub(super) use text_intent::{TextIntent, TextStatus};
 
 const PREVIEW_PIXELS: i32 = 1280;
@@ -46,7 +47,7 @@ const PREVIEW_PIXELS: i32 = 1280;
 pub(super) enum EditOutcome {
     Saved(Pixels),
     Cancelled,
-    Long,
+    Long(ScrollReview),
     PickCaptureCommand,
 }
 
@@ -292,6 +293,7 @@ impl State {
                     language: data.selection.language,
                     scanning: data.selection.busy(),
                     output_blocked: data.history.review.blocks_output(),
+                    can_scroll: data.history.scroll_review().is_some(),
                     scan_unresolved: data.history.review.unresolved(),
                     sensitive_preview: data.selection.preview().is_some(),
                     text_ready: self.remote.get().0

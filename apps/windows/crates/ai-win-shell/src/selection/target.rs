@@ -1,6 +1,10 @@
+mod style;
+pub(super) mod style_read;
+
 use super::Failure;
 pub(super) use crate::capabilities::surfaces::hotkeys::keyboard_handoff::on_input_desktop as desktop_ready;
 use std::{ffi::c_void, mem::size_of};
+pub(super) use style::window_style;
 use windows::Win32::{
     Foundation::{CloseHandle, FILETIME, HANDLE, HWND},
     Security::{
@@ -14,9 +18,9 @@ use windows::Win32::{
     UI::{
         Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
         WindowsAndMessaging::{
-            ES_PASSWORD, GA_ROOT, GUITHREADINFO, GWL_STYLE, GetAncestor, GetClassNameW,
-            GetForegroundWindow, GetGUIThreadInfo, GetWindowDisplayAffinity, GetWindowLongPtrW,
-            GetWindowThreadProcessId, SetForegroundWindow, WDA_NONE,
+            ES_PASSWORD, GA_ROOT, GUITHREADINFO, GetAncestor, GetClassNameW, GetForegroundWindow,
+            GetGUIThreadInfo, GetWindowDisplayAffinity, GetWindowThreadProcessId,
+            SetForegroundWindow, WDA_NONE,
         },
     },
 };
@@ -71,6 +75,25 @@ impl Target {
 impl Identity {
     pub(super) fn window_handle(self) -> usize {
         self.hwnd
+    }
+
+    pub(super) fn focus_handle(self) -> usize {
+        self.focus
+    }
+
+    /// Refresh metadata only for the last proven external field while the authorized panel
+    /// owns the foreground. The original window, process lifetime and child still must match.
+    pub(super) fn verify_behind_panel(self, panel: HWND) -> Result<(), Failure> {
+        if !desktop_ready() {
+            return Err(Failure::Protected);
+        }
+        if foreground() != panel.0 as usize
+            || inspect_identity(self.hwnd)? != self
+            || foreground() != panel.0 as usize
+        {
+            return Err(Failure::TargetChanged);
+        }
+        Ok(())
     }
 
     pub(super) fn wps_window_handle(self) -> Option<u32> {
@@ -176,6 +199,10 @@ fn identify(expected: usize) -> Result<Identity, Failure> {
     if expected == 0 || foreground() != expected {
         return Err(Failure::TargetChanged);
     }
+    inspect_identity(expected)
+}
+
+fn inspect_identity(expected: usize) -> Result<Identity, Failure> {
     let (thread, process) = window_ids(hwnd(expected)).ok_or(Failure::TargetChanged)?;
     display_protection(hwnd(expected))?;
     // SAFETY: GetCurrentProcessId reads this process's ID and has no arguments.
@@ -203,7 +230,7 @@ fn identify(expected: usize) -> Result<Identity, Failure> {
         let mut class = [0u16; 16];
         if GetClassNameW(focus, &mut class) == 4
             && class[..4] == [b'E' as u16, b'd' as u16, b'i' as u16, b't' as u16]
-            && GetWindowLongPtrW(focus, GWL_STYLE) & ES_PASSWORD as isize != 0
+            && window_style(focus)? & ES_PASSWORD != 0
         {
             return Err(Failure::Protected);
         }

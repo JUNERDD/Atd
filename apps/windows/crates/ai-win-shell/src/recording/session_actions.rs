@@ -1,4 +1,4 @@
-use super::{Active, overlays::View, worker::State};
+use super::{Active, controls::Effect, overlays::View, worker::State};
 use super::{DeviceResource, Failure, Phase, Recorder, Session, Source, Worker, stop_shortcut};
 use std::time::{Duration, Instant};
 
@@ -7,31 +7,16 @@ pub(super) fn active_action(
     shown: Option<View>,
     action: Option<usize>,
 ) -> bool {
-    let Some(index) = action else { return true };
-    if active.confirming_discard {
-        if index == 1 {
+    let Some(action) = action.and_then(|index| shown.and_then(|view| view.active_action(index)))
+    else {
+        return true;
+    };
+    match active.intent.accept(action) {
+        Effect::Pause(value) => active.worker.pause(value),
+        Effect::Stop => active.worker.stop(),
+        Effect::Cancel => {
             active.worker.cancel();
             return false;
-        }
-        active.confirming_discard = false;
-        active.worker.pause(active.desired_pause);
-    } else if matches!(shown, Some(View::Live(State::Finishing, _, _))) {
-        if index == 0 {
-            active.worker.cancel();
-            return false;
-        }
-    } else {
-        match index {
-            0 => {
-                active.desired_pause = !active.desired_pause;
-                active.worker.pause(active.desired_pause);
-            }
-            1 => {
-                active.confirming_discard = true;
-                active.worker.pause(true);
-            }
-            2 => active.worker.stop(),
-            _ => {}
         }
     }
     true
@@ -41,7 +26,7 @@ impl Active {
     /// Keep the accepted shortcut visible briefly while finalization is complete or in progress.
     pub(super) fn poll_shortcut(&mut self) -> bool {
         let ready = self.worker.did_start()
-            && !self.confirming_discard
+            && !self.intent.confirming()
             && self.badge.is_none()
             && self.worker.state() != State::Finishing;
         if let Some(binding) = self.stop_key.take(ready) {
@@ -76,8 +61,7 @@ impl Session {
             Ok(worker) => Phase::Active(Active {
                 worker,
                 options: source.options,
-                desired_pause: false,
-                confirming_discard: false,
+                intent: super::controls::Intent::default(),
                 stop_key: stop_shortcut::StopShortcut::open(self.token),
                 badge: None,
             }),

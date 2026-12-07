@@ -228,4 +228,62 @@ mod tests {
             assert_eq!(sent.get(), stop_at);
         }
     }
+    #[test]
+    fn failed_style_lookup_never_delivers_and_a_valid_zero_style_does() {
+        use super::super::{Check, Progress};
+        use crate::capabilities::surfaces::selection::{
+            target::style_read::read_style, writeback::apply::apply,
+        };
+        use std::cell::Cell;
+
+        for (preflight_error, delivery_error, sent, expected) in [
+            (true, false, 0, Err(Failure::Protected)),
+            (false, true, 0, Err(Failure::Protected)),
+            (false, false, 1, Ok(())),
+        ] {
+            let deliveries = Cell::new(0);
+            let query = |fails| {
+                let error = Cell::new(1234);
+                let phase = Cell::new(0);
+                let style = read_style(
+                    || {
+                        assert_eq!(phase.replace(1), 0);
+                        error.set(0);
+                    },
+                    || {
+                        assert_eq!(phase.replace(2), 1);
+                        assert_eq!(error.get(), 0);
+                        if fails {
+                            error.set(1400);
+                        }
+                        0
+                    },
+                    || {
+                        assert_eq!(phase.replace(3), 2);
+                        error.get() != 0
+                    },
+                );
+                assert_eq!(phase.get(), 3);
+                style
+            };
+            let outcome = apply("authorized text".into(), false, |check, _| match check {
+                Check::Preflight(text) => {
+                    assert_eq!(query(preflight_error)?, 0);
+                    prepare(&text, false).map(Progress::Prepared)
+                }
+                Check::Deliver(text) => {
+                    match query(delivery_error) {
+                        Err(failure) => return Ok(Progress::Refused(failure)),
+                        Ok(style) => assert_eq!(style, 0),
+                    }
+                    assert_eq!(text, "authorized text");
+                    deliveries.set(deliveries.get() + 1);
+                    Ok(Progress::Sent)
+                }
+                Check::After => Ok(Progress::Applied),
+            });
+            assert_eq!(outcome, expected);
+            assert_eq!(deliveries.get(), sent);
+        }
+    }
 }

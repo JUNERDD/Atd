@@ -2,6 +2,7 @@ mod delivery;
 mod edit;
 mod edit_proof;
 mod position;
+mod press;
 mod progress;
 mod text;
 
@@ -14,9 +15,10 @@ use super::{
 use edit::Edit;
 use edit_proof::EditProof;
 use position::{Observation, Position};
+pub(super) use press::{EditSnapshot, PressField};
 pub(super) use progress::{Check, Progress};
 use serde_json::{Value, json};
-use std::time::Instant;
+use std::{sync::Arc, time::Instant};
 use text::{EditProfile, PreparedText};
 use windows::Win32::{
     Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
@@ -52,6 +54,7 @@ pub(super) struct Recorded {
     range: IUIAutomationTextRange,
     edit: Edit,
     captured: Position,
+    press: Option<Arc<PressField>>,
     approved: Option<Approved>,
     flight: Option<EditProof>,
     begun: bool,
@@ -110,10 +113,25 @@ impl Recorded {
             range,
             edit,
             captured,
+            press: None,
             approved: None,
             flight: None,
             begun: false,
         })
+    }
+
+    pub(super) fn bind_press(
+        &mut self,
+        request: &Request,
+        press: Arc<PressField>,
+    ) -> Result<(), Failure> {
+        press.verify(
+            self.edit
+                .bind_position(request.target.identity, self.captured)?,
+        )?;
+        request.live()?;
+        self.press = Some(press);
+        Ok(())
     }
 
     pub(super) fn prepare(
@@ -131,6 +149,9 @@ impl Recorded {
             return Err(Failure::TargetChanged);
         }
         let (range, position) = self.current(automation, request)?;
+        if let Some(press) = &self.press {
+            press.verify(self.edit.bind_position(request.target.identity, position)?)?;
+        }
         if !focused_write && mode != Mode::Cursor {
             same_range(&range, &self.range, request)?;
             if position != self.captured {
@@ -206,6 +227,9 @@ impl Recorded {
         automation: &IUIAutomation2,
         request: &Request,
     ) -> Result<(IUIAutomationTextRange, Position), Failure> {
+        if let Some(press) = &self.press {
+            press.live()?;
+        }
         let element = focused(automation, request)?;
         same_element(automation, request, &self.element, &element)?;
         let position = self.edit.position(request)?;
@@ -222,8 +246,15 @@ impl Recorded {
     }
 }
 
-pub(super) fn focused_edit(target: Target) -> Option<bool> {
-    Edit::peek(target)
+pub(super) fn focused_edit(target: Target) -> Result<EditSnapshot, Failure> {
+    Edit::inspect_snapshot(target.identity, || target.verify(false))
+}
+
+pub(super) fn edit_behind_panel(
+    identity: Identity,
+    panel: windows::Win32::Foundation::HWND,
+) -> Result<EditSnapshot, Failure> {
+    Edit::inspect_snapshot(identity, || identity.verify_behind_panel(panel))
 }
 
 pub(super) fn random_id() -> Result<String, Failure> {

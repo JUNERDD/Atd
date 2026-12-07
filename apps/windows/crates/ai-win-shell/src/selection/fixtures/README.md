@@ -59,3 +59,18 @@ This exercises production scheduling, device leases, window-change revocation an
 ```powershell
 cargo test --locked --offline -p ai-win-shell revoking_a_live_yes_no_prompt_closes_it_without_user_input -- --ignored --test-threads=1
 ```
+
+For focused writes, run the native Edit fixture that changes the selection or the child HWND
+under the same top-level window, and confirm an unreadable window style is rejected.
+
+```powershell
+cargo test --locked --offline -p ai-win-shell native_edit_fixture_press_binds_child_selection_and_checked_style -- --ignored --test-threads=1
+```
+
+On each disposable Windows runner, use a standard Unicode Edit control with synthetic text.
+Invoke Replace from the Atd transcript and leave its native approval open. Use the fixture
+application to move the original selection to another range in the same child, then repeat with a
+replacement child under the same root. Approving must report that the original target changed,
+with no inserted text. Repeat without changing the field and expect the answer at the original
+selection. Declining, cancelling, or closing the panel should leave synthetic text untouched
+and permit a new request against a freshly chosen field.

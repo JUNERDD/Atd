@@ -1,5 +1,5 @@
 use super::{
-    super::{PreparedText, position::Observation},
+    super::{PreparedText, PressField, position::Observation},
     *,
 };
 use windows::{
@@ -7,7 +7,7 @@ use windows::{
         Controls::EM_SETSEL,
         WindowsAndMessaging::{
             CreateWindowExW, DestroyWindow, ES_AUTOHSCROLL, ES_AUTOVSCROLL, GetWindowTextW,
-            SendMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WS_POPUP,
+            SendMessageW, WINDOW_EX_STYLE, WINDOW_STYLE, WS_CHILD, WS_POPUP,
         },
     },
     core::w,
@@ -17,25 +17,30 @@ struct Fixture(HWND);
 
 impl Fixture {
     fn open(multiline: bool) -> Self {
+        Self::create(multiline, None)
+    }
+
+    fn create(multiline: bool, owner: Option<HWND>) -> Self {
         let styles = ES_AUTOHSCROLL
             | if multiline {
                 ES_MULTILINE | ES_AUTOVSCROLL
             } else {
                 0
             };
-        // SAFETY: A private, hidden Windows Edit control containing only the fixture text.
+        let window = if owner.is_some() { WS_CHILD } else { WS_POPUP };
+        // SAFETY: A private, hidden Windows Edit control containing synthetic fixture text.
         Self(
             unsafe {
                 CreateWindowExW(
                     WINDOW_EX_STYLE::default(),
                     w!("Edit"),
                     w!("A旧Z"),
-                    WS_POPUP | WINDOW_STYLE(styles as u32),
+                    window | WINDOW_STYLE(styles as u32),
                     0,
                     0,
                     80,
                     24,
-                    None,
+                    owner,
                     None,
                     None,
                     None,
@@ -43,6 +48,15 @@ impl Fixture {
             }
             .unwrap(),
         )
+    }
+
+    fn snapshot(&self) -> EditSnapshot {
+        let (_, thread) = inspect(self.0, std::process::id()).unwrap();
+        EditSnapshot {
+            child: self.0.0 as usize,
+            thread,
+            position: self.read(),
+        }
     }
 
     fn select(&self, start: usize, end: isize) {
@@ -140,6 +154,49 @@ fn native_edit_fixture_refuses_whole_single_line_without_mutating_selection() {
     ));
     assert_eq!(edit.read(), before);
     assert_eq!(edit.text(), "A旧Z");
+}
+
+#[test]
+#[ignore = "requires a native Windows window station"]
+fn native_edit_fixture_press_binds_child_selection_and_checked_style() {
+    use crate::capabilities::surfaces::selection::writeback::consent_gate;
+
+    let host = Fixture::open(false);
+    let first = Fixture::create(false, Some(host.0));
+    let second = Fixture::create(false, Some(host.0));
+    first.select(1, 2);
+    second.select(1, 2);
+
+    let selection = PressField::new(first.snapshot());
+    first.select(0, 1);
+    assert_eq!(
+        selection.begin(first.snapshot()),
+        Err(Failure::TargetChanged)
+    );
+    assert_eq!(first.text(), "A旧Z");
+
+    first.select(1, 2);
+    let child = PressField::new(first.snapshot());
+    assert_eq!(child.begin(second.snapshot()), Err(Failure::TargetChanged));
+    assert_eq!(second.text(), "A旧Z");
+
+    let cancelled = PressField::new(first.snapshot());
+    assert_eq!(
+        consent_gate::finish(false, true, Some(&cancelled)),
+        Err(Failure::Declined)
+    );
+    assert_eq!(first.text(), "A旧Z");
+
+    let unchanged = PressField::new(first.snapshot());
+    consent_gate::finish(true, true, Some(&unchanged)).unwrap();
+    unchanged.begin(first.snapshot()).unwrap();
+    assert!(window_style(first.0).is_ok());
+    assert!(replace_text(first.0, &payload("新"), 100));
+    assert_eq!(first.text(), "A新Z");
+
+    let destroyed = second.0;
+    drop(second);
+    assert_eq!(window_style(destroyed), Err(Failure::Protected));
 }
 
 mod delayed;

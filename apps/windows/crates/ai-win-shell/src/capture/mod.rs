@@ -98,7 +98,7 @@ enum Stage {
     Cached(Option<editor::HistorySnapshot>),
 
     Editing(editor::Editor),
-    Scrolling(scroll::Scroll),
+    Scrolling(scroll::Scroll, editor::ScrollReview),
     Encoding(save::Encoded),
     Delivering(crate::app::module_windows::capture_delivery::Receipt),
 }
@@ -122,7 +122,7 @@ impl Stage {
             | Self::Frame(_)
             | Self::VerifyControls { .. }
             | Self::Region(_)
-            | Self::Scrolling(_) => {}
+            | Self::Scrolling(..) => {}
         }
     }
 }

@@ -47,7 +47,7 @@ impl Capture {
                         CommandPicker::open(&self.windows, request.token, commands).ok();
                 }
             }
-            Ok(Some(editor::EditOutcome::Long)) => {
+            Ok(Some(editor::EditOutcome::Long(review))) => {
                 self.close_text(&mut request);
                 request.command_choice.take();
                 let view = request
@@ -66,7 +66,7 @@ impl Capture {
                 match view {
                     Ok(view) => {
                         request.long = true;
-                        request.stage = Stage::Scrolling(view);
+                        request.stage = Stage::Scrolling(view, review);
                         request.deadline = Instant::now() + Duration::from_secs(1800);
                     }
                     Err(error) => {

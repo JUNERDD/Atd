@@ -3,6 +3,7 @@ pub(super) mod asr;
 mod audio_driver;
 mod clock;
 mod commands;
+mod controls;
 mod countdown;
 mod encoding;
 mod endpoint_permit;
@@ -20,6 +21,7 @@ mod session_view;
 mod stop_shortcut;
 mod wasapi_audio;
 mod worker;
+mod worker_apartment;
 mod worker_errors;
 
 use self::{
@@ -173,8 +175,7 @@ struct Source {
 struct Active {
     worker: Worker,
     options: Options,
-    desired_pause: bool,
-    confirming_discard: bool,
+    intent: controls::Intent,
     stop_key: Rc<stop_shortcut::StopShortcut>,
     badge: Option<(Accelerator, Instant)>,
 }
@@ -259,7 +260,7 @@ impl Session {
                 {
                     reply.complete(Ok(outcome("recording")));
                 }
-                if active.poll_shortcut() || active.confirming_discard {
+                if active.poll_shortcut() || active.intent.confirming() {
                     return true;
                 }
                 match active.worker.outcome.try_recv() {

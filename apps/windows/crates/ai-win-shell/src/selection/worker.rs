@@ -4,7 +4,7 @@ use super::{
     target::Target,
     uia_engine::Engine,
     uia_reader::Mta,
-    write_target::{Check, Mode, Offer, Progress},
+    write_target::{Check, Mode, Offer, PressField, Progress},
 };
 use ai_win_core::capabilities::arbiter::DeviceArbiter;
 use std::{
@@ -36,6 +36,7 @@ pub(super) enum Action {
     },
     PrepareFocusedWrite {
         mode: Mode,
+        press: Arc<PressField>,
     },
     PrepareWrite {
         token: String,
@@ -172,8 +173,8 @@ impl Worker {
                         Action::Summon { selection_wanted } => {
                             engine.summon(request, selection_wanted)
                         }
-                        Action::PrepareFocusedWrite { mode } => engine
-                            .prepare_focused_write(request, mode)
+                        Action::PrepareFocusedWrite { mode, press } => engine
+                            .prepare_focused_write(request, mode, press)
                             .map(Answer::WriteTarget),
                         Action::PrepareWrite {
                             token,

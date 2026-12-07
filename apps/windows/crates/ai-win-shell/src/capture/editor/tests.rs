@@ -243,3 +243,68 @@ fn check_scan_outputs(start: Action) {
         assert!(editor.poll().unwrap().is_none());
     }
 }
+
+#[test]
+#[ignore = "requires an interactive Windows desktop and compositor"]
+fn native_long_capture_preserves_review_through_the_stitched_editor() {
+    use windows::Win32::UI::Input::KeyboardAndMouse::IsWindowEnabled;
+
+    let owner = Fixture::new();
+    let pixels = |shade| Pixels {
+        width: 64,
+        height: 48,
+        bgra: vec![shade; 64 * 48 * 4],
+    };
+    for start in [None, Some(Action::Ocr), Some(Action::PreviewSensitive)] {
+        let mut initial = Editor::open(owner.0, pixels(21), Locale::English, true).unwrap();
+        let hwnd = initial.window.hwnd;
+        let button = initial
+            .state
+            .controls
+            .borrow()
+            .as_ref()
+            .unwrap()
+            .fixture_button(Action::Long)
+            .unwrap();
+        if let Some(action) = start {
+            initial.state.action(action, hwnd).unwrap();
+            // SAFETY: Query only the button in this fixture's original editor.
+            assert!(!unsafe { IsWindowEnabled(button) }.as_bool());
+            assert!(initial.state.action(Action::Long, hwnd).unwrap().is_none());
+            initial.state.action(Action::CancelSensitive, hwnd).unwrap();
+            if action == Action::PreviewSensitive {
+                // Feed a completed clean result to the production review to make rescan deterministic.
+                let mut data = initial.state.data.borrow_mut();
+                let version = data.history.review.start_scan();
+                data.history.review.finish_scan(version, true, Vec::new());
+            }
+        }
+        initial.state.layout(hwnd);
+        // SAFETY: Activate the real Long button in the fixture's own window.
+        unsafe { SendMessageW(button, BM_CLICK, None, None) };
+        let Some(EditOutcome::Long(policy)) = initial.poll().unwrap() else {
+            panic!("Long did not enter the scrolling stage");
+        };
+        let result = Editor::open_scrolled(owner.0, pixels(75), Locale::English, policy).unwrap();
+        result.remote_actions(true, true);
+        let saved = result
+            .state
+            .action(Action::Save, result.window.hwnd)
+            .unwrap();
+        match start {
+            None => {
+                assert!(matches!(saved, Some(EditOutcome::Saved(_))));
+                assert!(result.export_for_command().is_ok());
+            }
+            Some(Action::Ocr) => {
+                assert!(matches!(saved, Some(EditOutcome::Saved(_))));
+                assert!(result.export_for_command().is_err());
+            }
+            Some(Action::PreviewSensitive) => {
+                assert!(saved.is_none());
+                assert!(result.export_for_command().is_err());
+            }
+            _ => unreachable!(),
+        }
+    }
+}

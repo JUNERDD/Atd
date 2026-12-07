@@ -16,7 +16,7 @@ function checked(command, args) {
   assert.equal(result.status, 0);
 }
 
-test('standard Edit preflight, delivery and input lease guards', async () => {
+test('standard Edit consent, preflight, delivery and input lease guards', async () => {
   const scratch = await mkdtemp(path.join(tmpdir(), 'atd-write-edit-'));
   try {
     const fixture = path.join(scratch, 'fixture.rs');
@@ -33,15 +33,24 @@ test('standard Edit preflight, delivery and input lease guards', async () => {
         '        mod selection {',
         '            #[path = ' + modulePath('../failure.rs') + '] mod failure;',
         '            use failure::Failure;',
+        '            mod target {',
+        '                use super::Failure;',
+        '                #[path = ' +
+          modulePath('../target/style_read.rs') +
+          '] pub(super) mod style_read;',
+        '            }',
         '            mod worker {',
         '                pub(super) type Gate = std::sync::Arc<dyn Fn() -> bool + Send + Sync>;',
         '                pub(super) const TIMEOUT: std::time::Duration = std::time::Duration::from_millis(750);',
         '            }',
         '            mod write_target {',
         '                use super::Failure;',
+        '                use position::Position;',
         '                #[path = ' + modulePath('../write_target/position.rs') + '] mod position;',
         '                #[path = ' + modulePath('../write_target/progress.rs') + '] mod progress;',
         '                #[path = ' + modulePath('../write_target/text.rs') + '] mod text;',
+        '                #[path = ' + modulePath('../write_target/press.rs') + '] mod press;',
+        '                pub(super) use press::PressField;',
         '                pub(super) use progress::{Check, Progress};',
         '            }',
         '            mod writeback {',
@@ -49,6 +58,9 @@ test('standard Edit preflight, delivery and input lease guards', async () => {
           modulePath('../writeback/apply.rs') +
           '] pub(super) mod apply;',
         '                #[path = ' + modulePath('../writeback/job_gate.rs') + '] mod job_gate;',
+        '                #[path = ' +
+          modulePath('../writeback/consent_gate.rs') +
+          '] pub(super) mod consent_gate;',
         '            }',
         '        }',
         '    }',

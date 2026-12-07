@@ -1,11 +1,33 @@
 use super::on_input_desktop;
 use super::{
-    Phase, Recorder, Session, State,
+    Active, Phase, Recorder, Session, State,
+    controls::Controls,
     native_hud::{Frame, Hud},
-    overlays::{HEIGHT, View, WIDTH},
+    overlays::{Activity, HEIGHT, View, WIDTH},
 };
 use crate::capabilities::shell_modules::RendererCall;
 use std::time::Instant;
+
+impl Active {
+    fn view(&self) -> View {
+        let observed = self.worker.state();
+        let controls = self
+            .intent
+            .visible(self.worker.did_start(), observed == State::Finishing);
+        let state = match (controls, observed) {
+            (Controls::ConfirmDiscard, _) => return View::Discard,
+            (Controls::Stopping, _) => State::Finishing,
+            (Controls::Paused, _) => State::Paused,
+            (Controls::Running, State::Recording(audio)) => State::Recording(audio),
+            _ => State::Starting,
+        };
+        let badge = self
+            .badge
+            .filter(|(_, until)| Instant::now() < *until)
+            .map(|(key, _)| key);
+        View::Live(Activity { state, controls }, self.options, badge)
+    }
+}
 
 impl Session {
     pub(super) fn current(&self, owner: &Recorder) -> bool {
@@ -23,16 +45,15 @@ impl Session {
             Phase::Countdown(_, countdown) => {
                 View::Countdown(countdown.remaining(Instant::now()).max(1))
             }
-            Phase::Ready(source) => View::Live(State::Starting, source.options, None),
-            Phase::Active(active) if active.confirming_discard => View::Discard,
-            Phase::Active(active) => View::Live(
-                active.worker.state(),
-                active.options,
-                active
-                    .badge
-                    .filter(|(_, until)| Instant::now() < *until)
-                    .map(|(key, _)| key),
+            Phase::Ready(source) => View::Live(
+                Activity {
+                    state: State::Starting,
+                    controls: Controls::Starting,
+                },
+                source.options,
+                None,
             ),
+            Phase::Active(active) => active.view(),
             Phase::Failed(error) => View::Failed(*error),
         };
         if self.shown == Some(next) {

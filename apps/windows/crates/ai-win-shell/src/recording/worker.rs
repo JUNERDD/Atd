@@ -2,12 +2,12 @@ use super::{
     super::capture::texture::Device,
     super::hotkeys::keyboard_handoff::on_input_desktop,
     audio_driver::Driver as AudioDriver,
-    clock::Clock,
     commands::{Commands, PAUSE, RUN, STOP},
     encoding::Encoding,
     frames::{Live, Selected},
     mf_writer::Writer,
     wasapi_audio::{Options, State as AudioState},
+    worker_apartment::Mta,
 };
 use ai_win_core::capabilities::arbiter::Lease;
 use std::{
@@ -20,10 +20,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tempfile::TempPath;
-use windows::{
-    Graphics::Capture::GraphicsCaptureItem,
-    Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
-};
+use windows::Graphics::Capture::GraphicsCaptureItem;
 
 pub(super) use super::commands::CANCEL;
 const PREPARE_LIMIT: Duration = Duration::from_secs(4);
@@ -105,6 +102,9 @@ impl Worker {
     }
 
     pub fn state(&self) -> State {
+        if self.command.read().mode == STOP {
+            return State::Finishing;
+        }
         *self.state.lock().expect("Recording status")
     }
 
@@ -176,21 +176,6 @@ impl Control {
     }
 }
 
-struct Mta;
-impl Mta {
-    fn open() -> Result<Self, Failure> {
-        // SAFETY: The dedicated worker has not initialized COM; the guard balances initialization.
-        unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() }.map_err(|_| Failure::Encoder)?;
-        Ok(Self)
-    }
-}
-impl Drop for Mta {
-    fn drop(&mut self) {
-        // SAFETY: The worker owns the matching successful initialization.
-        unsafe { CoUninitialize() };
-    }
-}
-
 pub(super) struct Segment {
     pub frames: Live,
     pub epoch: u64,
@@ -204,7 +189,7 @@ impl Segment {
         audio: Option<&AudioDriver>,
         control: &Control,
         epoch: u64,
-    ) -> Result<Option<Self>, Failure> {
+    ) -> Result<Option<(Self, AudioState)>, Failure> {
         control.require_capture()?;
         let allowed = || control.running(epoch) && !source.closed() && control.capture_permitted();
         let state = if let Some(audio) = audio {
@@ -225,9 +210,7 @@ impl Segment {
             }
             return Ok(None);
         };
-        control.started.store(true, Ordering::Release);
-        control.status(State::Recording(state));
-        Ok(Some(Self { frames, epoch }))
+        Ok(Some((Self { frames, epoch }, state)))
     }
 }
 
@@ -238,7 +221,7 @@ fn run(
     control: &Control,
 ) -> Outcome {
     let _mta = Mta::open()?;
-    if !control.capture_permitted() || control.command() != RUN {
+    if !control.capture_permitted() || control.command() >= STOP {
         return Ok(None);
     }
     let selected = Selected::new(item, &thread::current()).map_err(screen_error)?;
@@ -254,7 +237,6 @@ fn run(
     control.require_capture()?;
     let writer = Writer::open(&path, width, height, options.any()).map_err(|_| Failure::Encoder)?;
     let mut encoding = Encoding::new(writer, width, height);
-    let mut clock = Clock::default();
     let mut active = None::<Segment>;
     let audio = AudioDriver::open(
         options,
@@ -266,7 +248,7 @@ fn run(
     let mut desktop_at = Instant::now();
     let mut first_frame_by = Instant::now() + PREPARE_LIMIT;
     let thread = thread::current();
-    loop {
+    let end = loop {
         let now = Instant::now();
         if !control.capture_life.load(Ordering::Acquire) {
             return Ok(None);
@@ -278,14 +260,13 @@ fn run(
         if let Some(cut) = command.cut
             && active.take().is_some()
         {
-            clock.pause(cut);
             if let Some(audio) = &audio {
                 audio.pause();
             }
-            encoding.flush_audio(audio.as_ref(), clock.timeline(cut), control)?;
+            encoding.flush_audio(audio.as_ref(), cut, control)?;
         }
         match command.mode {
-            STOP => break,
+            STOP => break control.command.timeline(now),
             PAUSE => {
                 if selected.closed() {
                     return Err(Failure::SourceLost);
@@ -306,7 +287,7 @@ fn run(
             desktop_at = now + DESKTOP_POLL;
         }
         if active.is_none() {
-            active = Segment::start(
+            let opened = Segment::start(
                 &selected,
                 &device,
                 &thread,
@@ -314,15 +295,19 @@ fn run(
                 control,
                 command.epoch,
             )?;
-            let started = Instant::now();
-            if active.is_some() {
-                clock.resume(started);
-                encoding.begin_segment(started, clock.timeline(started), audio.as_ref());
+            let wall = Instant::now();
+            if let Some((segment, state)) = opened
+                && let Some(elapsed) = control.command.source_ready(segment.epoch, wall)
+            {
+                encoding.begin_segment(wall, elapsed, audio.as_ref());
+                control.started.store(true, Ordering::Release);
+                control.status(State::Recording(state));
+                active = Some(segment);
             }
             first_frame_by = Instant::now() + PREPARE_LIMIT;
         }
         if let Some(segment) = active.as_mut() {
-            let elapsed = clock.timeline(Instant::now());
+            let elapsed = control.command.timeline(Instant::now());
             if !encoding.step(segment, &device, audio.as_ref(), elapsed, control)?
                 && Instant::now() >= first_frame_by
             {
@@ -330,12 +315,13 @@ fn run(
             }
         }
         thread::park_timeout(Duration::from_millis(8));
-    }
+    };
     if encoding.video_time == 0 {
         return Ok(None);
     }
     control.require_capture()?;
     control.status(State::Finishing);
+    encoding.finish_video(end, control)?;
     let keyframes = encoding.finish(control)?;
     if control.command() == CANCEL || !control.capture_permitted() {
         return Ok(None);
