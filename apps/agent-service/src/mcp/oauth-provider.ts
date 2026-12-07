@@ -239,12 +239,13 @@ export class OAuthProviders implements McpCredentialAuth {
     return challenge?.serverUrl === oauthServerUrl(serverUrl) ? challenge.value : undefined;
   }
 
-  forget(serverId: string): void {
+  async forget(serverId: string): Promise<void> {
     const entry = this.servers.get(serverId);
     if (!entry) return;
     this.servers.delete(serverId);
-    entry.store.retire();
+    const writes = entry.store.retire();
     if (entry.auth) this.retire(entry.auth.provider);
+    await writes;
   }
 
   async settled(): Promise<void> {
@@ -260,7 +261,7 @@ export class OAuthProviders implements McpCredentialAuth {
       return known;
     }
     // Another principal is another credential identity: the old store must not write again.
-    if (known) this.forget(record.serverId);
+    if (known) void this.forget(record.serverId);
     const entry: ServerAuth = {
       account,
       record,

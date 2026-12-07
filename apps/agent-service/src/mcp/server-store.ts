@@ -112,8 +112,8 @@ export class McpServerStore {
   }
 
   /** Persists the user's servers as a whole (see the invariants above). */
-  save(next: McpServerConfig[]): Promise<void> {
-    const run = this.queue.then(() => this.write(next));
+  save(next: McpServerConfig[], onCommitted?: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(() => this.write(next, onCommitted));
     this.queue = run.catch(() => undefined);
     return run;
   }
@@ -189,7 +189,7 @@ export class McpServerStore {
     }
   }
 
-  private async write(next: McpServerConfig[]): Promise<void> {
+  private async write(next: McpServerConfig[], onCommitted?: () => Promise<void>): Promise<void> {
     const active = serverAccounts(this.serviceId, next);
     // A removed identity can carry an old OAuth sign-in or bearer. Reuse only after revocation.
     const overlaps = () =>
@@ -240,6 +240,8 @@ export class McpServerStore {
     this.plain = plain;
     this.saved = active;
     for (const account of this.cleanup.accounts) this.held.delete(account);
+    // Stop old credential writers after the catalog and its cleanup receipt are durable.
+    await onCommitted?.();
     try {
       announceMcpChanged(this.dataDir);
     } catch {

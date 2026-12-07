@@ -11,12 +11,12 @@ use std::{
 };
 
 use windows_sys::Win32::{
-    Foundation::ERROR_DELETE_PENDING,
+    Foundation::{ERROR_FILE_NOT_FOUND, ERROR_NOT_FOUND, ERROR_PATH_NOT_FOUND},
     Security::{
         ACCESS_ALLOWED_ACE, ACE_HEADER, ACL,
         Authorization::{
-            EXPLICIT_ACCESS_W, GRANT_ACCESS, GetSecurityInfo, SE_FILE_OBJECT, SetEntriesInAclW,
-            SetSecurityInfo, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
+            ACCESS_MODE, EXPLICIT_ACCESS_W, GRANT_ACCESS, GetSecurityInfo, SE_FILE_OBJECT,
+            SetEntriesInAclW, TRUSTEE_IS_SID, TRUSTEE_IS_UNKNOWN, TRUSTEE_W,
         },
         CONTAINER_INHERIT_ACE, DACL_SECURITY_INFORMATION, DeleteAce, EqualSid, GetAce,
         OBJECT_INHERIT_ACE, PSID,
@@ -24,11 +24,12 @@ use windows_sys::Win32::{
     Storage::FileSystem::{
         BY_HANDLE_FILE_INFORMATION, DELETE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_REPARSE_POINT,
         FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT, FILE_GENERIC_EXECUTE,
-        FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
-        FILE_SHARE_READ, FILE_SHARE_WRITE, GetFileInformationByHandle, GetFinalPathNameByHandleW,
-        GetVolumeInformationByHandleW, READ_CONTROL, WRITE_DAC, WRITE_OWNER,
+        FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+        FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, GetFileInformationByHandle,
+        GetFinalPathNameByHandleW, GetVolumeInformationByHandleW, READ_CONTROL, WRITE_DAC,
+        WRITE_OWNER,
     },
-    System::SystemServices::{ACCESS_ALLOWED_ACE_TYPE, MAXIMUM_ALLOWED},
+    System::SystemServices::ACCESS_ALLOWED_ACE_TYPE,
 };
 
 use crate::native::{Local, check, status};
@@ -44,18 +45,21 @@ pub(crate) use label::{Label, parse_sid, sid_text};
 )]
 pub(crate) struct Id(pub(crate) u32, pub(crate) u64);
 
-impl Id {
-    pub(crate) fn lock_name(self) -> String {
-        format!("write.{:08x}.{:016x}", self.0, self.1)
-    }
-}
-
 pub(crate) struct Object {
     file: File,
     info: BY_HANDLE_FILE_INFORMATION,
 }
 
 impl Object {
+    /// Only a missing name or file ID can leave a tree walk. In particular, a live handle
+    /// can cancel a delete disposition after Windows reports DELETE_PENDING or ACCESS_DENIED.
+    pub(crate) fn missing(error: &io::Error) -> bool {
+        matches!(
+            error.raw_os_error().map(|code| code as u32),
+            Some(ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND | ERROR_NOT_FOUND)
+        )
+    }
+
     pub(crate) fn open(path: &Path, write: bool, pin: bool) -> io::Result<Option<Self>> {
         Self::open_path(path, write, pin, false)
     }
@@ -67,41 +71,18 @@ impl Object {
         write: bool,
         rollback: bool,
     ) -> io::Result<Option<Self>> {
-        // Survey without locking out DELETE, since our second open can request MAXIMUM_ALLOWED.
-        let Some(survey) = Self::open_path(path, write, false, rollback)? else {
-            return Ok(None);
-        };
-        let access = Self::update_access(write, survey.directory());
-        let file = Self::at_path(path, access, true)?;
-        let Some(object) = Self::inspect(file, rollback)? else {
-            return Ok(None);
-        };
-        if object.id() != survey.id() || object.directory() != survey.directory() {
-            return Err(crate::policy::invalid(
-                "sandbox ACL target changed during open",
-            ));
-        }
-        object.verify_path(path)?;
-        Ok(Some(object))
+        Self::open_path(path, write, true, rollback)
     }
 
     fn required_access(write: bool) -> u32 {
         READ_CONTROL | WRITE_DAC | FILE_READ_ATTRIBUTES | if write { WRITE_OWNER } else { 0 }
     }
 
-    fn update_access(write: bool, directory: bool) -> u32 {
-        // SetSecurityInfo with a MAXIMUM_ALLOWED directory handle does not propagate to existing
-        // children. Regular files have no children and need only security/attribute rights, even
-        // if the file is executing or another hard link already has a data handle.
-        if directory {
-            MAXIMUM_ALLOWED
-        } else {
-            Self::required_access(write)
-        }
-    }
-
     fn at_path(path: &Path, access: u32, pin: bool) -> io::Result<File> {
         let share = FILE_SHARE_READ | FILE_SHARE_WRITE | if pin { 0 } else { FILE_SHARE_DELETE };
+        // An attributes/security-only open does not participate in NT share accounting.
+        // FILE_READ_DATA (FILE_LIST_DIRECTORY for directories) makes a no-delete pin effective.
+        let access = access | if pin { FILE_READ_DATA } else { 0 };
         OpenOptions::new()
             .access_mode(access)
             .share_mode(share)
@@ -185,15 +166,6 @@ impl Object {
         Ok(())
     }
 
-    pub(crate) fn created(&self) -> u64 {
-        let time = self.info.ftCreationTime;
-        (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
-    }
-
-    pub(crate) fn single_identity(&self) -> bool {
-        self.directory() || self.info.nNumberOfLinks == 1
-    }
-
     pub(crate) fn id(&self) -> Id {
         Id(
             self.info.dwVolumeSerialNumber,
@@ -231,12 +203,33 @@ impl Object {
         } else {
             permissions |= FILE_GENERIC_EXECUTE;
         }
+        self.add_ace(
+            sid,
+            GRANT_ACCESS,
+            permissions,
+            if write { self.inheritance() } else { 0 },
+        )?;
+        if !self.has_grant(sid)? {
+            return Err(crate::policy::invalid(
+                "NTFS sandbox grant did not take effect",
+            ));
+        }
+        Ok(())
+    }
+
+    fn add_ace(
+        &self,
+        sid: PSID,
+        mode: ACCESS_MODE,
+        permissions: u32,
+        inheritance: u32,
+    ) -> io::Result<()> {
         let entry = EXPLICIT_ACCESS_W {
             grfAccessPermissions: permissions,
-            grfAccessMode: GRANT_ACCESS,
+            grfAccessMode: mode,
             // Only writable directories need to grant future children access. Toolchain and
             // input roots are read snapshots; their existing children are granted explicitly.
-            grfInheritance: if write { self.inheritance() } else { 0 },
+            grfInheritance: inheritance,
             Trustee: TRUSTEE_W {
                 TrusteeForm: TRUSTEE_IS_SID,
                 TrusteeType: TRUSTEE_IS_UNKNOWN,
@@ -249,29 +242,21 @@ impl Object {
         // SAFETY: The trustee SID and source ACL are live; the API allocates an updated ACL.
         status(unsafe { SetEntriesInAclW(1, &entry, old, ptr::from_mut(&mut output.0).cast()) })?;
         self.set_dacl(output.0.cast())?;
-        if !self.has_grant(sid)? {
-            return Err(crate::policy::invalid(
-                "NTFS sandbox grant did not take effect",
-            ));
-        }
         Ok(())
     }
 
     pub(crate) fn has_grant(&self, sid: PSID) -> io::Result<bool> {
-        self.change_grant(sid, false)
+        self.change_ace(sid, ACCESS_ALLOWED_ACE_TYPE, false)
     }
 
     pub(crate) fn revoke(&self, sid: PSID) -> io::Result<bool> {
-        self.change_grant(sid, true)
+        self.change_ace(sid, ACCESS_ALLOWED_ACE_TYPE, true)
     }
 
-    fn change_grant(&self, sid: PSID, revoke: bool) -> io::Result<bool> {
-        let (_sd, acl) = match self.dacl() {
-            Err(error) if error.raw_os_error() == Some(ERROR_DELETE_PENDING as i32) => {
-                return Ok(false);
-            }
-            other => other?,
-        };
+    fn change_ace(&self, sid: PSID, kind: u32, revoke: bool) -> io::Result<bool> {
+        // Delete-pending is reversible until final handle close. An unreadable DACL must keep
+        // the journal available for retry; it cannot certify that a member ACE is absent.
+        let (_sd, acl) = self.dacl()?;
         let mut index = 0;
         let mut changed = false;
         // SAFETY: The ACL is backed by the retained descriptor and has been validated by Win32.
@@ -280,7 +265,7 @@ impl Object {
                 let mut ace = ptr::null_mut();
                 check(GetAce(acl, index, &mut ace))?;
                 let header = &*ace.cast::<ACE_HEADER>();
-                if u32::from(header.AceType) == ACCESS_ALLOWED_ACE_TYPE
+                if u32::from(header.AceType) == kind
                     && EqualSid(
                         ptr::addr_of_mut!((*ace.cast::<ACCESS_ALLOWED_ACE>()).SidStart).cast(),
                         sid,
@@ -298,7 +283,7 @@ impl Object {
         }
         if changed {
             self.set_dacl(acl)?;
-            if self.has_grant(sid)? {
+            if self.change_ace(sid, kind, false)? {
                 return Err(crate::policy::invalid("NTFS sandbox grant was not revoked"));
             }
         }
@@ -331,18 +316,13 @@ impl Object {
     }
 
     fn set_dacl(&self, acl: *const ACL) -> io::Result<()> {
-        // SAFETY: The ACL is valid and retained. Every directory passed here was opened with
-        // MAXIMUM_ALLOWED for single-object updates. Child discovery belongs to our no-follow walk.
-        status(unsafe {
-            SetSecurityInfo(
-                self.handle(),
-                SE_FILE_OBJECT,
-                DACL_SECURITY_INFORMATION,
-                ptr::null_mut(),
-                ptr::null_mut(),
-                acl,
-                ptr::null(),
-            )
-        })
+        self.set_acl(DACL_SECURITY_INFORMATION, acl)
     }
 }
+
+#[path = "acl_descriptor.rs"]
+mod descriptor;
+
+#[path = "acl_marker.rs"]
+mod marker;
+pub(crate) use marker::Marker;

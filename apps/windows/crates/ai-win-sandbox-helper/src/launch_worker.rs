@@ -19,18 +19,26 @@ use crate::{
     native::{check, stage},
     policy::{Mode, Policy},
     process::{self, Startup},
+    runtime_paths::RuntimeAnchors,
     spool,
     stdio::Stdio,
 };
 
 pub(crate) fn run(capsule: &Capsule, wants_ipc: bool, owners: &[OwnedHandle]) -> io::Result<u32> {
-    let policy = stage("read guarded launch policy", capsule.policy())?;
+    let mut policy = stage("read guarded launch policy", capsule.policy())?;
     if policy.mode == Mode::Appcontainer {
         job::require_independent()?;
     }
     stage(
         "initialize sandbox output spools",
         spool::initialize(capsule, owners[0].as_raw_handle()),
+    )?;
+    if !all_alive(owners)? {
+        return Ok(OWNER_EXITED);
+    }
+    let runtime = stage(
+        "verify Windows runtime paths",
+        RuntimeAnchors::prepare(&mut policy),
     )?;
     let mut control = capsule.create("control")?;
     let cancel = owners
@@ -60,20 +68,23 @@ pub(crate) fn run(capsule: &Capsule, wants_ipc: bool, owners: &[OwnedHandle]) ->
         .map(|container| {
             stage(
                 "grant AppContainer filesystem access",
-                Grants::apply(&policy, container.sid(), cancel[1]),
+                Grants::apply(&policy, container.sid(), cancel[1], runtime.as_ref()),
             )
         })
         .transpose();
     let outcome = grants.and_then(|mut grants| {
-        let result = run_child(
-            &policy,
-            owners,
-            stdio,
-            relay,
-            &mut control,
-            container.as_ref(),
-            grants.as_ref(),
-        );
+        let result = runtime.as_ref().map_or(Ok(()), RuntimeAnchors::verify);
+        let result = result.and_then(|()| {
+            run_child(
+                &policy,
+                owners,
+                stdio,
+                relay,
+                &mut control,
+                container.as_ref(),
+                grants.as_ref(),
+            )
+        });
         finish(
             result,
             stage(

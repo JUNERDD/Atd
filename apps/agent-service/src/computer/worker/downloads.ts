@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, realpath, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { isLocalAbsolutePath } from '../resource-path.js';
 import type { Download } from 'playwright-core';
 import { COMPUTER_MAX_DOWNLOADS } from '@atd/agent-contracts';
 import type { BrowserChannel } from './connection.js';
@@ -41,7 +42,7 @@ const SETTLE_POLL_MS = 100;
 
 /** The download root that belongs to an upload root `<dataDir>/resources`. */
 export function downloadRootFor(uploadRoot: string | undefined): string | undefined {
-  if (uploadRoot === undefined || !path.isAbsolute(uploadRoot)) return undefined;
+  if (uploadRoot === undefined || !isLocalAbsolutePath(uploadRoot)) return undefined;
   return path.join(path.dirname(path.resolve(uploadRoot)), 'computer', 'downloads');
 }
 
@@ -123,6 +124,8 @@ export class Downloads {
       );
     if (this.root === undefined)
       throw new WorkerError('unsupported', 'This worker has no download root.');
+    if (!isLocalAbsolutePath(downloadDir))
+      throw new WorkerError('unsupported', 'downloadDir must be a fully qualified local path.');
     const resolved = path.resolve(downloadDir);
     const name = path.basename(resolved);
     if (path.dirname(resolved) !== path.resolve(this.root) || !RUN_DIR.test(name))

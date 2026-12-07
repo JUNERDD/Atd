@@ -97,7 +97,7 @@ fn create_guardian(request: &Request<'_>, service: HANDLE, wrapper: HANDLE) -> i
         return Err(unauthorized());
     }
     stage("recover abandoned sandbox grants", acl::recover_abandoned())?;
-    let capsule = Capsule::open(request.capsule)?;
+    let capsule = Capsule::open(request.capsule, service)?;
     if !parent_alive(service)? || !parent_alive(wrapper)? {
         return Err(unauthorized());
     }

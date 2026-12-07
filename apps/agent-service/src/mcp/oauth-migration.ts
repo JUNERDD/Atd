@@ -187,13 +187,13 @@ async function migrateOne(
     const state = toMcpOAuthState(entry, oauthServerUrl(resolved));
     await store.save(state);
     // A new store instance reads the keychain itself, so this compares what was persisted.
-    deps.providers.forget(serverId);
+    await deps.providers.forget(serverId);
     const stored = await deps.providers.storeFor(record).load();
     return isDeepStrictEqual(stored, JSON.parse(JSON.stringify(state)))
       ? outcome('migrated')
       : outcome('unmigratable', UNVERIFIED);
   } catch (error) {
-    deps.providers.forget(serverId);
+    await deps.providers.forget(serverId);
     return outcome('retry', errorMessage(error));
   }
 }

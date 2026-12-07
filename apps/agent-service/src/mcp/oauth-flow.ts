@@ -60,7 +60,11 @@ export class McpAuthManager {
       const identity = reuseKey(record);
       const url = await this.deps.txns.runTokenOp(
         identity,
-        (context) => this.signIns.begin(record, serverUrl, identity, context),
+        (context) => {
+          if (reuseKey(this.deps.servers.record(serverId)) !== identity)
+            throw new McpError('conflict', serverId, 'The server changed during sign-in.');
+          return this.signIns.begin(record, serverUrl, identity, context);
+        },
         { kind: 'exchange', ...(signal ? { signal } : {}) },
       );
       if (url === null) {
@@ -143,7 +147,7 @@ export class McpAuthManager {
   async logout(serverId: string, _taskId?: string): Promise<void> {
     const { providers, log } = this.deps;
     const record = this.deps.servers.record(serverId);
-    for (const identity of this.deps.identitiesFor(serverId)) this.deps.txns.revoke(identity);
+    this.revokePending(serverId);
     await this.signIns.discardServer(serverId);
     await this.deps.connections.disconnect(serverId);
     if (usesOAuth(record)) {
@@ -157,15 +161,24 @@ export class McpAuthManager {
         this.deps.states.set(serverId, 'error', detail);
         throw new McpError('internal', serverId, detail);
       }
-      providers.forget(serverId);
+      await providers.forget(serverId);
     }
     this.deps.states.set(serverId, idleState(record), '');
     this.deps.audit({ server: serverId, tool: 'mcp:logout', decision: 'logged-out' });
   }
 
-  /** Logs a removed server out when it signs in with OAuth, so its sign-in goes with it. */
-  async forget(record: McpServerConfig): Promise<void> {
-    if (usesOAuth(record)) await this.logout(record.serverId);
+  revokePending(serverId: string): void {
+    for (const identity of this.deps.identitiesFor(serverId)) this.deps.txns.revoke(identity);
+  }
+
+  /** The committed catalog owns credential deletion. Drain writes accepted before retirement. */
+  async retireRemoved(serverId: string): Promise<void> {
+    this.revokePending(serverId);
+    await Promise.all([
+      this.deps.providers.forget(serverId),
+      this.signIns.exchangeSettled(serverId),
+      this.signIns.discardServer(serverId),
+    ]);
   }
 
   /** Ends every sign-in in progress and closes its callback server (the service is stopping). */

@@ -77,6 +77,6 @@ export {
   type Toolchain,
 } from './toolchain.js';
 
-export { resolveWindowsSandboxHelper } from './sandbox-windows.js';
+export { prepareWindowsRuntimeData, resolveWindowsSandboxHelper } from './sandbox-windows.js';
 export { spawnSandboxChild, type SandboxChild } from './child.js';
 export { spawnWindowsUtilityJob } from './windows-utility.js';

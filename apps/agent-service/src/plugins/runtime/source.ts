@@ -159,7 +159,11 @@ export class RuntimeSource {
       source: plugin.source,
       entry: runtime.entry,
       versionDir: host.installer.revisionDir(plugin.id, plugin.revision),
-      dataDir: await host.installer.dataDir(plugin.id),
+      // The Windows guardian creates a missing data directory only under verified parents.
+      dataDir:
+        process.platform === 'win32'
+          ? host.installer.dataPath(plugin.id)
+          : await host.installer.dataDir(plugin.id),
       activation: runtime.activation,
       ...(plugin.fingerprint.runtimeContentHash === undefined
         ? {}

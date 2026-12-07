@@ -37,6 +37,8 @@ mod policy;
 #[cfg(windows)]
 mod process;
 #[cfg(windows)]
+mod runtime_paths;
+#[cfg(windows)]
 mod spool;
 #[cfg(windows)]
 mod stdio;
@@ -53,6 +55,10 @@ fn dispatch() -> Result<u32, Box<dyn std::error::Error>> {
     let (command, params) = args.split_first().ok_or("a helper command is required")?;
     match (command.to_str(), params) {
         (Some("token-diagnostic"), params) => token_diagnostic::run(params),
+        (Some("runtime-prepare-data"), [directory]) => {
+            runtime_paths::prepare_data(Path::new(directory))?;
+            Ok(0)
+        }
         (Some("process-created"), [pid]) => {
             use std::os::windows::io::AsRawHandle;
             use windows_sys::Win32::System::Threading::PROCESS_SYNCHRONIZE;
@@ -84,6 +90,18 @@ fn dispatch() -> Result<u32, Box<dyn std::error::Error>> {
         }
         (Some(command_name), params) if command_name.starts_with("storage-") => {
             storage::run(command, params)?;
+            Ok(0)
+        }
+        (Some("capsule-prepare"), [id]) => {
+            capsule::lifecycle::prepare(id)?;
+            Ok(0)
+        }
+        (Some("capsule-release"), [id]) => {
+            capsule::lifecycle::release(id)?;
+            Ok(0)
+        }
+        (Some("capsule-recover"), []) => {
+            capsule::lifecycle::recover()?;
             Ok(0)
         }
         (Some("spool-reclaim"), [id, stream, from, through]) => {

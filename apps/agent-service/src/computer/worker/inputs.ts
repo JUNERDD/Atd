@@ -1,5 +1,5 @@
 import { realpath, stat } from 'node:fs/promises';
-import path from 'node:path';
+import { isFileInside, isLocalAbsolutePath } from '../resource-path.js';
 import { actionOptions, pw, readCurrent, readOptional, settleRead } from './actions.js';
 import { throwIfCancelled, WorkerError, type Operation } from './operations.js';
 import { locatorFor, READ_TIMEOUT_MS, type Origins, type Pages } from './pages.js';
@@ -91,17 +91,19 @@ export async function select(
 }
 
 /** The real paths of `paths`, each a regular file of at most 50 MB inside the upload root. */
-async function uploadFiles(paths: readonly string[]): Promise<string[]> {
+export async function uploadFiles(paths: readonly string[]): Promise<string[]> {
   const root = process.env['ATD_UPLOAD_ROOT'];
-  if (root === undefined || !path.isAbsolute(root))
+  if (root === undefined || !isLocalAbsolutePath(root))
     throw new WorkerError('unsupported', 'This worker has no upload root.');
   const realRoot = await realpath(root).catch(() => {
     throw new WorkerError('unsupported', 'The upload root does not exist.');
   });
   const files: string[] = [];
   for (const file of paths) {
-    const real = await realpath(file).catch(() => undefined);
-    if (real === undefined || !real.startsWith(`${realRoot}${path.sep}`))
+    const real = isLocalAbsolutePath(file)
+      ? await realpath(file).catch(() => undefined)
+      : undefined;
+    if (real === undefined || !isFileInside(real, realRoot))
       throw new WorkerError('unsupported', 'A file is outside the upload root.');
     const info = await stat(real);
     if (!info.isFile() || info.size > MAX_UPLOAD_BYTES)

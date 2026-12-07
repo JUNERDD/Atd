@@ -1,3 +1,4 @@
+import '../../../apps/agent-service/scripts/test-local-app-data.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';

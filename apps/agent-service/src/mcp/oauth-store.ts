@@ -136,8 +136,9 @@ export class KeychainOAuthStore implements McpOAuthStateStore {
   }
 
   /** Later saves are dropped and loads answer nothing; the item itself stays as it is. */
-  retire(): void {
+  retire(): Promise<void> {
     this.retired = true;
+    return this.queue.then(() => undefined);
   }
 
   private async read(): Promise<McpOAuthState | undefined> {

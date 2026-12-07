@@ -26,6 +26,7 @@ import { scrubPersonalPaths } from './diagnostics/scrub-paths.js';
 import { loopbackOrigin, windowsProcessCreated } from './local-endpoint.js';
 import { resolveDataDir, servicePaths, type ServicePaths } from './storage.js';
 import { checkWindowsDataRoot } from './windows-storage.js';
+import { storageCommand } from './windows-storage-process.js';
 import { atomicWrite } from './config-io.js';
 
 export { atomicWrite, writeTextAtomic } from './config-io.js';
@@ -173,6 +174,11 @@ export async function prepareServe(options: {
   const paths = servicePaths(root);
   await acquireLock(paths);
   try {
+    if (process.platform === 'win32') {
+      await storageCommand('capsule-recover', []).catch((error: unknown) => {
+        process.emitWarning(`Windows sandbox recovery could not finish. ${errorMessage(error)}`);
+      });
+    }
     const service = await loadServiceFile(paths);
     const epoch = service.epoch + 1;
     await atomicWrite(paths.serviceFile, { ...service, epoch, protocolVersion: PROTOCOL_VERSION });

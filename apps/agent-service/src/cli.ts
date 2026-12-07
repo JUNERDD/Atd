@@ -3,6 +3,7 @@
  * Agent service CLI: foreground `serve`, plus `status` and `stop` against the
  * dataDir endpoint file.
  */
+import '@atd/app-kit/windows-broker';
 import path from 'node:path';
 import { errorMessage } from '@atd/agent-contracts';
 import { approveMcp, approvePluginTrust } from './cli-approve.js';

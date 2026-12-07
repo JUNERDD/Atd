@@ -63,9 +63,28 @@ fn fixture_entry() {
         "maxProcesses":1,"lowPriority":false,"env":{},"argv":[]
     }))
     .unwrap();
-    let sid = parse_sid(SID).unwrap();
+    let fixture_sid = if matches!(role.as_str(), "second" | "replace" | "locked") {
+        shared::SECOND
+    } else {
+        SID
+    };
+    let sid = parse_sid(fixture_sid).unwrap();
     // SAFETY: GetCurrentProcess is a valid waitable process pseudohandle.
-    let _grants = Grants::apply(&policy, sid.0, unsafe { GetCurrentProcess() }).unwrap();
+    let grants = Grants::apply(&policy, sid.0, unsafe { GetCurrentProcess() }, None);
+    if role == "locked" {
+        let error = grants
+            .err()
+            .expect("exclusive file lock must refuse ACL setup");
+        assert_eq!(
+            error.raw_os_error(),
+            Some(windows_sys::Win32::Foundation::ERROR_SHARING_VIOLATION as i32)
+        );
+        return recover_abandoned().unwrap();
+    }
+    let _grants = grants.unwrap();
+    if matches!(role.as_str(), "first" | "second" | "replace") {
+        return shared::hold(&root, &role);
+    }
     fs::create_dir(data.join("new")).unwrap();
     fs::write(data.join("new").join("added"), b"new data").unwrap();
     fs::hard_link(data.join("new").join("added"), root.join("added-link")).unwrap();
@@ -186,4 +205,31 @@ fn single_directory_update_preserves_existing_child_security() {
     parent.restore_label(&original).unwrap();
     assert!(parent.revoke(sid.0).unwrap());
     assert_eq!(info(&child), old);
+}
+
+#[path = "acl_shared_tests.rs"]
+mod shared;
+
+pub(super) fn after_capture() -> std::io::Result<Option<fs::File>> {
+    use std::os::windows::fs::OpenOptionsExt;
+    let Ok(role) = env::var(ROLE) else {
+        return Ok(None);
+    };
+    if !matches!(role.as_str(), "replace" | "locked") {
+        return Ok(None);
+    }
+    let root = PathBuf::from(env::var_os(FIXTURE).expect("isolated ACL fixture directory"));
+    let data = root.join("data");
+    if role == "locked" {
+        return fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(data.join("live"))
+            .map(Some);
+    }
+    fs::remove_file(data.join("gone"))?;
+    fs::rename(data.join("live"), root.join("previous"))?;
+    fs::write(data.join("replacement.tmp"), b"new")?;
+    fs::rename(data.join("replacement.tmp"), data.join("live"))?;
+    Ok(None)
 }

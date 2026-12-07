@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -22,7 +23,8 @@ async function main() {
     [appKit, serviceRuntime].map((entry) => import(pathToFileURL(entry).href)),
   );
 
-  function launch(label, { broker = process.env[BROKER], kernelProbe = false } = {}) {
+  assert.equal(process.env[BROKER], undefined);
+  function configure(label) {
     const dataDir = path.join(root, `data-${label}`);
     const spec = runtimeSpawnSpec({
       runtimeId: 'sandbox-smoke',
@@ -34,9 +36,15 @@ async function main() {
       network: 'denied',
       background: true,
     });
+    return { dataDir, spec };
+  }
+
+  function launch(label, { broker, kernelProbe = false } = {}) {
+    const { dataDir, spec } = configure(label);
     assert.equal(spec.supervised, true);
     if (broker === null) delete spec.env[BROKER];
-    else spec.env[BROKER] = broker;
+    else if (broker !== undefined) spec.env[BROKER] = broker;
+    else assert.match(spec.env[BROKER], /atd-sandbox-broker-[0-9a-f]{32}$/);
     if (kernelProbe) {
       // As in the startup self-check, let this one temp-file probe reach the OS permission check.
       const policy = JSON.parse(fs.readFileSync(spec.profilePath, 'utf8'));
@@ -44,8 +52,13 @@ async function main() {
       policy.argv.splice(1, 0, `--allow-fs-write=${outside}`);
       fs.writeFileSync(spec.profilePath, JSON.stringify(policy));
     }
-    const capsule = path.basename(path.dirname(spec.profilePath));
+    const capsulePath = path.dirname(spec.profilePath);
+    const capsule = path.basename(capsulePath);
     assert.match(capsule, /^launch-[0-9a-f]{32}$/);
+    assert.match(
+      path.basename(path.dirname(capsulePath)),
+      new RegExp(`^owner-${process.pid}-[0-9]+$`),
+    );
     const logs = [];
     const protocolErrors = [];
     let exit;
@@ -73,6 +86,7 @@ async function main() {
       runtime,
       dataDir,
       capsule,
+      capsulePath,
       logs,
       protocolErrors,
       get exit() {
@@ -89,6 +103,7 @@ async function main() {
       assert.equal(run.exit?.code, 70, run.exit?.stderr);
       assert.match(run.exit.stderr, expected);
       assert.ok(!fs.existsSync(path.join(run.dataDir, 'started')));
+      assert.ok(!fs.existsSync(run.capsulePath));
     } finally {
       await run.runtime.stop('service');
     }
@@ -128,6 +143,7 @@ async function main() {
       ['error'],
     );
     assert.equal(fs.readFileSync(path.join(ordered.dataDir, 'stopped'), 'utf8'), 'service');
+    assert.ok(!fs.existsSync(ordered.capsulePath));
   } finally {
     await ordered.runtime.stop('service');
   }
@@ -135,6 +151,18 @@ async function main() {
   const live = launch('abrupt', { kernelProbe: true });
   try {
     const { pid, guardian } = await callWorker(live);
+    const unstarted = path.dirname(configure('unstarted').spec.profilePath);
+    fs.writeFileSync(path.join(unstarted, 'ipc.key'), 'synthetic material before guardian startup');
+    const scan = spawnSync(path.join(root, 'atd-sandbox-helper.exe'), ['capsule-recover'], {
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    assert.ifError(scan.error);
+    assert.equal(scan.status, 0);
+    assert.ok(fs.existsSync(unstarted), 'an active service can still launch the prepared worker');
+    assert.ok(fs.existsSync(live.capsulePath), 'recovery cannot delete active IPC or output');
+    await callWorker(live);
+    fs.writeFileSync(path.join(root, 'unstarted-capsule'), path.basename(unstarted));
     const record = `${pid}\n${guardian}\n${live.capsule}\n`;
     fs.writeFileSync(path.join(root, 'live-worker'), record, { flag: 'wx' });
     // The shell closes the service Job while this RuntimeProcess remains active.

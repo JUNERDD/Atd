@@ -120,19 +120,32 @@ fn open_existing(file: &Path, access: u32, share: u32, directory: bool) -> io::R
     Ok(handle)
 }
 
+pub(crate) fn create_launch_directory(path: &Path, new: bool) -> io::Result<()> {
+    create_directory_with_acl(path, &PrivateDescriptor::new(true)?, new)
+}
+
 fn create_private_dir(file: &Path, descriptor: &PrivateDescriptor) -> io::Result<()> {
+    create_directory_with_acl(file, descriptor, false)
+}
+
+fn create_directory_with_acl(
+    file: &Path,
+    descriptor: &PrivateDescriptor,
+    new: bool,
+) -> io::Result<()> {
     if !file.is_absolute() {
         return Err(invalid("storage path must be absolute"));
     }
     let file = wide(file);
     // SAFETY: file is NUL-terminated and descriptor stays alive across CreateDirectoryW.
-    if unsafe { CreateDirectoryW(file.as_ptr(), &descriptor.attributes()) } == 0 {
-        let error = io::Error::last_os_error();
-        if error.raw_os_error() != Some(ERROR_ALREADY_EXISTS as i32) {
-            return Err(error);
-        }
+    if unsafe { CreateDirectoryW(file.as_ptr(), &descriptor.attributes()) } != 0 {
+        return Ok(());
     }
-    Ok(())
+    let error = io::Error::last_os_error();
+    if !new && error.raw_os_error() == Some(ERROR_ALREADY_EXISTS as i32) {
+        return Ok(());
+    }
+    Err(error)
 }
 
 fn protect(file: &OsStr, directory: bool) -> io::Result<()> {

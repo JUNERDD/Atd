@@ -8,8 +8,8 @@ use std::{
 
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-    FILE_ID_DESCRIPTOR, FILE_ID_DESCRIPTOR_0, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
-    FILE_SHARE_READ, FILE_SHARE_WRITE, FileIdType, GetFileInformationByHandle,
+    FILE_ID_DESCRIPTOR, FILE_ID_DESCRIPTOR_0, FILE_READ_ATTRIBUTES, FILE_READ_DATA,
+    FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE, FileIdType, GetFileInformationByHandle,
     GetFinalPathNameByHandleW, OpenFileById,
 };
 
@@ -48,35 +48,20 @@ impl Object {
                 FileId: id.1 as i64,
             },
         };
-        let open = |access, share| -> io::Result<Option<_>> {
-            // SAFETY: The volume handle and ID descriptor remain live throughout OpenFileById.
-            match owned(unsafe {
-                OpenFileById(
-                    hint.as_raw_handle(),
-                    &descriptor,
-                    access,
-                    share,
-                    ptr::null(),
-                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
-                )
-            }) {
-                Ok(handle) => Ok(Some(std::fs::File::from(handle))),
-                Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-                Err(error) => Err(error),
-            }
-        };
-        let Some(file) = open(Self::required_access(write), share)? else {
-            return Ok(None);
-        };
-        let Some(survey) = Self::inspect(file, true)? else {
-            return Err(invalid("sandbox recovery object became a reparse point"));
-        };
-        let Some(file) = open(
-            Self::update_access(write, survey.directory()),
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
-        )?
-        else {
-            return Ok(None);
+        // SAFETY: The volume handle and ID descriptor remain live throughout OpenFileById.
+        let file = match owned(unsafe {
+            OpenFileById(
+                hint.as_raw_handle(),
+                &descriptor,
+                Self::required_access(write) | FILE_READ_DATA,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                ptr::null(),
+                FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+            )
+        }) {
+            Ok(handle) => std::fs::File::from(handle),
+            Err(error) if Object::missing(&error) => return Ok(None),
+            Err(error) => return Err(error),
         };
         let object = Self::inspect(file, true)?
             .ok_or_else(|| invalid("sandbox recovery object became a reparse point"))?;
@@ -84,24 +69,6 @@ impl Object {
             return Err(invalid("sandbox recovery file ID differs"));
         }
         Ok(Some(object))
-    }
-
-    pub(crate) fn traversal_pin(self) -> io::Result<Self> {
-        // A maximum-access open can hold DELETE. A narrow pin remains compatible with normal
-        // directory enumeration, SQLite and other ordinary opens that omit FILE_SHARE_DELETE.
-        let path = self.current_path()?;
-        let id = self.id();
-        let witness = Self::open_path(&path, false, false, true)?
-            .ok_or_else(|| invalid("sandbox directory changed before traversal"))?;
-        drop(self);
-        let pin = Self::open_path(&path, false, true, true)?
-            .ok_or_else(|| invalid("sandbox directory changed before traversal"))?;
-        if pin.id() != id || witness.id() != id || !pin.traversable() || !witness.traversable() {
-            return Err(invalid(
-                "sandbox directory identity changed before traversal",
-            ));
-        }
-        Ok(pin)
     }
 
     pub(crate) fn current_path(&self) -> io::Result<PathBuf> {

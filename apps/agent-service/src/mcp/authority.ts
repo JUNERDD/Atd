@@ -15,14 +15,13 @@ import { McpNotices } from './callbacks.js';
 import { CatalogMemory } from './catalog-memory.js';
 import { countCatalog } from './catalog.js';
 import { ConnectionManager } from './connect.js';
-import { McpError } from './errors.js';
+import { McpCatalogEditor } from './catalog-editor.js';
 import { McpFacade } from './facade.js';
 import { LaunchApprovals } from './launch-approvals.js';
 import { resolveHttpUrl, resolveLaunch } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
 import { OAuthProviders } from './oauth-provider.js';
-import { upsertRecord } from './server-edits.js';
 import { McpServerRecords, type RecordChange } from './server-records.js';
 import { bearerSecrets, reuseKey, toLaunchSpec } from './servers.js';
 import { loadRunMcpSelection } from './staging.js';
@@ -53,6 +52,7 @@ export interface McpAuthorityDeps {
 export class McpAuthority {
   private snapshotRevision = 0;
   private closed = false;
+  private readonly editor: McpCatalogEditor;
   private readonly identities = new Map<string, Set<string>>();
 
   private constructor(
@@ -71,7 +71,14 @@ export class McpAuthority {
     readonly launches: LaunchApprovals,
     /** Each server's last-known catalog counts (mcp/catalog-memory.ts). */
     private readonly memory: CatalogMemory,
-  ) {}
+  ) {
+    this.editor = new McpCatalogEditor(
+      servers,
+      launches,
+      () => this.assertOpen(),
+      (tool, change) => this.apply(tool, change),
+    );
+  }
 
   private static readonly instances = new Map<string, Promise<McpAuthority>>();
 
@@ -91,8 +98,7 @@ export class McpAuthority {
    */
   static async refreshPlugins(dataDir: string): Promise<void> {
     const authority = await McpAuthority.instances.get(dataDir)?.catch(() => null);
-    if (authority && !authority.closed)
-      await authority.apply('mcp:plugins', await authority.servers.reloadPlugins());
+    if (authority && !authority.closed) await authority.editor.refreshPlugins();
   }
 
   static forgetForTests(dataDir: string): void {
@@ -223,57 +229,43 @@ export class McpAuthority {
 
   /** Adds or updates one user server from an edit (merged by `upsertRecord`); answers it saved. */
   async upsert(serverId: string, request: McpServerUpsertRequest): Promise<McpServerConfig> {
-    const previous = this.configured().find((record) => record.serverId === serverId);
-    return this.put(upsertRecord(serverId, request, previous));
+    return this.editor.upsert(serverId, request);
   }
 
   /** Stores one complete user record (a plugin server's copy); answers it as saved. */
   async put(record: McpServerConfig): Promise<McpServerConfig> {
-    this.assertOpen();
-    const change = this.servers.putUser(record);
-    const saved = change.next.find((entry) => entry.serverId === record.serverId);
-    if (!saved) throw new McpError('internal', record.serverId, 'The MCP server was not saved.');
-    await this.apply('mcp:upsert', change);
-    return saved;
+    return this.editor.put(record);
   }
 
   /** Turns one user server on or off; turning it off disconnects it. */
   async setEnabled(serverId: string, enabled: boolean): Promise<void> {
-    this.assertOpen();
-    await this.apply('mcp:enabled', this.servers.setUserEnabled(serverId, enabled));
+    return this.editor.setEnabled(serverId, enabled, 'mcp:enabled');
   }
 
-  /** Removes one user server: OAuth logs out, and the save deletes its keyring entries. */
+  /** Commits removal and its credential cleanup receipt together. */
   async remove(serverId: string): Promise<void> {
-    this.assertOpen();
-    const change = this.servers.removeUser(serverId);
-    const removed = change.previous.find((record) => record.serverId === serverId);
-    if (removed) await this.authManager.forget(removed);
-    await this.apply('mcp:remove', change);
-    await this.launches.forget(serverId);
+    return this.editor.remove(serverId);
   }
 
   /** Revokes a user server immediately: no new calls, cancellable ones cancel. */
   async revoke(serverId: string): Promise<void> {
-    this.assertOpen();
-    await this.apply('mcp:revoke', this.servers.setUserEnabled(serverId, false));
+    return this.editor.setEnabled(serverId, false, 'mcp:revoke');
   }
 
   /**
-   * Applies a change of one layer. Every server it drops or disables first loses its credentials'
-   * transactions, so a connect under way for it is refused. Then the change commits, and only then
-   * `disconnectLeaving` closes those servers: a connect that began before the commit with the old
-   * record is closed too, and a change that fails to commit closes nothing. Then the dropped servers
-   * lose their remembered counts, and states, identities and the snapshot revision follow.
+   * Disabled servers cancel pending connects. Removed servers retire sign-ins once their catalog
+   * change commits and before the store prunes their credentials. A failed removal keeps the
+   * original sign-in and connections. Connections opened during a change close after commit.
    */
   private async apply(tool: string, change: RecordChange): Promise<void> {
     const incoming = new Map(change.next.map((record) => [record.serverId, record]));
     const leaving = change.previous.filter((old) => incoming.get(old.serverId)?.disabled ?? true);
-    for (const old of leaving) {
-      for (const identity of this.identities.get(old.serverId) ?? [])
-        this.transactions.revoke(identity);
-    }
-    await change.commit();
+    for (const old of leaving)
+      if (incoming.has(old.serverId)) this.authManager.revokePending(old.serverId);
+    await change.commit(async () => {
+      const removed = leaving.filter((old) => !incoming.has(old.serverId));
+      await Promise.all(removed.map((old) => this.authManager.retireRemoved(old.serverId)));
+    });
     for (const old of leaving) {
       if (old.disabled && incoming.has(old.serverId)) continue;
       await this.connections.disconnectLeaving(old.serverId).catch((error: unknown) => {
@@ -325,6 +317,7 @@ export class McpAuthority {
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
+    await this.editor.settled();
     for (const identities of this.identities.values()) {
       for (const identity of identities) this.transactions.revoke(identity);
     }

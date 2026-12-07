@@ -148,6 +148,7 @@ fn broker_shell_fixture_process() {
     let (worker, guardian, capsule) = live.unwrap();
     let worker = running_process(worker, &root);
     let guardian = running_process(guardian, &root);
+    let owner = format!("owner-{}-{}", service.0.id(), created(&service.0));
     // Shell shutdown closes the only outer Job handle, removing Node and the in-Job wrapper.
     drop(outer);
     exited(service.0.as_raw_handle(), &root);
@@ -155,11 +156,19 @@ fn broker_shell_fixture_process() {
     exited(guardian.as_raw_handle(), &root);
     exited(broker.0.as_raw_handle(), &root);
     assert!(broker.0.wait().unwrap().success(), "{}", logs(&root));
-    let done = local
-        .join("atd-sandbox-launches-v1")
-        .join(capsule)
-        .join("guardian.done");
-    assert!(done.is_file(), "{}", logs(&root));
+    let owner = local.join("atd-sandbox-launches-v1").join(owner);
+    assert!(!owner.join(capsule).exists(), "{}", logs(&root));
+    let pending = owner.join(fs::read_to_string(root.join("unstarted-capsule")).unwrap());
+    assert!(pending.join("ipc.key").is_file(), "{}", logs(&root));
+    let recovery = Command::new(root.join("atd-sandbox-helper.exe"))
+        .arg("capsule-recover")
+        .env("LOCALAPPDATA", &local)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .unwrap();
+    assert!(recovery.success() && !owner.exists(), "{}", logs(&root));
     let recovery = local.join("atd-sandbox-recovery-v1");
     assert!(
         fs::read_dir(recovery).unwrap().next().is_none(),

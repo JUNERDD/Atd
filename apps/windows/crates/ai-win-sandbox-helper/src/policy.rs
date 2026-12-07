@@ -19,6 +19,8 @@ pub(crate) enum Network {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(crate) struct Policy {
+    #[cfg(windows)]
+    pub runtime: Option<RuntimePaths>,
     pub mode: Mode,
     pub read_roots: Vec<PathBuf>,
     pub write_roots: Vec<PathBuf>,
@@ -96,6 +98,23 @@ impl Policy {
         }
         Ok(policy)
     }
+}
+
+#[cfg(windows)]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RuntimePaths {
+    pub code: RuntimePath,
+    pub entry: RuntimePath,
+    pub data: RuntimePath,
+}
+
+#[cfg(windows)]
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RuntimePath {
+    pub path: PathBuf,
+    pub identities: Vec<Option<(u32, String)>>,
 }
 
 pub(crate) fn invalid(message: impl Into<String>) -> io::Error {

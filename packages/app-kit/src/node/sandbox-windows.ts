@@ -1,9 +1,11 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { RuntimeNetwork } from './seatbelt.js';
+import { windowsBrokerEnvironment } from './windows-broker.js';
+import type { WindowsRuntimePaths } from './windows-runtime-paths.js';
 
 const HELPER = 'atd-sandbox-helper.exe';
 const WORKSPACE = fileURLToPath(new URL('../../../..', import.meta.url));
@@ -19,6 +21,29 @@ export function resolveWindowsSandboxHelper(): string {
     WORKSPACE,
     process.env.AI_WINDOWS_SANDBOX_HELPER,
   );
+}
+
+/** Create a plugin's data directory using the same no-follow traversal as runtime launch. */
+export function prepareWindowsRuntimeData(directory: string): Promise<void> {
+  const command = resolveWindowsSandboxHelper();
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, ['runtime-prepare-data', path.toNamespacedPath(directory)], {
+      cwd: path.dirname(command),
+      env: { SystemRoot: process.env.SystemRoot },
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    child.once('error', reject);
+    child.once('close', (code, signal) => {
+      if (code === 0) resolve();
+      else
+        reject(
+          new Error(
+            `Could not prepare the Windows plugin data directory ${directory} (helper exit ${code ?? signal}).`,
+          ),
+        );
+    });
+  });
 }
 
 function installationDir(node: string): string | undefined {
@@ -75,6 +100,7 @@ export interface WindowsPolicyOptions {
   argv: readonly string[];
   trusted?: boolean;
   lowPriority: boolean;
+  runtime?: WindowsRuntimePaths;
 }
 
 export interface WindowsLaunch {
@@ -94,36 +120,64 @@ function localAppData(): string {
   return fs.realpathSync.native(local);
 }
 
-function privateCapsule(helper: string, local: string): string {
-  const base = path.join(local, 'atd-sandbox-launches-v1');
-  const secured = spawnSync(helper, ['storage-private-dir', path.toNamespacedPath(base)], {
+function capsuleCommand(
+  helper: string,
+  local: string,
+  action: 'capsule-prepare' | 'capsule-release',
+  id: string,
+): void {
+  const result = spawnSync(helper, [action, id], {
+    env: { SystemRoot: process.env.SystemRoot, LOCALAPPDATA: local },
     stdio: 'ignore',
     windowsHide: true,
   });
-  if (secured.error) throw secured.error;
-  if (secured.status !== 0)
-    throw new Error(
-      `Could not secure the Windows sandbox launch directory (exit ${secured.status}).`,
-    );
-  const directory = path.join(base, `launch-${randomBytes(16).toString('hex')}`);
-  fs.mkdirSync(directory, { mode: 0o700 });
-  return directory;
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(`The Windows sandbox could not ${action} (exit ${result.status}).`);
+}
+
+function privateCapsule(helper: string, local: string) {
+  const id = randomBytes(16).toString('hex');
+  const name = `launch-${id}`;
+  capsuleCommand(helper, local, 'capsule-prepare', id);
+  const cleanup = () => capsuleCommand(helper, local, 'capsule-release', id);
+  try {
+    const base = path.join(local, 'atd-sandbox-launches-v1');
+    const ownerPrefix = `owner-${process.pid}-`;
+    for (const entry of fs.readdirSync(base, { withFileTypes: true })) {
+      if (
+        !entry.isDirectory() ||
+        !entry.name.startsWith(ownerPrefix) ||
+        !/^[1-9][0-9]*$/.test(entry.name.slice(ownerPrefix.length))
+      )
+        continue;
+      const directory = path.join(base, entry.name, name);
+      if (fs.lstatSync(directory, { throwIfNoEntry: false })?.isDirectory())
+        return { directory, cleanup };
+    }
+    throw new Error('The Windows sandbox did not publish a private launch capsule.');
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 }
 
 /** A policy is private to one launch and is created outside all job data roots. */
 export function windowsLaunch(options: WindowsPolicyOptions): WindowsLaunch {
   const command = resolveWindowsSandboxHelper();
-  const broker = process.env.ATD_WINDOWS_SANDBOX_BROKER;
-  const cwd = fs.realpathSync.native(options.cwd);
+  const cwd = options.runtime?.data.path ?? fs.realpathSync.native(options.cwd);
   const local = localAppData();
-  const directory = privateCapsule(command, local);
+  const { directory, cleanup } = privateCapsule(command, local);
   const profilePath = path.join(directory, 'policy.json');
-  const cleanup = () => fs.rmSync(directory, { recursive: true, force: true, maxRetries: 3 });
   try {
     const [exe, ...args] = options.argv;
     if (!exe) throw new Error('The Windows sandbox requires an executable.');
-    const readRoots = [...new Set(options.readRoots.map((root) => fs.realpathSync.native(root)))];
-    const writeRoots = [...new Set(options.writeRoots.map((root) => fs.realpathSync.native(root)))];
+    const normalize = (root: string) =>
+      root === options.runtime?.code.path || root === options.runtime?.data.path
+        ? root
+        : fs.realpathSync.native(root);
+    const readRoots = [...new Set(options.readRoots.map(normalize))];
+    const writeRoots = [...new Set(options.writeRoots.map(normalize))];
     const capsule = fs.realpathSync.native(directory);
     for (const root of [...readRoots, ...writeRoots]) {
       const relative = path.relative(root, capsule);
@@ -139,17 +193,19 @@ export function windowsLaunch(options: WindowsPolicyOptions): WindowsLaunch {
       maxProcesses: options.trusted ? 0 : 1,
       lowPriority: options.lowPriority,
       env: options.env,
+      ...(options.runtime ? { runtime: options.runtime } : {}),
       argv: [fs.realpathSync.native(exe), ...args],
     };
     fs.writeFileSync(profilePath, JSON.stringify(policy), { flag: 'wx', mode: 0o600 });
     const env = {
       LOCALAPPDATA: local,
       ...(options.env.SystemRoot ? { SystemRoot: options.env.SystemRoot } : {}),
-      ...(broker ? { ATD_WINDOWS_SANDBOX_BROKER: broker } : {}),
+      ...windowsBrokerEnvironment(),
     };
     return {
       command,
-      cwd,
+      // Only the verified worker uses the runtime's cwd.
+      cwd: path.dirname(command),
       args: ['run', '--policy', profilePath],
       env,
       profilePath,

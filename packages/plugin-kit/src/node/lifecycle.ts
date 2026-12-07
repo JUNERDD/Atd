@@ -131,7 +131,7 @@ export function installPreview(
     const target = paths.revision(id, preview.revision);
     await mkdir(paths.pluginRevisions(id), { recursive: true });
     // Revisions are content hashes, so an existing directory already holds identical files.
-    if (!(await exists(target))) await publishTree(staging.tree, target);
+    if (!(await exists(target))) await publishTree(staging.tree, target, context.fetch.limits);
     await rm(staging.dir, { recursive: true, force: true });
 
     const now = clock.now().toISOString();

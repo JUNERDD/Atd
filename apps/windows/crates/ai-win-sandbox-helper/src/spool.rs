@@ -26,10 +26,11 @@ use crate::{
 
 const ALIGNMENT: i64 = 8 * 1024 * 1024;
 
-fn open(id: &OsStr) -> io::Result<Capsule> {
+fn open(id: &OsStr, owner: HANDLE) -> io::Result<Capsule> {
     Capsule::open(
         id.to_str()
             .ok_or_else(|| invalid("invalid spool launch ID"))?,
+        owner,
     )
 }
 
@@ -57,10 +58,10 @@ pub(crate) fn initialize(capsule: &Capsule, service: HANDLE) -> io::Result<()> {
 }
 
 pub(crate) fn reclaim(id: &OsStr, stream: &OsStr, from: &OsStr, through: &OsStr) -> io::Result<()> {
-    let capsule = open(id)?;
+    let caller = parent_with_access(WATCH_RIGHTS)?;
+    let capsule = open(id, caller.as_raw_handle())?;
     let mut owner = String::new();
     capsule.spool_owner()?.take(64).read_to_string(&mut owner)?;
-    let caller = parent_with_access(WATCH_RIGHTS)?;
     if owner != process_stamp(caller.as_raw_handle())? {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,

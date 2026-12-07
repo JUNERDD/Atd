@@ -11,7 +11,6 @@ use windows_sys::Win32::Security::{
     ACL, ACL_REVISION, AddMandatoryAce,
     Authorization::{
         ConvertSidToStringSidW, ConvertStringSidToSidW, GetSecurityInfo, SE_FILE_OBJECT,
-        SetSecurityInfo,
     },
     GetAce, InitializeAcl, LABEL_SECURITY_INFORMATION, PSID, SYSTEM_MANDATORY_LABEL_ACE,
 };
@@ -119,44 +118,42 @@ impl Object {
         }]))
     }
 
-    pub(crate) fn restore_label(&self, label: &Label) -> io::Result<()> {
-        if label.0.is_empty() {
-            let current = self.label()?;
-            if current == *label {
-                return Ok(());
-            }
-            if current.temporary_low() {
-                // Unlabelled objects have implicit Medium integrity. Restore that protection
-                // first so even a failed or interrupted label removal cannot retain our Low MIC.
-                self.write_label(
-                    &Label(vec![Ace {
-                        flags: 0,
-                        mask: SYSTEM_MANDATORY_LABEL_NO_WRITE_UP,
-                        sid: "S-1-16-8192".into(),
-                    }]),
-                    false,
-                )?;
-            }
+    /// Recover the exact temporary Low label, or an old interrupted Low-to-empty transition.
+    /// A new-format journal never wrote explicit Medium on its way to an unlabelled object.
+    pub(crate) fn recover_label(&self, original: &Label, legacy_medium: bool) -> io::Result<()> {
+        let current = self.label()?;
+        let intermediate = matches!(current.0.as_slice(), [ace] if ace.sid == "S-1-16-8192"
+            && ace.mask == SYSTEM_MANDATORY_LABEL_NO_WRITE_UP && ace.flags == 0);
+        if current.temporary_low() || (legacy_medium && original.0.is_empty() && intermediate) {
+            self.restore_label(original)?;
         }
-        let written = self.write_label(label, false);
+        Ok(())
+    }
+
+    pub(crate) fn restore_label(&self, label: &Label) -> io::Result<()> {
+        if self.label()? == *label {
+            return Ok(());
+        }
+        // Both representations request the same final state, using LABEL_SECURITY_INFORMATION
+        // alone. Never publish a different intermediate MIC. Re-read before releasing any ACE.
+        let written = self.write_label(label);
         if written.is_ok() && self.label()? == *label {
             return Ok(());
         }
-        if label.0.is_empty() {
-            self.write_label(label, true)?;
-        } else {
+        if !label.0.is_empty() {
             written?;
-        }
-        if self.label()? == *label {
-            Ok(())
         } else {
-            Err(invalid(
-                "NTFS integrity label did not match its requested value",
-            ))
+            self.set_acl(LABEL_SECURITY_INFORMATION, ptr::null())?;
         }
+        if self.label()? != *label {
+            return Err(invalid(
+                "NTFS integrity label did not match its requested value",
+            ));
+        }
+        Ok(())
     }
 
-    fn write_label(&self, label: &Label, null_sacl: bool) -> io::Result<()> {
+    fn write_label(&self, label: &Label) -> io::Result<()> {
         // A Windows ACL is limited to 65535 bytes. Build a properly aligned ACL from validated
         // Windows SIDs rather than handing serialized bytes from disk to a security API.
         let size = 8 + label.0.len() * 80;
@@ -175,19 +172,6 @@ impl Object {
             // SAFETY: both ACL and validated SID backing storage remain live.
             check(unsafe { AddMandatoryAce(acl, ACL_REVISION, ace.flags, ace.mask, sid.0) })?;
         }
-        let sacl = if null_sacl { ptr::null() } else { acl };
-        // SAFETY: the constructed ACL is retained, and this handle identifies only the pinned
-        // filesystem object. A MAXIMUM_ALLOWED directory handle suppresses subtree propagation.
-        status(unsafe {
-            SetSecurityInfo(
-                self.handle(),
-                SE_FILE_OBJECT,
-                LABEL_SECURITY_INFORMATION,
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null(),
-                sacl,
-            )
-        })
+        self.set_acl(LABEL_SECURITY_INFORMATION, acl)
     }
 }

@@ -139,9 +139,20 @@ test('a connect begun during a slow commit is closed once the commit disables th
   assert.deepEqual([row()?.state, row()?.disabled, row()?.lastError], ['disabled', true, '']);
 });
 
-test('a connect begun during a slow commit is closed once the commit removes the server', async (t) => {
-  const { row } = await connectDuringSlowCommit(t, ({ authority }) => authority.remove('x'));
-  assert.equal(row(), undefined, 'the row is gone with the server');
+test('a committed removal refuses new connections while credential pruning is pending', async (t) => {
+  const keychain = slowKeyring();
+  const { authority, fake, row } = await authorityFor(t);
+  keychain.hold();
+  const removing = authority.remove('x');
+  try {
+    await waitFor(() => keychain.waiting() > 0);
+    await assert.rejects(authority.facade.connect('x', bounded()), /not configured/);
+    assert.equal(fake.open().length, 0);
+  } finally {
+    keychain.release();
+    await removing;
+  }
+  assert.equal(row(), undefined);
 });
 
 test('a change whose commit fails disconnects nothing: the server stays connected and enabled', async (t) => {

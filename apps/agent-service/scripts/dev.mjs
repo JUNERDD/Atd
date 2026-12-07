@@ -1,3 +1,4 @@
+import '@atd/app-kit/windows-broker';
 import { enableCompileCache } from 'node:module';
 import { ensureDevAddons } from './ensure-dev-addons.mjs';
 import { ensureWindowsHelper } from './ensure-windows-helper.mjs';

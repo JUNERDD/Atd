@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { SANDBOX_EXEC, writeProfile, type RuntimeNetwork } from './seatbelt.js';
 import { windowsLaunch } from './sandbox-windows.js';
+import type { WindowsRuntimePaths } from './windows-runtime-paths.js';
 
 export interface LaunchSpec {
   command: string;
@@ -28,6 +29,7 @@ interface LaunchOptions {
   background?: boolean;
   /** Node module that opens the helper-owned inherited IPC endpoint before the program loads. */
   windowsIpcBootstrap?: string;
+  windowsRuntime?: WindowsRuntimePaths;
 }
 
 const TASKPOLICY = '/usr/sbin/taskpolicy';
@@ -92,6 +94,7 @@ export function isolatedLaunch(options: LaunchOptions): LaunchSpec {
       env: toolEnvironment(env),
       ...(options.trusted ? { trusted: true } : {}),
       lowPriority: options.background ?? false,
+      ...(options.windowsRuntime ? { runtime: options.windowsRuntime } : {}),
     });
   }
 

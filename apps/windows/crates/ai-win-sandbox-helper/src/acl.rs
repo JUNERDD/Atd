@@ -20,18 +20,6 @@ struct Root {
     write: bool,
 }
 
-impl Root {
-    fn refresh(&mut self, pin: bool) -> io::Result<()> {
-        let object = Object::open(&self.path, self.write, pin)?
-            .ok_or_else(|| invalid("sandbox root became a reparse point or linked file"))?;
-        if self.object.id() != object.id() {
-            return Err(invalid("sandbox root identity changed"));
-        }
-        self.object = object;
-        Ok(())
-    }
-}
-
 #[path = "acl_journal.rs"]
 mod journal;
 #[path = "acl_profile.rs"]
@@ -39,6 +27,8 @@ mod profile;
 pub(crate) use profile::Profile;
 #[path = "acl_rollback.rs"]
 mod rollback;
+#[path = "acl_shared.rs"]
+mod shared;
 
 pub(crate) fn recover_abandoned() -> io::Result<()> {
     let _transaction = Lock::acquire("tree", None)?;
@@ -46,7 +36,7 @@ pub(crate) fn recover_abandoned() -> io::Result<()> {
     recover(&directory, &[])
 }
 
-fn recover(directory: &Path, requested: &[(PathBuf, bool)]) -> io::Result<()> {
+fn recover(directory: &Path, requested: &[Root]) -> io::Result<()> {
     let grants = journal::recover(directory, requested);
     let profiles = profile::recover(directory);
     let swept = journal::sweep(directory);
@@ -57,11 +47,15 @@ pub(crate) struct Grants {
     journal: journal::Journal,
     anchors: Vec<Root>,
     _journal_pin: Object,
-    _write_locks: Vec<Lock>,
 }
 
 impl Grants {
-    pub(crate) fn apply(policy: &Policy, sid: PSID, owner: HANDLE) -> io::Result<Self> {
+    pub(crate) fn apply(
+        policy: &Policy,
+        sid: PSID,
+        owner: HANDLE,
+        expected: Option<&crate::runtime_paths::RuntimeAnchors>,
+    ) -> io::Result<Self> {
         let mut roots = BTreeMap::<PathBuf, bool>::new();
         for (paths, write) in [(&policy.read_roots, false), (&policy.write_roots, true)] {
             for path in paths {
@@ -70,12 +64,16 @@ impl Grants {
         }
         let mut opened = Vec::new();
         for (path, write) in roots {
-            let object = match Object::open(&path, write, false) {
+            let optional_read =
+                !write && !expected.is_some_and(|expected| expected.is_acl_root(&path));
+            let object = match Object::open(&path, write, true) {
                 Ok(Some(object)) => object,
                 // Protected locations such as Program Files cannot be edited by a standard user.
                 // On read-only roots the kernel's existing rules still decide access.
-                Err(error) if !write && error.kind() == io::ErrorKind::PermissionDenied => continue,
-                Ok(None) if !write => continue,
+                Err(error) if optional_read && error.kind() == io::ErrorKind::PermissionDenied => {
+                    continue;
+                }
+                Ok(None) if optional_read => continue,
                 Ok(None) => {
                     return Err(invalid(format!(
                         "sandbox root is a reparse point or a multiply linked file: {}",
@@ -84,6 +82,9 @@ impl Grants {
                 }
                 Err(error) => return stage(&format!("open {}", path.display()), Err(error)),
             };
+            if let Some(expected) = expected {
+                expected.verify_acl_root(&path, object.id())?;
+            }
             object.ensure_ntfs()?;
             if write && !object.directory() {
                 return Err(invalid("sandbox writable roots must be directories"));
@@ -94,17 +95,6 @@ impl Grants {
                 write,
             });
         }
-        let mut writable = opened
-            .iter()
-            .filter(|root| root.write)
-            .map(|root| root.object.id())
-            .collect::<Vec<_>>();
-        writable.sort_unstable();
-        writable.dedup();
-        let write_locks = writable
-            .into_iter()
-            .map(|id| Lock::acquire(&id.lock_name(), Some(owner)))
-            .collect::<io::Result<Vec<_>>>()?;
         let _transaction = Lock::acquire("tree", Some(owner))?;
         let (directory, journal_pin) = journal::directory()?;
         let requested = opened
@@ -122,10 +112,14 @@ impl Grants {
                 return Err(invalid("overlapping writable and read-only sandbox roots"));
             }
         }
-        recover(&directory, &requested)?;
-        for root in &mut opened {
-            root.refresh(true)?;
-        }
+        // An explicitly requested subdirectory with the same access is covered by its parent.
+        // Keep roots disjoint so each writable object has exactly one integrity baseline.
+        opened.retain(|root| {
+            !requested.iter().any(|(path, write)| {
+                *write == root.write && path != &root.path && root.path.starts_with(path)
+            })
+        });
+        recover(&directory, &opened)?;
         let alive = || {
             if job::parent_alive(owner)? {
                 Ok(())
@@ -136,25 +130,41 @@ impl Grants {
                 ))
             }
         };
-        let plan = rollback::Plan::capture(&opened, sid, alive)?;
-        // The durable plan binds every edit to its captured NTFS identity. MAXIMUM_ALLOWED
-        // directory opens can request DELETE, so release the discovery pins before the edits.
-        // Keep a share-all identity handle to each root until we have verified and pinned it
-        // again. A replacement or rename during this interval rolls back before worker launch.
-        for root in &mut opened {
-            root.refresh(false)?;
-        }
+        let active = shared::active(&directory)?;
+        let mut plan = rollback::Plan::capture(&opened, sid, &active, alive)?;
+        shared::prepare(&directory, &mut plan)?;
         let mut grants = Self {
             journal: journal::Journal::begin(&directory, plan)?,
             anchors: opened,
             _journal_pin: journal_pin,
-            _write_locks: write_locks,
         };
+        #[cfg(test)]
+        let _fixture_lock = tests::after_capture()?;
         grants.journal.plan().grant(sid, alive)?;
-        for root in &mut grants.anchors {
-            // A writable root stays pinned for the worker lifetime, including its SQLite paths.
-            // Read-only sessions can share immutable toolchain directories with other workers.
-            root.refresh(root.write)?;
+        if grants.journal.plan().joining {
+            // The first worker may have created descendants between capture and the parent's
+            // inheritable grant. Include only identities still missing this SID after that grant.
+            // Publish their rollback entries before modifying any of them.
+            let mut retries = 4;
+            loop {
+                let missing =
+                    grants
+                        .journal
+                        .plan()
+                        .missing(&grants.anchors, sid, &active, alive)?;
+                // Remember every visited identity even if its new ACEs were already inherited.
+                shared::extend_baselines(&directory, &missing)?;
+                if !missing.any_missing() {
+                    break;
+                }
+                if retries == 0 {
+                    return Err(io::Error::other(
+                        "sandbox data kept changing during ACL setup",
+                    ));
+                }
+                retries -= 1;
+                grants.journal.extend(missing, sid, alive)?;
+            }
         }
         grants.anchors.retain(|root| root.write);
         Ok(grants)
@@ -166,11 +176,9 @@ impl Grants {
 
     pub(crate) fn release(&mut self) -> io::Result<()> {
         let _transaction = Lock::acquire("tree", None)?;
-        self.journal.wait_for_worker()?;
-        // Allow the rollback to reopen the exact root by ID with MAXIMUM_ALLOWED. The worker
-        // has exited and the tree transaction still excludes other writable sessions.
+        self.journal.finish()?;
         self.anchors.clear();
-        self.journal.finish()
+        Ok(())
     }
 }
 
@@ -241,7 +249,7 @@ fn visit(
                 }
             }
             Ok(None) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) if Object::missing(&error) => {}
             Err(error) => return stage(&format!("inspect {}", path.display()), Err(error)),
         }
     }

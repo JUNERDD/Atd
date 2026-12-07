@@ -20,15 +20,13 @@ import { McpServerStore } from './server-store.js';
 import { parseServerConfigs, reviseRecords } from './servers.js';
 
 /**
- * A pending change to one layer: what it holds and what it will hold. Nothing changes until
- * `commit`, so the authority revokes what the change drops or disables while every record still
- * resolves. It disconnects those servers only after the commit, when a dropped server's record is
- * gone (connections close by server id) and a change that failed to commit has touched nothing.
+ * A pending change to one layer. On commit, readers see the new records before the callback
+ * retires obsolete credential writers. A user edit then prunes the durable cleanup receipt.
  */
 export interface RecordChange {
   previous: McpServerConfig[];
   next: McpServerConfig[];
-  commit(): Promise<void>;
+  commit(onCommitted?: () => Promise<void>): Promise<void>;
 }
 
 /**
@@ -134,8 +132,9 @@ export class McpServerRecords implements ServerResolver {
     return {
       previous: this.plugins.records,
       next: layer.records,
-      commit: async () => {
+      commit: async (onCommitted) => {
         this.plugins = layer;
+        await onCommitted?.();
       },
     };
   }
@@ -152,10 +151,11 @@ export class McpServerRecords implements ServerResolver {
     return {
       previous: this.user,
       next,
-      commit: async () => {
-        await this.store.save(next);
-        this.user = next;
-      },
+      commit: (onCommitted) =>
+        this.store.save(next, async () => {
+          this.user = next;
+          await onCommitted?.();
+        }),
     };
   }
 }

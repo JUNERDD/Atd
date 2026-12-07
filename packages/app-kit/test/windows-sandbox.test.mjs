@@ -1,7 +1,8 @@
+import '../../../apps/agent-service/scripts/test-local-app-data.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -208,42 +209,63 @@ test('Windows internet profile reaches a public HTTPS endpoint', windows, async 
   assert.deepEqual(await closed, [0, null]);
 });
 
-test('Windows Job reaps the runtime after abrupt owner exit', windows, async (t) => {
-  const options = await runtimeOptions(await scratch(t));
-  const pidFile = path.join(options.versionDir, 'child.pid');
+test('Windows Job reaps the runtime and capsule after abrupt owner exit', windows, async (t) => {
+  const root = await scratch(t);
+  const options = await runtimeOptions(root);
+  const local = path.join(root, 'local');
+  await mkdir(local);
+  const recordFile = path.join(root, 'child.json');
   const entry = new URL('../dist/node/index.js', import.meta.url).href;
   const source = `
     import { once } from 'node:events';
+    import path from 'node:path';
     import { writeFile } from 'node:fs/promises';
     import { runtimeSpawnSpec, spawnSandboxChild } from ${JSON.stringify(entry)};
-    const child = spawnSandboxChild(runtimeSpawnSpec(${JSON.stringify(options)}));
+    const spec = runtimeSpawnSpec(${JSON.stringify(options)});
+    const child = spawnSandboxChild(spec);
     await once(child, 'message');
-    await writeFile(${JSON.stringify(pidFile)}, String(child.pid));
+    const record = { pid: child.pid, directory: path.dirname(spec.profilePath) };
+    await writeFile(${JSON.stringify(recordFile)}, JSON.stringify(record) + '\\n');
   `;
   const owner = spawn(process.execPath, ['--input-type=module', '--eval', source], {
+    env: { ...process.env, LOCALAPPDATA: local },
     windowsHide: true,
     stdio: 'inherit',
   });
   t.after(() => owner.kill('SIGKILL'));
-  let pid;
-  for (let i = 0; i < 300 && pid === undefined; i += 1) {
-    const text = await readFile(pidFile, 'utf8').catch(() => '');
-    if (/^\d+$/.test(text)) pid = Number(text);
+  let record;
+  for (let i = 0; i < 300 && record === undefined; i += 1) {
+    const text = await readFile(recordFile, 'utf8').catch(() => '');
+    if (text.endsWith('\n')) record = JSON.parse(text);
     else await delay(100);
   }
-  assert.ok(pid > 0, 'The owner did not start its sandboxed child.');
-  assert.equal(process.kill(pid, 0), true);
+  assert.ok(record?.pid > 0, 'The owner did not start its sandboxed child.');
+  assert.equal(process.kill(record.pid, 0), true);
+  assert.ok((await lstat(record.directory)).isDirectory());
   const exit = once(owner, 'exit');
   owner.kill('SIGKILL');
   await exit;
-  for (let i = 0; i < 100; i += 1) {
-    try {
-      process.kill(pid, 0);
-    } catch (error) {
-      if (error.code === 'ESRCH') return;
-      throw error;
+  let workerExited = false;
+  let capsuleRemoved = false;
+  for (let i = 0; i < 100 && !(workerExited && capsuleRemoved); i += 1) {
+    if (!workerExited) {
+      try {
+        process.kill(record.pid, 0);
+      } catch (error) {
+        if (error.code !== 'ESRCH') throw error;
+        workerExited = true;
+      }
     }
-    await delay(100);
+    if (!capsuleRemoved) {
+      try {
+        await lstat(record.directory);
+      } catch (error) {
+        if (error.code !== 'ENOENT') throw error;
+        capsuleRemoved = true;
+      }
+    }
+    if (!(workerExited && capsuleRemoved)) await delay(100);
   }
-  assert.fail('The runtime survived the death of its owner.');
+  assert.ok(workerExited, 'The runtime survived the death of its owner.');
+  assert.ok(capsuleRemoved, 'The guardian left private launch data after its owner died.');
 });

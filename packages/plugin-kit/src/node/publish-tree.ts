@@ -1,11 +1,36 @@
-import { cp, mkdtemp, readdir, readlink, realpath, rename, rm, symlink } from 'node:fs/promises';
+import {
+  cp,
+  lstat,
+  mkdtemp,
+  readdir,
+  readlink,
+  realpath,
+  rename,
+  rm,
+  symlink,
+} from 'node:fs/promises';
 import path from 'node:path';
+import type { FetchLimits } from './installer.js';
+import { createBudget, DEFAULT_LIMITS } from './limits.js';
 
-async function collectJunctions(root: string, dir: string, junctions: Map<string, string>) {
+interface Publication {
+  junctions: Map<string, string>;
+  hardlinks: Map<string, bigint>;
+  budget: ReturnType<typeof createBudget>;
+}
+
+async function inspectTree(root: string, dir: string, plan: Publication) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) await collectJunctions(root, file, junctions);
-    else if (entry.isSymbolicLink() && path.isAbsolute(await readlink(file))) {
+    if (entry.isDirectory()) await inspectTree(root, file, plan);
+    else if (entry.isFile()) {
+      const info = await lstat(file, { bigint: true });
+      plan.budget.add(Number(info.size));
+      if (info.nlink > 1n) {
+        const id = `${info.dev}:${info.ino}`;
+        plan.hardlinks.set(id, (plan.hardlinks.get(id) ?? info.nlink) - 1n);
+      }
+    } else if (entry.isSymbolicLink() && path.isAbsolute(await readlink(file))) {
       const destination = path.relative(root, await realpath(file));
       if (
         destination === '..' ||
@@ -15,27 +40,42 @@ async function collectJunctions(root: string, dir: string, junctions: Map<string
         throw new Error(
           `The plugin junction "${path.relative(root, file)}" points outside its tree.`,
         );
-      junctions.set(file, destination);
+      plan.junctions.set(file, destination);
     }
   }
 }
 
 /** Publishes the tree atomically, rebasing Windows junctions to their final absolute targets. */
-export async function publishTree(tree: string, target: string): Promise<void> {
+export async function publishTree(
+  tree: string,
+  target: string,
+  limits = DEFAULT_LIMITS,
+): Promise<void> {
   if (process.platform !== 'win32') {
     await rename(tree, target);
     return;
   }
 
+  await publishWindowsTree(tree, target, limits);
+}
+
+export async function publishWindowsTree(
+  tree: string,
+  target: string,
+  limits: FetchLimits,
+): Promise<void> {
   const root = await realpath(tree);
   const junctions = new Map<string, string>();
-  await collectJunctions(root, root, junctions);
-  if (junctions.size === 0) {
+  const hardlinks = new Map<string, bigint>();
+  await inspectTree(root, root, { junctions, hardlinks, budget: createBudget(limits) });
+  if ([...hardlinks.values()].some((unaccounted) => unaccounted !== 0n))
+    throw new Error('A plugin hard link has a name outside the reviewed tree.');
+  if (junctions.size === 0 && hardlinks.size === 0) {
     await rename(tree, target);
     return;
   }
 
-  // A failed publication leaves the reviewable staging tree intact, including its junctions.
+  // cp creates distinct file identities for each reviewed name. Keep staging intact for retries.
   const scratch = await mkdtemp(path.join(path.dirname(root), 'publish-'));
   const copy = path.join(scratch, 'tree');
   try {

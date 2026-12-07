@@ -153,12 +153,13 @@ export function spawnWindowsChild(spec: ChildLaunchSpec, result: SandboxChild): 
         result.emit('error', error instanceof Error ? error : new Error(String(error)));
       }
       const finish = () => {
-        try {
-          stdout?.close();
-          stderr?.close();
-          if (reaped) spec.cleanup?.();
-        } catch (error) {
-          result.emit('error', error instanceof Error ? error : new Error(String(error)));
+        for (const release of [stdout?.close, stderr?.close, reaped ? spec.cleanup : undefined]) {
+          try {
+            release?.();
+          } catch (error) {
+            failed = true;
+            result.emit('error', error instanceof Error ? error : new Error(String(error)));
+          }
         }
         result.stdout.end();
         result.stderr.end();

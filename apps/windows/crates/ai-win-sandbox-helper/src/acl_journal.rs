@@ -1,4 +1,4 @@
-use super::rollback::{Plan, restore};
+use super::{Root, rollback::Plan, shared};
 use crate::{
     acl_lock::Lock,
     acl_object::Object,
@@ -21,7 +21,7 @@ use windows_sys::Win32::{
     Foundation::{
         ERROR_INVALID_PARAMETER, ERROR_SHARING_VIOLATION, FILETIME, HANDLE, WAIT_OBJECT_0,
     },
-    Storage::FileSystem::{MOVEFILE_WRITE_THROUGH, MoveFileExW},
+    Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW},
     System::Threading::{
         GetProcessId, GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
         PROCESS_SYNCHRONIZE, WaitForSingleObject,
@@ -57,6 +57,10 @@ pub(super) fn directory() -> io::Result<(PathBuf, Object)> {
 }
 
 pub(super) fn publish(file: &Path, value: &impl Serialize) -> io::Result<()> {
+    write_record(file, value, false)
+}
+
+pub(super) fn write_record(file: &Path, value: &impl Serialize, replace: bool) -> io::Result<()> {
     let temporary = file.with_extension(format!("{}.tmp", random_id()?));
     let result = (|| {
         let handle = OpenOptions::new()
@@ -68,12 +72,17 @@ pub(super) fn publish(file: &Path, value: &impl Serialize) -> io::Result<()> {
         output.flush()?;
         output.get_ref().sync_all()?;
         drop(output);
-        // SAFETY: both canonical paths have live NUL-terminated storage. No overwrite is allowed.
+        // SAFETY: both canonical paths have live NUL-terminated storage. Replacement, when requested, publishes the entire next revision at once.
         check(unsafe {
             MoveFileExW(
                 wide(&temporary).as_ptr(),
                 wide(file).as_ptr(),
-                MOVEFILE_WRITE_THROUGH,
+                MOVEFILE_WRITE_THROUGH
+                    | if replace {
+                        MOVEFILE_REPLACE_EXISTING
+                    } else {
+                        0
+                    },
             )
         })
     })();
@@ -115,6 +124,18 @@ impl Journal {
         })
     }
 
+    pub(super) fn extend(
+        &mut self,
+        mut snapshot: Plan,
+        sid: windows_sys::Win32::Security::PSID,
+        alive: impl Fn() -> io::Result<()>,
+    ) -> io::Result<()> {
+        snapshot.retain_missing();
+        self.plan.entries.extend(snapshot.entries.iter().cloned());
+        write_record(&self.base.with_extension("json"), &self.plan, true)?;
+        snapshot.grant(sid, alive)
+    }
+
     pub(super) fn plan(&self) -> &Plan {
         &self.plan
     }
@@ -123,24 +144,18 @@ impl Journal {
         record_worker(&self.base, process)
     }
 
-    pub(super) fn wait_for_worker(&self) -> io::Result<()> {
-        if self.lease.is_some() {
-            wait_for_worker(&self.base)?;
-        }
-        Ok(())
-    }
-
     pub(super) fn finish(&mut self) -> io::Result<()> {
         if self.lease.is_none() {
             return Ok(());
         }
         wait_for_worker(&self.base)?;
-        restore(&self.plan)?;
+        shared::release(&self.base, &self.plan)?;
         // The main record remains authoritative until restoration and worker exit are complete.
         remove(&self.base.with_extension("json"))?;
         remove(&self.base.with_extension("worker"))?;
         drop(self.lease.take());
-        remove(&self.base.with_extension("lease"))
+        remove(&self.base.with_extension("lease"))?;
+        shared::sweep(self.base.parent().unwrap())
     }
 }
 
@@ -242,7 +257,7 @@ pub(super) fn for_records(
 
 /// The tree mutex serializes setup and rollback. Kernel share locks distinguish an active
 /// guardian (including one still starting a suspended worker) from a dead one.
-pub(super) fn recover(directory: &Path, requested: &[(PathBuf, bool)]) -> io::Result<()> {
+pub(super) fn recover(directory: &Path, requested: &[Root]) -> io::Result<()> {
     for_records(directory, "json", |path| {
         let base = path.with_extension("");
         let read_plan = || -> io::Result<Plan> {
@@ -309,5 +324,5 @@ pub(super) fn sweep(directory: &Path) -> io::Result<()> {
             remove(&path)?;
         }
     }
-    Ok(())
+    shared::sweep(directory)
 }

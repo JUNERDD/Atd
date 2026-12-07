@@ -1,3 +1,4 @@
+import '@atd/app-kit/windows-broker';
 import { DEFAULT_PERMISSION_TIER, errorMessage, type PermissionTier } from '@atd/agent-contracts';
 import { AddonRegistry } from './addons/index.js';
 import { AppOverlayStore } from './apps/plugin/overlay-store.js';

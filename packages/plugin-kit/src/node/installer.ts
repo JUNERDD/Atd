@@ -66,6 +66,8 @@ export interface PluginInstallerOptions {
   /** Directory the installer owns: registry.json, state.json, refs.json, revisions/, data/, staging/. */
   root: string;
   secrets: SecretStore;
+  /** Lets the host create plugin data through its native path-confinement policy. */
+  prepareDataDir?: (directory: string) => Promise<void>;
   /**
    * The host API version (`ATD_HOST_API_VERSION`, C4) that `engines.atd` ranges are checked
    * against in previews and when a plugin is turned on.
@@ -163,6 +165,8 @@ export interface PluginInstaller {
   revisionDir(pluginId: string, revision: string): string;
   /** Absolute path of a plugin's persistent data directory (created on demand). */
   dataDir(pluginId: string): Promise<string>;
+  /** The installer-owned data path, without creating or resolving the directory. */
+  dataPath(pluginId: string): string;
   /** Read-only view of a published revision. */
   revisionFs(pluginId: string, revision: string): ReadonlyFs;
 
@@ -259,9 +263,11 @@ export function createPluginInstaller(options: PluginInstallerOptions): PluginIn
     get: async (pluginId) =>
       (await store.readRegistry()).plugins.find((plugin) => plugin.id === pluginId) ?? null,
     revisionDir: (pluginId, revision) => paths.revision(pluginId, revision),
+    dataPath: (pluginId) => paths.data(pluginId),
     async dataDir(pluginId) {
       const directory = paths.data(pluginId);
-      await mkdir(directory, { recursive: true });
+      if (options.prepareDataDir) await options.prepareDataDir(directory);
+      else await mkdir(directory, { recursive: true });
       return directory;
     },
     revisionFs: (pluginId, revision) => createNodeFs(paths.revision(pluginId, revision)),

@@ -6,7 +6,7 @@ import {
   type ComputerAction,
   type ComputerEvidence,
 } from '@atd/agent-contracts';
-import { validateWindowsPath } from '../windows-path.js';
+import { isFileInside, isLocalAbsolutePath } from './resource-path.js';
 import { refuse, type CallContext } from './call-context.js';
 import { readDownloadMarks, writeDownloadMarks } from './download-marks.js';
 
@@ -76,24 +76,9 @@ export async function withUploadPaths(
   return { ...action, steps };
 }
 
-/** Whether `file` lies inside `dir` (both real paths). */
-function inside(file: string, dir: string): boolean {
-  const relative = path.relative(dir, file);
-  return (
-    relative !== '' &&
-    relative !== '..' &&
-    !relative.startsWith('..' + path.sep) &&
-    !path.isAbsolute(relative)
-  );
-}
-
 async function stagedFile(reported: string): Promise<string | null> {
-  try {
-    if (process.platform === 'win32') validateWindowsPath(reported);
-    return await realpath(reported);
-  } catch {
-    return null;
-  }
+  if (!isLocalAbsolutePath(reported)) return null;
+  return realpath(reported).catch(() => null);
 }
 
 /**
@@ -116,7 +101,12 @@ export async function importDownloads(
   const evidence: ComputerEvidence[] = [];
   for (const download of reported) {
     const file = dir === null ? null : await stagedFile(download.path);
-    if (dir === null || file === null || !inside(file, dir) || !(await lstat(file)).isFile()) {
+    if (
+      dir === null ||
+      file === null ||
+      !isFileInside(file, dir) ||
+      !(await lstat(file)).isFile()
+    ) {
       ctx.log.warn('A computer download outside the run directory was ignored.', {
         runId: ctx.runId,
       });

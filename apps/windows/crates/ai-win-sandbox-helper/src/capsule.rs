@@ -18,8 +18,9 @@ use windows_sys::Win32::{
     Storage::FileSystem::{
         BY_HANDLE_FILE_INFORMATION, FILE_ALL_ACCESS, FILE_APPEND_DATA, FILE_ATTRIBUTE_DIRECTORY,
         FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-        FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_DATA,
-        GetFileInformationByHandle, READ_CONTROL, SYNCHRONIZE,
+        FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES, FILE_READ_DATA, FILE_SHARE_DELETE,
+        FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_DATA, GetFileInformationByHandle,
+        READ_CONTROL, SYNCHRONIZE,
     },
     System::SystemServices::ACCESS_ALLOWED_ACE_TYPE,
 };
@@ -32,25 +33,29 @@ use crate::{
 
 pub(crate) use crate::broker_request::is_id;
 
-const BASE: &str = "atd-sandbox-launches-v1";
+#[path = "capsule_lifecycle.rs"]
+pub(crate) mod lifecycle;
+
+use lifecycle::{LaunchOwner, Registry};
 
 pub(crate) struct Capsule {
     pub id: String,
     directory: PathBuf,
     base: PathBuf,
-    _base: File,
+    _owner: File,
+    _registry: Registry,
     _directory: File,
 }
 
 impl Capsule {
-    pub(crate) fn from_path(policy: &Path) -> io::Result<Self> {
+    pub(crate) fn from_path(policy: &Path, service: HANDLE) -> io::Result<Self> {
         let id = policy
             .parent()
             .and_then(Path::file_name)
             .and_then(OsStr::to_str)
             .and_then(|name| name.strip_prefix("launch-"))
             .ok_or_else(|| invalid("unknown sandbox launch capsule"))?;
-        let capsule = Self::open(id)?;
+        let capsule = Self::open(id, service)?;
         if !equal_path(
             capsule.directory.join("policy.json").as_os_str(),
             policy.as_os_str(),
@@ -71,23 +76,21 @@ impl Capsule {
         Ok(capsule)
     }
 
-    pub(crate) fn open(id: &str) -> io::Result<Self> {
+    pub(crate) fn open(id: &str, service: HANDLE) -> io::Result<Self> {
         if !is_id(id) {
             return Err(invalid("invalid sandbox launch ID"));
         }
-        let local = std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-            .ok_or_else(|| invalid("the Windows sandbox requires absolute LOCALAPPDATA"))?;
-        let base = fs::canonicalize(local)?.join(BASE);
-        let directory = base.join(format!("launch-{id}"));
-        let base_pin = directory_pin(&base)?;
+        let registry = Registry::open(false)?;
+        let owner = registry.owner_path(LaunchOwner::read(service)?);
+        let owner_pin = directory_pin(&owner)?;
+        let directory = owner.join(format!("launch-{id}"));
         let directory_pin = directory_pin(&directory)?;
         Ok(Self {
             id: id.into(),
             directory,
-            base,
-            _base: base_pin,
+            base: registry.base.clone(),
+            _owner: owner_pin,
+            _registry: registry,
             _directory: directory_pin,
         })
     }
@@ -115,7 +118,7 @@ impl Capsule {
         }
         let policy = Policy::parse(&json)?;
         for path in policy.read_roots.iter().chain(&policy.write_roots) {
-            let root = fs::canonicalize(path)?;
+            let root = crate::runtime_paths::policy_root(&policy, path)?;
             if contains(&root, &self.base) || contains(&self.base, &root) {
                 return Err(invalid("sandbox launch metadata overlaps an access root"));
             }
@@ -144,7 +147,7 @@ impl Capsule {
         let file = open(
             &self.directory.join(name),
             FILE_APPEND_DATA,
-            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
         )?;
         verify(&file, false)?;
         Ok(file)
@@ -206,7 +209,11 @@ fn open(path: &Path, access: u32, share: u32) -> io::Result<File> {
 }
 
 fn directory_pin(path: &Path) -> io::Result<File> {
-    let file = open(path, 0, FILE_SHARE_READ | FILE_SHARE_WRITE)?;
+    let file = open(
+        path,
+        FILE_LIST_DIRECTORY,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+    )?;
     verify(&file, true)?;
     Ok(file)
 }

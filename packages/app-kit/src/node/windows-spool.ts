@@ -47,7 +47,7 @@ export function windowsSpool(spec: ChildLaunchSpec, directory: string) {
       spec.command,
       ['spool-reclaim', id, stream, String(from), String(through)],
       {
-        env: spec.env,
+        env: { LOCALAPPDATA: spec.env.LOCALAPPDATA, SystemRoot: spec.env.SystemRoot },
         stdio: 'ignore',
         timeout: 5_000,
         windowsHide: true,

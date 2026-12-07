@@ -1,6 +1,6 @@
-use super::{Root, visit};
+use super::{Root, shared::Active, visit};
 use crate::{
-    acl_object::{Id, Label, Object, parse_sid, sid_text},
+    acl_object::{Id, Label, Marker, Object, parse_sid, sid_text},
     policy::invalid,
 };
 use serde::{Deserialize, Serialize};
@@ -11,36 +11,94 @@ use std::{
 };
 use windows_sys::Win32::Security::PSID;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Plan {
-    sid: String,
-    captured: u64,
-    roots: Vec<Anchor>,
-    entries: Vec<Entry>,
+    pub(super) sid: String,
+    pub(super) captured: u64,
+    #[serde(default)]
+    pub(super) direct_labels: bool,
+    pub(super) roots: Vec<Anchor>,
+    pub(super) entries: Vec<Entry>,
+    #[serde(skip)]
+    pub(super) joining: bool,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Anchor {
-    path: PathBuf,
-    id: Id,
-    write: bool,
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct Anchor {
+    pub(super) path: PathBuf,
+    pub(super) id: Id,
+    pub(super) write: bool,
+    #[serde(skip)]
+    pub(super) joining: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) group: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Entry {
-    path: PathBuf,
-    id: Id,
-    label: Option<Label>,
+#[derive(Clone, Serialize, Deserialize)]
+pub(super) struct Entry {
+    pub(super) path: PathBuf,
+    pub(super) id: Id,
+    pub(super) label: Option<Label>,
+    #[serde(skip)]
+    pub(super) marked: bool,
+    #[serde(skip)]
+    pub(super) directory: bool,
+    #[serde(skip)]
+    pub(super) covered: bool,
 }
 
 impl Plan {
     pub(super) fn capture(
         roots: &[Root],
         sid: PSID,
+        active: &BTreeMap<Id, Active>,
+        alive: impl Fn() -> io::Result<()>,
+    ) -> io::Result<Self> {
+        Self::observe(roots.iter(), sid, active, false, alive)
+    }
+
+    pub(super) fn missing(
+        &self,
+        roots: &[Root],
+        sid: PSID,
+        active: &BTreeMap<Id, Active>,
+        alive: impl Fn() -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let mut snapshot = Self::observe(
+            roots.iter().filter(|root| root.write),
+            sid,
+            active,
+            true,
+            alive,
+        )?;
+        for root in &mut snapshot.roots {
+            root.group = self
+                .roots
+                .iter()
+                .find(|known| known.id == root.id)
+                .and_then(|known| known.group.clone());
+        }
+        Ok(snapshot)
+    }
+
+    pub(super) fn any_missing(&self) -> bool {
+        self.entries.iter().any(|entry| !entry.covered)
+    }
+
+    pub(super) fn retain_missing(&mut self) {
+        self.entries.retain(|entry| !entry.covered);
+    }
+
+    fn observe<'a>(
+        roots: impl Iterator<Item = &'a Root>,
+        sid: PSID,
+        active: &BTreeMap<Id, Active>,
+        check_grant: bool,
         alive: impl Fn() -> io::Result<()>,
     ) -> io::Result<Self> {
         let mut plan = Self {
             sid: sid_text(sid)?,
+            direct_labels: true,
             // NTFS FILETIME counts 100 ns intervals from 1601-01-01.
             captured: 116_444_736_000_000_000
                 + (std::time::SystemTime::now()
@@ -50,21 +108,34 @@ impl Plan {
                     / 100) as u64,
             roots: Vec::new(),
             entries: Vec::new(),
+            joining: false,
         };
         let mut seen = BTreeSet::new();
         for root in roots {
+            let peer = active.get(&root.object.id()).filter(|_| root.write);
             plan.roots.push(Anchor {
                 path: root.path.clone(),
                 id: root.object.id(),
                 write: root.write,
+                group: peer.map(|peer| peer.group.clone()),
+                joining: peer.is_some(),
             });
             let mut save = |path: &Path, object: &Object| -> io::Result<()> {
                 alive()?;
                 if seen.insert(object.id()) {
+                    let has_grant = check_grant && object.has_grant(sid)?;
+                    let label = root.write.then(|| object.label()).transpose()?;
+                    let covered = has_grant
+                        && label.as_ref().is_some_and(Label::temporary_low)
+                        && peer.map_or(Ok(true), |peer| peer.marker.present(object))?;
                     plan.entries.push(Entry {
                         path: path.to_owned(),
                         id: object.id(),
-                        label: root.write.then(|| object.label()).transpose()?,
+                        marked: has_grant
+                            || peer.map_or(Ok(false), |group| group.marked(object))?,
+                        directory: object.directory(),
+                        covered,
+                        label,
                     });
                 }
                 Ok(())
@@ -77,40 +148,17 @@ impl Plan {
         Ok(plan)
     }
 
-    pub(super) fn grant(
-        &self,
-        sid: PSID,
-        mut alive: impl FnMut() -> io::Result<()>,
-    ) -> io::Result<()> {
-        for entry in &self.entries {
-            alive()?;
-            let Some(object) = Object::open_for_update(&entry.path, entry.label.is_some(), false)?
-            else {
-                return Err(invalid("sandbox file changed before grant"));
-            };
-            if object.id() != entry.id {
-                return Err(invalid("sandbox file identity changed before grant"));
-            }
-            if let Some(expected) = &entry.label
-                && &object.label()? != expected
-            {
-                return Err(invalid("sandbox integrity label changed before grant"));
-            }
-            // The run-specific SID serves as a marker during idempotent recovery. Record *all*
-            // originals durably before adding the first ACE; always add the ACE before lowering MIC.
-            object.grant(sid, entry.label.is_some())?;
-            if entry.label.is_some() {
-                object.set_low()?;
-            }
-        }
-        Ok(())
-    }
-
-    pub(super) fn conflicts(&self, requested: &[(PathBuf, bool)]) -> bool {
+    pub(super) fn conflicts(&self, requested: &[Root]) -> bool {
         self.roots.iter().any(|old| {
-            requested
-                .iter()
-                .any(|(new, write)| (*write || old.write) && super::overlap(&old.path, new))
+            requested.iter().any(|new| {
+                (new.write || old.write)
+                    && super::overlap(&old.path, &new.path)
+                    && !(old.group.is_some()
+                        && old.write
+                        && new.write
+                        && old.id == new.object.id()
+                        && old.path == new.path)
+            })
         })
     }
 }
@@ -126,7 +174,7 @@ fn reopen(path: &Path, id: Id, write: bool) -> io::Result<Option<Object>> {
     Object::by_id(path, id, write)
 }
 
-pub(super) fn restore(plan: &Plan) -> io::Result<()> {
+pub(super) fn restore(plan: &Plan, restore_mic: bool) -> io::Result<()> {
     if !plan.sid.starts_with("S-1-15-2-") {
         return Err(invalid("invalid sandbox recovery SID"));
     }
@@ -136,6 +184,12 @@ pub(super) fn restore(plan: &Plan) -> io::Result<()> {
         .iter()
         .filter_map(|entry| Some((entry.id, entry.label.as_ref()?)))
         .collect::<BTreeMap<_, _>>();
+    let marker = plan
+        .roots
+        .first()
+        .and_then(|root| root.group.as_deref())
+        .map(Marker::new)
+        .transpose()?;
     let mut first = None;
     for entry in &plan.entries {
         remember(
@@ -147,13 +201,23 @@ pub(super) fn restore(plan: &Plan) -> io::Result<()> {
                         return Ok(());
                     }
                     let marked = object.has_grant(sid.0)?;
-                    if let Some(original) = &entry.label
-                        && (marked || object.label()?.temporary_low())
-                    {
-                        object.restore_label(original)?;
+                    if restore_mic && let Some(original) = &entry.label {
+                        let member_or_group = marked
+                            || marker
+                                .as_ref()
+                                .map_or(Ok(false), |group| group.present(&object))?;
+                        // A group writes its marker before MIC and clears it after verification.
+                        // A later retry must respect edits made after this object was released.
+                        if member_or_group || marker.is_none() {
+                            object
+                                .recover_label(original, !plan.direct_labels && member_or_group)?;
+                        }
                     }
                     if marked {
                         object.revoke(sid.0)?;
+                    }
+                    if restore_mic && let Some(marker) = &marker {
+                        marker.clear(&object)?;
                     }
                 }
                 Ok(())
@@ -168,7 +232,14 @@ pub(super) fn restore(plan: &Plan) -> io::Result<()> {
                 if let Some(object) = reopen(&root.path, root.id, root.write)?
                     && object.traversable()
                 {
-                    restore_new(object, root.write, sid.0, &originals, plan.captured)?;
+                    restore_new(
+                        object,
+                        restore_mic,
+                        sid.0,
+                        &originals,
+                        marker.as_ref(),
+                        plan,
+                    )?;
                 }
                 Ok(())
             })(),
@@ -185,14 +256,15 @@ fn remember(first: &mut Option<io::Error>, result: io::Result<()>) {
 
 fn restore_new(
     directory: Object,
-    write: bool,
+    restore_mic: bool,
     sid: PSID,
     originals: &BTreeMap<Id, &Label>,
-    captured: u64,
+    marker: Option<&Marker>,
+    plan: &Plan,
 ) -> io::Result<()> {
     // Keep traversed ancestors pinned, without using the call stack for worker-created trees.
     let baseline = |object: &Object| -> io::Result<Option<Label>> {
-        if !write {
+        if !restore_mic {
             return Ok(None);
         }
         if let Some(original) = originals.get(&object.id()) {
@@ -201,7 +273,6 @@ fn restore_new(
         object.label().map(Some)
     };
     let mut first = None;
-    let directory = directory.traversal_pin()?;
     let mut levels = vec![(
         fs::read_dir(directory.current_path()?)?,
         None::<Object>,
@@ -214,35 +285,35 @@ fn restore_new(
         };
         let next = (|| -> io::Result<_> {
             let path = entry?.path();
-            let object = match Object::open_for_update(&path, write, true) {
+            let object = match Object::open_for_update(&path, true, true) {
                 Ok(Some(object)) => object,
                 Ok(None) => return Ok(None),
-                Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+                Err(error) if Object::missing(&error) => return Ok(None),
                 Err(error) => return Err(error),
             };
             let marked = object.has_grant(sid)?;
             if let Some(parent) = parent_label {
                 let known = originals.get(&object.id());
-                // An ordinary new file with a protected DACL can omit our inherited ACE while its
-                // MIC is still Low. Normalize that exact label only on a new, unaliased identity.
-                let born_here = object.single_identity() && object.created() >= captured;
-                let changed_label =
-                    (known.is_some() || marked || born_here) && object.label()?.temporary_low();
-                if changed_label {
-                    let restored = known.map_or_else(
+                // Old records predate provenance markers. New groups require an observed identity,
+                // member ACE or their independent marker; a birth time cannot prove parentage.
+                let tagged = marked || marker.map_or(Ok(false), |group| group.present(&object))?;
+                if tagged || (marker.is_none() && known.is_some()) {
+                    let original = known.map_or_else(
                         || parent.inherited(object.directory()),
                         |original| (*original).clone(),
                     );
-                    object.restore_label(&restored)?;
+                    object.recover_label(&original, !plan.direct_labels && tagged)?;
                 }
             }
             if marked {
                 object.revoke(sid)?;
             }
-            // Reparse leaves can inherit our metadata. SetSecurityInfo uses only the verified
+            if restore_mic && let Some(marker) = marker {
+                marker.clear(&object)?;
+            }
+            // Reparse leaves can inherit our metadata. The security update uses only the verified
             // OPEN_REPARSE_POINT handle; neither enumerate nor change their external targets.
             if object.traversable() {
-                let object = object.traversal_pin()?;
                 let label = baseline(&object)?;
                 Ok(Some((fs::read_dir(path)?, Some(object), label)))
             } else {
@@ -259,3 +330,6 @@ fn restore_new(
     }
     first.map_or(Ok(()), Err)
 }
+
+#[path = "acl_grant.rs"]
+mod grant;

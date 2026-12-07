@@ -5,6 +5,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isolatedLaunch, trustedEnvironment, writableTemp, type LaunchSpec } from './sandbox.js';
 import { backendProfile, type RuntimeNetwork } from './seatbelt.js';
+import { windowsRuntimePaths, type WindowsRuntimePaths } from './windows-runtime-paths.js';
 import {
   isInside,
   runtimeToolchainDir,
@@ -76,6 +77,7 @@ interface BackendLaunchOptions {
   entry: string;
   entryArgs: string[];
   node: NodeBinary;
+  windowsRuntime?: WindowsRuntimePaths;
   /** Node flags placed before the entry, such as the heap cap. */
   nodeFlags?: string[];
   env: RuntimeEnv;
@@ -136,10 +138,16 @@ function profileName(runtimeId: string, versionDir: string, network: RuntimeNetw
 /** Writes the sandboxed runtime's profile if it needs one and returns how to spawn the runtime. */
 export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec {
   if (!isRuntimeId(options.runtimeId)) throw new Error(`Invalid runtime id: ${options.runtimeId}`);
-  const versionDir = realpath(options.versionDir);
-  const entry = entryInside(versionDir, options.entry);
-  fs.mkdirSync(options.dataDir, { recursive: true });
-  const dataDir = realpath(options.dataDir);
+  const windowsRuntime =
+    process.platform === 'win32'
+      ? windowsRuntimePaths(options.versionDir, options.entry, options.dataDir)
+      : undefined;
+  const versionDir = windowsRuntime?.code.path ?? realpath(options.versionDir);
+  const entry = windowsRuntime
+    ? path.relative(versionDir, windowsRuntime.entry.path)
+    : entryInside(versionDir, options.entry);
+  if (!windowsRuntime) fs.mkdirSync(options.dataDir, { recursive: true });
+  const dataDir = windowsRuntime?.data.path ?? realpath(options.dataDir);
   const runtimeDir = runtimeToolchainDir();
   const bootstrap = path.join(runtimeDir, 'bootstrap.mjs');
   const nodeFlags =
@@ -163,6 +171,7 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
       entry: bootstrap,
       entryArgs: [versionDir, entry],
       node: nodeBinary(options.nodePath),
+      ...(windowsRuntime ? { windowsRuntime } : {}),
       nodeFlags,
       env: trusted ? { ...trustedEnvironment(), ...env } : env,
       trusted,
