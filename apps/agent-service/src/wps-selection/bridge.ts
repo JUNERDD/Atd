@@ -154,6 +154,7 @@ export function registerWpsSelectionRoutes(
     async (request, reply) => {
       const since = Number(request.query.since);
       if (!Number.isSafeInteger(since) || since < 0) return reply.code(400).send();
+      reply.header('cache-control', 'no-store');
       return bridge.sample(since);
     },
   );

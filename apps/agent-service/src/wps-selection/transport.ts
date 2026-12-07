@@ -45,6 +45,7 @@ export class WpsSelectionTransport {
   private sequence = 0;
   private pending: {
     id: string;
+    since: number;
     finish: (snapshot: Static<typeof SnapshotSchema> | null) => void;
   } | null = null;
   private origin = '';
@@ -110,6 +111,7 @@ export class WpsSelectionTransport {
       const timer = setTimeout(() => this.pending?.id === id && this.pending.finish(null), 100);
       this.pending = {
         id,
+        since,
         finish: (event) => {
           clearTimeout(timer);
           this.pending = null;
@@ -233,10 +235,20 @@ export class WpsSelectionTransport {
         requestId !== this.pending?.id
       )
         return reply.code(409).send();
-      if (event.sequence < this.sequence || event.occurredAt > Date.now() + 50)
-        return reply.code(409).send();
+      const age = Date.now() - event.occurredAt;
+      if (event.sequence < this.sequence || age < -50) return reply.code(409).send();
       this.sequence = event.sequence;
-      this.latest = event;
+      // Only the matching live request carries the HWND. Cached context can outlive that window.
+      const { windowHandle, ...context } = event;
+      if (
+        windowHandle !== undefined &&
+        (event.kind !== 'cells' || event.occurredAt < this.pending.since || age < 0 || age > 2000)
+      ) {
+        context.kind = 'clear';
+        context.hasContent = false;
+        snapshot.event = context;
+      }
+      this.latest = context;
       this.pending.finish(snapshot);
       return reply.code(204).send();
     });
