@@ -323,3 +323,9 @@ impl Host {
         }
     }
 }
+
+impl Drop for Host {
+    fn drop(&mut self) {
+        self.shutdown();
+    }
+}

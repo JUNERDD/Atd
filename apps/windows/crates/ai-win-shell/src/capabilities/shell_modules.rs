@@ -1,4 +1,3 @@
-pub use super::cancellation::Invocation;
 use crate::app::module_windows::{Caller, ModuleWindows};
 use ai_win_core::capabilities::{
     arbiter::DeviceArbiter,
@@ -6,6 +5,7 @@ use ai_win_core::capabilities::{
     surfaces::{RendererSurface, SurfaceEvent},
 };
 pub use ai_win_relay::renderer_calls::RendererCall;
+pub use ai_win_relay::service_operations::{Invocation, ServiceOperation};
 use ai_win_relay::{
     RelayState,
     control_inbox::ComputerEvent,
@@ -70,6 +70,19 @@ pub trait Extension {
         _: &Invocation,
     ) -> Result<Value, String> {
         Err("Unsupported operation".into())
+    }
+    /// A deferred provider retains the one-shot reply and returns to the STA after admission.
+    fn start_operation(
+        &self,
+        owner: HWND,
+        op: &str,
+        input: &Value,
+        consumer: &Value,
+        reply: ServiceOperation,
+    ) {
+        super::cancellation::run_sync(owner, reply, |invocation| {
+            self.operation(owner, op, input, consumer, invocation)
+        });
     }
     fn service_connection(&self, _: ServiceConnectionChange) {}
     fn control(&self, _: &Value, _: &ControlReply) {}
@@ -253,20 +266,23 @@ impl ShellModules {
         entry.ext.post(caller, name, args)
     }
 
-    pub fn operation(
+    pub(super) fn start_operation(
         &self,
         owner: HWND,
         op: &str,
         input: &Value,
         consumer: &Value,
-        invocation: &Invocation,
-    ) -> Result<Value, String> {
-        self.registry
+        reply: ServiceOperation,
+    ) {
+        if let Some(entry) = self
+            .registry
             .operation(op)
             .and_then(|i| self.entries.get(i))
-            .ok_or("Shell capability is unavailable")?
-            .ext
-            .operation(owner, op, input, consumer, invocation)
+        {
+            entry.ext.start_operation(owner, op, input, consumer, reply);
+        } else {
+            reply.complete(Err("Shell capability is unavailable".into()));
+        }
     }
 
     pub fn control(&self, frame: &Value, reply: &ControlReply) {

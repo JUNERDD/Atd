@@ -11,6 +11,38 @@ use service_socket::MAX_MESSAGE_BYTES;
 
 mod service_frames;
 
+#[tokio::test]
+async fn closed_outgoing_queue_waits_for_the_explicit_socket_close_reason() {
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio_tungstenite::tungstenite::protocol::Role;
+
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (client, peer) = tokio::join!(
+        TcpStream::connect(listener.local_addr().unwrap()),
+        listener.accept()
+    );
+    let _peer = peer.unwrap();
+    let mut socket = ServiceSocket::from_raw_socket(client.unwrap(), Role::Client, None).await;
+    let relay = RelayState::new().unwrap();
+    let mut endpoints = relay.endpoints();
+    let (outgoing, mut sends) = mpsc::channel(1);
+    let (close, mut closing) = oneshot::channel();
+    drop(outgoing);
+
+    let work = exchange(
+        &mut socket,
+        &mut endpoints,
+        &mut sends,
+        &mut closing,
+        &|_| true,
+    );
+    tokio::pin!(work);
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    assert!(work.as_mut().poll(&mut context).is_pending());
+    close.send(Frame::close(3001, "finished")).unwrap();
+    assert!(matches!(work.await, (Frame::Close(3001, reason), false) if reason == "finished"));
+}
+
 #[test]
 fn inbox_bounds_empty_frames_and_preserves_control_with_a_full_payload() {
     let mut inbox = Inbox::default();
