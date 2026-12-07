@@ -84,7 +84,7 @@ fn admit(
 }
 
 fn next_reply(frames: &mut mpsc::Receiver<Outgoing>) -> Value {
-    let Message::Text(text) = frames.try_recv().unwrap().frame else {
+    let Message::Text(text) = frames.try_recv().unwrap().frame.message else {
         panic!("expected text")
     };
     serde_json::from_str(&text).unwrap()
@@ -335,4 +335,5 @@ fn duplicate_in_flight_request_cannot_reply_for_the_original() {
     ));
 }
 
+mod observation;
 mod socket;
