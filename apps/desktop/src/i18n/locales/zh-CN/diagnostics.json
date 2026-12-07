@@ -270,5 +270,12 @@
     "exportLabel": "导出脱敏诊断包",
     "exportDescription": "预览已脱敏的诊断文件并保存为 .zip 诊断包。",
     "exportKeywords": "导出 诊断包 支持包 日志 崩溃 脱敏 隐私"
+  },
+  "windowsOcrReasons": {
+    "package_identity_missing": "OCR 需要使用已打包安装的 Atd。",
+    "package_identity_unknown": "Atd 无法读取自己的 Windows 包标识。",
+    "language_pack_missing": "未找到 Windows OCR 语言包。请在 Windows 设置中添加支持 OCR 的语言。",
+    "language_probe_failed": "Atd 无法读取此设备上已安装的 Windows OCR 语言。",
+    "available": "Windows OCR 语言已可用。"
   }
 }

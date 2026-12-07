@@ -174,7 +174,7 @@
     },
     "ocrLanguages": {
       "title": "OCR languages",
-      "description": "Install a Windows OCR language pack to recognize text in that language."
+      "description": "Windows OCR uses language packs to recognize text in captures."
     },
     "startup": {
       "title": "Startup apps",

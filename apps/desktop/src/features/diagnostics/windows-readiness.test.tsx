@@ -81,16 +81,10 @@ describe('Windows renderer readiness smoke', () => {
     );
     fireEvent.click(mic);
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Open Windows Settings for OCR languages' }),
-    );
-    await waitFor(() =>
-      expect(openSection.mock.calls).toEqual([
-        ['system-microphone'],
-        ['system-microphone'],
-        ['system-language'],
-      ]),
-    );
+    expect(
+      screen.queryByRole('button', { name: 'Open Windows Settings for OCR languages' }),
+    ).toBeNull();
+    expect(openSection.mock.calls).toEqual([['system-microphone'], ['system-microphone']]);
   });
 
   it('keeps the Windows Computer rows on a report failure, retries and refreshes on activation', async () => {

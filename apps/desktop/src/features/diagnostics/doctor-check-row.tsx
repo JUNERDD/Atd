@@ -28,6 +28,8 @@ import {
 } from './diagnostics-labels';
 import type { UnifiedDoctorCheck } from './diagnostics-model';
 import { settingsRemediationTarget } from './settings-remediation';
+import { canOpenOcrLanguageSettings, windowsOcrReason } from './windows-ocr-readiness';
+import { WINDOWS_CHECKS, WINDOWS_SETTINGS_SECTIONS } from './windows-readiness';
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
   pass: 'secondary',
@@ -90,8 +92,13 @@ export function DoctorCheckRow({
   const [open, setOpen] = useState(false);
 
   const title = translateCheckTitle(t, check.id);
-  const reason = translateReason(t, check.reasonCode);
-  const remediation = check.remediation;
+  const ocrReason = windowsOcrReason(check);
+  const reason = ocrReason ? t(ocrReason) : translateReason(t, check.reasonCode);
+  const concernsOcr =
+    check.id === WINDOWS_CHECKS.ocrLanguages.id ||
+    check.remediation?.settingsSection === WINDOWS_SETTINGS_SECTIONS.ocrLanguages;
+  const remediation =
+    concernsOcr && !canOpenOcrLanguageSettings(check) ? undefined : check.remediation;
   const remediationText = remediation ? translateRemediation(t, remediation.remediationCode) : null;
   const actionLabel =
     remediation?.action === 'open_settings_section' &&

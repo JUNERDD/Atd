@@ -4,6 +4,7 @@ import { Card } from '@atd/ui/components/card';
 import { ItemGroup } from '@atd/ui/components/item';
 import { StatusRow } from '../computer/status-row';
 import { useWindowsReadiness, windowsStatus } from '../diagnostics/windows-readiness';
+import { canOpenOcrLanguageSettings, windowsOcrReason } from '../diagnostics/windows-ocr-readiness';
 import {
   WindowsReadinessRefresh,
   WindowsSettingsAction,
@@ -13,13 +14,19 @@ import { OnboardingStep } from './onboarding-step';
 import type { StepRenderProps } from './onboarding-types';
 
 export function WindowsReadinessStep({ focusHeading, saveProgress }: StepRenderProps) {
-  const { t } = useTranslation('onboarding');
+  const { t } = useTranslation(['onboarding', 'diagnostics']);
   const { t: tCommon } = useTranslation('common');
   const readiness = useWindowsReadiness();
   const webview = readiness.check('webview2');
   const version = webview?.metrics.find((metric) => metric.key === 'version')?.value;
-  const status = (name: 'webview2' | 'microphone' | 'ocrLanguages') =>
+  const status = (name: 'webview2' | 'microphone') =>
     tCommon(`windowsReadiness.${windowsStatus(readiness.check(name), readiness.checking)}`);
+  const ocr = readiness.check('ocrLanguages');
+  const ocrReason = windowsOcrReason(ocr);
+  const ocrStatus = windowsStatus(
+    ocr?.status === 'pass' && !ocrReason ? undefined : ocr,
+    readiness.checking,
+  );
 
   return (
     <OnboardingStep
@@ -58,10 +65,10 @@ export function WindowsReadinessStep({ focusHeading, saveProgress }: StepRenderP
             stackAction
             icon={<ScanText aria-hidden="true" />}
             title={t('windowsReadiness.ocrLanguages.title')}
-            description={t('windowsReadiness.ocrLanguages.description')}
-            note={status('ocrLanguages')}
+            description={t(ocrReason ?? 'windowsReadiness.ocrLanguages.description')}
+            note={tCommon(`windowsReadiness.${ocrStatus}`)}
             action={
-              readiness.check('ocrLanguages')?.status !== 'pass' && (
+              canOpenOcrLanguageSettings(ocr) && (
                 <WindowsSettingsAction
                   name="ocrLanguages"
                   title={t('windowsReadiness.ocrLanguages.title')}

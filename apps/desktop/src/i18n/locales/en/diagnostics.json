@@ -270,5 +270,12 @@
     "exportLabel": "Export redacted support bundle",
     "exportDescription": "Preview scrubbed diagnostics files and save a .zip support archive.",
     "exportKeywords": "export bundle zip logs crash redaction privacy"
+  },
+  "windowsOcrReasons": {
+    "package_identity_missing": "OCR requires a packaged installation of Atd.",
+    "package_identity_unknown": "Atd couldn’t read its Windows package identity.",
+    "language_pack_missing": "No Windows OCR language pack was found. Add a language with OCR support in Windows Settings.",
+    "language_probe_failed": "Atd couldn’t read the Windows OCR languages installed on this device.",
+    "available": "Windows OCR languages are available."
   }
 }

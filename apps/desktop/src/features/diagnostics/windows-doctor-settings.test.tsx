@@ -1,20 +1,26 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { TooltipProvider } from '@atd/ui/components/tooltip';
 import { afterEach, expect, it, vi } from 'vitest';
 import { installBridge } from '../../../tests/app-test-bridge';
 import type { ShellDoctorReport } from '../../client/diagnostics-contract';
 import { changeAppLanguage } from '../../i18n';
+import { WindowsReadinessStep } from '../onboarding/step-windows-readiness';
 import { SettingsNavigationContext } from '../settings/settings-navigation';
 import { DiagnosticsSettings } from './diagnostics-settings';
 
 type Check = ShellDoctorReport['checks'][number];
 
-function check(id: string, settingsSection?: string): Check {
+function check(
+  id: string,
+  settingsSection?: string,
+  reasonCode = 'not_granted',
+  status: Check['status'] = 'warn',
+): Check {
   return {
     id,
     layer: 'shell_and_toolchain',
-    status: 'warn',
-    reasonCode: 'not_granted',
+    status,
+    reasonCode,
     durationMs: 0,
     metrics: [],
     ...(settingsSection
@@ -33,7 +39,7 @@ const checks = [
   check('windows.webview2'),
   check('windows.microphone', 'system-microphone'),
   check('windows.uipi'),
-  check('windows.ocr_languages', 'system-language'),
+  check('windows.ocr_languages', 'system-language', 'language_pack_missing'),
   check('windows.startup', 'system-startup'),
   check('windows.uia'),
   check('windows.capture'),
@@ -41,7 +47,7 @@ const checks = [
   check('windows.unrecognized', 'system-unrecognized'),
 ];
 
-function install() {
+function install(reportChecks = checks) {
   installBridge();
   vi.stubGlobal('__atdPlatform', 'win32');
   const desktop = window.desktop!;
@@ -56,7 +62,7 @@ function install() {
         serviceState: 'running',
         serviceFailureCode: null,
         serviceFailureSummary: null,
-        checks,
+        checks: reportChecks,
         rings: [],
       }),
       runDoctor: async (includeConnectivity = false) => ({
@@ -146,5 +152,123 @@ it.each([
     const unknown = screen.getByText(/windows\.unrecognized/).closest('li')!;
     expect(within(unknown).queryByRole('button', { name: native })).toBeNull();
     expect(within(unknown).queryByRole('button', { name: internal })).toBeNull();
+  },
+);
+
+const ocrCases = [
+  {
+    code: 'package_identity_missing',
+    status: 'skipped',
+    en: 'OCR requires a packaged installation of Atd.',
+    zh: 'OCR 需要使用已打包安装的 Atd。',
+    section: 'system-language',
+    opens: false,
+  },
+  {
+    code: 'package_identity_unknown',
+    status: 'skipped',
+    en: 'Atd couldn’t read its Windows package identity.',
+    zh: 'Atd 无法读取自己的 Windows 包标识。',
+    section: 'system-language',
+    opens: false,
+  },
+  {
+    code: 'language_pack_missing',
+    status: 'warn',
+    en: 'No Windows OCR language pack was found. Add a language with OCR support in Windows Settings.',
+    zh: '未找到 Windows OCR 语言包。请在 Windows 设置中添加支持 OCR 的语言。',
+    section: 'system-language',
+    opens: true,
+  },
+  {
+    code: 'language_pack_missing',
+    status: 'warn',
+    en: 'No Windows OCR language pack was found. Add a language with OCR support in Windows Settings.',
+    zh: '未找到 Windows OCR 语言包。请在 Windows 设置中添加支持 OCR 的语言。',
+    section: undefined,
+    opens: false,
+  },
+  {
+    code: 'language_pack_missing',
+    status: 'warn',
+    en: 'No Windows OCR language pack was found. Add a language with OCR support in Windows Settings.',
+    zh: '未找到 Windows OCR 语言包。请在 Windows 设置中添加支持 OCR 的语言。',
+    section: 'system-startup',
+    opens: false,
+  },
+  {
+    code: 'language_probe_failed',
+    status: 'fail',
+    en: 'Atd couldn’t read the Windows OCR languages installed on this device.',
+    zh: 'Atd 无法读取此设备上已安装的 Windows OCR 语言。',
+    section: 'system-language',
+    opens: false,
+  },
+  {
+    code: 'available',
+    status: 'pass',
+    en: 'Windows OCR languages are available.',
+    zh: 'Windows OCR 语言已可用。',
+    section: 'system-language',
+    opens: false,
+  },
+] as const;
+
+const reviewLocales = [
+  {
+    locale: 'en',
+    guideAction: 'Open Windows Settings for OCR languages',
+    doctorAction: 'Open Windows Settings',
+  },
+  {
+    locale: 'zh-CN',
+    guideAction: '打开“OCR 语言”对应的 Windows 设置',
+    doctorAction: '打开 Windows 设置',
+  },
+] as const;
+
+it.each(reviewLocales.flatMap((locale) => ocrCases.map((check) => ({ ...locale, ...check }))))(
+  'reports $code in $locale with section $section and opens settings only when declared ($opens)',
+  async ({ locale, guideAction, doctorAction, code, status, section, en, zh, opens }) => {
+    await changeAppLanguage(locale);
+    const openSection = install([check('windows.ocr_languages', section, code, status)]);
+    const saveProgress = vi.fn(async () => {});
+    render(
+      <>
+        <div data-testid="welcome-guide">
+          <WindowsReadinessStep
+            snapshot={null}
+            goals={{ hotkey: false, selection: false, screenshot: false, provider: false }}
+            focusHeading={false}
+            atRest
+            saveProgress={saveProgress}
+            goTo={vi.fn()}
+          />
+        </div>
+        <div data-testid="doctor-checks">
+          <TooltipProvider>
+            <DiagnosticsSettings />
+          </TooltipProvider>
+        </div>
+      </>,
+    );
+
+    const expected = locale === 'en' ? en : zh;
+    const guide = within(screen.getByTestId('welcome-guide'));
+    const doctor = within(screen.getByTestId('doctor-checks'));
+    const guideRow = within((await guide.findByText(expected)).closest('li')!);
+    const doctorRow = within((await doctor.findByText(expected)).closest('li')!);
+
+    if (opens) {
+      fireEvent.click(guideRow.getByRole('button', { name: guideAction }));
+      await waitFor(() => expect(openSection).toHaveBeenCalledExactlyOnceWith('system-language'));
+      expect(saveProgress).toHaveBeenCalledOnce();
+      fireEvent.click(doctorRow.getByRole('button', { name: doctorAction }));
+      expect(openSection.mock.calls).toEqual([['system-language'], ['system-language']]);
+    } else {
+      expect(guideRow.queryByRole('button', { name: guideAction })).toBeNull();
+      expect(doctorRow.queryByRole('button', { name: doctorAction })).toBeNull();
+      expect(openSection).not.toHaveBeenCalled();
+    }
   },
 );

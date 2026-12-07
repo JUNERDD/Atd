@@ -174,7 +174,7 @@
     },
     "ocrLanguages": {
       "title": "OCR 语言",
-      "description": "安装相应的 Windows OCR 语言包后，即可识别该语言的文字。"
+      "description": "Windows OCR 使用语言包识别截图中的文字。"
     },
     "startup": {
       "title": "启动应用",
