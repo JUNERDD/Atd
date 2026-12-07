@@ -1,3 +1,6 @@
+mod surfaces;
+pub(super) use surfaces::fixed;
+pub(super) mod drop_content;
 pub(super) mod import_binding;
 use super::{app_loop::App, renderer::Session};
 use crate::win32::{Surface, SystemAppearance, Window};
@@ -236,7 +239,7 @@ impl ModuleWindows {
 
     pub(super) fn closed(&self, app: &App, surface: &Surface) {
         if *surface == Surface::Panel {
-            app.imports.invalidate();
+            app.imports.invalidate(app);
         }
         self.update(app, surface, SurfaceLifecycle::close);
     }
@@ -244,7 +247,7 @@ impl ModuleWindows {
     pub(super) fn invalidated(&self, app: &App, window: &Window) {
         if app.owns_window(window) {
             if window.surface == Surface::Panel {
-                app.imports.invalidate();
+                app.imports.invalidate(app);
             }
             self.update(app, &window.surface, SurfaceLifecycle::invalidate);
         }
@@ -325,25 +328,6 @@ impl App {
             surface: window.surface.clone(),
             document: window.document.get(),
             token: fixed(&window.surface).and_then(|surface| self.module_windows.document(surface)),
-        }
-    }
-}
-
-pub(super) fn fixed(surface: &Surface) -> Option<RendererSurface> {
-    match surface {
-        Surface::Panel => Some(RendererSurface::Panel),
-        Surface::Settings => Some(RendererSurface::Settings),
-        Surface::Onboarding => Some(RendererSurface::Onboarding),
-        _ => None,
-    }
-}
-
-impl From<RendererSurface> for Surface {
-    fn from(value: RendererSurface) -> Self {
-        match value {
-            RendererSurface::Panel => Self::Panel,
-            RendererSurface::Settings => Self::Settings,
-            RendererSurface::Onboarding => Self::Onboarding,
         }
     }
 }
