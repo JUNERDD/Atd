@@ -35,7 +35,7 @@ impl std::fmt::Debug for Record {
     }
 }
 
-pub fn parse(record: &[u8], auth: &[u8]) -> Result<(Record, String), &'static str> {
+pub fn parse(record: &[u8], auth: &[u8]) -> Result<(Record, String, &'static str), &'static str> {
     let record: Record = serde_json::from_slice(record).map_err(|_| "Invalid endpoint record")?;
     let token: TokenFile = serde_json::from_slice(auth).map_err(|_| "Invalid token record")?;
     if record.protocol_version != "1" {
@@ -54,15 +54,27 @@ pub fn parse(record: &[u8], auth: &[u8]) -> Result<(Record, String), &'static st
     {
         return Err("Endpoint identity mismatch");
     }
-    let authority = match record.host.as_str() {
-        "127.0.0.1" | "localhost" => record.host.as_str(),
-        "::1" | "[::1]" => "[::1]",
-        _ => return Err("Service requires loopback"),
-    };
-    if record.url != format!("http://{authority}:{}", record.port) {
-        return Err("Invalid service URL");
+    let listener_host = listener_host(&record.host, record.port, &record.url)?;
+    Ok((record, token.token, listener_host))
+}
+
+// Fastify records the requested host separately from the actual bound address in the URL.
+// Match exact local authorities, without URL normalization or a DNS lookup.
+fn listener_host(host: &str, port: u16, url: &str) -> Result<&'static str, &'static str> {
+    let origin = url.strip_suffix('/').unwrap_or(url);
+    for (name, authority) in [
+        ("127.0.0.1", "127.0.0.1"),
+        ("::1", "[::1]"),
+        ("localhost", "localhost"),
+    ] {
+        if (host == name || host == "localhost")
+            && (origin == format!("http://{authority}:{port}")
+                || (port == 80 && origin == format!("http://{authority}")))
+        {
+            return Ok(name);
+        }
     }
-    Ok((record, token.token))
+    Err("Invalid loopback service URL")
 }
 
 pub fn data_directory(
@@ -70,22 +82,86 @@ pub fn data_directory(
     local_app_data: Option<PathBuf>,
     development: bool,
 ) -> Result<PathBuf, &'static str> {
-    if let Some(value) = override_path.map(str::trim).filter(|s| !s.is_empty()) {
-        return Ok(value.into());
+    let dir = match override_path.map(str::trim).filter(|s| !s.is_empty()) {
+        Some(value) => PathBuf::from(value),
+        None => local_app_data
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .ok_or("LOCALAPPDATA is unavailable")?
+            .join(if development {
+                "AgentService Dev"
+            } else {
+                "AgentService"
+            }),
+    };
+    if dir.as_os_str().as_encoded_bytes().contains(&0) {
+        return Err("Invalid service data directory");
     }
-    Ok(local_app_data
-        .ok_or("LOCALAPPDATA is unavailable")?
-        .join(if development {
-            "AgentService Dev"
-        } else {
-            "AgentService"
-        }))
+    // Resolve in the shell process before the bundled Node process changes cwd to resources.
+    std::path::absolute(dir).map_err(|_| "Could not resolve the service data directory")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;
+    fn endpoint(host: &str, port: u16, url: &str) -> Result<&'static str, &'static str> {
+        let record = json!({"version":1,"protocolVersion":"1","serviceId":"fixture",
+            "epoch":1,"startedAt":"now","host":host,"port":port,"url":url,"pid":1});
+        let token =
+            json!({"version":1,"serviceId":"fixture","createdAt":"now","token":"x".repeat(32)});
+        parse(record.to_string().as_bytes(), token.to_string().as_bytes()).map(|(_, _, host)| host)
+    }
+
+    #[test]
+    fn fastify_localhost_can_publish_its_numeric_listener() {
+        for (host, port, url, listener) in [
+            ("localhost", 8327, "http://127.0.0.1:8327", "127.0.0.1"),
+            ("localhost", 8327, "http://[::1]:8327/", "::1"),
+            ("localhost", 80, "http://localhost/", "localhost"),
+            ("::1", 80, "http://[::1]", "::1"),
+            ("127.0.0.1", 80, "http://127.0.0.1:80/", "127.0.0.1"),
+        ] {
+            assert_eq!(endpoint(host, port, url), Ok(listener), "{host} {url}");
+        }
+        for (host, port, url) in [
+            ("localhost", 8327, "http://127.0.0.1:8328"),
+            ("localhost", 8327, "http://192.0.2.1:8327"),
+            ("localhost", 8327, "http://127.1:8327"),
+            ("localhost", 8327, "http://user@localhost:8327"),
+            ("localhost", 8327, "https://localhost:8327"),
+            ("localhost", 8327, "http://localhost:8327/?"),
+            ("localhost", 8327, "http://localhost:8327/./"),
+            ("localhost", 8327, "http://localhost:8327/#"),
+            ("localhost", 80, "http://localhost:080"),
+            ("localhost", 0, "http://localhost:0"),
+            ("127.0.0.1", 8327, "http://[::1]:8327"),
+            ("::1", 8327, "http://localhost:8327"),
+            ("[::1]", 8327, "http://[::1]:8327"),
+        ] {
+            assert!(endpoint(host, port, url).is_err(), "{host} {url}");
+        }
+    }
+
+    #[test]
+    fn relative_service_directory_is_fixed_before_changing_child_cwd() {
+        let root = std::env::current_dir().unwrap();
+        let expected = root.join("relative profile");
+        let data = data_directory(Some(" relative profile "), None, false).unwrap();
+        assert_eq!(data, expected);
+        assert_eq!(root.join("installation/resources").join(&data), expected);
+        let local = root.join("local");
+        assert_eq!(
+            data_directory(Some("  "), Some(local.clone()), true).unwrap(),
+            local.join("AgentService Dev")
+        );
+        assert_eq!(
+            data_directory(None, Some(local.clone()), false).unwrap(),
+            local.join("AgentService")
+        );
+        assert!(data_directory(Some("bad\0name"), Some(local), false).is_err());
+        assert!(data_directory(None, None, false).is_err());
+    }
+
     #[test]
     fn binds_token_host_protocol_and_listener() {
         let mut record = json!({"version":1,"protocolVersion":"1","serviceId":"fixture","pid":1,"epoch":2,

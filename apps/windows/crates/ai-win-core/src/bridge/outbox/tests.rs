@@ -8,15 +8,15 @@ fn frame(data: &str) -> Value {
 fn schedules_once_per_turn_and_batches_only_contiguous_socket_frames() {
     let mut outbox = BridgeOutbox::new(100);
     assert_eq!(outbox.page_did_become_ready(), Action::None);
-    assert_eq!(outbox.post_frame(frame("a")), Action::Flush);
-    assert_eq!(outbox.post_frame(frame("b")), Action::None);
+    assert_eq!(outbox.post_frame(frame("a")).unwrap(), Action::Flush);
+    assert_eq!(outbox.post_frame(frame("b")).unwrap(), Action::None);
     assert_eq!(outbox.post(json!("gap"), Scope::Document), Action::None);
-    assert_eq!(outbox.post_frame(frame("c")), Action::None);
-    assert_eq!(outbox.post_frame(frame("dd")), Action::None);
-    assert_eq!(outbox.pending_frame_bytes(), 201);
+    assert_eq!(outbox.post_frame(frame("c")).unwrap(), Action::None);
+    assert_eq!(outbox.post_frame(frame("dd")).unwrap(), Action::None);
+    assert_eq!(outbox.outstanding_frame_bytes(), 201);
     let first = outbox.next_message().unwrap();
     assert_eq!(first["payload"]["frames"], json!([frame("a"), frame("b")]));
-    assert_eq!(outbox.pending_frame_bytes(), 101);
+    assert_eq!(outbox.outstanding_frame_bytes(), 201);
     assert!(outbox.next_message().is_none());
     assert_eq!(outbox.completed(0), Action::Flush);
     assert_eq!(outbox.next_message(), Some(json!("gap")));
@@ -90,15 +90,15 @@ fn keeps_latest_per_app_state_and_replays_it_before_pending_messages() {
 fn one_oversized_frame_can_drain_and_pending_frames_can_be_discarded_selectively() {
     let mut outbox = BridgeOutbox::new(1);
     assert_eq!(outbox.page_did_become_ready(), Action::None);
-    assert_eq!(outbox.post_frame(frame("large")), Action::Flush);
-    assert_eq!(outbox.post_frame(frame("waiting")), Action::None);
+    assert_eq!(outbox.post_frame(frame("large")).unwrap(), Action::Flush);
+    assert_eq!(outbox.post_frame(frame("waiting")).unwrap(), Action::None);
     assert_eq!(outbox.post(json!("closed"), Scope::Document), Action::None);
     assert_eq!(
         outbox.next_message().unwrap()["payload"]["frames"],
         json!([frame("large")])
     );
-    outbox.drop_pending_frames();
-    assert_eq!(outbox.pending_frame_bytes(), 0);
+    outbox.drop_pending_socket_data();
+    assert_eq!(outbox.outstanding_frame_bytes(), 54);
     assert_eq!(outbox.completed(0), Action::Flush);
     assert_eq!(outbox.next_message(), Some(json!("closed")));
 }
@@ -109,8 +109,15 @@ fn defaults_split_frames_at_four_mib_and_preserve_an_exact_sixty_four_mib_frame(
     assert_eq!(outbox.page_did_become_ready(), Action::None);
     let frame_bytes = 2 * 1024 * 1024;
     let data = "x".repeat(frame_bytes);
-    assert_eq!(outbox.post_frame(frame(&data)), Action::Flush);
-    assert_eq!(outbox.post_frame(frame(&data)), Action::None);
+    let fits = frame(&data[..frame_bytes - 49]);
+    assert_eq!(outbox.post_frame(fits.clone()).unwrap(), Action::Flush);
+    assert_eq!(outbox.post_frame(fits).unwrap(), Action::None);
+    let batch = outbox.next_message().unwrap();
+    assert_eq!(batch["payload"]["frames"].as_array().unwrap().len(), 2);
+    assert_eq!(outbox.completed(0), Action::None);
+
+    assert_eq!(outbox.post_frame(frame(&data)).unwrap(), Action::Flush);
+    assert_eq!(outbox.post_frame(frame(&data)).unwrap(), Action::None);
     let first = outbox.next_message().unwrap();
     assert_eq!(first["payload"]["frames"].as_array().unwrap().len(), 1);
     assert_eq!(outbox.completed(0), Action::Flush);
@@ -120,7 +127,9 @@ fn defaults_split_frames_at_four_mib_and_preserve_an_exact_sixty_four_mib_frame(
 
     let max = 64 * 1024 * 1024;
     assert_eq!(
-        outbox.post_frame(json!({"socketId":"s","kind":"message","data":"x".repeat(max)})),
+        outbox
+            .post_frame(json!({"socketId":"s","kind":"message","data":"x".repeat(max)}))
+            .unwrap(),
         Action::Flush
     );
     let batch = outbox.next_message().unwrap();
@@ -132,5 +141,10 @@ fn defaults_split_frames_at_four_mib_and_preserve_an_exact_sixty_four_mib_frame(
             .len(),
         max
     );
-    assert_eq!(outbox.pending_frame_bytes(), 0);
+    assert_eq!(outbox.outstanding_frame_bytes(), max + 49);
+    assert!(outbox.post_frame(frame("x")).is_err());
+    assert_eq!(outbox.completed(1), Action::None);
+    assert_eq!(outbox.outstanding_frame_bytes(), max + 49);
+    assert_eq!(outbox.completed(0), Action::None);
+    assert_eq!(outbox.outstanding_frame_bytes(), 0);
 }

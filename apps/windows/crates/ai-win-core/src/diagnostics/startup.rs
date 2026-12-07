@@ -1,3 +1,4 @@
+use super::readiness::SettingsCheck;
 use serde_json::{Value, json};
 
 /// Fresh observations only. Absence, disabled registration, and failed reads have distinct wire states.
@@ -17,8 +18,7 @@ impl Startup {
             ),
             Self::Unknown(reason) => ("skipped", reason, json!([])),
         };
-        json!({"id":"windows.startup","layer":"install_and_bundle","durationMs":0,
-            "status":status,"reasonCode":reason,"metrics":metrics})
+        SettingsCheck::Startup.report(status, reason, metrics, true)
     }
 }
 
@@ -31,6 +31,7 @@ mod tests {
             let check = Startup::Enabled(enabled).check();
             assert_eq!(check["status"], "pass");
             assert_eq!(check["metrics"][0]["value"], enabled.to_string());
+            assert_eq!(check["remediation"]["settingsSection"], "system-startup");
         }
         let check = Startup::Unknown("probe_unavailable").check();
         assert_eq!(check["status"], "skipped");

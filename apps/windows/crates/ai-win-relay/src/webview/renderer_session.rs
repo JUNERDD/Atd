@@ -3,12 +3,12 @@ use std::{
     fmt,
     rc::Rc,
     sync::Arc,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use ai_win_core::{
     bridge::{
-        backlog::FrameBacklog,
+        backlog::{FRAME_BACKLOG_LIMIT, FrameBacklog},
         coding::{self, RendererMessage},
         outbox::Scope,
     },
@@ -27,12 +27,7 @@ use super::{
     delivery::{Delivery, ReplyKind},
     request_forward::Page,
 };
-use crate::{
-    RelayState, RendererSource,
-    virtual_socket::{MAX_ACCOUNTED_FRAME_BYTES, VirtualSocketPipe},
-};
-
-const FRAME_BACKLOG_LIMIT: usize = 16 * 1024 * 1024;
+use crate::{RelayState, RendererSource, virtual_socket::VirtualSocketPipe};
 
 #[derive(Clone)]
 pub struct RendererCallbacks {
@@ -91,7 +86,8 @@ impl RendererSession {
                 Arc::clone(&callbacks.wake),
             )),
             backlog: RefCell::default(),
-            backlog_alarm: Cell::new(false),
+            backlog_alarm: Cell::new(None),
+            terminal_error: Cell::new(None),
             relay,
             callbacks,
         });
@@ -125,9 +121,11 @@ impl RendererSession {
 
     pub fn pump(&self) -> std::result::Result<(), String> {
         self.webview.pump_resources()?;
-        self.bridge.pump();
-        self.bridge.delivery.pump(&self.webview.web);
-        Ok(())
+        self.bridge.pump()?;
+        self.bridge
+            .delivery
+            .pump(&self.webview.web)
+            .map_err(|error| format!("Could not deliver to the renderer: {error}"))
     }
 
     pub fn event(&self, envelope: Value) -> bool {
@@ -166,7 +164,8 @@ struct RendererBridge {
     delivery: Rc<Delivery>,
     sockets: RefCell<VirtualSocketPipe>,
     backlog: RefCell<FrameBacklog>,
-    backlog_alarm: Cell<bool>,
+    backlog_alarm: Cell<Option<Instant>>,
+    terminal_error: Cell<Option<&'static str>>,
     relay: Arc<RelayState>,
     callbacks: RendererCallbacks,
 }
@@ -178,6 +177,9 @@ impl RendererBridge {
             return;
         }
         if self.delivery.handle_ack(json) {
+            if self.delivery.outstanding_frame_bytes() <= FRAME_BACKLOG_LIMIT {
+                *self.backlog.borrow_mut() = FrameBacklog::default();
+            }
             return;
         }
         let message = match RendererMessage::decode(json) {
@@ -205,8 +207,12 @@ impl RendererBridge {
                     method.as_str(),
                     "socket.open" | "socket.send" | "socket.close"
                 ) {
-                    if let Some(frame) = self.sockets.borrow_mut().handle(method, params) {
-                        self.delivery.post_frame(frame);
+                    let mut sockets = self.sockets.borrow_mut();
+                    if let Some(frame) = sockets.handle(method, params)
+                        && let Err(error) = self.delivery.post_socket_reply(&mut sockets, frame)
+                    {
+                        self.terminal_error.set(Some(error));
+                        (self.callbacks.wake)();
                     }
                     return;
                 }
@@ -222,35 +228,29 @@ impl RendererBridge {
             .borrow_mut()
             .close_all(1001, "The page went away.");
         *self.backlog.borrow_mut() = FrameBacklog::default();
-        self.backlog_alarm.set(false);
+        self.backlog_alarm.set(None);
+        self.terminal_error.set(None);
         (self.callbacks.on_navigation)();
     }
 
-    fn pump(&self) {
-        for frame in self.sockets.borrow_mut().drain() {
-            self.delivery.post_frame(frame);
+    fn pump(&self) -> std::result::Result<(), String> {
+        if let Some(error) = self.terminal_error.take() {
+            return Err(error.into());
         }
-        let bytes = self.delivery.pending_frame_bytes();
-        let overdue = self.backlog.borrow_mut().exceeded(bytes, Instant::now());
-        if bytes > MAX_ACCOUNTED_FRAME_BYTES || overdue {
-            self.backlog_alarm.set(false);
-            self.delivery.drop_frames();
-            for close in self
-                .sockets
-                .borrow_mut()
-                .close_all(1013, "The renderer stream fell behind.")
-            {
-                self.delivery.post_frame(close);
-            }
-        } else if bytes > FRAME_BACKLOG_LIMIT && !self.backlog_alarm.replace(true) {
+        let mut backlog = self.backlog.borrow_mut();
+        self.delivery
+            .pump_socket_frames(&mut self.sockets.borrow_mut(), &mut backlog)?;
+        let alarm = backlog.deadline();
+        if self.backlog_alarm.replace(alarm) != alarm
+            && let Some(deadline) = alarm
+        {
             let wake = Arc::clone(&self.callbacks.wake);
             self.relay.runtime.spawn(async move {
-                tokio::time::sleep(Duration::from_secs(10)).await;
+                tokio::time::sleep_until(deadline.into()).await;
                 wake();
             });
-        } else if bytes <= FRAME_BACKLOG_LIMIT {
-            self.backlog_alarm.set(false);
         }
+        Ok(())
     }
 }
 

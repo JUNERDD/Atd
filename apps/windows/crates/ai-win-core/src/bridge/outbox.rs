@@ -2,6 +2,8 @@ use std::collections::{HashSet, VecDeque};
 
 use serde_json::{Value, json};
 
+use super::backlog::FrameCost;
+
 #[must_use]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
@@ -20,7 +22,7 @@ pub enum Scope {
 #[derive(Debug)]
 enum Entry {
     Message(Value, Scope),
-    Frame(Value, usize),
+    Frame(Value, FrameCost),
 }
 
 #[derive(Debug)]
@@ -28,6 +30,7 @@ enum InFlight {
     State,
     App(Value),
     Document,
+    Frames(FrameCost),
 }
 
 /// Per-webview queue. Its owner posts a single flush for the next UI turn, delivers one message,
@@ -35,7 +38,7 @@ enum InFlight {
 #[derive(Debug)]
 pub struct BridgeOutbox {
     frame_batch_bytes: usize,
-    frame_bytes: usize,
+    queued_frames: FrameCost,
     states: Vec<(String, Value)>,
     dirty: HashSet<String>,
     queue: VecDeque<Entry>,
@@ -55,7 +58,7 @@ impl BridgeOutbox {
     pub fn new(frame_batch_bytes: usize) -> Self {
         Self {
             frame_batch_bytes: frame_batch_bytes.max(1),
-            frame_bytes: 0,
+            queued_frames: FrameCost::default(),
             states: Vec::new(),
             dirty: HashSet::new(),
             queue: VecDeque::new(),
@@ -78,8 +81,16 @@ impl BridgeOutbox {
         self.page_ready
     }
 
-    pub fn pending_frame_bytes(&self) -> usize {
-        self.frame_bytes
+    fn frame_cost(&self) -> FrameCost {
+        if let Some(InFlight::Frames(cost)) = self.in_flight {
+            self.queued_frames + cost
+        } else {
+            self.queued_frames
+        }
+    }
+
+    pub fn outstanding_frame_bytes(&self) -> usize {
+        self.frame_cost().bytes()
     }
 
     /// Takes an event from `coding::event`, which has already checked its payload.
@@ -105,16 +116,34 @@ impl BridgeOutbox {
     }
 
     /// A frame made by the virtual socket, in the generated `SocketFrame` wire shape.
-    pub fn post_frame(&mut self, frame: Value) -> Action {
-        let bytes = 48
-            + ["socketId", "data", "reason"]
-                .iter()
-                .filter_map(|key| frame[*key].as_str())
-                .map(str::len)
-                .sum::<usize>();
-        self.queue.push_back(Entry::Frame(frame, bytes));
-        self.frame_bytes += bytes;
-        self.schedule()
+    pub fn post_frame(&mut self, frame: Value) -> Result<Action, Value> {
+        self.enqueue_frame(frame, false)
+    }
+
+    /// A close generated during overflow recovery, with reserved metadata capacity.
+    pub fn post_terminal_frame(&mut self, frame: Value) -> Result<Action, Value> {
+        if frame["kind"] != "close" {
+            return Err(frame);
+        }
+        self.enqueue_frame(frame, true)
+    }
+
+    fn enqueue_frame(&mut self, frame: Value, terminal: bool) -> Result<Action, Value> {
+        let len = |key| frame[key].as_str().map_or(0, str::len);
+        let cost = FrameCost::new(len("data"), len("socketId"), len("reason"));
+        let total = self.frame_cost() + cost;
+        let full = if terminal {
+            total.exceeds_terminal_limit()
+        } else {
+            total.exceeds_hard_limit()
+        };
+        if full {
+            return Err(frame);
+        }
+
+        self.queue.push_back(Entry::Frame(frame, cost));
+        self.queued_frames = self.queued_frames + cost;
+        Ok(self.schedule())
     }
 
     pub fn page_did_become_ready(&mut self) -> Action {
@@ -126,10 +155,18 @@ impl BridgeOutbox {
         self.schedule()
     }
 
-    pub fn drop_pending_frames(&mut self) {
+    /// Stream data can be recovered from the service cursor. Retain terminal events for
+    /// connections the relay already released, so each client can start that recovery.
+    pub fn drop_pending_socket_data(&mut self) {
         self.queue
-            .retain(|entry| !matches!(entry, Entry::Frame(..)));
-        self.frame_bytes = 0;
+            .retain(|entry| !matches!(entry, Entry::Frame(frame, _) if frame["kind"] != "close"));
+        self.queued_frames =
+            self.queue
+                .iter()
+                .fold(FrameCost::default(), |cost, entry| match entry {
+                    Entry::Frame(_, frame_cost) => cost + *frame_cost,
+                    Entry::Message(..) => cost,
+                });
     }
 
     pub fn page_did_unload(&mut self) {
@@ -141,7 +178,7 @@ impl BridgeOutbox {
         }
         self.queue
             .retain(|entry| matches!(entry, Entry::Message(_, Scope::App)));
-        self.frame_bytes = 0;
+        self.queued_frames = FrameCost::default();
     }
 
     pub fn next_message(&mut self) -> Option<Value> {
@@ -163,10 +200,7 @@ impl BridgeOutbox {
                 self.in_flight = Some(InFlight::Document);
                 Some(message)
             }
-            Entry::Frame(first, bytes) => {
-                self.in_flight = Some(InFlight::Document);
-                Some(self.take_frames(first, bytes))
-            }
+            Entry::Frame(first, cost) => Some(self.take_frames(first, cost)),
         }
     }
 
@@ -177,20 +211,23 @@ impl BridgeOutbox {
         self.schedule()
     }
 
-    fn take_frames(&mut self, first: Value, mut total_bytes: usize) -> Value {
+    fn take_frames(&mut self, first: Value, mut cost: FrameCost) -> Value {
         let mut frames = vec![first];
-        while let Some(Entry::Frame(_, bytes)) = self.queue.front() {
-            if total_bytes + bytes > self.frame_batch_bytes {
+        while let Some(Entry::Frame(_, next)) = self.queue.front() {
+            if (cost + *next).bytes() > self.frame_batch_bytes {
                 break;
             }
-            let Some(Entry::Frame(frame, bytes)) = self.queue.pop_front() else {
+            let Some(Entry::Frame(frame, next)) = self.queue.pop_front() else {
                 unreachable!("front is a frame");
             };
             frames.push(frame);
-            total_bytes += bytes;
+            cost = cost + next;
         }
-        self.frame_bytes -= total_bytes;
-        json!({ "type": "event", "event": "socket.frames", "payload": { "frames": frames } })
+        self.queued_frames = self.queued_frames - cost;
+        self.in_flight = Some(InFlight::Frames(cost));
+        let mut message = json!({ "type": "event", "event": "socket.frames", "payload": {} });
+        message["payload"]["frames"] = Value::Array(frames);
+        message
     }
 
     fn schedule(&mut self) -> Action {

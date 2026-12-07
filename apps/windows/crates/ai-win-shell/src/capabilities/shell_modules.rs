@@ -132,20 +132,23 @@ impl ShellModules {
             for probe in registrations {
                 let Some(ext) = probe(&ctx)? else { continue };
                 let idx = modules.entries.len();
-                if ext.computer().is_some() {
-                    if domain != Domain::Computer || modules.computer.is_some() {
-                        return Err("Conflicting computer host registration".into());
-                    }
-                    modules.computer = Some(idx);
-                }
-                modules
-                    .registry
-                    .register(idx, ext.calls(), ext.posts(), ext.operations())?;
+                // The factory may already own a worker. Include it in rollback before validation.
                 modules.entries.push(Registered {
                     ext,
                     domain,
                     windows: ctx.windows.clone(),
                 });
+                let ext = &modules.entries[idx].ext;
+                let owns_computer = ext.computer().is_some();
+                if owns_computer && (domain != Domain::Computer || modules.computer.is_some()) {
+                    return Err("Conflicting computer host registration".into());
+                }
+                modules
+                    .registry
+                    .register(idx, ext.calls(), ext.posts(), ext.operations())?;
+                if owns_computer {
+                    modules.computer = Some(idx);
+                }
             }
         }
         Ok(modules)

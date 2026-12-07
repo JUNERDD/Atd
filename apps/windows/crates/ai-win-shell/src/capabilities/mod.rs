@@ -239,7 +239,7 @@ impl Host {
             }
             "files.pick" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;
-                actions::picked(owner, params, true)
+                actions::picked_for_user_app(owner, params)
             }
             "files.save" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;

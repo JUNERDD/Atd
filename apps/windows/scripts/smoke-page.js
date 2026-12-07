@@ -88,13 +88,34 @@ void (async () => {
     await check('bridge', async () => typeof (await call('app.state')).pinned === 'boolean');
     await check('diagnostics', async () => {
       const report = await call('diagnostics.shellReport');
-      const keys = ['webview2', 'microphone', 'uipi', 'ocr_languages', 'startup', 'uia', 'capture'];
+      const readiness = [
+        ['webview2'],
+        ['microphone', 'system-microphone'],
+        ['uipi'],
+        ['ocr_languages', 'system-language'],
+        ['startup', 'system-startup'],
+        ['uia'],
+        ['capture'],
+      ];
       return (
-        keys.every((key) => {
+        readiness.every(([key, section]) => {
           const matches = report.checks.filter(({ id }) => id === 'windows.' + key);
           if (matches.length !== 1) return false;
+          const [item] = matches;
+          const offersSettings =
+            key === 'startup' ||
+            (key === 'microphone' && item.status !== 'pass') ||
+            (key === 'ocr_languages' && item.reasonCode === 'language_pack_missing');
+          if (offersSettings) {
+            const { action, remediationCode, settingsSection } = item.remediation ?? {};
+            if (
+              action !== 'open_settings_section' ||
+              remediationCode !== 'open_windows_settings' ||
+              settingsSection !== section
+            )
+              return false;
+          } else if ('remediation' in item) return false;
           if (key === 'startup') {
-            const [item] = matches;
             const metrics = item.metrics.filter((metric) => metric.key === 'enabled');
             if (item.status === 'pass') {
               if (metrics.length !== 1 || !['true', 'false'].includes(metrics[0].value))
@@ -102,9 +123,9 @@ void (async () => {
             } else if (metrics.length > 0) return false;
           }
           return (
-            ['pass', 'warn', 'fail', 'skipped'].includes(matches[0].status) &&
-            typeof matches[0].reasonCode === 'string' &&
-            Array.isArray(matches[0].metrics)
+            ['pass', 'warn', 'fail', 'skipped'].includes(item.status) &&
+            typeof item.reasonCode === 'string' &&
+            Array.isArray(item.metrics)
           );
         }) && report.checks.some(({ id, status }) => id === 'windows.webview2' && status === 'pass')
       );

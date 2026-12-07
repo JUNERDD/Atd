@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 /// The filter is a semicolon-separated COMDLG_FILTERSPEC pattern, never a path.
 pub fn filter(type_id: &str) -> Option<String> {
     let normalized = type_id.to_ascii_lowercase();
@@ -65,9 +67,47 @@ pub fn open_without_confirmation(name: &str) -> bool {
         })
 }
 
+/// A modal picker may complete after the service revoked its call or disconnected.
+/// Consult the same invocation after the picker returns and before using any selected paths.
+pub fn use_selection<T>(
+    paths: &[PathBuf],
+    active: impl Fn() -> bool,
+    consume: impl FnOnce(&[PathBuf]) -> Result<T, String>,
+) -> Result<T, String> {
+    if !active() {
+        return Err("The file request was cancelled.".into());
+    }
+    consume(paths)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_revocation_during_selection_blocks_the_read_or_import() {
+        use std::cell::Cell;
+
+        let live = Cell::new(true);
+        let connected = Cell::new(true);
+        let active = || live.get() && connected.get();
+        let paths = vec![PathBuf::from("selected.txt")];
+        for revoked in [true, false] {
+            live.set(!revoked);
+            connected.set(revoked);
+            let result: Result<(), String> = use_selection(&paths, active, |_| {
+                panic!("A withdrawn selection must never reach the consumer")
+            });
+            assert!(result.is_err());
+        }
+        live.set(true);
+        connected.set(true);
+        assert_eq!(
+            use_selection(&paths, active, |items| Ok(items.to_vec())),
+            Ok(paths.clone())
+        );
+        assert!(use_selection(&[], active, |items| Ok(items.is_empty())).unwrap());
+    }
+
     #[test]
     fn validates_names_before_file_dialog_or_open() {
         assert!(open_without_confirmation("notes.pdf"));

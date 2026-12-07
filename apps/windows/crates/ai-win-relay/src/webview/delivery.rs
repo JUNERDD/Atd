@@ -2,18 +2,21 @@ use std::{
     cell::{Cell, RefCell},
     fmt,
     rc::{Rc, Weak},
+    time::Instant,
 };
 
 use ai_win_core::bridge::{
+    backlog::FrameBacklog,
     coding,
     outbox::{Action, BridgeOutbox, Scope},
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2;
-use windows::core::HSTRING;
+use windows::core::{HSTRING, Result};
 
 use super::Wake;
+use crate::virtual_socket::VirtualSocketPipe;
 
 pub(crate) struct Delivery {
     outbox: RefCell<BridgeOutbox>,
@@ -26,7 +29,6 @@ pub(crate) struct Delivery {
 struct InFlight {
     serial: u64,
     generation: u64,
-    socket_bytes: usize,
 }
 
 impl Delivery {
@@ -74,18 +76,26 @@ impl Delivery {
         self.schedule(action);
     }
 
-    pub fn post_frame(&self, message: Value) {
-        let action = self.outbox.borrow_mut().post_frame(message);
+    pub fn post_socket_reply(
+        &self,
+        sockets: &mut VirtualSocketPipe,
+        reply: Value,
+    ) -> std::result::Result<(), &'static str> {
+        let action = sockets.post_outbox_reply(&mut self.outbox.borrow_mut(), reply)?;
         self.schedule(action);
+        Ok(())
     }
 
-    pub fn drop_frames(&self) {
-        self.outbox.borrow_mut().drop_pending_frames();
+    pub fn pump_socket_frames(
+        &self,
+        sockets: &mut VirtualSocketPipe,
+        backlog: &mut FrameBacklog,
+    ) -> std::result::Result<(), &'static str> {
+        sockets.pump_outbox(&mut self.outbox.borrow_mut(), backlog, Instant::now())
     }
 
-    pub fn pending_frame_bytes(&self) -> usize {
-        self.outbox.borrow().pending_frame_bytes()
-            + self.in_flight.get().map_or(0, |flight| flight.socket_bytes)
+    pub fn outstanding_frame_bytes(&self) -> usize {
+        self.outbox.borrow().outstanding_frame_bytes()
     }
 
     pub fn handle_ack(&self, value: &str) -> bool {
@@ -110,39 +120,19 @@ impl Delivery {
         }
     }
 
-    pub fn pump(&self, web: &ICoreWebView2) {
+    pub fn pump(&self, web: &ICoreWebView2) -> Result<()> {
         let Some(message) = self.outbox.borrow_mut().next_message() else {
-            return;
-        };
-        let socket_bytes = if message.get("event").and_then(Value::as_str) == Some("socket.frames")
-        {
-            message["payload"]["frames"].as_array().map_or(0, |frames| {
-                frames
-                    .iter()
-                    .map(|frame| {
-                        48 + ["socketId", "data", "reason"]
-                            .iter()
-                            .filter_map(|key| frame[key].as_str().map(str::len))
-                            .sum::<usize>()
-                    })
-                    .sum()
-            })
-        } else {
-            0
+            return Ok(());
         };
         let serial = self.serial.get() + 1;
         self.serial.set(serial);
         let generation = self.generation();
-        self.in_flight.set(Some(InFlight {
-            serial,
-            generation,
-            socket_bytes,
-        }));
-        let packet = json!({ "type": "__atdDelivery", "serial": serial, "generation": generation, "message": message });
+        self.in_flight.set(Some(InFlight { serial, generation }));
+        let mut packet =
+            json!({ "type": "__atdDelivery", "serial": serial, "generation": generation });
+        packet["message"] = message;
         // SAFETY: Only the controller's owning STA can pump the delivery queue.
-        if unsafe { web.PostWebMessageAsJson(&HSTRING::from(packet.to_string())) }.is_err() {
-            self.acknowledge(serial, generation);
-        }
+        unsafe { web.PostWebMessageAsJson(&HSTRING::from(packet.to_string())) }
     }
 
     fn schedule(&self, action: Action) {

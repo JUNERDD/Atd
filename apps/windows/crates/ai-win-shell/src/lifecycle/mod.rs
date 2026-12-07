@@ -8,8 +8,13 @@ mod service_supervisor;
 pub use service_supervisor::{ServiceHealth, ServiceSupervisor, Snapshot};
 
 pub fn data_dir() -> Result<std::path::PathBuf, String> {
+    let override_dir = match std::env::var("AI_AGENT_DATA_DIR") {
+        Ok(value) => Some(value),
+        Err(std::env::VarError::NotPresent) => None,
+        Err(_) => return Err("Invalid AI_AGENT_DATA_DIR".into()),
+    };
     ai_win_core::supervisor::endpoint::data_directory(
-        std::env::var("AI_AGENT_DATA_DIR").ok().as_deref(),
+        override_dir.as_deref(),
         std::env::var_os("LOCALAPPDATA").map(Into::into),
         cfg!(debug_assertions),
     )

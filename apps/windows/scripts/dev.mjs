@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { build, root } from './build.mjs';
+import { serviceDataOverride } from './dev-profile.mjs';
 
 if (process.platform !== 'win32')
   throw new Error('The native Windows development host requires Windows.');
@@ -76,6 +77,7 @@ async function rebuild() {
           cwd: root,
           env: {
             ...process.env,
+            ...serviceDataOverride(root, process.env.AI_AGENT_DATA_DIR),
             AI_RENDERER_DEV_ORIGIN: origin.origin,
             AI_CHROME_EXTENSION_DIR: path.join(root, 'apps/chrome-extension/dist/dev'),
           },

@@ -1,15 +1,15 @@
 use std::{
-    collections::{HashMap, VecDeque},
+    collections::HashMap,
     sync::{Arc, Mutex},
 };
 
 use ai_win_core::{
-    bridge::generated::Integer,
+    bridge::{backlog::MAX_RENDERER_SOCKETS, generated::Integer},
     relay::ws_filter::{POLICY_VIOLATION, allowed_text},
 };
 use futures_util::{SinkExt, StreamExt};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use tokio::sync::{mpsc, oneshot, watch};
 use tokio_tungstenite::tungstenite::Message;
 
@@ -19,54 +19,13 @@ use crate::{
     service_socket::{self, SERVICE_RESTART, SERVICE_RESTART_REASON, ServiceSocket},
 };
 
-const MAX_SOCKETS: usize = 16;
 const MAX_QUEUED_SENDS: usize = 32;
-const MAX_BUFFERED_BYTES: usize = 16 * 1024 * 1024;
-// BridgeOutbox accounts for the envelope and up to 64 Unicode scalars in the socket id.
-pub(crate) const MAX_ACCOUNTED_FRAME_BYTES: usize =
-    service_socket::MAX_MESSAGE_BYTES + 48 + (64 * 4);
+const STREAM_BEHIND_CODE: u16 = 1013;
+const STREAM_BEHIND_REASON: &str = "The renderer stream fell behind.";
+mod inbox;
+mod outbox;
 
-#[derive(Debug)]
-enum Frame {
-    Open,
-    Text(String),
-    Close(u16, String),
-}
-
-impl Frame {
-    fn close(code: u16, reason: &str) -> Self {
-        Self::Close(code, reason.into())
-    }
-
-    fn json(self, id: String) -> Value {
-        match self {
-            Self::Open => json!({ "kind": "open", "socketId": id }),
-            Self::Text(data) => json!({ "kind": "message", "socketId": id, "data": data }),
-            Self::Close(code, reason) => {
-                json!({ "kind": "close", "socketId": id, "code": code, "reason": reason })
-            }
-        }
-    }
-}
-
-#[derive(Default, Debug)]
-struct Inbox {
-    frames: VecDeque<(String, u64, Frame)>,
-    bytes: usize,
-}
-
-impl Inbox {
-    fn push(&mut self, id: &str, generation: u64, frame: Frame) -> bool {
-        if let Frame::Text(text) = &frame {
-            if self.bytes != 0 && self.bytes.saturating_add(text.len()) > MAX_BUFFERED_BYTES {
-                return false;
-            }
-            self.bytes += text.len();
-        }
-        self.frames.push_back((id.to_owned(), generation, frame));
-        true
-    }
-}
+use inbox::{Frame, Inbox};
 
 #[derive(Debug)]
 struct Socket {
@@ -121,7 +80,7 @@ impl VirtualSocketPipe {
         if self.sockets.contains_key(id) {
             return None;
         }
-        if self.sockets.len() >= MAX_SOCKETS {
+        if self.sockets.len() >= MAX_RENDERER_SOCKETS {
             return Some(
                 Frame::close(POLICY_VIOLATION, "Too many connections.").json(id.to_owned()),
             );
@@ -150,16 +109,14 @@ impl VirtualSocketPipe {
         self.relay
             .runtime
             .spawn(run(endpoint, endpoints, outgoing, closing, move |frame| {
-                if inbox
-                    .lock()
-                    .expect("socket inbox lock")
-                    .push(&id, generation, frame)
-                {
+                let mut inbox = inbox.lock().expect("socket inbox lock");
+                let accepted = inbox.push(&id, generation, frame);
+                let wake_needed = accepted || inbox.dropped_control;
+                drop(inbox);
+                if wake_needed {
                     wake();
-                    true
-                } else {
-                    false
                 }
+                accepted
             }));
         None
     }
@@ -192,24 +149,38 @@ impl VirtualSocketPipe {
         }
     }
 
+    #[cfg(test)]
     pub fn drain(&mut self) -> Vec<Value> {
-        let frames = {
-            let mut inbox = self.inbox.lock().expect("socket inbox lock");
-            inbox.bytes = 0;
-            std::mem::take(&mut inbox.frames)
-        };
+        let mut frames = Vec::new();
+        assert!(self.forward(|frame| {
+            frames.push(frame);
+            true
+        }));
         frames
-            .into_iter()
-            .filter_map(|(id, generation, frame)| {
-                if self.sockets.get(&id)?.generation != generation {
-                    return None;
-                }
-                if matches!(frame, Frame::Close(..)) {
-                    self.sockets.remove(&id);
-                }
-                Some(frame.json(id))
-            })
-            .collect()
+    }
+
+    fn forward(&mut self, mut post: impl FnMut(Value) -> bool) -> bool {
+        let inbox = std::mem::take(&mut *self.inbox.lock().expect("socket inbox lock"));
+        if inbox.dropped_control {
+            return false;
+        }
+        for (id, generation, frame) in inbox.frames {
+            if self
+                .sockets
+                .get(&id)
+                .is_none_or(|socket| socket.generation != generation)
+            {
+                continue;
+            }
+            let closing = matches!(frame, Frame::Close(..));
+            if !post(frame.json(id.clone())) {
+                return false;
+            }
+            if closing {
+                self.sockets.remove(&id);
+            }
+        }
+        true
     }
 
     pub fn close_all(&mut self, code: u16, reason: &str) -> Vec<Value> {
@@ -254,7 +225,10 @@ async fn run(
         ));
         return;
     };
-    deliver(Frame::Open);
+    if !deliver(Frame::Open) {
+        service_socket::close(&mut socket, STREAM_BEHIND_CODE, STREAM_BEHIND_REASON).await;
+        return;
+    }
     let (frame, notify) = exchange(
         &mut socket,
         &mut endpoints,
@@ -300,7 +274,7 @@ async fn exchange(
             received = socket.next() => match received {
                 Some(Ok(Message::Text(text))) => {
                     if !deliver(Frame::Text(text.to_string())) {
-                        return (Frame::close(1013, "The renderer stream fell behind."), true);
+                        return (Frame::close(STREAM_BEHIND_CODE, STREAM_BEHIND_REASON), true);
                     }
                 }
                 Some(Ok(Message::Close(Some(close)))) => {
@@ -323,21 +297,4 @@ async fn exchange(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn admits_one_full_size_frame_with_metadata_then_applies_backpressure() {
-        let mut inbox = Inbox::default();
-        let socket_id = "🟢".repeat(64);
-        let frame = "x".repeat(service_socket::MAX_MESSAGE_BYTES);
-        assert!(inbox.push(&socket_id, 1, Frame::Open));
-        assert!(inbox.push(&socket_id, 1, Frame::Text(frame)));
-        assert_eq!(
-            inbox.bytes + socket_id.len() + 48,
-            MAX_ACCOUNTED_FRAME_BYTES
-        );
-        assert!(!inbox.push(&socket_id, 1, Frame::Text("another".into())));
-        assert!(inbox.push(&socket_id, 1, Frame::close(1013, "fell behind")));
-    }
-}
+mod tests;

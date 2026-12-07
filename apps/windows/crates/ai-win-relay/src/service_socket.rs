@@ -14,7 +14,7 @@ use tokio_tungstenite::{
 
 use crate::Endpoint;
 
-pub(crate) const MAX_MESSAGE_BYTES: usize = 64 * 1024 * 1024;
+pub(crate) use ai_win_core::bridge::backlog::MAX_FRAME_PAYLOAD_BYTES as MAX_MESSAGE_BYTES;
 pub(crate) const SERVICE_RESTART: u16 = 1012;
 pub(crate) const SERVICE_RESTART_REASON: &str = "The agent service restarted.";
 pub(crate) type ServiceSocket = WebSocketStream<TcpStream>;

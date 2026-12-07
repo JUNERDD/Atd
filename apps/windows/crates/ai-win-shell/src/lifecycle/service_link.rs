@@ -20,7 +20,7 @@ pub(super) fn read_limit(path: &Path, limit: u64) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
-pub(super) fn load(dir: &Path) -> Result<(Record, String), String> {
+pub(super) fn load(dir: &Path) -> Result<(Record, String, &'static str), String> {
     let record = read_limit(&dir.join("endpoint.json"), 16384)?;
     let auth = read_limit(&dir.join("auth/token"), 2048)?;
     endpoint::parse(&record, &auth).map_err(str::to_owned)
@@ -90,7 +90,7 @@ pub(super) fn verified(
     install: Option<&Path>,
     child: Option<&Process>,
 ) -> Result<(Arc<Process>, Endpoint), String> {
-    let (record, token) = load(dir)?;
+    let (record, token, listener_host) = load(dir)?;
     if child.is_some_and(|c| c.pid != record.pid || !c.alive()) {
         return Err("Waiting for the new service endpoint".into());
     }
@@ -131,7 +131,7 @@ pub(super) fn verified(
             return Err("The running service belongs to another installation".into());
         }
     }
-    let address = listener::verified_address(&record.host, record.port, record.pid)
+    let address = listener::verified_address(listener_host, record.port, record.pid)
         .map_err(|_| "The recorded service does not own its TCP listener")?;
     let p = Arc::new(p);
     let owner = Arc::clone(&p);

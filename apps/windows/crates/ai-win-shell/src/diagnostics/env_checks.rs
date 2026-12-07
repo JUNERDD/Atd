@@ -1,3 +1,4 @@
+use ai_win_core::diagnostics::readiness::{OcrLanguages, microphone_check};
 use serde_json::{Value, json};
 use webview2_com::Microsoft::Web::WebView2::Win32::GetAvailableCoreWebView2BrowserVersionString;
 use windows::{
@@ -112,24 +113,17 @@ fn proxy() -> Value {
     result
 }
 
-fn ocr_languages() -> Value {
-    const ID: &str = "windows.ocr_languages";
-    const LAYER: &str = "shell_and_toolchain";
+fn ocr_languages() -> OcrLanguages {
     let mut count = 0;
     // SAFETY: A size query identifies the package of this process without reading user data.
     match unsafe { GetCurrentPackageFullName(&mut count, None) } {
-        APPMODEL_ERROR_NO_PACKAGE => return check(ID, LAYER, "warn", "package_identity_missing"),
+        APPMODEL_ERROR_NO_PACKAGE => return OcrLanguages::PackageIdentityMissing,
         ERROR_INSUFFICIENT_BUFFER if count > 1 => {}
-        _ => return check(ID, LAYER, "skipped", "package_identity_unknown"),
+        _ => return OcrLanguages::PackageIdentityUnknown,
     }
     match OcrEngine::AvailableRecognizerLanguages().and_then(|v| v.Size()) {
-        Ok(0) => check(ID, LAYER, "warn", "language_pack_missing"),
-        Ok(n) => {
-            let mut result = check(ID, LAYER, "pass", "available");
-            result["metrics"] = json!([{"key":"languageCount", "value":n.to_string()}]);
-            result
-        }
-        Err(_) => check(ID, LAYER, "fail", "language_probe_failed"),
+        Ok(count) => OcrLanguages::RecognizerCount(count),
+        Err(_) => OcrLanguages::ProbeFailed,
     }
 }
 
@@ -225,9 +219,9 @@ pub fn checks(startup: ai_win_core::diagnostics::startup::Startup) -> Vec<Value>
         .map(|p| std::path::Path::new(&p).join("CrashDumps").is_dir());
     vec![
         web,
-        probed("windows.microphone", permissions, microphone),
+        microphone_check(microphone),
         check("windows.uipi", permissions, "skipped", "target_required"),
-        ocr_languages(),
+        ocr_languages().check(),
         startup.check(),
         probed("windows.uia", permissions, Some(uia)),
         probed(

@@ -106,14 +106,18 @@ impl UserAppSession {
     }
 
     pub fn pump(&self) -> std::result::Result<(), String> {
-        if let Err(error) = self.webview.pump_resources() {
+        let result = self.webview.pump_resources().and_then(|()| {
+            self.delivery
+                .pump(&self.webview.web)
+                .map_err(|error| format!("Could not deliver to the user app: {error}"))
+        });
+        if let Err(error) = result {
             if self.webview.health.borrow_mut().fail_opening(&error) {
                 (self.webview.wake)();
                 return Ok(());
             }
             return Err(error);
         }
-        self.delivery.pump(&self.webview.web);
         Ok(())
     }
 

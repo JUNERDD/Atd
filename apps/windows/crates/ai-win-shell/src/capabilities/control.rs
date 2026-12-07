@@ -106,6 +106,10 @@ impl Host {
         } else {
             self.operation(owner, op, &call["input"], consumer, invocation)
         };
+        // Cancellation ends this request ID, even if a dialog or read completed concurrently.
+        if !invocation.is_active() {
+            return;
+        }
         let response = match result {
             Ok(value) => json!({"ok":true,"value":value}),
             Err(message) => {
@@ -143,15 +147,18 @@ impl Host {
                 Ok(json!({"text":text}))
             }
             "clipboard.write" => self.call(owner, false, op, input),
-            "files.pick" => {
-                let _lease = self.claim(DeviceResource::Dialog)?;
-                actions::picked(owner, input, false)
-            }
-            "files.import" => {
+            "files.pick" | "files.import" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;
                 let paths =
                     file_dialogs::pick(owner, &input["types"], input["multiple"] == true, false)?;
-                self.api.imported(&paths, true)
+                let active = || invocation.is_active();
+                ai_win_core::capabilities::files::use_selection(&paths, active, |paths| {
+                    if op == "files.import" {
+                        self.api.imported(paths, true)
+                    } else {
+                        actions::read_selected(paths, false, active)
+                    }
+                })
             }
             "files.save" => {
                 let _lease = self.claim(DeviceResource::Dialog)?;

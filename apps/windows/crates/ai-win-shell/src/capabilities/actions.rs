@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
     io::Write,
-    path::Path,
+    path::{Path, PathBuf},
 };
 use tempfile::NamedTempFile;
 use windows::{
@@ -126,14 +126,23 @@ pub fn save(owner: HWND, params: &Value, renderer: bool) -> Result<Value, String
     }
 }
 
-pub fn picked(owner: HWND, params: &Value, user_app: bool) -> Result<Value, String> {
-    use std::io::Read;
+pub fn picked_for_user_app(owner: HWND, params: &Value) -> Result<Value, String> {
     let paths = file_dialogs::pick(
         owner,
         &params["types"],
         params["multiple"].as_bool() == Some(true),
         false,
     )?;
+    read_selected(&paths, true, || true)
+}
+
+pub(super) fn read_selected(
+    paths: &[PathBuf],
+    user_app: bool,
+    active: impl Fn() -> bool,
+) -> Result<Value, String> {
+    use std::io::Read;
+
     let mut remaining = 3 * 1024 * 1024 - 64 * 1024;
     let mut files = Vec::new();
     for path in paths {
@@ -144,7 +153,10 @@ pub fn picked(owner: HWND, params: &Value, user_app: bool) -> Result<Value, Stri
             .ok_or("Invalid file name")?;
         let cap = if user_app { 8 * 1024 * 1024 } else { remaining };
         let mut bytes = Vec::new();
-        fs::File::open(&path)
+        if !active() {
+            return Err("The file request was cancelled.".into());
+        }
+        fs::File::open(path)
             .and_then(|f| f.take(cap + 1).read_to_end(&mut bytes))
             .map_err(|e| e.to_string())?;
         if bytes.len() as u64 > cap {
