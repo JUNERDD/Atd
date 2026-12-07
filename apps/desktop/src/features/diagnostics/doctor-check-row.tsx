@@ -18,6 +18,7 @@ import {
   ItemTitle,
 } from '@atd/ui/components/item';
 import { IconButton } from '../../components/icon-button';
+import { rendererPlatform } from '../../window-state';
 import {
   DOCTOR_CHECK_NAMESPACES,
   STATUS_KEYS,
@@ -30,6 +31,9 @@ import type { UnifiedDoctorCheck } from './diagnostics-model';
 import { settingsRemediationTarget } from './settings-remediation';
 import { canOpenOcrLanguageSettings } from './windows-ocr-readiness';
 import { WINDOWS_CHECKS, WINDOWS_SETTINGS_SECTIONS } from './windows-readiness';
+import './diagnostics.css';
+
+const TITLE_WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
   pass: 'secondary',
@@ -91,7 +95,14 @@ export function DoctorCheckRow({
   const { t } = useTranslation(DOCTOR_CHECK_NAMESPACES);
   const [open, setOpen] = useState(false);
 
+  const isWindows = rendererPlatform() === 'win32';
+  const status = (
+    <Badge variant={STATUS_BADGE_VARIANT[check.status]}>{t(STATUS_KEYS[check.status])}</Badge>
+  );
   const title = translateCheckTitle(t, check.id);
+  const lastWord = isWindows
+    ? (Array.from(TITLE_WORDS.segment(title)).findLast((part) => part.isWordLike)?.index ?? 0)
+    : 0;
   const reason = translateCheckReason(t, check);
   const concernsOcr =
     check.id === WINDOWS_CHECKS.ocrLanguages.id ||
@@ -141,28 +152,47 @@ export function DoctorCheckRow({
   return (
     <Item variant="outline" size="sm" asChild>
       <li>
-        <Collapsible className="w-full" open={open} onOpenChange={setOpen}>
-          <div className="flex w-full flex-wrap items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-start gap-3">
+        <Collapsible className="doctor-check-row w-full" open={open} onOpenChange={setOpen}>
+          <div className="doctor-check-summary flex w-full flex-wrap items-start justify-between gap-3">
+            <div className="doctor-check-copy flex min-w-0 flex-1 items-start gap-3">
               <ItemMedia variant="icon">
                 <StatusIcon status={check.status} />
               </ItemMedia>
               <ItemContent>
-                <ItemTitle className="whitespace-normal">{title}</ItemTitle>
+                <ItemTitle className="whitespace-normal" title={title}>
+                  {isWindows ? (
+                    <>
+                      <span>{title.slice(0, lastWord)}</span>
+                      <span className="doctor-check-title-end">
+                        <span>{title.slice(lastWord)}</span>
+                        {status}
+                      </span>
+                    </>
+                  ) : (
+                    title
+                  )}
+                </ItemTitle>
                 <ItemDescription className="whitespace-normal">{reason}</ItemDescription>
               </ItemContent>
             </div>
             <ItemActions className="shrink-0">
-              <Badge variant={STATUS_BADGE_VARIANT[check.status]}>
-                {t(STATUS_KEYS[check.status])}
-              </Badge>
+              {!isWindows && status}
               {showAction && actionLabel && (
-                <Button type="button" variant="outline" size="sm" onClick={handleAction}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="doctor-check-remedy"
+                  onClick={handleAction}
+                >
                   {actionLabel}
                 </Button>
               )}
               <CollapsibleTrigger asChild>
-                <IconButton label={open ? t('checks.hideDetails') : t('checks.showDetails')}>
+                <IconButton
+                  className="doctor-check-details"
+                  label={open ? t('checks.hideDetails') : t('checks.showDetails')}
+                >
                   <ChevronDown
                     aria-hidden="true"
                     className={open ? 'rotate-180 transition-transform' : 'transition-transform'}

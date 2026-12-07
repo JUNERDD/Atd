@@ -167,15 +167,20 @@ it.each([
         </TooltipProvider>
       </SettingsNavigationContext>,
     );
-    expect(await screen.findByText(labels[0])).toBeVisible();
-    for (const label of [...labels, ...reasons]) expect(screen.getByText(label)).toBeVisible();
+    expect(await screen.findByTitle(labels[0])).toBeVisible();
+    for (const label of labels) expect(screen.getByTitle(label)).toHaveTextContent(label);
+    for (const reason of reasons) expect(screen.getByText(reason)).toBeVisible();
+    const microphoneTitle = screen.getByTitle(labels[1]);
+    expect(
+      within(microphoneTitle).getByText(locale === 'en' ? 'Attention' : '需留意'),
+    ).toBeVisible();
     for (const [row, section] of [
       [labels[1], 'system-microphone'],
       [labels[3], 'system-language'],
       [labels[4], 'system-startup'],
     ] as const) {
       fireEvent.click(
-        within(screen.getByText(row).closest('li')!).getByRole('button', { name: native }),
+        within(screen.getByTitle(row).closest('li')!).getByRole('button', { name: native }),
       );
       expect(openSection).toHaveBeenLastCalledWith(section);
     }
@@ -186,7 +191,7 @@ it.each([
     expect(navigate).toHaveBeenCalledExactlyOnceWith('computer');
     expect(openSection).toHaveBeenCalledTimes(3);
 
-    const unknown = screen.getByText(/windows\.unrecognized/).closest('li')!;
+    const unknown = screen.getByTitle(/windows\.unrecognized/).closest('li')!;
     expect(within(unknown).queryByRole('button', { name: native })).toBeNull();
     expect(within(unknown).queryByRole('button', { name: internal })).toBeNull();
   },
