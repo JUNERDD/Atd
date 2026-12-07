@@ -41,6 +41,7 @@ export interface SettingsSearchEntry {
   label: SearchKey;
   description?: SearchKey;
   keywords: SearchKey;
+  available?: () => boolean;
 }
 
 /** Each section's own description, shown under its row in the results. */

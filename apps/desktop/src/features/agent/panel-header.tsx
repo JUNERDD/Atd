@@ -11,7 +11,7 @@ import {
 } from '@atd/ui/components/dropdown-menu';
 import { IconButton } from '../../components/icon-button';
 import { rendererPlatform } from '../../window-state';
-import { INLINE_CAP_QUERIES, inlinePluginCap } from './header-plugin-cap';
+import { PANEL_HEADER_WIDTH_QUERIES, panelHeaderLayout } from './header-plugin-cap';
 import { PluginEntryButton, PluginMenuItems } from '../plugins/plugin-source';
 import { pluginItems, runEntry, useSlotItems, type PluginItem } from '../plugins/slot-entries';
 import { PanelTitle } from './panel-title';
@@ -58,9 +58,8 @@ export function PanelHeader({
   const controls = useConversationControls();
   const find = task && controls?.taskId === task.id ? controls.openFind : null;
   const slot = useSlotItems('panelHeader');
-  const compact = useSyncExternalStore(subscribeWidth, isCompactWindowsHeader);
-  const cap = useSyncExternalStore(subscribeWidth, inlineCap);
-  const folded = pluginItems(slot).slice(cap);
+  const { foldActions, inlinePluginCap } = useSyncExternalStore(subscribeWidth, windowHeaderLayout);
+  const folded = pluginItems(slot).slice(inlinePluginCap);
   /** The built-ins by slot name, each null where it does not apply. */
   const builtins: Record<string, ReactNode> = {
     find: find && (
@@ -124,7 +123,7 @@ export function PanelHeader({
     history: { label: t('header.tasks'), icon: <History />, run: () => onToggleView('history') },
     settings: { label: t('header.settings'), icon: <Settings />, run: onOpenSettings },
   };
-  const entries = compact ? (
+  const entries = foldActions ? (
     <FoldedPanelActions>
       {slot.map((item) => {
         if (item.kind !== 'builtin')
@@ -162,7 +161,7 @@ export function PanelHeader({
     })
   );
   return (
-    <header className="panel-header">
+    <header className="panel-header" data-compact={foldActions || undefined}>
       <IconButton
         label={t('header.newChat')}
         variant="glass-ghost"
@@ -188,21 +187,14 @@ export function PanelHeader({
 }
 
 function subscribeWidth(listener: () => void) {
-  const queries = INLINE_CAP_QUERIES.map((query) => window.matchMedia(query));
+  const queries = PANEL_HEADER_WIDTH_QUERIES.map((query) => window.matchMedia(query));
   for (const query of queries) query.addEventListener('change', listener);
   return () => {
     for (const query of queries) query.removeEventListener('change', listener);
   };
 }
 
-/** How many plugin entries the header shows inline at the panel's width. */
-const inlineCap = () => {
-  const width = window.innerWidth;
-  if (rendererPlatform() === 'win32' && width < 640) return 0;
-  return inlinePluginCap(width);
-};
-
-const isCompactWindowsHeader = () => rendererPlatform() === 'win32' && window.innerWidth < 420;
+const windowHeaderLayout = () => panelHeaderLayout(window.innerWidth, rendererPlatform());
 
 function FoldedPanelActions({ children }: { children: ReactNode }) {
   const { t } = useTranslation('panel');

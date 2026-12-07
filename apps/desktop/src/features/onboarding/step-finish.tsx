@@ -175,7 +175,7 @@ export function FinishStep({ snapshot, goals, focusHeading, goTo, saveProgress }
         </Card>
       </div>
       {windows ? (
-        <WindowsStartupCard openAtLogin={openAtLogin} saveProgress={saveProgress} />
+        <WindowsStartupCard saveProgress={saveProgress} />
       ) : (
         openAtLogin !== null && (
           <Card size="sm" className="settings-card">

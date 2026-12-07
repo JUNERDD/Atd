@@ -134,7 +134,8 @@
       "selectionToolbar_win32": "选择 选中 文字 划词 工具栏 管理员 窗口 UIPI",
       "panelBackground_win32": "面板背景 背景 底色 透明度 透明 不透明 半透明 深浅 色调 颜色 云母 亚克力 模糊",
       "computerApplication_win32": "应用 程序 窗口 桌面 Windows UIA",
-      "computerCapture_win32": "屏幕访问 屏幕采集 屏幕录制 DXGI"
+      "computerCapture_win32": "屏幕访问 屏幕采集 屏幕录制 DXGI",
+      "selectionToolbarActivation_win32": "按住 按键 Ctrl Control Alt Shift 修饰键 呼出 触发 方式 工具栏 选择"
     }
   },
   "providers": {
@@ -675,7 +676,8 @@
       "unbound": "此操作还没有快捷键。录制一个即可使用。",
       "unboundHeldByAction": "{{keys}} 已被“{{action}}”使用，所以此操作还没有快捷键。请为它录制其他按键。",
       "unboundHeldByCommand": "{{keys}} 已被命令“{{name}}”使用，所以此操作还没有快捷键。请为它录制其他按键。",
-      "register_win32": "无法注册此快捷键。Windows 或其他应用可能正在使用它，请换一个组合。"
+      "register_win32": "无法注册此快捷键。Windows 或其他应用可能正在使用它，请换一个组合。",
+      "modifierRequired_win32": "请包含 Ctrl、Alt 或 Windows 键等修饰键。"
     },
     "showInDock_win32": "在任务栏中显示"
   },

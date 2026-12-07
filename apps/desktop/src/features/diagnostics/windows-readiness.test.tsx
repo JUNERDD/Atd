@@ -4,6 +4,8 @@ import type { DesktopBridge } from '../../client/contract';
 import type { ShellDoctorReport } from '../../client/diagnostics-contract';
 import { ComputerStatusCard } from '../computer/computer-status-card';
 import { WindowsReadinessStep, WindowsStartupCard } from '../onboarding/step-windows-readiness';
+import { FinishStep } from '../onboarding/step-finish';
+import { initialTestSettings } from '../../../tests/app-test-settings';
 import { useOnboardingFlow } from '../onboarding/use-onboarding-flow';
 import { setWindowActive } from '../../window-state';
 
@@ -118,13 +120,54 @@ describe('Windows renderer readiness smoke', () => {
     expect(requestScreenRecording).not.toHaveBeenCalled();
   });
 
-  it('shows the real off state on the finish page and opens the fixed Startup apps section', async () => {
-    const { openSection } = install(async () => report([check('windows.startup', 'pass')]));
-    render(<WindowsStartupCard openAtLogin={false} saveProgress={props.saveProgress} />);
+  it('refreshes the finish page after returning from Startup apps and while checking manually', async () => {
+    const returned = Promise.withResolvers<ShellDoctorReport>();
+    const shellReport = vi
+      .fn()
+      .mockResolvedValueOnce(
+        report([check('windows.startup', 'pass', [{ key: 'enabled', value: 'false' }])]),
+      )
+      .mockReturnValueOnce(returned.promise)
+      .mockRejectedValueOnce(new Error('Could not read current startup state'));
+    const { openSection } = install(shellReport);
+    render(<FinishStep {...props} snapshot={{ ...initialTestSettings(), openAtLogin: true }} />);
+
     expect(await screen.findByText('Off')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Open Windows Settings for Startup apps' }));
     await waitFor(() => expect(openSection).toHaveBeenCalledExactlyOnceWith('system-startup'));
+
+    act(() => setWindowActive(true));
+    expect(screen.getByText('Checking…')).toBeVisible();
+    expect(screen.queryByText('Off')).toBeNull();
+    returned.resolve(
+      report([check('windows.startup', 'pass', [{ key: 'enabled', value: 'true' }])]),
+    );
+    expect(await screen.findByText('Starts at sign-in')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    expect(await screen.findByText('Not verified')).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('Windows diagnostics could not be loaded.');
+    expect(screen.queryByText('Starts at sign-in')).toBeNull();
+    expect(shellReport).toHaveBeenCalledTimes(3);
   });
+
+  it.each([
+    [[], 'Not verified'],
+    [[check('windows.startup', 'pass')], 'Not verified'],
+    [[check('windows.startup', 'pass', [{ key: 'enabled', value: 'unknown' }])], 'Not verified'],
+    [[check('windows.startup', 'skipped')], 'Not verified'],
+    [[check('windows.startup', 'warn', [{ key: 'enabled', value: 'true' }])], 'Check required'],
+    [[check('windows.startup', 'fail')], 'Unavailable'],
+  ] as const)(
+    'shows the current probe status without guessing whether startup is enabled (%#)',
+    async (checks, expected) => {
+      install(async () => report([...checks]));
+      render(<WindowsStartupCard saveProgress={props.saveProgress} />);
+      expect(await screen.findByText(expected)).toBeVisible();
+      expect(screen.queryByText('Off')).toBeNull();
+      expect(screen.queryByText('Starts at sign-in')).toBeNull();
+    },
+  );
 
   it('resumes an earlier screenshot step at Windows readiness and continues to provider setup', async () => {
     install(async () => report([]));

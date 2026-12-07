@@ -31,6 +31,7 @@ import { DOCTOR_LAYERS, useDiagnosticsDoctor } from './diagnostics-model';
 import { DoctorCheckRow } from './doctor-check-row';
 import { LiveProbePanel } from './live-probe-panel';
 import { PrivacyPreviewDialog } from './privacy-preview-dialog';
+import { settingsRemediationTarget } from './settings-remediation';
 
 const RING_TITLE_KEYS = {
   selection: 'rings.selection',
@@ -103,7 +104,9 @@ export function DiagnosticsSettings() {
 
   const handleOpenSettingsSection = useCallback(
     (section: string) => {
-      if (navigate) navigate(section);
+      const target = settingsRemediationTarget(section);
+      if (!target) return;
+      if (target === 'app' && navigate) navigate(section);
       else void window.desktop?.settings?.openSection(section).catch(showErrorToast);
     },
     [navigate],

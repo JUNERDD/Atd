@@ -4,9 +4,10 @@ import { Button } from '@atd/ui/components/button';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Textarea } from '@atd/ui/components/textarea';
 import { isComposingKey } from '@atd/ui/lib/ime';
+import { rendererPlatform } from '../../../window-state';
 
 /**
- * Edits a sent message in place of its bubble. ⌘↩ sends and Esc cancels; an IME composition keeps
+ * Edits a sent message in place of its bubble. Command+Return or Ctrl+Enter sends and Esc cancels; an IME composition keeps
  * both keys. `UserMessage` keeps the run's attachments mounted above the field, chip files
  * included, because the resend keeps them all. `last` is false for an earlier message, which the
  * note warns is replaced together with everything after it. The owner closes the editor once a
@@ -27,6 +28,7 @@ export function MessageEditor({
   onSend: (text: string) => Promise<void>;
 }) {
   const { t } = useTranslation('tasks');
+  const mac = rendererPlatform() === 'darwin';
   const [text, setText] = useState(initialText);
   const [pending, setPending] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
@@ -74,7 +76,10 @@ export function MessageEditor({
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (isComposingKey(event)) return;
-    if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+    const sendModifier = mac
+      ? event.metaKey || event.ctrlKey
+      : event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey;
+    if (event.key === 'Enter' && sendModifier) {
       event.preventDefault();
       void send();
     } else if (event.key === 'Escape') {
@@ -117,7 +122,7 @@ export function MessageEditor({
         <Button
           size="sm"
           disabled={!sendable}
-          aria-keyshortcuts="Meta+Enter"
+          aria-keyshortcuts={mac ? 'Meta+Enter' : 'Control+Enter'}
           onClick={() => void send()}
         >
           {t('turnActions.send')}

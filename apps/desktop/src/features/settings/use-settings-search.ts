@@ -64,7 +64,8 @@ export function useSettingsSearch(query: string): SettingsSearchResult[] {
   const { t, i18n } = useTranslation(SEARCH_NAMESPACES);
   if (!query.trim()) return [];
   const english = i18n.resolvedLanguage === 'en' ? null : i18n.getFixedT('en', SEARCH_NAMESPACES);
-  const ranked = rankByQuery(entries, query, (entry): SearchFields => {
+  const available = entries.filter((entry) => entry.available?.() !== false);
+  const ranked = rankByQuery(available, query, (entry): SearchFields => {
     const own = fieldsIn(entry, t);
     const en = english ? fieldsIn(entry, english) : null;
     return {

@@ -409,9 +409,28 @@
   }
 }
 @container (max-width: 300px) {
-  .layout-preview-brand {
+  :root:not([data-platform='win32']) .layout-preview-brand {
     display: none;
   }
+}
+:root[data-platform='win32'] .layout-preview-header {
+  position: relative;
+  padding-inline: 12px var(--win-caption-controls-inset);
+}
+.layout-preview-caption-controls {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  width: var(--win-caption-controls-inset);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  place-items: center;
+  color: var(--ata-text-secondary);
+  pointer-events: none;
+}
+.layout-preview-caption-controls > svg {
+  width: 12px;
+  height: 12px;
 }
 
 /* A task in Tasks (`.task-row`): title and meta lines, lit while its menu is open. */

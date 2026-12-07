@@ -134,7 +134,8 @@
       "selectionToolbar_win32": "selection select text highlight toolbar popup app window administrator UIPI",
       "panelBackground_win32": "panel background backdrop fill surface transparency transparent opacity opaque translucent see-through tone tint color glass mica acrylic blur readability",
       "computerApplication_win32": "application app program window desktop windows UIA",
-      "computerCapture_win32": "screen capture screen recording DXGI graphics capture"
+      "computerCapture_win32": "screen capture screen recording DXGI graphics capture",
+      "selectionToolbarActivation_win32": "hold key ctrl control alt shift modifier activation trigger toolbar selection"
     }
   },
   "providers": {
@@ -675,7 +676,8 @@
       "unbound": "This action has no shortcut yet. Record one to use it.",
       "unboundHeldByAction": "{{keys}} is already used by “{{action}}”, so this action has no shortcut yet. Record other keys for it.",
       "unboundHeldByCommand": "{{keys}} is already used by the command “{{name}}”, so this action has no shortcut yet. Record other keys for it.",
-      "register_win32": "This shortcut could not be registered. Windows or another app may be using it; choose another combination."
+      "register_win32": "This shortcut could not be registered. Windows or another app may be using it; choose another combination.",
+      "modifierRequired_win32": "Include a modifier such as Ctrl, Alt, or the Windows key."
     },
     "showInDock_win32": "Show on taskbar"
   },

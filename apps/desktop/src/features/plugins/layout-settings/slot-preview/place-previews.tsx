@@ -1,9 +1,20 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Blocks, Copy, Ellipsis, GitFork, RefreshCw, Volume2 } from 'lucide-react';
+import {
+  Blocks,
+  Copy,
+  Ellipsis,
+  GitFork,
+  Minus,
+  RefreshCw,
+  Square,
+  Volume2,
+  X,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { Button } from '@atd/ui/components/button';
-import { inlinePluginCap } from '../../../agent/header-plugin-cap';
+import { panelHeaderLayout } from '../../../agent/header-plugin-cap';
+import { rendererPlatform } from '../../../../window-state';
 import {
   PreviewItems,
   PreviewLine,
@@ -86,21 +97,26 @@ function useSliceWidth() {
 export function PanelHeaderPreview({ items }: { items: readonly PreviewItem[] }) {
   const { t } = useTranslation('panel');
   const [slice, width] = useSliceWidth();
-  const cap = inlinePluginCap(width);
-  const folded = items.filter((item) => item.entry.kind === 'command').slice(cap);
-  const buttons = items.flatMap((item) => {
-    if (!folded.includes(item)) return [{ key: item.id, icon: item.icon, active: item.active }];
-    if (item !== folded[0]) return [];
-    return [{ key: 'folded', icon: <Blocks />, active: folded.some(({ active }) => active) }];
-  });
+  const platform = rendererPlatform();
+  const { foldActions, inlinePluginCap } = panelHeaderLayout(width, platform);
+  const folded = items.filter((item) => item.entry.kind === 'command').slice(inlinePluginCap);
+  const buttons = foldActions
+    ? [{ key: 'more', icon: <Ellipsis />, active: items.some(({ active }) => active) }]
+    : items.flatMap((item) => {
+        if (!folded.includes(item)) return [{ key: item.id, icon: item.icon, active: item.active }];
+        if (item !== folded[0]) return [];
+        return [{ key: 'folded', icon: <Blocks />, active: folded.some(({ active }) => active) }];
+      });
   return (
     <PreviewPanel ref={slice} crop="top">
       <div className="layout-preview-header">
-        <span className="layout-preview-window-controls">
-          <span />
-          <span />
-          <span />
-        </span>
+        {platform === 'darwin' && (
+          <span className="layout-preview-window-controls" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        )}
         <span className="layout-preview-brand">
           <span className="panel-brand bg-current" />
         </span>
@@ -116,6 +132,13 @@ export function PanelHeaderPreview({ items }: { items: readonly PreviewItem[] })
             ))}
           </PreviewItems>
         </div>
+        {platform === 'win32' && (
+          <span className="layout-preview-caption-controls" aria-hidden="true">
+            <Minus />
+            <Square />
+            <X />
+          </span>
+        )}
       </div>
       <div className="layout-preview-lines">
         <PreviewLine length="long" />

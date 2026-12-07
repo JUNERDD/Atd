@@ -6,6 +6,9 @@ import type {
   LiveProbeKind,
 } from '@atd/agent-contracts';
 import type enDiagnostics from '../../i18n/locales/en/diagnostics.json';
+import { WINDOWS_CHECKS } from './windows-readiness';
+
+export const DOCTOR_CHECK_NAMESPACES = ['diagnostics', 'onboarding', 'common', 'settings'] as const;
 
 export const LAYER_KEYS = {
   install_and_bundle: 'layers.install_and_bundle',
@@ -211,9 +214,12 @@ export function translateRemediationAction(
   return t(key);
 }
 
-export function translateCheckTitle(t: TFunction<'diagnostics'>, id: string): string {
-  const key = CHECK_TITLE_KEYS[id as keyof typeof CHECK_TITLE_KEYS];
-  return key ? t(key) : t('checks.unknownCheck', { id });
+export function translateCheckTitle(t: TFunction<typeof DOCTOR_CHECK_NAMESPACES>, id: string) {
+  const windows = Object.values(WINDOWS_CHECKS).find((check) => check.id === id);
+  if (windows) return t(windows.title);
+  if (Object.hasOwn(CHECK_TITLE_KEYS, id))
+    return t(CHECK_TITLE_KEYS[id as keyof typeof CHECK_TITLE_KEYS]);
+  return t('checks.unknownCheck', { id });
 }
 
 export function translateReason(t: TFunction<'diagnostics'>, code: string): string {

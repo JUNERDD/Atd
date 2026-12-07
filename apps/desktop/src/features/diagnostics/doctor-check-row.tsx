@@ -19,6 +19,7 @@ import {
 } from '@atd/ui/components/item';
 import { IconButton } from '../../components/icon-button';
 import {
+  DOCTOR_CHECK_NAMESPACES,
   STATUS_KEYS,
   translateCheckTitle,
   translateReason,
@@ -26,6 +27,7 @@ import {
   translateRemediationAction,
 } from './diagnostics-labels';
 import type { UnifiedDoctorCheck } from './diagnostics-model';
+import { settingsRemediationTarget } from './settings-remediation';
 
 const STATUS_BADGE_VARIANT: Record<DoctorStatus, 'secondary' | 'outline' | 'destructive'> = {
   pass: 'secondary',
@@ -55,7 +57,7 @@ function canInvokeRemediation(remediation: DoctorRemediation, canRestartService:
     case 'restart_service':
       return canRestartService;
     case 'open_settings_section':
-      return Boolean(remediation.settingsSection);
+      return Boolean(settingsRemediationTarget(remediation.settingsSection));
     case 'run_live_probe':
       return Boolean(remediation.probeKind);
     case 'open_external_docs':
@@ -84,14 +86,18 @@ export function DoctorCheckRow({
   onRunLiveProbe: (kind: LiveProbeKind) => void;
   onOpenExternalDocs: (url: string) => void;
 }) {
-  const { t } = useTranslation('diagnostics');
+  const { t } = useTranslation(DOCTOR_CHECK_NAMESPACES);
   const [open, setOpen] = useState(false);
 
   const title = translateCheckTitle(t, check.id);
   const reason = translateReason(t, check.reasonCode);
   const remediation = check.remediation;
   const remediationText = remediation ? translateRemediation(t, remediation.remediationCode) : null;
-  const actionLabel = remediation ? translateRemediationAction(t, remediation.action) : null;
+  const actionLabel =
+    remediation?.action === 'open_settings_section' &&
+    settingsRemediationTarget(remediation.settingsSection) === 'system'
+      ? t('common:windowsReadiness.openSettings')
+      : remediation && translateRemediationAction(t, remediation.action);
   const showAction = Boolean(
     remediation && actionLabel && canInvokeRemediation(remediation, canRestartService),
   );

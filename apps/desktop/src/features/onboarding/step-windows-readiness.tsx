@@ -77,22 +77,24 @@ export function WindowsReadinessStep({ focusHeading, saveProgress }: StepRenderP
   );
 }
 
-export function WindowsStartupCard({
-  openAtLogin,
-  saveProgress,
-}: {
-  openAtLogin: boolean | null;
-  saveProgress: () => Promise<void>;
-}) {
+export function WindowsStartupCard({ saveProgress }: { saveProgress: () => Promise<void> }) {
   const { t } = useTranslation('onboarding');
   const { t: tCommon } = useTranslation('common');
   const readiness = useWindowsReadiness();
   const startup = readiness.check('startup');
   const title = t('windowsReadiness.startup.title');
-  const note =
-    openAtLogin === null
-      ? tCommon(`windowsReadiness.${windowsStatus(startup, readiness.checking)}`)
-      : t(openAtLogin ? 'windowsReadiness.startup.enabled' : 'windowsReadiness.startup.disabled');
+  const enabled =
+    startup?.status === 'pass'
+      ? startup.metrics.find(({ key }) => key === 'enabled')?.value
+      : undefined;
+  // A successful check without a boolean value cannot establish the startup state.
+  const status = windowsStatus(
+    startup?.status === 'pass' ? undefined : startup,
+    readiness.checking,
+  );
+  let note = tCommon(`windowsReadiness.${status}`);
+  if (enabled === 'true') note = t('windowsReadiness.startup.enabled');
+  if (enabled === 'false') note = t('windowsReadiness.startup.disabled');
   return (
     <Card size="sm" className="settings-card">
       <ItemGroup aria-label={title}>
