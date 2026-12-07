@@ -57,7 +57,7 @@ export function handleShellFrame(deps: ShellFrameDeps, frame: ShellFrame): void 
       return;
     }
     case 'sites':
-      deps.store.update({ sites: frame.origins });
+      if (extensionPlatform.os !== 'windows') deps.store.update({ sites: frame.origins });
       return;
     case 'runs':
       deps.store.update({ runs: frame.runs });
@@ -182,7 +182,7 @@ function welcome(deps: ShellFrameDeps, frame: ShellFrameOf<'welcome'>): void {
     connection: frame.hostState,
     browser,
     prefs: frame.prefs,
-    sites: frame.sites,
+    sites: extensionPlatform.os === 'windows' ? [] : frame.sites,
   });
   deps.pairing.onWelcome(frame.paired, frame.label);
   deps.diagnostics.setPaired(frame.paired);

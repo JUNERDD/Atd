@@ -12,12 +12,15 @@ export interface SelectedPage extends PageSelection {
 }
 
 /** A fixed isolated-world probe of the current top-level document. Missing content fails closed. */
-export async function selectedPage(tabId: number): Promise<SelectedPage | undefined> {
+export async function selectedPage(
+  tabId: number,
+  documentId?: string,
+): Promise<SelectedPage | undefined> {
   try {
     const reply: unknown = await chrome.tabs.sendMessage(
       tabId,
       { type: 'atd.page-selection' },
-      { frameId: 0 },
+      documentId === undefined ? { frameId: 0 } : { documentId },
     );
     if (!Value.Check(PageSelectionSchema, reply)) return;
     if (!URL.canParse(reply.url)) return;

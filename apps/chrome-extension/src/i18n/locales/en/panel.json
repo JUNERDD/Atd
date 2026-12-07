@@ -25,10 +25,15 @@
     "label": "Ask Atd",
     "placeholder": "Ask about this page, or tell Atd what to do",
     "placeholderNoPage": "Tell Atd what to do in this browser",
+    "placeholderNoPageWindows": "Ask Atd without attaching a page",
     "placeholderReply": "Reply to continue this conversation",
     "send": "Send",
     "removePage": "Don’t include this page",
     "addPage": "Include this page",
+    "confirmPage": "Confirm this page",
+    "pageConfirm": "Confirm the current page to include it, or send your request without the page.",
+    "pageUnavailable": "This page couldn’t be attached. Refresh it and select it again, or send your request without the page.",
+    "otherPageWindows": "This browser page can’t be attached. You can still send your request without the page.",
     "replyingTo": "Replying to “{{title}}”",
     "removeReply": "Start a new task instead",
     "otherPage": "Atd can’t act on built-in pages like this one. Your request goes without it; Atd opens the sites it needs.",
@@ -38,6 +43,7 @@
       "tooLong": "This request is too long for Atd. Shorten it, then send again.",
       "otherHost": "Another Atd build is connected to this browser. Quit it, then send again.",
       "serviceUnavailable": "Atd isn’t responding. Send again in a moment.",
+      "pageChanged": "The selected page changed. Select it again or send your request without the page.",
       "failed": "Atd couldn’t take this request. Send it again."
     }
   },

@@ -121,6 +121,12 @@ export function handleContentIntent(
         console.warn(`[atd] ignored an answer to a request tab ${tabId} does not show`);
         return;
       }
+      if (
+        extensionPlatform.os === 'windows' &&
+        shown.kind === 'confirmation' &&
+        shown.access !== undefined
+      )
+        return;
       deps.forward({
         t: 'request.answer',
         taskId: intent.taskId,

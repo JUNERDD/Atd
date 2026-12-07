@@ -3,10 +3,13 @@ import { ArrowUp, CircleAlert, Globe, Plus, Reply, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { OwnInput } from '../channel/payloads.ts';
+import type { PageSelection } from '../messages/page-selection.ts';
+import { extensionPlatform } from '../platform.ts';
 import type { AskFailure } from '../messages/views.ts';
 import { BLOCK_KEYS } from './block-copy.ts';
 import type { ActivePage, ComposeBlock } from './model.ts';
 import { useComposer } from './use-composer.ts';
+import type { AttachmentNotice } from './use-page-attachment.ts';
 import type { PanelChannel } from './use-panel-channel.ts';
 
 /**
@@ -21,6 +24,7 @@ const FAILURE_KEYS = {
   tooLong: 'compose.failure.tooLong',
   otherHost: 'compose.failure.otherHost',
   serviceUnavailable: 'compose.failure.serviceUnavailable',
+  pageChanged: 'compose.failure.pageChanged',
   failed: 'compose.failure.failed',
 } as const satisfies Record<AskFailure, string>;
 
@@ -38,10 +42,20 @@ function noteOf(
   failure: AskFailure | null,
   block: ComposeBlock | null,
   page: ActivePage,
+  attachment: AttachmentNotice | undefined,
 ): Note | null {
   if (failure) return { text: t(FAILURE_KEYS[failure]), error: true };
   if (block) return { text: t(BLOCK_KEYS[block]), error: false };
-  if (page.kind === 'other') return { text: t('compose.otherPage'), error: false };
+  if (attachment === 'confirm') return { text: t('compose.pageConfirm'), error: false };
+  if (attachment === 'unavailable') return { text: t('compose.pageUnavailable'), error: true };
+  if (attachment === 'changed') return { text: t('compose.failure.pageChanged'), error: true };
+  if (page.kind === 'other')
+    return {
+      text: t(
+        extensionPlatform.os === 'windows' ? 'compose.otherPageWindows' : 'compose.otherPage',
+      ),
+      error: false,
+    };
   return null;
 }
 
@@ -52,19 +66,29 @@ function noteOf(
 function PageChip({
   page,
   included,
+  confirming,
+  preparing,
   onChange,
 }: {
   page: ActivePage;
   included: boolean;
+  confirming: boolean;
+  preparing: boolean;
   onChange: (include: boolean) => void;
 }) {
   const { t } = useTranslation('panel');
   if (page.kind !== 'web') return null;
   if (!included) {
     return (
-      <button type="button" className="pp-chip pp-chip-add" onClick={() => onChange(true)}>
+      <button
+        type="button"
+        className="pp-chip pp-chip-add"
+        aria-busy={preparing}
+        disabled={preparing}
+        onClick={() => onChange(true)}
+      >
         <Plus aria-hidden="true" />
-        {t('compose.addPage')}
+        {t(confirming ? 'compose.confirmPage' : 'compose.addPage')}
       </button>
     );
   }
@@ -123,6 +147,7 @@ export interface ComposerReply {
  */
 export function Composer({
   page,
+  rememberPage,
   block,
   reply,
   onRemoveReply,
@@ -133,7 +158,8 @@ export function Composer({
   block: ComposeBlock | null;
   reply: ComposerReply | null;
   onRemoveReply: () => void;
-  channel: Pick<PanelChannel, 'send' | 'onAskStatus'>;
+  channel: Pick<PanelChannel, 'send' | 'onAskStatus' | 'preparePage'>;
+  rememberPage: (tabId: number, selection: PageSelection) => void;
   takeOwnInput: () => OwnInput | undefined;
 }) {
   const { t } = useTranslation('panel');
@@ -146,6 +172,8 @@ export function Composer({
     replyTo: reply?.taskId ?? null,
     send: channel.send,
     onAskStatus: channel.onAskStatus,
+    preparePage: channel.preparePage,
+    rememberPage,
     takeOwnInput,
     failed: focusField,
   });
@@ -157,13 +185,17 @@ export function Composer({
   useEffect(() => {
     if (replyAt !== undefined) field.current?.focus({ preventScroll: true });
   }, [replyAt]);
-  const note = noteOf(t, composer.failure, block, page);
+  const note = noteOf(t, composer.failure, block, page, composer.attachmentNotice);
   const withPage = page.kind === 'web' && composer.includePage;
   const placeholder = reply
     ? t('compose.placeholderReply')
     : withPage
       ? t('compose.placeholder')
-      : t('compose.placeholderNoPage');
+      : t(
+          extensionPlatform.os === 'windows'
+            ? 'compose.placeholderNoPageWindows'
+            : 'compose.placeholderNoPage',
+        );
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -206,6 +238,8 @@ export function Composer({
           <PageChip
             page={page}
             included={composer.includePage}
+            confirming={composer.confirmPage}
+            preparing={composer.preparingPage}
             onChange={(include) => {
               composer.setIncludePage(include);
               focusField();

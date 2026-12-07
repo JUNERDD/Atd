@@ -77,7 +77,7 @@ function event() {
   };
 }
 
-export async function fixture(session: Record<string, unknown> = {}) {
+export async function fixture(session: Record<string, unknown> = {}, image = 'selected-pixels') {
   let document = documentA;
   let epoch = 0;
   let loaderId = 'loader-selected';
@@ -170,7 +170,7 @@ export async function fixture(session: Record<string, unknown> = {}) {
       send: async (_tab: number, _child: unknown, method: string) => {
         ops.push(method);
         if (method === 'Page.getFrameTree') return { frameTree: { frame: { url, loaderId } } };
-        if (method === 'Page.captureScreenshot') return { data: 'selected-pixels' };
+        if (method === 'Page.captureScreenshot') return { data: image };
         return {};
       },
       attachedTabs: () => [],

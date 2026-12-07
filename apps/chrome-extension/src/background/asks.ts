@@ -67,7 +67,7 @@ export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promi
       !tab.active ||
       win?.focused !== true)
   )
-    return refuse('failed');
+    return refuse('pageChanged');
   // The channel may have closed or the pairing ended while the tab was read.
   const late = refusal(deps.store);
   if (late !== undefined) return refuse(late);
@@ -91,13 +91,16 @@ export async function sendAsk(deps: AskDeps, ask: Ask, answer: AskAnswer): Promi
   const sent = deps.forward({
     t: 'ask',
     requestId: ask.requestId,
-    tabId: ask.tabId,
+    // K2 requires a number. A text-only Windows request has no selected browser tab.
+    tabId: windows && !withPage ? 0 : ask.tabId,
     url,
     title: withPage ? clipText(page?.title ?? tab?.title) : '',
     text: ask.text,
     ...(ask.taskId === undefined ? {} : { taskId: ask.taskId }),
     ...(elements.length > 0 ? { elements } : {}),
-    ...(win?.focused === true && ask.ownInput !== undefined ? { ownInput: ask.ownInput } : {}),
+    ...((!windows || withPage) && win?.focused === true && ask.ownInput !== undefined
+      ? { ownInput: ask.ownInput }
+      : {}),
   });
   if (!sent) deps.requests.fail(ask.requestId, 'notConnected');
 }

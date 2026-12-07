@@ -71,6 +71,7 @@ export type AskFailure =
   | 'tooLong'
   | 'otherHost'
   | 'serviceUnavailable'
+  | 'pageChanged'
   | 'failed';
 
 /**

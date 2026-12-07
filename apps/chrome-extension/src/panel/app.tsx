@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { useTranslation } from 'react-i18next';
 import type { OwnInput } from '../channel/payloads.ts';
 import { buildDiagEvent, summarizeError } from '../diagnostics/sanitize.ts';
+import type { PageSelection } from '../messages/page-selection.ts';
 import type { PanelMessage } from '../messages/panel.ts';
 import type { PanelView } from '../messages/views.ts';
 import { PageErrorBoundary } from '../pages/error-boundary.tsx';
@@ -88,6 +89,7 @@ interface MainProps {
   view: PanelView;
   settled: boolean;
   page: ActivePage;
+  rememberPage: (tabId: number, selection: PageSelection) => void;
   act: Act;
   channel: PanelChannel;
   takeOwnInput: () => OwnInput | undefined;
@@ -99,7 +101,7 @@ interface MainProps {
  * conversation makes the composer reply to it until the person removes its chip or the panel no
  * longer lists it.
  */
-function MainView({ view, settled, page, act, channel, takeOwnInput }: MainProps) {
+function MainView({ view, settled, page, rememberPage, act, channel, takeOwnInput }: MainProps) {
   const { t } = useTranslation('panel');
   const conversations = useMemo(() => conversationsOf(view.runs), [view.runs]);
   const [replyTo, setReplyTo] = useState<{ taskId: string; at: number } | null>(null);
@@ -132,6 +134,7 @@ function MainView({ view, settled, page, act, channel, takeOwnInput }: MainProps
       </Body>
       <Composer
         page={page}
+        rememberPage={rememberPage}
         block={composeBlock(view, page)}
         reply={reply}
         onRemoveReply={() => setReplyTo(null)}
@@ -156,7 +159,7 @@ export function Panel() {
   const { t } = useTranslation('panel');
   const channel = usePanelChannel();
   const { view, send } = channel;
-  const page = useActivePage();
+  const { page, remember } = useActivePage();
   const takeOwnInput = useOwnInput();
   useAtdLanguage(view?.prefs.language ?? null);
   useCloseOnEscape();
@@ -204,6 +207,7 @@ export function Panel() {
           view={loaded}
           settled={settled}
           page={page}
+          rememberPage={remember}
           act={act}
           channel={channel}
           takeOwnInput={takeOwnInput}

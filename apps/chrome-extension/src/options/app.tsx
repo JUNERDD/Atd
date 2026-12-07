@@ -6,6 +6,7 @@ import { FLAVOR } from '../flavor.ts';
 import { PageErrorBoundary } from '../pages/error-boundary.tsx';
 import { channelBlock } from '../pages/link.ts';
 import { useAtdLanguage } from '../pages/use-atd-language.ts';
+import { extensionPlatform } from '../platform.ts';
 import { AtdGroup } from './atd-group.tsx';
 import { ShortcutsGroup } from './shortcuts-group.tsx';
 import { SitesGroup } from './sites-group.tsx';
@@ -76,7 +77,9 @@ export function Options() {
             </header>
             <ToolbarGroup view={view} send={send} />
             <ShortcutsGroup shortcuts={view.shortcuts} name={NAME} send={send} />
-            <SitesGroup sites={view.sites} block={channelBlock(view)} send={send} />
+            {extensionPlatform.os !== 'windows' ? (
+              <SitesGroup sites={view.sites} block={channelBlock(view)} send={send} />
+            ) : null}
             <AtdGroup view={view} send={send} />
             <p className="op-version">{t('version', { version: VERSION })}</p>
           </>

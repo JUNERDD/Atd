@@ -6,7 +6,9 @@ import {
 } from '../channel/protocol.ts';
 import type { BackgroundDiagReporter } from '../diagnostics/recorder.ts';
 import { summarizeError } from '../diagnostics/sanitize.ts';
+import { windowsDiagnostics } from '../diagnostics/windows-transport.ts';
 import { NATIVE_HOST } from '../flavor.ts';
+import { extensionPlatform } from '../platform.ts';
 import { ChunkJoiner, decodeShellMessage } from './frames.ts';
 
 /** Any extension frame without the envelope's `v`, which `send` adds. */
@@ -139,9 +141,15 @@ export class NativeChannel {
 
   send(frame: OutboundFrame): boolean {
     const port = this.port;
-    if (port === undefined) return false;
+    if (port === undefined || (extensionPlatform.os === 'windows' && frame.t === 'site.set'))
+      return false;
+    const outbound =
+      frame.t === 'diag.batch' && extensionPlatform.os === 'windows'
+        ? windowsDiagnostics(frame)
+        : frame;
+    if (outbound === undefined) return true;
     try {
-      port.postMessage({ v: CHROME_CHANNEL_PROTOCOL, ...frame });
+      port.postMessage({ v: CHROME_CHANNEL_PROTOCOL, ...outbound });
       return true;
     } catch (error) {
       console.warn(`[atd] could not send "${frame.t}"`, error);

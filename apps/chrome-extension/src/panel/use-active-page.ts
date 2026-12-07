@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { selectedPage } from '../messages/page-selection.ts';
+import { useCallback, useEffect, useState } from 'react';
+import { samePageSelection, selectedPage, type PageSelection } from '../messages/page-selection.ts';
 import { extensionPlatform } from '../platform.ts';
 import { pageOf, type ActivePage } from './model.ts';
 
@@ -12,7 +12,7 @@ function samePage(a: ActivePage, b: ActivePage): boolean {
  * the window's tabs as the person switches tabs and as the tab navigates. Only the latest read
  * counts, since an earlier one may finish after it.
  */
-export function useActivePage(): ActivePage {
+export function useActivePage() {
   const [page, setPage] = useState<ActivePage>({ kind: 'loading' });
   useEffect(() => {
     let live = true;
@@ -62,5 +62,14 @@ export function useActivePage(): ActivePage {
       chrome.tabs.onReplaced.removeListener(replaced);
     };
   }, []);
-  return page;
+  const remember = useCallback((tabId: number, selection: PageSelection) => {
+    setPage((shown) => {
+      if (shown.kind !== 'web' || shown.tabId !== tabId || shown.url !== selection.url)
+        return shown;
+      if (shown.selection !== undefined && !samePageSelection(shown.selection, selection))
+        return shown;
+      return { ...shown, selection };
+    });
+  }, []);
+  return { page, remember };
 }

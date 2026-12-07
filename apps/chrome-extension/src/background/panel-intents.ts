@@ -2,6 +2,7 @@ import type { DiagRecorder } from '../diagnostics/recorder.ts';
 import { extensionPlatform } from '../platform.ts';
 import type { PanelMessage } from '../messages/panel.ts';
 import { sendAsk } from './asks.ts';
+import type { PanelPagePreparation } from './panel-page.ts';
 import type { SendFrame } from './native.ts';
 import type { OwnedTabs } from './owned-tabs.ts';
 import type { Pairing } from './pairing.ts';
@@ -17,6 +18,7 @@ export interface PanelIntentDeps extends SiteDeps {
   pairing: Pairing;
   owned: OwnedTabs;
   requests: PendingRequests;
+  pages: PanelPagePreparation;
   diagnostics: DiagRecorder;
 }
 
@@ -39,6 +41,9 @@ export function handlePanelIntent(
       return;
     case 'reconnect':
       deps.reconnect();
+      return;
+    case 'page.prepare':
+      if (extensionPlatform.os === 'windows') void deps.pages.prepare(intent, reply);
       return;
     case 'ask': {
       const { requestId, tabId, text, includePage, taskId, ownInput, pageSelection } = intent;

@@ -25,10 +25,15 @@
     "label": "问 Atd",
     "placeholder": "问问这个页面，或让 Atd 做点什么",
     "placeholderNoPage": "告诉 Atd 要在此浏览器中做什么",
+    "placeholderNoPageWindows": "不附加页面，直接向 Atd 提问",
     "placeholderReply": "回复以继续这段对话",
     "send": "发送",
     "removePage": "不附上此页面",
     "addPage": "附上此页面",
+    "confirmPage": "确认此页面",
+    "pageConfirm": "确认后即可附加当前页面，也可以不附加页面直接发送。",
+    "pageUnavailable": "无法附加此页面。请刷新后重新选择，也可以不附加页面直接发送。",
+    "otherPageWindows": "无法附加此浏览器页面，你仍可不附加页面直接发送。",
     "replyingTo": "正在回复“{{title}}”",
     "removeReply": "改为新建任务",
     "otherPage": "Atd 无法在这类浏览器自带页面上操作。请求将不附上此页面，Atd 会自行打开所需的网站。",
@@ -38,6 +43,7 @@
       "tooLong": "此请求过长，Atd 无法接收。请缩短后再发送。",
       "otherHost": "另一个 Atd 版本已连接到此浏览器。请先退出那个版本，再重新发送。",
       "serviceUnavailable": "Atd 没有响应，请稍后再发送。",
+      "pageChanged": "所选页面已变化，请重新选择，也可以不附加页面直接发送。",
       "failed": "Atd 未能接收此请求，请重新发送。"
     }
   },

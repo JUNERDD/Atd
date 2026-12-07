@@ -1,3 +1,4 @@
+import { extensionPlatform } from '../platform.ts';
 import type { SendFrame } from './native.ts';
 import type { Store } from './store.ts';
 import { webOrigin } from './urls.ts';
@@ -14,6 +15,7 @@ export interface SiteDeps {
  * exactly as `URL.origin` writes it, is a site, and nothing changes while Atd cannot take it.
  */
 export function setSite(deps: SiteDeps, origin: string, allowed: boolean): void {
+  if (extensionPlatform.os === 'windows') return;
   if (webOrigin(origin)?.origin !== origin || !deps.forward({ t: 'site.set', origin, allowed }))
     return;
   const others = deps.store.state.sites.filter((site) => site !== origin);

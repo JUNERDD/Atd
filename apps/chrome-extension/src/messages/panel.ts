@@ -2,7 +2,7 @@ import { Type, type Static } from 'typebox';
 import { OwnInputSchema } from '../channel/payloads.ts';
 import { MAX_REQUEST_TEXT } from './content.ts';
 import { DiagEventMessageSchema } from './diag-event.ts';
-import { PageSelectionSchema } from './page-selection.ts';
+import { PageSelectionSchema, type PageSelection } from './page-selection.ts';
 import type { AskStatus, PanelView } from './views.ts';
 
 /**
@@ -39,6 +39,13 @@ export const PanelMessageSchema = Type.Union([
     ownInput: Type.Optional(OwnInputSchema),
   }),
   Type.Object({
+    type: Type.Literal('page.prepare'),
+    requestId: Id,
+    tabId: TabId,
+    url: Type.String({ minLength: 1, maxLength: 100_000 }),
+    ticket: Type.Optional(Id),
+  }),
+  Type.Object({
     type: Type.Literal('site.set'),
     origin: Type.String({ minLength: 1, maxLength: 2048 }),
     allowed: Type.Boolean(),
@@ -56,4 +63,10 @@ export const PanelMessageSchema = Type.Union([
 export type PanelMessage = Static<typeof PanelMessageSchema>;
 
 /** Service worker → panel: its view, and Atd's answer to the panel's own ask. */
-export type BackgroundToPanel = { type: 'state'; view: PanelView } | AskStatus;
+export type PagePreparation = { type: 'page.preparation'; requestId: string } & (
+  | { state: 'confirm'; ticket: string }
+  | { state: 'attached'; selection: PageSelection }
+  | { state: 'unavailable' }
+);
+
+export type BackgroundToPanel = { type: 'state'; view: PanelView } | AskStatus | PagePreparation;

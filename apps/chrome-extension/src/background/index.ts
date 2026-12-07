@@ -32,6 +32,7 @@ import { Ownership } from './ownership.ts';
 import { Pairing } from './pairing.ts';
 import { Pointers } from './pointer.ts';
 import { handlePanelIntent, type PanelIntentDeps } from './panel-intents.ts';
+import { PanelPagePreparation } from './panel-page.ts';
 import { optionsView, panelView, shownRun, tabView, type TabRuns } from './projection.ts';
 import { PendingRequests } from './requests.ts';
 import { RunLinks } from './run-links.ts';
@@ -171,6 +172,7 @@ const panelDeps: PanelIntentDeps = {
   },
   pairing,
   owned,
+  pages: new PanelPagePreparation(store, injector),
   requests,
   diagnostics,
 };

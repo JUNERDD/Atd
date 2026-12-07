@@ -62,22 +62,31 @@ async function bundleWorker(repoRoot) {
     const [chunk] = output;
     const stray = chunk.imports.filter((name) => name !== PLAYWRIGHT_CORE && !isBuiltin(name));
     if (stray.length > 0) throw new Error(`The worker bundle still imports ${stray.join(', ')}.`);
-    if (chunk.code.includes(repoRoot)) throw new Error('The worker bundle names a local path.');
+    if (chunk.code.includes(repoRoot) || chunk.code.includes(modulePath(repoRoot)))
+      throw new Error('The worker bundle names a local path.');
     return { code: Buffer.from(chunk.code), modules: chunk.moduleIds };
   } finally {
     await bundle.close();
   }
 }
 
+/** Rolldown can report Windows IDs with either path separator. */
+function modulePath(value) {
+  return process.platform === 'win32' || /^[A-Za-z]:[\\/]/.test(value)
+    ? value.replaceAll('\\', '/')
+    : value;
+}
+
 /** The directory of the package a bundled module belongs to, or null outside node_modules. */
-function packageRoot(moduleId) {
-  const marker = `${path.sep}node_modules${path.sep}`;
-  const at = moduleId.lastIndexOf(marker);
+export function packageRoot(moduleId) {
+  const normalized = modulePath(moduleId);
+  const marker = '/node_modules/';
+  const at = normalized.lastIndexOf(marker);
   if (at === -1) return null;
-  const rest = moduleId.slice(at + marker.length).split(path.sep);
+  const rest = normalized.slice(at + marker.length).split('/');
   return (
-    moduleId.slice(0, at + marker.length) +
-    rest.slice(0, rest[0].startsWith('@') ? 2 : 1).join(path.sep)
+    normalized.slice(0, at + marker.length) +
+    rest.slice(0, rest[0].startsWith('@') ? 2 : 1).join('/')
   );
 }
 
@@ -97,7 +106,8 @@ async function bundledLicenses(repoRoot, modules) {
     if (id.startsWith('\0')) continue;
     const root = packageRoot(id);
     if (root !== null) roots.add(await realpath(root));
-    else if (!id.startsWith(`${repoRoot}${path.sep}`)) throw new Error(`Unexpected module ${id}.`);
+    else if (!modulePath(id).startsWith(`${modulePath(repoRoot)}/`))
+      throw new Error(`Unexpected module ${id}.`);
   }
   const files = [
     {
@@ -140,7 +150,8 @@ function playwrightNotices(files) {
  * Builds the add-on's payload. Its version is the pinned playwright-core's plus the first 8 hex
  * digits of a hash over every file, so a changed worker shows as a new version.
  */
-export async function browserPayload({ repoRoot }) {
+export async function browserPayload({ repoRoot: directory }) {
+  const repoRoot = path.resolve(directory);
   const { code, modules } = await bundleWorker(repoRoot);
   const playwright = await runtimePackage(repoRoot, PLAYWRIGHT_CORE);
   const files = [
