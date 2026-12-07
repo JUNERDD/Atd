@@ -37,6 +37,7 @@ describe('Windows shortcut modifiers', () => {
       const event = (down: boolean, timeStamp: number) => ({
         type: down ? 'keydown' : 'keyup',
         key,
+        code: `${key}Left`,
         repeat: false,
         metaKey: false,
         altKey: false,
@@ -51,4 +52,29 @@ describe('Windows shortcut modifiers', () => {
       expect(tap(event(false, 150))).toBe(expected);
     },
   );
+  it('counts both sides of a modifier before accepting a lone tap', () => {
+    const follow = modifierDoubleTap('win32');
+    const event = (
+      code: string,
+      type: 'keydown' | 'keyup',
+      ctrlKey: boolean,
+      timeStamp: number,
+    ) => ({
+      type,
+      code,
+      ctrlKey,
+      timeStamp,
+      key: 'Control',
+      repeat: false,
+      metaKey: false,
+      altKey: false,
+      shiftKey: false,
+    });
+    expect(follow(event('ControlLeft', 'keydown', true, 0))).toBeNull();
+    expect(follow(event('ControlRight', 'keydown', true, 50))).toBeNull();
+    expect(follow(event('ControlLeft', 'keyup', true, 75))).toBeNull();
+    expect(follow(event('ControlRight', 'keyup', false, 100))).toBeNull();
+    expect(follow(event('ControlLeft', 'keydown', true, 125))).toBeNull();
+    expect(follow(event('ControlLeft', 'keyup', false, 150))).toBeNull();
+  });
 });

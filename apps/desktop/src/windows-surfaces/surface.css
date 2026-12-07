@@ -1,0 +1,332 @@
+:root {
+  color-scheme: light dark;
+  font:
+    13px/1.4 'Segoe UI Variable',
+    'Segoe UI',
+    sans-serif;
+  color: light-dark(#141414, #f5f5f5);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: transparent;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  height: 100vh;
+  border: 1px solid var(--contrast-outline, light-dark(#0002, #fff2));
+  border-radius: 16px;
+  color: var(--contrast-text, var(--surface-text, inherit));
+  background: var(
+    --contrast-fill,
+    var(--opaque-fill, var(--surface-fill, light-dark(#fafafaf5, #252525f5)))
+  );
+}
+header,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+header {
+  justify-content: space-between;
+  font-weight: 600;
+}
+#title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+button {
+  cursor: pointer;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 2px 7px;
+  font: inherit;
+  white-space: nowrap;
+}
+button:hover,
+button:focus-visible {
+  background: light-dark(#0001, #fff2);
+}
+button[data-primary] {
+  background: light-dark(#222, #eee);
+  color: light-dark(#fff, #111);
+}
+section {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+}
+#body {
+  white-space: pre-wrap;
+}
+section.fade {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    black var(--top),
+    black calc(100% - var(--bottom)),
+    transparent
+  );
+}
+footer {
+  margin-top: auto;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+body[data-compact] main {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+body[data-compact] footer {
+  margin: 0;
+}
+body[data-opaque] {
+  --opaque-fill: var(--mini-opaque-fill, light-dark(#fafafa, #252525));
+}
+body[data-opaque] section.fade {
+  mask: none;
+  border-block: 1px solid currentColor;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  body {
+    --contrast-fill: Canvas;
+    --contrast-text: CanvasText;
+    --contrast-outline: CanvasText;
+  }
+  body section.fade {
+    mask: none;
+    border-block: 1px solid CanvasText;
+  }
+}
+body[data-edge] main {
+  padding: 4px;
+  justify-content: center;
+}
+body[data-edge] header {
+  display: none;
+}
+body[data-edge] footer {
+  margin: 0;
+  flex-direction: column;
+  align-items: stretch;
+}
+body[data-edge] button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 28px;
+}
+@media (max-width: 20px) {
+  body[data-edge] main {
+    padding: 0;
+    border-radius: 10px 0 0 10px;
+  }
+  body[data-edge] button {
+    height: 40px;
+    width: 10px;
+    padding: 0;
+    color: transparent;
+  }
+}
+#review summary {
+  cursor: pointer;
+}
+#review :is(ins, del) {
+  text-decoration-thickness: 2px;
+}
+#answer {
+  white-space: normal;
+}
+#answer :where(p, ul, ol, blockquote, pre, table) {
+  margin: 0.45em 0;
+}
+#answer code {
+  font-family: Consolas, monospace;
+}
+#answer pre {
+  white-space: pre-wrap;
+  padding: 6px;
+  background: light-dark(#0001, #fff1);
+}
+#answer blockquote {
+  border-inline-start: 2px solid GrayText;
+  padding-inline-start: 8px;
+}
+#groups h3 {
+  margin: 8px 2px 3px;
+  font-size: 11px;
+  color: GrayText;
+}
+#groups ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#groups button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
+  text-align: start;
+  gap: 1px 8px;
+  padding: 5px;
+}
+#groups button :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#groups button span {
+  grid-column: 1 / -1;
+  color: GrayText;
+}
+body[data-answer] footer {
+  flex-wrap: nowrap;
+}
+footer[data-tight] {
+  gap: 2px;
+}
+footer[data-tight] button:not([data-primary]) {
+  padding-inline: 3px;
+}
+footer details {
+  position: relative;
+}
+footer summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1px 8px;
+}
+footer details div {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 0;
+  border: 1px solid GrayText;
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+}
+footer details:not([open]) div {
+  display: none;
+}
+footer details[open] div {
+  display: grid;
+  padding: 4px;
+}
+
+#media {
+  overflow: auto;
+  width: 100%;
+  max-height: 100%;
+}
+#media :is(img, video) {
+  display: block;
+  margin: auto;
+  height: auto;
+}
+#content:has(video):not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#content:has(video) #media {
+  flex: 1;
+  min-height: 0;
+}
+#media video {
+  height: 100%;
+  object-fit: contain;
+}
+#grip {
+  cursor: grab;
+  touch-action: none;
+  padding: 0;
+  color: GrayText;
+}
+#grip:active {
+  cursor: grabbing;
+}
+@media (max-width: 20px) {
+  body[data-side='left'] main {
+    border-radius: 0 10px 10px 0;
+  }
+}
+
+.icon-library {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+body[data-mini-mode='expanded'] {
+  --surface-text: #fafafa;
+  --surface-fill: #252525f5;
+  --mini-opaque-fill: #252525;
+}
+body[data-mini-mode='expanded'] main {
+  gap: 0;
+}
+body[data-mini-mode='expanded'] footer {
+  align-items: center;
+  gap: 0;
+}
+body[data-mini-mode='expanded'] footer button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+}
+body[data-mini-mode='expanded'] button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+body[data-mini-mode='expanded'] #grip {
+  min-height: 0;
+  height: 14px;
+  font-size: 11px;
+}
+body[data-mini-mode='expanded'][data-side='left'] button:last-child svg {
+  transform: rotate(180deg);
+}
+
+.plain-answer {
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  body[data-working-glow] #title {
+    background-image: linear-gradient(
+      100deg,
+      currentColor 30%,
+      light-dark(#787878, #aaa) 50%,
+      currentColor 70%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: working-shimmer 2s ease-in-out infinite;
+  }
+  @keyframes working-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+}

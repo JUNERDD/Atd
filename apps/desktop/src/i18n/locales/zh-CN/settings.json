@@ -350,6 +350,8 @@
     "title": "选择文字工具栏",
     "enabled": "选中文字时显示工具栏",
     "enabledDescription": "在其他 App 中选中文字后，可以直接问 Atd 或运行选区命令。",
+    "windowsHoldDescription": "在其他应用中按住激活键并拖选文字，即可问 Atd 或运行选区命令。",
+    "windowsUnavailable": "Windows 划词工具栏需要等输入监听和悬浮窗口就绪后才能使用。",
     "activation": {
       "title": "呼出方式",
       "description": "选择是任意选中都显示工具栏，还是配合按键选中才显示。",

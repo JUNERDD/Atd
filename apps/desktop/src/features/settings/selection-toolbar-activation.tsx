@@ -51,9 +51,11 @@ export function SelectionToolbarActivationRows({
 }) {
   const { t } = useTranslation('settings');
   const { t: tCommon } = useTranslation('common');
-  const { activation, activationKeys, showHud } = settings.value;
+  const { activationKeys, showHud } = settings.value;
   const platform = rendererPlatform();
-  const toggleAvailable = supportsModifierDoubleTap(platform);
+  const windows = platform === 'win32';
+  const activation = windows ? 'hold' : settings.value.activation;
+  const toggleAvailable = !windows && supportsModifierDoubleTap(platform);
   const activations = SELECTION_TOOLBAR_ACTIVATIONS.filter(
     (mode) => mode !== 'toggle' || toggleAvailable || activation === 'toggle',
   );
@@ -78,32 +80,34 @@ export function SelectionToolbarActivationRows({
             )}
           </ItemContent>
           <ItemActions className="ml-auto flex-wrap justify-end">
-            <Select
-              value={activation}
-              disabled={settings.unavailable}
-              onValueChange={(value) => {
-                if (!settings.pending && isActivation(value)) settings.setActivation(value);
-              }}
-            >
-              <SelectTrigger
-                size="sm"
-                aria-label={t('selectionToolbar.activation.modeLabel')}
-                aria-busy={settings.pending || undefined}
+            {!windows && (
+              <Select
+                value={activation}
+                disabled={settings.unavailable}
+                onValueChange={(value) => {
+                  if (!settings.pending && isActivation(value)) settings.setActivation(value);
+                }}
               >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {activations.map((mode) => (
-                  <SelectItem
-                    key={mode}
-                    value={mode}
-                    disabled={mode === 'toggle' && !toggleAvailable}
-                  >
-                    {t(`selectionToolbar.activation.modes.${mode}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+                <SelectTrigger
+                  size="sm"
+                  aria-label={t('selectionToolbar.activation.modeLabel')}
+                  aria-busy={settings.pending || undefined}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {activations.map((mode) => (
+                    <SelectItem
+                      key={mode}
+                      value={mode}
+                      disabled={mode === 'toggle' && !toggleAvailable}
+                    >
+                      {t(`selectionToolbar.activation.modes.${mode}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
             {(activation === 'hold' || (activation === 'toggle' && toggleAvailable)) && (
               <ShortcutRecorder
                 keys={keys}

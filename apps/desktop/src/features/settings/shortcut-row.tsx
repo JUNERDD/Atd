@@ -1,4 +1,3 @@
-import { supportsModifierDoubleTap } from '../../window-state';
 import { useRef, type MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, RotateCcw } from 'lucide-react';
@@ -15,7 +14,7 @@ import type { ShortcutAction } from '../../client/settings-contract';
 import { IconButton } from '../../components/icon-button';
 import { ShortcutRecorder } from '../../components/shortcut-recorder';
 import { shortcutKeys } from '../../lib/shortcuts';
-import { isGlobalAction, type useShortcutSettings } from './use-shortcut-settings';
+import type { useShortcutSettings } from './use-shortcut-settings';
 
 /**
  * One shortcut: its name and purpose, then the shared recorder, which records a new combination
@@ -59,18 +58,14 @@ export function ShortcutRow({
       if (recordingElsewhere) event.preventDefault();
     },
   };
-  // Only the shell's global shortcuts take a double-tap, which needs Accessibility to be detected.
-  const globalAction = isGlobalAction(action);
   const tapNeedsAccess =
-    doubleTapModifier(binding) !== null && settings.accessibilityTrusted === false;
-  // The latest attempt's error in this row outranks the standing registration error, which a
-  // double-tap without Accessibility explains by its cause.
+    settings.platform === 'darwin' &&
+    doubleTapModifier(binding) !== null &&
+    settings.accessibilityTrusted === false;
+  // A failed macOS double-tap can point to the missing permission. Windows reports registration.
   const shownError =
     settings.errors[action] ??
-    (doubleTapModifier(binding) !== null &&
-    (!supportsModifierDoubleTap(settings.platform) || tapNeedsAccess)
-      ? tCommon('shortcuts.doubleTapNeedsAccessibility')
-      : error);
+    (tapNeedsAccess ? tCommon('shortcuts.doubleTapNeedsAccessibility') : error);
   const errorId = `settings-shortcut-${action}-error`;
 
   return (
@@ -91,7 +86,7 @@ export function ShortcutRow({
             keys={keys}
             recording={recording}
             emptyText={t('shortcuts.capture.unset')}
-            doubleTap={globalAction && supportsModifierDoubleTap(settings.platform)}
+            doubleTap={recording && settings.doubleTap}
             className="data-recording-elsewhere:opacity-50"
             aria-label={
               recording

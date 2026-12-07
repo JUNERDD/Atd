@@ -5,6 +5,8 @@ pub use manager::WindowManager;
 
 pub use spec::{Presentation, Surface};
 
+pub(crate) use super::file_drop::DropAdmission;
+
 use super::{
     appearance::SystemAppearance,
     backdrop::{BackdropCapability, Material},
@@ -198,15 +200,21 @@ impl Window {
         focus_policy::is_displayed(self.hwnd.get())
     }
 
-    pub fn enable_drop(self: &Rc<Self>) -> Result<(), String> {
+    pub fn enable_drop(
+        self: &Rc<Self>,
+        admit: Rc<dyn Fn(DropAdmission) -> bool>,
+    ) -> Result<(), String> {
         let window = Rc::downgrade(self);
         let notify = Rc::new(move |event| {
             if let Some(window) = window.upgrade() {
                 (window.notify)(&window, WindowEvent::Files(event));
             }
         });
+        let window = Rc::downgrade(self);
+        let document = Rc::new(move || window.upgrade().map(|window| window.document.get()));
         self.drop_registration.replace(Some(
-            DropRegistration::attach(self.hwnd.get(), notify).map_err(|error| error.to_string())?,
+            DropRegistration::attach(self.hwnd.get(), notify, document, admit)
+                .map_err(|error| error.to_string())?,
         ));
         Ok(())
     }
@@ -215,8 +223,16 @@ impl Window {
         let Some(sequence) = file_drop::clipboard_file_sequence() else {
             return false;
         };
-        // SAFETY: Post a scalar clipboard version to this HWND on its own GUI thread.
-        unsafe {
+        let registration = self.drop_registration.borrow();
+        let Some(registration) = registration.as_ref() else {
+            return false;
+        };
+        if !registration.reserve_paste(self.document.get(), sequence) {
+            return false;
+        }
+        // SAFETY: This posts the clipboard version to our GUI thread. The reservation already
+        // holds the original document and service incarnation before the message is queued.
+        let posted = unsafe {
             PostMessageW(
                 Some(self.hwnd.get()),
                 wndproc::PASTE_FILES,
@@ -224,12 +240,16 @@ impl Window {
                 LPARAM(0),
             )
         }
-        .is_ok()
+        .is_ok();
+        if !posted {
+            registration.cancel_paste(sequence);
+        }
+        posted
     }
 
     pub fn paste(&self, sequence: usize) {
-        if let Some(content) = file_drop::paste(sequence) {
-            (self.notify)(self, WindowEvent::Files(DropEvent::Drop(content)));
+        if let Some(registration) = self.drop_registration.borrow().as_ref() {
+            registration.paste(sequence);
         }
     }
 

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="./surface.css" />
+    <script defer src="./markdown.js"></script>
+    <script defer src="./surface.js"></script>
+    <title>Atd</title>
+  </head>
+  <body>
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="glyph-atd" viewBox="18 18 84 84">
+        <path
+          fill="currentColor"
+          stroke="none"
+          d="M60 60H39A21 21 0 1 1 60 39ZM60 60H81A21 21 0 1 1 60 81Z"
+        />
+      </symbol>
+      <symbol id="glyph-new-task" viewBox="0 0 24 24">
+        <path
+          d="M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M10 14l1-4 8-8 3 3-8 8z"
+        />
+      </symbol>
+      <symbol id="glyph-screenshot" viewBox="0 0 24 24">
+        <path d="M3 7h4l2-3h6l2 3h4v13H3z" />
+        <circle cx="12" cy="13" r="4" />
+      </symbol>
+      <symbol id="glyph-commands" viewBox="0 0 24 24">
+        <path
+          d="M8 8H5.5A2.5 2.5 0 1 1 8 5.5V18.5A2.5 2.5 0 1 1 5.5 16h13a2.5 2.5 0 1 1-2.5 2.5v-13A2.5 2.5 0 1 1 18.5 8Z"
+        />
+      </symbol>
+      <symbol id="glyph-activity" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5" /></symbol>
+      <symbol id="glyph-collapse" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></symbol>
+    </svg>
+    <main>
+      <button id="grip" type="button" hidden>⠿</button>
+      <header><span id="title"></span><button id="dismiss" hidden></button></header>
+      <section id="content" tabindex="0" hidden>
+        <div id="media" hidden></div>
+        <div id="body"></div>
+        <div id="review" hidden></div>
+        <div id="answer" hidden></div>
+        <div id="groups"></div>
+      </section>
+      <input id="reply" type="text" maxlength="4096" autocomplete="off" hidden />
+      <footer></footer>
+    </main>
+  </body>
+</html>

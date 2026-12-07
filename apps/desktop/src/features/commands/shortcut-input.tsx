@@ -1,4 +1,3 @@
-import { supportsModifierDoubleTap } from '../../window-state';
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CircleAlert, Pencil, X } from 'lucide-react';
@@ -84,7 +83,7 @@ export function CommandShortcutRow({
             id={id}
             keys={accelerator ? shortcutKeys(accelerator, platform) : []}
             recording={capture.isRecording}
-            doubleTap={supportsModifierDoubleTap(platform)}
+            doubleTap={capture.doubleTap}
             emptyText={t('shortcut.recordShortcut')}
             aria-label={recordLabel}
             aria-describedby={[descriptionId, shown && errorId].filter(Boolean).join(' ')}

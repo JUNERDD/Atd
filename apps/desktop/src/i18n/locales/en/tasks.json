@@ -640,6 +640,16 @@
     "replaceIn": "Replace in {{app}}",
     "insertIn": "Insert in {{app}}",
     "insertAfterIn": "Insert after the selection in {{app}}",
+    "windowsWriteFailure": {
+      "notTrusted": "Windows blocked access to {{app}}.",
+      "targetGone": "The field in {{app}} is no longer available. Switch to the field you want before trying again.",
+      "targetChanged": "The field in {{app}} changed. Check it before trying again.",
+      "noSelection": "No text is selected in {{app}}.",
+      "unsupportedSelection": "Choose a text insertion point in {{app}}.",
+      "secureInput": "Secure input is on in {{app}}.",
+      "failed": "Atd could not confirm what was written into {{app}}. Check the field before trying again.",
+      "interrupted": "Some text may already be there because writing into {{app}} stopped."
+    },
     "refused": {
       "notTrusted": "App control access is off, so the answer was copied instead.",
       "targetGone": "The field in {{app}} is gone, so the answer was copied instead.",

@@ -1,8 +1,8 @@
-import { rendererPlatform, supportsModifierDoubleTap } from '../../window-state';
+import { rendererPlatform } from '../../window-state';
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useHotkeyRecorder, type ReactHotkeyRecorder } from '@tanstack/react-hotkeys';
 import { recordedHotkeyToAccelerator } from '../../lib/shortcuts';
-import { modifierDoubleTap } from './modifier-double-tap';
+import { canRecordModifierDoubleTap, modifierDoubleTap } from './modifier-double-tap';
 import { useRecordingBoundaries } from './use-recording-boundaries';
 import { useRecordingSession } from './use-recording-session';
 
@@ -16,14 +16,16 @@ export function useShortcutCapture({
   onRecorded,
   onStart,
   onCancel,
+  onUnavailable,
 }: {
   doubleTap?: boolean;
   onRecorded: (shortcut: string | null) => void;
   onStart?: () => void;
   onCancel?: () => void;
+  onUnavailable?: () => void;
 }) {
   const platform = rendererPlatform();
-  const callbacks = useRef({ onRecorded, onStart, onCancel });
+  const callbacks = useRef({ onRecorded, onStart, onCancel, onUnavailable });
   const controls = useRef<ReactHotkeyRecorder | null>(null);
   const recorder = useHotkeyRecorder({
     maxSteps: 1,
@@ -35,9 +37,9 @@ export function useShortcutCapture({
     onCancel: () => cancel(),
   });
   useLayoutEffect(() => {
-    callbacks.current = { onRecorded, onStart, onCancel };
+    callbacks.current = { onRecorded, onStart, onCancel, onUnavailable };
     controls.current = recorder;
-  }, [onRecorded, onStart, onCancel, recorder]);
+  }, [onRecorded, onStart, onCancel, onUnavailable, recorder]);
   const { start, stop, cancel, isActive, isPending, preparing } = useRecordingSession({
     start: () => {
       callbacks.current.onStart?.();
@@ -45,6 +47,7 @@ export function useShortcutCapture({
     },
     stop: () => controls.current?.stopRecording(),
     onCancel: () => callbacks.current.onCancel?.(),
+    onUnavailable: () => callbacks.current.onUnavailable?.(),
   });
   const complete = useCallback(
     (shortcut: string | null) => {
@@ -55,6 +58,8 @@ export function useShortcutCapture({
     [isActive, stop],
   );
   const { isRecording } = recorder;
+  // The recorder becomes active only after Windows acknowledges native hook suspension.
+  const doubleTap = isRecording && allowDoubleTap && canRecordModifierDoubleTap(platform);
   useRecordingBoundaries(isRecording || preparing, cancel, isPending);
 
   useEffect(() => {
@@ -78,8 +83,11 @@ export function useShortcutCapture({
     return () => window.removeEventListener('keydown', deletionKey, true);
   }, [complete, isActive, isRecording]);
   useEffect(() => {
-    if (!isRecording || !allowDoubleTap || !supportsModifierDoubleTap(platform)) return;
-    const follow = modifierDoubleTap(platform);
+    if (!doubleTap) return;
+    let follow = modifierDoubleTap(platform);
+    function resetTap() {
+      follow = modifierDoubleTap(platform);
+    }
     function tap(event: KeyboardEvent) {
       if (!isActive()) return;
       const modifier = follow(event);
@@ -87,10 +95,14 @@ export function useShortcutCapture({
     }
     window.addEventListener('keydown', tap, true);
     window.addEventListener('keyup', tap, true);
+    window.addEventListener('pointerdown', resetTap, true);
+    window.addEventListener('wheel', resetTap, true);
     return () => {
       window.removeEventListener('keydown', tap, true);
       window.removeEventListener('keyup', tap, true);
+      window.removeEventListener('pointerdown', resetTap, true);
+      window.removeEventListener('wheel', resetTap, true);
     };
-  }, [allowDoubleTap, complete, isActive, isRecording, platform]);
-  return { isRecording, start, stop, cancel };
+  }, [complete, doubleTap, isActive, platform]);
+  return { doubleTap, isRecording, start, stop, cancel };
 }

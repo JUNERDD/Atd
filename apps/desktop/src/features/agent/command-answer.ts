@@ -7,6 +7,7 @@ import {
 import type { TextWriteRequest, TextWriteResult, WriteTarget } from '../../client/agent/bridge';
 import { showToast } from '../../components/toast-store';
 import i18n from '../../i18n';
+import { rendererPlatform } from '../../window-state';
 import { readSettingsSnapshot } from '../settings/use-settings';
 import { forgetCommandTarget, type SettledCommandRun } from './command-results';
 import { agentApi } from './use-agent';
@@ -44,11 +45,34 @@ export function unwrittenText(reason: Exclude<WriteRefusal, 'interrupted'>, app:
   return i18n.t(`tasks:commandOutput.unwritten.${reason}`, { app });
 }
 
+export function windowsWriteWarning(reason: WriteRefusal, app: string): string | null {
+  if (rendererPlatform() !== 'win32') return null;
+  return i18n.t(`tasks:commandOutput.windowsWriteFailure.${reason}`, { app });
+}
+
+export async function copyWriteFallback(answer: string): Promise<void> {
+  if (rendererPlatform() !== 'win32') await agentApi().copy(answer);
+}
+
+/** Treats a missing or rejected native reply as an unconfirmed write. */
+export async function writeOutcome(
+  write: () => Promise<TextWriteResult | undefined>,
+): Promise<WriteRefusal | null> {
+  try {
+    const result = await write();
+    if (result?.ok === true) return null;
+    return result?.reason ?? 'failed';
+  } catch (error) {
+    console.error('The native shell did not write the answer:', error);
+    return 'failed';
+  }
+}
+
 /**
  * Writes `answer` into the field run `runId` recorded in another app, as `action` says, and
  * resolves with why it did not (null once written). The shell hides the panel and confirms the
- * write by showing it, so success says nothing more; a refusal changes nothing there, and the
- * caller decides where the answer goes instead. A target the shell no longer knows is forgotten,
+ * write by showing it. The caller keeps the answer available when the write fails or stops.
+ * A target the shell no longer knows is forgotten,
  * which retires the turn's apply button. The text is typed or pasted at once, with or without its
  * animation, as the user's typing settings say.
  */
@@ -58,29 +82,20 @@ export async function writeInto(
   action: CommandWriteAction,
   answer: string,
 ): Promise<WriteRefusal | null> {
-  let reason: WriteRefusal;
   const typing = await typingSettings();
-  try {
-    const result = await agentApi().writeText({
+  const reason = await writeOutcome(() =>
+    agentApi().writeText({
       target: target.id,
       mode: WRITE_MODES[action],
       text: answer,
       ...typing,
-    });
-    if (result.ok) return null;
-    reason = result.reason;
-  } catch (error) {
-    console.error('The native shell did not write the answer:', error);
-    reason = 'failed';
-  }
+    }),
+  );
   if (reason === 'targetGone') forgetCommandTarget(runId);
   return reason;
 }
 
-/**
- * `writeInto`, with the whole answer put on the clipboard when it was not written: a refusal
- * changed nothing, and a write the user interrupted left only its beginning.
- */
+/** Writes into the recorded field and applies the platform's failed-write fallback. */
 export async function writeAnswerBack(
   runId: string,
   target: WriteTarget,
@@ -88,11 +103,11 @@ export async function writeAnswerBack(
   answer: string,
 ): Promise<WriteRefusal | null> {
   const reason = await writeInto(runId, target, action, answer);
-  if (reason) await agentApi().copy(answer);
+  if (reason) await copyWriteFallback(answer);
   return reason;
 }
 
-/** `writeAnswerBack`, with a warning that says why when the answer went on the clipboard. */
+/** Writes into the recorded field and reports why the write did not finish. */
 export async function writeAnswer(
   runId: string,
   target: WriteTarget,
@@ -100,8 +115,9 @@ export async function writeAnswer(
   answer: string,
 ): Promise<void> {
   const reason = await writeAnswerBack(runId, target, action, answer);
-  // Each reason is one sentence: a toast shows only the first.
-  if (reason) showToast({ kind: 'warning', text: refusalText(reason, target.app) });
+  if (!reason) return;
+  const text = windowsWriteWarning(reason, target.app) ?? refusalText(reason, target.app);
+  showToast({ kind: 'warning', text });
 }
 
 /** Acts on a completed run's answer as its command's output says (`followCommandRuns`). */

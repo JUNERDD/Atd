@@ -31,6 +31,16 @@ it.each(['en', 'zh-CN'] as const)(
       },
     });
     expect(result.current.map(({ entry }) => entry.id)).not.toContain('selection-toolbar-hud');
+    for (const [name, query] of [
+      ['small-icon', i18n.t('selectionToolbar.smallIcon.title')],
+      ['position', i18n.t('selectionToolbar.position.title')],
+      ['apps', i18n.t('selectionToolbar.excluded.title')],
+    ] as const) {
+      rerender({ query });
+      expect(result.current.map(({ entry }) => entry.id)).not.toContain(
+        `selection-toolbar-${name}`,
+      );
+    }
     const key = 'search.keywords.selectionToolbarActivation';
     for (const t of [i18n.t, i18n.getFixedT('en')]) {
       expect(t(key)).toMatch(/ctrl/i);

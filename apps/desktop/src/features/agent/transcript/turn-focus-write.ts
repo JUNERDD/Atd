@@ -5,8 +5,13 @@ import type {
   WriteOffer,
 } from '../../../client/agent/bridge';
 import { showToast } from '../../../components/toast-store';
-import { refusalText, typingSettings, type WriteRefusal } from '../command-answer';
-import { agentApi } from '../use-agent';
+import {
+  copyWriteFallback,
+  refusalText,
+  typingSettings,
+  windowsWriteWarning,
+  writeOutcome,
+} from '../command-answer';
 
 const noOffer = () => null;
 const noSubscription = () => () => undefined;
@@ -31,9 +36,8 @@ export function useFocusWrite(): FocusWrite | null {
 /**
  * Writes `answer` through `bridge` where the person's focus is now, in `app`
  * (`text.writeFocused`, which captures that field afresh): the shell hides the panel and confirms
- * the write by showing it, so success says nothing more. Otherwise the whole answer goes on the
- * clipboard, and a warning says why in one sentence, as a write into a command's recorded field
- * does.
+ * the write by showing it. On Windows a failed or interrupted write leaves the answer available
+ * in the conversation and shows why the write did not finish.
  */
 export async function writeAtFocus(
   bridge: FocusWriteBridge,
@@ -41,15 +45,12 @@ export async function writeAtFocus(
   mode: FocusedWriteRequest['mode'],
   app: string,
 ): Promise<void> {
-  let reason: WriteRefusal;
-  try {
-    const result = await bridge.write({ mode, text: answer, ...(await typingSettings()) });
-    if (result.ok) return;
-    reason = result.reason;
-  } catch (error) {
-    console.error('The native shell did not write the answer:', error);
-    reason = 'failed';
-  }
-  await agentApi().copy(answer);
-  showToast({ kind: 'warning', text: refusalText(reason, app) });
+  const settings = await typingSettings();
+  const reason = await writeOutcome(() => bridge.write({ mode, text: answer, ...settings }));
+  if (!reason) return;
+  await copyWriteFallback(answer);
+  showToast({
+    kind: 'warning',
+    text: windowsWriteWarning(reason, app) ?? refusalText(reason, app),
+  });
 }
