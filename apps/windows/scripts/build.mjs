@@ -37,6 +37,7 @@ const programs = [
   ['ai-win-chrome-host', 'atd-chrome-host.exe'],
   ['ai-win-launcher', 'atd-cli-launcher.exe', 'bin/atd.exe'],
   ['ai-win-sandbox-helper', 'atd-sandbox-helper.exe'],
+  ['ai-win-explorer-ext', 'atd_explorer_ext.dll'],
 ].map(([crate, binary, destination = binary]) => ({ crate, binary, destination }));
 
 export function debugReceiptKey() {
@@ -54,13 +55,18 @@ const WORKER_ARCHIVE = 'computer-browser/archive';
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const byPath = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
 
-export async function stagePrograms(binaries, layout, { release, debugProgramsKey, browser }) {
+export async function stagePrograms(
+  binaries,
+  layout,
+  { release, debugProgramsKey, browser, signProgram },
+) {
   for (const file of DEV_PROGRAM_FILES) await rm(path.join(layout, file), { force: true });
   const hashes = {};
   await mkdir(path.join(layout, 'bin'), { recursive: true });
   for (const { binary, destination } of programs) {
     const staged = path.join(layout, destination);
     await copyFile(path.join(binaries, binary), staged);
+    await signProgram?.(staged, destination);
     if (
       !release &&
       ['Atd.exe', 'atd-computer-driver.exe', 'atd-chrome-host.exe'].includes(destination)
@@ -429,10 +435,18 @@ export async function compileDebugBrowserWorker(service, signal) {
   await run(process.execPath, [compiler, '-p', 'tsconfig.json'], { cwd: service, signal });
 }
 
-export async function build({ release = false, output, signal } = {}) {
+export async function build({
+  release = false,
+  output,
+  signal,
+  developmentSigning,
+  widgetsBoard = false,
+} = {}) {
   if (process.platform !== 'win32') {
     if (release || output) throw new Error('Staging Windows executables requires Windows.');
-    await run('cargo', ['build', '--locked', '--package', 'ai-win-*'], { signal });
+    const args = ['build', '--locked', '--package', 'ai-win-*'];
+    if (widgetsBoard) args.push('--features', 'ai-win-shell/win11-widgets-board');
+    await run('cargo', args, { signal });
     return;
   }
   await run(process.execPath, ['apps/desktop/scripts/export-bridge-schema.mjs', '--check'], {
@@ -446,9 +460,14 @@ export async function build({ release = false, output, signal } = {}) {
   const layout = output ?? path.join(target, 'windows-app', profile);
   const args = ['build', '--locked', ...programs.flatMap(({ crate }) => ['--package', crate])];
   if (release) args.push('--release');
+  if (widgetsBoard) args.push('--features', 'ai-win-shell/win11-widgets-board');
   const key = release ? undefined : debugReceiptKey();
   const env = { ...process.env };
   if (key) env.ATD_WINDOWS_DEV_PROGRAMS_P256 = key.pin;
+  if (developmentSigning) {
+    if (release) throw new Error('Development signing is only available for Debug.');
+    env.ATD_WINDOWS_DEV_SIGNER_SHA256 = developmentSigning.pin;
+  }
 
   if (release) {
     const extension = path.join(root, 'apps', 'chrome-extension');
@@ -490,7 +509,12 @@ export async function build({ release = false, output, signal } = {}) {
     }
   }
   const stage = (browser) =>
-    stagePrograms(binaries, layout, { release, debugProgramsKey: key?.privateKey, browser });
+    stagePrograms(binaries, layout, {
+      release,
+      debugProgramsKey: key?.privateKey,
+      browser,
+      signProgram: developmentSigning?.sign,
+    });
   try {
     await stage(browser);
   } catch (error) {
@@ -508,6 +532,10 @@ export async function build({ release = false, output, signal } = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const flags = process.argv.slice(2);
-  if (flags.some((flag) => flag !== '--release')) throw new Error('Usage: build.mjs [--release]');
-  await build({ release: flags.includes('--release') });
+  if (flags.some((flag) => !['--release', '--widgets-board'].includes(flag)))
+    throw new Error('Usage: build.mjs [--release] [--widgets-board]');
+  await build({
+    release: flags.includes('--release'),
+    widgetsBoard: flags.includes('--widgets-board'),
+  });
 }

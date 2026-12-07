@@ -1,3 +1,5 @@
+mod system_integration;
+
 use crate::app::module_windows::{Caller, ModuleWindows};
 use ai_win_core::capabilities::{
     arbiter::DeviceArbiter,
@@ -94,6 +96,11 @@ pub trait Extension {
     fn startup_status(&self) -> Option<ai_win_core::diagnostics::startup::Startup> {
         None
     }
+    fn ocr_status(&self) -> Option<ai_win_core::diagnostics::readiness::OcrLanguages> {
+        None
+    }
+    #[cfg(feature = "win11-widgets-board")]
+    fn widget_board_activation(&self) {}
     fn widgets_available(&self) -> bool {
         false
     }
@@ -179,22 +186,6 @@ impl ShellModules {
             }
         }
         Ok(modules)
-    }
-
-    pub fn startup_status(&self) -> ai_win_core::diagnostics::startup::Startup {
-        self.entries
-            .iter()
-            .filter(|e| e.domain == Domain::SystemIntegration)
-            .find_map(|e| e.ext.startup_status())
-            .unwrap_or(ai_win_core::diagnostics::startup::Startup::Unknown(
-                "provider_unavailable",
-            ))
-    }
-
-    pub fn widgets_available(&self) -> bool {
-        self.entries
-            .iter()
-            .any(|e| e.domain == Domain::SystemIntegration && e.ext.widgets_available())
     }
 
     pub fn has_computer(&self) -> bool {

@@ -54,6 +54,10 @@ impl App {
         match method {
             "app.startup" if window.surface == Surface::Panel => {
                 let state = params["state"].as_str().ok_or("Missing startup state.")?;
+                if self.background {
+                    self.startup_resolved.set(true);
+                    return Ok(Some(json!({ "onboardingShown": false })));
+                }
                 if state == "unavailable" {
                     self.show_panel(false);
                     return Ok(Some(json!({ "onboardingShown": false })));

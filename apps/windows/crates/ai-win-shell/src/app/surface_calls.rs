@@ -128,6 +128,9 @@ pub(super) fn advance_open(app: &App, surface: &Surface, open: OpenAttempt) {
         if opened && let Some((_, revision)) = open.destination {
             window.mark_ready();
             app.user_apps.opened(app, surface.clone(), revision);
+            if let Some(route) = open.pin_route.as_deref() {
+                App::navigate_widget_route(window, surface, route);
+            }
             app.windows.show(window, window.takes_foreground());
             app.user_apps.update_window_state(app, surface);
         } else {
@@ -153,6 +156,13 @@ pub(super) fn show_runtime(app: &Rc<App>, surface: Surface, runtime: Runtime, se
     if app.user_apps.revision(&surface).as_ref() == Some(&runtime.revision)
         && let Some(window) = app.windows.get(&surface)
     {
+        if let Some(route) = app
+            .user_apps
+            .attempt(&surface, serial)
+            .and_then(|open| open.pin_route)
+        {
+            App::navigate_widget_route(&window, &surface, &route);
+        }
         app.windows.show(&window, window.takes_foreground());
         app.user_apps.update_window_state(app, &surface);
         app.user_apps.finish(&surface, serial, Ok(()));

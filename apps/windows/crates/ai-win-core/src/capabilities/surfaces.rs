@@ -105,7 +105,10 @@ impl SurfaceRole {
                 "miniPanel.state" | "accessibility.trust" | "screenRecording.trust"
             ),
             Self::Computer => name == "computer.state",
-            Self::SystemIntegration => surface == RendererSurface::Panel && name == "update.state",
+            Self::SystemIntegration => {
+                name == "userApp.pins"
+                    || surface == RendererSurface::Panel && name == "update.state"
+            }
         }
     }
 }
@@ -136,6 +139,7 @@ pub fn replayable_event(name: &str) -> bool {
             | "accessibility.trust"
             | "screenRecording.trust"
             | "update.state"
+            | "userApp.pins"
             | "text.writeOffer"
     )
 }

@@ -179,6 +179,7 @@ impl Control {
 pub(super) struct Segment {
     pub frames: Live,
     pub epoch: u64,
+    _power: Option<crate::lifecycle::sleep_guard::PowerRequestGuard>,
 }
 
 impl Segment {
@@ -210,7 +211,17 @@ impl Segment {
             }
             return Ok(None);
         };
-        Ok(Some((Self { frames, epoch }, state)))
+        let power =
+            crate::lifecycle::sleep_guard::PowerRequestGuard::acquire("Atd screen recording", true)
+                .ok();
+        Ok(Some((
+            Self {
+                frames,
+                epoch,
+                _power: power,
+            },
+            state,
+        )))
     }
 }
 
@@ -316,6 +327,7 @@ fn run(
         }
         thread::park_timeout(Duration::from_millis(8));
     };
+    drop(active);
     if encoding.video_time == 0 {
         return Ok(None);
     }

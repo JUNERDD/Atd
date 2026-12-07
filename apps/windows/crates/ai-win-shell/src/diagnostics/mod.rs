@@ -18,11 +18,12 @@ pub fn report(
     health: crate::lifecycle::Snapshot,
     ring: Value,
     startup: ai_win_core::diagnostics::startup::Startup,
+    ocr: ai_win_core::diagnostics::readiness::OcrLanguages,
 ) -> Value {
     json!({"capturedAt":now(),"appVersion":env!("ATD_APP_VERSION"),"buildNumber":env!("ATD_APP_BUILD_NUMBER"),
         "isDevelopment":cfg!(debug_assertions),"serviceState":health.state,
         "serviceFailureCode":health.code,"serviceFailureSummary":health.summary,
-        "checks":env_checks::checks(startup),"rings":[ring]})
+        "checks":env_checks::checks(startup, ocr),"rings":[ring]})
 }
 
 pub fn bundle(dir: &Path, env: &Value, breadcrumbs: &Value) -> Bundle {

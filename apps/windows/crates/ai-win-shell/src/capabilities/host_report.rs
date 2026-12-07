@@ -5,6 +5,11 @@ use std::path::PathBuf;
 use windows::Win32::Foundation::HWND;
 
 impl Host {
+    #[cfg(feature = "win11-widgets-board")]
+    pub fn widget_board_activation(&self) {
+        self.modules.widget_board_activation();
+    }
+
     pub fn open_at_login(&self) -> Option<bool> {
         match self.modules.startup_status() {
             ai_win_core::diagnostics::startup::Startup::Enabled(value) => Some(value),
@@ -27,6 +32,7 @@ impl Host {
             self.health.snapshot(),
             self.ring.borrow().summary("capture_arbiter", held),
             self.modules.startup_status(),
+            self.modules.ocr_status(),
         )
     }
 

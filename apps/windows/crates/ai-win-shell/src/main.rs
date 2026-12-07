@@ -8,11 +8,23 @@ mod capabilities;
 mod diagnostics;
 #[cfg(windows)]
 mod lifecycle;
+#[cfg(windows)]
+mod widgets;
 #[cfg(any(windows, test))]
 mod win32;
 
 #[cfg(windows)]
 fn main() -> std::process::ExitCode {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if let Some(result) = lifecycle::explorer_sparse::command_line(&args) {
+        return match result {
+            Ok(()) => std::process::ExitCode::SUCCESS,
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::ExitCode::FAILURE
+            }
+        };
+    }
     match app::app_loop::run() {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(error) => {
@@ -27,3 +39,14 @@ fn main() -> std::process::ExitCode {
     eprintln!("Atd's Win32 desktop shell runs on Windows.");
     std::process::ExitCode::FAILURE
 }
+
+#[cfg(all(test, not(windows)))]
+#[path = "lifecycle/idle_policy.rs"]
+mod idle_policy;
+#[cfg(all(test, not(windows)))]
+#[path = "lifecycle/startup_policy.rs"]
+mod startup_policy;
+
+#[cfg(all(test, not(windows)))]
+#[path = "widgets/portable_tests.rs"]
+mod widget_portable_tests;

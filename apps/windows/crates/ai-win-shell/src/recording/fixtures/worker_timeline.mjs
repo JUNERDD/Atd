@@ -16,6 +16,12 @@ extern crate self as tempfile;
 extern crate self as ai_win_core;
 ${include('platform', 'fixtures/worker_platform.rs')}
 pub use platform::{Builder, Graphics, TempPath, Win32};
+mod lifecycle { pub mod sleep_guard {
+    pub struct PowerRequestGuard;
+    impl PowerRequestGuard {
+        pub fn acquire(_: &str, _: bool) -> Result<Self, ()> { Ok(Self) }
+    }
+}}
 mod hotkeys { #[derive(Clone, Copy, Debug, Eq, PartialEq)] pub struct Accelerator; }
 mod localization {
     #[derive(Clone, Copy, PartialEq, Eq)]

@@ -4,11 +4,9 @@ use webview2_com::Microsoft::Web::WebView2::Win32::GetAvailableCoreWebView2Brows
 use windows::{
     Devices::Enumeration::{DeviceAccessInformation, DeviceAccessStatus, DeviceClass},
     Graphics::Capture::GraphicsCaptureSession,
-    Media::Ocr::OcrEngine,
     Win32::{
-        Foundation::{APPMODEL_ERROR_NO_PACKAGE, ERROR_INSUFFICIENT_BUFFER, HWND},
+        Foundation::HWND,
         Security::{Cryptography::*, WinTrust::*},
-        Storage::Packaging::Appx::GetCurrentPackageFullName,
         System::{
             Com::*,
             Registry::*,
@@ -113,20 +111,6 @@ fn proxy() -> Value {
     result
 }
 
-fn ocr_languages() -> OcrLanguages {
-    let mut count = 0;
-    // SAFETY: A size query identifies the package of this process without reading user data.
-    match unsafe { GetCurrentPackageFullName(&mut count, None) } {
-        APPMODEL_ERROR_NO_PACKAGE => return OcrLanguages::PackageIdentityMissing,
-        ERROR_INSUFFICIENT_BUFFER if count > 1 => {}
-        _ => return OcrLanguages::PackageIdentityUnknown,
-    }
-    match OcrEngine::AvailableRecognizerLanguages().and_then(|v| v.Size()) {
-        Ok(count) => OcrLanguages::RecognizerCount(count),
-        Err(_) => OcrLanguages::ProbeFailed,
-    }
-}
-
 fn installation() -> Option<bool> {
     let path = std::env::current_exe().ok()?.canonicalize().ok()?;
     if !path.file_name()?.eq_ignore_ascii_case("Atd.exe") {
@@ -178,7 +162,10 @@ fn architecture() -> Value {
     check
 }
 
-pub fn checks(startup: ai_win_core::diagnostics::startup::Startup) -> Vec<Value> {
+pub fn checks(
+    startup: ai_win_core::diagnostics::startup::Startup,
+    ocr: OcrLanguages,
+) -> Vec<Value> {
     let permissions = "permissions_and_keychain";
     let install = "install_and_bundle";
     let version = runtime();
@@ -221,7 +208,7 @@ pub fn checks(startup: ai_win_core::diagnostics::startup::Startup) -> Vec<Value>
         web,
         microphone_check(microphone),
         check("windows.uipi", permissions, "skipped", "target_required"),
-        ocr_languages().check(),
+        ocr.check(),
         startup.check(),
         probed("windows.uia", permissions, Some(uia)),
         probed(

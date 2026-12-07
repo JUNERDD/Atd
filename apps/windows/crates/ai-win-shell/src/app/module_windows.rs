@@ -8,6 +8,7 @@ pub(super) mod drop_content;
 pub(super) mod import_binding;
 pub(crate) mod overlays;
 mod tray;
+mod widgets;
 use super::{app_loop::App, renderer::Session};
 use crate::win32::{Surface, SystemAppearance, Window};
 use ai_win_core::capabilities::surfaces::{

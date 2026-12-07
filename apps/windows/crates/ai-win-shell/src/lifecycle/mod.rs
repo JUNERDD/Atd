@@ -22,3 +22,17 @@ pub fn data_dir() -> Result<std::path::PathBuf, String> {
 }
 
 pub(crate) mod system_proxy;
+
+pub(crate) mod add_files_handoff;
+
+pub(crate) mod explorer_classic;
+pub(crate) mod explorer_sparse;
+pub(crate) mod idle;
+mod idle_policy;
+pub(crate) mod power;
+pub(crate) mod readiness;
+pub(crate) mod sleep_guard;
+pub(crate) mod startup;
+mod startup_policy;
+pub(crate) mod system_activity;
+mod user_registry;
