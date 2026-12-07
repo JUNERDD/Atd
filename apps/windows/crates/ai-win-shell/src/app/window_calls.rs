@@ -240,7 +240,7 @@ impl App {
         }
     }
 
-    fn open_guide(self: &Rc<Self>) -> Result<(), String> {
+    pub(super) fn open_guide(self: &Rc<Self>) -> Result<(), String> {
         let title = self
             .language
             .get()

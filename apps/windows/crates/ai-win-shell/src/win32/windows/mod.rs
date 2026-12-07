@@ -7,7 +7,7 @@ pub use spec::{Presentation, Surface};
 
 use super::{
     appearance::SystemAppearance,
-    backdrop::BackdropCapability,
+    backdrop::{BackdropCapability, Material},
     chrome_drag::DragRegions,
     composition::Composition,
     dpi_geometry::{Placement, Size},
@@ -43,6 +43,15 @@ pub enum WindowEvent {
 }
 
 pub type WindowNotify = Rc<dyn Fn(&Window, WindowEvent)>;
+
+/// Apply the shell's floating-window material and return the background color for painting.
+pub(crate) fn apply_floating_acrylic(
+    hwnd: HWND,
+    system: &SystemAppearance,
+    dark: bool,
+) -> COLORREF {
+    BackdropCapability::apply(hwnd, Material::Acrylic, system, dark).fill(system, dark)
+}
 
 pub struct Window {
     pub surface: Surface,
@@ -158,15 +167,17 @@ impl Window {
     pub fn set_appearance(&self, system: &SystemAppearance, override_dark: Option<bool>) {
         let hwnd = self.hwnd.get();
         let dark = override_dark.unwrap_or(system.dark);
-        let material = if self.presentation.opaque() {
-            super::backdrop::Material::Opaque
-        } else if self.presentation.floating() {
-            super::backdrop::Material::Acrylic
+        let fill = if self.presentation.floating() && !self.presentation.opaque() {
+            apply_floating_acrylic(hwnd, system, dark)
         } else {
-            self.surface.material()
+            let material = if self.presentation.opaque() {
+                Material::Opaque
+            } else {
+                self.surface.material()
+            };
+            BackdropCapability::apply(hwnd, material, system, dark).fill(system, dark)
         };
-        let capability = BackdropCapability::apply(hwnd, material, system, dark);
-        self.fill.set(capability.fill(system, dark));
+        self.fill.set(fill);
         // SAFETY: Invalidating a live HWND schedules a paint on this same STA.
         let _ = unsafe { InvalidateRect(Some(hwnd), None, false) };
         if let Some(composition) = self.composition.borrow().clone() {
