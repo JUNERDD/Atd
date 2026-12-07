@@ -1,15 +1,23 @@
 use super::{
     super::capture::texture::Device,
-    audio_driver::{BLOCK_FRAMES, Driver as AudioDriver},
+    audio_driver::Driver as AudioDriver,
     clock::{AudioTimeline, ticks},
     frames,
     keyframes::Keyframes,
     mf_writer::{FPS, TICKS_PER_SECOND, Writer},
+    pcm::BLOCK_FRAMES,
     worker::{Control, Failure, Segment, State, audio_error, screen_error},
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const VIDEO_TICK: i64 = TICKS_PER_SECOND / FPS as i64;
+const AUDIO_BLOCK_LIMIT: usize = 16;
+
+struct AudioOrigin {
+    wall: Instant,
+    timeline: Duration,
+    generation: u64,
+}
 
 pub(super) struct Encoding {
     pub writer: Writer,
@@ -21,6 +29,7 @@ pub(super) struct Encoding {
     pub video_time: i64,
     floor: i64,
     audio: AudioTimeline,
+    audio_origin: Option<AudioOrigin>,
     pcm: Vec<u8>,
 }
 
@@ -36,14 +45,21 @@ impl Encoding {
             video_time: 0,
             floor: 0,
             audio: AudioTimeline::default(),
+            audio_origin: None,
             pcm: Vec::new(),
         }
     }
 
-    pub fn begin_segment(&mut self, at: Duration) {
+    pub fn begin_segment(&mut self, wall: Instant, at: Duration, audio: Option<&AudioDriver>) {
         self.needs_frame = true;
         self.floor = self.video_time.max(ticks(at));
-        self.audio.begin_segment(at);
+        self.audio
+            .begin_segment(at.max(Duration::from_nanos(self.floor as u64 * 100)));
+        self.audio_origin = audio.map(|audio| AudioOrigin {
+            wall,
+            timeline: at,
+            generation: audio.generation(),
+        });
     }
 
     pub fn step(
@@ -55,6 +71,9 @@ impl Encoding {
         control: &Control,
     ) -> Result<bool, Failure> {
         control.require_capture()?;
+        if !control.running(segment.epoch) {
+            return Ok(self.frame.is_some());
+        }
         if let Some(audio) = audio {
             control.status(State::Recording(audio.state().map_err(audio_error)?));
         }
@@ -73,6 +92,9 @@ impl Encoding {
                 .max(self.floor)
                 .max(to.saturating_sub(VIDEO_TICK));
             control.require_capture()?;
+            if !control.running(segment.epoch) {
+                return Ok(self.frame.is_some());
+            }
             self.writer
                 .video(frame, pts, VIDEO_TICK)
                 .map_err(|_| Failure::Encoder)?;
@@ -81,7 +103,12 @@ impl Encoding {
         }
         if let Some(audio) = audio {
             // Keep a short capture lead so both event-driven inputs can deliver their packets.
-            self.write_audio(audio, to - ticks(Duration::from_millis(40)), control)?;
+            self.write_audio(
+                audio,
+                to - ticks(Duration::from_millis(40)),
+                Some(segment.epoch),
+                control,
+            )?;
         }
         Ok(self.frame.is_some())
     }
@@ -110,7 +137,7 @@ impl Encoding {
     ) -> Result<(), Failure> {
         control.require_capture()?;
         if let Some(audio) = audio {
-            self.write_audio(audio, ticks(elapsed), control)?;
+            self.write_audio(audio, ticks(elapsed).min(self.video_time), None, control)?;
         }
         Ok(())
     }
@@ -119,19 +146,52 @@ impl Encoding {
         &mut self,
         audio: &AudioDriver,
         until: i64,
+        epoch: Option<u64>,
         control: &Control,
     ) -> Result<(), Failure> {
-        for _ in 0..16 {
+        let permitted = || {
+            epoch.map_or_else(
+                || control.command() != super::worker::CANCEL,
+                |id| control.running(id),
+            )
+        };
+        if !permitted() {
+            return Ok(());
+        }
+        let Some(origin) = &self.audio_origin else {
+            return Ok(());
+        };
+        if let Some(gap) = self
+            .audio
+            .skip_before(until, AUDIO_BLOCK_LIMIT * BLOCK_FRAMES)
+        {
             control.require_capture()?;
-            let Some((start, duration)) = self.audio.block(until, BLOCK_FRAMES) else {
+            if !permitted() {
+                return Ok(());
+            }
+            self.writer.audio_gap(gap).map_err(|_| Failure::Encoder)?;
+        }
+        for _ in 0..AUDIO_BLOCK_LIMIT {
+            control.require_capture()?;
+            let frames = self.audio.available(until, BLOCK_FRAMES);
+            if frames == 0 || (epoch.is_some() && frames < BLOCK_FRAMES) || !permitted() {
+                break;
+            }
+            let Some((start, duration)) = self.audio.block(until, frames) else {
                 break;
             };
-            audio.mix(&mut self.pcm);
+            let Some(wall) = self.audio.wall_time(origin.wall, origin.timeline) else {
+                break;
+            };
+            audio.render(origin.generation, wall, frames, &mut self.pcm);
             control.require_capture()?;
+            if !permitted() {
+                break;
+            }
             self.writer
                 .audio(&self.pcm, start, duration)
                 .map_err(|_| Failure::Encoder)?;
-            self.audio.wrote(BLOCK_FRAMES);
+            self.audio.wrote(frames);
         }
         Ok(())
     }

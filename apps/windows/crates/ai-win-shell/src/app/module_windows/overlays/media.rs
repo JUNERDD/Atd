@@ -215,19 +215,28 @@ struct Lease {
     relay: Arc<RelayState>,
     endpoint: Endpoint,
     live: AtomicBool,
+    origin: Arc<AtomicBool>,
 }
 
 impl Lease {
     fn valid(&self) -> bool {
-        self.live.load(Ordering::Acquire) && self.relay.endpoint().as_ref() == Some(&self.endpoint)
+        self.live.load(Ordering::Acquire)
+            && self.origin.load(Ordering::Acquire)
+            && self.relay.endpoint().as_ref() == Some(&self.endpoint)
     }
 }
 
 impl Preview {
-    pub(crate) fn new(media: Media, relay: Arc<RelayState>, endpoint: Endpoint) -> Self {
+    pub(crate) fn new(
+        media: Media,
+        relay: Arc<RelayState>,
+        endpoint: Endpoint,
+        origin: Arc<AtomicBool>,
+    ) -> Self {
         Self {
             lease: Arc::new(Lease {
                 media: Arc::downgrade(&media.0),
+                origin,
                 relay,
                 endpoint,
                 live: AtomicBool::new(true),
@@ -242,6 +251,10 @@ impl Preview {
         } else {
             "video"
         }
+    }
+
+    pub(super) fn current(&self) -> bool {
+        self.lease.valid()
     }
 
     pub(crate) fn same_source(&self, other: &Self) -> bool {
@@ -319,20 +332,4 @@ impl Drop for Preview {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::io::Write;
-
-    #[test]
-    fn retains_only_the_regular_encoded_local_file() {
-        let mut png = tempfile::NamedTempFile::new().unwrap();
-        png.write_all(b"\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x20\x00\x00\x00\x20")
-            .unwrap();
-        let original = png.into_temp_path();
-        assert!(Media::link(&original, Kind::Mp4).is_err());
-        let retained = Media::link(&original, Kind::Png).unwrap();
-        drop(original);
-        assert_eq!(retained.0.bytes, 24);
-        assert!(retained.0._directory.path().join("capture").is_file());
-    }
-}
+mod tests;

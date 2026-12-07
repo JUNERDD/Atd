@@ -56,10 +56,12 @@ impl ModuleWindows {
         token: DocumentToken,
         endpoint: &ai_win_relay::Endpoint,
         retained: &media::Media,
+        attachment: &media::ResultAttachment,
         choose_path: bool,
     ) -> Result<Receipt, String> {
         let app = self.surfaces_app()?;
-        if self.document(token.surface()) != Some(token)
+        if !attachment.current(self)
+            || self.document(token.surface()) != Some(token)
             || !endpoint.owner_is_current()
             || !Self::capture_desktop_active()
         {
@@ -79,7 +81,11 @@ impl ModuleWindows {
                 endpoint,
                 staged,
                 kind,
-                Destination::SaveFromResult { folder, source },
+                Destination::SaveFromResult {
+                    folder,
+                    source,
+                    origin: attachment.origin_life(),
+                },
             )?
             .ok_or("Missing capture save receipt.".into())
     }

@@ -43,6 +43,7 @@ pub(super) struct Questions {
     source: &'static str,
     source_id: String,
     frames: Arc<Vec<TempPath>>,
+    origin: Arc<AtomicBool>,
     files: Vec<Value>,
     preparation: Option<Preparation>,
     question: String,
@@ -54,7 +55,12 @@ pub(super) struct Questions {
 }
 
 impl Questions {
-    pub fn new(kind: Kind, file: Value, frames: Vec<TempPath>) -> Result<Self, String> {
+    pub fn new(
+        kind: Kind,
+        file: Value,
+        frames: Arc<Vec<TempPath>>,
+        origin: Arc<AtomicBool>,
+    ) -> Result<Self, String> {
         let source_id = file["id"]
             .as_str()
             .filter(|id| {
@@ -77,7 +83,8 @@ impl Questions {
                 "recording"
             },
             source_id,
-            frames: Arc::new(frames),
+            frames,
+            origin,
             files: if kind.image() { vec![file] } else { vec![] },
             preparation: None,
             question: String::new(),
@@ -201,10 +208,12 @@ impl Questions {
         let endpoint = endpoint.clone();
         let live = Arc::new(AtomicBool::new(true));
         let flag = live.clone();
+        let origin = self.origin.clone();
         let (send, receive) = sync_channel(1);
         relay.spawn_blocking(move || {
             let current = || {
                 flag.load(Ordering::Acquire)
+                    && origin.load(Ordering::Acquire)
                     && ModuleWindows::capture_desktop_active()
                     && api.endpoint().as_ref() == Ok(&endpoint)
             };

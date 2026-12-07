@@ -1,5 +1,7 @@
+pub(super) mod apply;
 mod dispatch;
 mod focus;
+mod job_gate;
 
 use super::{
     Failure, State, native_consent,
@@ -14,7 +16,7 @@ use crate::{
 };
 use ai_win_core::{
     capabilities::{
-        arbiter::{DeviceResource, Lease},
+        arbiter::DeviceResource,
         surfaces::{DocumentToken, RendererSurface::Panel},
     },
     localization::Locale,
@@ -35,12 +37,10 @@ pub(super) struct WriteRequest<'a> {
 
 pub(super) struct PendingWrite {
     panel: DocumentToken,
-    lease: Lease,
     pending: Pending,
     gate: Gate,
     worker: Worker,
     token: Option<String>,
-    collapse: bool,
     reply: Reply,
     target: Target,
     text: String,
@@ -169,7 +169,7 @@ impl State {
         };
         let lease = self
             .devices
-            .claim(&[DeviceResource::ForegroundInput, DeviceResource::Clipboard])
+            .claim(&[DeviceResource::ForegroundInput])
             .map_err(|_| Failure::Busy)?;
         let dialog = self
             .devices
@@ -194,8 +194,10 @@ impl State {
         let lifecycle = self.write_lifecycle.clone();
         let waiting = lifecycle.clone();
         let guarded_reply = reply.clone();
-        let gate: Gate =
-            Arc::new(move || waiting.load(Ordering::Acquire) && active(&guarded_reply) && watch());
+        let gate = job_gate::retain_lease(
+            Arc::new(move || waiting.load(Ordering::Acquire) && active(&guarded_reply) && watch()),
+            lease,
+        );
         let prepare = match token.as_ref() {
             Some(token) => Action::PrepareWrite {
                 token: token.clone(),
@@ -209,12 +211,10 @@ impl State {
         self.show_offer();
         self.writing.replace(Some(PendingWrite {
             panel,
-            lease,
             pending,
             gate,
             worker: self.worker.clone(),
             token,
-            collapse: mode == Mode::After,
             reply,
             target,
             text: text.to_owned(),

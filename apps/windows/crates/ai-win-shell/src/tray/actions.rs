@@ -124,6 +124,8 @@ impl Tray {
             }
             ai_win_core::localization::Locale::SimplifiedChinese => "无法完成所选操作。",
         };
-        crate::app::platform::show_error(owner, message);
+        let _ = self
+            .windows
+            .tray_dialog(|| crate::app::platform::show_error(owner, message));
     }
 }

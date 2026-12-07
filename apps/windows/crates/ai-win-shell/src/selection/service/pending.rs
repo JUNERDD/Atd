@@ -77,9 +77,15 @@ impl Read {
             .ok_or(Failure::Interrupted)?;
         let flag = live.clone();
         let invocation = reply.invocation().clone();
+        // A cached UIA element observes revocation, but owns no device. Only active work
+        // (including a blocked provider or a native prompt) retains the foreground lease.
+        let permission: Gate = Arc::new(move || {
+            flag.load(Ordering::Acquire) && invocation.is_active() && desktop_ready()
+        });
+        let authority = permission.clone();
         let gate: Gate = Arc::new(move || {
             let _held = &lease;
-            flag.load(Ordering::Acquire) && invocation.is_active() && desktop_ready()
+            authority()
         });
         let target = Target::capture(foreground())?;
         let mut watch = None;
@@ -99,7 +105,9 @@ impl Read {
             Consent::Prompt(requester) => Step::Probe {
                 requester: requester.into(),
                 since: Instant::now(),
-                pending: state.worker.submit(target, Action::Probe, gate.clone())?,
+                pending: state
+                    .worker
+                    .submit(target, Action::Probe { permission }, gate.clone())?,
             },
         };
         Ok(Self {
@@ -171,7 +179,6 @@ impl Read {
                 std::thread::Builder::new()
                     .name("selection-consent".into())
                     .spawn(move || {
-                        let _dialog = dialog;
                         let approved = approved(
                             || gate(),
                             || {
@@ -184,6 +191,7 @@ impl Read {
                                     )
                             },
                         );
+                        drop((dialog, gate));
                         let _ = sender.send(approved);
                     })
                     .map_err(|_| Failure::Unavailable)?;

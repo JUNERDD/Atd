@@ -1,6 +1,9 @@
+mod delivery;
 mod edit;
-mod paste_proof;
+mod edit_proof;
 mod position;
+mod progress;
+mod text;
 
 use super::{
     Failure,
@@ -9,10 +12,12 @@ use super::{
     worker::Request,
 };
 use edit::Edit;
-use paste_proof::PasteProof;
+use edit_proof::EditProof;
 use position::{Observation, Position};
+pub(super) use progress::{Check, Progress};
 use serde_json::{Value, json};
 use std::time::Instant;
+use text::{EditProfile, PreparedText};
 use windows::Win32::{
     Security::Cryptography::{BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom},
     UI::Accessibility::{
@@ -47,21 +52,16 @@ pub(super) struct Recorded {
     range: IUIAutomationTextRange,
     edit: Edit,
     captured: Position,
-    approved: Option<(IUIAutomationTextRange, Position)>,
-    flight: Option<PasteProof>,
+    approved: Option<Approved>,
+    flight: Option<EditProof>,
     begun: bool,
 }
 
-pub(super) enum Check {
-    Before { collapse: bool, text: String },
-    After,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Progress {
-    Ready,
-    Pending,
-    Applied,
+struct Approved {
+    range: IUIAutomationTextRange,
+    position: Position,
+    mode: Mode,
+    profile: Option<EditProfile>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,7 +140,12 @@ impl Recorded {
         if mode != Mode::Cursor && !has_selection(&range, request)? {
             return Err(Failure::NoSelection);
         }
-        self.approved = Some((range, position));
+        self.approved = Some(Approved {
+            range,
+            position,
+            mode,
+            profile: None,
+        });
         verify_focused(automation, request, &self.element)
     }
 
@@ -158,54 +163,14 @@ impl Recorded {
             return Err(Failure::TargetChanged);
         }
         match check {
-            Check::Before { collapse, text } => self.before(automation, request, collapse, text),
+            Check::Preflight(text) => self
+                .preflight(automation, request, &text)
+                .map(Progress::Prepared),
+            Check::Deliver(text) => Ok(self
+                .deliver(automation, request, text)
+                .map_or_else(Progress::Refused, |()| Progress::Sent)),
             Check::After => self.after(automation, request),
         }
-    }
-
-    fn before(
-        &mut self,
-        automation: &IUIAutomation2,
-        request: &Request,
-        collapse: bool,
-        text: String,
-    ) -> Result<Progress, Failure> {
-        if self.flight.is_some() || collapse && self.begun {
-            return Err(Failure::Interrupted);
-        }
-        self.edit.representable(request, &text)?;
-        let (approved, expected) = self.approved.as_ref().ok_or(Failure::TargetChanged)?;
-        let (mut range, mut position) = self.current(automation, request)?;
-        same_range(&range, approved, request)?;
-        if position != *expected {
-            return Err(Failure::TargetChanged);
-        }
-        if collapse {
-            let collapsed = position.collapsed_after();
-            request.live()?;
-            // SAFETY: Moving this verified range start to its end does not read any text.
-            unsafe { range.MoveEndpointByRange(Start, &range, End) }
-                .map_err(|_| Failure::Unavailable)?;
-            verify_focused(automation, request, &self.element)?;
-            // SAFETY: The focused element and allowed ancestor chain were revalidated above.
-            // Select only the approved degenerate range.
-            unsafe { range.Select() }.map_err(|_| Failure::Unavailable)?;
-            let (selected, after) = self.current(automation, request)?;
-            same_range(&selected, &range, request)?;
-            if after != collapsed {
-                return Err(Failure::TargetChanged);
-            }
-            (range, position) = (selected, after);
-        }
-        let proof = PasteProof::new(&range, position, text, request)?;
-        let (last_range, last_position) = self.current(automation, request)?;
-        same_range(&last_range, &range, request)?;
-        if last_position != position {
-            return Err(Failure::TargetChanged);
-        }
-        self.flight = Some(proof);
-        self.begun = true;
-        Ok(Progress::Ready)
     }
 
     fn after(
@@ -229,7 +194,9 @@ impl Recorded {
         if last_position != position {
             return Err(Failure::TargetChanged);
         }
-        self.approved = Some((range, position));
+        let approved = self.approved.as_mut().ok_or(Failure::TargetChanged)?;
+        approved.range = range;
+        approved.position = position;
         self.flight = None;
         Ok(Progress::Applied)
     }

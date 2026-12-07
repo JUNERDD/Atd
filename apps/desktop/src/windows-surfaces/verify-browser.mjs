@@ -345,9 +345,57 @@ try {
   assert(await page.evaluate(() => matchMedia('(forced-colors: active)').matches));
   assert(!String(await miniBackground()).startsWith('rgba('));
   await capture('mini-contrast');
+  await page.setViewportSize({ width: 460, height: 280 });
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 4;
+    canvas.height = 4;
+    return canvas.toDataURL().split(',')[1];
+  });
+  for (const [generation, valid] of [
+    [14, true],
+    [15, false],
+  ]) {
+    await page.reload();
+    await page.waitForFunction(() => window.chrome.webview.events.some((event) => event.ready));
+    const { promise: request, resolve: resolveRequest, reject } = Promise.withResolvers();
+    const deadline = setTimeout(
+      () => reject(new Error('Missing media request for ' + generation)),
+      5000,
+    );
+    const resource = origin + '/media';
+    await page.route(resource, (route) => {
+      resolveRequest(route);
+    });
+    await post({
+      ...card,
+      identity: 'delayed-image-' + generation,
+      generation,
+      media: { kind: 'image', zoomPercent: 100 },
+      buttons: [{ label: 'Close', dismiss: true }],
+    });
+    const route = await request;
+    clearTimeout(deadline);
+    await page.evaluate(
+      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+    );
+    const painted = () =>
+      page.evaluate((id) => window.chrome.webview.events.some((e) => e.painted === id), generation);
+    assert.equal(await painted(), false);
+    await route.fulfill({
+      contentType: 'image/png',
+      body: valid ? Buffer.from(png, 'base64') : Buffer.from('invalid'),
+    });
+    await page.waitForFunction(
+      ({ id, key }) => window.chrome.webview.events.some((event) => event[key] === id),
+      { id: generation, key: valid ? 'painted' : 'mediaFailed' },
+    );
+    assert.equal(await painted(), valid);
+    await page.unroute(resource);
+  }
   assert.deepEqual(errors, []);
   assert.deepEqual(blocked, []);
-  console.log('9 isolated Chromium surface scenarios passed. No external requests.');
+  console.log('11 isolated Chromium surface scenarios passed. No external requests.');
 } finally {
   await browser.close();
 }

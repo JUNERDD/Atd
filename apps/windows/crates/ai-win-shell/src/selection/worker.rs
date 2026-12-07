@@ -22,7 +22,9 @@ pub(super) type Gate = Arc<dyn Fn() -> bool + Send + Sync>;
 pub(super) const TIMEOUT: Duration = Duration::from_millis(750);
 
 pub(super) enum Action {
-    Probe,
+    Probe {
+        permission: Gate,
+    },
     ProbeToolbar(Gesture),
     CaptureToolbar(u64),
     RevalidateWrite {
@@ -67,7 +69,7 @@ type Result = std::result::Result<Answer, Failure>;
 
 pub(super) struct Request {
     pub(super) target: Target,
-    pub(super) gate: Gate,
+    gate: Gate,
     deadline: Instant,
     cancel: Arc<AtomicBool>,
     closed: Arc<AtomicBool>,
@@ -164,7 +166,9 @@ impl Worker {
                             .map(Answer::WriteProgress),
                         Action::ProbeToolbar(gesture) => engine.probe_toolbar(request, gesture),
                         Action::CaptureToolbar(gesture) => engine.capture_toolbar(request, gesture),
-                        Action::Probe => engine.probe(request).map(Answer::Reserved),
+                        Action::Probe { permission } => {
+                            engine.probe(request, permission).map(Answer::Reserved)
+                        }
                         Action::Summon { selection_wanted } => {
                             engine.summon(request, selection_wanted)
                         }
@@ -183,6 +187,7 @@ impl Worker {
                         }
                     });
                     let final_answer = answer.and_then(|answer| request.live().map(|()| answer));
+                    drop(job.request);
                     working.store(false, Ordering::Release);
                     let _ = job.result.send(final_answer);
                     wake();

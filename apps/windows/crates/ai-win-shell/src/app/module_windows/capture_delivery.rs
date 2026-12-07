@@ -1,7 +1,9 @@
 //! Keep one user-confirmed capture until it is delivered, explicitly discarded, or expires.
 mod file;
+pub(crate) mod first_paint;
 mod model;
 mod native;
+mod preview;
 mod receipt;
 mod reservation;
 pub(crate) use reservation::CaptureReservation;
@@ -41,6 +43,7 @@ pub(crate) enum Destination {
     SaveFromResult {
         folder: Option<PathBuf>,
         source: std::fs::File,
+        origin: Arc<AtomicBool>,
     },
 }
 
@@ -50,6 +53,7 @@ pub(crate) use receipt::{DeliveryOutcome, Receipt};
 enum Phase {
     Start,
     Importing(Receiver<Result<Value, Issue>>),
+    Presenting(first_paint::Receipt<Overlay>, Value),
     Prompt(Issue),
     Choosing(Issue),
     Saving(saving::Copy),
@@ -66,6 +70,7 @@ pub(in crate::app) struct Delivery {
     file: Arc<TempPath>,
     kind: Kind,
     destination: Destination,
+    preview: Option<preview::Source>,
     answer: SyncSender<Outcome>,
     phase: Phase,
     view: View,
@@ -122,6 +127,7 @@ impl Delivery {
                 file: Arc::new(file),
                 kind,
                 destination,
+                preview: None,
                 answer,
                 phase: Phase::Start,
                 view: View::default(),
@@ -159,6 +165,11 @@ impl Delivery {
         let next = match phase {
             Phase::Start => self.start(app, &windows, submit),
             Phase::Importing(reply) => self.advance_import(app, &windows, reply),
+            Phase::Presenting(mut first, file) => match first.poll(std::time::Instant::now()) {
+                None => Next::Continue(Phase::Presenting(first, file)),
+                Some(true) => Next::Finish(Ok(DeliveryOutcome::Imported(file))),
+                Some(false) => self.prompt(&windows, Issue::Preview),
+            },
             Phase::Prompt(issue) => self.prompt_action(app, &windows, issue),
             Phase::Choosing(issue) => self.choose_path(app, &windows, issue),
             Phase::Saving(copy) => self.advance_save(app, &windows, copy),
@@ -183,6 +194,9 @@ impl Delivery {
         windows: &ModuleWindows,
         submit: impl FnOnce(ImportCapture) -> bool,
     ) -> Next {
+        if self.preview.is_some() {
+            return self.present_imported(app, windows);
+        }
         match &self.destination {
             Destination::CopyFailed => self.prompt(windows, Issue::Copy),
             Destination::Save(folder) | Destination::SaveFromResult { folder, .. } => {
@@ -237,27 +251,12 @@ impl Delivery {
             self.destination,
             Destination::Card | Destination::Recording(_)
         ) {
-            let preview = Media::link(&self.file, self.kind).and_then(|media| {
-                let frames = match &mut self.destination {
-                    Destination::Recording(frames) => std::mem::take(frames),
-                    _ => vec![],
-                };
-                if !self.authorized(app) {
-                    return Err("Capture delivery expired.".into());
-                }
-                let attachment = ResultAttachment::new(self.binding.clone(), value)?;
-                media.show_imported(
-                    windows,
-                    self.binding.token,
-                    &self.binding.endpoint,
-                    file.clone(),
-                    attachment,
-                    frames,
-                )
-            });
-            if preview.is_err() {
-                return self.prompt(windows, Issue::Preview);
-            }
+            let frames = match &mut self.destination {
+                Destination::Recording(frames) => std::mem::take(frames),
+                _ => Vec::new(),
+            };
+            self.preview = Some(preview::Source::new(value, file, frames));
+            return self.present_imported(app, windows);
         }
         Next::Finish(Ok(DeliveryOutcome::Imported(file)))
     }

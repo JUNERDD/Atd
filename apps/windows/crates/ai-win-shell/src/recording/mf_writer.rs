@@ -63,6 +63,14 @@ impl Writer {
         Ok(())
     }
 
+    pub fn audio_gap(&self, from: i64) -> Result<()> {
+        if let Some(stream) = self.audio {
+            // SAFETY: Report a discontinuity in the PCM input on its owning MTA.
+            unsafe { self.sink.SendStreamTick(stream, from)? };
+        }
+        Ok(())
+    }
+
     fn write(&self, stream: u32, bytes: &[u8], pts: i64, duration: i64) -> Result<()> {
         let sample = self.runtime.sample(bytes, pts, duration)?;
         // SAFETY: The stream belongs to this writer and the writer retains submitted sample data.

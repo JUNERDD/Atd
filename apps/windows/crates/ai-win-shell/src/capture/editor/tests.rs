@@ -184,26 +184,62 @@ fn native_image_only_editor_keeps_local_selection_without_dispatching_remote_act
 #[test]
 #[ignore = "requires a native interactive Windows desktop and compositor"]
 fn native_sensitive_preview_pending_blocks_done_pin_and_command_until_cancelled() {
+    check_scan_outputs(Action::PreviewSensitive);
+}
+
+#[test]
+#[ignore = "requires a native interactive Windows desktop and compositor"]
+fn native_ordinary_ocr_blocks_done_pin_enter_and_command_until_resolved() {
+    check_scan_outputs(Action::Ocr);
+}
+
+fn check_scan_outputs(start: Action) {
     let fixture = Fixture::new();
     let pixels = Pixels {
         width: 64,
         height: 48,
         bgra: vec![155; 64 * 48 * 4],
     };
-    let editor = Editor::open(fixture.0, pixels, Locale::English, false).unwrap();
+    let mut editor = Editor::open(fixture.0, pixels, Locale::English, false).unwrap();
     let hwnd = editor.window.hwnd;
     editor.remote_actions(false, true);
-    editor.state.action(Action::PreviewSensitive, hwnd).unwrap();
+    editor.state.action(start, hwnd).unwrap();
     for action in [Action::Save, Action::Pin, Action::RunCommand] {
         assert!(editor.state.action(action, hwnd).unwrap().is_none());
     }
     assert!(editor.take_pin().is_none());
     assert!(editor.export_for_command().is_err());
+    // Switch tools before polling so no machine-specific OCR engine can resolve the scan.
     editor.state.action(Action::Tool(Tool::Crop), hwnd).unwrap();
+    // SAFETY: Send Enter only to this test-owned screenshot editor. The real window procedure
+    // queues Save; poll must consume it without returning pixels.
+    unsafe { SendMessageW(hwnd, WM_KEYDOWN, Some(WPARAM(0x0d)), None) };
+    assert_eq!(editor.state.actions.borrow().front(), Some(&Action::Save));
+    assert!(editor.poll().unwrap().is_none());
     assert!(editor.state.action(Action::Save, hwnd).unwrap().is_none());
     editor.state.action(Action::CancelSensitive, hwnd).unwrap();
     assert!(matches!(
         editor.state.action(Action::Save, hwnd).unwrap(),
         Some(EditOutcome::Saved(_))
     ));
+
+    let detected = Region::new(Point { x: 2, y: 2 }, Point { x: 6, y: 7 });
+    for findings in [vec![], vec![detected]] {
+        let mut data = editor.state.data.borrow_mut();
+        let version = data.history.review.start_scan();
+        let complete = !findings.is_empty();
+        data.history.review.finish_scan(version, complete, findings);
+        drop(data);
+        if complete {
+            editor.state.action(Action::CancelSensitive, hwnd).unwrap();
+        }
+        for action in [Action::Save, Action::Pin, Action::RunCommand] {
+            assert!(editor.state.action(action, hwnd).unwrap().is_none());
+        }
+        assert!(editor.take_pin().is_none());
+        assert!(editor.export_for_command().is_err());
+        // SAFETY: Only the fixture-owned HWND processes this synthetic Enter key.
+        unsafe { SendMessageW(hwnd, WM_KEYDOWN, Some(WPARAM(0x0d)), None) };
+        assert!(editor.poll().unwrap().is_none());
+    }
 }

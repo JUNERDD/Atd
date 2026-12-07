@@ -152,6 +152,15 @@ impl Overlay {
             }
             return;
         }
+        if self.visible.get()
+            && self.media.borrow().is_some()
+            && serde_json::from_str::<Value>(raw).ok()
+                == Some(json!({"mediaFailed":self.generation.get()}))
+        {
+            self.failed.set(true);
+            self.hide();
+            return;
+        }
         if !self.ready() {
             return;
         }

@@ -4,7 +4,7 @@ use super::{
     Failure,
     clipboard_data::{self as data, Clipboard, Entry, Privacy},
     clipboard_version::{can_copy, may_restore},
-    paste_input::{release, send_control},
+    copy_input,
     target::Identity,
     worker::Request,
 };
@@ -15,10 +15,7 @@ use std::{
 };
 use windows::{
     ApplicationModel::DataTransfer::Clipboard as WinRtClipboard,
-    Win32::{
-        Foundation::HWND,
-        UI::{Input::KeyboardAndMouse::VK_C, WindowsAndMessaging::*},
-    },
+    Win32::{Foundation::HWND, UI::WindowsAndMessaging::*},
     core::w,
 };
 
@@ -35,7 +32,7 @@ pub(super) fn read(
     let _lease = devices
         .claim(&[DeviceResource::Clipboard])
         .map_err(|_| Failure::Busy)?;
-    if !privacy_off() || !release(|| request.live().is_ok(), VK_C) {
+    if !privacy_off() || !copy_input::released(|| request.live().is_ok()) {
         return Err(Failure::Interrupted);
     }
     let window = MemoryWindow::open().ok_or(Failure::Unavailable)?;
@@ -57,7 +54,7 @@ pub(super) fn read(
     }
     request.arm_copy()?;
     let started = Instant::now();
-    let sent = send_control(VK_C);
+    let sent = copy_input::copy_shortcut();
     let candidate = acquire(window.0, request, before, started)?;
     let Some((clipboard, observed)) = candidate else {
         return Err(Failure::NoSelection);

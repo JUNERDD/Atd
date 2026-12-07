@@ -28,14 +28,22 @@ impl State {
         let controls = controls_ref
             .as_ref()
             .ok_or("Screenshot controls are unavailable.")?;
-        if data.history.review.blocks_manual_export()
-            && matches!(action, Action::Save | Action::Pin)
+        if data.history.review.blocks_output()
+            && matches!(action, Action::Save | Action::Pin | Action::RunCommand)
         {
-            controls.status(localized(
-                self.locale,
-                "Finish or cancel the sensitive-area check before saving.",
-                "请先完成或取消敏感区域检查。",
-            ));
+            controls.status(if data.history.review.known().is_empty() {
+                localized(
+                    self.locale,
+                    "Finish or cancel the scan.",
+                    "请先完成或取消识别。",
+                )
+            } else {
+                localized(
+                    self.locale,
+                    "Apply mosaic to the marked areas.",
+                    "请对标记区域应用马赛克。",
+                )
+            });
             return Ok(None);
         }
         match action {
@@ -47,7 +55,9 @@ impl State {
                     && data.selection.export_idle() =>
             {
                 data.save_text(controls);
-                return Ok(Some(EditOutcome::PickCaptureCommand));
+                if data.history.can_export() {
+                    return Ok(Some(EditOutcome::PickCaptureCommand));
+                }
             }
             Action::RunCommand => {}
             Action::Save => {
@@ -99,7 +109,6 @@ impl State {
                 let Data {
                     history, selection, ..
                 } = &mut *data;
-                history.review.begin_sensitive();
                 if history.review.known().is_empty() {
                     selection.start(history, controls, self.locale, true);
                 } else {
@@ -107,8 +116,15 @@ impl State {
                 }
             }
             Action::CancelSensitive => {
-                data.history.review.cancel_sensitive();
+                data.history.review.cancel_scan();
                 data.selection.clear(controls);
+                if !data.history.review.known().is_empty() {
+                    controls.status(localized(
+                        self.locale,
+                        "Preview the marked areas and apply mosaic before continuing.",
+                        "请预览标记区域并应用马赛克。",
+                    ));
+                }
                 data.repaint = true;
             }
             Action::ApplySensitive => {

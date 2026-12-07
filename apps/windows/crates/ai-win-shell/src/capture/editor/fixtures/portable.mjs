@@ -33,7 +33,6 @@ const source = `
 mod capabilities {
     pub mod surfaces {
         mod selection {
-            ${moduleFromShell('paste_progress', 'selection/clipboard_paste/progress.rs')}
             ${moduleFromShell('edit_position', 'selection/write_target/position.rs')}
         }
         mod recording {
@@ -46,6 +45,7 @@ mod capabilities {
         ${moduleFromShell('bounded_io', 'selection/promised_drop/bounded_io.rs')}
         ${moduleFromShell('tray_model', 'tray/model.rs')}
         ${moduleFromShell('invocation', 'notifications/invocation.rs')}
+        ${moduleFromShell('first_paint', 'app/module_windows/capture_delivery/first_paint.rs')}
         ${moduleFromShell('media_range', 'app/module_windows/overlays/media/range.rs')}
         pub mod capture {
             mod attachment {

@@ -3,6 +3,7 @@ use super::{
     super::hotkeys::keyboard_handoff::on_input_desktop,
     audio_driver::Driver as AudioDriver,
     clock::Clock,
+    commands::{Commands, PAUSE, RUN, STOP},
     encoding::Encoding,
     frames::{Live, Selected},
     mf_writer::Writer,
@@ -12,7 +13,7 @@ use ai_win_core::capabilities::arbiter::Lease;
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU8, Ordering},
+        atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver},
     },
     thread::{self, JoinHandle},
@@ -24,10 +25,7 @@ use windows::{
     Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninitialize},
 };
 
-pub(super) const RUN: u8 = 0;
-const PAUSE: u8 = 1;
-const STOP: u8 = 2;
-pub(super) const CANCEL: u8 = 3;
+pub(super) use super::commands::CANCEL;
 const PREPARE_LIMIT: Duration = Duration::from_secs(4);
 const DESKTOP_POLL: Duration = Duration::from_millis(100);
 
@@ -58,7 +56,7 @@ pub(super) struct Recorded {
 }
 
 pub(super) struct Worker {
-    command: Arc<AtomicU8>,
+    command: Arc<Commands>,
     state: Arc<Mutex<State>>,
     started: Arc<AtomicBool>,
     thread: JoinHandle<()>,
@@ -74,7 +72,7 @@ impl Worker {
         wake: Arc<dyn Fn() + Send + Sync>,
         capture_life: Arc<AtomicBool>,
     ) -> std::io::Result<Self> {
-        let command = Arc::new(AtomicU8::new(RUN));
+        let command = Arc::new(Commands::default());
         let state = Arc::new(Mutex::new(State::Starting));
         let started = Arc::new(AtomicBool::new(false));
         let recording = Control {
@@ -111,16 +109,13 @@ impl Worker {
     }
 
     pub fn pause(&self, value: bool) {
-        let _ = self
-            .command
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |old| {
-                (old <= PAUSE).then_some(if value { PAUSE } else { RUN })
-            });
+        self.command
+            .set(if value { PAUSE } else { RUN }, Instant::now());
         self.thread.thread().unpark();
     }
 
     pub fn stop(&self) {
-        self.command.fetch_max(STOP, Ordering::AcqRel);
+        self.command.set(STOP, Instant::now());
         self.thread.thread().unpark();
     }
 
@@ -134,7 +129,7 @@ impl Worker {
     }
 
     pub fn cancel(&self) {
-        self.command.store(CANCEL, Ordering::Release);
+        self.command.set(CANCEL, Instant::now());
         self.thread.thread().unpark();
     }
 }
@@ -146,7 +141,7 @@ impl Drop for Worker {
 }
 
 pub(super) struct Control {
-    command: Arc<AtomicU8>,
+    command: Arc<Commands>,
     state: Arc<Mutex<State>>,
     started: Arc<AtomicBool>,
     wake: Arc<dyn Fn() + Send + Sync>,
@@ -172,8 +167,12 @@ impl Control {
         }
     }
 
+    pub fn running(&self, epoch: u64) -> bool {
+        self.command.running(epoch)
+    }
+
     pub fn command(&self) -> u8 {
-        self.command.load(Ordering::Acquire)
+        self.command.read().mode
     }
 }
 
@@ -194,6 +193,7 @@ impl Drop for Mta {
 
 pub(super) struct Segment {
     pub frames: Live,
+    pub epoch: u64,
 }
 
 impl Segment {
@@ -203,28 +203,31 @@ impl Segment {
         thread: &thread::Thread,
         audio: Option<&AudioDriver>,
         control: &Control,
+        epoch: u64,
     ) -> Result<Option<Self>, Failure> {
         control.require_capture()?;
-        let allowed =
-            || control.command() == RUN && !source.closed() && control.capture_permitted();
+        let allowed = || control.running(epoch) && !source.closed() && control.capture_permitted();
         let state = if let Some(audio) = audio {
-            let Some(state) = audio.begin(&allowed).map_err(audio_error)? else {
+            let Some(state) = audio.begin(epoch, &allowed).map_err(audio_error)? else {
                 return Ok(None);
             };
             state
         } else {
             AudioState::default()
         };
-        if !allowed() {
+        let frame_pool = allowed()
+            .then(|| source.open(device, thread))
+            .transpose()
+            .map_err(screen_error)?;
+        let Some(frames) = frame_pool.filter(|_| allowed()) else {
             if let Some(audio) = audio {
                 audio.pause();
             }
             return Ok(None);
-        }
-        let frames = source.open(device, thread).map_err(screen_error)?;
+        };
         control.started.store(true, Ordering::Release);
         control.status(State::Recording(state));
-        Ok(Some(Self { frames }))
+        Ok(Some(Self { frames, epoch }))
     }
 }
 
@@ -253,8 +256,13 @@ fn run(
     let mut encoding = Encoding::new(writer, width, height);
     let mut clock = Clock::default();
     let mut active = None::<Segment>;
-    let audio = AudioDriver::open(options, microphone, control.capture_life.clone())
-        .map_err(|_| Failure::AudioUnavailable)?;
+    let audio = AudioDriver::open(
+        options,
+        microphone,
+        control.capture_life.clone(),
+        control.command.clone(),
+    )
+    .map_err(|_| Failure::AudioUnavailable)?;
     let mut desktop_at = Instant::now();
     let mut first_frame_by = Instant::now() + PREPARE_LIMIT;
     let thread = thread::current();
@@ -263,19 +271,24 @@ fn run(
         if !control.capture_life.load(Ordering::Acquire) {
             return Ok(None);
         }
-        match control.command() {
-            CANCEL => return Ok(None),
+        let command = control.command.take_cut();
+        if command.mode == CANCEL {
+            return Ok(None);
+        }
+        if let Some(cut) = command.cut
+            && active.take().is_some()
+        {
+            clock.pause(cut);
+            if let Some(audio) = &audio {
+                audio.pause();
+            }
+            encoding.flush_audio(audio.as_ref(), clock.timeline(cut), control)?;
+        }
+        match command.mode {
             STOP => break,
             PAUSE => {
                 if selected.closed() {
                     return Err(Failure::SourceLost);
-                }
-                clock.pause(now);
-                if active.take().is_some() {
-                    if let Some(audio) = audio.as_ref() {
-                        audio.pause();
-                    }
-                    encoding.flush_audio(audio.as_ref(), clock.timeline(now), control)?;
                 }
                 control.status(State::Paused);
                 thread::park_timeout(DESKTOP_POLL);
@@ -293,11 +306,18 @@ fn run(
             desktop_at = now + DESKTOP_POLL;
         }
         if active.is_none() {
-            active = Segment::start(&selected, &device, &thread, audio.as_ref(), control)?;
+            active = Segment::start(
+                &selected,
+                &device,
+                &thread,
+                audio.as_ref(),
+                control,
+                command.epoch,
+            )?;
             let started = Instant::now();
             if active.is_some() {
                 clock.resume(started);
-                encoding.begin_segment(clock.timeline(started));
+                encoding.begin_segment(started, clock.timeline(started), audio.as_ref());
             }
             first_frame_by = Instant::now() + PREPARE_LIMIT;
         }
@@ -310,12 +330,6 @@ fn run(
             }
         }
         thread::park_timeout(Duration::from_millis(8));
-    }
-    if active.take().is_some() {
-        if let Some(audio) = audio.as_ref() {
-            audio.pause();
-        }
-        encoding.flush_audio(audio.as_ref(), clock.timeline(Instant::now()), control)?;
     }
     if encoding.video_time == 0 {
         return Ok(None);

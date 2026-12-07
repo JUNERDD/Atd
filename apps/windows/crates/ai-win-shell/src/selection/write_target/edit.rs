@@ -1,13 +1,14 @@
-use super::{Failure, Request, Target, position::Position};
+use super::{Failure, Request, Target, position::Position, text::EditProfile};
 use windows::Win32::{
     Foundation::{HWND, LPARAM, WPARAM},
     UI::{
         Accessibility::IUIAutomationElement,
-        Controls::EM_GETSEL,
+        Controls::{EM_GETLIMITTEXT, EM_GETSEL, EM_REPLACESEL},
         WindowsAndMessaging::{
-            ES_MULTILINE, ES_PASSWORD, ES_READONLY, GUITHREADINFO, GWL_STYLE, GetClassNameW,
-            GetGUIThreadInfo, GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowUnicode,
-            SMTO_ABORTIFHUNG, SMTO_BLOCK, SMTO_ERRORONEXIT, SendMessageTimeoutW, WM_GETTEXTLENGTH,
+            ES_LOWERCASE, ES_MULTILINE, ES_NUMBER, ES_OEMCONVERT, ES_PASSWORD, ES_READONLY,
+            ES_UPPERCASE, GUITHREADINFO, GWL_STYLE, GetClassNameW, GetGUIThreadInfo,
+            GetWindowLongPtrW, GetWindowThreadProcessId, IsWindowUnicode, SMTO_ABORTIFHUNG,
+            SMTO_BLOCK, SMTO_ERRORONEXIT, SendMessageTimeoutW, WM_GETTEXTLENGTH,
         },
     },
 };
@@ -26,18 +27,36 @@ impl Edit {
         Ok(edit)
     }
 
-    pub fn representable(self, request: &Request, text: &str) -> Result<(), Failure> {
+    pub fn profile(self, request: &Request) -> Result<EditProfile, Failure> {
         let style = self.writable(request)?;
-        let mut characters = text.chars().peekable();
-        while let Some(ch) = characters.next() {
-            match ch {
-                '\r' if style & ES_MULTILINE != 0 && characters.next_if_eq(&'\n').is_some() => {}
-                '\t' if style & ES_MULTILINE != 0 => {}
-                _ if ch.is_control() => return Err(Failure::Unavailable),
-                _ => {}
-            }
+        let profile = read_profile(style, self.message(EM_GETLIMITTEXT, request)?)?;
+        if self.writable(request)? != style {
+            return Err(Failure::TargetChanged);
         }
-        Ok(())
+        Ok(profile)
+    }
+
+    pub fn replace(
+        self,
+        request: &Request,
+        profile: EditProfile,
+        expected: Position,
+        text: &str,
+    ) -> Result<(), Failure> {
+        let payload: Vec<_> = text.encode_utf16().chain(std::iter::once(0)).collect();
+        if self.profile(request)? != profile || self.position(request)? != expected {
+            return Err(Failure::TargetChanged);
+        }
+        request.live()?;
+        let budget = request.remaining().as_millis().min(220) as u32;
+        if budget == 0 {
+            return Err(Failure::Interrupted);
+        }
+        if replace_text(self.0, &payload, budget) {
+            Ok(())
+        } else {
+            Err(Failure::Interrupted)
+        }
     }
 
     pub fn position(self, request: &Request) -> Result<Position, Failure> {
@@ -53,12 +72,14 @@ impl Edit {
         // SAFETY: Find the current focus child on this already-verified native GUI thread.
         let thread = unsafe { GetWindowThreadProcessId(hwnd, None) };
         let edit = Self(focus_window(thread).ok()?);
-        inspect(edit.0, target.identity.process).ok()?;
-        let packed = native_message(edit.0, EM_GETSEL, 25).ok()?;
+        let (_, thread) = inspect(edit.0, target.identity.process).ok()?;
+        let position = read_position(|message| {
+            target.verify(false)?;
+            native_message(edit.0, message, 25)
+        })
+        .ok()?;
         target.verify(false).ok()?;
-        let start = packed & 0xffff;
-        let end = packed >> 16;
-        (start <= end && end < u16::MAX as usize).then_some(start != end)
+        (focus_window(thread).ok()? == edit.0).then_some(position.start != position.end)
     }
 
     fn writable(self, request: &Request) -> Result<i32, Failure> {
@@ -89,6 +110,38 @@ fn read_position(mut read: impl FnMut(u32) -> Result<usize, Failure>) -> Result<
     let selection = u32::try_from(selection).map_err(|_| Failure::Unavailable)?;
     let length = u32::try_from(length).map_err(|_| Failure::Unavailable)?;
     Position::new(selection & 0xffff, selection >> 16, length).ok_or(Failure::Unavailable)
+}
+
+fn read_profile(style: i32, limit: usize) -> Result<EditProfile, Failure> {
+    let limit = u32::try_from(limit).map_err(|_| Failure::Unavailable)?;
+    if limit == 0 {
+        return Err(Failure::Unavailable);
+    }
+    Ok(EditProfile {
+        multiline: style & ES_MULTILINE != 0,
+        limit,
+    })
+}
+
+fn replace_text(hwnd: HWND, payload: &[u16], timeout: u32) -> bool {
+    if payload.last() != Some(&0) {
+        return false;
+    }
+    // SAFETY: EM_REPLACESEL is a system message below WM_USER. User32 marshals the owned
+    // NUL-terminated text for the verified Unicode Edit in another process. A timeout never
+    // triggers another attempt. The receiver can only use this fixed payload.
+    unsafe {
+        SendMessageTimeoutW(
+            hwnd,
+            EM_REPLACESEL,
+            WPARAM(1),
+            LPARAM(payload.as_ptr() as isize),
+            SMTO_ABORTIFHUNG | SMTO_BLOCK | SMTO_ERRORONEXIT,
+            timeout,
+            None,
+        )
+        .0 != 0
+    }
 }
 
 fn focus_window(thread: u32) -> Result<HWND, Failure> {
@@ -130,6 +183,9 @@ fn inspect(hwnd: HWND, expected_process: u32) -> Result<(i32, u32), Failure> {
     if style & (ES_PASSWORD | ES_READONLY) != 0 {
         return Err(Failure::Protected);
     }
+    if style & (ES_NUMBER | ES_UPPERCASE | ES_LOWERCASE | ES_OEMCONVERT) != 0 {
+        return Err(Failure::Unavailable);
+    }
     Ok((style, thread))
 }
 
@@ -152,89 +208,4 @@ fn native_message(hwnd: HWND, message: u32, limit: u32) -> Result<usize, Failure
 }
 
 #[cfg(test)]
-mod tests {
-    use super::{super::position::Observation, *};
-    use windows::{
-        Win32::UI::{
-            Controls::{EM_REPLACESEL, EM_SETSEL},
-            WindowsAndMessaging::{
-                CreateWindowExW, DestroyWindow, SendMessageW, WINDOW_EX_STYLE, WS_POPUP,
-            },
-        },
-        core::w,
-    };
-
-    struct Fixture(HWND);
-
-    impl Fixture {
-        fn open() -> Self {
-            // SAFETY: A private, hidden Windows Edit control containing only the fixture text.
-            Self(
-                unsafe {
-                    CreateWindowExW(
-                        WINDOW_EX_STYLE::default(),
-                        w!("Edit"),
-                        w!("A旧Z"),
-                        WS_POPUP,
-                        0,
-                        0,
-                        80,
-                        24,
-                        None,
-                        None,
-                        None,
-                        None,
-                    )
-                }
-                .unwrap(),
-            )
-        }
-
-        fn select(&self, start: usize, end: isize) {
-            // SAFETY: The test owns this Edit on the current thread and sends only numeric offsets.
-            unsafe { SendMessageW(self.0, EM_SETSEL, Some(WPARAM(start)), Some(LPARAM(end))) };
-        }
-
-        fn read(&self) -> Position {
-            read_position(|message| native_message(self.0, message, 25)).unwrap()
-        }
-    }
-
-    impl Drop for Fixture {
-        fn drop(&mut self) {
-            // SAFETY: The fixture owns the HWND and destroys it on the thread that created it.
-            let _ = unsafe { DestroyWindow(self.0) };
-        }
-    }
-
-    #[test]
-    #[ignore = "requires a native Windows window station"]
-    fn native_edit_fixture_observes_only_actual_edit_progress() {
-        let edit = Fixture::open();
-        edit.select(1, 2);
-        let before = edit.read();
-        assert_eq!(before, Position::new(1, 2, 3).unwrap());
-        let expected = before.replaced(3).unwrap();
-        assert_eq!(before.observe(expected, edit.read()), Observation::Waiting);
-
-        edit.select(0, 0);
-        assert_eq!(before.observe(expected, edit.read()), Observation::Changed);
-        edit.select(1, 2);
-
-        // SAFETY: This synchronous same-thread message writes only the NUL-terminated fixture
-        // value to our own hidden Edit. It uses no clipboard and sends no input to other windows.
-        unsafe {
-            SendMessageW(
-                edit.0,
-                EM_REPLACESEL,
-                Some(WPARAM(0)),
-                Some(LPARAM(w!("中𐐷").as_ptr() as isize)),
-            )
-        };
-        assert_eq!(edit.read(), Position::new(4, 4, 5).unwrap());
-        assert_eq!(
-            before.observe(expected, edit.read()),
-            Observation::Candidate
-        );
-    }
-}
+mod tests;

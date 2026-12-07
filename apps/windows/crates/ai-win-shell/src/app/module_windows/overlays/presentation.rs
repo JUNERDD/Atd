@@ -280,3 +280,17 @@ impl Overlay {
         self.ready().then_some(action).flatten()
     }
 }
+
+impl crate::app::module_windows::capture_delivery::first_paint::Surface for Overlay {
+    fn available(&self) -> bool {
+        self.available()
+    }
+
+    fn painted(&self) -> bool {
+        self.ready()
+    }
+
+    fn dismiss(&self) {
+        self.hide();
+    }
+}

@@ -4,7 +4,7 @@ use super::{
     toolbar_probe::Proof,
     uia_read_text::{read_selected, selected_range},
     uia_reader::{focused, reject_non_edit_et, same_element, selection, verify_focused},
-    worker::{Answer, Request},
+    worker::{Answer, Gate, Request},
     wps_adapter::{Wps, unix_millis},
     wps_sample::{RECENT_MS, Sample},
     write_target::{Check, Mode, Progress, Recorded, random_id},
@@ -36,7 +36,7 @@ struct Reservation {
     target: super::target::Identity,
     element: IUIAutomationElement,
     expires: Instant,
-    gate: super::worker::Gate,
+    permission: Gate,
 }
 
 struct CellProof {
@@ -79,7 +79,7 @@ impl Engine {
         })
     }
 
-    pub(super) fn probe(&mut self, request: &Request) -> Result<u64, Failure> {
+    pub(super) fn probe(&mut self, request: &Request, permission: Gate) -> Result<u64, Failure> {
         self.reserve = None;
         let element = focused(&self.automation, request)?;
         self.serial = self.serial.wrapping_add(1);
@@ -88,7 +88,7 @@ impl Engine {
             target: request.target.identity,
             element,
             expires: Instant::now() + super::CONSENT_AGE,
-            gate: request.gate.clone(),
+            permission,
         });
         Ok(self.serial)
     }
@@ -111,7 +111,7 @@ impl Engine {
         if self
             .reserve
             .as_ref()
-            .is_some_and(|reserve| reserve.expires <= Instant::now() || !(reserve.gate)())
+            .is_some_and(|reserve| reserve.expires <= Instant::now() || !(reserve.permission)())
         {
             self.reserve = None;
         }

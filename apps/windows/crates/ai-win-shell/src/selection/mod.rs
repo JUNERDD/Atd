@@ -1,13 +1,12 @@
 mod ancestry;
 mod clipboard_copy;
 mod clipboard_data;
-mod clipboard_paste;
 mod clipboard_version;
+mod copy_input;
 mod failure;
 mod foreground_identity;
 mod monitor;
 mod native_consent;
-mod paste_input;
 mod permission;
 mod provider;
 mod service;

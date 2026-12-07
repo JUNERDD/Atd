@@ -1,15 +1,17 @@
 use super::{
     super::hotkeys::keyboard_handoff::on_input_desktop,
+    commands::Commands,
     endpoint_permit::DriverTicket,
-    wasapi_audio::{Audio, CHANNELS, Endpoints, Failure, Options, RATE, State},
+    pcm::Queue,
+    qpc::Reference,
+    wasapi_audio::{Audio, Endpoints, Failure, Options, State},
 };
 use ai_win_core::capabilities::arbiter::Lease;
 use std::{
     cell::Cell,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{Receiver, SyncSender, sync_channel},
+        atomic::{AtomicBool, Ordering},
     },
     thread::{self, Thread},
     time::{Duration, Instant},
@@ -18,8 +20,6 @@ use windows::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx, CoUninit
 
 const BLOCK: Duration = Duration::from_millis(10);
 const AUDIO_START: Duration = Duration::from_secs(2);
-pub(super) const BLOCK_FRAMES: usize = RATE as usize / 100;
-const PACKET_BYTES: usize = BLOCK_FRAMES * CHANNELS as usize * 2;
 
 #[derive(Debug, Clone, Copy)]
 enum Status {
@@ -27,26 +27,38 @@ enum Status {
     Failed(Failure),
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Segment {
+    id: u64,
+    command_epoch: u64,
+}
+
 struct Shared {
-    segment: AtomicU64,
+    segment: Mutex<Option<Segment>>,
+    command: Arc<Commands>,
     quit: AtomicBool,
     capture_life: Arc<AtomicBool>,
     status: Mutex<Option<(u64, Status, Instant)>>,
+    packets: Queue,
 }
 
 impl Shared {
-    fn live(&self, segment: u64) -> bool {
-        segment != 0
-            && self.segment.load(Ordering::Acquire) == segment
+    fn current(&self) -> Option<Segment> {
+        *self.segment.lock().expect("Recording audio segment")
+    }
+
+    fn live(&self, segment: Segment) -> bool {
+        self.current() == Some(segment)
+            && self.command.running(segment.command_epoch)
             && !self.quit.load(Ordering::Acquire)
             && self.capture_life.load(Ordering::Acquire)
             && on_input_desktop()
     }
 
-    fn status(&self, segment: u64, status: Status) {
+    fn status(&self, segment: Segment, status: Status) {
         if self.live(segment) {
             *self.status.lock().expect("Recording audio status") =
-                Some((segment, status, Instant::now()));
+                Some((segment.id, status, Instant::now()));
         }
     }
 }
@@ -54,7 +66,6 @@ impl Shared {
 pub(super) struct Driver {
     shared: Arc<Shared>,
     thread: Thread,
-    packets: Receiver<(u64, Vec<u8>)>,
     next: Cell<u64>,
 }
 
@@ -63,6 +74,7 @@ impl Driver {
         options: Options,
         microphone: Option<Lease>,
         capture_life: Arc<AtomicBool>,
+        command: Arc<Commands>,
     ) -> std::io::Result<Option<Self>> {
         if !options.any() {
             return Ok(None);
@@ -71,36 +83,40 @@ impl Driver {
             std::io::Error::new(std::io::ErrorKind::WouldBlock, "Audio drivers are occupied")
         })?;
         let shared = Arc::new(Shared {
-            segment: AtomicU64::new(0),
+            segment: Mutex::new(None),
+            command,
             quit: AtomicBool::new(false),
             capture_life,
             status: Mutex::new(None),
+            packets: Queue::default(),
         });
-        let (send, packets) = sync_channel(20);
         let driver = shared.clone();
         let worker = thread::Builder::new()
             .name("atd-audio-driver".into())
             .spawn(move || {
                 let _ticket = ticket;
                 let _microphone = microphone;
-                run(&driver, options, &send);
+                run(&driver, options);
             })?;
         Ok(Some(Self {
             shared,
             thread: worker.thread().clone(),
-            packets,
             next: Cell::new(0),
         }))
     }
 
-    pub fn begin(&self, allowed: &impl Fn() -> bool) -> Result<Option<State>, Failure> {
+    pub fn begin(&self, epoch: u64, allowed: &impl Fn() -> bool) -> Result<Option<State>, Failure> {
         let id = self
             .next
             .get()
             .checked_add(1)
             .expect("Recording audio generation");
         self.next.set(id);
-        self.shared.segment.store(id, Ordering::Release);
+        self.shared.packets.begin(id);
+        *self.shared.segment.lock().expect("Recording audio segment") = Some(Segment {
+            id,
+            command_epoch: epoch,
+        });
         self.thread.unpark();
         let end = Instant::now() + AUDIO_START;
         while allowed() && Instant::now() < end {
@@ -134,19 +150,22 @@ impl Driver {
         self.status().unwrap_or(Ok(State::default()))
     }
 
-    pub fn mix(&self, output: &mut Vec<u8>) {
-        while let Ok((generation, pcm)) = self.packets.try_recv() {
-            if generation == self.next.get() {
-                *output = pcm;
-                return;
-            }
-        }
-        output.clear();
-        output.resize(PACKET_BYTES, 0);
+    pub fn generation(&self) -> u64 {
+        self.next.get()
+    }
+
+    pub fn render(&self, generation: u64, start: Instant, frames: usize, output: &mut Vec<u8>) {
+        self.shared
+            .packets
+            .render(generation, start, frames, output);
     }
 
     pub fn pause(&self) {
-        self.shared.segment.store(0, Ordering::Release);
+        self.shared
+            .segment
+            .lock()
+            .expect("Recording audio segment")
+            .take();
         self.thread.unpark();
     }
 }
@@ -158,20 +177,29 @@ impl Drop for Driver {
     }
 }
 
-fn run(shared: &Shared, options: Options, output: &SyncSender<(u64, Vec<u8>)>) {
+fn run(shared: &Shared, options: Options) {
     // SAFETY: The worker is dedicated to audio and initializes its own COM apartment.
     let initialized = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).is_ok() };
+    let clock = initialized.then(Reference::open).flatten();
     let mut endpoints = Endpoints::default();
-    let mut last = 0;
+    let mut last = None;
     while !shared.quit.load(Ordering::Acquire) && shared.capture_life.load(Ordering::Acquire) {
-        let segment = shared.segment.load(Ordering::Acquire);
-        if segment != last && shared.live(segment) {
-            if initialized {
-                capture_segment(shared, segment, options, &mut endpoints, output, last == 0);
+        if let Some(segment) = shared.current().filter(|&segment| Some(segment) != last)
+            && shared.live(segment)
+        {
+            if let Some(clock) = &clock {
+                capture_segment(
+                    shared,
+                    segment,
+                    options,
+                    &mut endpoints,
+                    clock,
+                    last.is_none(),
+                );
             } else {
                 shared.status(segment, Status::Failed(Failure::AudioUnavailable));
             }
-            last = segment;
+            last = Some(segment);
         } else {
             thread::park_timeout(BLOCK);
         }
@@ -184,10 +212,10 @@ fn run(shared: &Shared, options: Options, output: &SyncSender<(u64, Vec<u8>)>) {
 
 fn capture_segment(
     shared: &Shared,
-    segment: u64,
+    segment: Segment,
     options: Options,
     endpoints: &mut Endpoints,
-    output: &SyncSender<(u64, Vec<u8>)>,
+    clock: &Reference,
     strict: bool,
 ) {
     let allowed = || shared.live(segment);
@@ -198,14 +226,13 @@ fn capture_segment(
     };
     shared.status(segment, Status::Ready(audio.state()));
     while allowed() {
-        match audio.collect(&allowed) {
+        match audio.collect(clock, &allowed, |source, packet| {
+            if allowed() {
+                shared.packets.push(segment.id, source, packet);
+            }
+        }) {
             Ok(state) => shared.status(segment, Status::Ready(state)),
             Err(error) => return shared.status(segment, Status::Failed(error)),
-        }
-        if allowed() {
-            let mut packet = Vec::with_capacity(PACKET_BYTES);
-            audio.mix(BLOCK_FRAMES, &mut packet);
-            let _ = output.try_send((segment, packet));
         }
         thread::park_timeout(BLOCK);
     }

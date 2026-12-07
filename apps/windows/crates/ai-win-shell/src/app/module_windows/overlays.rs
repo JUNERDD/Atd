@@ -204,6 +204,11 @@ impl ModuleWindows {
 impl Overlay {
     fn current(&self) -> bool {
         !self.failed.get()
+            && self
+                .media
+                .borrow()
+                .as_ref()
+                .is_none_or(media::Preview::current)
             && window::owns(self)
             && self.windows.document(self.document.surface()) == Some(self.document)
             && self

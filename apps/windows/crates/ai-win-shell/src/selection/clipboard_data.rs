@@ -1,4 +1,3 @@
-use std::mem::size_of_val;
 use windows::{
     Win32::{
         Foundation::{
@@ -58,15 +57,6 @@ impl Clipboard {
     pub fn clear(&self) -> bool {
         // SAFETY: The calling thread holds the open clipboard guard.
         unsafe { EmptyClipboard() }.is_ok()
-    }
-
-    pub fn offer_unicode(&self) -> bool {
-        // SAFETY: NULL requests delayed rendering on the private clipboard owner HWND. A null
-        // handle is normal for a successful offer, so confirm the newly offered format instead.
-        unsafe {
-            let _ = SetClipboardData(UNICODE, None);
-            IsClipboardFormatAvailable(UNICODE).is_ok()
-        }
     }
 }
 
@@ -171,23 +161,6 @@ impl Privacy {
             ]
             .contains(&format)
     }
-
-    pub fn entries(&self) -> Option<[Entry; 3]> {
-        Some([
-            Entry {
-                format: self.history,
-                memory: Memory::from_bytes(&[0; 4])?,
-            },
-            Entry {
-                format: self.monitor,
-                memory: Memory::from_bytes(&[0; 4])?,
-            },
-            Entry {
-                format: self.cloud,
-                memory: Memory::from_bytes(&[0; 4])?,
-            },
-        ])
-    }
 }
 
 pub(super) struct Entry {
@@ -196,19 +169,7 @@ pub(super) struct Entry {
 }
 
 impl Entry {
-    pub fn unicode(text: &str) -> Option<Self> {
-        let units: Vec<u16> = text.encode_utf16().chain([0]).collect();
-        // SAFETY: This is a live UTF-16 array, read only to initialize a Win32 Unicode buffer.
-        let bytes = unsafe {
-            std::slice::from_raw_parts(units.as_ptr().cast(), size_of_val(units.as_slice()))
-        };
-        Some(Self {
-            format: UNICODE,
-            memory: Memory::from_bytes(bytes)?,
-        })
-    }
-
-    /// Only with an open clipboard this thread owns, or its active WM_RENDERFORMAT callback.
+    /// Restore the original format while holding the clipboard open on the same thread.
     pub fn set(self) -> bool {
         // SAFETY: This entry owns its HGLOBAL, which passes to Windows only upon success.
         let result = unsafe { SetClipboardData(self.format, Some(HANDLE(self.memory.0.0))) };
@@ -268,17 +229,7 @@ pub(super) fn sequence() -> u32 {
     unsafe { GetClipboardSequenceNumber() }
 }
 
-pub(super) fn opener() -> Option<HWND> {
-    // SAFETY: This reads metadata about the currently open clipboard. NULL/unknown is refused.
-    unsafe { GetOpenClipboardWindow() }.ok()
-}
-
 pub(super) fn owner() -> Option<HWND> {
     // SAFETY: GetClipboardOwner returns a handle as metadata, with no borrowed memory.
     unsafe { GetClipboardOwner() }.ok()
-}
-
-pub(super) fn owned(owner: HWND) -> bool {
-    // SAFETY: This only checks the current HWND owning the clipboard contents.
-    self::owner() == Some(owner)
 }

@@ -141,7 +141,7 @@ impl Delivery {
         let previous = copy.previous;
         if matches!(input, Input::Action(Action::Cancel)) || !copy.task.load(Ordering::Acquire) {
             drop(copy);
-            return self.prompt(windows, Issue::Cancelled(previous.retry_import()));
+            return self.prompt(windows, Issue::Cancelled(previous.can_retry()));
         }
         if let Some(result) = copy.result() {
             return self.finish_save(app, windows, result, previous);
@@ -157,7 +157,7 @@ impl Delivery {
             match self.native_choice(app, windows, Issue::Saving, &stop) {
                 Ok(Some(Action::Cancel)) => {
                     drop(copy);
-                    self.prompt(windows, Issue::Cancelled(previous.retry_import()))
+                    self.prompt(windows, Issue::Cancelled(previous.can_retry()))
                 }
                 Ok(_) => match result.into_inner() {
                     Some(result) => self.finish_save(app, windows, result, previous),
@@ -190,7 +190,7 @@ impl Delivery {
         if self.explicit_result_save() {
             Next::Finish(Err(view::save_error(windows.locale(), failure).into()))
         } else {
-            self.prompt(windows, Issue::Save(failure, previous.retry_import()))
+            self.prompt(windows, Issue::Save(failure, previous.can_retry()))
         }
     }
 }

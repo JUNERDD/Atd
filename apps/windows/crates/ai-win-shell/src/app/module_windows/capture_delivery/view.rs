@@ -144,8 +144,8 @@ impl Copy {
                 "剪贴板已更改或正忙。可另存到本机或丢弃。",
             ),
             Issue::Preview => t(
-                "The capture was imported. A local preview could not open. You can still save a local copy.",
-                "文件已导入，但无法打开本机预览。仍可另存副本。",
+                "The capture was imported. A local preview could not open. Save a local copy or retry the preview.",
+                "文件已导入，但无法打开本机预览。可另存副本或重试预览。",
             ),
             Issue::Cancelled(_) => t(
                 "The local copy was canceled. Save a local copy or discard the capture.",

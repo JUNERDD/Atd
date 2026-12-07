@@ -72,7 +72,14 @@ function paint(revision) {
   edges();
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
-      if (generation === revision) bridge.postMessage({ painted: revision });
+      if (generation !== revision) return;
+      if (current?.media) {
+        const node = media.firstElementChild;
+        if (node instanceof HTMLImageElement && (!node.complete || !node.naturalWidth)) return;
+        if (node instanceof HTMLVideoElement && node.readyState < node.HAVE_CURRENT_DATA) return;
+        if (!node) return;
+      }
+      bridge.postMessage({ painted: revision });
     }),
   );
 }
@@ -233,12 +240,20 @@ bridge.addEventListener('message', ({ data }) => {
       element.src = './media';
       if (tag === 'video') {
         element.controls = true;
-        element.preload = 'metadata';
+        element.preload = 'auto';
         element.disablePictureInPicture = true;
         element.controlsList?.add('nodownload');
       } else element.alt = data.title;
       media.replaceChildren(element);
     }
+    const presented = () => {
+      if (element === media.firstElementChild && generation === data.generation) paint(generation);
+    };
+    element.onload = element.onloadeddata = presented;
+    element.onerror = () => {
+      if (element === media.firstElementChild && generation === data.generation)
+        bridge.postMessage({ mediaFailed: generation });
+    };
     element.style.width = String(data.media.zoomPercent) + '%';
     media.hidden = false;
   } else {

@@ -23,6 +23,8 @@ Write-Host "Windows $($os.Version) build $build, target $target"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '../../../../../../../..')).Path
 $tests = @(
     'configured_capture_names_sort_by_utc_time',
+    'delayed_paint_releases_delivery_and_enables_actions_on_that_card',
+    'failed_timed_out_and_cancelled_cards_dismiss_only_the_original_surface',
     'oversized_recording_copy_can_cancel_and_retry_without_leaking_partial_file',
     'reparse_folder_cannot_receive_recovery_bytes',
     'staged_capture_denies_reads_until_saved',

@@ -53,9 +53,34 @@ impl AudioTimeline {
         (end <= until).then_some((start, end - start))
     }
 
+    pub fn skip_before(&mut self, until: i64, window_frames: usize) -> Option<i64> {
+        let floor = frame_at(until).saturating_sub(window_frames);
+        if floor <= self.next {
+            return None;
+        }
+        let gap = audio_ticks(self.next);
+        self.next = floor;
+        Some(gap)
+    }
+
+    pub fn available(&self, until: i64, limit: usize) -> usize {
+        frame_at(until).saturating_sub(self.next).min(limit)
+    }
+
+    pub fn wall_time(&self, segment_wall: Instant, segment_time: Duration) -> Option<Instant> {
+        let sample_ns = self.next as u128 * 1_000_000_000 / u128::from(RATE);
+        let within_segment = sample_ns.checked_sub(segment_time.as_nanos())?;
+        segment_wall.checked_add(Duration::from_nanos(u64::try_from(within_segment).ok()?))
+    }
+
     pub fn wrote(&mut self, frames: usize) {
         self.next += frames;
     }
+}
+
+fn frame_at(until: i64) -> usize {
+    let ticks = u128::try_from(until).unwrap_or(0);
+    usize::try_from(ticks * u128::from(RATE) / TICKS_PER_SECOND as u128).unwrap_or(usize::MAX)
 }
 
 #[cfg(test)]
@@ -106,6 +131,17 @@ mod tests {
             audio.block(ticks(millis(1_300)), frames).unwrap().0,
             pts + duration
         );
+    }
+
+    #[test]
+    fn a_sub_tick_resume_is_clipped_to_the_next_pcm_frame() {
+        let wall = Instant::now();
+        let at = Duration::from_millis(1_200) + Duration::from_nanos(1);
+        let mut audio = AudioTimeline::default();
+        audio.begin_segment(at);
+        let sample = audio.wall_time(wall, at).unwrap();
+        assert!(sample >= wall);
+        assert!(sample - wall <= Duration::from_micros(21));
     }
 
     #[test]

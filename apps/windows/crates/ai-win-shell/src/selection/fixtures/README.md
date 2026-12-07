@@ -29,7 +29,7 @@ cargo test --locked --offline -p ai-win-shell native_image_only_editor_keeps_loc
 ```
 
 1. Leave the synthetic selection focused with the panel hidden. Invoke one renderer or plugin selection read through the authenticated service. Expect one focused native dialog naming the requester and external application. Approve it and verify that the exact synthetic selection returns. Repeat with a broker-approved task while the panel is hidden and verify the shell refuses without opening a dialog.
-2. Decline in the native dialog and verify no selection returns. While a fresh dialog is open, cancel the service request through its original caller or disconnect its control connection. The transport revokes the original invocation immediately. The dedicated prompt thread must select No on its own dialog, the STA must remain responsive, and the pending request must produce no selection text. Reissue the request after the original worker has released its device lease.
+2. Decline in the native dialog and verify no selection returns. While a fresh dialog is open, cancel the service request through its original caller or disconnect its control connection. The transport revokes the original invocation immediately. The dedicated prompt thread must select No on its own dialog, the STA must remain responsive, and the pending request must produce no selection text. Immediately reissue an authorized request after the decline. The cached UIA element must not keep the device busy. While an actual UIA job is blocked, retry must stay busy until the job returns.
 3. Repeat after focusing another application, changing the focused control, locking the desktop or selecting a password field. The read must fail closed and leave the clipboard untouched.
 
 The ancestry and drop recovery models can run on the build host without a Windows desktop.
@@ -51,7 +51,7 @@ The Edit fixture walks the real UI Automation raw view over synthetic native Edi
 Run the service provider with synthetic delayed UIA and consent responses on the build host:
 
 ```sh
-node --test apps/windows/crates/ai-win-shell/src/selection/fixtures/service-async.mjs
+node --test apps/windows/crates/ai-win-shell/src/selection/fixtures/{service-async,write-edit}.mjs
 ```
 
 This exercises production scheduling, device leases, window-change revocation and late-result rejection. The native Yes/No dismissal is a separate test with a real synthetic owner and a message pump on an interactive Windows desktop:

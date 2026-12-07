@@ -159,6 +159,7 @@ fn invalidation_during_consent_rejects_late_yes_without_a_read() {
         Err(Failure::Interrupted.message())
     );
     assert!(h.missing(DeviceResource::Dialog));
+    assert!(h.missing(DeviceResource::ForegroundInput));
     resume.send(true).unwrap();
     let deadline = Instant::now() + LIMIT;
     while h.missing(DeviceResource::Dialog) {
@@ -255,4 +256,40 @@ fn worker_checks_immediate_panel_revocation_before_reading_even_without_a_surfac
             Err(Failure::Interrupted.message())
         );
     }
+}
+
+#[test]
+fn denied_prompt_releases_foreground_before_the_next_worker_reap() {
+    let h = Harness::new();
+    *DIALOG.lock().unwrap() = Some(Arc::new(|| false));
+    let (_, declined) = h.begin("renderer");
+    h.work("probe").finish.send(()).unwrap();
+    h.wake.recv_timeout(LIMIT).unwrap();
+    let until = Instant::now() + LIMIT;
+    loop {
+        h.pending_tick();
+        if let Ok(reply) = declined.try_recv() {
+            assert_eq!(reply, Err(Failure::Declined.message()));
+            break;
+        }
+        assert!(Instant::now() < until);
+        thread::yield_now();
+    }
+    assert!(
+        !h.missing(DeviceResource::ForegroundInput),
+        "an idle UIA reservation kept the foreground lease after No"
+    );
+    assert!(
+        !h.missing(DeviceResource::Dialog),
+        "a returned prompt retained the dialog"
+    );
+    let (_, next) = h.begin("task");
+    h.work("read").finish.send(()).unwrap();
+    h.wake.recv_timeout(LIMIT).unwrap();
+    h.pending_tick();
+    assert_eq!(
+        next.recv_timeout(LIMIT).unwrap(),
+        Ok(json!({"text":"chosen fixture text"}))
+    );
+    DIALOG.lock().unwrap().take();
 }

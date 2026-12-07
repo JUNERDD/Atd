@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::{
     app::module_windows::{
         ModuleWindows,
+        capture_delivery::first_paint,
         overlays::{
             Overlay, Position,
             media::{Media, Preview, ResultAttachment},
@@ -54,8 +55,8 @@ pub(in crate::capabilities::surfaces) fn offer(
     media: Media,
     file: Value,
     attachment: ResultAttachment,
-    keyframes: Vec<tempfile::TempPath>,
-) -> Result<(), String> {
+    keyframes: std::sync::Arc<Vec<tempfile::TempPath>>,
+) -> Result<first_paint::Receipt<Overlay>, String> {
     if token.surface() != Panel || windows.document(Panel) != Some(token) {
         return Err("The preview's task panel has changed.".into());
     }
@@ -83,6 +84,7 @@ struct View {
     full: bool,
     zoom_percent: u16,
     painted: Instant,
+    first: first_paint::Gate,
     transcription: Option<asr::Unavailable>,
     questions: Questions,
     export: Export,
@@ -108,8 +110,8 @@ impl Controller {
         media: Media,
         file: Value,
         attachment: ResultAttachment,
-        keyframes: Vec<tempfile::TempPath>,
-    ) -> Result<(), String> {
+        keyframes: std::sync::Arc<Vec<tempfile::TempPath>>,
+    ) -> Result<first_paint::Receipt<Overlay>, String> {
         if self.windows.document(Panel) != Some(token)
             || self.relay.endpoint().as_ref() != Some(endpoint)
             || !attachment.matches_origin(token, endpoint, &file)
@@ -117,14 +119,17 @@ impl Controller {
             return Err("The result preview is no longer current.".into());
         }
         self.dismiss();
-        let questions = Questions::new(media.kind(), file, keyframes)?;
+        let questions = Questions::new(media.kind(), file, keyframes, attachment.origin_life())?;
+        let overlay = self.windows.overlay(token, Position::Top)?;
+        let (receipt, first) = first_paint::Receipt::new(&overlay, Instant::now());
         let mut view = View {
             owner: self.windows.clone(),
             relay: self.relay.clone(),
             token,
             endpoint: endpoint.clone(),
             media,
-            overlay: self.windows.overlay(token, Position::Top)?,
+            overlay,
+            first,
             full: false,
             zoom_percent: 100,
             painted: Instant::now(),
@@ -135,7 +140,7 @@ impl Controller {
         };
         self.draw(&mut view)?;
         self.current.replace(Some(view));
-        Ok(())
+        Ok(receipt)
     }
 
     fn draw(&self, view: &mut View) -> Result<(), String> {
@@ -161,6 +166,7 @@ impl Controller {
                 view.media.clone(),
                 self.relay.clone(),
                 view.endpoint.clone(),
+                view.attachment.origin_life(),
             ),
             view.zoom_percent,
         )?;
@@ -180,11 +186,19 @@ impl Controller {
         let Some(mut view) = self.current.take() else {
             return;
         };
-        if self.windows.document(Panel) != Some(view.token)
+        if !view.attachment.current(&self.windows)
             || self.relay.endpoint().as_ref() != Some(&view.endpoint)
             || !ModuleWindows::capture_desktop_active()
         {
             return;
+        }
+        match view.first.state() {
+            first_paint::State::Waiting => {
+                self.current.replace(Some(view));
+                return;
+            }
+            first_paint::State::Cancelled => return,
+            first_paint::State::Presented => {}
         }
         if !view.overlay.ready() && view.painted.elapsed() >= Duration::from_secs(4) {
             return;
@@ -215,6 +229,7 @@ impl Controller {
                         view.token,
                         &view.endpoint,
                         &view.media,
+                        &view.attachment,
                         choose_path,
                     )
                 });
@@ -262,6 +277,7 @@ impl Extension for Lightbox {
             .as_mut()
             .filter(|v| {
                 Some(v.token) == caller.token
+                    && v.attachment.current(&self.0.windows)
                     && ModuleWindows::capture_desktop_active()
                     && self.0.relay.endpoint().as_ref() == Some(&v.endpoint)
             })

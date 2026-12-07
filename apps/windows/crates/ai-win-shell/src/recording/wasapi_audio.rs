@@ -1,6 +1,8 @@
 use super::{
     endpoint_permit::{self, Key, Permit},
+    pcm::{Packet, Source},
     process_loopback,
+    qpc::Reference,
 };
 #[path = "wasapi_stream.rs"]
 mod stream;
@@ -17,9 +19,8 @@ use wasapi::{
     DeviceEnumerator, DeviceEventCallbacks, DeviceEventRegistration, Direction, Role, WasapiError,
 };
 
-pub(super) const RATE: u32 = 48_000;
-pub(super) const CHANNELS: u32 = 2;
-const BYTES_PER_FRAME: usize = CHANNELS as usize * 2;
+pub(super) use super::pcm::RATE;
+pub(super) const CHANNELS: u32 = super::pcm::CHANNELS as u32;
 const MIC: u8 = 1;
 const SYSTEM: u8 = 2;
 const RETRY: Duration = Duration::from_secs(1);
@@ -141,12 +142,33 @@ impl Audio {
         Ok(Some(audio))
     }
 
-    pub fn collect(&mut self, allowed: &impl Fn() -> bool) -> Result<State, Failure> {
+    pub fn collect(
+        &mut self,
+        clock: &Reference,
+        allowed: &impl Fn() -> bool,
+        mut emit: impl FnMut(Source, Packet),
+    ) -> Result<State, Failure> {
         let mut changed = self.changed.swap(0, Ordering::AcqRel);
-        if !collect(&mut self.microphone, Failure::MicrophonePermission, allowed)? {
+        if !collect(
+            &mut self.microphone,
+            Failure::MicrophonePermission,
+            clock,
+            allowed,
+            |packet| {
+                emit(Source::Microphone, packet);
+            },
+        )? {
             changed |= MIC;
         }
-        if !collect(&mut self.system, Failure::SystemPermission, allowed)? {
+        if !collect(
+            &mut self.system,
+            Failure::SystemPermission,
+            clock,
+            allowed,
+            |packet| {
+                emit(Source::System, packet);
+            },
+        )? {
             changed |= SYSTEM;
         }
         if Instant::now() >= self.retry {
@@ -160,16 +182,6 @@ impl Audio {
         }
         self.reopen(changed, false, allowed)?;
         Ok(self.state())
-    }
-
-    pub fn mix(&mut self, frames: usize, output: &mut Vec<u8>) {
-        output.clear();
-        output.reserve(frames * BYTES_PER_FRAME);
-        for _ in 0..frames * CHANNELS as usize {
-            let mic = self.microphone.as_mut().map_or(0, Stream::take_sample);
-            let system = self.system.as_mut().map_or(0, Stream::take_sample);
-            output.extend_from_slice(&mic.saturating_add(system).to_le_bytes());
-        }
     }
 
     pub fn state(&self) -> State {
@@ -278,9 +290,14 @@ fn stream(
 fn collect(
     source: &mut Option<Stream>,
     access: Failure,
+    clock: &Reference,
     allowed: &impl Fn() -> bool,
+    mut emit: impl FnMut(Packet),
 ) -> Result<bool, Failure> {
-    match source.as_mut().map(|stream| stream.collect(allowed)) {
+    match source
+        .as_mut()
+        .map(|stream| stream.collect(clock, allowed, &mut emit))
+    {
         Some(Err(error)) if process_loopback::permission_denied(&error) => Err(access),
         Some(Err(_)) => {
             source.take();

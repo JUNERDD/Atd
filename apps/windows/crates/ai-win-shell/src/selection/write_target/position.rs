@@ -30,6 +30,12 @@ impl Position {
         }
     }
 
+    pub fn insertion_capacity(self, limit: u32) -> u32 {
+        limit
+            .min(MAX_EDIT_UNITS)
+            .saturating_sub(self.units - (self.end - self.start))
+    }
+
     pub fn replaced(self, inserted: u32) -> Option<Self> {
         if inserted == 0 {
             return None;
@@ -72,7 +78,7 @@ mod tests {
     }
 
     #[test]
-    fn same_control_can_hold_old_positions_after_requesting_clipboard_data() {
+    fn same_control_can_hold_old_positions_until_delivery_applies() {
         let before = Position::new(5, 8, 21).unwrap();
         let after = before.replaced(4).unwrap();
         assert_eq!(after, Position::new(9, 9, 22).unwrap());

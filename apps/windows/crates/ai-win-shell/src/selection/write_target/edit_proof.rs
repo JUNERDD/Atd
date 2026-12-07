@@ -9,14 +9,14 @@ use windows::Win32::UI::Accessibility::{
     TextUnit_Character,
 };
 
-pub(super) struct PasteProof {
+pub(super) struct EditProof {
     before: Position,
     expected: Position,
     anchor: IUIAutomationTextRange,
     text: String,
 }
 
-impl PasteProof {
+impl EditProof {
     pub fn new(
         selection: &IUIAutomationTextRange,
         position: Position,
@@ -45,6 +45,10 @@ impl PasteProof {
         })
     }
 
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
     pub fn observe(&self, position: Position) -> Observation {
         self.before.observe(self.expected, position)
     }
@@ -57,28 +61,9 @@ impl PasteProof {
         caret: &IUIAutomationTextRange,
     ) -> Result<(), Failure> {
         request.live()?;
-        let count = i32::try_from(self.text.chars().count()).map_err(|_| Failure::TooLong)?;
         let units =
             i32::try_from(self.text.encode_utf16().count()).map_err(|_| Failure::TooLong)?;
-        // SAFETY: The editable position is already shown to be a caret at the expected native
-        // offset. Build a temporary range back only as far as the known insertion start.
-        let written = unsafe {
-            let written = caret.Clone().map_err(|_| Failure::Unavailable)?;
-            request.live()?;
-            let moved = written
-                .MoveEndpointByUnit(Start, TextUnit_Character, -count)
-                .map_err(|_| Failure::Unavailable)?;
-            request.live()?;
-            if moved != -count
-                || written
-                    .CompareEndpoints(Start, &self.anchor, Start)
-                    .map_err(|_| Failure::Unavailable)?
-                    != 0
-            {
-                return Err(Failure::TargetChanged);
-            }
-            written
-        };
+        let written = self.inserted_range(request, caret, units)?;
         verify_range(automation, &written, request)?;
         // SAFETY: Resolve only the safely verified range's owning element, without reading text.
         let enclosing = unsafe { written.GetEnclosingElement() }.map_err(|_| Failure::Protected)?;
@@ -92,5 +77,42 @@ impl PasteProof {
             return Err(Failure::TargetChanged);
         }
         Ok(())
+    }
+
+    fn inserted_range(
+        &self,
+        request: &Request,
+        caret: &IUIAutomationTextRange,
+        units: i32,
+    ) -> Result<IUIAutomationTextRange, Failure> {
+        let (mut low, mut high) = (1, units);
+        while low <= high {
+            let steps = low + (high - low) / 2;
+            request.live()?;
+            // SAFETY: Work only on a clone of the verified caret to locate the saved insertion
+            // anchor. Providers can count CRLF and supplementary characters as one UIA unit.
+            // No text is read while probing the endpoints.
+            let (candidate, moved, order) = unsafe {
+                let candidate = caret.Clone().map_err(|_| Failure::Unavailable)?;
+                request.live()?;
+                let moved = candidate
+                    .MoveEndpointByUnit(Start, TextUnit_Character, -steps)
+                    .map_err(|_| Failure::Unavailable)?;
+                request.live()?;
+                let order = candidate
+                    .CompareEndpoints(Start, &self.anchor, Start)
+                    .map_err(|_| Failure::Unavailable)?;
+                (candidate, moved, order)
+            };
+            if order == 0 && moved < 0 {
+                return Ok(candidate);
+            }
+            if order > 0 {
+                low = steps + 1;
+            } else {
+                high = steps - 1;
+            }
+        }
+        Err(Failure::TargetChanged)
     }
 }

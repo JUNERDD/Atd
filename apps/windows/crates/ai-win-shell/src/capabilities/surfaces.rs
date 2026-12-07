@@ -40,6 +40,8 @@ pub(super) const REGISTRATIONS: &[Register] = &[
     notifications::register,
 ];
 
+use crate::app::module_windows::{capture_delivery::first_paint, overlays::Overlay};
+
 impl crate::app::module_windows::overlays::media::Media {
     pub(crate) fn show_imported(
         self,
@@ -48,8 +50,8 @@ impl crate::app::module_windows::overlays::media::Media {
         endpoint: &ai_win_relay::Endpoint,
         file: serde_json::Value,
         attachment: crate::app::module_windows::overlays::media::ResultAttachment,
-        keyframes: Vec<tempfile::TempPath>,
-    ) -> Result<(), String> {
+        keyframes: std::sync::Arc<Vec<tempfile::TempPath>>,
+    ) -> Result<first_paint::Receipt<Overlay>, String> {
         island::lightbox::offer(windows, token, endpoint, self, file, attachment, keyframes)
     }
 }

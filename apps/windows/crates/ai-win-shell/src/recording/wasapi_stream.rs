@@ -1,19 +1,20 @@
 use super::{CHANNELS, RATE, abort};
-use crate::capabilities::surfaces::recording::endpoint_permit::Permit;
-use std::collections::VecDeque;
+use crate::capabilities::surfaces::recording::{
+    endpoint_permit::Permit,
+    pcm::{FRAME_BYTES, MAX_PACKET_FRAMES, Packet},
+    qpc::Reference,
+};
+use std::time::Instant;
 use wasapi::{
     AudioCaptureClient, AudioClient, Direction, Handle, SampleType, StreamMode, WasapiError,
     WaveFormat,
 };
 
-const BYTES_PER_FRAME: usize = CHANNELS as usize * 2;
-const MAX_BUFFER: usize = RATE as usize * BYTES_PER_FRAME / 2;
-
 pub(super) struct Stream {
     client: AudioClient,
     capture: AudioCaptureClient,
     event: Handle,
-    samples: VecDeque<u8>,
+    packet: Vec<u8>,
     _permit: Permit<'static>,
 }
 
@@ -55,7 +56,7 @@ impl Stream {
             client,
             capture,
             event,
-            samples: VecDeque::new(),
+            packet: Vec::new(),
             _permit: permit,
         };
         stream.client.start_stream()?;
@@ -65,7 +66,12 @@ impl Stream {
         Ok(stream)
     }
 
-    pub(super) fn collect(&mut self, allowed: &impl Fn() -> bool) -> Result<(), WasapiError> {
+    pub(super) fn collect(
+        &mut self,
+        clock: &Reference,
+        allowed: &impl Fn() -> bool,
+        emit: &mut impl FnMut(Packet),
+    ) -> Result<(), WasapiError> {
         if !allowed() {
             return Err(abort());
         }
@@ -76,27 +82,32 @@ impl Stream {
             if !allowed() {
                 return Err(abort());
             }
-            if self.capture.get_next_packet_size()?.unwrap_or_default() == 0 {
+            let frames = self.capture.get_next_packet_size()?.unwrap_or_default() as usize;
+            if frames == 0 {
                 break;
             }
+            if frames > MAX_PACKET_FRAMES {
+                return Err(windows::core::Error::from(windows::Win32::Foundation::E_FAIL).into());
+            }
+            self.packet.resize(frames * FRAME_BYTES, 0);
+            let (count, info) = self.capture.read_from_device(&mut self.packet)?;
             if !allowed() {
                 return Err(abort());
             }
-            self.capture.read_from_device_to_deque(&mut self.samples)?;
+            if count != 0
+                && !info.flags.timestamp_error
+                && let Some(start) = clock.instant(info.timestamp, Instant::now())
+            {
+                // Device indexes aid duplicate rejection. The actual times, including
+                // discontinuous and newly activated endpoints, come from the shared QPC.
+                emit(Packet {
+                    start,
+                    device_frame: info.index,
+                    pcm: self.packet[..count as usize * FRAME_BYTES].to_vec(),
+                });
+            }
         }
-        let excess = self.samples.len().saturating_sub(MAX_BUFFER);
-        self.samples.drain(..excess);
         Ok(())
-    }
-
-    pub(super) fn take_sample(&mut self) -> i16 {
-        if self.samples.len() < 2 {
-            return 0;
-        }
-        i16::from_le_bytes([
-            self.samples.pop_front().unwrap(),
-            self.samples.pop_front().unwrap(),
-        ])
     }
 }
 

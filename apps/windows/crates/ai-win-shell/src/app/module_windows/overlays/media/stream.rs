@@ -206,6 +206,7 @@ mod tests {
     use crate::app::module_windows::overlays::media::{Kind, Media, Preview};
     use ai_win_relay::{Endpoint, RelayState};
     use std::io::Write;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     #[test]
     fn native_stream_fills_a_request_larger_than_its_scratch_buffer() {
@@ -219,7 +220,7 @@ mod tests {
         fixture.write_all(&expected).unwrap();
         let fixture = fixture.into_temp_path();
         let media = Media::link(&fixture, Kind::Png).unwrap();
-        let preview = Preview::new(media, relay, endpoint);
+        let preview = Preview::new(media, relay, endpoint, Arc::new(AtomicBool::new(true)));
         let stream = open(
             preview.lease.clone(),
             png_header.len() as u64,
@@ -254,7 +255,12 @@ mod tests {
         fixture.write_all(png_header).unwrap();
         let fixture = fixture.into_temp_path();
         let media = Media::link(&fixture, Kind::Png).unwrap();
-        let preview = Preview::new(media.clone(), relay.clone(), current.clone());
+        let preview = Preview::new(
+            media.clone(),
+            relay.clone(),
+            current.clone(),
+            Arc::new(AtomicBool::new(true)),
+        );
         let stream = open(preview.lease.clone(), 8, 5);
         drop(fixture);
 
@@ -286,7 +292,27 @@ mod tests {
             );
             assert_eq!(read, 0);
 
-            let preview = Preview::new(media, relay.clone(), current);
+            let origin = Arc::new(AtomicBool::new(true));
+            let preview = Preview::new(
+                media.clone(),
+                relay.clone(),
+                current.clone(),
+                origin.clone(),
+            );
+            let old_stream = open(preview.lease.clone(), 0, 24);
+            origin.store(false, Ordering::Release);
+            assert_eq!(
+                old_stream.Read(value.as_mut_ptr().cast(), 1, Some(&mut read)),
+                STG_E_REVERTED
+            );
+            assert_eq!(read, 0);
+
+            let preview = Preview::new(
+                media,
+                relay.clone(),
+                current,
+                Arc::new(AtomicBool::new(true)),
+            );
             let stream = open(preview.lease.clone(), 0, 24);
             let replacement =
                 Endpoint::new("http://127.0.0.1:1", "fixture", "fixture-b", 2).unwrap();

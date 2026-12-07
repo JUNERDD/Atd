@@ -253,6 +253,11 @@ impl FileImports {
             .capture_life
             .bind(app, token, endpoint)
             .ok_or("The capture expired.")?;
+        if let Destination::SaveFromResult { origin, .. } = &destination
+            && (!origin.load(Ordering::Acquire) || !Arc::ptr_eq(origin, &binding.live))
+        {
+            return Err("The capture preview expired.".into());
+        }
         let (delivery, receipt) = Delivery::new(binding, file, kind, destination)?;
         self.delivery.replace(Some(delivery));
         Ok(receipt)

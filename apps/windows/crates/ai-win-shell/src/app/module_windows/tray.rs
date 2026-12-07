@@ -1,3 +1,4 @@
+mod dialog;
 use super::ModuleWindows;
 use crate::{app::app_loop::App, win32::Surface};
 use ai_win_core::{
@@ -62,22 +63,24 @@ impl ModuleWindows {
     pub(crate) fn request_quit(&self) -> Result<(), String> {
         let app = self.surfaces_app()?;
         let panel = app.windows.get(&Surface::Panel).ok_or("Panel is closed.")?;
-        let _lowered = panel.lower_for_system_panel();
         let locale = app.language.get();
         let title = locale.text("quit.title").unwrap_or("Quit Atd?");
         let body = match locale {
             Locale::English => "Quitting closes the app and interrupts its active operations.",
             Locale::SimplifiedChinese => "退出将关闭应用并中断正在进行的操作。",
         };
-        // SAFETY: Both strings and the panel live until the synchronous modal dialog returns.
-        let confirmed = unsafe {
-            MessageBoxW(
-                Some(panel.hwnd.get()),
-                &HSTRING::from(body),
-                &HSTRING::from(title),
-                MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
-            )
-        };
+        let confirmed = self.tray_dialog(|| {
+            let _lowered = panel.lower_for_system_panel();
+            // SAFETY: Both strings and the panel live until the synchronous modal returns.
+            unsafe {
+                MessageBoxW(
+                    Some(panel.hwnd.get()),
+                    &HSTRING::from(body),
+                    &HSTRING::from(title),
+                    MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2,
+                )
+            }
+        })?;
         if confirmed == IDYES && !app.quitting.get() {
             app.exit();
         }

@@ -116,29 +116,45 @@ mod uia_engine {
     use super::{
         Arc, DeviceArbiter, Failure, RelayState,
         monitor::Gesture,
-        worker::{Answer, Request},
+        worker::{Answer, Gate, Request},
         write_target::{Check, Mode, Progress},
     };
-    pub struct Engine(Arc<RelayState>);
+    pub struct Engine {
+        relay: Arc<RelayState>,
+        reservation: Option<Gate>,
+    }
     impl Engine {
         pub fn open(relay: Arc<RelayState>, _: DeviceArbiter) -> Result<Self, Failure> {
-            Ok(Self(relay))
+            Ok(Self {
+                relay,
+                reservation: None,
+            })
         }
-        pub fn reap(&mut self) {}
-        pub fn probe(&self, _: &Request) -> Result<u64, Failure> {
-            self.0.block("probe");
+        pub fn reap(&mut self) {
+            if self.reservation.as_ref().is_some_and(|gate| !gate()) {
+                self.reservation = None;
+            }
+        }
+        pub fn probe(&mut self, _: &Request, permission: Gate) -> Result<u64, Failure> {
+            self.relay.block("probe");
+            // Keep the same strong permission reference as the real UIA reservation.
+            self.reservation = Some(permission);
             Ok(9)
         }
         pub fn read(
-            &self,
+            &mut self,
             request: &Request,
             reservation: Option<u64>,
             _: usize,
         ) -> Result<String, Failure> {
             assert!(reservation.is_none_or(|id| id == 9));
-            self.0.block("read");
+            let cached = self.reservation.take();
+            if reservation.is_some() {
+                assert!(cached.is_some_and(|gate| gate()));
+            }
+            self.relay.block("read");
             request.live()?;
-            self.0
+            self.relay
                 .reads
                 .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
             Ok("chosen fixture text".into())

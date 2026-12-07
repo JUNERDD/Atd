@@ -57,10 +57,10 @@ pub(super) enum Action {
 }
 
 impl Issue {
-    pub(super) fn retry_import(self) -> bool {
+    pub(super) fn can_retry(self) -> bool {
         matches!(
             self,
-            Self::Import | Self::Save(_, true) | Self::Cancelled(true)
+            Self::Preview | Self::Import | Self::Save(_, true) | Self::Cancelled(true)
         )
     }
 }
@@ -69,7 +69,7 @@ impl Action {
     pub(super) fn for_issue(issue: Issue) -> &'static [Self] {
         match issue {
             Issue::Saving => &[Action::Cancel],
-            issue if issue.retry_import() => &[Action::Discard, Action::Save, Action::Retry],
+            issue if issue.can_retry() => &[Action::Discard, Action::Save, Action::Retry],
             _ => &[Action::Discard, Action::Save],
         }
     }
@@ -122,6 +122,7 @@ mod tests {
         let malformed = json!({"resources":[{"id":"first"},{"id":"second"}],"failures":[]});
         assert_eq!(imported(&storage), Err(Issue::Import));
         assert!(Action::for_issue(Issue::Import).contains(&Action::Retry));
+        assert!(Action::for_issue(Issue::Preview).contains(&Action::Retry));
         assert_eq!(imported(&capacity), Err(Issue::TooLarge));
         assert!(!Action::for_issue(Issue::TooLarge).contains(&Action::Retry));
         assert_eq!(imported(&success).unwrap(), success["resources"][0]);

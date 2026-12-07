@@ -1,8 +1,13 @@
 use super::*;
 
 fn running() -> Questions {
-    let mut questions =
-        Questions::new(Kind::Png, json!({"id":"fixture-resource"}), vec![]).unwrap();
+    let mut questions = Questions::new(
+        Kind::Png,
+        json!({"id":"fixture-resource"}),
+        Arc::default(),
+        Arc::new(AtomicBool::new(true)),
+    )
+    .unwrap();
     questions.mode = Mode::Running;
     questions.ask_id = "current".into();
     questions.active = true;

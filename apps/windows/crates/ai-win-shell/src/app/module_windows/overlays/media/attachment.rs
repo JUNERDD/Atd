@@ -72,6 +72,15 @@ impl ResultAttachment {
         })
     }
 
+    pub(crate) fn origin_life(&self) -> Arc<std::sync::atomic::AtomicBool> {
+        self.binding.live.clone()
+    }
+
+    pub(crate) fn current(&self, windows: &ModuleWindows) -> bool {
+        self.binding.active()
+            && windows.document(self.binding.token.surface()) == Some(self.binding.token)
+    }
+
     pub(crate) fn matches_origin(
         &self,
         token: DocumentToken,

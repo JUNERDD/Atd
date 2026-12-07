@@ -151,6 +151,22 @@ impl Runtime {
         sink.ok_or_else(|| Error::from(E_FAIL))
     }
 
+    #[cfg(test)]
+    pub fn source_reader(&self, path: PCWSTR) -> Result<IMFSourceReader> {
+        type MakeReader =
+            unsafe extern "system" fn(PCWSTR, *mut c_void, *mut Option<IMFSourceReader>) -> HRESULT;
+        let mut reader = None;
+        // SAFETY: The fixed SDK export has this ABI and writes an owned interface. Resolve
+        // it through the retained DLL so the test binary can run unrelated tests on Windows N.
+        unsafe {
+            let create = transmute::<Export, MakeReader>(
+                self.writer.symbol(s!("MFCreateSourceReaderFromURL"))?,
+            );
+            create(path, std::ptr::null_mut(), &mut reader).ok()?;
+        }
+        reader.ok_or_else(|| Error::from(E_FAIL))
+    }
+
     pub fn sample(&self, bytes: &[u8], time: i64, duration: i64) -> Result<IMFSample> {
         let length = u32::try_from(bytes.len()).map_err(|_| Error::from(E_FAIL))?;
         let mut sample = None;

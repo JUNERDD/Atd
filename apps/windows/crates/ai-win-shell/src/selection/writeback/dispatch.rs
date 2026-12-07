@@ -1,8 +1,8 @@
-use super::PendingWrite;
+use super::{PendingWrite, apply::apply};
 use crate::capabilities::surfaces::selection::{
-    Failure, clipboard_paste,
+    Failure,
     target::{Target, foreground},
-    worker::{self, Action, Answer},
+    worker::{Action, Answer},
     write_reply::complete,
 };
 use std::thread;
@@ -11,14 +11,12 @@ impl PendingWrite {
     pub(super) fn start(self, token: String) {
         let fallback = self.reply.clone();
         let task = thread::Builder::new()
-            .name("windows-text-paste".into())
+            .name("windows-edit-delivery".into())
             .spawn(move || {
-                let _lease = self.lease;
-                if !(self.gate)() {
-                    complete(&self.reply, Err(Failure::Interrupted));
-                    return;
-                }
-                let revalidate = |check, budget: std::time::Duration| {
+                let check = |check, budget| {
+                    if !(self.gate)() {
+                        return Err(Failure::Interrupted);
+                    }
                     let target = Target::capture(foreground())?;
                     if target.identity != self.target.identity {
                         return Err(Failure::TargetChanged);
@@ -30,21 +28,14 @@ impl PendingWrite {
                             check,
                         },
                         self.gate.clone(),
-                        budget.min(worker::TIMEOUT),
+                        budget,
                     )?;
                     match pending.wait()? {
                         Answer::WriteProgress(progress) => Ok(progress),
                         _ => Err(Failure::Protected),
                     }
                 };
-                let result = clipboard_paste::write(
-                    self.text,
-                    self.typing,
-                    self.target.identity,
-                    self.gate.clone(),
-                    self.collapse,
-                    revalidate,
-                );
+                let result = apply(self.text, self.typing, check);
                 complete(&self.reply, result);
             });
         if task.is_err() {

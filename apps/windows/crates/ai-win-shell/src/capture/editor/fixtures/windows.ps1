@@ -32,7 +32,6 @@ try {
         'an_unrelated_answer_never_replaces_the_current_result',
         'native_window_display_protection_matrix',
         'native_edit_fixture_does_not_admit_a_password_parent',
-        'native_edit_fixture_observes_only_actual_edit_progress',
         'the_native_countdown_paints_without_activation_and_routes_cancel',
         'the_native_layered_window_applies_alpha_and_updates_its_caption',
         'blocked_get_data_retires_and_a_new_document_delivers_its_own_image',
@@ -40,15 +39,22 @@ try {
         'native_shortcut_registration_suspends_resumes_and_ignores_unobserved_messages',
         'native_editor_confirms_supplied_pixels_and_tears_down_on_close',
         'native_editor_command_cannot_bypass_known_sensitive_data_by_switching_tools',
+        'native_edit_fixture_observes_only_actual_edit_progress',
+        'native_edit_fixture_applies_multiline_normalized_utf16_blocks',
+        'native_edit_fixture_refuses_whole_single_line_without_mutating_selection',
+        'native_edit_fixture_delayed_dispatch_uses_only_its_frozen_payload',
+        'native_ordinary_ocr_blocks_done_pin_enter_and_command_until_resolved',
         'native_sensitive_preview_pending_blocks_done_pin_and_command_until_cancelled',
         'native_image_only_editor_keeps_local_selection_without_dispatching_remote_actions',
         'native_sink_writes_mp4_with_video_and_audio',
+        'native_sink_preserves_the_long_pcm_gap_in_mp4_timestamps',
         'recording_stop_shortcut_is_one_shot_and_document_bound',
         'real_registration_does_not_shadow_core_or_require_hardware_or_service',
         'stitches_both_directions_and_keeps_header_and_footer_once',
         'control_highlight_and_click_choose_the_same_smallest_half_open_rect',
         'post_frame_evidence_must_match_the_complete_first_sample',
         'pending_import_expires_when_original_document_reloads',
+        'native_stream_cannot_seek_outside_its_range_or_survive_revocation',
         'refuses_synchronous_providers_and_validates_worker_side_contents'
     )
     foreach ($fixture in $fixtures) {
@@ -75,6 +81,7 @@ $cases = [ordered]@{
     ShortcutRelease = 'In Notepad and Edge, hold a registered Ctrl chord. It must stay in place until every observed key has been up for at least 32 ms. Repress a shortcut key during settle. No action precedes the next 32 ms settle. Switch foreground while held. The action must cancel and all keys must work normally after release. Test Ctrl and Alt independently and overlap both sides of Ctrl to verify no double tap. Suspend shortcuts in the settings recorder and confirm a queued old action never runs after it resumes.'
     ActivationRetry = 'Choose the sample window and system audio explicitly. If the audio driver presents a pending activation, discard while pending and immediately open another recording. The previous job must close, the new job must be able to start, and no late audio or file may appear in the old job. Leave this assertion unverified if genuine delayed activation cannot be arranged. The automated delayed-response fixture must pass regardless.'
     RecordingControls = 'Select the sample window in the native picker and start with sound off. Start must follow the visible three-second countdown. Cancel during the countdown and check that no stream starts. In a fresh run, pause and resume, then use the registered recording shortcut to stop. The accepted shortcut appears briefly. Other keystrokes never appear. The resulting MP4 contains only the selected source, omits the pause interval, and has no microphone audio. Discard in a second run and confirm there is no attached file.'
+    TrayDialogs = 'During a user-selected synthetic recording, select Quit from the tray and then a configured synthetic plugin command which requires confirmation. Neither confirmation nor a fallback error box may appear in the capture or the live desktop. Stop recording and try again. Declining Quit keeps the shell open. Declining the command must not run it. An open confirmation must prevent starting a second capture.'
     RecordingHotPlug = 'Enable the test microphone, start with the sample window selected, and disconnect or change the endpoint. The audio status must reflect the disappearance without silently enabling a different source. Reconnect, verify state recovery, stop, and confirm the resulting MP4 opens. Repeat across two start/stop cycles.'
     LockScreen = 'Start recording the sample window and lock Windows. The job must stop and discard without continuing to collect frames or audio on the locked or secure desktop. Unlock and start a fresh recording. Capture must require a new source selection and work again.'
     Editor = 'Open a generated image containing coloured sample rectangles and example.invalid text. Use crop, arrows, text and undo/redo, then verify Save affects only the current edited image. Scan a Latin word, drag over its middle characters and verify the selection. Preview sensitive areas and confirm Save is disabled while previewing. Apply, scan again, and verify the saved crop has an opaque mosaic. Switch tool without drawing after a sensitive result and check that Run command stays blocked. Reopen a saved editor resource and undo an ordinary annotation. After applied redaction, re-open and confirm the masked area cannot be restored by Undo. Close during a scan and confirm the old result cannot populate a newly opened editor.'

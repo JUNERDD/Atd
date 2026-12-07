@@ -210,17 +210,19 @@ impl Tray {
                 ),
             ),
         };
-        // SAFETY: The panel HWND and UTF-16 strings are valid for this synchronous native dialog.
-        // Cancel is the default and Escape dismisses the dialog without authorizing the command.
-        let chosen = unsafe {
-            MessageBoxW(
-                Some(panel.hwnd),
-                &HSTRING::from(body),
-                &HSTRING::from(title),
-                MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONQUESTION,
-            )
-        };
-        chosen == IDOK
+        self.windows
+            .tray_dialog(|| {
+                // SAFETY: The panel HWND and both UTF-16 strings live through the native prompt.
+                unsafe {
+                    MessageBoxW(
+                        Some(panel.hwnd),
+                        &HSTRING::from(body),
+                        &HSTRING::from(title),
+                        MB_OKCANCEL | MB_DEFBUTTON2 | MB_ICONQUESTION,
+                    )
+                }
+            })
+            .is_ok_and(|chosen| chosen == IDOK)
     }
 }
 
