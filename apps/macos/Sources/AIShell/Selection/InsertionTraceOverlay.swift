@@ -17,7 +17,7 @@ import QuartzCore
 /// flipped one, as AppKit resets a hosted layer's `isGeometryFlipped` when the window shows. Glyphs stay the target's: everything here is
 /// plain alpha over them, as one window can only be composited over another.
 final class InsertionTraceOverlay {
-  /// The caret bar's width, the film's thinnest (`max(3px, …)` in its caret.css).
+  /// The caret bar's width in points.
   private static let coreWidth: CGFloat = 3
   /// Room around the field for the glow's halo.
   private static let margin: CGFloat = 24

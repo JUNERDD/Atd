@@ -645,7 +645,7 @@ editable, connected product components in the canonical Figma Website page, then
 1440 × 900 transparent WebP in English and Chinese. Product compositions have safe margins over
 one shared backdrop; Mini Panel anchors to the right, while the other scenes stay centered.
 The source nodes, backdrop credit and export settings are
-in [`public/cases/README.md`](public/cases/README.md). The homepage loads images only; earlier film
+in [`public/cases/README.md`](public/cases/README.md). The homepage loads images only; earlier case
 clips remain archived source material.
 
 On wide screens, the grid-aligned showcase container grows to 1680 px, with a numbered index
