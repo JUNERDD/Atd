@@ -6,6 +6,7 @@ import {
   type MarketplaceCategory,
   type MarketplaceLocalized,
 } from '@atd/agent-contracts';
+import { rankByQuery, type FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { bridgeKeys, wireServiceBridge } from '../../lib/bridge-cache';
 import { messageOf } from '../../lib/errors';
 import { queryClient } from '../../lib/query-client';
@@ -19,34 +20,69 @@ export function pickMarketplaceText(text: MarketplaceLocalized, language: string
   return language.toLowerCase().startsWith('zh') ? text.zh : text.en;
 }
 
-/** Matches a catalog entry against a search query across bilingual title, tagline, summary, and id. */
-export function matchesMarketplaceQuery(entry: MarketplaceCatalogEntry, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  return (
-    entry.id.toLowerCase().includes(needle) ||
-    entry.title.en.toLowerCase().includes(needle) ||
-    entry.title.zh.toLowerCase().includes(needle) ||
-    entry.tagline.en.toLowerCase().includes(needle) ||
-    entry.tagline.zh.toLowerCase().includes(needle) ||
-    entry.summary.en.toLowerCase().includes(needle) ||
-    entry.summary.zh.toLowerCase().includes(needle)
-  );
+export type MarketplaceMatchField = 'title' | 'tagline';
+
+type MarketplaceSearchField =
+  | MarketplaceMatchField
+  | 'id'
+  | 'altTitle'
+  | 'altTagline'
+  | 'summary'
+  | 'altSummary';
+
+export interface MarketplaceMatchedEntry {
+  entry: MarketplaceCatalogEntry;
+  match: FieldsMatch<MarketplaceMatchField> | null;
 }
 
-/** Groups catalog entries in canonical shelf order, omitting empty categories. */
-export function groupMarketplaceShelves(
+/**
+ * Fuzzy-matches and ranks catalog entries via `@atd/ui/lib/fuzzy-match` across the active locale's
+ * title/tagline plus the other locale, summary, and slug, returning highlight ranges for the
+ * displayed `title` and `tagline`.
+ */
+export function rankMarketplaceEntries(
   entries: readonly MarketplaceCatalogEntry[],
-): Array<{ category: MarketplaceCategory; entries: MarketplaceCatalogEntry[] }> {
-  const buckets = new Map<MarketplaceCategory, MarketplaceCatalogEntry[]>();
-  for (const entry of entries) {
-    const list = buckets.get(entry.category);
-    if (list) list.push(entry);
-    else buckets.set(entry.category, [entry]);
+  query: string,
+  language: string,
+): MarketplaceMatchedEntry[] {
+  const isZh = language.toLowerCase().startsWith('zh');
+  return rankByQuery<MarketplaceCatalogEntry, MarketplaceSearchField>(entries, query, (entry) => {
+    const title = isZh ? entry.title.zh : entry.title.en;
+    const tagline = isZh ? entry.tagline.zh : entry.tagline.en;
+    const altTitle = isZh ? entry.title.en : entry.title.zh;
+    const altTagline = isZh ? entry.tagline.en : entry.tagline.zh;
+    const summary = isZh ? entry.summary.zh : entry.summary.en;
+    const altSummary = isZh ? entry.summary.en : entry.summary.zh;
+    return {
+      title,
+      tagline,
+      id: entry.id,
+      altTitle: altTitle !== title ? altTitle : undefined,
+      altTagline: altTagline !== tagline ? altTagline : undefined,
+      summary: summary !== tagline ? summary : undefined,
+      altSummary: altSummary !== summary && altSummary !== altTagline ? altSummary : undefined,
+    };
+  }).map(({ item, match }) => ({
+    entry: item,
+    match: match
+      ? { score: match.score, ranges: { title: match.ranges.title, tagline: match.ranges.tagline } }
+      : null,
+  }));
+}
+
+/** Groups matched catalog entries in canonical shelf order, omitting empty categories. */
+export function groupMarketplaceShelves(
+  items: readonly MarketplaceMatchedEntry[],
+): Array<{ category: MarketplaceCategory; items: MarketplaceMatchedEntry[] }> {
+  const buckets = new Map<MarketplaceCategory, MarketplaceMatchedEntry[]>();
+  for (const item of items) {
+    const list = buckets.get(item.entry.category);
+    if (list) list.push(item);
+    else buckets.set(item.entry.category, [item]);
   }
   return MARKETPLACE_CATEGORIES.flatMap((category) => {
     const list = buckets.get(category);
-    return list?.length ? [{ category, entries: list }] : [];
+    return list?.length ? [{ category, items: list }] : [];
   });
 }
 

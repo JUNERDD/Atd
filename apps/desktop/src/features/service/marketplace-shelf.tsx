@@ -5,6 +5,7 @@ import { Button } from '@atd/ui/components/button';
 import { cn } from '@atd/ui/lib/utils';
 import { LabelPlaceholder } from './extension-detail-fields';
 import { MarketplaceCard, MarketplaceCardPlaceholder } from './marketplace-card';
+import type { MarketplaceMatchedEntry } from './use-marketplace-catalog';
 
 const MIN_FEATURED_PER_SHELF = 6;
 const MAX_FEATURED_PER_SHELF = 8;
@@ -27,12 +28,12 @@ function useTwoColumnGrid() {
   return useSyncExternalStore(subscribeTwoColumns, getTwoColumns, () => true);
 }
 
-function sortFeaturedFirst(entries: readonly MarketplaceCatalogEntry[]): MarketplaceCatalogEntry[] {
-  const featured: MarketplaceCatalogEntry[] = [];
-  const rest: MarketplaceCatalogEntry[] = [];
-  for (const entry of entries) {
-    if (entry.featured) featured.push(entry);
-    else rest.push(entry);
+function sortFeaturedFirst(items: readonly MarketplaceMatchedEntry[]): MarketplaceMatchedEntry[] {
+  const featured: MarketplaceMatchedEntry[] = [];
+  const rest: MarketplaceMatchedEntry[] = [];
+  for (const item of items) {
+    if (item.entry.featured) featured.push(item);
+    else rest.push(item);
   }
   return [...featured, ...rest];
 }
@@ -45,9 +46,10 @@ function sortFeaturedFirst(entries: readonly MarketplaceCatalogEntry[]): Marketp
  */
 export function MarketplaceShelf({
   title,
-  entries,
+  items,
   showAll = false,
   showTitle = true,
+  searching = false,
   connected,
   installingIds,
   onInstantAdd,
@@ -56,9 +58,10 @@ export function MarketplaceShelf({
   onUninstall,
 }: {
   title: string;
-  entries: readonly MarketplaceCatalogEntry[];
+  items: readonly MarketplaceMatchedEntry[];
   showAll?: boolean;
   showTitle?: boolean;
+  searching?: boolean;
   connected: boolean;
   installingIds: ReadonlySet<string>;
   onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
@@ -70,8 +73,8 @@ export function MarketplaceShelf({
   const twoColumns = useTwoColumnGrid();
   const [expanded, setExpanded] = useState(false);
 
-  const ordered = sortFeaturedFirst(entries);
-  const featuredCount = ordered.reduce((count, entry) => count + (entry.featured ? 1 : 0), 0);
+  const ordered = searching ? items : sortFeaturedFirst(items);
+  const featuredCount = ordered.reduce((count, { entry }) => count + (entry.featured ? 1 : 0), 0);
   const collapsedLimit = Math.min(
     ordered.length,
     Math.max(Math.min(featuredCount, MAX_FEATURED_PER_SHELF), MIN_FEATURED_PER_SHELF),
@@ -86,10 +89,11 @@ export function MarketplaceShelf({
       <ul
         className={cn('m-0 grid list-none gap-3 p-0', twoColumns ? 'grid-cols-2' : 'grid-cols-1')}
       >
-        {visible.map((entry) => (
+        {visible.map(({ entry, match }) => (
           <MarketplaceCard
             key={entry.id}
             entry={entry}
+            match={match}
             connected={connected}
             installing={installingIds.has(entry.id)}
             onInstantAdd={onInstantAdd}

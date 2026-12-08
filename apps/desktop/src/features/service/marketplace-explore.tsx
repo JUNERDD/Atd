@@ -17,7 +17,7 @@ import {
   EmptyTitle,
 } from '@atd/ui/components/empty';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
+import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
 import { TabStrip } from '../../components/tab-strip';
 import { showErrorToast, showToast } from '../../components/toast-store';
@@ -31,12 +31,10 @@ import { asInstallPreview } from './plugin-rows';
 import {
   groupMarketplaceShelves,
   MARKETPLACE_CATALOG_KEY,
-  matchesMarketplaceQuery,
   pickMarketplaceText,
+  rankMarketplaceEntries,
   useMarketplaceCatalog,
 } from './use-marketplace-catalog';
-
-export type ExtensionBrowseMode = 'explore' | 'installed';
 
 type MarketplaceShelfFilter = 'all' | MarketplaceCategory;
 
@@ -66,38 +64,6 @@ function ExploreEmpty({
         ) : null}
       </Empty>
     </div>
-  );
-}
-
-/**
- * Top-level `Explore | Installed` browse mode toggle (`App / Marketplace navigation · Rhea`,
- * Figma `5161:28`). Uses the Rhea `TabsList` height (`h-8`) so it sits flush beside the search
- * field and Add button in `SettingsHeading`.
- */
-export function ExtensionBrowseModeToggle({
-  mode,
-  onChange,
-}: {
-  mode: ExtensionBrowseMode;
-  onChange: (mode: ExtensionBrowseMode) => void;
-}) {
-  const { t } = useTranslation('settings');
-  return (
-    <Tabs
-      value={mode}
-      onValueChange={(value) => {
-        if (value === 'explore' || value === 'installed') onChange(value);
-      }}
-    >
-      <TabsList aria-label={t('extensions.marketplace.browseModeLabel')}>
-        <TabsTrigger value="explore" className="px-2.5">
-          {t('extensions.marketplace.exploreTab')}
-        </TabsTrigger>
-        <TabsTrigger value="installed" className="px-2.5">
-          {t('extensions.marketplace.installedTab')}
-        </TabsTrigger>
-      </TabsList>
-    </Tabs>
   );
 }
 
@@ -132,12 +98,13 @@ export function MarketplaceExplore({
   const searching = trimmedQuery.length > 0;
 
   const matchingAll = useMemo(
-    () => catalog.plugins.filter((entry) => matchesMarketplaceQuery(entry, trimmedQuery)),
-    [catalog.plugins, trimmedQuery],
+    () => rankMarketplaceEntries(catalog.plugins, trimmedQuery, language),
+    [catalog.plugins, trimmedQuery, language],
   );
 
   const visibleEntries = useMemo(
-    () => (shelf === 'all' ? matchingAll : matchingAll.filter((entry) => entry.category === shelf)),
+    () =>
+      shelf === 'all' ? matchingAll : matchingAll.filter(({ entry }) => entry.category === shelf),
     [matchingAll, shelf],
   );
 
@@ -292,13 +259,14 @@ export function MarketplaceExplore({
           />
         ) : null}
         {notice}
-        {groupedShelves.map(({ category, entries }) => (
+        {groupedShelves.map(({ category, items }) => (
           <MarketplaceShelf
             key={category}
             title={t(`extensions.marketplace.shelves.${category}`)}
-            entries={entries}
+            items={items}
             showAll={searching || shelf !== 'all'}
             showTitle={shelf === 'all'}
+            searching={searching}
             connected={connected}
             installingIds={installingIds}
             onInstantAdd={(entry) => void handleInstantAdd(entry)}

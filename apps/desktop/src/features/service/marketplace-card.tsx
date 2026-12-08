@@ -7,8 +7,10 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
+import { HighlightedText } from '@atd/ui/components/highlighted-text';
 import { Skeleton } from '@atd/ui/components/skeleton';
 import { Spinner } from '@atd/ui/components/spinner';
+import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
 import { TextPlaceholder } from '../../components/loading-placeholder';
@@ -17,7 +19,7 @@ import '../../components/list-card.css';
 import '../../components/open-row.css';
 import { MarketplaceBrand } from './marketplace-brand';
 import { requestPluginConnect } from './plugin-connect-bus';
-import { pickMarketplaceText } from './use-marketplace-catalog';
+import { pickMarketplaceText, type MarketplaceMatchField } from './use-marketplace-catalog';
 
 const MARKETPLACE_PLUGIN_BASE_URL = 'https://atd.best/plugins/';
 
@@ -40,6 +42,7 @@ function needsConnection(entry: MarketplaceCatalogEntry): boolean {
  */
 export function MarketplaceCard({
   entry,
+  match = null,
   connected,
   installing,
   onInstantAdd,
@@ -48,6 +51,7 @@ export function MarketplaceCard({
   onUninstall,
 }: {
   entry: MarketplaceCatalogEntry;
+  match?: FieldsMatch<MarketplaceMatchField> | null | undefined;
   connected: boolean;
   installing: boolean;
   onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
@@ -213,10 +217,10 @@ export function MarketplaceCard({
             <MarketplaceBrand icon={entry.icon} category={entry.category} name={title} size="md" />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-foreground" title={title}>
-                {title}
+                <HighlightedText text={title} ranges={match?.ranges.title} />
               </p>
               <p className="truncate text-sm text-muted-foreground" title={tagline}>
-                {tagline}
+                <HighlightedText text={tagline} ranges={match?.ranges.tagline} />
               </p>
             </div>
             <div data-slot="item-actions" className="flex shrink-0 items-center">

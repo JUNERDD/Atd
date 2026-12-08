@@ -1,21 +1,52 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tabs, TabsList, TabsTrigger } from '@atd/ui/components/tabs';
 import type { useCompositionQuery } from '@atd/ui/lib/ime';
 import { SettingsHeading } from '../settings/settings-heading';
 import { useSettingsSectionExit } from '../settings/settings-navigation';
 import { SettingsSearchField } from '../settings/settings-search-field';
 import { ExtensionAddMenu, type PersonalCreateKind } from './extension-add-menu';
 import { ExtensionInstalledView } from './extension-installed-view';
-import {
-  ExtensionBrowseModeToggle,
-  MarketplaceExplore,
-  type ExtensionBrowseMode,
-} from './marketplace-explore';
+import { MarketplaceExplore } from './marketplace-explore';
 import { usePluginListApps } from './plugin-list-apps-state';
 import type { PluginListFilter } from './plugin-list-filter';
 import type { ExtensionItemKind } from './use-extension-route';
 import type { Extensions } from './use-extensions';
 import type { PluginItemActions } from './use-plugin-item-actions';
+
+type ExtensionBrowseMode = 'explore' | 'installed';
+
+/**
+ * Top-level `Explore | Installed` browse mode toggle (`App / Marketplace navigation · Rhea`,
+ * Figma `5161:28`). Uses the Rhea `TabsList` height (`h-8`) so it sits flush beside the search
+ * field and Add button in `SettingsHeading`.
+ */
+function ExtensionBrowseModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: ExtensionBrowseMode;
+  onChange: (mode: ExtensionBrowseMode) => void;
+}) {
+  const { t } = useTranslation('settings');
+  return (
+    <Tabs
+      value={mode}
+      onValueChange={(value) => {
+        if (value === 'explore' || value === 'installed') onChange(value);
+      }}
+    >
+      <TabsList aria-label={t('extensions.marketplace.browseModeLabel')}>
+        <TabsTrigger value="explore" className="px-2.5">
+          {t('extensions.marketplace.exploreTab')}
+        </TabsTrigger>
+        <TabsTrigger value="installed" className="px-2.5">
+          {t('extensions.marketplace.installedTab')}
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+}
 
 /**
  * The Extensions overview: a shared heading with the `Explore | Installed` browse mode toggle,
