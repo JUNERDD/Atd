@@ -22,6 +22,7 @@ import {
   TIER_ICONS,
   type PermissionLabels,
 } from './plugin-permission-labels';
+import './plugin-preview.css';
 
 /** A row's identity among its group's rows. */
 function permissionKey(entry: PluginPermissionEntry): string {

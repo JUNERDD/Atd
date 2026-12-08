@@ -43,15 +43,17 @@ function openExternalUrl(url: string) {
 function PluginConnectSheet({
   request,
   onClose,
+  onOpenPlugin,
   closeRef,
 }: {
   request: PluginConnectRequest;
   onClose: () => void;
+  onOpenPlugin?: ((pluginId: string) => void) | undefined;
   closeRef: RefObject<(() => void) | null>;
 }) {
   const { t } = useTranslation('plugins');
   const formId = useId();
-  const c = usePluginConnect(request, onClose);
+  const c = usePluginConnect(request, onClose, onOpenPlugin);
   const { step, busy, title, tagline, entry, authUrl, close } = c;
   const canApprove = canConfirmMcpApproval();
 
@@ -301,7 +303,11 @@ function PluginConnectSheet({
  * Mounted once in both the Task Panel and Settings windows; subscribes to `plugin-connect-bus` and
  * mounts the active sheet only while a request is open.
  */
-export function PluginConnectDialog() {
+export function PluginConnectDialog({
+  onOpenPlugin,
+}: {
+  onOpenPlugin?: (pluginId: string) => void;
+} = {}) {
   const [active, setActive] = useState<{ key: number; request: PluginConnectRequest } | null>(null);
   const closeRef = useRef<(() => void) | null>(null);
 
@@ -328,6 +334,7 @@ export function PluginConnectDialog() {
             key={active.key}
             request={active.request}
             onClose={() => setActive(null)}
+            onOpenPlugin={onOpenPlugin}
             closeRef={closeRef}
           />
         ) : null}

@@ -30,9 +30,10 @@ export function deriveMarketplaceConnectionState(input: {
   mcpRows: ReadonlyMap<string, McpServerStatusRow>;
 }): MarketplaceConnectionState {
   if (!input.installed) return 'none';
+  if (!input.enabled) return input.allServerIds.length === 0 ? 'none' : 'disconnected';
   if (input.needsConfig) return 'needs_config';
   if (input.allServerIds.length === 0) return 'none';
-  if (!input.enabled || input.enabledServerIds.length === 0) return 'disconnected';
+  if (input.enabledServerIds.length === 0) return 'disconnected';
   const rows = input.enabledServerIds
     .map((id) => input.mcpRows.get(id))
     .filter((row): row is McpServerStatusRow => row !== undefined);

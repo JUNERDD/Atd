@@ -277,6 +277,26 @@ test('deriveMarketplaceConnectionState prioritizes config, approval, auth, error
     'none',
   );
   assert.equal(
+    deriveMarketplaceConnectionState({
+      ...base,
+      enabled: false,
+      needsConfig: true,
+      allServerIds: [],
+      enabledServerIds: [],
+      mcpRows: new Map(),
+    }),
+    'none',
+  );
+  assert.equal(
+    deriveMarketplaceConnectionState({
+      ...base,
+      enabled: false,
+      needsConfig: true,
+      mcpRows: new Map(),
+    }),
+    'disconnected',
+  );
+  assert.equal(
     deriveMarketplaceConnectionState({ ...base, needsConfig: true, mcpRows: new Map() }),
     'needs_config',
   );

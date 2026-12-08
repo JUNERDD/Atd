@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
 import { showToast } from '../../components/toast-store';
-import { serviceApi } from './extension-writes';
 import { useConnectSessionLoader, useConnectStepWatchers } from './plugin-connect-auth-watch';
 import type { PluginConnectRequest } from './plugin-connect-bus';
 import {
@@ -14,6 +13,7 @@ import {
   prepareOAuthServer,
   ReviewRequiredError,
   saveAndProbeForm,
+  startMcpBrowserAuth,
   validateConnectForm,
 } from './plugin-connect-flows';
 import {
@@ -39,7 +39,11 @@ export type { ApprovalDenialReason, ConnectStep, PrerequisiteCheckItem };
  * Orchestrates `oauth`, `form`, `local`, and `instant` flows over `plugin-connect-ops.ts` and
  * `plugin-connect-flows.ts`, owning dialog state, browser-auth watching, and auto-close timing.
  */
-export function usePluginConnect(request: PluginConnectRequest, onClose: () => void) {
+export function usePluginConnect(
+  request: PluginConnectRequest,
+  onClose: () => void,
+  onOpenPlugin?: (pluginId: string) => void,
+) {
   const { t, i18n } = useTranslation('plugins');
   const language = i18n.resolvedLanguage ?? i18n.language;
   const catalog = useMarketplaceCatalog();
@@ -82,6 +86,11 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     if (connectedRef.current) return;
     connectedRef.current = true;
     latestRef.current.request.onConnected?.();
+  };
+
+  const closeForSettingsEnable = () => {
+    showToast({ kind: 'info', text: t('connect.review.installedToast', { name: title }) });
+    onClose();
   };
 
   const finishConnected = (nextStep: 'success' | 'tenantSuccess', toastText?: string) => {
@@ -165,18 +174,16 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       entry,
       onInstalled: (detail: PluginDetail) =>
         recordInstalled({ detail, preview: null, added: true }),
+      ...(onOpenPlugin ? { onOpenPlugin } : {}),
     };
   };
 
   const beginAuth = async (origin: 'oauth' | 'tenant', target: string) => {
     patch({ authOrigin: origin, serverId: target });
-    const auth = await serviceApi().mcpAuthStart(target);
+    const auth = await startMcpBrowserAuth(target);
     patch({ authUrl: auth.authorizationUrl, authMode: auth.mode });
-    if (auth.authenticated) {
-      await serviceApi().mcpConnect(target);
-      finishConnected(origin === 'tenant' ? 'tenantSuccess' : 'success');
-      return;
-    }
+    if (auth.authenticated)
+      return finishConnected(origin === 'tenant' ? 'tenantSuccess' : 'success');
     patch({ busy: false, step: origin === 'tenant' ? 'tenantBrowser' : 'browser' });
   };
 
@@ -215,6 +222,7 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
         if (outcome.detail?.settings)
           patch({ storedSettings: outcome.detail.settings, cleared: new Set() });
         if (outcome.serverId) patch({ serverId: outcome.serverId });
+        if (outcome.kind === 'deferredToSettings') return closeForSettingsEnable();
         if (outcome.kind === 'ready') finishConnected('success');
         else if (outcome.kind === 'tenantLogin')
           patch({ authOrigin: 'tenant', step: 'tenantLogin' });
@@ -252,10 +260,9 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       run(
         async () => {
           if (!state.preview) return patch({ step: 'loadError' });
-          const detail = await installReviewedPlugin(request.pluginId, state.preview);
+          const detail = await installReviewedPlugin(request.pluginId, state.preview, onOpenPlugin);
           recordInstalled({ detail, preview: null, added: true });
-          showToast({ kind: 'info', text: t('connect.review.installedToast', { name: title }) });
-          onClose();
+          closeForSettingsEnable();
         },
         () => patch({ inlineError: t('connect.loadError.description') }),
       ),
@@ -327,6 +334,7 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
           const { outcome, preview, added } = await approveAndConnectLocal(flowInput());
           recordInstalled({ detail: outcome.detail, preview, added });
           if (outcome.serverId) patch({ serverId: outcome.serverId });
+          if (outcome.kind === 'deferredToSettings') return closeForSettingsEnable();
           if (outcome.kind === 'denied')
             return patch({ deniedReason: outcome.reason, step: 'localDenied' });
           if (outcome.kind === 'failed')

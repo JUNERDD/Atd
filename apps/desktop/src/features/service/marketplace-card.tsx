@@ -25,6 +25,7 @@ const MARKETPLACE_PLUGIN_BASE_URL = 'https://atd.best/plugins/';
 function needsConnection(entry: MarketplaceCatalogEntry): boolean {
   return (
     entry.installed &&
+    entry.enabled &&
     (entry.connectionState === 'auth_required' ||
       entry.connectionState === 'needs_config' ||
       entry.connectionState === 'needs_approval')

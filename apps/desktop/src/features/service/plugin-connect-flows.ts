@@ -3,7 +3,6 @@ import type {
   MarketplaceCatalogEntry,
   PluginDetail,
   PluginInstallPreview,
-  PluginSettings,
   PluginSettingsRequest,
   SettingField,
 } from '@atd/agent-contracts';
@@ -11,13 +10,17 @@ import { asMcpConfig, type ExtensionMcpConfig } from './extension-detail-rows';
 import { serviceApi } from './extension-writes';
 import {
   hasZeroReviewPermissions,
+  humanizeFormError,
   invalidatePluginQueries,
   readMcpRow,
   resolveServerId,
+  validateConnectForm,
   type ApprovalDenialReason,
 } from './plugin-connect-ops';
 import { asInstallPreview, asPluginDetail } from './plugin-rows';
-import { checkDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
+import { readPluginPermissions } from './use-plugin-consents';
+
+export { humanizeFormError, validateConnectForm };
 
 function hasErrorCode(error: unknown, expected: string, pattern: RegExp): boolean {
   if (typeof error === 'object' && error !== null && Reflect.get(error, 'code') === expected)
@@ -48,25 +51,6 @@ function isOAuthCapable(
   return !hasSecret;
 }
 
-/** Translates technical connect failures into plain, jargon-free guidance for the form step. */
-export function humanizeFormError(
-  error: unknown,
-  fields: readonly SettingField[],
-  t: TFunction<'plugins'>,
-): string {
-  const raw = error instanceof Error ? error.message : '';
-  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
-  if (/401|unauthorized|invalid.?token|invalid.?key|bad credentials|authentication/i.test(raw)) {
-    return hasSecret ? t('connect.form.errors.rejected') : t('connect.form.errors.denied');
-  }
-  if (/403|forbidden|access denied/i.test(raw)) return t('connect.form.errors.denied');
-  if (/timeout|timed out|etimedout/i.test(raw)) return t('connect.form.errors.timeout');
-  if (/enotfound|econnrefused|ehostunreach|unreachable|fetch failed|invalid url|host/i.test(raw)) {
-    return t('connect.form.errors.unreachable');
-  }
-  return t('connect.form.errors.generic');
-}
-
 export interface ConnectFlowInput {
   pluginId: string;
   installed: boolean;
@@ -75,6 +59,7 @@ export interface ConnectFlowInput {
   serverId: string | null;
   entry: MarketplaceCatalogEntry | null;
   onInstalled?: (detail: PluginDetail) => void;
+  onOpenPlugin?: (pluginId: string) => void;
 }
 
 export { hasZeroReviewPermissions };
@@ -86,16 +71,47 @@ export class ReviewRequiredError extends Error {
   }
 }
 
+/** Navigates to an installed plugin's Settings page in-window (Settings) or cross-window (Panel). */
+async function navigateToPluginSettings(
+  pluginId: string,
+  onOpenPlugin?: (pluginId: string) => void,
+): Promise<void> {
+  if (onOpenPlugin) {
+    onOpenPlugin(pluginId);
+    return;
+  }
+  await window.desktop?.settings
+    .openItem({ section: 'extensions', plugin: pluginId })
+    .catch(() => undefined);
+}
+
+/** Enables a disabled plugin only when server permissions confirm zero consent/review is required. */
+async function enableIfConsentFree(
+  detail: PluginDetail,
+  onOpenPlugin?: (pluginId: string) => void,
+): Promise<{ detail: PluginDetail; deferredToSettings: boolean }> {
+  if (detail.plugin.enabled || !detail.plugin.enableable) {
+    return { detail, deferredToSettings: false };
+  }
+  const overview = await readPluginPermissions(detail.plugin.id);
+  const { modules, resident, hooks } = overview.ask;
+  if (modules.length > 0 || resident || hooks || detail.plugin.review?.state === 'needs-review') {
+    await navigateToPluginSettings(detail.plugin.id, onOpenPlugin);
+    return { detail, deferredToSettings: true };
+  }
+  const enabled = asPluginDetail(await serviceApi().setPluginEnabled(detail.plugin.id, true));
+  return { detail: enabled, deferredToSettings: false };
+}
+
 /** Installs an explicitly reviewed plugin disabled and opens its Settings page to enable it. */
 export async function installReviewedPlugin(
   pluginId: string,
   preview: PluginInstallPreview,
+  onOpenPlugin?: (pluginId: string) => void,
 ): Promise<PluginDetail> {
   const detail = asPluginDetail(await serviceApi().installPlugin(preview.previewId));
   void invalidatePluginQueries();
-  await window.desktop?.settings
-    .openItem({ section: 'extensions', plugin: pluginId })
-    .catch(() => undefined);
+  await navigateToPluginSettings(pluginId, onOpenPlugin);
   return detail;
 }
 
@@ -131,6 +147,7 @@ export async function ensurePluginInstalled(input: {
 
 export type FormSaveOutcome =
   | { kind: 'ready'; detail: PluginDetail; serverId: string | null }
+  | { kind: 'deferredToSettings'; detail: PluginDetail; serverId: null }
   | { kind: 'tenantLogin'; detail: PluginDetail; serverId: string }
   | { kind: 'localReady'; detail: PluginDetail; serverId: string }
   | { kind: 'error'; detail: PluginDetail | null; serverId: string | null; message: string };
@@ -149,12 +166,17 @@ export async function saveAndProbeForm(
 }> {
   const { preview, added } = await ensurePluginInstalled({ ...input, enable: true });
   let saved = asPluginDetail(await serviceApi().setPluginSettings(input.pluginId, input.values));
-  if (
-    !saved.plugin.enabled &&
-    saved.plugin.enableable &&
-    (input.installed || hasZeroReviewPermissions(preview))
-  ) {
-    saved = asPluginDetail(await serviceApi().setPluginEnabled(saved.plugin.id, true));
+  if (!saved.plugin.enabled && saved.plugin.enableable) {
+    const gated = await enableIfConsentFree(saved, input.onOpenPlugin);
+    saved = gated.detail;
+    if (gated.deferredToSettings) {
+      void invalidatePluginQueries();
+      return {
+        outcome: { kind: 'deferredToSettings', detail: saved, serverId: null },
+        preview,
+        added,
+      };
+    }
   }
   void invalidatePluginQueries();
   const target = await resolveServerId(input.serverId, input.pluginId, saved, preview, input.entry);
@@ -207,18 +229,38 @@ export async function saveAndProbeForm(
 }
 
 export type LocalAllowOutcome =
-  | { kind: 'ready' | 'failed'; detail: PluginDetail; serverId: string | null }
+  | {
+      kind: 'ready' | 'failed' | 'deferredToSettings';
+      detail: PluginDetail;
+      serverId: string | null;
+    }
   | { kind: 'denied'; detail: PluginDetail; serverId: string; reason: ApprovalDenialReason };
 
-/** Installs (off), enables, requests native macOS launch approval when needed, and connects. */
+/** Installs (off), enables when consent-free, requests native macOS launch approval when needed, and connects. */
 export async function approveAndConnectLocal(input: ConnectFlowInput): Promise<{
   outcome: LocalAllowOutcome;
   preview: PluginInstallPreview | null;
   added: boolean;
 }> {
-  const { preview, added } = await ensurePluginInstalled({ ...input, enable: false });
-  const enabled = asPluginDetail(await serviceApi().setPluginEnabled(input.pluginId, true));
+  const {
+    detail: installedDetail,
+    preview,
+    added,
+  } = await ensurePluginInstalled({
+    ...input,
+    enable: false,
+  });
+  const current = installedDetail ?? asPluginDetail(await serviceApi().plugin(input.pluginId));
+  const gated = await enableIfConsentFree(current, input.onOpenPlugin);
+  const enabled = gated.detail;
   void invalidatePluginQueries();
+  if (gated.deferredToSettings) {
+    return {
+      outcome: { kind: 'deferredToSettings', detail: enabled, serverId: null },
+      preview,
+      added,
+    };
+  }
   const target = await resolveServerId(
     input.serverId,
     input.pluginId,
@@ -250,33 +292,18 @@ export async function approveAndConnectLocal(input: ConnectFlowInput): Promise<{
   return { outcome: { kind, detail: enabled, serverId: target }, preview, added };
 }
 
-export function validateConnectForm(
-  fields: readonly SettingField[],
-  draft: SettingDraft,
-  cleared: ReadonlySet<string>,
-  storedSettings: PluginSettings | null,
-): {
-  values: PluginSettingsRequest['values'];
-  issues: Record<string, SettingIssue>;
-  firstIssueKey: string | null;
-} {
-  const isSet = (key: string) => storedSettings?.values[key]?.set === true;
-  const checked = checkDraft(fields, draft, (key) => isSet(key) && !cleared.has(key));
-  const firstIssueKey = fields.find((field) => checked.issues[field.key])?.key ?? null;
-  const values: PluginSettingsRequest['values'] = {};
-  for (const field of fields) {
-    if (Object.hasOwn(checked.values, field.key)) {
-      values[field.key] = checked.values[field.key] ?? null;
-    }
-  }
-  return { values, issues: checked.issues, firstIssueKey };
-}
-
 export async function completeManualOAuth(serverId: string, input: string): Promise<boolean> {
   const result = await serviceApi().mcpAuthComplete(serverId, input.trim());
   if (!result.ok) return false;
   await serviceApi().mcpConnect(serverId);
   return true;
+}
+
+/** Starts OAuth for `serverId`, connecting immediately if already authenticated. */
+export async function startMcpBrowserAuth(serverId: string) {
+  const auth = await serviceApi().mcpAuthStart(serverId);
+  if (auth.authenticated) await serviceApi().mcpConnect(serverId);
+  return auth;
 }
 
 /** Installs if needed and resolves the primary server id for OAuth sign-in. */

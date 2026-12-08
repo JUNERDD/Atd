@@ -192,10 +192,10 @@ export function ConnectReviewStep({
   error: string;
 }) {
   return (
-    <>
+    <div className="flex min-w-0 flex-col gap-4">
       {preview ? <PluginInstallPreviewView preview={preview} /> : null}
       <StepInlineError message={error} />
-    </>
+    </div>
   );
 }
 

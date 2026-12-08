@@ -1,9 +1,11 @@
+import type { TFunction } from 'i18next';
 import type {
   MarketplaceCatalogEntry,
   McpApprovalRequestResult,
   PluginDetail,
   PluginInstallPreview,
   PluginSettings,
+  PluginSettingsRequest,
   SettingField,
 } from '@atd/agent-contracts';
 import { bridgeKeys } from '../../lib/bridge-cache';
@@ -11,7 +13,7 @@ import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
 import type { PluginConnectRequest } from './plugin-connect-bus';
-import type { SettingDraft, SettingIssue } from './plugin-settings-draft';
+import { checkDraft, type SettingDraft, type SettingIssue } from './plugin-settings-draft';
 import { MARKETPLACE_CATALOG_KEY, pickMarketplaceText } from './use-marketplace-catalog';
 import { asMcpState } from './use-service';
 
@@ -110,7 +112,6 @@ function resolveLocaleText(locales: LocalesMap, text: string, language: string):
   return text;
 }
 
-/** Resolves `%key%` titles and descriptions in a preview settings schema for `language`. */
 /** True when a catalog install preview declares zero runtime code, capabilities, and hooks. */
 export function hasZeroReviewPermissions(preview: PluginInstallPreview | null): boolean {
   return (
@@ -282,4 +283,45 @@ export async function checkLocalPrerequisites(
     return { ...item, ready: hit?.ready ?? false, ...(hit?.via ? { via: hit.via } : {}) };
   });
   return { items, allReady: items.every((item) => item.ready) };
+}
+
+/** Translates technical connect failures into plain, jargon-free guidance for the form step. */
+export function humanizeFormError(
+  error: unknown,
+  fields: readonly SettingField[],
+  t: TFunction<'plugins'>,
+): string {
+  const raw = error instanceof Error ? error.message : '';
+  const hasSecret = fields.some((field) => field.control === 'text' && field.secret);
+  if (/401|unauthorized|invalid.?token|invalid.?key|bad credentials|authentication/i.test(raw)) {
+    return hasSecret ? t('connect.form.errors.rejected') : t('connect.form.errors.denied');
+  }
+  if (/403|forbidden|access denied/i.test(raw)) return t('connect.form.errors.denied');
+  if (/timeout|timed out|etimedout/i.test(raw)) return t('connect.form.errors.timeout');
+  if (/enotfound|econnrefused|ehostunreach|unreachable|fetch failed|invalid url|host/i.test(raw)) {
+    return t('connect.form.errors.unreachable');
+  }
+  return t('connect.form.errors.generic');
+}
+
+export function validateConnectForm(
+  fields: readonly SettingField[],
+  draft: SettingDraft,
+  cleared: ReadonlySet<string>,
+  storedSettings: PluginSettings | null,
+): {
+  values: PluginSettingsRequest['values'];
+  issues: Record<string, SettingIssue>;
+  firstIssueKey: string | null;
+} {
+  const isSet = (key: string) => storedSettings?.values[key]?.set === true;
+  const checked = checkDraft(fields, draft, (key) => isSet(key) && !cleared.has(key));
+  const firstIssueKey = fields.find((field) => checked.issues[field.key])?.key ?? null;
+  const values: PluginSettingsRequest['values'] = {};
+  for (const field of fields) {
+    if (Object.hasOwn(checked.values, field.key)) {
+      values[field.key] = checked.values[field.key] ?? null;
+    }
+  }
+  return { values, issues: checked.issues, firstIssueKey };
 }

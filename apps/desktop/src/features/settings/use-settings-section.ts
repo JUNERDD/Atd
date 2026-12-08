@@ -276,5 +276,6 @@ export function useSettingsSection(
     showMemory,
     showAutomation,
     showExtension,
+    showPlugin,
   };
 }

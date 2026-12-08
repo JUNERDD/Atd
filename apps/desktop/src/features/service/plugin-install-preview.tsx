@@ -12,6 +12,7 @@ import { PluginInstallPermissions } from './plugin-install-permissions';
 import { fetchableSource, pluginSourceText } from './plugin-rows';
 import { PluginStatusAlerts } from './plugin-status';
 import { COMPONENT_KINDS, usePluginLabels } from './use-plugin-labels';
+import './plugin-preview.css';
 
 /**
  * What installing a fetched bundle would add, for the user to confirm: the manifest, its contents

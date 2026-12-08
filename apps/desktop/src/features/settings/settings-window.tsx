@@ -97,6 +97,7 @@ export function SettingsWindow() {
     showMemory,
     showAutomation,
     showExtension,
+    showPlugin,
   } = useSettingsSection(recording, unsaved.guard.confirmLeave);
   preloadSettingsSection(section);
   const layout = useSyncExternalStore(subscribeLayout, getLayout);
@@ -315,7 +316,7 @@ export function SettingsWindow() {
                     onDiscard={unsaved.discard}
                   />
                   <PluginConsentHost />
-                  <PluginConnectDialog />
+                  <PluginConnectDialog onOpenPlugin={showPlugin} />
                   <ToastHost top={52} />
                 </SettingsUnsavedChangesContext>
               </SettingsPageHistoryContext>
