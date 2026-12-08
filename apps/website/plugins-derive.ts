@@ -184,6 +184,15 @@ function mcpReferencedSettings(plugin: NormalizedPlugin): Set<string> {
   return keys;
 }
 
+function isLoopbackHttpUrl(raw: string): boolean {
+  try {
+    const host = new URL(raw).hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  } catch {
+    return false;
+  }
+}
+
 /** Derives the user-facing setup flow from the normalized bundle and optional `authMode`. */
 export function deriveSetupKind(
   normalized: NormalizedPlugin,
@@ -198,7 +207,14 @@ export function deriveSetupKind(
     normalized.atd?.permissions.capabilities.some((cap) => cap.op === 'net.fetch') === true;
 
   if (hasRequiredMcpSetting || (required.length > 0 && hasApiOrMcp)) return 'form';
-  if (mcps.some((component) => component.transport.type === 'stdio')) return 'local';
+  if (
+    mcps.some(
+      (component) =>
+        component.transport.type === 'stdio' || isLoopbackHttpUrl(component.transport.url),
+    )
+  ) {
+    return 'local';
+  }
   if (mcps.length > 0 && authMode === 'none') return 'instant';
   if (mcps.length > 0) return 'oauth';
   return 'instant';
