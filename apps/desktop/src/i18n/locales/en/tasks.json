@@ -590,6 +590,30 @@
     "allowedTitle": "{{name}} is allowed to run",
     "allowedDescription": "Its tools are available from your next message."
   },
+  "mcpAuth": {
+    "signInTitle": "Sign in to {{name}} to continue",
+    "signInDescription": "Connect your {{name}} account so Atd can finish this step.",
+    "connect": "Connect {{name}}",
+    "configTitle": "Add {{name}} connection details to continue",
+    "configDescription": "Enter the required details for {{name}} so Atd can connect and continue.",
+    "configure": "Enter details",
+    "connectedTitle": "{{name}} is connected",
+    "connectedDescription": "Ready to pick up where this task left off.",
+    "connectedReady": "Connected",
+    "connectedNote": "Available from your next message.",
+    "resume": "Resume task",
+    "resuming": "Resuming…",
+    "resumedTitle": "Resumed with {{name}}",
+    "resumedDescription": "Atd is continuing your previous task.",
+    "resumePrompt": "{{name}} is connected now. Please continue the previous task."
+  },
+  "pluginCard": {
+    "add": "Add",
+    "addFor": "Add {{name}}",
+    "added": "Added",
+    "view": "View",
+    "viewFor": "View {{name}} in Settings"
+  },
   "artifacts": {
     "label": "Saved in this turn",
     "detail": "{{kind}} · {{action}}",

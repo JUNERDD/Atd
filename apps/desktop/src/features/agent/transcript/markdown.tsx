@@ -35,6 +35,12 @@ import { codeSource } from './selection-toolbar/code-sources';
 import { StreamingCodeBlock } from './streaming-code-block';
 import { STREAMDOWN_ICONS } from './streamdown-icons';
 import { DISPLAY_MATH_TAG } from './math-lazy';
+import { PluginCardInline } from './plugin-card-inline';
+import {
+  PLUGIN_CARD_TAG,
+  pluginCardSanitizePlugins,
+  rehypeClosePluginCards,
+} from './rehype-plugin-card';
 import { useMarkdownPlugins } from './use-markdown-plugins';
 
 type MarkdownProps<T extends keyof JSX.IntrinsicElements> = ComponentProps<T> & ExtraProps;
@@ -43,7 +49,9 @@ type MarkdownProps<T extends keyof JSX.IntrinsicElements> = ComponentProps<T> & 
 type RehypePlugins = Exclude<StreamdownProps['rehypePlugins'], undefined>;
 
 const RAW_REHYPE = defaultRehypePlugins['raw'];
-const SANITIZE_REHYPE = defaultRehypePlugins['sanitize'];
+const PLUGIN_CARD_SANITIZE = pluginCardSanitizePlugins(defaultRehypePlugins['sanitize']);
+const SANITIZE_REHYPE = PLUGIN_CARD_SANITIZE?.sanitize ?? defaultRehypePlugins['sanitize'];
+const VALIDATE_PLUGIN_CARDS_REHYPE = PLUGIN_CARD_SANITIZE?.validate;
 /** Harden policy ported from monocode `AgentMarkdown`: links stay permissive, images strip. */
 const HARDEN_REHYPE: RehypePlugins[number] = [
   harden,
@@ -54,14 +62,20 @@ const HARDEN_REHYPE: RehypePlugins[number] = [
     imageBlockPolicy: 'remove' as const,
   },
 ];
-const MARKDOWN_REHYPE_PLUGINS: RehypePlugins = [RAW_REHYPE, SANITIZE_REHYPE, HARDEN_REHYPE].filter(
-  (plugin) => plugin !== undefined,
-);
+const MARKDOWN_REHYPE_PLUGINS: RehypePlugins = [
+  rehypeClosePluginCards,
+  RAW_REHYPE,
+  SANITIZE_REHYPE,
+  VALIDATE_PLUGIN_CARDS_REHYPE,
+  HARDEN_REHYPE,
+].filter((plugin) => plugin !== undefined);
 /** While streaming, remend's placeholders for unfinished links resolve once raw HTML has parsed. */
 const STREAMING_REHYPE_PLUGINS: RehypePlugins = [
+  rehypeClosePluginCards,
   RAW_REHYPE,
   rehypeIncompleteLinks,
   SANITIZE_REHYPE,
+  VALIDATE_PLUGIN_CARDS_REHYPE,
   HARDEN_REHYPE,
 ].filter((plugin) => plugin !== undefined);
 
@@ -254,6 +268,7 @@ const COMPONENTS = {
   pre: MarkdownPre,
   table: MarkdownTable,
   [DISPLAY_MATH_TAG]: MarkdownDisplayMath,
+  [PLUGIN_CARD_TAG]: PluginCardInline,
 };
 
 /**

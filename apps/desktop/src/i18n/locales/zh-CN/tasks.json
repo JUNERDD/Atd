@@ -589,6 +589,30 @@
     "allowedTitle": "已允许 {{name}} 运行",
     "allowedDescription": "从下一条消息起即可使用它的工具。"
   },
+  "mcpAuth": {
+    "signInTitle": "需要登录 {{name}} 以继续",
+    "signInDescription": "连接你的 {{name}} 账号后，Atd 即可继续完成这一步。",
+    "connect": "连接 {{name}}",
+    "configTitle": "补充 {{name}} 连接信息以继续",
+    "configDescription": "填写 {{name}} 所需的连接信息后，Atd 即可连接并继续。",
+    "configure": "填写连接信息",
+    "connectedTitle": "{{name}} 已连接",
+    "connectedDescription": "现在可以继续刚才的任务。",
+    "connectedReady": "已连接",
+    "connectedNote": "从下一条消息起即可使用。",
+    "resume": "继续刚才的任务",
+    "resuming": "正在继续…",
+    "resumedTitle": "已使用 {{name}} 继续任务",
+    "resumedDescription": "Atd 正在继续处理刚才的任务。",
+    "resumePrompt": "{{name}} 已连接，请继续刚才的任务。"
+  },
+  "pluginCard": {
+    "add": "添加",
+    "addFor": "添加 {{name}}",
+    "added": "已添加",
+    "view": "查看",
+    "viewFor": "在设置中查看 {{name}}"
+  },
   "artifacts": {
     "label": "本轮保存的内容",
     "detail": "{{kind}} · {{action}}",
