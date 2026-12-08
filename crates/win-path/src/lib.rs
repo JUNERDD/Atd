@@ -88,6 +88,12 @@ pub fn safe_name(name: &str) -> Option<&str> {
     is_valid_windows_filename_segment(name).then_some(name)
 }
 
+#[cfg(any(windows, test))]
+fn display_normal_component(name: &std::ffi::OsStr) -> Option<&str> {
+    name.to_str()
+        .filter(|part| is_valid_windows_path_component(part))
+}
+
 #[cfg(windows)]
 fn is_ordinary_unc_endpoint(name: &str) -> bool {
     !name.is_empty()
@@ -126,11 +132,7 @@ pub fn windows_display_path(path: &std::path::Path) -> Option<std::path::PathBuf
         match component {
             Component::RootDir => {}
             Component::Normal(name) => {
-                let name = name.to_str()?;
-                if name.starts_with(' ') || !is_valid_windows_path_component(name) {
-                    return None;
-                }
-                display.push(name);
+                display.push(display_normal_component(name)?);
             }
             _ => return None,
         }
@@ -140,6 +142,8 @@ pub fn windows_display_path(path: &std::path::Path) -> Option<std::path::PathBuf
 
 #[cfg(test)]
 mod tests {
+    use std::ffi::OsStr;
+
     use super::*;
 
     #[test]
@@ -216,5 +220,58 @@ mod tests {
         assert!(is_valid_windows_filename_segment(&"a".repeat(255)));
         assert!(has_unsafe_display_chars("bad\u{202e}name"));
         assert_eq!(sanitize_display_text("safe\u{200f}\ntext", 64), "safetext");
+    }
+
+    #[test]
+    fn allows_leading_ascii_spaces_while_rejecting_trailing_spaces_dots_and_controls() {
+        for valid in [
+            " file.md",
+            "  leading folder",
+            " .env",
+            " CON",
+            " report 1.txt",
+        ] {
+            assert!(is_valid_windows_path_component(valid), "{valid:?}");
+            assert!(is_valid_windows_filename_segment(valid), "{valid:?}");
+            assert_eq!(display_normal_component(OsStr::new(valid)), Some(valid));
+        }
+        for invalid in [" ", "   ", " file.md ", " file.", "\tfile.md", " \nfile.md"] {
+            assert!(!is_valid_windows_path_component(invalid), "{invalid:?}");
+            assert_eq!(display_normal_component(OsStr::new(invalid)), None);
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_display_path_preserves_leading_space_components() {
+        use std::path::{Path, PathBuf};
+
+        for (input, expected) in [
+            (r"\\?\C:\dir\ file.md", r"C:\dir\ file.md"),
+            (r"C:\ leading\  nested\ .env", r"C:\ leading\  nested\ .env"),
+            (
+                r"\\?\UNC\Server\Share\ folder\ note.txt",
+                r"\\Server\Share\ folder\ note.txt",
+            ),
+        ] {
+            assert_eq!(
+                windows_display_path(Path::new(input)),
+                Some(PathBuf::from(expected)),
+                "{input}"
+            );
+        }
+        for rejected in [
+            r"\\?\C:\dir\ ",
+            r"\\?\C:\dir\ file.md ",
+            r"\\?\C:\dir\ file.",
+            r"\\?\UNC\ Server\Share\file.md",
+            r"\\?\UNC\Server\ Share\file.md",
+        ] {
+            assert_eq!(
+                windows_display_path(Path::new(rejected)),
+                None,
+                "{rejected}"
+            );
+        }
     }
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, realpath, rm } from 'node:fs/promises';
 import { invalidManifest } from '../formats/errors.js';
 import { normalizePlugin } from '../formats/index.js';
 import type { FetchableSourceSpec, PluginSourceSpec } from '../model/manifest.js';
@@ -54,7 +54,8 @@ async function completePreview(
   for (const warning of fetched.warnings ?? []) {
     context.logger.warn(warning, { source: fetched.source });
   }
-  const fs = createNodeFs(staging.tree);
+  const tree = await realpath(staging.tree);
+  const fs = createNodeFs(tree);
   const plugin = await normalizePlugin(fs, { fallbackName: sourceFallbackName(fetched.source) });
   if (!isPluginName(plugin.manifest.name)) {
     throw new Error(`"${plugin.manifest.name}" is not a valid plugin name.`);
@@ -72,8 +73,8 @@ async function completePreview(
       `Catalog plugin "${fetched.source.id}" declared manifest name "${plugin.manifest.name}"; the manifest name must match the catalog id.`,
     );
   }
-  const revision = await hashTree(staging.tree);
-  const fingerprint = await computeFingerprint(plugin, staging.tree);
+  const revision = await hashTree(tree);
+  const fingerprint = await computeFingerprint(plugin, tree);
   const review = await buildReview(plugin, fs, fetched.source, fingerprint);
   const current = (await context.store.readRegistry()).plugins.find(
     (installed) => installed.id === plugin.manifest.name,

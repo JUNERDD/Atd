@@ -27,7 +27,7 @@ import {
  */
 
 /** Raised when the install flags or audits change, so older trees are not reused. */
-const POLICY_VERSION = 1;
+const POLICY_VERSION = 2;
 
 export interface DependencyTree {
   key: string;

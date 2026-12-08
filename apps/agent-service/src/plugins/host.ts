@@ -156,7 +156,9 @@ export class PluginHost {
       hostApiVersion: ATD_HOST_API_VERSION,
       retainedRevisions: () => retainedRevisions(dataDir),
       ...(catalogUrl ? { catalogUrl } : {}),
-      ...(process.platform === 'win32' ? { prepareDataDir: prepareWindowsRuntimeData } : {}),
+      ...(process.platform === 'win32'
+        ? { prepareDataDir: (dir: string) => prepareWindowsRuntimeData(dir, dataDir) }
+        : {}),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);
     await installer.renormalize().then(

@@ -150,6 +150,9 @@ export function auditLock(
 
 /** First bytes of Mach-O images: thin 32/64-bit in either byte order, and universal. */
 const MACH_O = new Set(['feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe', 'cafebabf']);
+/** Windows PE / DOS MZ signature (`0x4d 0x5a`) and native binary extensions. */
+const PE_MAGIC = '4d5a';
+const NATIVE_BINARY_EXT = /\.(?:node|dll|exe)$/i;
 
 /** A file's package (its last `node_modules/<name>`) and its path inside that package. */
 function locate(relative: string): { pkg: string; file: string } {
@@ -164,13 +167,18 @@ function locate(relative: string): { pkg: string; file: string } {
 
 /** Size and first four bytes of a file, and its text for a stylesheet; never follows a link. */
 async function inspect(file: string, css: boolean) {
-  const handle = await fs.open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
+  const noFollow = process.platform === 'win32' ? 0 : constants.O_NOFOLLOW;
+  const handle = await fs.open(file, constants.O_RDONLY | noFollow);
   try {
     const { size } = await handle.stat();
     if (css) return { size, head: '', text: await handle.readFile('utf8') };
     const head = Buffer.alloc(4);
     const { bytesRead } = await handle.read(head, 0, 4, 0);
-    return { size, head: bytesRead === 4 ? head.toString('hex') : '', text: null };
+    return {
+      size,
+      head: bytesRead >= 2 ? head.subarray(0, bytesRead).toString('hex') : '',
+      text: null,
+    };
   } finally {
     await handle.close();
   }
@@ -203,7 +211,7 @@ export async function auditTree(dir: string): Promise<{ files: number; bytes: nu
         errors.push({ code: 'dependency_failed', message });
         continue;
       }
-      const found = await inspect(full, entry.name.endsWith('.css'));
+      const found = await inspect(full, entry.name.toLowerCase().endsWith('.css'));
       files += 1;
       bytes += found.size;
       if (bytes > MAX_TREE_BYTES)
@@ -216,7 +224,11 @@ export async function auditTree(dir: string): Promise<{ files: number; bytes: nu
           'dependency_too_large',
           `The dependencies hold more than ${MAX_TREE_FILES} files, the most an app may use.`,
         );
-      if ((entry.name.endsWith('.node') || MACH_O.has(found.head)) && !native.has(pkg)) {
+      const isNative =
+        NATIVE_BINARY_EXT.test(entry.name) ||
+        (found.head.length === 8 && MACH_O.has(found.head)) ||
+        found.head.startsWith(PE_MAGIC);
+      if (isNative && !native.has(pkg)) {
         native.add(pkg);
         const message = `${pkg} ships native code (${file}), which apps cannot load.`;
         errors.push({ code: 'dependency_native_code', message });

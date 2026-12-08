@@ -1,3 +1,4 @@
+import { realpath } from 'node:fs/promises';
 import { Value } from 'typebox/value';
 import { InvalidPluginError, normalizePlugin } from '../formats/index.js';
 import { NormalizedPluginSchema, type NormalizedPlugin } from '../model/manifest.js';
@@ -101,8 +102,9 @@ export function renormalizeInstalled(context: InstallerContext): Promise<Renorma
       const plugin =
         'plugin' in outcome ? outcome.plugin : unloaded(record.plugin, outcome.problem);
       const root = context.paths.revision(record.id, record.revision);
+      const revisionRoot = 'plugin' in outcome ? await realpath(root) : root;
       // An unloaded model has no runtime, so its fingerprint reads no files.
-      const fingerprint = await computeFingerprint(plugin, root);
+      const fingerprint = await computeFingerprint(plugin, revisionRoot);
       const reviewed = Object.hasOwn(state.reviews, record.id)
         ? state.reviews[record.id]
         : undefined;

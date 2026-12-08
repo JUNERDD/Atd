@@ -38,6 +38,205 @@ test('runtime path observations preserve the intended missing data suffix withou
   }
 });
 
+test('runtime path observations canonicalize redirected base anchors and allow strictly in-root directory junctions', async () => {
+  const temporary = await mkdtemp(path.join(tmpdir(), 'atd-runtime-redirect-'));
+  const previousLocal = process.env.LOCALAPPDATA;
+  try {
+    const root = await realpath(temporary);
+    const devDrive = path.join(root, 'dev-drive');
+    const profileParent = path.join(root, 'Users', 'Jane', 'AppData');
+    const redirectedLocal = path.join(profileParent, 'Local');
+    const outside = path.join(root, 'outside');
+    await Promise.all([
+      mkdir(
+        path.join(
+          devDrive,
+          'AgentService',
+          'plugins',
+          'revisions',
+          'demo',
+          'rev1',
+          'packages',
+          'runtime',
+        ),
+        {
+          recursive: true,
+        },
+      ),
+      mkdir(profileParent, { recursive: true }),
+      mkdir(outside, { recursive: true }),
+    ]);
+    await symlink(devDrive, redirectedLocal, 'junction');
+    process.env.LOCALAPPDATA = redirectedLocal;
+
+    const physicalCode = path.join(
+      devDrive,
+      'AgentService',
+      'plugins',
+      'revisions',
+      'demo',
+      'rev1',
+    );
+    const physicalEntry = path.join(physicalCode, 'packages', 'runtime', 'index.mjs');
+    await writeFile(physicalEntry, 'export default {};');
+    await writeFile(path.join(outside, 'index.mjs'), 'export default {};');
+
+    await symlink(
+      path.join(physicalCode, 'packages', 'runtime'),
+      path.join(physicalCode, 'linked'),
+      'junction',
+    );
+    await symlink(outside, path.join(physicalCode, 'escape'), 'junction');
+    await symlink(
+      path.join(physicalCode, 'packages', 'runtime'),
+      path.join(outside, 'back'),
+      'junction',
+    );
+    await symlink(physicalCode, path.join(physicalCode, 'self'), 'junction');
+
+    const aliasedCode = path.join(
+      redirectedLocal,
+      'AgentService',
+      'plugins',
+      'revisions',
+      'demo',
+      'rev1',
+    );
+    const aliasedData = path.join(redirectedLocal, 'AgentService', 'plugins', 'data', 'demo');
+    const observed = windowsRuntimePaths(aliasedCode, 'linked/index.mjs', aliasedData);
+    assert.equal(observed.code.path, physicalCode);
+    assert.equal(observed.entry.path, physicalEntry);
+    assert.equal(
+      observed.data.path,
+      path.join(devDrive, 'AgentService', 'plugins', 'data', 'demo'),
+    );
+    assert.deepEqual(observed.data.identities.slice(-2), [null, null]);
+
+    assert.throws(
+      () => windowsRuntimePaths(aliasedCode, 'escape/index.mjs', aliasedData),
+      /leads outside/,
+    );
+    assert.throws(
+      () => windowsRuntimePaths(aliasedCode, 'escape/back/index.mjs', aliasedData),
+      /leads outside/,
+    );
+    assert.throws(
+      () => windowsRuntimePaths(aliasedCode, 'self/packages/runtime/index.mjs', aliasedData),
+      /leads outside/,
+    );
+    await mkdir(path.join(physicalCode, 'a', 'b'), { recursive: true });
+    await symlink(
+      path.join(physicalCode, 'packages'),
+      path.join(physicalCode, 'a', 'b', 'up-link'),
+      'junction',
+    );
+    assert.throws(
+      () => windowsRuntimePaths(aliasedCode, 'a/b/up-link/../../outside.mjs', aliasedData),
+      /leads outside/,
+    );
+
+    const storeDataParent = path.join(devDrive, 'AgentService', 'plugins', 'data');
+    await symlink(outside, storeDataParent, 'junction');
+    assert.throws(
+      () => windowsRuntimePaths(aliasedCode, 'linked/index.mjs', aliasedData),
+      /data path is missing or redirects/,
+    );
+  } finally {
+    if (previousLocal === undefined) delete process.env.LOCALAPPDATA;
+    else process.env.LOCALAPPDATA = previousLocal;
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+test('runtime path observations reject redirected store-owned plugins and apps subtrees while allowing explicit serviceRoot redirection', async () => {
+  const temporary = await mkdtemp(path.join(tmpdir(), 'atd-runtime-store-integrity-'));
+  try {
+    const root = await realpath(temporary);
+    const physicalService = path.join(root, 'physical-service');
+    const flagServiceRoot = path.join(root, 'mounted-service');
+    const externalPlugins = path.join(root, 'external-plugins');
+    const externalApp = path.join(root, 'external-app');
+    await Promise.all([
+      mkdir(path.join(physicalService, 'apps', 'app-valid', 'versions', '.rev-1', 'server'), {
+        recursive: true,
+      }),
+      mkdir(path.join(externalPlugins, 'revisions', 'p1', 'r1'), { recursive: true }),
+      mkdir(path.join(externalApp, 'versions', '.rev-1', 'server'), { recursive: true }),
+    ]);
+    await writeFile(
+      path.join(physicalService, 'apps', 'app-valid', 'versions', '.rev-1', 'server', 'index.mjs'),
+      'export default {};',
+    );
+    await writeFile(
+      path.join(externalPlugins, 'revisions', 'p1', 'r1', 'index.mjs'),
+      'export default {};',
+    );
+    await writeFile(
+      path.join(externalApp, 'versions', '.rev-1', 'server', 'index.mjs'),
+      'export default {};',
+    );
+    await symlink(physicalService, flagServiceRoot, 'junction');
+
+    const validAppObserved = windowsRuntimePaths(
+      path.join(flagServiceRoot, 'apps', 'app-valid', 'versions', '.rev-1'),
+      path.join('server', 'index.mjs'),
+      path.join(flagServiceRoot, 'apps', 'app-valid', 'data'),
+      flagServiceRoot,
+    );
+    assert.equal(
+      validAppObserved.code.path,
+      path.join(physicalService, 'apps', 'app-valid', 'versions', '.rev-1'),
+    );
+    assert.equal(
+      validAppObserved.data.path,
+      path.join(physicalService, 'apps', 'app-valid', 'data'),
+    );
+
+    await symlink(externalPlugins, path.join(physicalService, 'plugins'), 'junction');
+    assert.throws(
+      () =>
+        windowsRuntimePaths(
+          path.join(flagServiceRoot, 'plugins', 'revisions', 'p1', 'r1'),
+          'index.mjs',
+          path.join(flagServiceRoot, 'plugins', 'data', 'p1'),
+          flagServiceRoot,
+        ),
+      /code path is missing or redirects/,
+    );
+
+    await symlink(externalApp, path.join(physicalService, 'apps', 'app-redirected'), 'junction');
+    assert.throws(
+      () =>
+        windowsRuntimePaths(
+          path.join(flagServiceRoot, 'apps', 'app-redirected', 'versions', '.rev-1'),
+          path.join('server', 'index.mjs'),
+          path.join(flagServiceRoot, 'apps', 'app-redirected', 'data'),
+          flagServiceRoot,
+        ),
+      /code path is missing or redirects/,
+    );
+
+    const redirectedVersion = path.join(physicalService, 'version-junction');
+    await symlink(
+      path.join(externalPlugins, 'revisions', 'p1', 'r1'),
+      redirectedVersion,
+      'junction',
+    );
+    assert.throws(
+      () =>
+        windowsRuntimePaths(
+          redirectedVersion,
+          'index.mjs',
+          path.join(redirectedVersion, 'uncreated-data'),
+          flagServiceRoot,
+        ),
+      /code path is missing or redirects/,
+    );
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
 async function verifyNativeDenial(t, spec, reason) {
   const child = spawnSandboxChild(spec);
   let stderr = '';

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, readlink } from 'node:fs/promises';
+import { readdir, readFile, readlink, realpath } from 'node:fs/promises';
 import path from 'node:path';
+import { stripWindowsNamespace } from './windows-path.js';
 
 interface TreeEntry {
   path: string;
@@ -25,18 +26,24 @@ async function collect(root: string, relative: string, out: TreeEntry[]): Promis
  * byte length (so adjacent entries cannot run together), a NUL, then its bytes (a symlink
  * contributes its target). Empty directories and file modes do not affect the revision.
  */
-export async function hashTree(root: string): Promise<string> {
+export async function hashTree(root: string, options?: { windows?: boolean }): Promise<string> {
+  const windows = options?.windows ?? process.platform === 'win32';
+  const realRoot = await realpath(root);
   // A Windows junction stores an absolute path even when it targets this revision.
   const linkBytes = async (file: string) => {
     const link = await readlink(file);
-    const target =
-      process.platform === 'win32' && path.isAbsolute(link)
-        ? path.relative(path.dirname(file), link).split(path.sep).join('/')
-        : link;
-    return Buffer.from(target, 'utf8');
+    const clean = windows ? stripWindowsNamespace(link) : link;
+    if (windows && path.isAbsolute(clean)) {
+      const resolved = await realpath(clean).catch(() =>
+        path.normalize(clean.replace(/[\\/]+$/, '')),
+      );
+      const target = path.relative(path.dirname(file), resolved).split(path.sep).join('/');
+      return Buffer.from(target, 'utf8');
+    }
+    return Buffer.from(link, 'utf8');
   };
   const entries: TreeEntry[] = [];
-  await collect(root, '', entries);
+  await collect(realRoot, '', entries);
   entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
   const hash = createHash('sha256');
   for (const entry of entries) {

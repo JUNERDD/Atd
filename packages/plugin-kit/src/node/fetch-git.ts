@@ -6,6 +6,7 @@ import http from 'isomorphic-git/http/node';
 import type { FetchLimits } from './installer.js';
 import { copyTree, droppedLinkWarning } from './fetch-local.js';
 import type { FetchedSource } from './fetch.js';
+import { isPathInside } from './windows-path.js';
 
 /** Input of `PluginInstallerOptions.gitClone`. */
 export interface GitCloneInput {
@@ -87,7 +88,7 @@ export async function fetchGit(
     } catch {
       throw new Error(`The repository has no folder "${subdir}".`);
     }
-    if (pluginRoot !== realClone && !pluginRoot.startsWith(realClone + path.sep)) {
+    if (!isPathInside(pluginRoot, realClone)) {
       throw new Error(`The git subdirectory "${subdir}" resolves outside the repository.`);
     }
     const dropped = await copyTree(pluginRoot, paths.tree, limits);

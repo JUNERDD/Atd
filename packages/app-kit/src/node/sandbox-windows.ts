@@ -6,7 +6,10 @@ import { fileURLToPath } from 'node:url';
 import type { RuntimeNetwork } from './seatbelt.js';
 import { isInside } from './toolchain.js';
 import { windowsBrokerEnvironment } from './windows-broker.js';
-import type { WindowsRuntimePaths } from './windows-runtime-paths.js';
+import {
+  canonicalizeWindowsPluginDataDir,
+  type WindowsRuntimePaths,
+} from './windows-runtime-paths.js';
 
 const CAPSULE_COMMAND_TIMEOUT_MS = 7_000;
 const HELPER = 'atd-sandbox-helper.exe';
@@ -26,10 +29,11 @@ export function resolveWindowsSandboxHelper(): string {
 }
 
 /** Create a plugin's data directory using the same no-follow traversal as runtime launch. */
-export function prepareWindowsRuntimeData(directory: string): Promise<void> {
+export function prepareWindowsRuntimeData(directory: string, serviceRoot?: string): Promise<void> {
   const command = resolveWindowsSandboxHelper();
+  const target = canonicalizeWindowsPluginDataDir(directory, serviceRoot);
   return new Promise((resolve, reject) => {
-    const child = spawn(command, ['runtime-prepare-data', path.toNamespacedPath(directory)], {
+    const child = spawn(command, ['runtime-prepare-data', path.toNamespacedPath(target)], {
       cwd: path.dirname(command),
       env: { SystemRoot: process.env.SystemRoot },
       stdio: 'ignore',

@@ -103,6 +103,7 @@ export class RuntimeInstance {
       entry: spec.entry,
       dataDir: spec.dataDir,
       profileDir: pluginHostPath(owner.dataDir, 'runtime', 'profiles'),
+      serviceRoot: owner.dataDir,
       tier,
       network,
       maxOldSpaceMiB: RUNTIME_LIMITS.heapMiB,

@@ -35,6 +35,8 @@ export interface RuntimeSpawnOptions {
   dataDir: string;
   /** Where a sandboxed runtime's generated profile is written. */
   profileDir: string;
+  /** The service root directory strictly above store-owned `apps/` and `plugins/` trees. */
+  serviceRoot?: string;
   tier: RuntimeTier;
   /** The sandboxed tier's network (seatbelt.ts); ignored for the trusted tier. */
   network: RuntimeNetwork;
@@ -140,7 +142,7 @@ export function runtimeSpawnSpec(options: RuntimeSpawnOptions): RuntimeSpawnSpec
   if (!isRuntimeId(options.runtimeId)) throw new Error(`Invalid runtime id: ${options.runtimeId}`);
   const windowsRuntime =
     process.platform === 'win32'
-      ? windowsRuntimePaths(options.versionDir, options.entry, options.dataDir)
+      ? windowsRuntimePaths(options.versionDir, options.entry, options.dataDir, options.serviceRoot)
       : undefined;
   const versionDir = windowsRuntime?.code.path ?? realpath(options.versionDir);
   const entry = windowsRuntime

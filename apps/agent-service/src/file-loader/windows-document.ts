@@ -2,6 +2,19 @@ import { flatDocument } from './document.js';
 import { decodeXml, isElement, parseXml, textValue, xmlEntry, type XmlNode } from './xml.js';
 import { unzipBounded } from './zip.js';
 
+const XML_OMIT = new Set([
+  'binData',
+  'docOleData',
+  'binaryData',
+  'binary-data',
+  'del',
+  'delText',
+  'instrText',
+  'annotation',
+  'note',
+  'tracked-changes',
+]);
+
 /** Flatten paragraphs in document order, retaining runs, explicit spaces, tabs and breaks. */
 function xmlText(bytes: Uint8Array, odt: boolean): string {
   const root = odt
@@ -18,6 +31,7 @@ function xmlText(bytes: Uint8Array, odt: boolean): string {
       if (body && paragraph && text) output.push(text);
       return;
     }
+    if (XML_OMIT.has(node.localName)) return;
     body ||= node.localName === 'body';
     const block = body && (node.localName === 'p' || node.localName === 'h');
     paragraph ||= block;
@@ -82,12 +96,53 @@ const SYMBOL: Record<string, string> = {
   '}': '}',
 };
 const CODE_PAGES: Record<number, string> = {
+  0: 'windows-1252',
+  437: 'windows-1252',
+  850: 'windows-1252',
+  866: 'ibm866',
+  874: 'windows-874',
   932: 'shift_jis',
   936: 'gbk',
   949: 'euc-kr',
   950: 'big5',
+  1250: 'windows-1250',
+  1251: 'windows-1251',
+  1252: 'windows-1252',
+  1253: 'windows-1253',
+  1254: 'windows-1254',
+  1255: 'windows-1255',
+  1256: 'windows-1256',
+  1257: 'windows-1257',
+  1258: 'windows-1258',
+  10000: 'macintosh',
+  20127: 'windows-1252',
+  20866: 'koi8-r',
+  21866: 'koi8-u',
+  28591: 'iso-8859-1',
+  54936: 'gb18030',
   65001: 'utf-8',
 };
+
+function rtfCharset(codepage: number): string {
+  const candidate = Number.isSafeInteger(codepage)
+    ? (CODE_PAGES[codepage] ?? `windows-${codepage}`)
+    : 'windows-1252';
+  try {
+    new TextDecoder(candidate);
+    return candidate;
+  } catch {
+    return 'windows-1252';
+  }
+}
+
+function decodeBytes(bytes: number[], charset: string): string {
+  const input = Uint8Array.from(bytes);
+  try {
+    return new TextDecoder(charset).decode(input);
+  } catch {
+    return new TextDecoder('windows-1252').decode(input);
+  }
+}
 
 /** Interpret RTF groups, destinations, codepages and Unicode fallback characters without a native reader. */
 function rtfText(bytes: Uint8Array): string {
@@ -99,8 +154,7 @@ function rtfText(bytes: Uint8Array): string {
   let pending: number[] = [];
   let fallback = 0;
   function flush() {
-    if (pending.length)
-      output.push(new TextDecoder(state.charset).decode(Uint8Array.from(pending)));
+    if (pending.length) output.push(decodeBytes(pending, state.charset));
     pending = [];
   }
   while (token.lastIndex < source.length) {
@@ -147,7 +201,7 @@ function rtfText(bytes: Uint8Array): string {
       continue;
     }
     flush();
-    if (word === 'ansicpg') state.charset = CODE_PAGES[number] ?? 'windows-' + number;
+    if (word === 'ansicpg') state.charset = rtfCharset(number);
     else if (word === 'uc') state.skip = Math.min(255, Math.max(0, number));
     else if (word === 'u') {
       output.push(String.fromCharCode(number & 0xffff));

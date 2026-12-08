@@ -12,7 +12,7 @@ import {
 import path from 'node:path';
 import type { FetchLimits } from './installer.js';
 import { createBudget, DEFAULT_LIMITS } from './limits.js';
-import { isPathInside } from './windows-path.js';
+import { isPathInside, stripWindowsNamespace } from './windows-path.js';
 
 interface Publication {
   junctions: Map<string, string>;
@@ -31,7 +31,10 @@ async function inspectTree(root: string, dir: string, plan: Publication) {
         const id = `${info.dev}:${info.ino}`;
         plan.hardlinks.set(id, (plan.hardlinks.get(id) ?? info.nlink) - 1n);
       }
-    } else if (entry.isSymbolicLink() && path.isAbsolute(await readlink(file))) {
+    } else if (
+      entry.isSymbolicLink() &&
+      path.isAbsolute(stripWindowsNamespace(await readlink(file)))
+    ) {
       const target = await realpath(file);
       if (!isPathInside(target, root))
         throw new Error(
@@ -62,13 +65,14 @@ export async function publishWindowsTree(
   limits: FetchLimits,
 ): Promise<void> {
   const root = await realpath(tree);
+  const canonicalTarget = path.join(await realpath(path.dirname(target)), path.basename(target));
   const junctions = new Map<string, string>();
   const hardlinks = new Map<string, bigint>();
   await inspectTree(root, root, { junctions, hardlinks, budget: createBudget(limits) });
   if ([...hardlinks.values()].some((unaccounted) => unaccounted !== 0n))
     throw new Error('A plugin hard link has a name outside the reviewed tree.');
   if (junctions.size === 0 && hardlinks.size === 0) {
-    await rename(tree, target);
+    await rename(root, canonicalTarget);
     return;
   }
 
@@ -82,9 +86,13 @@ export async function publishWindowsTree(
       filter: (source) => !junctions.has(source),
     });
     for (const [file, to] of junctions) {
-      await symlink(path.join(target, to), path.join(copy, path.relative(root, file)), 'junction');
+      await symlink(
+        path.join(canonicalTarget, to),
+        path.join(copy, path.relative(root, file)),
+        'junction',
+      );
     }
-    await rename(copy, target);
+    await rename(copy, canonicalTarget);
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }

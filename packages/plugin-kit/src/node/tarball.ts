@@ -37,7 +37,7 @@ function escapes(target: string): boolean {
   return path.posix.isAbsolute(target) || target === '..' || target.startsWith('../');
 }
 
-interface DirectoryLink {
+export interface DirectoryLink {
   path: string;
   target: string;
 }
@@ -56,7 +56,7 @@ function validWindowsArchivePath(value: string, allowParent = false): boolean {
 const JUNCTION_REFUSALS = new Set(['EACCES', 'EPERM', 'ENOENT', 'ENOTDIR', 'EEXIST', 'EINVAL']);
 
 /** The native junction needs an absolute target. Validate both final paths before creating it. */
-async function createJunction(root: string, link: DirectoryLink): Promise<boolean> {
+export async function createJunction(root: string, link: DirectoryLink): Promise<boolean> {
   try {
     const file = path.join(root, link.path);
     const target = await realpath(path.join(root, link.target));

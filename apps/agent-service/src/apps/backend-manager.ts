@@ -216,6 +216,7 @@ export class AppBackends implements AppBackendPort {
       entry: path.join('server', 'index.mjs'),
       dataDir: this.deps.paths.data(appId),
       profileDir: this.deps.paths.profilesDir,
+      serviceRoot: this.deps.paths.dataDir,
       tier: 'sandboxed',
       network: 'internet',
     });
