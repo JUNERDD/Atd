@@ -20,6 +20,7 @@ import {
 } from '@atd/plugin-kit/node';
 import { createLogger, type Logger } from '../logging.js';
 import { readServiceId, servicePaths } from '../storage.js';
+import { clearDevCatalog, devCatalogFetchFor } from './dev-catalog.js';
 import {
   HOST_PLUGIN_IDS,
   loadHostPlugins,
@@ -152,6 +153,7 @@ export class PluginHost {
   static async closeFor(dataDir: string): Promise<void> {
     await PluginHost.hosts.get(dataDir)?.catch(() => undefined);
     PluginHost.hosts.delete(dataDir);
+    clearDevCatalog(dataDir);
     clearPluginPermissions(dataDir);
   }
 
@@ -165,6 +167,7 @@ export class PluginHost {
       logger: { info: log.info, warn: log.warn },
       hostApiVersion: ATD_HOST_API_VERSION,
       retainedRevisions: () => retainedRevisions(dataDir),
+      fetch: devCatalogFetchFor(dataDir),
       ...(catalogUrl ? { catalogUrl } : {}),
     });
     const host = new PluginHost(dataDir, paths.agentDir, installer, secrets, log);

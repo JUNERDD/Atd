@@ -6,13 +6,13 @@ import {
   type MarketplaceCategory,
   type MarketplaceLocalized,
 } from '@atd/agent-contracts';
-import { wireServiceBridge } from '../../lib/bridge-cache';
+import { bridgeKeys, wireServiceBridge } from '../../lib/bridge-cache';
 import { messageOf } from '../../lib/errors';
 import { queryClient } from '../../lib/query-client';
 import { serviceApi } from './extension-writes';
 import { useServiceStatus } from './use-service';
 
-export const MARKETPLACE_CATALOG_KEY = ['service', 'pluginCatalog'] as const;
+export const MARKETPLACE_CATALOG_KEY = [...bridgeKeys.serviceLists, 'pluginCatalog'] as const;
 
 /** Picks the localized string for the current renderer language (`zh*` -> `zh`, else `en`). */
 export function pickMarketplaceText(text: MarketplaceLocalized, language: string): string {
@@ -56,24 +56,30 @@ export function groupMarketplaceShelves(
  * and when the service reconnects.
  */
 export function useMarketplaceCatalog() {
-  const connected = useServiceStatus().status?.state === 'connected';
+  const serviceStatus = useServiceStatus().status;
+  const connected = serviceStatus?.state === 'connected';
+  const epoch = serviceStatus?.epoch ?? null;
   const bridge = window.desktop?.service;
 
   useEffect(() => {
     if (!bridge) return;
     let wasConnected = connected;
+    let wasEpoch = epoch;
     return bridge.onChange((event) => {
       if (event.type === 'extensions') {
         void queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY });
       } else if (event.type === 'status') {
         const nextConnected = event.status.state === 'connected';
-        if (nextConnected && !wasConnected) {
+        const nextEpoch = event.status.epoch;
+        const epochChanged = wasEpoch !== null && nextEpoch !== null && nextEpoch !== wasEpoch;
+        if (nextConnected && (!wasConnected || epochChanged)) {
           void queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY });
         }
         wasConnected = nextConnected;
+        wasEpoch = nextEpoch;
       }
     });
-  }, [bridge, connected]);
+  }, [bridge, connected, epoch]);
 
   const { data, error, isLoading, refetch } = useQuery(
     {

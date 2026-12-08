@@ -19,7 +19,9 @@
     "AI_CODE_SIGN_IDENTITY",
     "AI_DEVELOPMENT_TEAM",
     "AI_RENDERER_DEV_ORIGIN",
-    "AI_RENDERER_PORT"
+    "AI_RENDERER_PORT",
+    "ATD_PLUGIN_CATALOG_FILE",
+    "ATD_PLUGIN_CATALOG_URL"
   ],
   "tasks": {
     "build": {

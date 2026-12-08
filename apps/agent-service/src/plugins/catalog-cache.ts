@@ -13,6 +13,7 @@ import {
   type RawCatalogPlugin,
   type RawCatalogSnapshot,
 } from './catalog-enrich.js';
+import { isDevCatalogEnabled, resolveDevCatalogFile } from './dev-catalog.js';
 import { pluginHostPath, type PluginView } from './host.js';
 
 export const CATALOG_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -157,9 +158,19 @@ async function fetchRawCatalog(
     fetchImpl?: typeof globalThis.fetch;
     catalogUrl?: string;
     catalogFile?: string;
+    development?: boolean;
+    devPluginsDir?: string;
   } = {},
 ): Promise<RawCatalogSnapshot> {
-  const catalogFile = options.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
+  const explicitFile = options.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
+  const devFile =
+    explicitFile || options.catalogUrl || process.env.ATD_PLUGIN_CATALOG_URL?.trim()
+      ? null
+      : await resolveDevCatalogFile({
+          enabled: options.development ?? isDevCatalogEnabled(dataDir),
+          ...(options.devPluginsDir === undefined ? {} : { pluginsDir: options.devPluginsDir }),
+        });
+  const catalogFile = explicitFile || devFile;
   if (catalogFile) {
     try {
       const doc = parseCatalogDocument(JSON.parse(await readFile(catalogFile, 'utf8')));
@@ -252,9 +263,12 @@ export async function readMarketplaceCatalog(input: {
   fetchImpl?: typeof globalThis.fetch;
   catalogUrl?: string;
   catalogFile?: string;
+  development?: boolean;
+  devPluginsDir?: string;
 }): Promise<MarketplaceCatalogResponse> {
+  const development = input.development ?? isDevCatalogEnabled(input.dataDir);
   const bypassInflight = input.now !== undefined || input.fetchImpl !== undefined;
-  const key = `${input.dataDir}\0${input.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim() ?? ''}\0${input.catalogUrl ?? process.env.ATD_PLUGIN_CATALOG_URL?.trim() ?? ''}`;
+  const key = `${input.dataDir}\0${development ? '1' : '0'}\0${input.devPluginsDir ?? ''}\0${input.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim() ?? ''}\0${input.catalogUrl ?? process.env.ATD_PLUGIN_CATALOG_URL?.trim() ?? ''}`;
   let pending = bypassInflight ? undefined : inflightFetches.get(key);
   if (!pending) {
     pending = fetchRawCatalog(input.dataDir, input.log, {
@@ -263,6 +277,8 @@ export async function readMarketplaceCatalog(input: {
       ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
       ...(input.catalogUrl === undefined ? {} : { catalogUrl: input.catalogUrl }),
       ...(input.catalogFile === undefined ? {} : { catalogFile: input.catalogFile }),
+      development,
+      ...(input.devPluginsDir === undefined ? {} : { devPluginsDir: input.devPluginsDir }),
     });
     if (!bypassInflight) {
       inflightFetches.set(key, pending);

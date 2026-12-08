@@ -30,6 +30,7 @@ import { createMemoryConsolidator } from './memory/consolidation/index.js';
 import { createSystemProxy, type SystemProxy } from './network/system-proxy.js';
 import { readPluginAutomations } from './plugins/automations.js';
 import { PluginConsentUi } from './plugins/consent-routes.js';
+import { setDevCatalogEnabled } from './plugins/dev-catalog.js';
 import { PluginHost } from './plugins/host.js';
 import { pluginPermissionSource } from './plugins/permissions.js';
 import { shortcutHoldingCommands } from './plugins/shortcut-suggestions.js';
@@ -92,6 +93,7 @@ export async function createService(
   const startedAt = new Date().toISOString();
   const tier = options.tier ?? DEFAULT_PERMISSION_TIER;
   const isDev = options.development !== undefined;
+  setDevCatalogEnabled(config.paths.root, isDev);
   // Load independent profile stores and migrate legacy MCP secrets concurrently before recovery.
   const [ledger, addons, settings, folders] = await Promise.all([
     Ledger.load(config.paths),

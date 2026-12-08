@@ -33,6 +33,7 @@ import { logMemoryEvents, MemoryAuthority } from '../memory/index.js';
 import { readMarketplaceCatalog } from './catalog-cache.js';
 import { localizedPreview } from './consent-text.js';
 import { findInstalled, findPlugin, pluginDetail, toSummary } from './detail.js';
+import { setDevCatalogEnabled } from './dev-catalog.js';
 import { duplicateItem } from './duplicate.js';
 import { canAutoEnablePreview } from './fast-path.js';
 import { followPluginChange } from './follow-change.js';
@@ -52,6 +53,8 @@ export interface PluginRouteContext {
   log: Logger;
   /** The lazily loaded MCP authority (server.ts); only Personal MCP switches and copies load it. */
   mcp: () => Promise<McpAuthority>;
+  /** Enables local built website plugin catalog resolution for `--development` services. */
+  development?: boolean | undefined;
 }
 
 const ItemName = Type.String({ minLength: 1, maxLength: 256 });
@@ -111,6 +114,7 @@ export async function checkedPreview(
  * keeps authorization's view current and announces the lifecycle (plugins/host.ts).
  */
 export function registerPluginRoutes(app: FastifyInstance, ctx: PluginRouteContext): void {
+  if (ctx.development !== undefined) setDevCatalogEnabled(ctx.dataDir, ctx.development);
   const host = () => PluginHost.for(ctx.dataDir, ctx.log);
   // Start the host (and the one-time legacy migration) with the service, not on first use; the
   // service's stop awaits it (`PluginHost.closeFor`).

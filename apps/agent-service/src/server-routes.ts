@@ -76,6 +76,7 @@ export function registerDomainRoutes(app: FastifyInstance, deps: ServerDeps): vo
     agentDir: deps.config.paths.agentDir,
     log: deps.log,
     mcp: resolveMcp,
+    development: deps.development !== undefined,
   });
   registerPluginThemeRoutes(app, { dataDir: deps.config.paths.root, log: deps.log });
 
