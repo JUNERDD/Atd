@@ -1,18 +1,13 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { showErrorToast } from '../../components/toast-store';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { serviceApi } from './extension-writes';
+import type { PluginConnectRequest } from './plugin-connect-bus';
 import { readMcpRow, type ConnectStep } from './plugin-connect-ops';
+import { loadConnectSession, type LoadedConnectSession } from './plugin-connect-session';
 
 const AUTH_POLL_MS = 1_500;
 const AUTH_TIMEOUT_MS = 5 * 60_000;
 const SUCCESS_CLOSE_MS = 800;
-
-/** Opens the full Settings › Extensions install review page for an L2–L4 or permissioned catalog plugin. */
-export function openPluginInstallReview(pluginId: string): void {
-  void window.desktop?.agent
-    ?.openLink(`atd://plugins/${encodeURIComponent(pluginId)}`)
-    .catch(showErrorToast);
-}
 
 /**
  * Watches a server waiting on browser OAuth via `extensions` events and periodic status checks.
@@ -107,4 +102,44 @@ export function useConnectStepWatchers(
       onRetry: () => callbacksRef.current.onAuthRetry(),
     });
   }, [serverId, step]);
+}
+
+/** Loads the initial connect session once per open/retry, canceling cleanly on unmount. */
+export function useConnectSessionLoader(params: {
+  initializedRef: RefObject<boolean>;
+  request: PluginConnectRequest;
+  entry: MarketplaceCatalogEntry | null;
+  catalogLoading: boolean;
+  language: string;
+  initTick: number;
+  onLoaded: (loaded: LoadedConnectSession) => void;
+  onError: () => void;
+}): void {
+  const { initializedRef, request, entry, catalogLoading, language, initTick } = params;
+  const callbacksRef = useRef({ onLoaded: params.onLoaded, onError: params.onError });
+  useLayoutEffect(() => {
+    callbacksRef.current = { onLoaded: params.onLoaded, onError: params.onError };
+  });
+
+  useEffect(() => {
+    if (initializedRef.current) return;
+    if (!entry && catalogLoading && (request.mode ?? 'add') === 'add') return;
+    initializedRef.current = true;
+    let active = true;
+    let settled = false;
+    void loadConnectSession(request, entry, language).then(
+      (loaded) => {
+        settled = true;
+        if (active) callbacksRef.current.onLoaded(loaded);
+      },
+      () => {
+        settled = true;
+        if (active) callbacksRef.current.onError();
+      },
+    );
+    return () => {
+      active = false;
+      if (!settled) initializedRef.current = false;
+    };
+  }, [catalogLoading, entry, initTick, initializedRef, language, request]);
 }

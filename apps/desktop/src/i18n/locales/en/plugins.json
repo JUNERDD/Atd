@@ -288,6 +288,11 @@
       "action": "Add {{name}}",
       "adding": "Adding…"
     },
+    "review": {
+      "install": "Install {{name}}",
+      "installing": "Installing…",
+      "installedToast": "Installed {{name}}. Turn it on in Settings when you’re ready."
+    },
     "oauth": {
       "addBody": "Sign in to your {{name}} account in your browser to add and connect it.",
       "authBody": "Sign in to your {{name}} account in your browser to connect it.",

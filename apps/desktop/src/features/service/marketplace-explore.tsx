@@ -150,6 +150,15 @@ export function MarketplaceExplore({
       const preview = asInstallPreview(
         await serviceApi().previewPlugin({ kind: 'catalog', id: entry.id }),
       );
+      if (
+        preview.plugin.atd?.runtime !== undefined ||
+        preview.review.capabilities.length > 0 ||
+        preview.review.hooks.length > 0 ||
+        preview.review.stdio.length > 0
+      ) {
+        onReviewInstall(entry.id);
+        return;
+      }
       await serviceApi().installPlugin(preview.previewId, true);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),

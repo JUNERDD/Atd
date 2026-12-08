@@ -1,18 +1,16 @@
-import {
-  settingFields,
-  type MarketplaceCatalogEntry,
-  type McpApprovalRequestResult,
-  type PluginDetail,
-  type PluginInstallPreview,
-  type PluginSettings,
-  type SettingField,
+import type {
+  MarketplaceCatalogEntry,
+  McpApprovalRequestResult,
+  PluginDetail,
+  PluginInstallPreview,
+  PluginSettings,
+  SettingField,
 } from '@atd/agent-contracts';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
 import { serviceApi } from './extension-writes';
 import type { PluginConnectRequest } from './plugin-connect-bus';
-import { asInstallPreview, asPluginDetail } from './plugin-rows';
 import type { SettingDraft, SettingIssue } from './plugin-settings-draft';
 import { MARKETPLACE_CATALOG_KEY, pickMarketplaceText } from './use-marketplace-catalog';
 import { asMcpState } from './use-service';
@@ -20,6 +18,7 @@ import { asMcpState } from './use-service';
 export type ConnectStep =
   | 'loading'
   | 'loadError'
+  | 'review'
   | 'instant'
   | 'account'
   | 'browser'
@@ -112,6 +111,17 @@ function resolveLocaleText(locales: LocalesMap, text: string, language: string):
 }
 
 /** Resolves `%key%` titles and descriptions in a preview settings schema for `language`. */
+/** True when a catalog install preview declares zero runtime code, capabilities, and hooks. */
+export function hasZeroReviewPermissions(preview: PluginInstallPreview | null): boolean {
+  return (
+    preview !== null &&
+    preview.plugin.atd?.runtime === undefined &&
+    preview.review.capabilities.length === 0 &&
+    preview.review.hooks.length === 0
+  );
+}
+
+/** Localizes `%key%` tokens in a preview settings schema using the bundle's `locales` map. */
 export function localizePreviewSchema(
   schema: Record<string, unknown>,
   locales: LocalesMap,
@@ -195,6 +205,37 @@ function prerequisitesOf(
   });
 }
 
+export function resolveConnectCopy(
+  entry: MarketplaceCatalogEntry | null,
+  detail: PluginDetail | null,
+  pluginId: string,
+  language: string,
+) {
+  const title = entry
+    ? pickMarketplaceText(entry.title, language)
+    : detail?.plugin.displayName || detail?.plugin.name || pluginId;
+  const tagline = entry
+    ? pickMarketplaceText(entry.tagline, language)
+    : detail?.plugin.description || '';
+  const summary = entry ? pickMarketplaceText(entry.summary, language) : tagline;
+  return { title, tagline, summary };
+}
+
+export function applyConnectField(
+  prev: ConnectState,
+  key: string,
+  value: string | boolean,
+): ConnectState {
+  const { [key]: _dropped, ...issues } = prev.issues;
+  return { ...prev, inlineError: '', draft: { ...prev.draft, [key]: value }, issues };
+}
+
+export function toggleConnectSecretClear(prev: ConnectState, key: string): ConnectState {
+  const cleared = new Set(prev.cleared);
+  if (!cleared.delete(key)) cleared.add(key);
+  return { ...prev, inlineError: '', cleared, draft: { ...prev.draft, [key]: '' } };
+}
+
 export function invalidatePluginQueries() {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: MARKETPLACE_CATALOG_KEY }),
@@ -241,108 +282,4 @@ export async function checkLocalPrerequisites(
     return { ...item, ready: hit?.ready ?? false, ...(hit?.via ? { via: hit.via } : {}) };
   });
   return { items, allReady: items.every((item) => item.ready) };
-}
-
-export interface LoadedConnectSession {
-  step: ConnectStep;
-  detail: PluginDetail | null;
-  preview: PluginInstallPreview | null;
-  installed: boolean;
-  serverId: string | null;
-  fields: SettingField[];
-  storedSettings: PluginSettings | null;
-  prereqs: PrerequisiteCheckItem[];
-}
-
-function pickConnectFlow(
-  mode: 'add' | 'auth' | 'config',
-  installed: boolean,
-  entry: MarketplaceCatalogEntry | null,
-  row: ExtensionMcpRow | undefined,
-): 'instant' | 'oauth' | 'form' | 'local' {
-  if (mode === 'config') return 'form';
-  const needsApproval =
-    entry?.connectionState === 'needs_approval' ||
-    row?.approval === 'required' ||
-    row?.approval === 'changed';
-  if (mode === 'auth') return entry?.setupKind === 'local' || needsApproval ? 'local' : 'oauth';
-  if (installed) {
-    if (entry?.connectionState === 'needs_config') return 'form';
-    return entry?.setupKind === 'local' || needsApproval ? 'local' : 'oauth';
-  }
-  return entry?.setupKind ?? 'oauth';
-}
-
-/** Loads plugin detail, preview, settings schema, or local prerequisites for the initial step. */
-export async function loadConnectSession(
-  request: PluginConnectRequest,
-  entry: MarketplaceCatalogEntry | null,
-  language: string,
-): Promise<LoadedConnectSession> {
-  const mode = request.mode ?? 'add';
-  const detail =
-    entry?.installed || mode === 'auth' || mode === 'config' || !entry
-      ? await serviceApi()
-          .plugin(request.pluginId)
-          .then(asPluginDetail)
-          .catch(() => null)
-      : null;
-  const installed = detail !== null || Boolean(entry?.installed);
-  const serverId = await resolveServerId(
-    request.serverId ?? null,
-    request.pluginId,
-    detail,
-    null,
-    entry,
-  ).catch(() => null);
-  const row =
-    mode === 'auth' && serverId ? await readMcpRow(serverId).catch(() => undefined) : undefined;
-  const flow = pickConnectFlow(mode, installed, entry, row);
-  const base = {
-    detail,
-    preview: null,
-    installed,
-    serverId,
-    fields: [],
-    storedSettings: null,
-    prereqs: [],
-  };
-  if (flow === 'instant' || flow === 'oauth') {
-    return { ...base, step: flow === 'instant' ? 'instant' : 'account' };
-  }
-  if (flow === 'form') {
-    const storedSettings = detail?.settings ?? null;
-    let schema = storedSettings?.schema;
-    let preview: PluginInstallPreview | null = null;
-    if (!schema) {
-      preview = asInstallPreview(
-        await serviceApi().previewPlugin({ kind: 'catalog', id: request.pluginId }),
-      );
-      schema = localizePreviewSchema(
-        preview.plugin.atd?.settings?.schema ?? {},
-        preview.plugin.atd?.locales,
-        language,
-      );
-    }
-    return {
-      ...base,
-      preview,
-      storedSettings,
-      fields: settingFields(schema).fields,
-      step: 'form',
-    };
-  }
-  const preview =
-    !installed || !entry?.prerequisites?.length
-      ? asInstallPreview(
-          await serviceApi().previewPlugin({ kind: 'catalog', id: request.pluginId }),
-        )
-      : null;
-  const checked = await checkLocalPrerequisites(entry, preview, language);
-  return {
-    ...base,
-    preview,
-    prereqs: checked.items,
-    step: checked.allReady ? 'localReady' : 'localMissing',
-  };
 }

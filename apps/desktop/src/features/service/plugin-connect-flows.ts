@@ -10,6 +10,7 @@ import type {
 import { asMcpConfig, type ExtensionMcpConfig } from './extension-detail-rows';
 import { serviceApi } from './extension-writes';
 import {
+  hasZeroReviewPermissions,
   invalidatePluginQueries,
   readMcpRow,
   resolveServerId,
@@ -76,28 +77,29 @@ export interface ConnectFlowInput {
   onInstalled?: (detail: PluginDetail) => void;
 }
 
-function hasZeroReviewPermissions(preview: PluginInstallPreview | null): boolean {
-  return (
-    preview !== null &&
-    preview.plugin.atd?.runtime === undefined &&
-    preview.review.capabilities.length === 0 &&
-    preview.review.hooks.length === 0
-  );
+export { hasZeroReviewPermissions };
+
+/** Thrown when installing a fetched preview requires explicit permission review first. */
+export class ReviewRequiredError extends Error {
+  constructor(readonly preview: PluginInstallPreview) {
+    super('Permission review required before installing this plugin.');
+  }
 }
 
-/** True when adding this plugin must open the full permission-review page instead of the quick sheet. */
-export function needsFullPermissionReview(
-  mode: string | undefined,
-  installed: boolean,
-  entry: MarketplaceCatalogEntry | null,
-  preview: PluginInstallPreview | null,
-): boolean {
-  if ((mode ?? 'add') !== 'add' || installed) return false;
-  if (entry !== null && entry.layer > 1) return true;
-  return preview !== null && !hasZeroReviewPermissions(preview);
+/** Installs an explicitly reviewed plugin disabled and opens its Settings page to enable it. */
+export async function installReviewedPlugin(
+  pluginId: string,
+  preview: PluginInstallPreview,
+): Promise<PluginDetail> {
+  const detail = asPluginDetail(await serviceApi().installPlugin(preview.previewId));
+  void invalidatePluginQueries();
+  await window.desktop?.settings
+    .openItem({ section: 'extensions', plugin: pluginId })
+    .catch(() => undefined);
+  return detail;
 }
 
-/** Installs from the official catalog if needed, using `enable: true` only when L1 fast-path eligible. */
+/** Installs from the official catalog if needed, refusing unreviewed runtime/permission bundles. */
 export async function ensurePluginInstalled(input: {
   pluginId: string;
   installed: boolean;
@@ -111,12 +113,14 @@ export async function ensurePluginInstalled(input: {
     input.preview && Date.parse(input.preview.expiresAt) > Date.now() + 5_000
       ? input.preview
       : asInstallPreview(await serviceApi().previewPlugin({ kind: 'catalog', id: input.pluginId }));
+  if (!hasZeroReviewPermissions(preview)) {
+    throw new ReviewRequiredError(preview);
+  }
   const fastEnable =
     input.enable &&
     preview.source.kind === 'catalog' &&
     preview.engine?.compatible !== false &&
-    preview.review.stdio.length === 0 &&
-    hasZeroReviewPermissions(preview);
+    preview.review.stdio.length === 0;
   const detail = asPluginDetail(
     await serviceApi().installPlugin(preview.previewId, fastEnable ? true : undefined),
   );

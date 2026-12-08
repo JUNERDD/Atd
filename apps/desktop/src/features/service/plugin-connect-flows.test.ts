@@ -7,11 +7,15 @@ import type {
 import {
   approveAndConnectLocal,
   ensurePluginInstalled,
-  needsFullPermissionReview,
+  installReviewedPlugin,
+  prepareOAuthServer,
+  ReviewRequiredError,
   saveAndProbeForm,
 } from './plugin-connect-flows';
+import { loadConnectSession } from './plugin-connect-session';
 
 const mockService = {
+  plugin: vi.fn(),
   previewPlugin: vi.fn(),
   installPlugin: vi.fn(),
   setPluginSettings: vi.fn(),
@@ -20,17 +24,22 @@ const mockService = {
   mcpRequestApproval: vi.fn(),
   mcpConnect: vi.fn(),
   mcpServers: vi.fn(),
+  checkPluginPrerequisites: vi.fn(),
 };
 
 vi.mock('./extension-writes', () => ({
   serviceApi: () => mockService,
 }));
 
-vi.mock('./plugin-connect-ops', () => ({
-  invalidatePluginQueries: () => Promise.resolve(),
-  readMcpRow: vi.fn().mockResolvedValue({ serverId: 'plugin:acme:api', approval: 'notRequired' }),
-  resolveServerId: vi.fn().mockResolvedValue('plugin:acme:api'),
-}));
+vi.mock('./plugin-connect-ops', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./plugin-connect-ops')>();
+  return {
+    ...actual,
+    invalidatePluginQueries: () => Promise.resolve(),
+    readMcpRow: vi.fn().mockResolvedValue({ serverId: 'plugin:acme:api', approval: 'notRequired' }),
+    resolveServerId: vi.fn().mockResolvedValue('plugin:acme:api'),
+  };
+});
 
 function makePreview(overrides?: {
   runtime?: boolean;
@@ -38,15 +47,24 @@ function makePreview(overrides?: {
   hooks?: boolean;
 }): PluginInstallPreview {
   const hash = 'a'.repeat(64);
+  const emptyDiff = {
+    capabilities: { added: [], removed: [] },
+    hosts: { added: [], removed: [] },
+    hooks: { added: [], removed: [] },
+    executables: { added: [], removed: [] },
+    kinds: { added: [], removed: [] },
+  };
   return {
     previewId: 'prev-1',
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
     source: { kind: 'catalog', id: 'acme' },
-    resolved: { kind: 'catalog', id: 'acme', version: '1.0.0', integrity: 'sha512-x' },
+    resolved: { version: '1.0.0', integrity: 'sha512-x' },
+    revision: 'b'.repeat(32),
     plugin: {
-      format: 'atd',
+      format: 'agent-plugins',
       manifest: { name: 'acme', version: '1.0.0', description: 'Acme' },
       components: [],
+      userConfig: [],
       diagnostics: [],
       atd: {
         engines: { atd: '^1.1.0' },
@@ -61,47 +79,31 @@ function makePreview(overrides?: {
             ? [{ event: 'tool.before', mode: 'observe', priority: 0, volatile: false }]
             : [],
         },
-        shortcuts: [],
+        locales: {},
       },
     },
+    fingerprint: { permissionsHash: hash, executables: [], content: {} },
     review: {
-      runtime: overrides?.runtime
-        ? { entry: 'runtime/index.mjs', activation: [], resident: false }
-        : null,
-      counts: [],
       stdio: [],
+      urls: [],
       scripts: [],
       capabilities: overrides?.capabilities
-        ? [{ op: 'selection.read', tier: 'grant', purpose: 'Read selection', hosts: [] }]
+        ? [{ op: 'selection.read', purpose: 'Read selection' }]
         : [],
-      hooks: overrides?.hooks ? [{ event: 'tool.before', mode: 'observe' }] : [],
+      hooks: overrides?.hooks
+        ? [{ event: 'tool.before', mode: 'observe', priority: 0, volatile: false }]
+        : [],
       netHosts: [],
       anyHost: false,
       executables: [],
     },
     permissions: {
       hash,
-      diff: {
-        kind: 'first',
-        runtimeAdded: false,
-        runtimeRemoved: false,
-        addedCapabilities: [],
-        removedCapabilities: [],
-        addedHosts: [],
-        removedHosts: [],
-        addedHooks: [],
-        removedHooks: [],
-        addedStdio: [],
-        removedStdio: [],
-        addedScripts: [],
-        removedScripts: [],
-        addedExecutables: [],
-        removedExecutables: [],
-      },
+      diff: emptyDiff,
       needsReview: Boolean(overrides?.runtime || overrides?.capabilities || overrides?.hooks),
     },
     engine: { required: '^1.1.0', compatible: true },
-  } as unknown as PluginInstallPreview;
+  };
 }
 
 function makeDetail(enabled = false): PluginDetail {
@@ -174,34 +176,84 @@ function makeEntry(layer: 1 | 2 | 3 | 4): MarketplaceCatalogEntry {
 describe('plugin-connect-flows security & retry invariants', () => {
   afterEach(() => {
     vi.clearAllMocks();
+    Reflect.deleteProperty(window, 'desktop');
   });
 
-  it('routes non-L1 and permissioned plugins to full review and never bypasses fastEnable', async () => {
-    expect(needsFullPermissionReview('add', false, makeEntry(4), null)).toBe(true);
-    expect(needsFullPermissionReview('add', false, makeEntry(2), null)).toBe(true);
-    expect(
-      needsFullPermissionReview('add', false, makeEntry(1), makePreview({ runtime: true })),
-    ).toBe(true);
-    expect(
-      needsFullPermissionReview('add', false, makeEntry(1), makePreview({ capabilities: true })),
-    ).toBe(true);
-    expect(needsFullPermissionReview('add', false, makeEntry(1), makePreview())).toBe(false);
-    expect(needsFullPermissionReview('config', true, makeEntry(2), null)).toBe(false);
+  it('refuses unreviewed runtime/permission installs across all flows with ReviewRequiredError', async () => {
+    const runtimePreview = makePreview({ runtime: true, hooks: true });
+    mockService.previewPlugin.mockResolvedValue(runtimePreview);
 
-    mockService.installPlugin.mockResolvedValue(makeDetail(false));
-    const onInstalled = vi.fn();
-    const res = await ensurePluginInstalled({
-      pluginId: 'acme',
-      installed: false,
-      detail: null,
-      preview: makePreview({ runtime: true, hooks: true }),
-      enable: true,
-      onInstalled,
-    });
-    expect(mockService.installPlugin).toHaveBeenCalledWith('prev-1', undefined);
+    await expect(
+      ensurePluginInstalled({
+        pluginId: 'acme',
+        installed: false,
+        detail: null,
+        preview: null,
+        enable: true,
+      }),
+    ).rejects.toBeInstanceOf(ReviewRequiredError);
+
+    await expect(
+      prepareOAuthServer({
+        pluginId: 'acme',
+        installed: false,
+        detail: null,
+        preview: null,
+        serverId: null,
+        entry: makeEntry(1),
+      }),
+    ).rejects.toBeInstanceOf(ReviewRequiredError);
+
+    await expect(
+      approveAndConnectLocal({
+        pluginId: 'acme',
+        installed: false,
+        detail: null,
+        preview: null,
+        serverId: null,
+        entry: makeEntry(1),
+      }),
+    ).rejects.toBeInstanceOf(ReviewRequiredError);
+
+    expect(mockService.installPlugin).not.toHaveBeenCalled();
     expect(mockService.setPluginEnabled).not.toHaveBeenCalled();
-    expect(onInstalled).toHaveBeenCalledTimes(1);
-    expect(res.added).toBe(true);
+  });
+
+  it('lands loadConnectSession on review for uninstalled L2-L4 or null-entry bundles in any mode', async () => {
+    const capPreview = makePreview({ capabilities: true });
+    mockService.plugin.mockRejectedValue(new Error('not installed'));
+    mockService.previewPlugin.mockResolvedValue(capPreview);
+
+    const fromMissingEntry = await loadConnectSession(
+      { pluginId: 'acme', mode: 'auth' },
+      null,
+      'en',
+    );
+    expect(fromMissingEntry.step).toBe('review');
+    expect(fromMissingEntry.preview).toEqual(capPreview);
+
+    const fromL4Entry = await loadConnectSession(
+      { pluginId: 'acme', mode: 'add' },
+      makeEntry(4),
+      'en',
+    );
+    expect(fromL4Entry.step).toBe('review');
+  });
+
+  it('installReviewedPlugin installs disabled and opens Settings via openItem (never agent.openLink)', async () => {
+    const openItem = vi.fn().mockResolvedValue(undefined);
+    const openLink = vi.fn().mockRejectedValue(new Error('Only web links can be opened.'));
+    Object.defineProperty(window, 'desktop', {
+      configurable: true,
+      value: { settings: { openItem }, agent: { openLink } },
+    });
+    mockService.installPlugin.mockResolvedValue(makeDetail(false));
+
+    const detail = await installReviewedPlugin('acme', makePreview({ runtime: true }));
+    expect(detail.plugin.enabled).toBe(false);
+    expect(mockService.installPlugin).toHaveBeenCalledWith('prev-1');
+    expect(openItem).toHaveBeenCalledWith({ section: 'extensions', plugin: 'acme' });
+    expect(openLink).not.toHaveBeenCalled();
   });
 
   it('records installed state before post-install throws so retry never reuses consumed previewId', async () => {

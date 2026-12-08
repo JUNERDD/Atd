@@ -3,30 +3,34 @@ import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
 import { showToast } from '../../components/toast-store';
 import { serviceApi } from './extension-writes';
-import { openPluginInstallReview, useConnectStepWatchers } from './plugin-connect-auth-watch';
+import { useConnectSessionLoader, useConnectStepWatchers } from './plugin-connect-auth-watch';
 import type { PluginConnectRequest } from './plugin-connect-bus';
 import {
   approveAndConnectLocal,
   completeManualOAuth,
   ensurePluginInstalled,
   humanizeFormError,
-  needsFullPermissionReview,
+  installReviewedPlugin,
   prepareOAuthServer,
+  ReviewRequiredError,
   saveAndProbeForm,
   validateConnectForm,
 } from './plugin-connect-flows';
 import {
+  applyConnectField,
   checkLocalPrerequisites,
   initialConnectState,
   invalidatePluginQueries,
-  loadConnectSession,
+  resolveConnectCopy,
+  resolveServerId,
+  toggleConnectSecretClear,
   type ApprovalDenialReason,
   type ConnectState,
   type ConnectStep,
   type PrerequisiteCheckItem,
 } from './plugin-connect-ops';
 import { settingDraft } from './plugin-settings-draft';
-import { pickMarketplaceText, useMarketplaceCatalog } from './use-marketplace-catalog';
+import { useMarketplaceCatalog } from './use-marketplace-catalog';
 
 export type { ApprovalDenialReason, ConnectStep, PrerequisiteCheckItem };
 
@@ -49,19 +53,19 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
   const connectedRef = useRef(false);
   const inFlightRef = useRef(false);
   const initializedRef = useRef(false);
+  const installedSyncRef = useRef(state.installed);
   const latestRef = useRef({ onClose, request, state, entry, title: '', language, t });
   const patch = (update: Partial<ConnectState> | ((prev: ConnectState) => ConnectState)) => {
     if (aliveRef.current)
       setState((prev) => (typeof update === 'function' ? update(prev) : { ...prev, ...update }));
   };
 
-  const title = entry
-    ? pickMarketplaceText(entry.title, language)
-    : state.detail?.plugin.displayName || state.detail?.plugin.name || request.pluginId;
-  const tagline = entry
-    ? pickMarketplaceText(entry.tagline, language)
-    : state.detail?.plugin.description || '';
-  const summary = entry ? pickMarketplaceText(entry.summary, language) : tagline;
+  const { title, tagline, summary } = resolveConnectCopy(
+    entry,
+    state.detail,
+    request.pluginId,
+    language,
+  );
   const usesBundledRuntime = state.prereqs.some((item) => item.ready && item.via === 'bundled');
   useLayoutEffect(() => {
     latestRef.current = { onClose, request, state, entry, title, language, t };
@@ -90,37 +94,24 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     patch({ step: nextStep, busy: false, inlineError: '' });
   };
 
-  useEffect(() => {
-    if (initializedRef.current) return;
-    if (!entry && catalog.loading && (request.mode ?? 'add') === 'add') return;
-    initializedRef.current = true;
-    let active = true;
-    let settled = false;
-    void loadConnectSession(request, entry, language).then(
-      (loaded) => {
-        settled = true;
-        if (!active) return;
-        if (needsFullPermissionReview(request.mode, loaded.installed, entry, loaded.preview)) {
-          openPluginInstallReview(request.pluginId);
-          return latestRef.current.onClose();
-        }
-        patch({
-          ...loaded,
-          draft: settingDraft(loaded.fields, (key) => loaded.storedSettings?.values[key]?.value),
-          issues: {},
-          cleared: new Set(),
-        });
-      },
-      () => {
-        settled = true;
-        if (active) patch({ step: 'loadError' });
-      },
-    );
-    return () => {
-      active = false;
-      if (!settled) initializedRef.current = false;
-    };
-  }, [catalog.loading, entry, initTick, language, request]);
+  useConnectSessionLoader({
+    initializedRef,
+    request,
+    entry,
+    catalogLoading: catalog.loading,
+    language,
+    initTick,
+    onLoaded: (loaded) => {
+      installedSyncRef.current = loaded.installed;
+      patch({
+        ...loaded,
+        draft: settingDraft(loaded.fields, (key) => loaded.storedSettings?.values[key]?.value),
+        issues: {},
+        cleared: new Set(),
+      });
+    },
+    onError: () => patch({ step: 'loadError' }),
+  });
 
   useConnectStepWatchers(state.step, state.serverId, {
     onSuccessClose: () => {
@@ -131,12 +122,18 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     onAuthRetry: () => patch({ step: 'retry' }),
   });
 
-  const run = async (action: () => Promise<void>) => {
+  const run = async (action: () => Promise<void>, onError?: (error: unknown) => void) => {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     patch({ busy: true, inlineError: '' });
     try {
       await action();
+    } catch (error) {
+      if (error instanceof ReviewRequiredError) {
+        patch({ preview: error.preview, step: 'review', inlineError: '' });
+      } else {
+        onError?.(error);
+      }
     } finally {
       inFlightRef.current = false;
       patch({ busy: false });
@@ -147,13 +144,15 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     detail: PluginDetail | null;
     preview: PluginInstallPreview | null;
     added: boolean;
-  }) =>
+  }) => {
+    installedSyncRef.current = true;
     patch({
       detail: res.detail,
       preview: res.added ? null : res.preview,
       installed: true,
       ...(res.added ? { addedInSession: true } : {}),
     });
+  };
 
   const flowInput = () => {
     const cur = latestRef.current.state;
@@ -182,14 +181,19 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
   };
 
   const startExistingAuth = (origin: 'oauth' | 'tenant') =>
-    run(async () => {
-      if (!state.serverId) return patch({ step: 'loadError' });
-      try {
-        await beginAuth(origin, state.serverId);
-      } catch {
-        patch({ step: 'retry' });
-      }
-    });
+    run(
+      async () => {
+        const cur = latestRef.current.state;
+        const target =
+          cur.serverId ??
+          (await resolveServerId(null, request.pluginId, cur.detail, cur.preview, entry).catch(
+            () => null,
+          ));
+        if (!target) return patch({ step: 'loadError' });
+        await beginAuth(origin, target);
+      },
+      () => patch({ step: 'retry' }),
+    );
 
   const handleFormSubmit = (formId: string) => {
     const { fields, draft, cleared, storedSettings } = state;
@@ -199,8 +203,8 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       document.getElementById(`${formId}-${checked.firstIssueKey}`)?.focus();
       return;
     }
-    void run(async () => {
-      try {
+    void run(
+      async () => {
         const { outcome, preview, added } = await saveAndProbeForm({
           ...flowInput(),
           values: checked.values,
@@ -219,10 +223,9 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
           patch({ inlineError: outcome.message });
           if (fields[0]) document.getElementById(`${formId}-${fields[0].key}`)?.focus();
         }
-      } catch (error) {
-        patch({ inlineError: humanizeFormError(error, fields, t) });
-      }
-    });
+      },
+      (error) => patch({ inlineError: humanizeFormError(error, fields, t) }),
+    );
   };
 
   return {
@@ -237,93 +240,90 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       onClose();
     },
     setField: (key: string, value: string | boolean) =>
-      patch((prev) => {
-        const { [key]: _dropped, ...issues } = prev.issues;
-        return { ...prev, inlineError: '', draft: { ...prev.draft, [key]: value }, issues };
-      }),
-    toggleSecretClear: (key: string) =>
-      patch((prev) => {
-        const cleared = new Set(prev.cleared);
-        if (!cleared.delete(key)) cleared.add(key);
-        return { ...prev, inlineError: '', cleared, draft: { ...prev.draft, [key]: '' } };
-      }),
+      patch((prev) => applyConnectField(prev, key, value)),
+    toggleSecretClear: (key: string) => patch((prev) => toggleConnectSecretClear(prev, key)),
     backToForm: () => patch({ inlineError: '', step: 'form' }),
     retryLoad: () => {
       initializedRef.current = false;
       patch({ step: 'loading', inlineError: '' });
       setInitTick((n) => n + 1);
     },
+    handleReviewInstall: () =>
+      run(
+        async () => {
+          if (!state.preview) return patch({ step: 'loadError' });
+          const detail = await installReviewedPlugin(request.pluginId, state.preview);
+          recordInstalled({ detail, preview: null, added: true });
+          showToast({ kind: 'info', text: t('connect.review.installedToast', { name: title }) });
+          onClose();
+        },
+        () => patch({ inlineError: t('connect.loadError.description') }),
+      ),
     handleInstantAdd: () =>
-      run(async () => {
-        try {
+      run(
+        async () => {
           recordInstalled(await ensurePluginInstalled({ ...flowInput(), enable: true }));
           finishConnected('success', t('connect.addedToast', { name: title }));
-        } catch {
-          patch({ inlineError: t('connect.loadError.description') });
-        }
-      }),
+        },
+        () => patch({ inlineError: t('connect.loadError.description') }),
+      ),
     handleOAuthPrimary: () =>
-      run(async () => {
-        try {
+      run(
+        async () => {
           const res = await prepareOAuthServer(flowInput());
           recordInstalled(res);
           if (!res.serverId)
             return finishConnected('success', t('connect.addedToast', { name: title }));
           await beginAuth('oauth', res.serverId);
-        } catch {
+        },
+        () =>
           patch(
-            latestRef.current.state.installed
+            installedSyncRef.current
               ? { step: 'retry' }
               : { inlineError: t('connect.loadError.description') },
-          );
-        }
-      }),
+          ),
+      ),
     handleOAuthSkip: () =>
-      run(async () => {
-        try {
+      run(
+        async () => {
           await ensurePluginInstalled({ ...flowInput(), enable: true });
           showToast({
             kind: 'info',
             text: t(
               entry?.authOptional ? 'connect.addedToast' : 'connect.addedWithoutSignInToast',
-              {
-                name: title,
-              },
+              { name: title },
             ),
           });
           if (entry?.authOptional) notifyConnected();
           onClose();
-        } catch {
-          patch({ inlineError: t('connect.loadError.description') });
-        }
-      }),
+        },
+        () => patch({ inlineError: t('connect.loadError.description') }),
+      ),
     handleRetryAuth: () => startExistingAuth(state.authOrigin),
     handleTenantLogin: () => startExistingAuth('tenant'),
     handleManualAuthComplete: (input: string) =>
-      run(async () => {
-        if (!state.serverId || !input.trim()) return;
-        try {
+      run(
+        async () => {
+          if (!state.serverId || !input.trim()) return;
           if (await completeManualOAuth(state.serverId, input))
             finishConnected(state.authOrigin === 'tenant' ? 'tenantSuccess' : 'success');
           else patch({ step: 'retry' });
-        } catch {
-          patch({ step: 'retry' });
-        }
-      }),
+        },
+        () => patch({ step: 'retry' }),
+      ),
     handleFormSubmit,
     handleRecheckPrereqs: () =>
-      run(async () => {
-        patch({ step: 'localCheck' });
-        try {
+      run(
+        async () => {
+          patch({ step: 'localCheck' });
           const checked = await checkLocalPrerequisites(entry, state.preview, language);
           patch({ prereqs: checked.items, step: checked.allReady ? 'localReady' : 'localMissing' });
-        } catch {
-          patch({ step: 'loadError' });
-        }
-      }),
+        },
+        () => patch({ step: 'loadError' }),
+      ),
     handleLocalAllow: () =>
-      run(async () => {
-        try {
+      run(
+        async () => {
           const { outcome, preview, added } = await approveAndConnectLocal(flowInput());
           recordInstalled({ detail: outcome.detail, preview, added });
           if (outcome.serverId) patch({ serverId: outcome.serverId });
@@ -335,9 +335,8 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
             'success',
             outcome.serverId ? undefined : t('connect.addedToast', { name: title }),
           );
-        } catch {
-          patch({ inlineError: t('connect.form.errors.generic') });
-        }
-      }),
+        },
+        () => patch({ inlineError: t('connect.form.errors.generic') }),
+      ),
   };
 }

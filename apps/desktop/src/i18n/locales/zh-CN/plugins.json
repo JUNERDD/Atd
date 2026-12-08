@@ -288,6 +288,11 @@
       "action": "添加 {{name}}",
       "adding": "正在添加…"
     },
+    "review": {
+      "install": "安装 {{name}}",
+      "installing": "正在安装…",
+      "installedToast": "已安装 {{name}}，准备好后可在设置中开启。"
+    },
     "oauth": {
       "addBody": "在浏览器中登录你的 {{name}} 账号，即可完成添加并连接。",
       "authBody": "在浏览器中登录你的 {{name}} 账号以完成连接。",

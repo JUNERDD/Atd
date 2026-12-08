@@ -1,12 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Check, CircleAlert, Copy, ExternalLink, Sparkles, Terminal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import type { PluginInstallPreview } from '@atd/agent-contracts';
 import { Alert, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
 import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../components/toast-store';
 import type { ApprovalDenialReason, PrerequisiteCheckItem } from './plugin-connect-ops';
-import { SecurityDetailsDisclosure, StepInlineError } from './plugin-connect-steps';
+import {
+  ConnectLoadingStep,
+  SecurityDetailsDisclosure,
+  StepInlineError,
+} from './plugin-connect-steps';
+import { PluginInstallPreviewView } from './plugin-install-preview';
 import { canConfirmMcpApproval } from './use-service-mcp';
 
 function openGuideLink(url: string) {
@@ -174,5 +180,114 @@ export function LocalDeniedStep({
       <AlertTitle>{t('connect.local.deniedTitle')}</AlertTitle>
       <AlertDescription>{detail}</AlertDescription>
     </Alert>
+  );
+}
+
+/** Full permission-review preview shown inside the connect sheet for L2–L4 / permissioned bundles. */
+export function ConnectReviewStep({
+  preview,
+  error,
+}: {
+  preview: PluginInstallPreview | null;
+  error: string;
+}) {
+  return (
+    <>
+      {preview ? <PluginInstallPreviewView preview={preview} /> : null}
+      <StepInlineError message={error} />
+    </>
+  );
+}
+
+/** Renders the body of the four local-runtime connect steps. */
+export function LocalConnectBody({
+  step,
+  title,
+  addedInSession,
+  usesBundledRuntime,
+  prereqs,
+  inlineError,
+  deniedReason,
+}: {
+  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
+  title: string;
+  addedInSession: boolean;
+  usesBundledRuntime: boolean;
+  prereqs: readonly PrerequisiteCheckItem[];
+  inlineError: string;
+  deniedReason: ApprovalDenialReason | null;
+}) {
+  const { t } = useTranslation('plugins');
+  if (step === 'localCheck')
+    return <ConnectLoadingStep text={t('connect.local.checking', { name: title })} />;
+  if (step === 'localMissing') return <LocalMissingStep name={title} prereqs={prereqs} />;
+  if (step === 'localReady') {
+    return (
+      <LocalReadyStep
+        name={title}
+        prereqs={prereqs}
+        usesBundledRuntime={usesBundledRuntime}
+        error={inlineError}
+      />
+    );
+  }
+  return <LocalDeniedStep name={title} addedInSession={addedInSession} reason={deniedReason} />;
+}
+
+/** Renders the footer actions of the four local-runtime connect steps. */
+export function LocalConnectFooter({
+  step,
+  busy,
+  installed,
+  canApprove,
+  close,
+  onRecheck,
+  onAllow,
+  outlineBtn,
+  primaryBtn,
+}: {
+  step: 'localCheck' | 'localMissing' | 'localReady' | 'localDenied';
+  busy: boolean;
+  installed: boolean;
+  canApprove: boolean;
+  close: () => void;
+  onRecheck: () => void;
+  onAllow: () => void;
+  outlineBtn: (label: string, onClick?: () => void, lockWhileBusy?: boolean) => ReactNode;
+  primaryBtn: (
+    label: string,
+    opts?: { onClick?: () => void; disabled?: boolean; form?: string },
+  ) => ReactNode;
+}) {
+  const { t } = useTranslation('plugins');
+  if (step === 'localCheck') return <>{outlineBtn(t('connect.cancel'), close, false)}</>;
+  if (step === 'localMissing') {
+    return (
+      <>
+        {outlineBtn(t('connect.cancel'))}
+        {primaryBtn(t('connect.local.checkAgain'), { onClick: onRecheck })}
+      </>
+    );
+  }
+  if (step === 'localReady') {
+    return (
+      <>
+        {outlineBtn(t('connect.cancel'))}
+        {primaryBtn(
+          busy
+            ? t('connect.local.allowing')
+            : installed
+              ? t('connect.local.reviewAndAllow')
+              : t('connect.local.addAndAllow'),
+          { disabled: !canApprove, onClick: onAllow },
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      {outlineBtn(t('connect.later'))}
+      {primaryBtn(t('connect.local.reviewAgain'), { disabled: !canApprove, onClick: onAllow })}
+    </>
   );
 }

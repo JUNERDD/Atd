@@ -15,7 +15,11 @@ import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Spinner } from '@atd/ui/components/spinner';
 import { showErrorToast } from '../../components/toast-store';
 import { subscribePluginConnect, type PluginConnectRequest } from './plugin-connect-bus';
-import { LocalDeniedStep, LocalMissingStep, LocalReadyStep } from './plugin-connect-local-steps';
+import {
+  ConnectReviewStep,
+  LocalConnectBody,
+  LocalConnectFooter,
+} from './plugin-connect-local-steps';
 import {
   BrowserWaitingStep,
   ConnectLoadErrorStep,
@@ -97,6 +101,18 @@ function PluginConnectSheet({
         <>
           {outlineBtn(t('connect.cancel'), close, false)}
           {primaryBtn(t('connect.retry'), { onClick: c.retryLoad })}
+        </>
+      );
+      break;
+    case 'review':
+      body = <ConnectReviewStep preview={c.preview} error={c.inlineError} />;
+      footer = (
+        <>
+          {outlineBtn(t('connect.cancel'))}
+          {primaryBtn(
+            busy ? t('connect.review.installing') : t('connect.review.install', { name: title }),
+            { disabled: !c.preview, onClick: () => void c.handleReviewInstall() },
+          )}
         </>
       );
       break;
@@ -219,55 +235,32 @@ function PluginConnectSheet({
       );
       break;
     case 'localCheck':
-      body = <ConnectLoadingStep text={t('connect.local.checking', { name: title })} />;
-      footer = outlineBtn(t('connect.cancel'), close, false);
-      break;
     case 'localMissing':
-      body = <LocalMissingStep name={title} prereqs={c.prereqs} />;
-      footer = (
-        <>
-          {outlineBtn(t('connect.cancel'))}
-          {primaryBtn(t('connect.local.checkAgain'), {
-            onClick: () => void c.handleRecheckPrereqs(),
-          })}
-        </>
-      );
-      break;
     case 'localReady':
+    case 'localDenied':
       body = (
-        <LocalReadyStep
-          name={title}
-          prereqs={c.prereqs}
+        <LocalConnectBody
+          step={step}
+          title={title}
+          addedInSession={c.addedInSession}
           usesBundledRuntime={c.usesBundledRuntime}
-          error={c.inlineError}
+          prereqs={c.prereqs}
+          inlineError={c.inlineError}
+          deniedReason={c.deniedReason}
         />
       );
       footer = (
-        <>
-          {outlineBtn(t('connect.cancel'))}
-          {primaryBtn(
-            busy
-              ? t('connect.local.allowing')
-              : c.installed
-                ? t('connect.local.reviewAndAllow')
-                : t('connect.local.addAndAllow'),
-            { disabled: !canApprove, onClick: () => void c.handleLocalAllow() },
-          )}
-        </>
-      );
-      break;
-    case 'localDenied':
-      body = (
-        <LocalDeniedStep name={title} addedInSession={c.addedInSession} reason={c.deniedReason} />
-      );
-      footer = (
-        <>
-          {outlineBtn(t('connect.later'))}
-          {primaryBtn(t('connect.local.reviewAgain'), {
-            disabled: !canApprove,
-            onClick: () => void c.handleLocalAllow(),
-          })}
-        </>
+        <LocalConnectFooter
+          step={step}
+          busy={busy}
+          installed={c.installed}
+          canApprove={canApprove}
+          close={close}
+          onRecheck={() => void c.handleRecheckPrereqs()}
+          onAllow={() => void c.handleLocalAllow()}
+          outlineBtn={outlineBtn}
+          primaryBtn={primaryBtn}
+        />
       );
       break;
     case 'success':
