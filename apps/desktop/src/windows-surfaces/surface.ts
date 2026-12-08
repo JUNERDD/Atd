@@ -33,8 +33,13 @@ interface SurfaceState {
   cancelIndex: number;
   source: string;
   follow: boolean;
+  focusOwned: boolean;
   buttons: HTMLButtonElement[];
   current: CardMessage | undefined;
+}
+
+function isComposingKey(event: KeyboardEvent): boolean {
+  return event.isComposing || event.keyCode === 229;
 }
 
 function queryDom(): SurfaceDom | null {
@@ -89,6 +94,7 @@ export function mountSurface(bridge: OverlayBridge, dom: SurfaceDom): void {
     cancelIndex: -1,
     source: '',
     follow: false,
+    focusOwned: false,
     buttons: [],
     current: undefined,
   };
@@ -108,6 +114,7 @@ export function mountSurface(bridge: OverlayBridge, dom: SurfaceDom): void {
       Number.isSafeInteger(index) &&
       index >= 0
     ) {
+      state.focusOwned = false;
       const includesDraft =
         index === state.submitIndex || Boolean(state.current?.draftActions?.includes(index));
       bridge.postMessage(
@@ -163,10 +170,13 @@ export function mountSurface(bridge: OverlayBridge, dom: SurfaceDom): void {
     if (!data.append) state.source = '';
     state.submitIndex = data.input?.submitIndex ?? -1;
 
+    if (fresh || !data.input) {
+      state.focusOwned = false;
+      dom.reply.value = '';
+    }
     dom.reply.hidden = !data.input;
     dom.reply.placeholder = data.input?.placeholder ?? '';
     dom.reply.setAttribute('aria-label', dom.reply.placeholder);
-    if (fresh) dom.reply.value = '';
 
     const labels = resolveLabels(data.labels);
     document.body.toggleAttribute('data-edge', Boolean(data.edge));
@@ -201,19 +211,44 @@ export function mountSurface(bridge: OverlayBridge, dom: SurfaceDom): void {
     if (!data.markdown) paint(state.generation);
   }
 
+  function releaseFocus(): void {
+    if (!state.focusOwned) return;
+    state.focusOwned = false;
+    bridge.postMessage({ generation: state.generation, focus: false });
+  }
+
   dom.grip.addEventListener('pointerdown', (event) => {
     if (event.isTrusted && event.button === 0 && state.current?.edgeSide) {
       bridge.postMessage({ kind: 'edgeDrag', generation: state.generation });
     }
   });
   dom.reply.addEventListener('pointerdown', (event) => {
-    if (event.isTrusted) bridge.postMessage({ generation: state.generation, focus: true });
+    if (event.isTrusted) {
+      state.focusOwned = true;
+      bridge.postMessage({ generation: state.generation, focus: true });
+    }
   });
-  dom.reply.addEventListener('blur', () => {
-    bridge.postMessage({ generation: state.generation, focus: false });
+  dom.reply.addEventListener('focus', () => {
+    if (state.current?.input) state.focusOwned = true;
+  });
+  document.addEventListener('focusout', (event) => {
+    if (!dom.title.isConnected || !state.focusOwned) return;
+    const next = event.relatedTarget;
+    if (
+      next instanceof Node &&
+      document.contains(next) &&
+      next !== document.body &&
+      next !== document.documentElement
+    ) {
+      return;
+    }
+    releaseFocus();
+  });
+  window.addEventListener('blur', () => {
+    if (dom.title.isConnected) releaseFocus();
   });
   dom.reply.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.isComposing) {
+    if (event.key === 'Enter' && !isComposingKey(event)) {
       select(event, state.generation, state.submitIndex);
     }
   });
@@ -221,7 +256,7 @@ export function mountSurface(bridge: OverlayBridge, dom: SurfaceDom): void {
   new ResizeObserver(updateScrollEdges).observe(dom.content);
   dom.content.addEventListener('scroll', updateScrollEdges, { passive: true });
   document.addEventListener('keydown', (event) => {
-    if (dom.title.isConnected && event.key === 'Escape') {
+    if (dom.title.isConnected && event.key === 'Escape' && !isComposingKey(event)) {
       select(event, state.generation, state.cancelIndex);
     }
   });

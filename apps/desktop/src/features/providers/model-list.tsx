@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Settings2 } from 'lucide-react';
 import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -103,14 +102,11 @@ export function ModelList({
       ? JSON.stringify([value.connectionId, value.modelId])
       : undefined;
   const windows = rendererPlatform() === 'win32';
-  const [active, setActive] = useState(selectedValue ?? '');
   return (
     <Command
       shouldFilter={false}
       label={searchLabel}
-      {...(windows
-        ? { value: active, onValueChange: setActive }
-        : selectedValue !== undefined && { defaultValue: selectedValue })}
+      {...(selectedValue !== undefined && { defaultValue: selectedValue })}
       className="min-h-0 bg-transparent"
       onKeyDownCapture={(event) => {
         if (isComposingKey(event)) return;
@@ -127,8 +123,8 @@ export function ModelList({
             !primary &&
             firstEnabled?.getAttribute('aria-selected') === 'true');
         if (count < total && shouldReveal) flushSync(() => revealAll());
-        // cmdk handles Command-arrow itself. On Windows use its controlled value to move to the
-        // equivalent endpoint and update aria-activedescendant.
+        // cmdk handles Command-arrow itself. On Windows forward Ctrl-arrow as Home/End so cmdk's
+        // own store.setState updates aria-selected, aria-activedescendant, and scroll position.
         if (
           windows &&
           primary &&
@@ -138,13 +134,13 @@ export function ModelList({
           (up || down)
         ) {
           event.preventDefault();
-          const items = [...event.currentTarget.querySelectorAll(itemSelector)];
-          const target = down ? items.at(-1) : items[0];
-          const key = target?.getAttribute('data-value');
-          if (key) {
-            setActive(key);
-            target?.scrollIntoView({ block: 'nearest' });
-          }
+          event.currentTarget.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: down ? 'End' : 'Home',
+              bubbles: true,
+              cancelable: true,
+            }),
+          );
         }
       }}
     >

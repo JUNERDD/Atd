@@ -104,7 +104,9 @@ function TooltipTrigger({
       onPointerMove={(event) => {
         onPointerMove?.(event);
         if (event.pointerType === 'touch') return;
-        instance?.onPointerMove(event.currentTarget);
+        if (instance && !instance.onPointerMove(event.currentTarget)) {
+          event.preventDefault();
+        }
       }}
       onPointerLeave={(event) => {
         onPointerLeave?.(event);

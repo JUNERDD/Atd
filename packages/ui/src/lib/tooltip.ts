@@ -17,7 +17,7 @@ export interface TooltipInstance {
   disabled: boolean;
   setTrigger: (element: HTMLElement | null) => void;
   onPointerEnter: (trigger: HTMLElement) => void;
-  onPointerMove: (trigger: HTMLElement) => void;
+  onPointerMove: (trigger: HTMLElement) => boolean;
   onPointerLeave: () => void;
   onPointerDown: () => void;
   onClick: () => void;
@@ -207,8 +207,9 @@ export function useTooltipSession({
     },
     onPointerMove(element) {
       if (disabled || isTriggerUnavailable(element)) {
+        if (hoverRef.current) staleRadixHoverRef.current = true;
         hoverRef.current = false;
-        return;
+        return false;
       }
       if (!hoverRef.current) {
         hoverRef.current = true;
@@ -226,6 +227,7 @@ export function useTooltipSession({
           latest.commitOpen(true);
         }, effectiveDelay);
       }
+      return true;
     },
     onPointerLeave() {
       hoverRef.current = false;

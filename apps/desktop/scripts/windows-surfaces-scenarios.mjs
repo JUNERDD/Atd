@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createWindowsSurfaceMediaScenarios } from './windows-surfaces-media-scenarios.mjs';
 
 const LABELS = {
   en: { moreActions: 'More actions', moveMiniPanel: 'Move mini panel', original: 'Original' },
@@ -94,9 +95,9 @@ async function verifyMarkdownIslands({ page, post, capture, bounds, errors, bloc
 }
 
 async function verifyActivityAndApproval({ page, post, capture }) {
-  await post({
+  const overview = {
     ...BASE,
-    identity: 'activity',
+    identity: 'task-activity',
     generation: 2,
     title: 'Task activity',
     buttons: [{ label: 'Review' }, { label: 'Draft' }],
@@ -107,19 +108,21 @@ async function verifyActivityAndApproval({ page, post, capture }) {
       },
       { title: 'Running', rows: [{ title: 'Draft', detail: '', status: 'In progress', index: 1 }] },
     ],
-  });
+  };
+  await post(overview);
   assert.equal(await page.locator('#groups button').count(), 2);
   await page.getByRole('button', { name: /Review.*Approve changes/ }).click();
   await capture('tasks');
 
-  await post({
+  const detail = {
     ...BASE,
-    identity: 'task-activity-detail',
+    identity: 'task-activity',
     generation: 3,
     body: 'Approval details\n' + 'Verify one synthetic change.\n'.repeat(72),
     input: { submitIndex: 0, placeholder: 'Type a reply' },
     buttons: [{ label: 'Reply', primary: true }],
-  });
+  };
+  await post(detail);
   await capture('approval');
   const content = page.locator('#content');
   assert(await content.evaluate((node) => node.scrollHeight > node.clientHeight));
@@ -146,43 +149,21 @@ async function verifyActivityAndApproval({ page, post, capture }) {
     ),
   );
   assert.equal(await content.evaluate((node) => node.scrollTop), 0);
-}
 
-async function verifyVideoRetention({ page, post }) {
-  await post({
-    ...BASE,
-    identity: 'result-lightbox',
-    generation: 4,
-    media: { kind: 'video', zoomPercent: 100 },
-    buttons: [{ label: 'Close', dismiss: true }],
-  });
-  await page.locator('video').evaluate(async (video) => {
-    const canvas = document.createElement('canvas');
-    const painter = canvas.getContext('2d');
-    const stream = canvas.captureStream(24);
-    const timer = setInterval(() => {
-      painter.fillStyle = '#395acb';
-      painter.fillRect(0, 0, canvas.width, canvas.height);
-    }, 30);
-    video.removeAttribute('src');
-    video.srcObject = stream;
-    video.muted = true;
-    await video.play();
-    window.overlayFixtureVideo = { video, stream, timer };
-  });
-  await page.waitForFunction(() => window.overlayFixtureVideo.video.currentTime > 0);
-  await post(appearance(4, true, true));
-  await page.setViewportSize({ width: 360, height: 265 });
+  // Moving focus to another control inside the overlay keeps OS focus owned by the card.
+  await page.keyboard.press('Tab');
   assert(
-    await page.locator('video').evaluate((node) => {
-      const { video, stream, timer } = window.overlayFixtureVideo;
-      const retained =
-        node === video && node.srcObject === stream && !node.paused && node.currentTime > 0;
-      clearInterval(timer);
-      stream.getTracks().forEach((track) => track.stop());
-      return retained;
-    }),
+    await page.evaluate(
+      () =>
+        document.activeElement?.tagName === 'BUTTON' &&
+        !window.chrome.webview.events.some((event) => event.focus === false),
+    ),
   );
+
+  // Returning to a no-input card and then a new prompt under the shared identity clears the draft.
+  await post({ ...overview, generation: 4 });
+  await post({ ...detail, generation: 5 });
+  assert.equal(await reply.inputValue(), '');
 }
 
 async function verifyStreamingScroll({ page, post, capture }) {
@@ -292,50 +273,10 @@ async function verifyMiniPanelAndContrast({ context, page, post, capture }) {
   await capture('mini-contrast');
 }
 
-async function verifyDelayedImageMedia({ page, origin, post }) {
-  await page.setViewportSize({ width: 460, height: 280 });
-  const png = await page.evaluate(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 4;
-    return canvas.toDataURL().split(',')[1];
-  });
-  const resource = `${origin}/media`;
-  for (const [generation, valid] of [
-    [14, true],
-    [15, false],
-  ]) {
-    await page.reload();
-    await page.waitForFunction(() => window.chrome.webview.events.some((event) => event.ready));
-    const { promise: request, resolve: resolveRequest, reject } = Promise.withResolvers();
-    const deadline = setTimeout(() => reject(new Error(`Missing media for ${generation}`)), 5000);
-    await page.route(resource, resolveRequest);
-    await post({
-      ...BASE,
-      identity: `delayed-image-${generation}`,
-      generation,
-      media: { kind: 'image', zoomPercent: 100 },
-      buttons: [{ label: 'Close', dismiss: true }],
-    });
-    const route = await request;
-    clearTimeout(deadline);
-    await page.evaluate(
-      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
-    );
-    const painted = () =>
-      page.evaluate((id) => window.chrome.webview.events.some((e) => e.painted === id), generation);
-    assert.equal(await painted(), false);
-    await route.fulfill({
-      contentType: 'image/png',
-      body: valid ? Buffer.from(png, 'base64') : Buffer.from('invalid'),
-    });
-    await page.waitForFunction(
-      ({ id, key }) => window.chrome.webview.events.some((event) => event[key] === id),
-      { id: generation, key: valid ? 'painted' : 'mediaFailed' },
-    );
-    assert.equal(await painted(), valid);
-    await page.unroute(resource);
-  }
-}
+const { verifyVideoRetention, verifyDelayedImageMedia } = createWindowsSurfaceMediaScenarios(
+  BASE,
+  appearance,
+);
 
 export const windowsSurfaceScenarios = [
   verifyMarkdownIslands,

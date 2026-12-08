@@ -51,20 +51,50 @@ it('jumps to both ends using Ctrl in the actual Windows model picker, including 
     />,
   );
   const search = screen.getByRole('combobox', { name: 'Find a model' });
+  const list = screen.getByRole('listbox');
   expect(screen.queryByRole('option', { name: /Model 104/ })).toBeNull();
   fireEvent.keyDown(search, { key: 'ArrowDown', ctrlKey: true });
   const last = await screen.findByRole('option', { name: /Model 104/ });
+  expect(last.id).toBeTruthy();
   expect(last).toHaveAttribute('aria-selected', 'true');
+  await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', last.id));
+  expect(list).toHaveAttribute('aria-activedescendant', last.id);
   fireEvent.keyDown(search, { key: 'Enter' });
   expect(onSelect).toHaveBeenCalledExactlyOnceWith({
     connectionId: 'example',
     modelId: 'model-104',
   });
   fireEvent.keyDown(search, { key: 'ArrowUp', ctrlKey: true });
-  await waitFor(() =>
-    expect(screen.getByRole('option', { name: /Model 000/ })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    ),
+  const first = screen.getByRole('option', { name: /Model 000/ });
+  expect(first.id).toBeTruthy();
+  await waitFor(() => expect(first).toHaveAttribute('aria-selected', 'true'));
+  await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', first.id));
+  expect(list).toHaveAttribute('aria-activedescendant', first.id);
+});
+
+it('updates aria-activedescendant when jumping from a pre-selected model on Windows', async () => {
+  vi.stubGlobal('__atdPlatform', 'win32');
+  installBridge();
+  render(
+    <ModelList
+      connections={[connection]}
+      value={{ connectionId: 'example', modelId: 'model-050' }}
+      searchLabel="Find a model"
+      onSelect={vi.fn()}
+    />,
   );
+  const search = screen.getByRole('combobox', { name: 'Find a model' });
+  const list = screen.getByRole('listbox');
+  expect(screen.getByRole('option', { name: /Model 050/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  fireEvent.keyDown(search, { key: 'ArrowUp', ctrlKey: true });
+  const first = screen.getByRole('option', { name: /Model 000/ });
+  await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', first.id));
+  expect(list).toHaveAttribute('aria-activedescendant', first.id);
+  fireEvent.keyDown(search, { key: 'ArrowDown', ctrlKey: true });
+  const last = await screen.findByRole('option', { name: /Model 104/ });
+  await waitFor(() => expect(search).toHaveAttribute('aria-activedescendant', last.id));
+  expect(list).toHaveAttribute('aria-activedescendant', last.id);
 });

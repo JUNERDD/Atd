@@ -38,7 +38,10 @@ export type ActivationCapture = { keys: SelectionToolbarKey[] } | { invalid: tru
  * recorder intentionally collects keys across the gesture. The platform decides which keys can
  * be held while selecting; any other key ends the capture as invalid.
  */
-export function useActivationKeysCapture(onCapture: (capture: ActivationCapture) => void) {
+export function useActivationKeysCapture(
+  onCapture: (capture: ActivationCapture) => void,
+  onUnavailable?: () => void,
+) {
   const [keys, { start: startRecorder, stop: stopRecorder, resetKeys, isRecording }] =
     useRecordHotkeys(false, ['tab', 'escape']);
   const { start, stop, cancel, isActive, isPending, preparing } = useRecordingSession({
@@ -47,6 +50,7 @@ export function useActivationKeysCapture(onCapture: (capture: ActivationCapture)
       stopRecorder();
       resetKeys();
     },
+    ...(onUnavailable ? { onUnavailable } : {}),
   });
   useRecordingBoundaries(isRecording || preparing, cancel, isPending);
   useEffect(() => {

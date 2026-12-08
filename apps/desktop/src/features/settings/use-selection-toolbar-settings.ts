@@ -80,6 +80,7 @@ export function withExcludedApps(
  */
 export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
   const { t } = useTranslation('settings');
+  const { t: tCommon } = useTranslation('common');
   const bridge = window.desktop?.settings;
   const value = snapshot?.selectionToolbar ?? DEFAULT_SELECTION_TOOLBAR;
   const [errors, setErrors] = useState<Partial<Record<ErrorOwner, string>>>({});
@@ -165,12 +166,17 @@ export function useSelectionToolbarSettings(snapshot: SettingsSnapshot | null) {
     }
   }
 
-  const capture = useActivationKeysCapture((result) => {
-    if ('invalid' in result)
-      setErrors({ activation: t('selectionToolbar.activation.errors.keys') });
-    else if (result.keys.join() !== value.activationKeys.join())
-      void save('activation', { ...value, activationKeys: result.keys });
-  });
+  const capture = useActivationKeysCapture(
+    (result) => {
+      if ('invalid' in result)
+        setErrors({ activation: t('selectionToolbar.activation.errors.keys') });
+      else if (result.keys.join() !== value.activationKeys.join())
+        void save('activation', { ...value, activationKeys: result.keys });
+    },
+    () => {
+      if (windows) setErrors({ activation: tCommon('shortcuts.recordingUnavailable') });
+    },
+  );
 
   function toggleRecording() {
     if (capture.recording) return capture.cancel();
