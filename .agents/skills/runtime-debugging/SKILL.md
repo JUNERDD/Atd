@@ -12,7 +12,7 @@ Reuse the user's dev environment, start it if needed, attach tooling, and read f
 
 - A change's acceptance criteria depend on what actually renders or what the native window does.
 - A bug report describes behavior you cannot settle by reading source: computed styles, focus order, bridge or relay round-trips, window geometry, console errors, network calls.
-- You need evidence for [Visual Acceptance](../../../AGENTS.md#visual-acceptance), or a repeatable repro for a flaky interaction.
+- You need evidence for [Visual Acceptance](../atd-design-system/SKILL.md#visual-acceptance), or a repeatable repro for a flaky interaction.
 
 Not for: pure source questions or aesthetic judgement — Web Inspector answers what is computed and rendered, not whether it looks good.
 
@@ -76,3 +76,21 @@ Each fresh data directory otherwise starts the onboarding intro again. Within an
 
 - Preserve the user's dev environment after ordinary verification. Clean up explicitly requested isolated instances you started: interrupt their Turbo process so the service releases its lock and removes `endpoint.json`, and the app it opened quits; release their ports and delete their temporary data directories.
 - Report the exact command, the facts read, and the unverified remainder. Keep throwaway scripts out of the repository tree; durable automated checks belong in the existing Vitest, service, or Swift tests.
+
+## Environment Rules
+
+These rules come from the root `AGENTS.md`; its launch rule still applies.
+
+| Surface                                                          | Launch                                                                                                                             | Attach                                                                                              |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Service (HTTP, stream, dev restart)                              | Reuse the running dev service, or start `pnpm dev:headless`; ready once the dev data directory has `endpoint.json`                 | HTTP to the `url` in `endpoint.json` with the bearer token from `auth/token` in the same directory. |
+| Native app, Debug (layout, bridge, relay, windows, surfaces)     | Reuse the running Debug app, or start `pnpm dev`, which opens it once the service and Vite answer                                  | Safari Web Inspector for the page; Xcode's debugger or the app's logs for the shell.                |
+| Native app, Release (explicit Release verification request only) | `open --env AI_AGENT_DATA_DIR=<devDataDir> <Release Atd.app>` with the installed app quit and no service using that data directory | The app's and the bundled service's logs; no Web Inspector.                                         |
+
+- The installed app's data directory remains outside ordinary development scope; use the user's dev data directory and existing overrides. When the user explicitly requests isolation, give the service and Debug app the same temporary `AI_AGENT_DATA_DIR` and use a verified free renderer port. Access to the dev environment does not authorize unrelated conversation history, credential disclosure, data resets, or destructive changes.
+- A Release build shares the bundle id `com.junerdd.ai` with the installed app (the Electron 0.2.1 release until the P7 switch), and with it the Accessibility grant and the single-instance check. Run it only briefly with the installed app quit, and expect to grant the installed app Accessibility again afterwards.
+- Debug builds set WKWebView [`isInspectable`](https://developer.apple.com/documentation/webkit/wkwebview/isinspectable). The expected path is Safari → Settings → Advanced → "Show features for web developers", then Develop → this Mac → the Atd page. WKWebView exposes no CDP endpoint, so CDP clients such as chrome-devtools-mcp cannot attach to the native app.
+- Check whether the existing dev service and renderer are ready before launching replacements. For a new launch, verify its configured port is free (`lsof -nP -iTCP:<port> -sTCP:LISTEN`) and poll for readiness. The service takes an OS-assigned port; Vite uses 5181 unless the existing `AI_RENDERER_PORT` configuration moves it, and `scripts/dev-guard.mjs` refuses a busy port. A busy port calls for identifying and reusing the intended dev instance, not automatically creating an isolated one. Clean up task-owned temporary instances after explicitly requested isolated checks; preserve the user's dev environment.
+- Renderer probes that POST to a loopback collector are blocked by the CSP header the scheme handler sends (`apps/macos/Sources/AICore/Relay/ContentSecurityPolicy.swift`; `index.html` has no meta CSP) — a passing `curl` never proves the page's fetch works. Temporarily extend the development `connect-src` with the collector origin, rebuild and reopen the Debug app (HMR does not refresh a CSP), and revert the edit at cleanup without committing it.
+- The renderer is a WebKit page; the Swift shell is not a page. Use Xcode's debugger or the app's logs for the shell, the relay, and window geometry.
+- Keep throwaway debugging scripts and screenshots in gitignored `tmp/` or `apps/desktop/.artifacts/`, and extend the existing Vitest, service, or Swift tests for durable checks instead of adding a parallel harness.
