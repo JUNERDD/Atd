@@ -1,8 +1,10 @@
 import {
+  checkPluginPrerequisites,
   configurePlugin,
   decidePluginShortcut,
   duplicatePluginItem,
   getPlugin,
+  getPluginCatalog,
   installPlugin,
   listPluginShortcuts,
   listPlugins,
@@ -21,12 +23,15 @@ import {
   PluginIdSchema,
   PluginInstallRequestSchema,
   PluginItemKindSchema,
+  PluginPrerequisitesCheckRequestSchema,
   PluginPreviewIdSchema,
   PluginPreviewRequestSchema,
   PluginSettingsRequestSchema,
   PluginShortcutDecisionRequestSchema,
+  type MarketplaceCatalogResponse,
   type PluginConfigRequest,
   type PluginItemKind,
+  type PluginPrerequisitesCheckResponse,
   type PluginPreviewRequest,
   type PluginSettingsRequest,
   type PluginShortcutDecisionRequest,
@@ -105,6 +110,15 @@ export const PluginRequestSchema = Type.Union([
     {
       action: Type.Literal('pluginsInstall'),
       previewId: PluginInstallRequestSchema.properties.previewId,
+      enable: PluginInstallRequestSchema.properties.enable,
+    },
+    { additionalProperties: false },
+  ),
+  Type.Object({ action: Type.Literal('pluginCatalog') }, { additionalProperties: false }),
+  Type.Object(
+    {
+      action: Type.Literal('pluginPrerequisitesCheck'),
+      commands: PluginPrerequisitesCheckRequestSchema.properties.commands,
     },
     { additionalProperties: false },
   ),
@@ -159,7 +173,11 @@ export interface ServicePluginBridge {
   /** Reads a preview made outside the app (`atd plugin push`); answers its `PluginInstallPreview`. */
   readPluginPreview: (previewId: string) => Promise<unknown>;
   /** Installs (or updates) from a preview; answers the plugin's `PluginDetail`. */
-  installPlugin: (previewId: string) => Promise<unknown>;
+  installPlugin: (previewId: string, enable?: boolean) => Promise<unknown>;
+  /** Curated official marketplace catalog merged with installed and connection state. */
+  pluginCatalog: () => Promise<MarketplaceCatalogResponse>;
+  /** Checks whether local prerequisite commands are available on PATH or bundled. */
+  checkPluginPrerequisites: (commands: string[]) => Promise<PluginPrerequisitesCheckResponse>;
   uninstallPlugin: (id: string) => Promise<{ removed: true }>;
   /** `PluginShortcutListResponse`: every plugin command's suggested shortcut and its state. */
   pluginShortcuts: () => Promise<unknown>;
@@ -206,7 +224,11 @@ export function handlePluginRequest(
     case 'pluginsReadPreview':
       return readPluginPreview(options, request.previewId);
     case 'pluginsInstall':
-      return installPlugin(options, request.previewId);
+      return installPlugin(options, request.previewId, undefined, request.enable);
+    case 'pluginCatalog':
+      return getPluginCatalog(options);
+    case 'pluginPrerequisitesCheck':
+      return checkPluginPrerequisites(options, request.commands);
     case 'pluginsUninstall':
       return uninstallPlugin(options, request.id);
     case 'pluginShortcuts':

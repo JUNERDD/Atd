@@ -150,6 +150,8 @@ export async function handleExtensionRequest(
     case 'pluginsUpdatePreview':
     case 'pluginsReadPreview':
     case 'pluginsInstall':
+    case 'pluginCatalog':
+    case 'pluginPrerequisitesCheck':
     case 'pluginsUninstall':
     case 'pluginShortcuts':
     case 'pluginShortcutsDecide':

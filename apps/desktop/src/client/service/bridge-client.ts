@@ -57,7 +57,15 @@ export function createServiceBridge(
     previewPlugin: (source) => invoke({ action: 'pluginsPreview', source }),
     previewPluginUpdate: (id) => invoke({ action: 'pluginsUpdatePreview', id }),
     readPluginPreview: (previewId) => invoke({ action: 'pluginsReadPreview', previewId }),
-    installPlugin: (previewId) => invoke({ action: 'pluginsInstall', previewId }),
+    installPlugin: (previewId, enable) =>
+      invoke({
+        action: 'pluginsInstall',
+        previewId,
+        ...(enable === undefined ? {} : { enable }),
+      }),
+    pluginCatalog: () => invoke({ action: 'pluginCatalog' }),
+    checkPluginPrerequisites: (commands) =>
+      invoke({ action: 'pluginPrerequisitesCheck', commands }),
     uninstallPlugin: (id) => invoke({ action: 'pluginsUninstall', id }),
     pluginShortcuts: () => invoke({ action: 'pluginShortcuts' }),
     decidePluginShortcut: (commandId, decision) =>
