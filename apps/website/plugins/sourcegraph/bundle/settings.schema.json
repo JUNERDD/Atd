@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["instanceHost"],
+  "properties": {
+    "instanceHost": {
+      "type": "string",
+      "title": "Sourcegraph Instance Host",
+      "description": "Hostname of your Sourcegraph Cloud or self-hosted instance without https://.",
+      "examples": ["acme.sourcegraphcloud.com"],
+      "helpUrl": "https://sourcegraph.com/docs/api/mcp"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "huggingface",
+  "version": "1.0.0",
+  "description": "Connect Atd to Hugging Face Hub with optional OAuth sign-in and official Apache-2.0 ML skills covering Hub CLI, datasets, papers, Spaces, Gradio, and TRL training.",
+  "homepage": "https://github.com/huggingface/skills",
+  "repository": "https://github.com/huggingface/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Hugging Face",
+    "url": "https://huggingface.co"
+  },
+  "keywords": ["huggingface", "models", "datasets", "papers", "spaces", "gradio", "trl", "skills"]
+}

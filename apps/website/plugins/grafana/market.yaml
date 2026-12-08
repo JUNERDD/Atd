@@ -1,0 +1,55 @@
+category: developer
+order: 210
+updated: 2026-12-08
+en:
+  title: Grafana
+  tagline: Query Prometheus metrics, Loki logs, dashboards, and Grafana alerts.
+  summary: Connects Atd to your Grafana Cloud or self-hosted Grafana instance using a service account token in your Keychain to run PromQL and LogQL queries and review dashboards and alerts.
+  overview: |-
+    Ask plain-language questions over your Grafana dashboards, Prometheus metrics, and Loki logs without hand-writing complex queries from memory. Enter your Grafana URL and a service account token stored in your macOS Keychain.
+
+    Requires the official Grafana local connector installed on your Mac, which Atd checks for before connecting.
+  uses:
+    - title: Run PromQL and LogQL queries
+      text: Query Prometheus time series and Loki log streams directly from your troubleshooting conversation.
+    - title: Inspect dashboards and panels
+      text: Find dashboards by tag or service and summarize panel queries and thresholds.
+    - title: Review alert rules and OnCall
+      text: Check active firing alerts, silencing rules, and current OnCall shifts.
+  demo:
+    surface: panel
+    caption: Ask Atd to query recent error rates in Prometheus through Grafana.
+    steps:
+      - user: Check the 5xx rate for payments-api over the past 30 minutes in Grafana.
+      - tool:
+          name: grafana:query_prometheus
+          input: expr="sum(rate(http_requests_total{service=\"payments-api\",status=~\"5..\"}[5m]))"
+          output:
+            - 'Peak: 14.2 req/s at 14:10 UTC (baseline: 0.1 req/s)'
+      - agent: payments-api 5xx errors jumped to 14.2 req/s at 14:10 UTC. Want me to pull matching Loki error logs from the same window?
+zh:
+  title: Grafana
+  tagline: 在 Atd 中查询 Prometheus 指标、Loki 日志与 Grafana 告警。
+  summary: 通过钥匙串中的服务账号令牌连接 Grafana Cloud 或自托管实例，执行 PromQL 与 LogQL 查询、检索仪表盘并审查告警与值班信息。
+  overview: |-
+    无需凭记忆手写复杂的查询语句，即可在对话中直接分析 Grafana 仪表盘、Prometheus 指标与 Loki 日志。填写 Grafana 实例地址与保存在 macOS 钥匙串中的服务账号令牌即可连接。
+
+    本插件依赖本机安装 Grafana 官方本地连接工具，Atd 会在启用前自动检测环境。
+  uses:
+    - title: 执行 PromQL 与 LogQL 查询
+      text: 在排障对话中直接查询时序指标与结构化日志流，快速验证假设。
+    - title: 检索仪表盘与面板配置
+      text: 按服务或标签找到目标 Dashboard，汇总关键指标与告警阈值。
+    - title: 核查告警规则与值班排班
+      text: 查看当前触发的告警、静默策略与 Grafana OnCall 值班状态。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Grafana 查询 payments-api 过去 30 分钟的 5xx 错误率。
+    steps:
+      - user: 用 Grafana 查一下 payments-api 过去 30 分钟的 5xx 错误率。
+      - tool:
+          name: grafana:query_prometheus
+          input: expr="sum(rate(http_requests_total{service=\"payments-api\",status=~\"5..\"}[5m]))"
+          output:
+            - 峰值：14:10 UTC 达到 14.2 req/s（日常基线 0.1 req/s）
+      - agent: payments-api 在 14:10 UTC 出现 5xx 激增，峰值达 14.2 req/s。需要我顺带拉取该时段的 Loki 错误日志吗？

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "arize-ax",
+  "version": "1.0.0",
+  "description": "Connect Atd to Arize AX with OAuth sign-in and official MIT skills for LLM trace inspection, dataset evaluation, experiments, and prompt optimization.",
+  "homepage": "https://github.com/Arize-ai/arize-skills",
+  "repository": "https://github.com/Arize-ai/arize-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Arize AI",
+    "url": "https://arize.com"
+  },
+  "keywords": ["arize", "arize-ax", "llm-observability", "evals", "traces", "prompts", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "arize-ax": {
+          "clientId": "arize-cli"
+        }
+      }
+    }
+  }
+}

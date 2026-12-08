@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wandb",
+  "version": "1.0.0",
+  "description": "Connect Atd to Weights & Biases with a Keychain-stored API key to inspect training runs, Weave LLM traces, sweeps, and evaluation reports.",
+  "homepage": "https://github.com/wandb/wandb-mcp-server",
+  "repository": "https://github.com/wandb/wandb-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Weights & Biases",
+    "url": "https://wandb.ai"
+  },
+  "keywords": ["wandb", "weights-and-biases", "weave", "mlops", "training", "evals"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

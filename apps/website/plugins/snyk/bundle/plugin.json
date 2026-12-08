@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "snyk",
+  "version": "1.0.0",
+  "description": "Official Snyk local security scanner for SAST code scanning, open-source dependency vulnerability checks, IaC audits, container scanning, and secret detection.",
+  "homepage": "https://docs.snyk.io/integrations/developer-guardrails-for-agentic-workflows",
+  "repository": "https://github.com/snyk/studio-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Snyk",
+    "url": "https://snyk.io"
+  },
+  "keywords": ["snyk", "security", "sast", "sca", "vulnerabilities", "iac", "appsec"]
+}

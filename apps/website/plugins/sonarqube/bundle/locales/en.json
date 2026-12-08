@@ -1,0 +1,3 @@
+{
+  "prereq.label": "Docker (runs official sonarsource/sonarqube-mcp image)"
+}

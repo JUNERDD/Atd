@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "auth0": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@auth0/auth0-mcp-server", "run"]
+    }
+  }
+}

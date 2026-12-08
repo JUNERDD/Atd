@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["apiKey", "projectId"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Browserbase API Key",
+      "description": "API key from your Browserbase dashboard, stored in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["bb_live_..."],
+      "helpUrl": "https://www.browserbase.com/settings"
+    },
+    "projectId": {
+      "type": "string",
+      "title": "Browserbase Project ID",
+      "description": "Target Browserbase project ID for cloud browser sessions.",
+      "examples": ["00000000-0000-0000-0000-000000000000"],
+      "helpUrl": "https://www.browserbase.com/settings"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "auth0",
+  "version": "1.0.0",
+  "description": "Official Auth0 tenant management connector and Apache-2.0 agent skills for implementing login, MFA, SSO, Organizations, RBAC, and Auth0 Actions.",
+  "homepage": "https://github.com/auth0/auth0-mcp-server",
+  "repository": "https://github.com/auth0/auth0-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Auth0",
+    "url": "https://auth0.com"
+  },
+  "keywords": ["auth0", "okta", "authentication", "sso", "mfa", "rbac", "skills"]
+}

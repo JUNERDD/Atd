@@ -1,0 +1,56 @@
+category: developer
+order: 206
+updated: 2026-12-08
+authMode: none
+en:
+  title: DeepWiki
+  tagline: Explore architecture wikis and source answers for open-source repos.
+  summary: Gives Atd instant, no-sign-in access to Cognition DeepWiki so the agent can read repository architecture outlines, inspect module wikis, and answer questions grounded in public GitHub code.
+  overview: |-
+    Understanding an unfamiliar open-source dependency usually means cloning the repo and grepping for an hour. DeepWiki gives Atd instant access to structured wikis and source-backed answers for public GitHub repositories.
+
+    No account or token is needed. Add it once and ask how an upstream framework handles routing, concurrency, or plugins.
+  uses:
+    - title: Map unfamiliar repositories fast
+      text: Read a repository table of contents and subsystem breakdown before diving into source files.
+    - title: Ask source-grounded questions
+      text: Get answers tied directly to upstream implementation details when evaluating or debugging dependencies.
+    - title: Compare upstream designs
+      text: Research how established open-source projects structure APIs, lifecycles, and edge cases.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect how an open-source library structures its plugin lifecycle via DeepWiki.
+    steps:
+      - user: Use DeepWiki to explain how vitejs/vite orders plugin hooks during build.
+      - tool:
+          name: deepwiki:ask_question
+          input: repoName="vitejs/vite" question="How are plugin hooks ordered during build?"
+          output:
+            - 'Summarized enforce: pre/post sorting and Rollup hook order from pluginContainer.ts'
+      - agent: Vite partitions plugins into pre, normal, and post buckets via enforce, then applies Rollup hook ordering within each bucket.
+zh:
+  title: DeepWiki
+  tagline: 免登录秒查开源 GitHub 仓库架构文档与源码问答。
+  summary: 免注册直连 Cognition DeepWiki，让智能体快速浏览公开 GitHub 仓库的架构目录、模块文档并获取基于源码的准确解答。
+  overview: |-
+    调研一个陌生的开源依赖往往需要克隆仓库并反复检索。DeepWiki 让 Atd 直接读取公开 GitHub 仓库的结构化架构维基与源码级问答，几秒内理清上游实现机制。
+
+    完全免账号、免密钥，添加即可在对话中剖析任意开源项目的核心模块与边界逻辑。
+  uses:
+    - title: 快速看懂陌生仓库架构
+      text: 先获取模块目录与子系统职责划分，再精准下钻关键实现。
+    - title: 获取源码级技术解答
+      text: 排查第三方依赖疑难行为时，直接对照上游源码机制得到可靠结论。
+    - title: 对比开源方案设计
+      text: 在选型或架构评审前高效调研主流开源项目的接口与生命周期设计。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 DeepWiki 查询 vitejs/vite 构建期插件钩子的执行顺序。
+    steps:
+      - user: 用 DeepWiki 查一下 vitejs/vite 构建时插件钩子是怎么排序的。
+      - tool:
+          name: deepwiki:ask_question
+          input: repoName="vitejs/vite" question="How are plugin hooks ordered during build?"
+          output:
+            - 已从 pluginContainer.ts 提取 enforce pre/post 分组与 Rollup 钩子顺序
+      - agent: Vite 会先按 enforce 将插件分为 pre、普通和 post 三组，再在各组内依照 Rollup 钩子顺序依次执行。

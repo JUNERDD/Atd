@@ -1,0 +1,57 @@
+category: developer
+order: 230
+updated: 2026-12-08
+en:
+  title: BrowserStack
+  tagline: Inspect real-device and cross-browser test runs on BrowserStack.
+  summary: Connects Atd to BrowserStack with one-click sign-in so the agent can review Automate and App Automate sessions, failure logs, screenshots, and device coverage.
+  overview: |-
+    Investigate Safari, Windows, iOS, and Android test failures right from your Mac. Sign in once with your BrowserStack account to pull recent build results, device logs, and failing session details into Atd.
+
+    Connects directly to BrowserStack hosted service with zero local setup.
+  uses:
+    - title: Diagnose cross-browser failures
+      text: Pull failing Automate session logs and console errors across Safari, Chrome, Edge, and Firefox.
+    - title: Debug real-device mobile runs
+      text: Inspect App Automate crashes and device telemetry on real iOS and Android hardware.
+    - title: Summarize test matrix health
+      text: Check pass rates across your browser and OS matrix before cutting a release.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect failing sessions from the latest BrowserStack Automate build.
+    steps:
+      - user: Which browsers failed in our latest BrowserStack nightly build?
+      - tool:
+          name: browserstack:list_sessions
+          input: build="nightly-2026-12-08" status="failed"
+          output:
+            - Safari 18 · macOS Sequoia · checkout-sticky-bar assertion failed
+            - iPhone 16 · iOS 18 · date-picker overlap
+      - agent: 'Two sessions failed in nightly-2026-12-08: Safari 18 on macOS and iPhone 16 on iOS 18. Want me to pull the Safari session logs first?'
+zh:
+  title: BrowserStack
+  tagline: 直连云端真机与跨浏览器测试矩阵，快速排查会话失败。
+  summary: 一键登录 BrowserStack 托管服务，让智能体读取 Automate 与 App Automate 测试会话、设备日志、截图与矩阵通过率。
+  overview: |-
+    无需在本机折腾各类虚拟机与真机，即可直接在 Atd 中排查 Safari、Windows、iOS 与 Android 端测试失败。登录 BrowserStack 账号后，可即时查询构建会话、报错日志与跨端覆盖情况。
+
+    纯云端直连，无需任何本地依赖。
+  uses:
+    - title: 排查跨浏览器兼容问题
+      text: 拉取 Safari、Chrome、Edge 与 Firefox 上的失败会话日志与控制台报错。
+    - title: 调试真机移动端测试
+      text: 查看 App Automate 在真实 iOS / Android 设备上的崩溃与运行日志。
+    - title: 汇总测试矩阵健康度
+      text: 发版前一眼掌握各浏览器与系统组合的通过率与阻断项。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 BrowserStack 最新夜间构建中失败的浏览器与真机会话。
+    steps:
+      - user: 我们最新一次 BrowserStack 夜间构建里哪些浏览器失败了？
+      - tool:
+          name: browserstack:list_sessions
+          input: build="nightly-2026-12-08" status="failed"
+          output:
+            - Safari 18 · macOS Sequoia · checkout-sticky-bar 断言失败
+            - iPhone 16 · iOS 18 · 日期选择器遮挡
+      - agent: nightly-2026-12-08 有 2 个会话失败，分别是 macOS Safari 18 和 iOS 18 真机。需要我先拉取 Safari 会话的详细日志吗？

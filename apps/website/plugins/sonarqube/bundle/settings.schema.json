@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["serverUrl", "token"],
+  "properties": {
+    "serverUrl": {
+      "type": "string",
+      "title": "SonarQube Server URL",
+      "description": "Base URL of your SonarQube Server (or https://sonarcloud.io for SonarQube Cloud).",
+      "examples": ["https://sonarqube.example.com"],
+      "helpUrl": "https://github.com/SonarSource/sonarqube-mcp-server"
+    },
+    "token": {
+      "type": "string",
+      "title": "SonarQube User Token",
+      "description": "Personal user token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["squ_..."],
+      "helpUrl": "https://docs.sonarsource.com/sonarqube-server/user-guide/managing-tokens/"
+    }
+  }
+}

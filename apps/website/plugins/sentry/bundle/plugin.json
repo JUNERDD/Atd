@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sentry",
+  "version": "1.0.0",
+  "description": "Connect Atd to Sentry with OAuth sign-in to inspect production errors, stack traces, releases, and traces, paired with Sentry Apache-2.0 engineering skills.",
+  "homepage": "https://docs.sentry.io/product/sentry-mcp/",
+  "repository": "https://github.com/getsentry/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Sentry",
+    "url": "https://sentry.io"
+  },
+  "keywords": ["sentry", "errors", "observability", "stack-trace", "debugging", "skills"]
+}

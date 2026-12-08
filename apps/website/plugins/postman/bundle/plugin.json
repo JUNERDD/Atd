@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "postman",
+  "version": "1.0.0",
+  "description": "Connect Atd to Postman with OAuth sign-in to browse workspaces, collections, environments, and OpenAPI specs, and generate typed API clients and tests.",
+  "homepage": "https://github.com/postmanlabs/postman-mcp-server",
+  "repository": "https://github.com/postmanlabs/postman-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Postman",
+    "url": "https://www.postman.com"
+  },
+  "keywords": ["postman", "api", "collections", "openapi", "testing"]
+}

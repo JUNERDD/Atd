@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["grafanaUrl", "serviceAccountToken"],
+  "properties": {
+    "grafanaUrl": {
+      "type": "string",
+      "title": "Grafana URL",
+      "description": "Base URL of your Grafana Cloud or self-hosted Grafana instance.",
+      "examples": ["https://acme.grafana.net"],
+      "helpUrl": "https://github.com/grafana/mcp-grafana"
+    },
+    "serviceAccountToken": {
+      "type": "string",
+      "title": "Service Account Token",
+      "description": "Grafana service account token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["glsa_..."],
+      "helpUrl": "https://grafana.com/docs/grafana/latest/administration/service-accounts/"
+    }
+  }
+}

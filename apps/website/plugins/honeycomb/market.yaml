@@ -1,0 +1,57 @@
+category: developer
+order: 211
+updated: 2026-12-08
+en:
+  title: Honeycomb
+  tagline: Slice high-cardinality traces, SLOs, and tail latency in Honeycomb.
+  summary: Connects Atd to Honeycomb with one-click sign-in so the agent can query OpenTelemetry datasets, inspect SLO burn rates, and isolate anomalous spans.
+  overview: |-
+    Debug complex distributed systems by asking direct questions over your Honeycomb telemetry. Sign in once with your Honeycomb account (with Honeycomb Intelligence enabled for your team) to slice high-cardinality fields, inspect traces, and track SLO health.
+
+    Atd translates your hypothesis into structured queries and highlights the attributes driving errors or tail latency.
+  uses:
+    - title: Isolate tail latency outliers
+      text: Break down p99 latency by customer, route, region, or deploy version to spot what changed.
+    - title: Inspect full OpenTelemetry traces
+      text: Follow slow spans across services and database queries to pinpoint bottlenecks.
+    - title: Track SLO burn alerts
+      text: Check remaining error budgets and recent triggers before rolling out a release.
+  demo:
+    surface: panel
+    caption: Ask Atd to break down a p99 latency spike in Honeycomb by route and tenant.
+    steps:
+      - user: Why did p99 latency spike on the api-gateway dataset over the last hour?
+      - tool:
+          name: honeycomb:run_query
+          input: dataset="api-gateway" calc="P99(duration_ms)" breakdown=["http.route","tenant.tier"]
+          output:
+            - 'POST /v2/reports · enterprise · p99: 4,820ms (+390%)'
+            - All other routes within baseline (<180ms)
+      - agent: The spike is isolated to POST /v2/reports for enterprise tenants (4,820ms p99). Want me to inspect a sample slow trace for that route?
+zh:
+  title: Honeycomb
+  tagline: 高基数 OpenTelemetry 链路下钻与尾部延迟分析。
+  summary: 一键登录 Honeycomb，让智能体查询高基数遥测数据集、核查 SLO 消耗速率并快速捕捉异常 Span 与尾部延迟。
+  overview: |-
+    用自然语言直接剖析复杂的分布式链路数据。登录 Honeycomb 账号（需团队开启 Honeycomb Intelligence）后，智能体即可按任意高基数字段下钻、读取完整 Trace 并核查 SLO 健康度。
+
+    帮你迅速找到导致报错或 p99 飙升的特定路由、租户或发布版本。
+  uses:
+    - title: 精准定位尾部延迟异常
+      text: 按接口、租户、区域或版本号拆解 p99 延迟，迅速识别异常维度。
+    - title: 追踪完整分布式链路
+      text: 跨微服务与数据库 Span 下钻慢请求，找出真正的性能瓶颈。
+    - title: 核查 SLO 预算消耗
+      text: 在发布前确认错误预算余量与近期触发的异常告警。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Honeycomb 按路由与租户拆解 p99 延迟飙升原因。
+    steps:
+      - user: 过去一小时 api-gateway 数据集的 p99 延迟为什么突然升高了？
+      - tool:
+          name: honeycomb:run_query
+          input: dataset="api-gateway" calc="P99(duration_ms)" breakdown=["http.route","tenant.tier"]
+          output:
+            - POST /v2/reports · enterprise · p99：4,820ms（+390%）
+            - 其余路由均在基线内（<180ms）
+      - agent: 延迟飙升集中在企业版租户的 POST /v2/reports 接口（p99 达 4,820ms）。需要我拉取一条典型慢 Trace 继续定位吗？

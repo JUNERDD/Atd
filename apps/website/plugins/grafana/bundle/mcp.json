@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "grafana": {
+      "type": "stdio",
+      "command": "mcp-grafana",
+      "args": [],
+      "env": {
+        "GRAFANA_URL": "${settings.grafanaUrl}",
+        "GRAFANA_SERVICE_ACCOUNT_TOKEN": "${settings.serviceAccountToken}"
+      }
+    }
+  }
+}

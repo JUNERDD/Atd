@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clerk",
+  "version": "1.0.0",
+  "description": "Connect Atd to Clerk with OAuth sign-in and official MIT framework skills covering Next.js, React, Backend API, Organizations, and Clerk Billing.",
+  "homepage": "https://github.com/clerk/skills",
+  "repository": "https://github.com/clerk/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Clerk",
+    "url": "https://clerk.com"
+  },
+  "keywords": ["clerk", "authentication", "nextjs", "react", "organizations", "billing", "skills"]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "incident-io",
+  "version": "1.0.0",
+  "description": "Connect Atd to incident.io with OAuth sign-in to inspect active incidents, responder roles, follow-up actions, and post-mortems.",
+  "homepage": "https://incident.io/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "incident.io",
+    "url": "https://incident.io"
+  },
+  "keywords": ["incident-io", "incidents", "on-call", "post-mortem", "sre"]
+}

@@ -1,0 +1,55 @@
+category: developer
+order: 213
+updated: 2026-12-08
+en:
+  title: Dynatrace
+  tagline: Run Davis AI root-cause analysis and DQL queries on Dynatrace.
+  summary: Connects Atd to your Dynatrace environment with SSO sign-in so the agent can inspect Davis problems, execute DQL queries across Grail, and trace service dependencies.
+  overview: |-
+    Bring enterprise-scale Dynatrace observability straight into your Atd workspace. Enter your Dynatrace environment ID and sign in with your tenant account to inspect active Davis AI problems, query Grail logs and metrics with DQL, and map service impact.
+
+    Ideal for rapid microservice incident review and post-incident analysis.
+  uses:
+    - title: Review Davis AI root causes
+      text: Pull open problems, impacted entities, and automated root-cause evidence right in chat.
+    - title: Query Grail with DQL
+      text: Run Dynatrace Query Language searches across logs, spans, events, and metrics.
+    - title: Map service dependencies
+      text: Trace upstream and downstream relationships before rolling back or patching.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect active Dynatrace Davis problems for the production cluster.
+    steps:
+      - user: List open Dynatrace problems affecting our checkout services.
+      - tool:
+          name: dynatrace:list_problems
+          input: filter="status:OPEN entity:checkout"
+          output:
+            - 'P-2412081 · Response time degradation on checkout-worker · root cause: Redis pool saturation'
+      - agent: Problem P-2412081 flags response time degradation on checkout-worker caused by Redis connection pool saturation. Want me to run a DQL log query on those pods?
+zh:
+  title: Dynatrace
+  tagline: 调用 Davis AI 根因分析与 DQL 查询排查微服务故障。
+  summary: 连接你的 Dynatrace 租户环境并完成 SSO 登录，让智能体查看 Davis 告警问题、执行 DQL 日志与指标查询并梳理服务拓扑。
+  overview: |-
+    将企业级 Dynatrace 可观测能力融入日常研发排障。填写你的 Dynatrace 环境 ID 并完成租户账号登录后，即可在 Atd 中拉取 Davis AI 根因结论、通过 DQL 检索 Grail 日志与指标并核查服务依赖。
+
+    大幅缩短复杂微服务架构的故障定界与复盘时间。
+  uses:
+    - title: 直取 Davis AI 根因结论
+      text: 在对话中查看活跃 Problem、受影响实体以及系统归纳的根因证据。
+    - title: 执行 DQL 跨源检索
+      text: 对 Grail 中的日志、链路、事件与指标进行灵活聚合与过滤。
+    - title: 理清微服务依赖拓扑
+      text: 在回滚或发布补丁前快速确认上下游受波及的服务范围。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 Dynatrace 中影响结账服务的活跃故障问题。
+    steps:
+      - user: 查一下 Dynatrace 里目前影响 checkout 服务的未关闭问题。
+      - tool:
+          name: dynatrace:list_problems
+          input: filter="status:OPEN entity:checkout"
+          output:
+            - P-2412081 · checkout-worker 响应变慢 · 根因：Redis 连接池饱和
+      - agent: 当前存在 P-2412081 告警，指向 checkout-worker 因 Redis 连接池饱和导致响应变慢。需要我进一步执行 DQL 查询对应 Pod 日志吗？

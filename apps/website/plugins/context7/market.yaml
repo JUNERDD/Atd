@@ -1,0 +1,56 @@
+category: developer
+order: 205
+updated: 2026-12-08
+authMode: none
+en:
+  title: Context7
+  tagline: Pull current, version-accurate docs for any library or framework.
+  summary: Gives Atd instant access to Upstash Context7 documentation and code snippets for thousands of packages, paired with official guidance so the agent stops guessing outdated APIs.
+  overview: |-
+    Library APIs change faster than model training cutoffs. Context7 resolves the exact package and version you are using and delivers fresh official documentation and working code examples straight into your task.
+
+    No account or API key is required to start. Add Context7 and ask about Next.js, Tailwind, React, Supabase, or any modern SDK with current docs in hand.
+  uses:
+    - title: Look up current API signatures
+      text: Resolve a library by name and pull up-to-date method signatures, options, and migration notes.
+    - title: Target a specific major version
+      text: Fetch docs pinned to the exact version installed in your project instead of mixing old and new patterns.
+    - title: Get working code examples
+      text: Ground implementation and refactoring tasks in current official snippets rather than stale guesses.
+  demo:
+    surface: panel
+    caption: Ask Atd to check current Next.js App Router caching APIs through Context7.
+    steps:
+      - user: Check the latest Next.js 16 docs for cacheTag and revalidateTag usage.
+      - tool:
+          name: context7:query-docs
+          input: libraryId="/vercel/next.js" query="cacheTag revalidateTag"
+          output:
+            - Matched 4 official doc snippets for Next.js App Router caching
+      - agent: In Next.js 16, cacheTag works inside "use cache" scopes and pairs with revalidateTag(tag, profile). Here is the exact pattern for your route.
+zh:
+  title: Context7
+  tagline: 按精确版本即时拉取各类框架与库的最新官方文档。
+  summary: 免注册直连 Upstash Context7，为智能体实时检索最新第三方库文档与代码示例，并内置官方使用技能，避免过时 API 幻觉。
+  overview: |-
+    框架与 SDK 的演进速度远超模型训练截止日期。Context7 可按你项目实际使用的依赖版本实时检索官方文档与可运行代码片段，让智能体始终依据当前规范编写和修改代码。
+
+    无需注册账号或配置密钥，添加后即可在对话中直接查阅 Next.js、React、Tailwind、Supabase 等主流库的新版用法。
+  uses:
+    - title: 核查最新 API 签名
+      text: 按库名实时检索最新参数定义、返回值与迁移注意事项。
+    - title: 锁定项目具体版本
+      text: 对照你仓库里安装的主版本查询文档，避免新旧写法混用。
+    - title: 参考官方可运行示例
+      text: 基于一手官方代码片段完成接入与重构，显著减少试错返工。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Context7 查阅新版 Next.js 的缓存 API 用法。
+    steps:
+      - user: 查一下 Next.js 16 里 cacheTag 和 revalidateTag 的最新官方用法。
+      - tool:
+          name: context7:query-docs
+          input: libraryId="/vercel/next.js" query="cacheTag revalidateTag"
+          output:
+            - 命中 4 段 Next.js App Router 缓存官方文档片段
+      - agent: 在 Next.js 16 中，cacheTag 需配合 "use cache" 作用域使用，并与 revalidateTag(tag, profile) 联动。下面给你适配当前路由的写法。

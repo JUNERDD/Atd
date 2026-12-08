@@ -1,0 +1,58 @@
+category: developer
+order: 226
+updated: 2026-12-08
+authMode: optional-oauth
+en:
+  title: Hugging Face
+  tagline: Search Hub models, datasets, and papers, plus official ML skills.
+  summary: Connects Atd to Hugging Face Hub (works right away for public search, with optional account sign-in for private repos) and bundles official Apache-2.0 skills for CLI, Spaces, Gradio, and TRL.
+  overview: |-
+    Explore the open AI ecosystem right from your task panel. Search models, datasets, Spaces, and research papers immediately—or sign in with your Hugging Face account to access private repositories and gated models.
+
+    Includes six official Hugging Face Apache-2.0 skills for the Hub CLI, Dataset Viewer, Papers, Spaces deployment, Gradio UIs, and TRL fine-tuning.
+  uses:
+    - title: Discover models and datasets
+      text: Search Hugging Face Hub by task, license, size, and downloads without leaving Atd.
+    - title: Read AI research papers
+      text: Look up trending papers and summaries linked directly to model checkpoints and demos.
+    - title: Build Spaces and fine-tune LLMs
+      text: Use bundled official skills to scaffold Gradio apps, manage Hub repos, and run TRL post-training.
+  demo:
+    surface: panel
+    caption: Ask Atd to find top Apache-2.0 embedding models on Hugging Face Hub.
+    steps:
+      - user: Find the top Apache-2.0 multilingual embedding models under 1B parameters on Hugging Face.
+      - tool:
+          name: huggingface:model_search
+          input: task="feature-extraction" query="multilingual" license="apache-2.0"
+          output:
+            - BAAI/bge-m3 · 568M · Apache-2.0
+            - intfloat/multilingual-e5-large-instruct · 560M · MIT
+      - agent: BAAI/bge-m3 (568M, Apache-2.0) is the leading match for multilingual retrieval under 1B parameters. Want me to check its model card and example code?
+zh:
+  title: Hugging Face
+  tagline: 检索 Hub 模型、数据集与论文，并附带官方 ML 工作流技能。
+  summary: 直连 Hugging Face Hub（公开检索免登录，可选登录访问私有库），并内置涵盖 Hub CLI、数据集、论文、Spaces、Gradio 与 TRL 微调的官方开源技能。
+  overview: |-
+    在任务面板里无缝探索开源 AI 生态。公开模型、数据集、Spaces 与论文检索开箱即用，登录 Hugging Face 账号后还可访问私有仓库与受限模型。
+
+    随包附带 6 套官方 Apache-2.0 技能，覆盖 CLI 管理、数据集预览、Gradio 界面开发、Spaces 部署与 TRL 模型微调。
+  uses:
+    - title: 精准筛选模型与数据集
+      text: 按任务类型、开源协议、参数量与下载热度快速锁定合适模型。
+    - title: 速览前沿 AI 论文
+      text: 检索 Hugging Face Daily Papers 并直接关联对应的权重与演示空间。
+    - title: 端到端开发与微调
+      text: 依托官方技能编写 Gradio 应用、部署 Spaces 或配置 TRL 后训练任务。
+  demo:
+    surface: panel
+    caption: 让 Atd 在 Hugging Face Hub 上筛选 Apache-2.0 许可的多语言向量模型。
+    steps:
+      - user: 帮我在 Hugging Face 上找 10 亿参数以内、Apache-2.0 许可的热门多语言向量模型。
+      - tool:
+          name: huggingface:model_search
+          input: task="feature-extraction" query="multilingual" license="apache-2.0"
+          output:
+            - BAAI/bge-m3 · 568M · Apache-2.0
+            - intfloat/multilingual-e5-large-instruct · 560M · MIT
+      - agent: 最符合条件的是 BAAI/bge-m3（5.68 亿参数，Apache-2.0 许可）。需要我查看它的模型卡与推理示例代码吗？

@@ -1,0 +1,58 @@
+category: developer
+order: 209
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Datadog
+  tagline: Query Datadog monitors, logs, APM traces, metrics, and incidents.
+  summary: Connects Atd to your regional Datadog site with account sign-in so the agent can correlate alerts, logs, traces, metrics, and active incidents during triage.
+  overview: |-
+    Investigate production slowdowns and alerts without juggling five Datadog dashboards. Choose your Datadog regional site and sign in once (your organization admin enables access in Datadog settings) to query monitors, logs, metrics, and APM traces from Atd.
+
+    Correlate telemetry spikes directly against recent code changes so incident triage stays fast and grounded in facts.
+  uses:
+    - title: Correlate alerts with logs
+      text: Check firing monitors and immediately query matching service error logs over the same window.
+    - title: Inspect APM latency spikes
+      text: Drill into slow endpoints, upstream dependencies, and distributed traces from a single prompt.
+    - title: Summarize active incidents
+      text: Pull incident timelines, impacted services, and key metrics for rapid handoffs.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect firing Datadog monitors and correlate them with service logs.
+    steps:
+      - user: Are any checkout-service monitors alerting in Datadog right now?
+      - tool:
+          name: datadog:search_monitors
+          input: query="service:checkout-service status:Alert"
+          output:
+            - '[Alert] checkout-service p99 latency > 1.2s (triggered 14m ago)'
+            - 'Current value: 2.84s on us-east-1'
+      - agent: 'One monitor is alerting: checkout-service p99 latency hit 2.84s in us-east-1 14 minutes ago. Want me to check error logs and slow traces from that window?'
+zh:
+  title: Datadog
+  tagline: 在对话中联动排查 Datadog 告警、日志、链路与指标。
+  summary: 选择所在区域站点并登录 Datadog，让智能体一站式查询 Monitors、Logs、APM 链路、指标与线上事故，加速全栈故障定界。
+  overview: |-
+    不必在多个监控看板与日志检索页间来回跳转。选择你的 Datadog 区域站点并完成账号授权（需组织管理员在 Datadog 开启相应访问权限），即可在 Atd 内联动排查告警、日志、指标与 APM 追踪。
+
+    将异常波动直接与本地代码变更对照，让线上排障和值班响应更高效。
+  uses:
+    - title: 告警与日志联动排查
+      text: 查看触发中的 Monitor，并在同一时间窗口内自动拉取关联服务错误日志。
+    - title: 下钻 APM 延迟瓶颈
+      text: 从慢接口追踪到下游数据库或外部依赖，快速定位尾部延迟根因。
+    - title: 汇总进行中的事故
+      text: 梳理事故时间线、受影响服务与核心指标，便于值班交接与复盘。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 Datadog 中 checkout-service 正在触发的告警。
+    steps:
+      - user: Datadog 里 checkout-service 现在有正在报警的 Monitor 吗？
+      - tool:
+          name: datadog:search_monitors
+          input: query="service:checkout-service status:Alert"
+          output:
+            - '[Alert] checkout-service p99 延迟 > 1.2s（14 分钟前触发）'
+            - 当前值：us-east-1 达到 2.84s
+      - agent: checkout-service 在 us-east-1 的 p99 延迟于 14 分钟前飙升至 2.84s 并触发告警。需要我继续拉取该时段的错误日志和慢链路吗？

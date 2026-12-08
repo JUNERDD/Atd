@@ -1,0 +1,57 @@
+category: developer
+order: 212
+updated: 2026-12-08
+en:
+  title: New Relic
+  tagline: Run NRQL queries and inspect entity health and alerts in New Relic.
+  summary: Connects Atd to New Relic with one-click sign-in so the agent can execute NRQL queries, check APM entity health, and investigate alert incidents.
+  overview: |-
+    Query metrics, logs, and entity topology in New Relic without leaving your debugging session. Sign in once with your New Relic account to run NRQL queries, inspect golden signals, and correlate alert incidents directly in Atd.
+
+    Keep performance investigations and code fixes together in a single workflow.
+  uses:
+    - title: Run NRQL queries on demand
+      text: Query transaction throughput, error rates, and structured logs in plain language.
+    - title: Check entity health and topology
+      text: Inspect APM services, hosts, and upstream dependencies to localize bottlenecks.
+    - title: Triage alert incidents faster
+      text: Pull active New Relic alert policies and recent violation timelines during on-call.
+  demo:
+    surface: panel
+    caption: Ask Atd to query slowest transactions for an APM service in New Relic.
+    steps:
+      - user: Show the top 3 slowest transactions for billing-api in New Relic over the last hour.
+      - tool:
+          name: new-relic:run_nrql_query
+          input: nrql="SELECT average(duration) FROM Transaction WHERE appName = 'billing-api' FACET name SINCE 1 hour ago LIMIT 3"
+          output:
+            - POST /charges/capture · avg 1.42s
+            - POST /subscriptions/sync · avg 0.89s
+      - agent: POST /charges/capture is the slowest transaction at 1.42s average over the past hour. Want me to break down its external and database time?
+zh:
+  title: New Relic
+  tagline: 在 Atd 中执行 NRQL 查询、核查服务健康度与告警事件。
+  summary: 一键登录 New Relic，让智能体运行 NRQL 指标与日志查询、检索实体拓扑健康度并关联分析告警事件。
+  overview: |-
+    无需离开当前排障对话，即可直接检索 New Relic 中的指标、日志与服务拓扑。登录 New Relic 账号后，智能体可代你编写并执行 NRQL 查询、查看核心黄金指标并追踪活跃告警。
+
+    让性能瓶颈定位与源码修复在同一工作流中高效衔接。
+  uses:
+    - title: 按需执行 NRQL 查询
+      text: 用自然语言查询接口吞吐、错误率与结构化日志，省去手写查询语法。
+    - title: 核查实体拓扑与健康度
+      text: 查看 APM 服务、主机与上下游依赖状态，快速收敛故障范围。
+    - title: 加速值班告警研判
+      text: 拉取触发中的告警策略与事件时间线，快速理清故障影响面。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 New Relic 查询 billing-api 过去一小时最慢的事务接口。
+    steps:
+      - user: 查一下 New Relic 里 billing-api 过去一小时最慢的 3 个事务。
+      - tool:
+          name: new-relic:run_nrql_query
+          input: nrql="SELECT average(duration) FROM Transaction WHERE appName = 'billing-api' FACET name SINCE 1 hour ago LIMIT 3"
+          output:
+            - POST /charges/capture · 平均 1.42s
+            - POST /subscriptions/sync · 平均 0.89s
+      - agent: 过去一小时最慢的事务是 POST /charges/capture，平均耗时 1.42 秒。需要我继续拆解它的数据库与外部调用耗时吗？

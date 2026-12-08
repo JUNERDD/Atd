@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "launchdarkly",
+  "version": "1.0.0",
+  "description": "Connect Atd to LaunchDarkly with OAuth sign-in to manage feature flags, inspect rollout targeting rules, find stale flag references, and review experiments.",
+  "homepage": "https://github.com/launchdarkly/mcp-server",
+  "repository": "https://github.com/launchdarkly/mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "LaunchDarkly",
+    "url": "https://launchdarkly.com"
+  },
+  "keywords": ["launchdarkly", "feature-flags", "rollouts", "experiments", "targeting"]
+}

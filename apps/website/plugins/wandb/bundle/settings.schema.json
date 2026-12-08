@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiKey"],
+  "properties": {
+    "apiKey": {
+      "type": "string",
+      "title": "Weights & Biases API Key",
+      "description": "Your W&B API key stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["wandb_v1_..."],
+      "helpUrl": "https://wandb.ai/authorize"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+category: developer
+order: 203
+updated: 2026-12-08
+en:
+  title: Buildkite
+  tagline: Inspect Buildkite pipelines, failing job logs, and flaky tests.
+  summary: Connects Atd to Buildkite with organization OAuth sign-in so the agent can check build status, read failing step logs, inspect test reliability, and retry jobs.
+  overview: |-
+    Keep CI failures from breaking your focus. Sign in with Buildkite and pick the organizations you want Atd to access, then query pipelines, failing build steps, and Test Engine insights right from the task panel.
+
+    Atd surfaces the exact failing log lines alongside your local repository and asks before triggering retries or unblocking steps.
+  uses:
+    - title: Pinpoint failing build steps
+      text: Pull failing job logs and exit codes directly into your debugging conversation.
+    - title: Investigate flaky tests
+      text: Query Buildkite Test Engine data to spot unstable suites slowing down merges.
+    - title: Monitor and retry builds
+      text: Check active pipeline queues and trigger approved rebuilds or unblock steps.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect the latest failed Buildkite build on main and pull its error output.
+    steps:
+      - user: What broke in the latest Buildkite build for web-monorepo?
+      - tool:
+          name: buildkite:get_build
+          input: org="acme" pipeline="web-monorepo" build="4812"
+          output:
+            - 'Build #4812 · state: failed (branch: main)'
+            - 'Failed step: e2e-checkout (exit 1, 2m 14s)'
+      - agent: 'Build #4812 failed in the e2e-checkout step after 2m 14s. Want me to fetch the step log tail and match it against the last commit?'
+zh:
+  title: Buildkite
+  tagline: 查看 Buildkite 流水线状态、失败日志与不稳定测试。
+  summary: 通过组织账号一键授权连接 Buildkite，让智能体查询构建状态、读取失败步骤日志、分析测试稳定性并按需重试任务。
+  overview: |-
+    无需在网页端层层翻找构建日志。登录 Buildkite 并选择授权组织后，即可在任务面板直接查询流水线进度、提取报错步骤日志与 Test Engine 测试指标。
+
+    智能体可将失败日志与本地代码关联分析，触发重试或放行审批步骤前都会先征求你的确认。
+  uses:
+    - title: 秒级定位失败步骤
+      text: 直接提取失败 Job 的日志与退出码，快速锁定出错用例或编译问题。
+    - title: 排查不稳定测试
+      text: 结合 Buildkite Test Engine 数据识别拖慢合入的抖动测试套件。
+    - title: 追踪与重试构建
+      text: 实时掌握流水线队列状态，并在你确认后触发重试或放行发布步骤。
+  demo:
+    surface: panel
+    caption: 让 Atd 检查 web-monorepo 最新一次失败的 Buildkite 构建。
+    steps:
+      - user: 帮我看看 web-monorepo 最近一次 Buildkite 构建为什么失败了？
+      - tool:
+          name: buildkite:get_build
+          input: org="acme" pipeline="web-monorepo" build="4812"
+          output:
+            - 'Build #4812 · 状态：failed（分支：main）'
+            - 失败步骤：e2e-checkout（退出码 1，用时 2m 14s）
+      - agent: '第 #4812 次构建在 e2e-checkout 步骤失败了。需要我拉取报错日志末尾并对照最近一次提交分析原因吗？'

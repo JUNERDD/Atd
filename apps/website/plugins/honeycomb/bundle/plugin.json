@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "honeycomb",
+  "version": "1.0.0",
+  "description": "Connect Atd to Honeycomb with OAuth sign-in to slice high-cardinality OpenTelemetry traces, inspect SLOs, and pinpoint tail latency.",
+  "homepage": "https://docs.honeycomb.io/troubleshoot/product-lifecycle/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Honeycomb",
+    "url": "https://www.honeycomb.io"
+  },
+  "keywords": ["honeycomb", "opentelemetry", "tracing", "slo", "observability", "latency"]
+}

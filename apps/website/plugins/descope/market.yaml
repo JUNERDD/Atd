@@ -1,0 +1,56 @@
+category: developer
+order: 234
+updated: 2026-12-08
+authMode: optional-oauth
+en:
+  title: Descope
+  tagline: Manage Descope users, tenants, auth Flows, and identity policies.
+  summary: Connects Atd to Descope with one-click sign-in so the agent can inspect projects, manage users and B2B tenants, review authentication Flows, and audit identity permissions.
+  overview: |-
+    Manage passwordless auth, passkeys, and B2B tenant orchestration without leaving your editor workflow. Sign in with Descope to inspect user records, tenant roles, authentication Flows, and Agentic Identity Hub configurations.
+
+    Every change to users, tenants, or policies requires your explicit approval.
+  uses:
+    - title: Inspect users and B2B tenants
+      text: Look up user statuses, passkey enrollments, and tenant role assignments during support or debugging.
+    - title: Review authentication Flows
+      text: Check flow IDs, login methods, and federation settings tied to your application.
+    - title: Audit identity policies
+      text: Verify access scopes and outbound app permissions cleanly in one place.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a B2B tenant and its assigned roles in Descope.
+    steps:
+      - user: Show the SSO configuration and roles for tenant northstar-eu in Descope.
+      - tool:
+          name: descope:get_tenant
+          input: tenantId="northstar-eu"
+          output:
+            - 'Tenant: Northstar EU · SSO: OIDC enabled · Domains: northstar.eu · Roles: Admin, Analyst'
+      - agent: Northstar EU has OIDC SSO enabled for northstar.eu with Admin and Analyst roles configured. Want me to check recent sign-in audit events?
+zh:
+  title: Descope
+  tagline: 管理 Descope 用户、B2B 租户、认证编排流与权限策略。
+  summary: 一键登录 Descope，让智能体查询项目用户与租户配置、检查认证编排流（Flows）并审计身份权限策略。
+  overview: |-
+    在开发流中直接管理无密码登录、通行密钥与 B2B 租户编排。登录 Descope 账号后，即可在 Atd 中查询用户记录、租户角色、认证 Flow 及 Agentic Identity Hub 策略。
+
+    所有涉及用户、租户或策略变更的操作均需经过你的确认。
+  uses:
+    - title: 检索用户与 B2B 租户
+      text: 在排查登录或权限问题时快速查看用户状态、通行密钥与租户角色绑定。
+    - title: 核查认证编排 Flows
+      text: 查看应用关联的登录流程、联邦 SSO 与校验规则配置。
+    - title: 审计身份权限范围
+      text: 集中核对访问作用域与外部应用授权策略，降低配置偏差。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 Descope 中 B2B 租户的 SSO 配置与角色列表。
+    steps:
+      - user: 查一下 Descope 里 northstar-eu 租户的 SSO 配置和角色。
+      - tool:
+          name: descope:get_tenant
+          input: tenantId="northstar-eu"
+          output:
+            - 租户：Northstar EU · SSO：已启用 OIDC · 域名：northstar.eu · 角色：Admin、Analyst
+      - agent: Northstar EU 已针对 northstar.eu 开启 OIDC 单点登录，配置了 Admin 和 Analyst 两个角色。需要我查看最近的登录审计日志吗？

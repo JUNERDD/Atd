@@ -1,0 +1,55 @@
+category: developer
+order: 233
+updated: 2026-12-08
+en:
+  title: WorkOS
+  tagline: Configure Enterprise SSO, Directory Sync, AuthKit, and Widgets.
+  summary: Connects Atd to WorkOS with one-click sign-in and bundles official MIT skills for AuthKit, Enterprise SSO, SCIM Directory Sync, Audit Logs, and embeddable Widgets.
+  overview: |-
+    Make your B2B app enterprise-ready faster. Sign in with your WorkOS dashboard account (inheriting your exact role permissions) to inspect organizations, SSO connections, Directory Sync status, and audit events directly in Atd.
+
+    Includes official MIT WorkOS skills covering AuthKit setup and embeddable Admin/User Widgets.
+  uses:
+    - title: Inspect Enterprise SSO and SCIM
+      text: Check SAML/OIDC connections, domains, and directory sync groups without switching tabs.
+    - title: Set up AuthKit cleanly
+      text: Follow official WorkOS routing and SDK guidance across Next.js, Node, and React apps.
+    - title: Embed WorkOS Widgets
+      text: Drop in pre-built user management, SSO, and audit-log UI components with minimal glue code.
+  demo:
+    surface: panel
+    caption: Ask Atd to check WorkOS SSO connection status for an enterprise customer.
+    steps:
+      - user: Check whether Acme Corp has an active SAML connection in WorkOS.
+      - tool:
+          name: workos:list_connections
+          input: organization="Acme Corp"
+          output:
+            - 'conn_01J9... · Okta SAML · state: active · domain: acme.com'
+      - agent: Acme Corp has an active Okta SAML connection verified for acme.com. Want me to inspect their Directory Sync groups too?
+zh:
+  title: WorkOS
+  tagline: 配置企业级 SSO、目录同步、AuthKit 与嵌入式管理组件。
+  summary: 一键登录 WorkOS，并内置官方 MIT 技能，助力智能体配置企业 SSO、SCIM 目录同步、RBAC、审计日志与 WorkOS Widgets。
+  overview: |-
+    让你的 B2B 产品更快具备企业级身份能力。登录 WorkOS 控制台账号（严格继承你的仪表盘角色权限）后，可在 Atd 内直接核查企业组织、SSO 连接、目录同步状态与审计事件。
+
+    随包附带官方 MIT 技能，系统覆盖 AuthKit 接入与嵌入式用户/管理员组件。
+  uses:
+    - title: 核查企业 SSO 与目录同步
+      text: 无需跳转后台，直接查看 SAML/OIDC 连接状态、验证域名与 SCIM 同步分组。
+    - title: 规范落地 AuthKit 登录
+      text: 按官方推荐路径在 Next.js、Node 与 React 应用中完成认证接入。
+    - title: 快速集成 WorkOS Widgets
+      text: 以最少胶水代码嵌入成员管理、单点登录与审计日志界面组件。
+  demo:
+    surface: panel
+    caption: 让 Atd 检查企业客户在 WorkOS 中的 SAML 单点登录状态。
+    steps:
+      - user: 查一下 Acme Corp 在 WorkOS 里的 SAML 连接激活了吗？
+      - tool:
+          name: workos:list_connections
+          input: organization="Acme Corp"
+          output:
+            - conn_01J9... · Okta SAML · 状态：active · 域名：acme.com
+      - agent: Acme Corp 的 Okta SAML 连接已激活，绑定域名为 acme.com。需要我顺带查看他们的目录同步分组吗？

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "grafana",
+  "version": "1.0.0",
+  "description": "Connect Atd to Grafana via the official mcp-grafana server to run PromQL and LogQL queries, inspect dashboards, and check alerts and OnCall schedules.",
+  "homepage": "https://github.com/grafana/mcp-grafana",
+  "repository": "https://github.com/grafana/mcp-grafana",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Grafana Labs",
+    "url": "https://grafana.com"
+  },
+  "keywords": ["grafana", "prometheus", "loki", "promql", "logql", "dashboards", "alerts"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "mcp-grafana",
+          "label": "%prereq.label%",
+          "installUrl": "https://github.com/grafana/mcp-grafana",
+          "installCommand": "brew install mcp-grafana"
+        }
+      ]
+    }
+  }
+}

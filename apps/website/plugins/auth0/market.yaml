@@ -1,0 +1,56 @@
+category: developer
+order: 231
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Auth0
+  tagline: Manage Auth0 apps, Actions, and APIs with official auth skills.
+  summary: Connects Atd to your Auth0 tenant using your macOS Keychain device login and bundles official Apache-2.0 skills for login, MFA, SSO, Organizations, and RBAC.
+  overview: |-
+    Wire up secure authentication without guessing tenant settings or outdated SDK APIs. Auth0 reuses your local device login stored in the macOS Keychain to inspect applications, APIs, Actions, and tenant logs.
+
+    Paired with the official Auth0 Apache-2.0 skill so the agent follows current best practices for Universal Login, MFA, Enterprise SSO, and RBAC.
+  uses:
+    - title: Inspect apps, APIs, and Actions
+      text: Check callback URLs, scopes, and deployed Auth0 Actions directly alongside your codebase.
+    - title: Implement modern auth patterns
+      text: Use the bundled Auth0 skill to add login, MFA, Organizations, and RBAC cleanly.
+    - title: Debug tenant login issues
+      text: Query Auth0 logs and connection settings to resolve redirect or token errors fast.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect callback URLs configured for an Auth0 application.
+    steps:
+      - user: Check the allowed callback URLs on our Web Dashboard Auth0 app.
+      - tool:
+          name: auth0:list_applications
+          input: name="Web Dashboard"
+          output:
+            - 'Web Dashboard (SPA) · callbacks: https://app.acme.com/callback, http://localhost:3000/callback'
+      - agent: Web Dashboard allows https://app.acme.com/callback and http://localhost:3000/callback. Your local Vite server runs on port 5173—want me to add it after your approval?
+zh:
+  title: Auth0
+  tagline: 管理 Auth0 应用、Action 与租户配置，并附带官方认证技能。
+  summary: 复用保存在 macOS 钥匙串中的设备登录态连接 Auth0 租户，并内置官方开源技能规范化落地登录、MFA、SSO、组织与 RBAC。
+  overview: |-
+    不必反复对照文档猜测租户参数或旧版 SDK 写法。Auth0 插件复用存储在 macOS 钥匙串中的本地设备登录态，在对话中直接查看应用、API、Actions 与登录日志。
+
+    随包附带 Auth0 官方 Apache-2.0 技能，引导智能体遵循最新最佳实践接入 Universal Login、MFA、企业 SSO 与权限控制。
+  uses:
+    - title: 核查应用、API 与 Actions
+      text: 对照本地代码检查回调地址、权限 Scope 与已部署的 Action 脚本。
+    - title: 规范落地现代认证能力
+      text: 借助官方技能一次性完成登录、MFA、组织隔离与 RBAC 接入。
+    - title: 快速排查登录报错
+      text: 结合租户日志与连接配置迅速定位回调不匹配或令牌异常问题。
+  demo:
+    surface: panel
+    caption: 让 Atd 检查 Auth0 中 Web Dashboard 应用的回调白名单配置。
+    steps:
+      - user: 帮我查一下 Auth0 里 Web Dashboard 应用配置了哪些允许回调地址。
+      - tool:
+          name: auth0:list_applications
+          input: name="Web Dashboard"
+          output:
+            - Web Dashboard（SPA）· 回调：https://app.acme.com/callback、http://localhost:3000/callback
+      - agent: Web Dashboard 目前只允许 3000 端口和线上回调，缺少你本地的 5173 端口。需要我在你确认后帮它补上吗？

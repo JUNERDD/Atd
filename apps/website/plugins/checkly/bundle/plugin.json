@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "checkly",
+  "version": "1.0.0",
+  "description": "Connect Atd to Checkly with OAuth sign-in and official Apache-2.0 skills to debug failing synthetic checks and author resilient Playwright monitoring.",
+  "homepage": "https://github.com/checkly/checkly-plugin",
+  "repository": "https://github.com/checkly/checkly-plugin",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Checkly",
+    "url": "https://www.checklyhq.com"
+  },
+  "keywords": ["checkly", "synthetic-monitoring", "playwright", "api-checks", "skills"]
+}

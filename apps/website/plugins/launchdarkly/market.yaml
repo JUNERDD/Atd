@@ -1,0 +1,55 @@
+category: developer
+order: 242
+updated: 2026-12-08
+en:
+  title: LaunchDarkly
+  tagline: Manage feature flags, targeting rules, and stale flag cleanup.
+  summary: Connects Atd to LaunchDarkly with one-click sign-in so the agent can inspect flags, review rollout rules across environments, clean up stale branches, and check experiments.
+  overview: |-
+    Ship progressively and retire old flags without switching dashboards. Sign in with LaunchDarkly to inspect flag targeting across staging and production, check code references, and verify rollout status right inside Atd.
+
+    Every flag toggle or rule edit stays safely behind Atd approval.
+  uses:
+    - title: Check targeting across environments
+      text: Verify whether a flag is on, off, or percentage-rolled in dev, staging, and production.
+    - title: Clean up stale feature flags
+      text: Find fully rolled-out flags and remove obsolete code branches safely in one pass.
+    - title: Review experiment rollouts
+      text: Inspect active feature experiments and metric variations alongside your code.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a LaunchDarkly feature flag before removing old fallback code.
+    steps:
+      - user: Is the new-checkout-v2 flag rolled out to 100% in production on LaunchDarkly?
+      - tool:
+          name: launchdarkly:get_feature_flag
+          input: project="web" key="new-checkout-v2" env="production"
+          output:
+            - 'production: ON · default rule serving true (100%) since 2026-11-18 · 0 targeting overrides'
+      - agent: new-checkout-v2 has been serving 100% true in production since Nov 18 with no overrides. Want me to locate and remove the legacy checkout fallback branch?
+zh:
+  title: LaunchDarkly
+  tagline: 管理 Feature Flags、核查灰度规则并安全清理陈旧开关分支。
+  summary: 一键登录 LaunchDarkly，让智能体查看各环境开关状态与投放规则、清理已全量开关的旧分支并核查灰度实验数据。
+  overview: |-
+    在不离开编码环境的前提下掌控渐进式发布与技术债清理。登录 LaunchDarkly 账号后，即可在 Atd 中查询开发、预发与生产环境的特性开关规则、引用状态与实验数据。
+
+    所有切换开关或调整规则的变更操作都会先经你确认。
+  uses:
+    - title: 核查多环境灰度规则
+      text: 快速确认某个 Flag 在开发、预发与生产环境的开关态及放量比例。
+    - title: 安全清理陈旧开关分支
+      text: 找出早已 100% 全量的开关，直接在本地代码中清理过期兜底分支。
+    - title: 查看灰度实验表现
+      text: 结合业务代码核对进行中的特性实验分组与关键指标变化。
+  demo:
+    surface: panel
+    caption: 让 Atd 在清理旧代码前确认 LaunchDarkly 开关是否已在生产全量。
+    steps:
+      - user: 帮我确认一下 LaunchDarkly 里 new-checkout-v2 在生产环境是不是已经 100% 全量了？
+      - tool:
+          name: launchdarkly:get_feature_flag
+          input: project="web" key="new-checkout-v2" env="production"
+          output:
+            - production：已开启 · 自 2026-11-18 起默认规则 100% 返回 true · 0 条例外规则
+      - agent: new-checkout-v2 自 11 月 18 日起已在生产环境 100% 全量且无例外覆盖。需要我帮你在仓库里清理旧版结账兜底分支吗？

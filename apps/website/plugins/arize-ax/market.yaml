@@ -1,0 +1,60 @@
+category: developer
+order: 222
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Arize AX
+  tagline: Inspect AI traces, run evals, and optimize prompts in Arize AX.
+  summary: Connects Atd to Arize AX with one-click sign-in and bundles official MIT skills for LLM tracing, dataset management, evaluators, experiments, and prompt optimization.
+  overview: |-
+    Debug agent and LLM quality with real production evidence. Sign in with your Arize AX account to query projects, spans, datasets, and experiment results directly inside Atd.
+
+    Includes Arize official skills covering OpenInference instrumentation, LLM-as-a-judge evaluators, dataset curation, and trace-driven prompt iteration.
+  uses:
+    - title: Inspect failing AI traces
+      text: Query spans, tool calls, token usage, and latency breakdowns across production runs.
+    - title: Curate datasets and run evals
+      text: Turn edge-case traces into evaluation datasets and compare experiment scores side by side.
+    - title: Optimize prompts from evidence
+      text: Iterate on prompt templates using real evaluation metrics rather than guesswork.
+    - title: Instrument new AI apps cleanly
+      text: Follow official instrumentation guidance to wire OpenInference tracing into your stack.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect low-scoring evaluation traces in an Arize AX project.
+    steps:
+      - user: Find traces in the support-agent Arize AX project that failed faithfulness evals today.
+      - tool:
+          name: arize-ax:query_traces
+          input: project="support-agent" filter="eval.faithfulness == 'fail'" limit=5
+          output:
+            - Found 4 failing traces · 3 cite outdated refund windows from cached chunks
+      - agent: Three of the four failing traces cite an outdated refund window from stale retrieved chunks. Want me to export them into a regression dataset and refine the prompt?
+zh:
+  title: Arize AX
+  tagline: 排查 AI 链路、管理评测数据集并基于数据优化 Prompt。
+  summary: 一键登录 Arize AX，并内置官方 MIT 技能集，覆盖 LLM 链路追踪、数据集管理、评测器构建、实验对比与 Prompt 调优。
+  overview: |-
+    用真实的生产链路数据驱动智能体与大模型质量提升。登录 Arize AX 账号后，即可在 Atd 中查询项目 Trace、评测数据集、实验结果与 Prompt 版本。
+
+    随包附带官方开源技能，覆盖埋点接入、LLM-as-a-Judge 评测器设计及基于失败样例的 Prompt 迭代。
+  uses:
+    - title: 深入排查失败 AI 链路
+      text: 按项目检索 Span、工具调用、Token 消耗与延迟分布，找出回复失真根因。
+    - title: 沉淀数据集与对比实验
+      text: 将线上边界样例沉淀为评测集，直观对比不同模型或 Prompt 的实验得分。
+    - title: 数据驱动 Prompt 优化
+      text: 结合真实评测反馈迭代提示词模板，告别凭感觉调参。
+    - title: 规范完成链路埋点
+      text: 按照官方接入指南快速为你的 AI 应用配置 OpenInference 追踪。
+  demo:
+    surface: panel
+    caption: 让 Atd 在 Arize AX 中检索今天忠实度评测未通过的 AI 链路。
+    steps:
+      - user: 帮我查一下 Arize AX 里 support-agent 项目今天 faithfulness 评测失败的链路。
+      - tool:
+          name: arize-ax:query_traces
+          input: project="support-agent" filter="eval.faithfulness == 'fail'" limit=5
+          output:
+            - 共发现 4 条失败链路 · 其中 3 条引用了缓存中的过期退款规则片段
+      - agent: 4 条失败链路中有 3 条都是因为召回了过期的退款政策片段。需要我把它们导出为回归评测集，并一起优化提示词吗？

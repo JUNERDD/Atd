@@ -1,0 +1,55 @@
+category: developer
+order: 229
+updated: 2026-12-08
+en:
+  title: Browserbase
+  tagline: Run isolated cloud browser sessions and semantic web extraction.
+  summary: Connects Atd to Browserbase cloud browsers using your Keychain-stored API key and project ID for isolated headless sessions, semantic navigation, and structured data extraction.
+  overview: |-
+    Offload browser automation to isolated cloud sessions instead of tying up windows on your Mac. Enter your Browserbase API key (stored in your macOS Keychain) and project ID to launch managed sessions powered by Stagehand.
+
+    Navigate dynamic sites, interact with elements by plain description, and extract clean structured data directly into your workflow.
+  uses:
+    - title: Run isolated cloud sessions
+      text: Spin up clean headless browsers in the cloud without interfering with your local tabs.
+    - title: Act with natural instructions
+      text: Click, filter, and paginate dynamic web pages using semantic Stagehand actions.
+    - title: Extract structured web data
+      text: Pull pricing tables, changelogs, or portal records into clean JSON for downstream tasks.
+  demo:
+    surface: panel
+    caption: Ask Atd to launch a Browserbase cloud session and extract structured pricing tiers.
+    steps:
+      - user: Use Browserbase to extract the current plan names and monthly prices from example-saas.com/pricing.
+      - tool:
+          name: browserbase:extract
+          input: url="https://example-saas.com/pricing" instruction="Extract plan names and monthly prices"
+          output:
+            - 'Starter: $29/mo · Team: $99/mo · Enterprise: Custom'
+      - agent: 'Extracted 3 active tiers from example-saas.com/pricing: Starter ($29/mo), Team ($99/mo), and Enterprise (Custom). Want me to save this as a Markdown table?'
+zh:
+  title: Browserbase
+  tagline: 调用云端隔离浏览器池完成语义化网页操作与数据抽取。
+  summary: 通过钥匙串中的 API 密钥与项目 ID 连接 Browserbase 托管云浏览器，在隔离会话中执行动态页面交互与结构化提取。
+  overview: |-
+    把耗时的浏览器自动化交给云端隔离会话，不占用你本机的窗口与资源。填入保存在 macOS 钥匙串中的 Browserbase API 密钥与 Project ID，即可调用由 Stagehand 驱动的托管无头浏览器。
+
+    支持用自然语言驱动页面操作，并将动态网页内容精准抽取为结构化结果。
+  uses:
+    - title: 云端隔离浏览器会话
+      text: 按需拉起干净的无头云浏览器，不干扰本机工作窗口与登录态。
+    - title: 语义化页面交互操作
+      text: 通过自然语言指令完成筛选、翻页与表单交互，适应动态前端页面。
+    - title: 结构化网页信息抽取
+      text: 自动提取价格表、更新日志或后台列表数据，方便后续整理分析。
+  demo:
+    surface: panel
+    caption: 让 Atd 通过 Browserbase 云浏览器抽取目标网站的价格方案。
+    steps:
+      - user: 用 Browserbase 提取 example-saas.com/pricing 上当前的套餐名称和月费。
+      - tool:
+          name: browserbase:extract
+          input: url="https://example-saas.com/pricing" instruction="Extract plan names and monthly prices"
+          output:
+            - Starter：$29/月 · Team：$99/月 · Enterprise：定制报价
+      - agent: 已从 example-saas.com/pricing 提取 3 个套餐：Starter（$29/月）、Team（$99/月）和 Enterprise（定制）。需要我整理成 Markdown 对比表吗？

@@ -1,0 +1,55 @@
+category: developer
+order: 240
+updated: 2026-12-08
+en:
+  title: Postman
+  tagline: Read Postman collections, specs, and environments right in Atd.
+  summary: Connects Atd to Postman with one-click sign-in so the agent can browse workspaces, collections, environments, and API specs to generate client code and test assertions.
+  overview: |-
+    Keep your API contracts and local code in sync without exporting JSON collections by hand. Sign in with Postman to inspect workspaces, request definitions, environment variables, and specs directly from Atd.
+
+    Turn documented endpoints straight into typed TypeScript clients, request payloads, or integration tests.
+  uses:
+    - title: Browse collections and requests
+      text: Inspect headers, auth schemes, sample bodies, and responses across team workspaces.
+    - title: Generate typed API clients
+      text: Convert Postman collections and OpenAPI specs directly into clean client wrappers.
+    - title: Keep docs and tests aligned
+      text: Compare live route handlers against your Postman collection and spot contract drift.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect a Postman collection and generate a typed client helper.
+    steps:
+      - user: Inspect the Billing API collection in Postman and show the Create Invoice request shape.
+      - tool:
+          name: postman:getCollection
+          input: collectionName="Billing API"
+          output:
+            - 'POST {{baseUrl}}/v2/invoices · body: { customerId, currency, lineItems[] } · 201 Created'
+      - agent: Create Invoice posts { customerId, currency, lineItems[] } to /v2/invoices and returns 201 Created. Want me to generate a typed TypeScript helper for it?
+zh:
+  title: Postman
+  tagline: 在 Atd 中直读 Postman 接口集合、环境变量与 OpenAPI 契约。
+  summary: 一键登录 Postman，让智能体浏览工作区、Collection、环境配置与接口规范，自动生成强类型客户端代码与测试断言。
+  overview: |-
+    不必再手动导出导入 JSON 集合，让接口文档与本地代码时刻保持同步。登录 Postman 账号后，即可在 Atd 中查阅团队工作区、请求示例、环境变量与 API 规范。
+
+    直接将接口定义转化为强类型客户端代码、联调脚本或集成测试用例。
+  uses:
+    - title: 查阅团队接口集合
+      text: 快速查看请求头、鉴权方式、入参样例与响应结构，省去来回切窗口。
+    - title: 一键生成强类型客户端
+      text: 依据 Postman Collection 与 OpenAPI 定义直接生成规范接口调用代码。
+    - title: 比对契约防止漂移
+      text: 将本地后端路由实现与 Postman 接口集合对照，及早发现字段偏差。
+  demo:
+    surface: panel
+    caption: 让 Atd 读取 Postman 中的 Billing API 集合并查看创建账单请求结构。
+    steps:
+      - user: 帮我查一下 Postman 里 Billing API 集合中 Create Invoice 的请求体结构。
+      - tool:
+          name: postman:getCollection
+          input: collectionName="Billing API"
+          output:
+            - POST {{baseUrl}}/v2/invoices · 请求体：{ customerId, currency, lineItems[] } · 201 Created
+      - agent: Create Invoice 需要向 /v2/invoices 提交 { customerId, currency, lineItems[] }，成功返回 201。需要我直接生成对应的 TypeScript 调用函数吗？

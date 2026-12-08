@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["accessToken"],
+  "properties": {
+    "accessToken": {
+      "type": "string",
+      "title": "Rollbar Access Token",
+      "description": "Project or account read access token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["a1b2c3d4e5f6..."],
+      "helpUrl": "https://docs.rollbar.com/docs/access-tokens"
+    }
+  }
+}

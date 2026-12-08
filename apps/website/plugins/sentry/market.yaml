@@ -1,0 +1,56 @@
+category: developer
+order: 208
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Sentry
+  tagline: Inspect live stack traces, regressions, and traces right from Atd.
+  summary: Connects Atd to Sentry with one-click sign-in to pull production issues, stack frames, releases, and distributed traces, paired with official bug-finding and code-review skills.
+  overview: |-
+    Go straight from a production Sentry alert to a verified local fix. Sign in with your Sentry account to query unresolved issues, inspect breadcrumbs and release regressions, and trace slow spans directly next to your codebase.
+
+    Includes Sentry open-source engineering skills for structured bug hunting and code review before you ship the fix.
+  uses:
+    - title: Investigate live stack traces
+      text: Pull exception details, affected users, tags, and breadcrumbs directly into your debugging session.
+    - title: Spot release regressions
+      text: Compare error spikes across releases to isolate the exact deploy that introduced a crash.
+    - title: Review fixes with engineering rigor
+      text: Use bundled Sentry code-review and bug-finding guidance to verify edge cases before merging.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect the top new Sentry issue from the latest release.
+    steps:
+      - user: Show the highest-volume Sentry issue introduced in release 2.14.0.
+      - tool:
+          name: sentry:search_issues
+          input: project="web-app" query="is:unresolved firstRelease:2.14.0"
+          output:
+            - 'WEB-9812 · TypeError: Cannot read properties of undefined (reading "currency") · 412 events'
+      - agent: WEB-9812 is the top regression in 2.14.0 with 412 events in checkout summary rendering. Want me to fetch the stack trace and locate the exact file locally?
+zh:
+  title: Sentry
+  tagline: 在 Atd 中直查线上报错堆栈、发布回归与链路追踪。
+  summary: 一键登录 Sentry，获取生产异常堆栈、版本回归与分布式链路数据，并附带官方开源的缺陷排查与代码评审技能。
+  overview: |-
+    将线上告警到代码修复缩短为同一段对话。登录 Sentry 账号后，智能体可直接检索未解决异常、面包屑日志、受影响用户与版本回归情况，并对照本地源码快速定位缺陷。
+
+    同时内置 Sentry 开源工程技能，协助你在提交修复补丁前系统性排查隐藏 Bug 与边界条件。
+  uses:
+    - title: 深挖线上报错堆栈
+      text: 直接拉取异常堆栈、上下文标签、用户影响面与面包屑轨迹，快速还原现场。
+    - title: 锁定版本发布回归
+      text: 按 Release 对比异常激增趋势，精准识别引入崩溃的发布版本。
+    - title: 辅助审查修复补丁
+      text: 结合随包附带的 Sentry 缺陷排查与代码评审技能，降低二次回归风险。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询最新版本 2.14.0 中事件量最高的 Sentry 新增异常。
+    steps:
+      - user: 帮我查一下 2.14.0 版本新引入的事件量最高的 Sentry 报错。
+      - tool:
+          name: sentry:search_issues
+          input: project="web-app" query="is:unresolved firstRelease:2.14.0"
+          output:
+            - 'WEB-9812 · TypeError: Cannot read properties of undefined (reading "currency") · 412 次'
+      - agent: 2.14.0 中最突出的回归是 WEB-9812，已触发 412 次，发生在结账汇总渲染阶段。需要我拉取完整堆栈并定位本地源码吗？

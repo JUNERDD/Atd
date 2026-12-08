@@ -1,0 +1,55 @@
+category: developer
+order: 216
+updated: 2026-12-08
+en:
+  title: Better Stack
+  tagline: Query logs, uptime alerts, traces, and incidents in Better Stack.
+  summary: Connects Atd to Better Stack with one-click sign-in and bundles official skills for querying telemetry logs, errors, metrics, spans, uptime monitors, and incident triage.
+  overview: |-
+    Unify log search, error tracking, uptime monitoring, and on-call incident triage in one conversation. Sign in with your Better Stack account and let the bundled official playbooks guide accurate SQL telemetry queries and end-to-end outage investigation.
+
+    From checking failing monitors to drilling into spans and exceptions, Atd keeps every step structured and verified.
+  uses:
+    - title: Investigate outages end to end
+      text: Correlate firing uptime alerts, telemetry logs, metrics, and traces with guided incident workflows.
+    - title: Query logs, errors, and spans
+      text: Write accurate Better Stack SQL queries over production logs, exceptions, and trace spans.
+    - title: Check uptime and service health
+      text: Review monitor status, escalation policies, and server health snapshots directly from Atd.
+  demo:
+    surface: panel
+    caption: Ask Atd to investigate a Better Stack uptime alert and inspect related error logs.
+    steps:
+      - user: Investigate the open Better Stack alert on api.acme.com.
+      - tool:
+          name: better-stack:list_incidents
+          input: status="started" query="api.acme.com"
+          output:
+            - 'Incident #891 · api.acme.com health check returned 503 · started 9m ago'
+      - agent: 'Incident #891 started 9 minutes ago with 503 responses on api.acme.com. Want me to query production error logs and traces for that window?'
+zh:
+  title: Better Stack
+  tagline: 统一排查 Better Stack 日志、拨测告警、链路与线上事故。
+  summary: 一键登录 Better Stack，并内置官方开源排障技能，帮助智能体精准查询 Telemetry 日志、异常、指标、链路与 Uptime 拨测状态。
+  overview: |-
+    把日志检索、错误追踪、拨测监控与值班告警整合进同一对话。登录 Better Stack 账号后，随包附带的官方技能会引导智能体编写准确的遥测查询并按标准流程完成故障定界。
+
+    无论是核查拨测失败还是下钻异常堆栈，每一步都清晰可控。
+  uses:
+    - title: 端到端定位线上故障
+      text: 按官方排障流程联动核查拨测告警、业务日志、指标波动与链路耗时。
+    - title: 精准查询日志与异常
+      text: 借助内置查询技能准确检索海量日志、报错聚合与分布式 Span。
+    - title: 掌握拨测与服务健康
+      text: 随时查看 Uptime 监控状态、升级策略与服务器健康快照。
+  demo:
+    surface: panel
+    caption: 让 Atd 排查 Better Stack 上 api.acme.com 的未关闭拨测告警。
+    steps:
+      - user: 帮我查一下 Better Stack 上 api.acme.com 正在触发的告警。
+      - tool:
+          name: better-stack:list_incidents
+          input: status="started" query="api.acme.com"
+          output:
+            - '事故 #891 · api.acme.com 健康检查返回 503 · 9 分钟前开始'
+      - agent: '事故 #891 在 9 分钟前因健康检查返回 503 触发。需要我继续检索该时段的生产错误日志和链路数据吗？'

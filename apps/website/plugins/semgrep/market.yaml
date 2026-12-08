@@ -1,0 +1,56 @@
+category: safety
+order: 237
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Semgrep
+  tagline: Run static security scans and review AppSec findings in Semgrep.
+  summary: Connects Atd to Semgrep with one-click sign-in so the agent can scan changed code against security rules, review platform findings, and remediate vulnerabilities before merge.
+  overview: |-
+    Bring fast, high-signal static security scanning directly into your coding loop. Sign in with Semgrep to scan code snippets and pull organization findings from Semgrep AppSec Platform without installing anything locally.
+
+    Spot injection flaws, insecure crypto, and policy violations early—then fix and verify them in the same conversation.
+  uses:
+    - title: Scan code before committing
+      text: Check new handlers, SQL queries, and auth logic against Semgrep security rules.
+    - title: Review AppSec Platform findings
+      text: Pull open organization vulnerabilities and compliance policies directly into your task.
+    - title: Fix and verify security patches
+      text: Draft minimal remediations and re-scan the updated code to confirm the finding clears.
+  demo:
+    surface: panel
+    caption: Ask Atd to scan a new route handler with Semgrep for security issues.
+    steps:
+      - user: Scan src/routes/export.ts with Semgrep before I push.
+      - tool:
+          name: semgrep:semgrep_scan
+          input: file="src/routes/export.ts"
+          output:
+            - 'Finding (ERROR): javascript.express.security.audit.path-traversal at line 47'
+      - agent: Semgrep flagged a path traversal risk at src/routes/export.ts:47 where req.query.name is joined directly into a file path. Want me to sanitize it and re-scan?
+zh:
+  title: Semgrep
+  tagline: 实时执行静态安全规则扫描，在提交前阻断代码安全隐患。
+  summary: 一键登录 Semgrep，让智能体针对改动代码运行静态安全规则扫描、读取平台既有漏洞与合规策略并协助修复。
+  overview: |-
+    无需本地安装扫描器，即可把高信噪比静态安全分析融入编码过程。登录 Semgrep 账号后，智能体可扫描关键代码片段、拉取 Semgrep AppSec Platform 中的组织漏洞并对照规则逐条修复。
+
+    在合并前及早消除注入、路径穿越与不安全加密等高危缺陷。
+  uses:
+    - title: 提交前即时安全扫描
+      text: 对照 Semgrep 安全规则检查新增接口、SQL 拼接与鉴权逻辑。
+    - title: 联动平台漏洞与策略
+      text: 在对话中拉取组织既有安全告警与合规基线，精准对齐修复标准。
+    - title: 修复并即刻复扫验证
+      text: 生成最小化安全补丁后立即复扫，确认规则告警彻底消除。
+  demo:
+    surface: panel
+    caption: 让 Atd 在推送代码前用 Semgrep 扫描导出接口路由文件。
+    steps:
+      - user: 推送前帮我用 Semgrep 扫一下 src/routes/export.ts。
+      - tool:
+          name: semgrep:semgrep_scan
+          input: file="src/routes/export.ts"
+          output:
+            - 高危告警：第 47 行命中 path-traversal 路径穿越规则
+      - agent: Semgrep 在 src/routes/export.ts 第 47 行检出路径穿越风险，req.query.name 直接参与了路径拼接。需要我加上路径归一化校验并复扫吗？

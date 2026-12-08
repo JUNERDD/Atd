@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "speakeasy",
+  "version": "1.0.0",
+  "description": "Official Speakeasy Apache-2.0 Agent Skills for authoring OpenAPI specs, managing Overlays, generating multi-language SDKs and Terraform providers, and customizing runtime hooks.",
+  "homepage": "https://github.com/speakeasy-api/sdk-generation-skills",
+  "repository": "https://github.com/speakeasy-api/sdk-generation-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Speakeasy",
+    "url": "https://www.speakeasy.com"
+  },
+  "keywords": ["speakeasy", "openapi", "sdk", "terraform", "overlays", "skills"]
+}

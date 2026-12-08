@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "posthog",
+  "version": "1.0.0",
+  "description": "Connect Atd to PostHog with automatic US/EU OAuth sign-in and official MIT debugging skill for HogQL analytics, feature flags, funnels, experiments, and error tracking.",
+  "homepage": "https://posthog.com/docs/model-context-protocol",
+  "repository": "https://github.com/PostHog/posthog",
+  "license": "MIT",
+  "author": {
+    "name": "PostHog",
+    "url": "https://posthog.com"
+  },
+  "keywords": ["posthog", "analytics", "hogql", "feature-flags", "experiments", "errors", "skills"]
+}

@@ -1,0 +1,62 @@
+category: developer
+order: 227
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Chrome DevTools
+  tagline: Inspect live pages, console logs, network traces, and performance.
+  summary: Connects Atd to your local Chrome browser for live DOM, console, network, and performance inspection, paired with official Chrome DevTools skills for LCP, accessibility, cookies, and memory leaks.
+  overview: |-
+    Let Atd see what your browser sees. Run live inspections against Chrome on your Mac to capture console errors, failed network requests, DOM state, and performance traces—no account or API key required.
+
+    Includes seven official Apache-2.0 Chrome DevTools debugging skills covering Largest Contentful Paint optimization, accessibility audits, cookie troubleshooting, and JavaScript memory leaks.
+  uses:
+    - title: Catch live console and network errors
+      text: Inspect runtime exceptions, failed XHR/fetch calls, and response headers directly from a running page.
+    - title: Optimize Core Web Vitals (LCP)
+      text: Record real performance traces and follow official LCP debugging playbooks to speed up page loads.
+    - title: Audit accessibility and cookies
+      text: Check contrast, ARIA structure, focus flow, and cross-site cookie flags with dedicated Chrome guides.
+    - title: Hunt down memory leaks
+      text: Use guided heap snapshot workflows to pinpoint detached DOM nodes and retained closures.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect console errors and failed network requests on a local dev page.
+    steps:
+      - user: Open http://localhost:3000/checkout in Chrome and see why the summary is blank.
+      - tool:
+          name: chrome-devtools:list_console_messages
+          input: types=["error"]
+          output:
+            - GET /api/cart/summary -> 500 Internal Server Error
+            - 'TypeError: items.map is not a function (CartSummary.tsx:31)'
+      - agent: /api/cart/summary returned 500, and CartSummary.tsx:31 crashed calling items.map on the error payload. Want me to inspect the API route and add a guard?
+zh:
+  title: Chrome DevTools
+  tagline: 直连本机 Chrome 排查控制台报错、网络请求与页面性能。
+  summary: 免账号连接本机 Chrome 进行实时页面、控制台、网络与性能剖析，并内置官方开源的 LCP 调优、无障碍审计、Cookie 与内存泄漏排查技能。
+  overview: |-
+    让智能体直接看到浏览器里的真实运行状态。无需账号或密钥，即可在本机 Chrome 中抓取控制台异常、失败网络请求、DOM 结构与性能火焰图。
+
+    随包附带 7 套 Chrome DevTools 官方开源调试技能，系统覆盖首屏 LCP 优化、无障碍检查、Cookie 问题排查与内存泄漏定位。
+  uses:
+    - title: 直击控制台与网络报错
+      text: 实时读取页面运行时异常、失败接口请求与响应头，无需手动截图粘贴。
+    - title: 优化核心性能指标 LCP
+      text: 录制真实性能轨迹并按官方指南逐项消除首屏渲染阻塞。
+    - title: 核查无障碍与 Cookie 配置
+      text: 自动排查 ARIA 语义、键盘焦点与跨站 Cookie 属性问题。
+    - title: 定位前端内存泄漏
+      text: 借助官方堆快照排查流程找出游离 DOM 节点与意外闭包引用。
+  demo:
+    surface: panel
+    caption: 让 Atd 用本机 Chrome 排查本地结账页面白屏原因。
+    steps:
+      - user: 用 Chrome 打开 http://localhost:3000/checkout，看看为什么汇总区是空白的。
+      - tool:
+          name: chrome-devtools:list_console_messages
+          input: types=["error"]
+          output:
+            - GET /api/cart/summary -> 500 Internal Server Error
+            - 'TypeError: items.map is not a function（CartSummary.tsx:31）'
+      - agent: /api/cart/summary 返回了 500，导致 CartSummary.tsx:31 对错误响应调用 items.map 崩溃。需要我先查接口错误并给前端加上空值保护吗？

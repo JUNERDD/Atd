@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "langsmith",
+  "version": "1.0.0",
+  "description": "Connect Atd to LangSmith with OAuth sign-in to trace multi-step agent runs, pull Prompt Hub templates, and inspect evaluation metrics.",
+  "homepage": "https://docs.langchain.com/langsmith/mcp-server",
+  "repository": "https://github.com/langchain-ai/langsmith-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "LangChain",
+    "url": "https://www.langchain.com"
+  },
+  "keywords": ["langsmith", "langchain", "traces", "prompts", "evals", "agents"]
+}

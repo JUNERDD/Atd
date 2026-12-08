@@ -1,0 +1,55 @@
+category: safety
+order: 239
+updated: 2026-12-08
+en:
+  title: Socket
+  tagline: Vet npm, PyPI, Cargo, Go, and Maven packages for supply-chain risk.
+  summary: Connects Atd to Socket Security with one-click sign-in so the agent can check package risk scores, typosquatting or malware signals, and license terms before you install dependencies.
+  overview: |-
+    Check every new dependency before it lands in your lockfile. Sign in with Socket to inspect supply-chain risk scores across npm, PyPI, Cargo, Go, and Maven—catching install scripts, obfuscated code, network access, and license surprises up front.
+
+    Zero local setup required; just ask Atd to vet packages before installing or upgrading.
+  uses:
+    - title: Vet packages before installing
+      text: Check supply-chain, maintenance, quality, and vulnerability scores for any candidate package.
+    - title: Spot hidden supply-chain threats
+      text: Surface suspicious postinstall scripts, shell access, and typosquatting alerts immediately.
+    - title: Verify open-source licenses
+      text: Confirm package licenses match your repository policy before adding a dependency.
+  demo:
+    surface: panel
+    caption: Ask Atd to vet a candidate npm package with Socket before adding it.
+    steps:
+      - user: Before I install fast-xml-parser@4.5.0, check its Socket supply-chain scores.
+      - tool:
+          name: socket:depscore
+          input: packages=[{"ecosystem":"npm","depname":"fast-xml-parser","version":"4.5.0"}]
+          output:
+            - 'Supply Chain: 99 · Quality: 94 · Maintenance: 96 · Vulnerability: 100 · License: MIT'
+      - agent: fast-xml-parser@4.5.0 scores cleanly across the board (Supply Chain 99, Vulnerability 100, MIT license) with no install-script or network alerts.
+zh:
+  title: Socket
+  tagline: 引入开源依赖前实时评估供应链风险、投毒信号与许可证。
+  summary: 一键登录 Socket Security，在安装或升级 npm、PyPI、Cargo、Go 与 Maven 包前实时核查供应链评分、恶意脚本与许可证合规性。
+  overview: |-
+    在新依赖写入锁文件之前先做一次供应链体检。登录 Socket 账号后，智能体可即时查询 npm、PyPI、Cargo、Go 与 Maven 包的风险评分，及早识别可疑安装脚本、混淆代码、异常外联与许可证冲突。
+
+    无需本地配置，选型或升级依赖前随手一问即可把关。
+  uses:
+    - title: 安装前先做安全体检
+      text: 实时查询候选依赖的供应链、维护度、代码质量与漏洞综合评分。
+    - title: 拦截隐蔽投毒与仿冒包
+      text: 第一时间暴露可疑 postinstall 脚本、Shell 调用与拼写仿冒风险。
+    - title: 核验开源许可证合规
+      text: 确认新依赖及其传递依赖的开源协议符合项目法务要求。
+  demo:
+    surface: panel
+    caption: 让 Atd 在安装前用 Socket 评估候选 npm 包的供应链安全评分。
+    steps:
+      - user: 安装 fast-xml-parser@4.5.0 之前，帮我用 Socket 查一下它的供应链评分。
+      - tool:
+          name: socket:depscore
+          input: packages=[{"ecosystem":"npm","depname":"fast-xml-parser","version":"4.5.0"}]
+          output:
+            - 供应链：99 · 质量：94 · 维护度：96 · 漏洞：100 · 许可：MIT
+      - agent: fast-xml-parser@4.5.0 各项指标都很健康（供应链 99、漏洞 100、MIT 许可），未检出安装脚本或异常外联风险。

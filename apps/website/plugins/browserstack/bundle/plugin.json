@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "browserstack",
+  "version": "1.0.0",
+  "description": "Connect Atd to BrowserStack hosted cloud device and browser testing with OAuth sign-in to inspect Automate and App Automate sessions, screenshots, and logs.",
+  "homepage": "https://www.browserstack.com/docs/mcp-server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "BrowserStack",
+    "url": "https://www.browserstack.com"
+  },
+  "keywords": ["browserstack", "cross-browser", "mobile-testing", "qa", "devices"]
+}

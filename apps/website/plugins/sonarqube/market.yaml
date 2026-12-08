@@ -1,0 +1,55 @@
+category: safety
+order: 238
+updated: 2026-12-08
+en:
+  title: SonarQube
+  tagline: Check Quality Gates, security hotspots, and code smells in Atd.
+  summary: Connects Atd to your SonarQube server via the official SonarSource Docker image using a Keychain-stored user token to inspect Quality Gates, bugs, coverage, and security hotspots.
+  overview: |-
+    Resolve failing Quality Gates and clean up technical debt right next to your code. Enter your SonarQube URL and a user token (stored in your macOS Keychain) to query project status, security hotspots, code smells, and test coverage gaps.
+
+    Runs the official SonarSource container image locally through Docker (subject to SonarSource terms).
+  uses:
+    - title: Unblock failing Quality Gates
+      text: Inspect exact gate conditions blocking a branch or release and prioritize fixes.
+    - title: Review security hotspots
+      text: Pull flagged security hotspots with file and line pointers to verify or remediate.
+    - title: Pay down code smells and coverage gaps
+      text: List high-effort maintainability issues and uncovered new lines directly in chat.
+  demo:
+    surface: panel
+    caption: Ask Atd to inspect why a branch failed its SonarQube Quality Gate.
+    steps:
+      - user: Why did the billing-service project fail its SonarQube Quality Gate?
+      - tool:
+          name: sonarqube:get_quality_gate_status
+          input: projectKey="billing-service"
+          output:
+            - 'Status: ERROR · 2 new Security Hotspots unreviewed · New code coverage: 74.2% (min 80%)'
+      - agent: billing-service failed the gate due to 2 unreviewed Security Hotspots and 74.2% new-code coverage. Want me to list both hotspots and the uncovered files?
+zh:
+  title: SonarQube
+  tagline: 查询 Quality Gate 状态、安全热点与代码异味，高效治理技术债。
+  summary: 通过 Docker 运行官方镜像并结合钥匙串中的用户令牌连接 SonarQube，查看质量门禁、安全热点、代码异味与测试覆盖率。
+  overview: |-
+    在本地对话中逐条攻克未通过的质量门禁与技术债。填入 SonarQube 实例地址与保存在 macOS 钥匙串中的用户令牌，即可拉取项目 Quality Gate 状态、安全热点、代码异味与新增代码覆盖率缺口。
+
+    本插件通过本机 Docker 调用 SonarSource 官方容器镜像（遵循 SonarSource 使用条款）。
+  uses:
+    - title: 快速解除质量门禁阻塞
+      text: 查看导致分支未通过 Quality Gate 的具体条件与受影响文件。
+    - title: 逐条复核安全热点
+      text: 拉取带文件与行号的安全热点列表，直接结合源码确认或修复。
+    - title: 清理代码异味与覆盖率短板
+      text: 定位高复杂度异味与未覆盖的新增代码行，辅助补齐单测。
+  demo:
+    surface: panel
+    caption: 让 Atd 查询 billing-service 未通过 SonarQube 质量门禁的原因。
+    steps:
+      - user: 查一下 SonarQube 里 billing-service 为什么没过 Quality Gate？
+      - tool:
+          name: sonarqube:get_quality_gate_status
+          input: projectKey="billing-service"
+          output:
+            - 状态：ERROR · 2 处新增安全热点未审阅 · 新增代码覆盖率 74.2%（阈值 80%）
+      - agent: billing-service 未过门禁是因为有 2 处安全热点待审阅，且新增代码覆盖率 74.2% 低于 80%。需要我列出这两处热点和未覆盖的文件吗？
