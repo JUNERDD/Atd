@@ -335,6 +335,8 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
           if (outcome.serverId) patch({ serverId: outcome.serverId });
           if (outcome.kind === 'denied')
             return patch({ deniedReason: outcome.reason, step: 'localDenied' });
+          if (outcome.kind === 'failed')
+            return patch({ inlineError: t('connect.form.errors.unreachable') });
           finishConnected(
             'success',
             outcome.serverId ? undefined : t('connect.addedToast', { name: title }),

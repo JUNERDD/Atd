@@ -181,10 +181,10 @@ export async function saveAndProbeForm(input: {
 }
 
 export type LocalAllowOutcome =
-  | { kind: 'ready'; detail: PluginDetail; serverId: string | null }
+  | { kind: 'ready' | 'failed'; detail: PluginDetail; serverId: string | null }
   | { kind: 'denied'; detail: PluginDetail; serverId: string; reason: ApprovalDenialReason };
 
-/** Installs (off), enables, requests native macOS launch approval, and connects on approval. */
+/** Installs (off), enables, requests native macOS launch approval when needed, and connects. */
 export async function approveAndConnectLocal(input: {
   pluginId: string;
   installed: boolean;
@@ -197,13 +197,7 @@ export async function approveAndConnectLocal(input: {
   preview: PluginInstallPreview | null;
   added: boolean;
 }> {
-  const { preview, added } = await ensurePluginInstalled({
-    pluginId: input.pluginId,
-    installed: input.installed,
-    detail: input.detail,
-    preview: input.preview,
-    enable: false,
-  });
+  const { preview, added } = await ensurePluginInstalled({ ...input, enable: false });
   const enabled = asPluginDetail(await serviceApi().setPluginEnabled(input.pluginId, true));
   void invalidatePluginQueries();
   const target = await resolveServerId(
@@ -216,21 +210,25 @@ export async function approveAndConnectLocal(input: {
   if (!target) {
     return { outcome: { kind: 'ready', detail: enabled, serverId: null }, preview, added };
   }
-  const approval = await serviceApi().mcpRequestApproval(target);
-  if (!approval.approved) {
-    return {
-      outcome: {
-        kind: 'denied',
-        detail: enabled,
-        serverId: target,
-        reason: approval.reason ?? 'cancelled',
-      },
-      preview,
-      added,
-    };
+  const row = await readMcpRow(target);
+  if (!row || row.approval === 'required' || row.approval === 'changed') {
+    const approval = await serviceApi().mcpRequestApproval(target);
+    if (!approval.approved) {
+      const reason = approval.reason ?? 'cancelled';
+      return {
+        outcome: { kind: 'denied', detail: enabled, serverId: target, reason },
+        preview,
+        added,
+      };
+    }
   }
-  await serviceApi().mcpConnect(target);
-  return { outcome: { kind: 'ready', detail: enabled, serverId: target }, preview, added };
+  let kind: 'ready' | 'failed' = 'ready';
+  try {
+    await serviceApi().mcpConnect(target);
+  } catch {
+    kind = 'failed';
+  }
+  return { outcome: { kind, detail: enabled, serverId: target }, preview, added };
 }
 
 export function validateConnectForm(
