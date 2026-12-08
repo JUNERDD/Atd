@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "looker",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Google Looker Managed MCP Server using your Looker instance hostname and registered OAuth client GUID to explore models, run Looks, and validate LookML.",
+  "homepage": "https://cloud.google.com/looker/docs/looker-managed-mcp-server",
+  "repository": "https://github.com/googleapis/mcp-toolbox",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com/looker"
+  },
+  "keywords": ["looker", "lookml", "bi", "dashboards", "analytics", "google-cloud", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "looker": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "mcpAuth": {
+        "looker": {
+          "clientId": "${settings.clientId}"
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

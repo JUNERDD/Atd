@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "qdrant": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-qdrant"],
+      "env": {
+        "QDRANT_URL": "${settings.qdrantUrl}",
+        "COLLECTION_NAME": "${settings.collectionName}",
+        "QDRANT_API_KEY": "${settings.apiKey}"
+      }
+    }
+  }
+}

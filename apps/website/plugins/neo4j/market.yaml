@@ -1,0 +1,59 @@
+category: data
+order: 332
+updated: 2026-12-08
+en:
+  title: Neo4j
+  tagline: Query graph schemas, run Cypher, and build GraphRAG with Neo4j.
+  summary: Connects Atd to Neo4j Aura or local graph databases via Keychain credentials, paired with official MIT Cypher, graph modeling, tuning, and GraphRAG skills.
+  overview: |-
+    Explore connected data and write accurate Cypher right inside Atd while keeping your Neo4j credentials safely stored in macOS Keychain. Inspect node labels, relationship types, and property schemas before running parameterized Cypher queries.
+
+    Bundled official Neo4j skills guide graph schema modeling, execution-plan tuning, and GraphRAG knowledge graph design.
+  uses:
+    - title: Inspect graph schemas live
+      text: Discover node labels, relationship topologies, and property constraints before querying.
+    - title: Write and verify Cypher queries
+      text: Run read-first Cypher traversals and summarize multi-hop connections clearly.
+    - title: Model graphs and GraphRAG
+      text: Apply official Neo4j guidelines for property graphs, query tuning, and GraphRAG retrieval.
+  demo:
+    surface: panel
+    caption: Explore Neo4j graph relationships and trace upstream service dependencies.
+    steps:
+      - user: Find all services in Neo4j that transitively depend on auth-service within 3 hops.
+      - tool:
+          name: neo4j:read_neo4j_cypher
+          input: 'MATCH (s:Service)-[:DEPENDS_ON*1..3]->(:Service {name: "auth-service"}) RETURN DISTINCT s.name'
+          output:
+            - checkout-api
+            - billing-worker
+            - customer-portal
+      - agent: '3 services transitively depend on auth-service within 3 hops: checkout-api, billing-worker, and customer-portal.'
+zh:
+  title: Neo4j
+  tagline: 编写校验 Cypher 图查询、探查图结构并构建 GraphRAG。
+  summary: 通过钥匙串安全保存凭据直连 Neo4j Aura 或自建图库，并内置官方 Cypher、图建模、性能调优与 GraphRAG 技能。
+  overview: |-
+    在 macOS 钥匙串保护数据库连接凭据的前提下，于 Atd 中直接探索 Neo4j 图谱结构并执行 Cypher 查询。先探查节点标签与关系拓扑，再安全运行多跳关系分析。
+
+    随附的官方开源技能覆盖 Cypher 编写规范、属性图建模、查询计划调优与 GraphRAG 知识图谱架构。
+  uses:
+    - title: 实时探查图谱 Schema
+      text: 快速了解节点标签、关系类型、约束与索引，减少写错关系方向。
+    - title: 执行多跳 Cypher 关系查询
+      text: 分析血缘依赖、供应链或风控关联网络，直观汇总多跳路径。
+    - title: 遵循官方图建模与 GraphRAG 规范
+      text: 在建模、性能剖析与知识图谱检索落地时直接复用官方最佳实践。
+  demo:
+    surface: panel
+    caption: 在 Neo4j 中查询 3 跳以内依赖 auth-service 的所有上游服务。
+    steps:
+      - user: 帮我在 Neo4j 里查出 3 跳以内依赖 auth-service 的所有服务。
+      - tool:
+          name: neo4j:read_neo4j_cypher
+          input: 'MATCH (s:Service)-[:DEPENDS_ON*1..3]->(:Service {name: "auth-service"}) RETURN DISTINCT s.name'
+          output:
+            - checkout-api
+            - billing-worker
+            - customer-portal
+      - agent: 在 3 跳依赖范围内，共有 3 个服务依赖 auth-service：checkout-api、billing-worker 和 customer-portal。

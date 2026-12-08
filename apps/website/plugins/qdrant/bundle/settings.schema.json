@@ -1,0 +1,27 @@
+{
+  "type": "object",
+  "required": ["qdrantUrl", "collectionName", "apiKey"],
+  "properties": {
+    "qdrantUrl": {
+      "type": "string",
+      "title": "Qdrant Cluster URL",
+      "description": "Endpoint URL for your Qdrant Cloud or self-hosted cluster.",
+      "examples": ["https://xyz-example.cloud.qdrant.io:6333"],
+      "helpUrl": "https://cloud.qdrant.io"
+    },
+    "collectionName": {
+      "type": "string",
+      "title": "Collection Name",
+      "description": "Target Qdrant collection used to store and search semantic entries.",
+      "examples": ["project-knowledge"]
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Qdrant API Key",
+      "description": "Cluster API key stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["eyJhbGciOiJIUzI1NiIs..."],
+      "helpUrl": "https://qdrant.tech/documentation/cloud/authentication/"
+    }
+  }
+}

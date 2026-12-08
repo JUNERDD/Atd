@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cockroachdb",
+  "version": "1.0.0",
+  "description": "Connect Atd to CockroachDB Cloud over OAuth to inspect distributed SQL clusters, explain query plans, diagnose hotspots, and query tables.",
+  "homepage": "https://www.cockroachlabs.com/docs/cockroachcloud/mcp-server",
+  "repository": "https://github.com/cockroachdb/cursor-plugin",
+  "license": "MIT",
+  "author": {
+    "name": "Cockroach Labs",
+    "url": "https://www.cockroachlabs.com"
+  },
+  "keywords": ["cockroachdb", "distributed-sql", "postgres", "database", "sql", "data"]
+}

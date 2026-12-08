@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bigquery",
+  "version": "1.0.0",
+  "description": "Connect Atd to Google Cloud BigQuery hosted endpoint with your Google OAuth client ID and billing project for governed SQL analysis.",
+  "homepage": "https://cloud.google.com/bigquery/docs/use-bigquery-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": ["bigquery", "google-cloud", "warehouse", "sql", "analytics", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "bigquery": {
+          "clientId": "${settings.clientId}"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "required": ["redisUrl"],
+  "properties": {
+    "redisUrl": {
+      "type": "string",
+      "title": "Redis Connection URL",
+      "description": "Redis or rediss:// connection URL including credentials, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": [
+        "rediss://default:password@redis-12345.c1.us-east-1.ec2.redns.redis-cloud.com:12345/0"
+      ],
+      "helpUrl": "https://github.com/redis/mcp-redis"
+    }
+  }
+}

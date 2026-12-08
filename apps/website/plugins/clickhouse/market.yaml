@@ -1,0 +1,58 @@
+category: data
+order: 301
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: ClickHouse
+  tagline: Run real-time analytical queries on ClickHouse Cloud.
+  summary: Connects Atd to ClickHouse Cloud with one-click sign-in and official modeling guides so the agent can query tables, tune keys, and inspect clusters.
+  overview: |-
+    Bring real-time analytics directly into your workflow without jumping between SQL consoles and docs. Sign in to your ClickHouse Cloud account to explore databases, run analytical queries, and inspect cluster health right from the task panel.
+
+    Bundled official engineering guides help the agent recommend MergeTree sorting keys, diagnose slow joins, and write idiomatic queries while keeping every action behind your approval.
+  uses:
+    - title: Query live analytical tables
+      text: Inspect databases, preview schemas, and run aggregations on ClickHouse Cloud tables directly in chat.
+    - title: Tune primary keys and joins
+      text: Review table definitions and get grounded guidance on MergeTree ordering keys, partitioning, and codecs.
+    - title: Inspect cluster health and usage
+      text: Check service status, recent slow queries, and ClickPipes ingestion pipelines from a single thread.
+  demo:
+    surface: panel
+    caption: Inspect slow event queries on ClickHouse Cloud and recommend a better sorting key.
+    steps:
+      - user: Find the slowest queries on the events table in the last 24 hours.
+      - tool:
+          name: clickhouse:run_select_query
+          input: SELECT query, query_duration_ms FROM system.query_log ORDER BY query_duration_ms DESC LIMIT 2
+          output:
+            - 4820ms · SELECT count() FROM events WHERE tenant_id = ... AND created_at >= now() - INTERVAL 7 DAY
+            - 3190ms · SELECT event_type, uniqExact(user_id) FROM events GROUP BY event_type
+      - agent: Both slow scans filter by tenant_id before created_at, while the table is ordered only by created_at. Adding tenant_id as the leading ORDER BY column will prune granules dramatically.
+zh:
+  title: ClickHouse
+  tagline: 在 Atd 中直连 ClickHouse Cloud 执行实时分析查询。
+  summary: 一键登录 ClickHouse Cloud 并内置官方最佳实践技能，让智能体直接查询海量分析表、优化主键并排查慢查询。
+  overview: |-
+    无需在 SQL 控制台和文档间反复切换，即可在对话中完成实时数据分析。登录 ClickHouse Cloud 账号后，智能体可探查库表结构、执行聚合查询并查看集群运行状态。
+
+    随附的官方工程技能还能协助评估 MergeTree 排序键、诊断 JOIN 性能瓶颈与 ClickPipes 同步状态，所有操作均经你确认后执行。
+  uses:
+    - title: 实时查询分析数据表
+      text: 在任务面板中直接查看库表结构并对 ClickHouse Cloud 数据执行聚合分析。
+    - title: 优化列存排序键与查询
+      text: 结合官方建模规范审查表结构，给出 MergeTree 排序键、分区与编码改进建议。
+    - title: 排查慢查询与集群状态
+      text: 快速定位耗时最长的分析语句，核查服务运行状态与数据写入管道。
+  demo:
+    surface: panel
+    caption: 排查 ClickHouse Cloud 上 events 表的慢查询并给出排序键优化建议。
+    steps:
+      - user: 帮我查一下过去 24 小时 events 表最慢的两条查询。
+      - tool:
+          name: clickhouse:run_select_query
+          input: SELECT query, query_duration_ms FROM system.query_log ORDER BY query_duration_ms DESC LIMIT 2
+          output:
+            - 4820ms · SELECT count() FROM events WHERE tenant_id = ... AND created_at >= now() - INTERVAL 7 DAY
+            - 3190ms · SELECT event_type, uniqExact(user_id) FROM events GROUP BY event_type
+      - agent: 两条慢查询都先按 tenant_id 过滤，但当前表仅按 created_at 排序。把 tenant_id 提到 ORDER BY 首位可大幅减少扫描颗粒。

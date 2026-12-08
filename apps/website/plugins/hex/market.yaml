@@ -1,0 +1,55 @@
+category: data
+order: 334
+updated: 2026-12-08
+en:
+  title: Hex
+  tagline: Search analytics notebooks, ask data questions, and run Hex projects.
+  summary: One-click OAuth connection to Hex so Atd can discover team notebooks, inspect published analyses, and trigger workspace runs.
+  overview: |-
+    Find existing team analyses before rebuilding SQL from scratch. Sign in to Hex with one click to search published projects and notebooks, check recent run results, and trigger fresh updates under your workspace permissions.
+
+    Great for product managers, analysts, and engineers looking up verified metrics and collaborative notebooks right inside chat.
+  uses:
+    - title: Discover existing team notebooks
+      text: Search Hex projects by topic, owner, or metric to reuse trusted analyses.
+    - title: Ask questions on workspace data
+      text: Pull metric takeaways and inspect published notebook outputs directly in chat.
+    - title: Trigger approved project runs
+      text: Refresh parameterized Hex notebooks with new date ranges or filters on demand.
+  demo:
+    surface: panel
+    caption: Find the team’s quarterly retention notebook in Hex and summarize key figures.
+    steps:
+      - user: Find our Q4 retention notebook in Hex and check when it last ran.
+      - tool:
+          name: hex:search_projects
+          input: query="Q4 retention"
+          output:
+            - 'SaaS Cohort Retention Q4 · published · last run 2h ago · owner: data-team'
+      - agent: Found "SaaS Cohort Retention Q4" (owned by data-team), published and last refreshed 2 hours ago. Want me to inspect its latest cohort summary?
+zh:
+  title: Hex
+  tagline: 检索团队分析 Notebook、触发数据问答并运行协作项目。
+  summary: 一键登录 Hex 账号，在 Atd 中查找团队已发布的分析项目、获取数据结论并按需触发 Notebook 刷新运行。
+  overview: |-
+    动手重写分析代码前，先在对话里找找团队已经沉淀好的 Hex Notebook。一键登录后，智能体将在你的工作区权限范围内搜索分析项目、解读最新输出并按需触发带参数运行。
+
+    帮助产品、运营与数据团队快速复用可信口径与最新图表结论。
+  uses:
+    - title: 检索团队既有分析项目
+      text: 按主题、指标或作者快速定位已发布的 Hex Notebook，避免重复造轮子。
+    - title: 直接获取数据问答结论
+      text: 在任务面板中读取发布版分析摘要与关键指标变化。
+    - title: 按需触发参数化刷新
+      text: 经你确认后传入新日期或筛选条件重新运行 Hex 项目。
+  demo:
+    surface: panel
+    caption: 在 Hex 工作区检索 Q4 留存分析 Notebook 并核查最新运行状态。
+    steps:
+      - user: 帮我在 Hex 里找一下 Q4 留存分析的 Notebook，看看上次是什么时候跑的。
+      - tool:
+          name: hex:search_projects
+          input: query="Q4 retention"
+          output:
+            - SaaS Cohort Retention Q4 · 已发布 · 2 小时前运行 · 负责人：data-team
+      - agent: 找到《SaaS Cohort Retention Q4》（data-team 维护），已发布并于 2 小时前刷新完成。需要我帮你汇总最新留存曲线结论吗？

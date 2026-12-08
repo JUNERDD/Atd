@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "airbyte",
+  "version": "1.0.0",
+  "description": "Connect Atd to Airbyte Cloud over OAuth to inspect data sync status, diagnose failed connection jobs, manage sources and destinations, and trigger syncs.",
+  "homepage": "https://docs.airbyte.com/platform/next/using-airbyte/mcp",
+  "repository": "https://github.com/airbytehq/airbyte",
+  "license": "MIT",
+  "author": {
+    "name": "Airbyte",
+    "url": "https://airbyte.com"
+  },
+  "keywords": ["airbyte", "etl", "elt", "pipelines", "sync", "data-integration", "data"]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "planetscale",
+  "version": "1.0.0",
+  "description": "Connect Atd to PlanetScale official hosted service with OAuth and MIT database skills for MySQL, Postgres, Vitess sharding, and deploy requests.",
+  "homepage": "https://planetscale.com/docs/concepts/mcp-server",
+  "repository": "https://github.com/planetscale/database-skills",
+  "license": "MIT",
+  "author": {
+    "name": "PlanetScale",
+    "url": "https://planetscale.com"
+  },
+  "keywords": ["planetscale", "mysql", "postgres", "vitess", "database", "sql", "data", "skills"]
+}

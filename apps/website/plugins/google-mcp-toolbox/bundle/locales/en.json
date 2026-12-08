@@ -1,0 +1,4 @@
+{
+  "prereq.toolbox.label": "Google Database Toolbox (toolbox)",
+  "prereq.toolbox.authHint": "Run `gcloud auth application-default login` so Toolbox can reuse your Google Cloud credentials."
+}

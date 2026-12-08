@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "databricks",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Databricks workspace Managed MCP endpoint for Unity Catalog functions, Genie analytics, Vector Search, and DBSQL.",
+  "homepage": "https://docs.databricks.com/aws/en/generative-ai/mcp/managed-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Databricks",
+    "url": "https://www.databricks.com"
+  },
+  "keywords": ["databricks", "lakehouse", "unity-catalog", "genie", "vector-search", "sql", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "databricks": {
+          "allowedHostSuffixes": [
+            ".cloud.databricks.com",
+            ".azuredatabricks.net",
+            ".gcp.databricks.com"
+          ]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

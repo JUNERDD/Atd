@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "milvus": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["mcp-server-milvus"],
+      "env": {
+        "MILVUS_URI": "${settings.milvusUri}",
+        "MILVUS_TOKEN": "${settings.milvusToken}"
+      }
+    }
+  }
+}

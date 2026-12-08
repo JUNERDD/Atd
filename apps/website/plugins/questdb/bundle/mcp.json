@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "questdb": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@questdb/mcp-server-questdb"],
+      "env": {
+        "CONSOLE_ORIGIN": "${settings.consoleOrigin}"
+      }
+    }
+  }
+}

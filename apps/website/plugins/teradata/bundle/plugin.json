@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "teradata",
+  "version": "1.0.0",
+  "description": "Connect Atd to Teradata Vantage data warehouses for SQL analysis, data profiling, capacity monitoring, and vector search.",
+  "homepage": "https://github.com/Teradata/teradata-mcp-server",
+  "repository": "https://github.com/Teradata/teradata-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Teradata",
+    "url": "https://www.teradata.com"
+  },
+  "keywords": ["teradata", "vantage", "warehouse", "sql", "analytics", "enterprise", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

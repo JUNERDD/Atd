@@ -1,0 +1,57 @@
+category: data
+order: 313
+updated: 2026-12-08
+en:
+  title: Prisma
+  tagline: Provision Prisma Postgres and streamline Prisma ORM workflows.
+  summary: One-click OAuth connection to Prisma paired with official MIT skills covering Prisma Postgres, Client API queries, CLI migrations, and v7 upgrades.
+  overview: |-
+    Manage Prisma Postgres databases and keep your Prisma ORM code accurate without digging through migration guides. Sign in once to provision databases, inspect backups, and manage projects right from Atd.
+
+    Bundled official Prisma skills keep your schema definitions, Client API transactions, and Prisma v6-to-v7 upgrades aligned with current releases.
+  uses:
+    - title: Provision Prisma Postgres fast
+      text: Create databases, retrieve connection details, and check backup status straight from chat.
+    - title: Write idiomatic Prisma queries
+      text: Use official Client API patterns for nested writes, filters, and interactive transactions.
+    - title: Upgrade smoothly to Prisma v7
+      text: Follow official upgrade steps for generators, driver adapters, and configuration changes.
+  demo:
+    surface: panel
+    caption: Provision a Prisma Postgres database and check migration readiness.
+    steps:
+      - user: Create a staging Prisma Postgres database in us-east-1 for our billing service.
+      - tool:
+          name: prisma:create_database
+          input: name="billing-staging" region="us-east-1"
+          output:
+            - Created database billing-staging (us-east-1)
+            - 'Status: ready'
+      - agent: billing-staging is provisioned and ready in us-east-1. Want me to update your local Prisma setup and validate the schema?
+zh:
+  title: Prisma
+  tagline: 快速开通 Prisma Postgres 并规范管理 Prisma ORM 开发流。
+  summary: 一键登录 Prisma 并内置官方开源技能，覆盖 Prisma Postgres 开通管理、Client API 查询、CLI 迁移与 v7 升级规范。
+  overview: |-
+    在对话中直接管理 Prisma Postgres 数据库，并让智能体始终遵循最新的 Prisma ORM 写法。一键登录后即可创建数据库实例、查看备份并协同排查表关系。
+
+    随附的官方技能涵盖 CLI 命令、事务查询以及 Prisma v6 升级 v7 的完整迁移清单。
+  uses:
+    - title: 快速开通 Prisma Postgres
+      text: 在任务面板中创建云端 Postgres 实例、检查状态并查看备份记录。
+    - title: 编写规范的 Prisma 查询
+      text: 按照官方 Client API 指南构建关联查询、过滤条件与交互式事务。
+    - title: 平滑完成 Prisma v7 升级
+      text: 对照官方迁移规范处理生成器、驱动适配器与破坏性变更。
+  demo:
+    surface: panel
+    caption: 在 Prisma 中新建预发环境数据库并准备校验 Schema。
+    steps:
+      - user: 帮我在 us-east-1 建一个名为 billing-staging 的 Prisma Postgres 数据库。
+      - tool:
+          name: prisma:create_database
+          input: name="billing-staging" region="us-east-1"
+          output:
+            - 已创建数据库 billing-staging (us-east-1)
+            - 状态：就绪
+      - agent: billing-staging 已在 us-east-1 创建就绪。需要我继续核对你的 Prisma Schema 并生成迁移吗？

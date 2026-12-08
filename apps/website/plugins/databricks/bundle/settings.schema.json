@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["workspaceHost", "accessToken"],
+  "properties": {
+    "workspaceHost": {
+      "type": "string",
+      "title": "Workspace Hostname",
+      "description": "Your Databricks workspace domain without https:// (AWS, Azure, or GCP).",
+      "examples": ["dbc-a1b2c3d4-e5f6.cloud.databricks.com"],
+      "helpUrl": "https://docs.databricks.com/aws/en/generative-ai/mcp/managed-mcp"
+    },
+    "accessToken": {
+      "type": "string",
+      "title": "Personal Access Token",
+      "description": "Databricks workspace token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["dapi0123456789abcdef..."],
+      "helpUrl": "https://docs.databricks.com/aws/en/dev-tools/auth/pat"
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "required": ["accountHost", "database", "schema", "serverName", "accessToken"],
+  "properties": {
+    "accountHost": {
+      "type": "string",
+      "title": "Snowflake Account Hostname",
+      "description": "Account domain using hyphens (for example, myorg-myaccount.snowflakecomputing.com).",
+      "examples": ["myorg-myaccount.snowflakecomputing.com"],
+      "helpUrl": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp"
+    },
+    "database": {
+      "type": "string",
+      "title": "Database Name",
+      "description": "Database that contains your managed Snowflake endpoint object.",
+      "examples": ["ANALYTICS_DB"]
+    },
+    "schema": {
+      "type": "string",
+      "title": "Schema Name",
+      "description": "Schema that contains your managed endpoint object.",
+      "default": "PUBLIC",
+      "examples": ["PUBLIC"]
+    },
+    "serverName": {
+      "type": "string",
+      "title": "Server Object Name",
+      "description": "Name given when creating the server object in Snowflake.",
+      "examples": ["ANALYTICS_SERVER"]
+    },
+    "accessToken": {
+      "type": "string",
+      "title": "Programmatic Access Token",
+      "description": "Snowflake Programmatic Access Token, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["ver:1-hint:12345..."],
+      "helpUrl": "https://docs.snowflake.com/en/user-guide/programmatic-access-tokens"
+    }
+  }
+}

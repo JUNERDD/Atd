@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "motherduck",
+  "version": "1.0.0",
+  "description": "Connect Atd to MotherDuck hosted DuckDB over OAuth for cloud analytical SQL, database exploration, and hybrid Parquet/S3 analysis.",
+  "homepage": "https://motherduck.com/docs/sql-reference/mcp/",
+  "repository": "https://github.com/motherduckdb/mcp-server-motherduck",
+  "license": "MIT",
+  "author": {
+    "name": "MotherDuck",
+    "url": "https://motherduck.com"
+  },
+  "keywords": ["motherduck", "duckdb", "analytics", "warehouse", "sql", "parquet", "data"]
+}

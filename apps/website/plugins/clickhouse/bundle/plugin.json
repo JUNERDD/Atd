@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clickhouse",
+  "version": "1.0.0",
+  "description": "Connect Atd to ClickHouse Cloud for real-time analytical SQL queries, schema inspection, and Apache-2.0 ClickHouse engineering skills.",
+  "homepage": "https://clickhouse.com/docs/use-cases/AI/MCP",
+  "repository": "https://github.com/ClickHouse/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "ClickHouse",
+    "url": "https://clickhouse.com"
+  },
+  "keywords": ["clickhouse", "analytics", "warehouse", "olap", "sql", "data", "skills"]
+}

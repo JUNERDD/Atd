@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cube",
+  "version": "1.0.0",
+  "description": "Connect Atd to Cube Cloud semantic layer with one-click OAuth and Apache-2.0 official Cube skills for semantic modeling, exploration, and governed metric queries.",
+  "homepage": "https://cube.dev/docs/product/apis-integrations/mcp",
+  "repository": "https://github.com/cube-js/cube-agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cube",
+    "url": "https://cube.dev"
+  },
+  "keywords": ["cube", "semantic-layer", "bi", "metrics", "analytics", "sql", "data", "skills"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "cube": {
+          "clientId": "cube-mcp-client"
+        }
+      }
+    }
+  }
+}

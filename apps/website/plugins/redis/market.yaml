@@ -1,0 +1,55 @@
+category: data
+order: 322
+updated: 2026-12-08
+en:
+  title: Redis
+  tagline: Inspect keys, streams, JSON, and vector indexes in Redis.
+  summary: Connects Atd to your Redis instance via a Keychain-stored URL, bundled with official MIT skills for modeling, search, and performance triage.
+  overview: |-
+    Inspect live Redis Strings, Hashes, Streams, JSON documents, and vector indexes directly from chat while keeping your connection string encrypted in macOS Keychain.
+
+    Bundled official Redis engineering skills guide key naming, connection pooling, Redis Search schema design, and slowlog troubleshooting.
+  uses:
+    - title: Inspect keys and structures safely
+      text: Scan key prefixes, inspect TTLs, and read Hashes, Streams, or JSON docs without blocking Redis.
+    - title: Query Redis Search and vectors
+      text: Validate FT.SEARCH queries, hybrid vector indexes, and schema mappings interactively.
+    - title: Triage latency and memory spikes
+      text: Apply official observability playbooks for SLOWLOG, INFO memory, and connection pooling.
+  demo:
+    surface: panel
+    caption: Inspect Redis key memory usage and verify session TTL behavior.
+    steps:
+      - user: Check how many active session:* keys exist and inspect a sample TTL in Redis.
+      - tool:
+          name: redis:scan_keys
+          input: pattern="session:*" count=500
+          output:
+            - Matched 412 keys · sample session:u_9182 TTL = 3420s (Hash, 6 fields)
+      - agent: Found 412 active session:* keys. Sample key session:u_9182 is a 6-field Hash expiring in 57 minutes.
+zh:
+  title: Redis
+  tagline: 自然语言操作 Redis 数据结构与向量索引，内置官方建模规范。
+  summary: 通过钥匙串保存的连接 URL 直连 Redis 实例，并附带官方数据结构、Redis Search、连接调优与可观测性技能。
+  overview: |-
+    在 macOS 钥匙串保护连接凭据的前提下，直接在对话中探查 Redis 的 String、Hash、Stream、JSON 文档与向量索引。
+
+    随附的官方 Redis 技能覆盖键名规范、连接池优化、Redis Search 索引设计与 SLOWLOG 排障，帮你规避 KEYS 阻塞等常见隐患。
+  uses:
+    - title: 安全探查键前缀与 TTL
+      text: 以非阻塞方式扫描键分布、查看 Hash/Stream/JSON 内容与过期策略。
+    - title: 调试 Redis Search 与向量索引
+      text: 交互式验证全文检索与混合向量查询、索引结构及字段映射。
+    - title: 定位内存与慢命令瓶颈
+      text: 结合官方排障指南分析 SLOWLOG、命中率、内存占用与连接池配置。
+  demo:
+    surface: panel
+    caption: 非阻塞扫描 Redis 中的 session:* 键分布并检查过期时间。
+    steps:
+      - user: 帮我看看 Redis 里现在有多少 session:* 键，顺便抽查一下 TTL。
+      - tool:
+          name: redis:scan_keys
+          input: pattern="session:*" count=500
+          output:
+            - 匹配 412 个键 · 样例 session:u_9182 TTL = 3420s（Hash，6 个字段）
+      - agent: 当前共有 412 个活跃 session:* 键；抽样 session:u_9182 为 6 字段 Hash，剩余过期时间约 57 分钟。

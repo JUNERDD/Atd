@@ -1,0 +1,57 @@
+category: data
+order: 333
+updated: 2026-12-08
+en:
+  title: Elastic (Elasticsearch)
+  tagline: Run ES|QL analytics and search Elastic indices via Kibana.
+  summary: Connects Atd directly to Elastic Agent Builder on Elastic Cloud or self-hosted Kibana using your host and Keychain-stored API key.
+  overview: |-
+    Investigate logs, search indices, and run ES|QL queries without switching into Kibana Discover. Enter your Kibana deployment hostname and Elastic API key once—safely encrypted in macOS Keychain—to query Elasticsearch natively.
+
+    Great for rapid incident log triage, mapping inspection, and cross-index ES|QL aggregations.
+  uses:
+    - title: Generate and run ES|QL queries
+      text: Translate plain questions into ES|QL pipelines to aggregate logs, metrics, and events.
+    - title: Inspect index mappings quickly
+      text: Check field types, keyword subfields, and data streams before writing queries.
+    - title: Triage errors and security events
+      text: Group error bursts by service or status code and summarize root causes in chat.
+  demo:
+    surface: panel
+    caption: Aggregate 5xx API errors across Elasticsearch logs using ES|QL.
+    steps:
+      - user: Group 5xx errors by service over the last hour in our Elastic logs index.
+      - tool:
+          name: elasticsearch:esql
+          input: FROM logs-app-* | WHERE @timestamp > NOW() - 1 hour AND http.response.status_code >= 500 | STATS count = COUNT(*) BY service.name
+          output:
+            - payments-api · 184 errors
+            - search-gateway · 29 errors
+      - agent: Over the past hour, payments-api logged 184 5xx errors and search-gateway logged 29. Want me to pull sample error messages from payments-api?
+zh:
+  title: Elastic (Elasticsearch)
+  tagline: 通过 Elastic 原生端点执行 ES|QL 检索与日志聚合分析。
+  summary: 填入 Kibana 实例域名与钥匙串 API 密钥，即可在 Atd 中直连 Elastic 执行 ES|QL 分析、日志排查与索引探查。
+  overview: |-
+    无需频繁切换 Kibana Discover，即可在对话中直连 Elastic Agent Builder 检索日志与业务索引。配置一次 Kibana 域名与 API 密钥（加密存于 macOS 钥匙串），即可原生执行 ES|QL 管道分析。
+
+    适合线上故障日志聚合、字段 Mapping 核对以及安全事件快速排查。
+  uses:
+    - title: 生成并执行 ES|QL 分析
+      text: 将业务或排障问题直接转为 ES|QL 管道，高效汇总日志与事件指标。
+    - title: 快速核对索引 Mapping
+      text: 查询前先检查字段类型、keyword 子字段与数据流结构。
+    - title: 聚合报错与安全索引
+      text: 按服务或状态码分组定位异常激增，快速提炼故障线索。
+  demo:
+    surface: panel
+    caption: 通过 ES|QL 按服务汇总最近 1 小时 Elasticsearch 中的 5xx 错误数。
+    steps:
+      - user: 帮我用 Elastic 按服务汇总最近 1 小时日志里的 5xx 报错数。
+      - tool:
+          name: elasticsearch:esql
+          input: FROM logs-app-* | WHERE @timestamp > NOW() - 1 hour AND http.response.status_code >= 500 | STATS count = COUNT(*) BY service.name
+          output:
+            - payments-api · 184 条报错
+            - search-gateway · 29 条报错
+      - agent: 过去 1 小时内 payments-api 出现 184 次 5xx 错误，search-gateway 出现 29 次。需要我继续拉取 payments-api 的典型错误栈吗？

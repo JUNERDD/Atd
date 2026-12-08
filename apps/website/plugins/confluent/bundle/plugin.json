@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "confluent",
+  "version": "1.0.0",
+  "description": "Connect Atd to Confluent Cloud and Apache Kafka clusters with Keychain credentials to inspect topics, sample messages, and check schemas.",
+  "homepage": "https://github.com/confluentinc/mcp-confluent",
+  "repository": "https://github.com/confluentinc/mcp-confluent",
+  "license": "MIT",
+  "author": {
+    "name": "Confluent",
+    "url": "https://www.confluent.io"
+  },
+  "keywords": ["confluent", "kafka", "streaming", "flink", "schema-registry", "events", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

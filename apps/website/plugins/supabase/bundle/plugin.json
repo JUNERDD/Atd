@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "supabase",
+  "version": "1.0.0",
+  "description": "Connect Atd to Supabase official hosted service with one-click OAuth and MIT Postgres best-practice skills for schemas, RLS, branches, and logs.",
+  "homepage": "https://supabase.com/docs/guides/getting-started/mcp",
+  "repository": "https://github.com/supabase/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Supabase",
+    "url": "https://supabase.com"
+  },
+  "keywords": ["supabase", "postgres", "database", "rls", "edge-functions", "data", "skills"]
+}

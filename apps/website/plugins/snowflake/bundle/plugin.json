@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "snowflake",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Snowflake-managed endpoint for Cortex Analyst semantic views, Cortex Search, Cortex Agents, and RBAC-governed SQL.",
+  "homepage": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Snowflake",
+    "url": "https://www.snowflake.com"
+  },
+  "keywords": ["snowflake", "cortex", "warehouse", "sql", "analytics", "bi", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "snowflake": {
+          "allowedHostSuffixes": [".snowflakecomputing.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

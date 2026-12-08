@@ -1,0 +1,57 @@
+category: data
+order: 327
+updated: 2026-12-08
+en:
+  title: Chroma
+  tagline: Run local persistent vector collections and semantic search.
+  summary: Starts a local persistent Chroma vector store with zero API keys required for organizing project notes, embeddings, and RAG prototypes.
+  overview: |-
+    Create and query semantic vector collections right on your Mac with no external accounts or keys. Chroma persists its data inside the plugin’s dedicated local storage folder so your collections stay intact across sessions and updates.
+
+    Great for local knowledge bases, document retrieval prototypes, and metadata-filtered similarity search.
+  uses:
+    - title: Store local semantic collections
+      text: Create named vector collections and index notes, specs, or snippets privately on disk.
+    - title: Search by meaning and metadata
+      text: Run similarity queries combined with structured metadata filters in milliseconds.
+    - title: Prototype RAG workflows offline
+      text: Test chunking, recall quality, and retrieval prompts without configuring cloud clusters.
+  demo:
+    surface: panel
+    caption: Query a local persistent Chroma collection for architecture decisions.
+    steps:
+      - user: Search my local architecture_notes Chroma collection for caching tradeoffs.
+      - tool:
+          name: chroma:chroma_query_documents
+          input: collection_name="architecture_notes" query_texts=["caching invalidation tradeoffs"]
+          output:
+            - adr-014 · Write-through vs TTL cache strategy (distance 0.19)
+            - adr-021 · Edge CDN stale-while-revalidate rules (distance 0.28)
+      - agent: 'Found 2 closely matching notes in architecture_notes: ADR-014 on write-through vs TTL caching and ADR-021 on stale-while-revalidate CDN rules.'
+zh:
+  title: Chroma
+  tagline: 零密钥运行本地持久化向量库与语义检索。
+  summary: 免账号与 API 密钥即可在本地启动持久化 Chroma 向量数据库，用于沉淀项目知识、语义检索与 RAG 原型验证。
+  overview: |-
+    直接在你的 Mac 上创建并检索语义向量集合，无需注册云账号或填写密钥。Chroma 默认把数据持久化保存在插件专属本地目录中，跨会话和升级均稳定保留。
+
+    非常适合本地知识库检索、元数据过滤查询以及离线 RAG 方案验证。
+  uses:
+    - title: 本地私密存储向量集合
+      text: 免云端依赖，在本地磁盘按主题建立持久化的文档与笔记向量集合。
+    - title: 语义检索叠加元数据过滤
+      text: 毫秒级召回语义相近片段，并支持按标签、时间等结构化条件筛选。
+    - title: 快速验证 RAG 召回效果
+      text: 无需部署云集群即可反复调试切片策略与检索提示词。
+  demo:
+    surface: panel
+    caption: 在本地 Chroma 向量集合中语义检索架构缓存决策笔记。
+    steps:
+      - user: 在本地 Chroma 的 architecture_notes 集合里搜一下缓存失效权衡笔记。
+      - tool:
+          name: chroma:chroma_query_documents
+          input: collection_name="architecture_notes" query_texts=["caching invalidation tradeoffs"]
+          output:
+            - adr-014 · 直写缓存与 TTL 策略权衡（距离 0.19）
+            - adr-021 · 边缘 CDN stale-while-revalidate 规则（距离 0.28）
+      - agent: 检索到 2 篇高相关记录：ADR-014（直写缓存与 TTL 策略权衡）和 ADR-021（边缘 CDN 异步刷新规则）。

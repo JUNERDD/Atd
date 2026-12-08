@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "snowflake": {
+      "type": "streamable-http",
+      "url": "https://${settings.accountHost}/api/v2/databases/${settings.database}/schemas/${settings.schema}/mcp-servers/${settings.serverName}",
+      "headers": {
+        "Authorization": "Bearer ${settings.accessToken}"
+      }
+    }
+  }
+}

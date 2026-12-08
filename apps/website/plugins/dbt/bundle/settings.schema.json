@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "required": ["dbtHost", "serviceToken"],
+  "properties": {
+    "dbtHost": {
+      "type": "string",
+      "title": "dbt Cloud Access Host",
+      "description": "Your dbt Cloud domain without https:// (default cloud.getdbt.com or your multi-cell *.dbt.com host).",
+      "default": "cloud.getdbt.com",
+      "examples": ["cloud.getdbt.com"],
+      "helpUrl": "https://docs.getdbt.com/docs/dbt-ai/about-mcp"
+    },
+    "serviceToken": {
+      "type": "string",
+      "title": "dbt Cloud Service or Personal Token",
+      "description": "dbt Cloud API token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["dbtc_..."],
+      "helpUrl": "https://docs.getdbt.com/docs/dbt-cloud-apis/service-tokens"
+    }
+  }
+}

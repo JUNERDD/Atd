@@ -1,0 +1,57 @@
+category: data
+order: 330
+updated: 2026-12-08
+en:
+  title: Pinecone
+  tagline: Inspect Pinecone indexes, query namespaces, and debug RAG.
+  summary: Connects Atd to Pinecone using a Keychain-stored API key to inspect vector indexes, test reranked queries, and troubleshoot RAG recall.
+  overview: |-
+    Debug and manage your Pinecone vector indexes without leaving Atd. Add your Pinecone API key once—encrypted in macOS Keychain—to list indexes, inspect namespace statistics, run reranked searches, and verify metadata filters.
+
+    Great for evaluating RAG retrieval quality, comparing reranker results, and inspecting newly ingested records.
+  uses:
+    - title: Inspect index stats and namespaces
+      text: Check vector counts, dimensions, metric types, and namespace distribution at a glance.
+    - title: Test reranked semantic queries
+      text: Run live queries with metadata filters and reranking to inspect top-k relevance.
+    - title: Debug RAG ingestion pipelines
+      text: Verify newly upserted chunks and spot missing metadata fields immediately.
+  demo:
+    surface: panel
+    caption: Search a Pinecone index with reranking and inspect namespace stats.
+    steps:
+      - user: Search the help-center Pinecone index under namespace en for SSO setup instructions.
+      - tool:
+          name: pinecone:search-records
+          input: index="help-center" namespace="en" query="SAML SSO setup" topK=3
+          output:
+            - chunk_204 · Configuring Okta SAML 2.0 (score 0.94)
+            - chunk_209 · Enforcing Domain Verification (score 0.87)
+      - agent: 'Top matches in help-center (en): "Configuring Okta SAML 2.0" (0.94) and "Enforcing Domain Verification" (0.87).'
+zh:
+  title: Pinecone
+  tagline: 查询维护 Pinecone 向量索引、执行重排检索并调试 RAG。
+  summary: 通过钥匙串保存的 API 密钥连接 Pinecone，在对话中查看索引与命名空间统计、测试重排召回并排查 RAG 管线。
+  overview: |-
+    无需切换控制台或编写调试脚本，即可在 Atd 中检查并操作 Pinecone 向量索引。填入一次 API 密钥（加密存于 macOS 钥匙串），即可浏览索引状态、测试带重排的检索结果并验证元数据过滤。
+
+    帮助 AI 工程师快速评估召回质量并核对最新入库切片。
+  uses:
+    - title: 查看索引与命名空间统计
+      text: 一目了然地查看向量条数、维度、距离度量及各命名空间分布。
+    - title: 测试重排与过滤检索
+      text: 实时运行带元数据条件和重排模型的查询，直观校验 Top-K 相关度。
+    - title: 排查 RAG 切片入库问题
+      text: 核查新写入文档切片及元数据完整性，快速定位召回遗漏。
+  demo:
+    surface: panel
+    caption: 在 Pinecone 的 help-center 索引中按命名空间测试重排检索。
+    steps:
+      - user: 在 Pinecone 的 help-center 索引 en 命名空间里检索 SAML SSO 配置说明。
+      - tool:
+          name: pinecone:search-records
+          input: index="help-center" namespace="en" query="SAML SSO setup" topK=3
+          output:
+            - chunk_204 · 配置 Okta SAML 2.0（得分 0.94）
+            - chunk_209 · 强制启用域名验证（得分 0.87）
+      - agent: 最高相关度切片为《配置 Okta SAML 2.0》（0.94）与《强制启用域名验证》（0.87）。

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "prisma",
+  "version": "1.0.0",
+  "description": "Connect Atd to Prisma hosted service with OAuth and MIT Prisma skills for Prisma Postgres provisioning, ORM queries, CLI workflows, and v7 upgrades.",
+  "homepage": "https://www.prisma.io/docs/postgres/integrations/mcp-server",
+  "repository": "https://github.com/prisma/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Prisma",
+    "url": "https://www.prisma.io"
+  },
+  "keywords": [
+    "prisma",
+    "orm",
+    "postgres",
+    "database",
+    "migrations",
+    "typescript",
+    "data",
+    "skills"
+  ]
+}

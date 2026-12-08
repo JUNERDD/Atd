@@ -1,0 +1,55 @@
+category: data
+order: 324
+updated: 2026-12-08
+en:
+  title: MongoDB
+  tagline: Query collections, tune aggregations, and inspect indexes in MongoDB.
+  summary: Connects Atd to MongoDB or Atlas using a Keychain-stored connection string, paired with official schema design, query optimization, and AI search skills.
+  overview: |-
+    Explore MongoDB collections, debug aggregation pipelines, and verify index coverage directly from Atd while keeping your connection string encrypted in macOS Keychain.
+
+    Bundled official MongoDB skills guide document modeling, ESR compound indexes, explain-plan triage, and Atlas Vector Search setup.
+  uses:
+    - title: Explore collections and schemas
+      text: Inspect inferred document schemas, field types, and collection sizes across databases.
+    - title: Debug aggregation pipelines
+      text: Run read-only find and aggregate queries and verify stage outputs step by step.
+    - title: Optimize indexes with official guides
+      text: Use explain plans and MongoDB’s official ESR guidelines to eliminate collection scans.
+  demo:
+    surface: panel
+    caption: Inspect MongoDB collection indexes and diagnose a slow order query.
+    steps:
+      - user: Explain why querying orders by status and createdAt is slow in MongoDB.
+      - tool:
+          name: mongodb:explain
+          input: collection="orders" filter={"status":"pending"} sort={"createdAt":-1}
+          output:
+            - 'winningPlan: COLLSCAN · docsExamined: 384,210 · nReturned: 42'
+      - agent: 'The query performs a full COLLSCAN over 384,210 documents to return 42 results. Creating a compound index on { status: 1, createdAt: -1 } follows the ESR rule and avoids sorting in memory.'
+zh:
+  title: MongoDB
+  tagline: 调试聚合管道、分析索引并管理 MongoDB 文档集合。
+  summary: 通过钥匙串安全保存连接串直连 MongoDB / Atlas，并内置官方 Schema 建模、查询优化与向量检索技能。
+  overview: |-
+    在 macOS 钥匙串隔离连接凭据的前提下，直接在对话中查看 MongoDB 集合结构、调试聚合管道并检查执行计划。
+
+    随附的官方技能涵盖文档内嵌与引用建模、ESR 复合索引法则以及 Atlas 向量检索实践，帮你快速消除全表扫描。
+  uses:
+    - title: 探查集合与推断结构
+      text: 查看各库集合规模、文档字段形态及索引清单。
+    - title: 调试复杂聚合管道
+      text: 运行只读查询与聚合统计，逐步核对管道各阶段输出。
+    - title: 按官方规范优化索引
+      text: 结合 explain 计划与 ESR 原则定位 COLLSCAN 并设计高效复合索引。
+  demo:
+    surface: panel
+    caption: 在 MongoDB 中分析 orders 集合慢查询并给出复合索引建议。
+    steps:
+      - user: 帮我查一下 MongoDB 里按 status 和 createdAt 查 orders 为什么慢。
+      - tool:
+          name: mongodb:explain
+          input: collection="orders" filter={"status":"pending"} sort={"createdAt":-1}
+          output:
+            - 执行计划：COLLSCAN · 扫描 384,210 篇文档 · 返回 42 条
+      - agent: '当前查询对 38.4 万篇文档做了全集合扫描（COLLSCAN）。按 ESR 法则建立 { status: 1, createdAt: -1 } 复合索引即可直接命中索引并免去内存排序。'

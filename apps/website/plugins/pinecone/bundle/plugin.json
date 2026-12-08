@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pinecone",
+  "version": "1.0.0",
+  "description": "Connect Atd to Pinecone to inspect vector indexes, run namespace queries with reranking, upsert records, and debug RAG pipelines.",
+  "homepage": "https://github.com/pinecone-io/pinecone-mcp",
+  "repository": "https://github.com/pinecone-io/pinecone-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Pinecone",
+    "url": "https://www.pinecone.io"
+  },
+  "keywords": ["pinecone", "vector", "rag", "embeddings", "reranking", "search", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

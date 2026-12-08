@@ -1,0 +1,59 @@
+category: data
+order: 306
+updated: 2026-12-08
+en:
+  title: Dremio
+  tagline: Query Apache Iceberg lakehouses and semantic views.
+  summary: Connects Atd to your Dremio lakehouse with a Keychain-stored token to run federated SQL, browse semantic layers, and inspect job profiles.
+  overview: |-
+    Explore open Apache Iceberg tables and curated Dremio views directly from conversation. Enter your Dremio URI and Personal Access Token once to query federated data sources without switching between BI tools and query editors.
+
+    Use Atd to verify table lineage, inspect Reflection usage, and diagnose slow analytical jobs with clear summaries.
+  uses:
+    - title: Run federated Iceberg SQL
+      text: Query Apache Iceberg catalogs and external lakehouse sources from a single prompt.
+    - title: Search semantic layer views
+      text: Discover governed business views, descriptions, and column schemas across spaces.
+    - title: Analyze job execution profiles
+      text: Inspect recent job timings and spot Reflection misses or scan bottlenecks.
+  demo:
+    surface: panel
+    caption: Explore governed Dremio views and run a federated Iceberg revenue query.
+    steps:
+      - user: Find the curated orders view in Dremio and total net sales for Q4.
+      - tool:
+          name: dremio:run_sql_query
+          input: SELECT region, SUM(net_sales) FROM analytics.gold_orders WHERE quarter = '2026-Q4' GROUP BY region
+          output:
+            - NA · $2,410,000
+            - EMEA · $1,680,000
+            - APAC · $940,000
+      - agent: 'Q4 net sales across analytics.gold_orders total $5.03M: NA $2.41M, EMEA $1.68M, and APAC $940K.'
+zh:
+  title: Dremio
+  tagline: 在开放 Iceberg 湖仓上执行联邦 SQL 与语义视图检索。
+  summary: 通过钥匙串令牌连接 Dremio 湖仓，让智能体执行联邦 SQL 查询、检索语义层视图并分析作业剖析报告。
+  overview: |-
+    在对话中即可直接探索 Apache Iceberg 表与治理后的 Dremio 语义视图。配置一次 Dremio 地址与个人访问令牌后，即可跨源运行联邦分析查询。
+
+    智能体还能协助核查视图血缘、检查 Reflection 命中情况并定位慢作业原因。
+  uses:
+    - title: 执行联邦 Iceberg 查询
+      text: 在一个对话里直接联合查询 Iceberg 目录与外部湖仓数据源。
+    - title: 检索语义层业务视图
+      text: 快速查找已治理的业务视图、字段说明与空间结构。
+    - title: 排查分析作业性能
+      text: 查看作业执行耗时并识别 Reflection 未命中或扫描瓶颈。
+  demo:
+    surface: panel
+    caption: 查询 Dremio 语义视图并汇总 Q4 各大区净销售额。
+    steps:
+      - user: 在 Dremio 里查一下 analytics.gold_orders 视图的 Q4 各区净销售额。
+      - tool:
+          name: dremio:run_sql_query
+          input: SELECT region, SUM(net_sales) FROM analytics.gold_orders WHERE quarter = '2026-Q4' GROUP BY region
+          output:
+            - NA · $2,410,000
+            - EMEA · $1,680,000
+            - APAC · $940,000
+      - agent: Q4 净销售额合计 $503 万，其中北美 $241 万、欧洲中东 $168 万、亚太 $94 万。

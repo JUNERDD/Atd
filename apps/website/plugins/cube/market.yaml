@@ -1,0 +1,57 @@
+category: data
+order: 337
+updated: 2026-12-08
+en:
+  title: Cube
+  tagline: Query governed semantic metrics and maintain Cube data models.
+  summary: One-click OAuth connection to Cube Cloud paired with official Apache-2.0 skills for exploring models, running metric queries, and authoring YAML cubes.
+  overview: |-
+    Answer metric questions with consistent definitions instead of hand-written SQL. Sign in to Cube Cloud with one click to browse cubes and views, run governed measure and dimension queries, and verify pre-aggregations.
+
+    Bundled official Cube skills also guide authoring and maintaining semantic YAML models cleanly.
+  uses:
+    - title: Query consistent business metrics
+      text: Pull measures and dimensions through Cube’s semantic layer so definitions match BI dashboards.
+    - title: Explore cubes, views, and joins
+      text: Inspect available metrics, field descriptions, and join graphs before running queries.
+    - title: Author and refine Cube YAML models
+      text: Follow official Cube modeling skills when adding measures, dimensions, or pre-aggregations.
+  demo:
+    surface: panel
+    caption: Query active ARR and churn rate through the Cube Cloud semantic layer.
+    steps:
+      - user: Pull net ARR and logo churn by segment for November from Cube.
+      - tool:
+          name: cube:load_data
+          input: measures=["subscriptions.net_arr","subscriptions.logo_churn_rate"] dimensions=["accounts.segment"]
+          output:
+            - Enterprise · ARR $4.82M · churn 0.6%
+            - Mid-Market · ARR $2.15M · churn 1.4%
+      - agent: November Cube metrics show Enterprise at $4.82M net ARR (0.6% churn) and Mid-Market at $2.15M net ARR (1.4% churn).
+zh:
+  title: Cube
+  tagline: 经统一语义层查询精准指标，并内置官方 Cube 建模技能。
+  summary: 一键登录 Cube Cloud 并内置官方语义层技能，避免手写 SQL 口径偏差，支持探索数据模型、拉取指标与维护 Cube YAML。
+  overview: |-
+    通过统一的语义层口径回答业务数据问题，告别手写 SQL 导致的统计误差。一键登录 Cube Cloud 即可浏览 Cube 与 View 定义、按维度拉取核心指标并核验预聚合配置。
+
+    随附的官方技能还能指导团队编写与审查 Cube 语义层 YAML 模型。
+  uses:
+    - title: 按统一口径查询业务指标
+      text: 直接通过 Cube 语义层拉取度量与维度，与公司 BI 看板保持完全一致。
+    - title: 探查模型结构与关联关系
+      text: 快速查看有哪些可用指标、字段出处以及多表 Join 路径。
+    - title: 维护 Cube YAML 语义模型
+      text: 新增度量、维度或预聚合规则时自动遵循官方建模规范。
+  demo:
+    surface: panel
+    caption: 通过 Cube Cloud 语义层按客群拉取 11 月净 ARR 与流失率。
+    steps:
+      - user: 帮我从 Cube 语义层查一下 11 月各客群的净 ARR 和客户流失率。
+      - tool:
+          name: cube:load_data
+          input: measures=["subscriptions.net_arr","subscriptions.logo_churn_rate"] dimensions=["accounts.segment"]
+          output:
+            - Enterprise · ARR $4.82M · 流失率 0.6%
+            - Mid-Market · ARR $2.15M · 流失率 1.4%
+      - agent: 11 月 Enterprise 客群净 ARR 为 $482 万（流失率 0.6%），Mid-Market 为 $215 万（流失率 1.4%）。

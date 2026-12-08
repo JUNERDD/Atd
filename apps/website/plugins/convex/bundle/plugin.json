@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "convex",
+  "version": "1.0.0",
+  "description": "Connect Atd to your local Convex project and Apache-2.0 official Convex engineering skills for reactive tables, functions, migrations, and optimization.",
+  "homepage": "https://docs.convex.dev/ai/convex-mcp-server",
+  "repository": "https://github.com/convex/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Convex",
+    "url": "https://www.convex.dev"
+  },
+  "keywords": ["convex", "reactive", "database", "typescript", "backend", "data", "skills"]
+}

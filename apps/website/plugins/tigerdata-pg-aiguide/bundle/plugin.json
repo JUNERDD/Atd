@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tigerdata-pg-aiguide",
+  "version": "1.0.0",
+  "description": "Public zero-auth documentation and SQL best-practice reference from TigerData covering PostgreSQL, TimescaleDB, and PostGIS.",
+  "homepage": "https://github.com/timescale/pg-aiguide",
+  "repository": "https://github.com/timescale/pg-aiguide",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "TigerData",
+    "url": "https://www.tigerdata.com"
+  },
+  "keywords": [
+    "postgres",
+    "postgresql",
+    "timescaledb",
+    "postgis",
+    "tigerdata",
+    "docs",
+    "sql",
+    "data"
+  ]
+}

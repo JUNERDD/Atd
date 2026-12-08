@@ -1,0 +1,4 @@
+{
+  "prereq.toolbox.label": "Google 数据库工具箱 (toolbox)",
+  "prereq.toolbox.authHint": "请先运行 `gcloud auth application-default login`，以便复用本机 Google Cloud 登录凭据。"
+}

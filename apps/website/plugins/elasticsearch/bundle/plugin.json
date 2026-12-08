@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "elasticsearch",
+  "version": "1.0.0",
+  "description": "Connect Atd to Elastic Agent Builder on Kibana / Elastic Cloud Serverless for ES|QL generation, log analytics, and security index exploration.",
+  "homepage": "https://www.elastic.co/docs/solutions/search/agent-builder/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Elastic",
+    "url": "https://www.elastic.co"
+  },
+  "keywords": ["elastic", "elasticsearch", "kibana", "esql", "search", "logs", "analytics", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "elasticsearch": {
+          "allowCustomHttpsHost": true
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

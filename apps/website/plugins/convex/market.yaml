@@ -1,0 +1,55 @@
+category: data
+order: 318
+updated: 2026-12-08
+en:
+  title: Convex
+  tagline: Inspect Convex reactive tables, functions, and logs locally.
+  summary: Runs Convex’s official local developer tools using your existing Convex login, bundled with official TypeScript design and migration guides.
+  overview: |-
+    Inspect live Convex tables, verify deployed server functions, and check execution logs without leaving Atd. It reuses your local Convex CLI session automatically—no manual API keys required.
+
+    Bundled official Convex skills help the agent structure schemas, indexes, transactions, and zero-downtime data migrations cleanly on the first try.
+  uses:
+    - title: Inspect tables and indexes
+      text: Browse Convex tables, sample documents, and verify schema indexes against live deployments.
+    - title: Debug server functions and logs
+      text: Check recent query, mutation, and action runs when troubleshooting reactive flows.
+    - title: Design safe schema migrations
+      text: Follow official Convex patterns for index design, backfills, and performance audits.
+  demo:
+    surface: panel
+    caption: Inspect Convex deployment tables and verify index coverage for a query.
+    steps:
+      - user: Check the messages table in my dev Convex deployment and see which indexes exist.
+      - tool:
+          name: convex:tables
+          input: deployment="dev:my-team-chat"
+          output:
+            - 'messages · 14,220 docs · indexes: by_channel, by_author_created'
+      - agent: messages has 14,220 documents with indexes by_channel and by_author_created. Queries filtering by channel and timestamp will benefit from a compound by_channel_created index.
+zh:
+  title: Convex
+  tagline: 探查 Convex 响应式数据表与函数部署，内置官方工程技能。
+  summary: 复用本机 Convex 登录态直接查看表数据与部署状态，并内置官方 TypeScript 架构设计、迁移与性能审计技能。
+  overview: |-
+    在 Atd 中直接查看 Convex 响应式数据表、核验函数部署状态并排查运行日志。插件自动复用本机 Convex CLI 登录状态，无需手动配置密钥。
+
+    随附的官方技能涵盖 Schema 索引建模、数据回填迁移与性能优化，大幅减少代码返工。
+  uses:
+    - title: 查看实时数据表与索引
+      text: 浏览开发或生产部署中的表结构、样例文档与索引定义。
+    - title: 排查函数运行与日志
+      text: 核对 Query、Mutation 与 Action 部署及执行状态，加速排障。
+    - title: 规范架构设计与迁移
+      text: 遵循官方最佳实践完成安全表结构演进、回填与性能审查。
+  demo:
+    surface: panel
+    caption: 探查本地 Convex 开发部署中的 messages 表与现有索引。
+    steps:
+      - user: 帮我看看开发环境的 Convex 里 messages 表有哪些索引。
+      - tool:
+          name: convex:tables
+          input: deployment="dev:my-team-chat"
+          output:
+            - messages · 14,220 条文档 · 索引：by_channel、by_author_created
+      - agent: messages 表共有 14,220 条文档，目前有 by_channel 和 by_author_created 两个索引。如果按频道和时间倒序分页，建议补充联合索引 by_channel_created。

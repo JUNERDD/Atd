@@ -1,0 +1,57 @@
+category: data
+order: 339
+updated: 2026-12-08
+en:
+  title: Confluent
+  tagline: Inspect Kafka topics, sample messages, and check streaming pipelines.
+  summary: Connects Atd to Confluent Cloud Kafka clusters with Keychain credentials so you can list topics, inspect messages, and debug event streams.
+  overview: |-
+    Debug Kafka event streams right from Atd without remembering verbose CLI flags. Enter your Confluent bootstrap servers and Kafka API credentials once—with your secret encrypted in macOS Keychain—to inspect topics, sample recent messages, and verify event payloads.
+
+    Producing test events or modifying topics always requires your explicit approval.
+  uses:
+    - title: List and inspect Kafka topics
+      text: Check topic configurations, partition counts, and retention settings across clusters.
+    - title: Sample live stream messages
+      text: Consume recent events from a topic to verify payload structure and debug consumers.
+    - title: Send approved test events
+      text: Produce targeted test messages during integration debugging with full confirmation.
+  demo:
+    surface: panel
+    caption: List Confluent Kafka topics and sample recent checkout events.
+    steps:
+      - user: Sample the latest 2 messages from the orders.checkout.v2 Kafka topic in Confluent.
+      - tool:
+          name: confluent:consume-messages
+          input: topic="orders.checkout.v2" maxMessages=2
+          output:
+            - partition 2 offset 98120 · {"orderId":"ord_881","currency":"USD","total":129.0}
+            - partition 0 offset 94511 · {"orderId":"ord_882","currency":"EUR","total":84.5}
+      - agent: Sampled 2 recent events from orders.checkout.v2 (ord_881 for $129.00 USD and ord_882 for €84.50 EUR); both match the expected v2 payload fields.
+zh:
+  title: Confluent
+  tagline: 探查 Kafka Topic、抽样流式消息并辅助调试事件管道。
+  summary: 通过钥匙串安全保存集群凭据连接 Confluent Cloud Kafka，在对话中查看 Topic、消费抽样消息并排查流式事件。
+  overview: |-
+    告别冗长的 Kafka 命令行参数，在 Atd 中直接排查流式数据管道。填写一次 Bootstrap 地址与 Kafka API 凭据（Secret 加密存于 macOS 钥匙串），即可列出 Topic、抽样消息并核验事件载荷结构。
+
+    发送测试消息或变更 Topic 配置始终需经你确认后执行。
+  uses:
+    - title: 查看 Kafka Topic 与分区配置
+      text: 快速核对集群中的 Topic 清单、分区数与保留策略。
+    - title: 抽样核验实时事件载荷
+      text: 消费最新消息样本，直观定位字段缺失或反序列化异常。
+    - title: 安全发送联调测试消息
+      text: 在审批确认下向指定 Topic 写入测试事件，加速消费端验证。
+  demo:
+    surface: panel
+    caption: 在 Confluent Kafka 中抽样查看 orders.checkout.v2 的最新消息载荷。
+    steps:
+      - user: 帮我从 Confluent 的 orders.checkout.v2 Topic 里抽样看最新 2 条消息。
+      - tool:
+          name: confluent:consume-messages
+          input: topic="orders.checkout.v2" maxMessages=2
+          output:
+            - partition 2 offset 98120 · {"orderId":"ord_881","currency":"USD","total":129.0}
+            - partition 0 offset 94511 · {"orderId":"ord_882","currency":"EUR","total":84.5}
+      - agent: 已从 orders.checkout.v2 拉取 2 条最新事件（ord_881 美元 $129.0 与 ord_882 欧元 €84.5），字段格式均符合 v2 约定。

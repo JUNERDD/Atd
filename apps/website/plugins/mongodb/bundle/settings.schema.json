@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["connectionString"],
+  "properties": {
+    "connectionString": {
+      "type": "string",
+      "title": "MongoDB Connection String",
+      "description": "MongoDB or Atlas SRV connection string, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["mongodb+srv://user:password@cluster0.example.mongodb.net/mydb"],
+      "helpUrl": "https://www.mongodb.com/docs/atlas/connect-to-database-deployment/"
+    }
+  }
+}

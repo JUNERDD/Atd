@@ -1,0 +1,58 @@
+category: data
+order: 341
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: dbt
+  tagline: Trace data lineage, debug dbt jobs, and query the Semantic Layer.
+  summary: Connects Atd to dbt Cloud with host validation and Keychain tokens, bundled with official dbt skills for modeling, MetricFlow, job triage, and unit testing.
+  overview: |-
+    Bring dbt Discovery, lineage, job diagnostics, and the dbt Semantic Layer straight into Atd. Enter your dbt Cloud host and token once—with your token stored safely in macOS Keychain—to inspect upstream and downstream model impact, diagnose failing production runs, and query MetricFlow metrics.
+
+    Bundled official dbt Labs skills also guide model layering, semantic YAML authoring, and unit-test coverage.
+  uses:
+    - title: Trace upstream & downstream lineage
+      text: Check which marts, exposures, and dashboards depend on a model before changing columns.
+    - title: Triage failing production jobs
+      text: Pull recent dbt Cloud job errors and test failures directly into your debugging thread.
+    - title: Query MetricFlow & author unit tests
+      text: Query governed Semantic Layer metrics and write mocked dbt unit tests using official guides.
+  demo:
+    surface: panel
+    caption: Inspect downstream dbt lineage and troubleshoot a failed nightly job.
+    steps:
+      - user: Check why our nightly dbt production job failed and what downstream models were blocked.
+      - tool:
+          name: dbt:get_job_run_error
+          input: job_name="Prod Nightly" latest=true
+          output:
+            - FAIL not_null_fct_orders_customer_id (14 null rows)
+            - 'Skipped 3 downstream models: rpt_revenue_daily, rpt_cohort_ltv, rpt_exec_summary'
+      - agent: Prod Nightly failed on the not_null_fct_orders_customer_id test (14 null rows), blocking 3 downstream reporting models. Want me to inspect the upstream staging join?
+zh:
+  title: dbt
+  tagline: 追踪上下游血缘、排查作业失败并调用 dbt 语义层。
+  summary: 通过官方域名校验与钥匙串令牌连接 dbt Cloud，并内置官方分析工程、MetricFlow 语义层、作业排障与单元测试技能。
+  overview: |-
+    将 dbt 数据血缘、作业诊断与 MetricFlow 语义层完整接入 Atd。填写一次 dbt Cloud 访问域名与令牌（加密存于 macOS 钥匙串），即可在对话中评估字段变更影响范围、排查夜间生产作业失败并查询统一指标。
+
+    随附的 dbt Labs 官方技能还能指导分层建模、语义层 YAML 编写与单元测试覆盖。
+  uses:
+    - title: 追踪模型上下游血缘
+      text: 改动表字段前先查清受影响的下游 Mart 模型与业务报表暴露点。
+    - title: 快速排查生产作业报错
+      text: 直接拉取 dbt Cloud 失败日志与数据测试异常，缩短故障恢复时间。
+    - title: 调用语义层并编写单元测试
+      text: 查询 MetricFlow 统一指标，并按官方规范为关键模型补充 Mock 单元测试。
+  demo:
+    surface: panel
+    caption: 排查 dbt Cloud 夜间生产作业失败原因与受阻下游模型。
+    steps:
+      - user: 帮我查一下昨晚 dbt 生产作业为什么失败了，影响了哪些下游模型？
+      - tool:
+          name: dbt:get_job_run_error
+          input: job_name="Prod Nightly" latest=true
+          output:
+            - 失败：not_null_fct_orders_customer_id（14 行空值）
+            - 跳过 3 个下游模型：rpt_revenue_daily、rpt_cohort_ltv、rpt_exec_summary
+      - agent: Prod Nightly 因 not_null_fct_orders_customer_id 测试检出 14 行空值而失败，导致 3 个下游报表模型被跳过。需要我继续排查上游关联逻辑吗？

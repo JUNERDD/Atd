@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "neon",
+  "version": "1.0.0",
+  "description": "Connect Atd to Neon Serverless Postgres with one-click OAuth and Apache-2.0 Neon skills for instant branching, safe migrations, and query tuning.",
+  "homepage": "https://neon.com/docs/ai/neon-mcp-server",
+  "repository": "https://github.com/neondatabase/agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Neon",
+    "url": "https://neon.com"
+  },
+  "keywords": ["neon", "postgres", "serverless", "branching", "database", "sql", "data", "skills"]
+}

@@ -1,0 +1,58 @@
+category: data
+order: 309
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Databricks
+  tagline: Query Unity Catalog, Genie, and Vector Search in Databricks.
+  summary: Connects Atd directly to your Databricks workspace with host validation and Keychain token storage for governed Unity Catalog and lakehouse workflows.
+  overview: |-
+    Bring your Databricks Data Intelligence Platform into Atd without standing up custom bridges. Enter your workspace hostname and access token once to run governed Unity Catalog tools, query lakehouse tables, and work alongside Genie and Vector Search.
+
+    Workspace hosts are strictly validated against official Databricks cloud domains, and your token stays encrypted in macOS Keychain.
+  uses:
+    - title: Invoke governed Unity Catalog tools
+      text: Call curated Unity Catalog functions and SQL tools inside your workspace governance boundary.
+    - title: Accelerate lakehouse analysis
+      text: Query business tables, inspect data quality, and summarize trends directly from the task panel.
+    - title: Pair with Databricks CLI skills
+      text: Optionally install Databricks’ official CLI tools locally for Lakebase, DABs, and Lakeflow workflows.
+  demo:
+    surface: panel
+    caption: Run a governed Databricks Unity Catalog lookup right from the Atd panel.
+    steps:
+      - user: Check active customer churn risk scores in our Databricks system catalog.
+      - tool:
+          name: databricks:system_ai_query
+          input: catalog="prod" table="churn_scores" filter="risk_tier = 'high'" limit=3
+          output:
+            - acct_9042 · risk 0.89 · renewal in 18 days
+            - acct_3318 · risk 0.84 · renewal in 27 days
+      - agent: 'Found 2 high-risk accounts renewing within 30 days: acct_9042 (0.89) and acct_3318 (0.84). Want me to summarize their recent usage trends?'
+zh:
+  title: Databricks
+  tagline: 在 Unity Catalog 治理边界内直连 Databricks 湖仓分析。
+  summary: 通过官方域名校验与钥匙串令牌直连你的 Databricks 工作区，在对话中调用 Unity Catalog 工具、Genie 分析与湖仓查询。
+  overview: |-
+    无需额外搭建中转服务，即可把 Databricks 数据智能平台接入 Atd。填写一次工作区域名与访问令牌（加密保存于 macOS 钥匙串），即可在 Unity Catalog 权限边界内调用函数与分析数据。
+
+    工作区地址会自动校验为 Databricks 官方云域，确保所有请求安全直达你的专属环境。
+  uses:
+    - title: 调用受治理的 Unity Catalog 工具
+      text: 在企业权限体系内直接运行已注册的目录函数与湖仓查询。
+    - title: 在对话中完成湖仓分析
+      text: 快速探查核心指标、数据质量与异常波动，无需来回切换工作区。
+    - title: 衔接官方开发工作流
+      text: 可配合本机 Databricks CLI 工具进一步管理 Lakebase、Lakeflow 与 DABs 部署。
+  demo:
+    surface: panel
+    caption: 在任务面板中查询 Databricks Unity Catalog 高流失风险客户列表。
+    steps:
+      - user: 帮我查一下 Databricks 里即将续约的高流失风险客户。
+      - tool:
+          name: databricks:system_ai_query
+          input: catalog="prod" table="churn_scores" filter="risk_tier = 'high'" limit=3
+          output:
+            - acct_9042 · 风险分 0.89 · 18 天后到期
+            - acct_3318 · 风险分 0.84 · 27 天后到期
+      - agent: 未来 30 天内共有 2 家高风险待续约客户：acct_9042（0.89）与 acct_3318（0.84）。需要我继续拉取它们的近期活跃度变化吗？

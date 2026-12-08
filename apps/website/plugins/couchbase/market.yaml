@@ -1,0 +1,59 @@
+category: data
+order: 325
+updated: 2026-12-08
+en:
+  title: Couchbase
+  tagline: Run SQL++ queries and explore Couchbase buckets and scopes.
+  summary: Connects Atd to Couchbase Capella or self-managed clusters with Keychain credentials for SQL++ queries, schema inspection, and document lookup.
+  overview: |-
+    Explore Couchbase buckets, scopes, and JSON collections directly from Atd. Enter your cluster connection string and database credentials once—with your password encrypted in macOS Keychain—to run SQL++ (N1QL) queries and inspect documents.
+
+    Useful for checking inferred JSON schemas, verifying secondary indexes, and debugging operational queries without leaving your workflow.
+  uses:
+    - title: Browse buckets and scopes
+      text: Inspect buckets, scopes, collections, and inferred document structures across your cluster.
+    - title: Run SQL++ analytical queries
+      text: Execute SQL++ (N1QL) queries over JSON documents with clear, concise summaries.
+    - title: Inspect key-value documents
+      text: Look up documents by key and check field values during incident triage.
+  demo:
+    surface: panel
+    caption: Run a SQL++ query against a Couchbase Capella collection from chat.
+    steps:
+      - user: Count active hotel listings by city in the travel-sample.inventory.hotel collection.
+      - tool:
+          name: couchbase:run_sql_plus_plus_query
+          input: SELECT city, COUNT(*) AS hotels FROM `travel-sample`.inventory.hotel GROUP BY city ORDER BY hotels DESC LIMIT 3
+          output:
+            - London · 68
+            - San Francisco · 62
+            - Paris · 54
+      - agent: The top 3 cities in travel-sample.inventory.hotel are London (68), San Francisco (62), and Paris (54).
+zh:
+  title: Couchbase
+  tagline: 面向 Couchbase 集群执行 SQL++ 查询与集合探查。
+  summary: 通过钥匙串安全保存集群凭据，直连 Couchbase Capella 或自建集群运行 SQL++ 查询并查看 Bucket、Scope 与文档。
+  overview: |-
+    在 Atd 中直接探索 Couchbase 的 Bucket、Scope 与 JSON 集合。填写一次集群连接串与账号密码（密码加密存于 macOS 钥匙串），即可执行 SQL++（N1QL）查询并检索文档。
+
+    适合排查 JSON 结构、核验二级索引以及快速定位线上业务数据问题。
+  uses:
+    - title: 浏览 Bucket 与集合结构
+      text: 查看集群下的 Bucket、Scope、Collection 及自动推断的文档结构。
+    - title: 执行 SQL++ (N1QL) 查询
+      text: 直接对 JSON 文档运行聚合与过滤查询并提炼结论。
+    - title: 按键快速检索文档
+      text: 排障期间直接按文档 Key 拉取详情并比对字段值。
+  demo:
+    surface: panel
+    caption: 在 Couchbase Capella 中执行 SQL++ 统计各城市酒店数量。
+    steps:
+      - user: 在 travel-sample.inventory.hotel 里按城市统计酒店数量前三名。
+      - tool:
+          name: couchbase:run_sql_plus_plus_query
+          input: SELECT city, COUNT(*) AS hotels FROM `travel-sample`.inventory.hotel GROUP BY city ORDER BY hotels DESC LIMIT 3
+          output:
+            - London · 68
+            - San Francisco · 62
+            - Paris · 54
+      - agent: hotel 集合中数量排名前三的城市依次为伦敦（68）、旧金山（62）和巴黎（54）。

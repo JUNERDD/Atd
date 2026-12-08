@@ -1,0 +1,55 @@
+category: data
+order: 329
+updated: 2026-12-08
+en:
+  title: Qdrant
+  tagline: Store and search semantic knowledge in Qdrant vector collections.
+  summary: Connects Atd to Qdrant Cloud or self-hosted clusters with built-in embeddings for cross-session project memory and fast semantic recall.
+  overview: |-
+    Turn a Qdrant collection into a fast semantic memory layer for your team’s docs, decisions, and code notes. Enter your Qdrant cluster URL, collection name, and Keychain-stored API key once to store and retrieve context with built-in FastEmbed embeddings.
+
+    Ideal for recalling architecture decisions, runbooks, and domain conventions across conversations.
+  uses:
+    - title: Save reusable project knowledge
+      text: Store architecture decisions, debugging notes, and conventions directly in Qdrant.
+    - title: Recall context by meaning
+      text: Retrieve relevant past findings and runbooks with semantic similarity search.
+    - title: Zero extra embedding setup
+      text: Uses built-in FastEmbed vectorization so text is indexed and searched automatically.
+  demo:
+    surface: panel
+    caption: Recall stored deployment runbooks from a Qdrant collection in chat.
+    steps:
+      - user: Search Qdrant for our rollback checklist when a payments release spikes 500s.
+      - tool:
+          name: qdrant:qdrant-find
+          input: query="payments release 500 rollback checklist"
+          output:
+            - Payments Rollback Runbook · pin previous image tag, pause webhook consumer, verify ledger
+      - agent: 'Retrieved the Payments Rollback Runbook from Qdrant: revert to the previous container digest, pause the webhook consumer during drain, and verify ledger parity before resuming.'
+zh:
+  title: Qdrant
+  tagline: 基于 Qdrant 向量集合沉淀跨会话项目知识与语义召回。
+  summary: 通过钥匙串密钥连接 Qdrant 集群并内置 FastEmbed 向量化，开箱即用地存储与检索团队知识、排障手册与代码经验。
+  overview: |-
+    将 Qdrant 向量集合打造成跨会话语义记忆层。只需填写一次集群地址、集合名称与 API 密钥（加密保存在 macOS 钥匙串），即可借助内置 FastEmbed 嵌入能力随时写入并语义检索关键知识。
+
+    非常适合沉淀架构决策、故障回滚手册与跨项目研发规范。
+  uses:
+    - title: 随时沉淀团队知识经验
+      text: 把排障结论、架构权衡与业务规则直接写入指定 Qdrant 集合。
+    - title: 按语义精准召回上下文
+      text: 无需记住确切关键词，通过语义相似度秒级找回历史方案与手册。
+    - title: 内置嵌入免额外配置
+      text: 自带 FastEmbed 本地向量化，无需再单独申请第三方 Embedding 密钥。
+  demo:
+    surface: panel
+    caption: 从 Qdrant 集合中按语义召回支付发布异常回滚手册。
+    steps:
+      - user: 在 Qdrant 里查一下支付服务上线出现 500 飙升时的回滚检查清单。
+      - tool:
+          name: qdrant:qdrant-find
+          input: query="payments release 500 rollback checklist"
+          output:
+            - 支付回滚手册 · 切回上一个镜像标签、暂停 Webhook 消费者、核对账本一致性
+      - agent: 已从 Qdrant 召回支付回滚手册：先回切上一版镜像摘要，排水期间暂停 Webhook 消费，确认账本一致后再恢复流量。

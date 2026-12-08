@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-data-agent-kit",
+  "version": "1.0.0",
+  "description": "Official Google Cloud Data Agent Kit Apache-2.0 skills covering BigQuery optimization, troubleshooting, Bigtable, Dataform, and lakehouse governance.",
+  "homepage": "https://github.com/GoogleCloudPlatform/data-agent-kit-plugin",
+  "repository": "https://github.com/GoogleCloudPlatform/data-agent-kit-plugin",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": ["google-cloud", "bigquery", "bigtable", "dataform", "lakehouse", "data", "skills"]
+}

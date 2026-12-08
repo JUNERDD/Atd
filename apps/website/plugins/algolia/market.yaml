@@ -1,0 +1,57 @@
+category: data
+order: 326
+updated: 2026-12-08
+en:
+  title: Algolia
+  tagline: Inspect Algolia search indices, relevance rules, and analytics.
+  summary: One-click OAuth connection to Algolia to search indices, inspect ranking and synonym configs, and diagnose zero-result queries from Atd.
+  overview: |-
+    Tune search relevance without bouncing across Algolia dashboard tabs. Sign in once with your Algolia account to inspect applications and indices, run live test queries, check synonym and merchandising rules, and review search analytics.
+
+    Your access inherits your existing Algolia permissions and keeps every configuration change behind Atd’s approval prompt.
+  uses:
+    - title: Test live index queries
+      text: Run searches with facet filters and inspect ranking explanations directly in chat.
+    - title: Audit synonyms and rules
+      text: Review custom ranking formulas, synonyms, and merchandising rules causing unexpected order.
+    - title: Fix no-result searches
+      text: Pull top zero-result queries from Algolia Analytics and draft targeted synonym fixes.
+  demo:
+    surface: panel
+    caption: Inspect top zero-result queries in Algolia Analytics and suggest synonyms.
+    steps:
+      - user: Show the top zero-result searches on our products_prod Algolia index this week.
+      - tool:
+          name: algolia:get_top_searches_no_results
+          input: index="products_prod" days=7 limit=3
+          output:
+            - '"usbc dock" · 418 searches'
+            - '"ergo chair" · 275 searches'
+      - agent: Top zero-result queries this week are "usbc dock" (418) and "ergo chair" (275). Adding synonyms for "usbc" -> "USB-C" and "ergo" -> "ergonomic" will recover both.
+zh:
+  title: Algolia
+  tagline: 检索 Algolia 索引、排查排序规则与无结果搜索词。
+  summary: 一键登录 Algolia 账号，在 Atd 中查询索引、检查同义词与相关性排序配置并分析搜索指标。
+  overview: |-
+    无需在 Algolia 后台频繁切页，即可高效排查搜索相关性问题。一键登录后，智能体可继承你的应用权限，在线测试索引检索、检查同义词与排序规则并拉取搜索分析数据。
+
+    轻松定位无结果高频搜索词并给出精准的同义词或权重改进建议。
+  uses:
+    - title: 实时测试索引检索效果
+      text: 带分面过滤条件运行测试查询，直接查看命中记录与排序依据。
+    - title: 审查同义词与排序规则
+      text: 核查自定义排序公式、同义词表和运营干预规则，快速找出异常原因。
+    - title: 挽回无结果搜索词
+      text: 拉取本周高频零结果关键词，并针对性补充同义词映射。
+  demo:
+    surface: panel
+    caption: 查看 Algolia 生产商品索引本周高频零结果搜索词并建议同义词。
+    steps:
+      - user: 帮我查一下 Algolia 的 products_prod 索引本周最多的零结果搜索词。
+      - tool:
+          name: algolia:get_top_searches_no_results
+          input: index="products_prod" days=7 limit=3
+          output:
+            - '"usbc dock" · 418 次搜索'
+            - '"ergo chair" · 275 次搜索'
+      - agent: 本周零结果最多的词是 "usbc dock"（418 次）和 "ergo chair"（275 次）。配置 "usbc"→"USB-C" 与 "ergo"→"ergonomic" 同义词即可快速召回。

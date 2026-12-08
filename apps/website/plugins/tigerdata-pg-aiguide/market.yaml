@@ -1,0 +1,56 @@
+category: data
+order: 317
+updated: 2026-12-08
+authMode: none
+en:
+  title: PostgreSQL & Timescale Guide
+  tagline: Instant version-accurate Postgres, TimescaleDB, and PostGIS docs.
+  summary: Public, sign-in-free documentation reference maintained by TigerData for accurate PostgreSQL, TimescaleDB, and PostGIS SQL guidance.
+  overview: |-
+    Eliminate outdated SQL syntax and guessed extension flags with zero setup. Maintained by TigerData, this public service gives Atd instant access to version-specific PostgreSQL, TimescaleDB, and PostGIS documentation and coding guidelines.
+
+    No account or API key is needed—add it once and get grounded Postgres answers right away.
+  uses:
+    - title: Look up exact Postgres syntax
+      text: Check version-specific PostgreSQL features, JSONB operators, and index options on demand.
+    - title: Design TimescaleDB hypertables
+      text: Get current guidance on chunk intervals, continuous aggregates, and compression policies.
+    - title: Verify PostGIS spatial queries
+      text: Confirm accurate spatial function signatures, SRID handling, and GiST indexing.
+  demo:
+    surface: panel
+    caption: Look up TimescaleDB continuous aggregate refresh syntax with zero sign-in.
+    steps:
+      - user: What is the recommended syntax for a real-time TimescaleDB continuous aggregate refresh policy?
+      - tool:
+          name: tigerdata-pg-aiguide:search_docs
+          input: query="add_continuous_aggregate_policy start_offset end_offset"
+          output:
+            - TimescaleDB Docs · add_continuous_aggregate_policy(continuous_aggregate, start_offset, end_offset, schedule_interval)
+      - agent: Use add_continuous_aggregate_policy with start_offset covering at least two buckets and end_offset set to one bucket before now() to avoid partial bucket churn.
+zh:
+  title: Postgres 与 Timescale 文档指南
+  tagline: 免登录直查 PostgreSQL、TimescaleDB 与 PostGIS 官方文档。
+  summary: 由 TigerData 维护的公开免鉴权参考服务，即装即用，按版本精准检索 PostgreSQL、TimescaleDB 与 PostGIS 官方规范。
+  overview: |-
+    无需注册账号或填写密钥，添加即可立刻使用。该公开服务由 TigerData 维护，让智能体随时检索精准到版本的 PostgreSQL、TimescaleDB 与 PostGIS 官方文档及高可靠 SQL 规范。
+
+    无论编写超表压缩策略、JSONB 索引还是 PostGIS 空间函数，都能避免模型记忆过期导致的语法错误。
+  uses:
+    - title: 按版本核对 Postgres 语法
+      text: 实时查询指定版本的 PostgreSQL 特性、JSONB 运算符与索引参数。
+    - title: 编写 TimescaleDB 超表策略
+      text: 准确配置分区时间片、连续聚合与自动压缩策略。
+    - title: 验证 PostGIS 空间查询
+      text: 核对空间函数签名、坐标系转换与 GiST 空间索引写法。
+  demo:
+    surface: panel
+    caption: 免登录直查 TimescaleDB 连续聚合刷新策略的官方写法。
+    steps:
+      - user: TimescaleDB 连续聚合的自动刷新策略参数推荐怎么配？
+      - tool:
+          name: tigerdata-pg-aiguide:search_docs
+          input: query="add_continuous_aggregate_policy start_offset end_offset"
+          output:
+            - TimescaleDB 文档 · add_continuous_aggregate_policy(continuous_aggregate, start_offset, end_offset, schedule_interval)
+      - agent: 推荐调用 add_continuous_aggregate_policy，将 start_offset 设为至少覆盖两个时间桶，end_offset 留出一个桶的缓冲以避免未闭合分片频繁重算。

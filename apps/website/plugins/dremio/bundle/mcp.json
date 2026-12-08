@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dremio": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/dremio/dremio-mcp", "dremio-mcp-server", "run"],
+      "env": {
+        "DREMIO_URI": "${settings.dremioUri}",
+        "DREMIO_PAT": "${settings.dremioPat}"
+      }
+    }
+  }
+}

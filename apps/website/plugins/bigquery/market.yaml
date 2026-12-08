@@ -1,0 +1,60 @@
+category: data
+order: 307
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Google BigQuery
+  tagline: Explore datasets and run governed SQL on Google BigQuery.
+  summary: Connects Atd to Google Cloud’s official BigQuery hosted service using your Google Cloud OAuth client ID and project for safe analytical queries.
+  overview: |-
+    Inspect BigQuery datasets, verify table schemas, and answer analytical questions without running local proxies. Enter your Google Cloud OAuth Client ID and billing project ID, then sign in with your Google account directly in the browser.
+
+    Every query runs under your IAM permissions and stays behind Atd’s per-call approval gate so you always see the SQL before it executes.
+  uses:
+    - title: Browse datasets and schemas
+      text: Inspect dataset lists, partition columns, and nested STRUCT schemas without leaving chat.
+    - title: Run governed analytical SQL
+      text: Answer product and finance questions using BigQuery’s official cloud endpoint under your IAM role.
+    - title: Validate query results fast
+      text: Cross-check metrics, row counts, and anomalies before shipping dashboards or reports.
+  demo:
+    surface: panel
+    caption: Inspect BigQuery datasets and summarize weekly signups by acquisition channel.
+    steps:
+      - user: Check weekly new signups by channel in BigQuery for the last 2 weeks.
+      - tool:
+          name: bigquery:execute_sql
+          input: SELECT channel, COUNT(*) AS signups FROM growth.users WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY) GROUP BY 1
+          output:
+            - organic · 4,820
+            - referral · 1,940
+            - paid_search · 1,115
+      - agent: Over the last 14 days, BigQuery recorded 7,875 signups led by organic (4,820), referral (1,940), and paid_search (1,115).
+zh:
+  title: Google BigQuery
+  tagline: 直连 Google Cloud BigQuery 探查数据集并运行分析 SQL。
+  summary: 填写你的 Google Cloud OAuth 客户端 ID 与项目 ID 并完成账号登录，即可在 Atd 中安全浏览数据集与执行受控 SQL 分析。
+  overview: |-
+    无需部署本地代理，即可直接连接 Google Cloud 官方 BigQuery 托管服务。填写你在 GCP 控制台创建的 OAuth 客户端 ID 与计费项目 ID 后，通过浏览器登录即可开始使用。
+
+    所有查询严格继承你的 IAM 权限，并在执行前经过 Atd 工具审批确认，让你清楚掌握每一条分析语句。
+  uses:
+    - title: 浏览数据集与嵌套结构
+      text: 在对话中直接查看数据集列表、分区列及 STRUCT/ARRAY 嵌套字段定义。
+    - title: 执行受控分析 SQL
+      text: 在个人 IAM 权限范围内运行业务聚合与指标查询，无需反复切换控制台。
+    - title: 快速核对报表口径
+      text: 发布看板前核验行数、渠道归因与异常波动。
+  demo:
+    surface: panel
+    caption: 在 BigQuery 中按渠道汇总近两周新增注册人数。
+    steps:
+      - user: 帮我查一下 BigQuery 里近 14 天各渠道的新增注册数。
+      - tool:
+          name: bigquery:execute_sql
+          input: SELECT channel, COUNT(*) AS signups FROM growth.users WHERE created_at >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 14 DAY) GROUP BY 1
+          output:
+            - organic · 4,820
+            - referral · 1,940
+            - paid_search · 1,115
+      - agent: 近 14 天共有 7,875 位新注册用户，其中自然流量 4,820、推荐 1,940、付费搜索 1,115。

@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": ["bootstrapServers", "kafkaApiKey", "kafkaApiSecret"],
+  "properties": {
+    "bootstrapServers": {
+      "type": "string",
+      "title": "Kafka Bootstrap Servers",
+      "description": "Confluent Cloud or Kafka bootstrap server address (host:port).",
+      "examples": ["pkc-xxxxx.us-east-1.aws.confluent.cloud:9092"],
+      "helpUrl": "https://confluent.cloud"
+    },
+    "kafkaApiKey": {
+      "type": "string",
+      "title": "Kafka API Key",
+      "description": "Confluent Cloud Kafka cluster API key.",
+      "examples": ["ABCDEFGHIJ123456"],
+      "helpUrl": "https://docs.confluent.io/cloud/current/security/authenticate/api-keys/manage-api-keys.html"
+    },
+    "kafkaApiSecret": {
+      "type": "string",
+      "title": "Kafka API Secret",
+      "description": "Confluent Cloud Kafka API secret, stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["••••••••"],
+      "helpUrl": "https://docs.confluent.io/cloud/current/security/authenticate/api-keys/manage-api-keys.html"
+    }
+  }
+}

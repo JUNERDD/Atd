@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tinybird",
+  "version": "1.0.0",
+  "description": "Connect Atd to Tinybird to inspect real-time data sources, SQL pipes, endpoint latency, and streaming analytics.",
+  "homepage": "https://www.tinybird.co/docs/forward/ai/mcp",
+  "repository": "https://github.com/tinybirdco/mcp-tinybird",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Tinybird",
+    "url": "https://www.tinybird.co"
+  },
+  "keywords": ["tinybird", "real-time", "analytics", "clickhouse", "pipes", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

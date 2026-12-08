@@ -1,0 +1,55 @@
+category: data
+order: 331
+updated: 2026-12-08
+en:
+  title: Milvus & Zilliz Cloud
+  tagline: Explore large-scale vector collections and hybrid search in Milvus.
+  summary: Connects Atd to Milvus or Zilliz Cloud with Keychain credentials to inspect collections, verify indexes, and run hybrid vector searches.
+  overview: |-
+    Inspect high-scale vector workloads on Milvus and Zilliz Cloud right from Atd. Enter your cluster URI and token once—stored safely in macOS Keychain—to list collections, check load states and index types, and run scalar-filtered or hybrid searches.
+
+    Great for verifying schema fields, testing full-text + dense hybrid queries, and monitoring collection readiness.
+  uses:
+    - title: Inspect collections and indexes
+      text: Check field schemas, vector index parameters, partition counts, and load status.
+    - title: Run hybrid and filtered searches
+      text: Combine full-text search, vector similarity, and scalar boolean expressions interactively.
+    - title: Verify Zilliz Cloud data health
+      text: Query entity counts and sample rows without spinning up a notebook.
+  demo:
+    surface: panel
+    caption: Inspect Milvus collection schema and run a filtered hybrid query.
+    steps:
+      - user: Describe the product_catalog collection in Zilliz Cloud and check its load status.
+      - tool:
+          name: milvus:milvus_get_collection_info
+          input: collection_name="product_catalog"
+          output:
+            - 'entities: 1,240,500 · load_state: Loaded · indexes: HNSW (dim 1536), BM25 sparse'
+      - agent: product_catalog is loaded with 1.24M entities and uses both an HNSW dense index (1536 dims) and a BM25 sparse index for hybrid search.
+zh:
+  title: Milvus / Zilliz Cloud
+  tagline: 在大规模向量集合上执行混合检索、标量过滤与索引巡检。
+  summary: 通过钥匙串令牌连接 Milvus 或 Zilliz Cloud，在对话中查看集合结构、索引健康度并测试混合向量检索。
+  overview: |-
+    在 Atd 中直接探查 Milvus 与 Zilliz Cloud 大规模向量集合。配置一次集群 URI 与访问令牌（加密保存在 macOS 钥匙串），即可检查集合加载状态、索引参数并执行标量过滤或混合检索。
+
+    无需另开 Notebook 即可快速核验字段定义、实测召回质量与监控集合状态。
+  uses:
+    - title: 检查集合与索引健康度
+      text: 查看字段结构、向量维度、HNSW/IVF 索引类型及集合加载状态。
+    - title: 测试混合与标量过滤检索
+      text: 结合稠密向量、稀疏全文与标量表达式实时验证召回效果。
+    - title: 快速核对云端集合数据
+      text: 抽样查看实体记录与数量规模，排查同步遗漏。
+  demo:
+    surface: panel
+    caption: 查看 Zilliz Cloud 上 product_catalog 集合规模与索引配置。
+    steps:
+      - user: 帮我查看 Zilliz Cloud 里 product_catalog 集合的加载状态和索引。
+      - tool:
+          name: milvus:milvus_get_collection_info
+          input: collection_name="product_catalog"
+          output:
+            - 实体数：1,240,500 · 状态：已加载 · 索引：HNSW (1536 维)、BM25 稀疏索引
+      - agent: product_catalog 已加载，共 124.05 万条实体，同时配置了 1536 维 HNSW 稠密索引与 BM25 稀疏索引以支持混合检索。

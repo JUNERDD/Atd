@@ -1,0 +1,55 @@
+category: data
+order: 314
+updated: 2026-12-08
+en:
+  title: PlanetScale
+  tagline: Inspect branches, review schema changes, and tune MySQL or Postgres.
+  summary: One-click OAuth connection to PlanetScale paired with official MySQL, Postgres, Vitess, and Neki performance tuning skills.
+  overview: |-
+    Review database branches and non-blocking schema changes without leaving your editor workflow. Sign in to PlanetScale to inspect organizations, databases, branches, keyspaces, and query insights directly in Atd.
+
+    Bundled official PlanetScale engineering skills add deep expertise for MySQL, Postgres, and Vitess indexing, lock avoidance, and sharding.
+  uses:
+    - title: Inspect branches and schemas
+      text: Compare branch schemas and verify column changes before opening a deploy request.
+    - title: Review query performance
+      text: Inspect slow query insights and diagnose full table scans or lock contention.
+    - title: Apply Vitess and SQL best practices
+      text: Rely on PlanetScale’s official MySQL, Postgres, and Vitess guides during schema reviews.
+  demo:
+    surface: panel
+    caption: Check open PlanetScale deploy requests and inspect schema diffs.
+    steps:
+      - user: List open deploy requests on our core-app PlanetScale database.
+      - tool:
+          name: planetscale:list_deploy_requests
+          input: database="core-app" state="open"
+          output:
+            - '#148 · add-webhook-deliveries-idx · ready to deploy'
+      - agent: 'Deploy request #148 (add-webhook-deliveries-idx) is open and ready to deploy with no schema conflicts.'
+zh:
+  title: PlanetScale
+  tagline: 审查数据库分支、无锁表变更并调优 MySQL 与 Postgres。
+  summary: 一键登录 PlanetScale 并附带官方 MySQL、Postgres、Vitess 与 Neki 调优技能，安全推进分支审查与性能诊断。
+  overview: |-
+    在对话中即可顺畅审查数据库分支与无锁 Schema 变更。一键登录 PlanetScale 后，智能体可以查看组织下的数据库、分支差异、部署请求与查询洞察。
+
+    随附的官方数据库工程技能覆盖 MySQL、Postgres 与 Vitess 分片调优，帮助团队提前规避锁表和慢查询问题。
+  uses:
+    - title: 审查分支与表结构差异
+      text: 提交部署请求前核对分支表结构变更，确保线上无锁平滑演进。
+    - title: 诊断慢查询与索引瓶颈
+      text: 结合查询洞察识别全表扫描、锁争用与缺失联合索引。
+    - title: 内置 Vitess 与 SQL 专家规范
+      text: 随时调用 PlanetScale 官方 MySQL、Postgres 与 Vitess 调优指南。
+  demo:
+    surface: panel
+    caption: 查看 PlanetScale 上 core-app 数据库待合并的部署请求。
+    steps:
+      - user: 帮我看一下 core-app 数据库当前有哪些待部署的变更请求。
+      - tool:
+          name: planetscale:list_deploy_requests
+          input: database="core-app" state="open"
+          output:
+            - '#148 · add-webhook-deliveries-idx · 可部署'
+      - agent: 当前有 1 个待处理部署请求：#148（add-webhook-deliveries-idx），Schema 校验通过，无冲突可部署。

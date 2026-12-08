@@ -1,0 +1,60 @@
+category: data
+order: 310
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Snowflake
+  tagline: Query Cortex Analyst, Cortex Search, and governed SQL.
+  summary: Connects Atd directly to your Snowflake-managed endpoint with domain allowlisting and Keychain credentials—no middleware required.
+  overview: |-
+    Connect Atd straight to your Snowflake account’s built-in managed endpoint without deploying extra infrastructure. Provide your Snowflake account hostname, server object location, and a Programmatic Access Token stored in macOS Keychain.
+
+    Query Cortex Analyst semantic views, search unstructured documents with Cortex Search, and run RBAC-governed SQL while honoring all masking and row-access policies.
+  uses:
+    - title: Query Cortex Analyst semantic views
+      text: Ask business questions using governed metric definitions instead of writing raw joins by hand.
+    - title: Search documents with Cortex Search
+      text: Retrieve relevant support tickets, filings, or knowledge articles indexed in Snowflake.
+    - title: Respect RBAC and data masking
+      text: Every query inherits your Snowflake role permissions, row policies, and column masking.
+  demo:
+    surface: panel
+    caption: Ask Snowflake Cortex Analyst for quarterly gross margin by product line.
+    steps:
+      - user: Pull Q4 gross margin by product line from our Snowflake finance semantic view.
+      - tool:
+          name: snowflake:cortex_analyst
+          input: semantic_view="FINANCE.MARGINS" question="Q4 gross margin by product line"
+          output:
+            - Core Platform · 78.4%
+            - Enterprise Add-ons · 84.1%
+            - Services · 41.2%
+      - agent: In Q4, Enterprise Add-ons led at 84.1% gross margin, followed by Core Platform at 78.4% and Services at 41.2%.
+zh:
+  title: Snowflake
+  tagline: 直连 Snowflake 托管服务，调用 Cortex 分析与受控 SQL。
+  summary: 无需部署中间服务，通过官方域名校验与钥匙串令牌直连 Snowflake 托管端点，使用 Cortex Analyst、Cortex Search 与受控 SQL。
+  overview: |-
+    将 Atd 直接连入 Snowflake 账户内建的托管服务端点，省去自建代理的维护成本。填写账户域名、服务端对象路径及程序化访问令牌（存入 macOS 钥匙串）即可立即使用。
+
+    完整支持 Cortex Analyst 语义视图、Cortex Search 检索与受控 SQL，严格遵循 Snowflake RBAC、行级策略与数据脱敏规则。
+  uses:
+    - title: 查询 Cortex Analyst 语义视图
+      text: 基于企业统一指标口径直接提问，避免手写 SQL 出现口径偏差。
+    - title: 检索 Cortex Search 知识库
+      text: 在对话中检索索引于 Snowflake 的工单、财报与业务文档。
+    - title: 严格继承 RBAC 与脱敏策略
+      text: 所有查询自动遵循 Snowflake 角色权限、行级控制与字段脱敏规则。
+  demo:
+    surface: panel
+    caption: 调用 Snowflake Cortex Analyst 查询各产品线 Q4 毛利率。
+    steps:
+      - user: 帮我从 Snowflake 财务语义视图查一下各产品线 Q4 毛利率。
+      - tool:
+          name: snowflake:cortex_analyst
+          input: semantic_view="FINANCE.MARGINS" question="Q4 gross margin by product line"
+          output:
+            - Core Platform · 78.4%
+            - Enterprise Add-ons · 84.1%
+            - Services · 41.2%
+      - agent: Q4 毛利率最高的是 Enterprise Add-ons（84.1%），其次是 Core Platform（78.4%）和 Services（41.2%）。

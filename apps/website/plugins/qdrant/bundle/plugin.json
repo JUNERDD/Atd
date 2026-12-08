@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "qdrant",
+  "version": "1.0.0",
+  "description": "Connect Atd to Qdrant vector search engine for semantic memory storage, FastEmbed indexing, and similarity retrieval.",
+  "homepage": "https://github.com/qdrant/mcp-server-qdrant",
+  "repository": "https://github.com/qdrant/mcp-server-qdrant",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Qdrant",
+    "url": "https://qdrant.tech"
+  },
+  "keywords": ["qdrant", "vector", "embeddings", "semantic-search", "rag", "memory", "data"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

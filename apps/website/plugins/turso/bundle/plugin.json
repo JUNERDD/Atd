@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "turso",
+  "version": "1.0.0",
+  "description": "Connect Atd to Turso Cloud over OAuth to manage edge SQLite and libSQL databases, branches, schemas, and queries.",
+  "homepage": "https://docs.turso.tech/cloud/mcp",
+  "repository": "https://github.com/tursodatabase/turso",
+  "license": "MIT",
+  "author": {
+    "name": "Turso",
+    "url": "https://turso.tech"
+  },
+  "keywords": ["turso", "libsql", "sqlite", "edge", "database", "sql", "data"]
+}

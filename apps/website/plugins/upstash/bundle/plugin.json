@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "upstash",
+  "version": "1.0.0",
+  "description": "Connect Atd to Upstash over OAuth to manage Serverless Redis, Vector indexes, QStash queues, Workflow, and Search in one place.",
+  "homepage": "https://upstash.com/docs/common/help/mcp",
+  "repository": "https://github.com/upstash/mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Upstash",
+    "url": "https://upstash.com"
+  },
+  "keywords": ["upstash", "redis", "vector", "qstash", "serverless", "cache", "data"]
+}

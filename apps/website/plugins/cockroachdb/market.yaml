@@ -1,0 +1,57 @@
+category: data
+order: 316
+updated: 2026-12-08
+en:
+  title: CockroachDB Cloud
+  tagline: Inspect distributed SQL clusters, plans, and hotspots.
+  summary: One-click OAuth connection to CockroachDB Cloud for cluster inspection, query plan analysis, hotspot diagnostics, and governed SQL execution.
+  overview: |-
+    Diagnose distributed SQL workloads without hopping across cluster consoles. Sign in to CockroachDB Cloud once to explore clusters, inspect schemas, analyze EXPLAIN plans, and check hot ranges directly in Atd.
+
+    Scoped permissions keep read and write actions clearly separated behind Atd’s per-call approval flow.
+  uses:
+    - title: Inspect multi-region clusters
+      text: Check cluster topology, node status, and database schemas across CockroachDB Cloud.
+    - title: Analyze distributed query plans
+      text: Review EXPLAIN plans to eliminate full scans, cross-region hops, and lock contention.
+    - title: Diagnose contention and hotspots
+      text: Spot hot index ranges or slow transactions and draft safer schema improvements.
+  demo:
+    surface: panel
+    caption: Analyze a slow CockroachDB Cloud query plan and spot missing index coverage.
+    steps:
+      - user: Explain why lookups by external_order_id on orders are slow in our CockroachDB cluster.
+      - tool:
+          name: cockroachdb:explain_query
+          input: cluster="prod-us" sql="SELECT * FROM orders WHERE external_order_id = $1"
+          output:
+            - 'scan · table: orders@orders_pkey (full scan)'
+            - 'estimated row count: 4,200,000'
+      - agent: The query falls back to a full scan on orders_pkey across 4.2M rows. Adding a secondary index on (external_order_id) will turn it into a point lookup.
+zh:
+  title: CockroachDB Cloud
+  tagline: 探查分布式 SQL 集群、执行计划与热点查询。
+  summary: 一键登录 CockroachDB Cloud，在 Atd 中查看分布式集群状态、剖析查询计划、排查热点并执行受控 SQL。
+  overview: |-
+    无需在多区域集群控制台间反复切换，一键登录 CockroachDB Cloud 即可探查集群拓扑、检查表结构、查看 EXPLAIN 执行计划并定位热点 Range。
+
+    读写权限清晰隔离，每次工具调用均由你把关确认。
+  uses:
+    - title: 查看多区域集群与库表
+      text: 快速掌握 CockroachDB Cloud 集群状态、节点分布与表结构。
+    - title: 剖析分布式执行计划
+      text: 通过 EXPLAIN 识别全表扫描、跨区跳转与索引回表开销。
+    - title: 定位锁争用与热点键
+      text: 排查高冲突事务与热点索引范围，辅助优化主键与分区设计。
+  demo:
+    surface: panel
+    caption: 在 CockroachDB Cloud 中分析慢查询计划并定位全表扫描。
+    steps:
+      - user: 帮我分析一下 CockroachDB 里按 external_order_id 查 orders 为什么很慢。
+      - tool:
+          name: cockroachdb:explain_query
+          input: cluster="prod-us" sql="SELECT * FROM orders WHERE external_order_id = $1"
+          output:
+            - 'scan · table: orders@orders_pkey (全表扫描)'
+            - 预估扫描行数：4,200,000
+      - agent: 该查询退化为了对 orders_pkey 的 420 万行全表扫描。为 external_order_id 建立二级索引后即可转为精准点查。

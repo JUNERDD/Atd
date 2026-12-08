@@ -1,0 +1,55 @@
+category: data
+order: 315
+updated: 2026-12-08
+en:
+  title: Turso
+  tagline: Manage edge SQLite and libSQL databases, branches, and queries.
+  summary: Sign in to Turso with one click to browse organizations and databases, inspect SQLite schemas, create branches, and run queries from Atd.
+  overview: |-
+    Manage your edge SQLite and libSQL fleet without juggling CLI tokens. Sign in to Turso Cloud once to list databases, inspect tables, spin up database branches, and execute SQL queries right from the task panel.
+
+    Great for inspecting multi-tenant databases, checking usage metrics, and testing schema changes safely before rolling them out.
+  uses:
+    - title: Browse edge SQLite databases
+      text: List databases, groups, and table schemas across your Turso organization in seconds.
+    - title: Branch and test safely
+      text: Create database branches or check point-in-time recovery options before running migrations.
+    - title: Query live libSQL data
+      text: Run read-only checks or approved SQL queries with clear summaries right in chat.
+  demo:
+    surface: panel
+    caption: Inspect Turso databases and query active tenant records from chat.
+    steps:
+      - user: List our Turso databases in the prod group and check row counts in users.
+      - tool:
+          name: turso:execute_read_only_query
+          input: database="app-prod" query="SELECT COUNT(*) AS total FROM users WHERE active = 1"
+          output:
+            - 'total: 12,480'
+      - agent: app-prod in the prod group currently has 12,480 active users.
+zh:
+  title: Turso
+  tagline: 在边缘 SQLite / libSQL 云端管理数据库、分支与查询。
+  summary: 一键登录 Turso Cloud，在 Atd 中浏览边缘 SQLite 数据库、查看表结构、创建分支并执行 SQL 查询。
+  overview: |-
+    无需手动管理 CLI 令牌，一键登录即可操作你的 Turso 边缘数据库集群。智能体可查看组织下的数据库分组、检查表定义、创建隔离分支并运行 SQL 查询。
+
+    适合排查多租户 SQLite 数据库、核验数据状态以及安全验证表结构变更。
+  uses:
+    - title: 浏览边缘 SQLite 数据库
+      text: 快速列出 Turso 组织下的数据库、分组与完整表结构。
+    - title: 分支与时间点恢复演练
+      text: 在变更前拉起数据库分支或查看恢复点，降低线上操作风险。
+    - title: 快速核对 libSQL 数据
+      text: 在审批确认下执行只读统计与 SQL 查询并直观汇总结果。
+  demo:
+    surface: panel
+    caption: 查询 Turso 生产库 app-prod 中的活跃用户数。
+    steps:
+      - user: 帮我查一下 Turso 生产库 app-prod 里目前有多少活跃用户。
+      - tool:
+          name: turso:execute_read_only_query
+          input: database="app-prod" query="SELECT COUNT(*) AS total FROM users WHERE active = 1"
+          output:
+            - 'total: 12,480'
+      - agent: prod 分组下的 app-prod 当前共有 12,480 名活跃用户。

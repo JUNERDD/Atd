@@ -1,0 +1,55 @@
+category: data
+order: 321
+updated: 2026-12-08
+en:
+  title: Upstash
+  tagline: Manage Serverless Redis, Vector, QStash, and Search with one sign-in.
+  summary: One-click OAuth connection to Upstash for inspecting Serverless Redis caches, querying Vector indexes, and monitoring QStash queues.
+  overview: |-
+    Control your entire Upstash serverless data stack from a single signed-in connection. Sign in with one click to inspect Redis keys and throughput, search Upstash Vector namespaces, and check QStash schedules or dead-letter queues.
+
+    No REST tokens to copy—your permissions follow your Upstash account and every write stays behind approval.
+  uses:
+    - title: Inspect Serverless Redis caches
+      text: Check database latency, inspect key prefixes, and verify TTL settings across regions.
+    - title: Query Upstash Vector indexes
+      text: Test semantic similarity queries, check namespace counts, and inspect metadata filters.
+    - title: Debug QStash queues and jobs
+      text: Inspect scheduled webhooks, delivery logs, and dead-letter messages without leaving chat.
+  demo:
+    surface: panel
+    caption: Inspect Upstash Redis databases and check cache hit stats from chat.
+    steps:
+      - user: List my Upstash Redis databases and check today’s command volume on rate-limit-prod.
+      - tool:
+          name: upstash:redis_database_get_stats
+          input: database="rate-limit-prod" range="24h"
+          output:
+            - 'total_commands: 1,842,100 · hit_rate: 96.4% · p99: 1.8ms'
+      - agent: rate-limit-prod handled 1.84M commands over the past 24 hours with a 96.4% cache hit rate and 1.8ms p99 latency.
+zh:
+  title: Upstash
+  tagline: 一键登录统一管理 Serverless Redis、Vector 与 QStash。
+  summary: 一键登录 Upstash 账号，在 Atd 中探查 Serverless Redis 缓存、检索向量索引并排查 QStash 队列消息。
+  overview: |-
+    通过一次登录即可统筹 Upstash 全家桶数据服务。无需复制多组 REST 令牌，即可在对话中查看 Redis 键值与命中率、测试 Vector 向量检索并排查 QStash 定时队列与死信日志。
+
+    所有变更操作均受 Atd 审批确认保护，安全省心。
+  uses:
+    - title: 排查 Serverless Redis 缓存
+      text: 查看多地域数据库延迟、命令吞吐、键前缀分布与过期时间。
+    - title: 测试 Upstash Vector 检索
+      text: 在对话中验证语义相似度召回、命名空间条数与元数据过滤。
+    - title: 跟踪 QStash 队列投递
+      text: 快速查看定时任务、回调投递日志及死信队列异常原因。
+  demo:
+    surface: panel
+    caption: 查看 Upstash 生产 Redis 数据库近 24 小时命令量与命中率。
+    steps:
+      - user: 帮我查一下 Upstash 上 rate-limit-prod 最近 24 小时的命令量和命中率。
+      - tool:
+          name: upstash:redis_database_get_stats
+          input: database="rate-limit-prod" range="24h"
+          output:
+            - 总命令数：1,842,100 · 命中率：96.4% · p99 延迟：1.8ms
+      - agent: rate-limit-prod 近 24 小时共处理 184.2 万次命令，缓存命中率 96.4%，p99 延迟 1.8ms。

@@ -1,0 +1,57 @@
+category: data
+order: 320
+updated: 2026-12-08
+en:
+  title: QuestDB
+  tagline: Run fast time-series SQL and inspect QuestDB tables.
+  summary: Connects Atd to your QuestDB Web Console to inspect time-series schemas, run SAMPLE BY aggregations, and build interactive charts.
+  overview: |-
+    Explore high-frequency market ticks, telemetry, and IoT metrics right from Atd. Point the plugin at your running QuestDB Web Console to inspect designated-timestamp tables, run fast SAMPLE BY window queries, and verify ingestion health.
+
+    Queries execute directly through your existing QuestDB session with Atd’s per-call approval gate.
+  uses:
+    - title: Run time-series window queries
+      text: Write and execute SAMPLE BY, ASOF JOIN, and LATEST ON queries on high-volume tables.
+    - title: Inspect partitions and schemas
+      text: Check designated timestamp columns, partition granularity, and symbol columns quickly.
+    - title: Iterate on console notebooks
+      text: Draft queries and charts alongside your active QuestDB Web Console session.
+  demo:
+    surface: panel
+    caption: Run a 5-minute VWAP time-series aggregation against QuestDB trades.
+    steps:
+      - user: Compute 5-minute VWAP for BTC-USD over the last hour in QuestDB.
+      - tool:
+          name: questdb:run_query
+          input: SELECT timestamp, sum(price * amount) / sum(amount) AS vwap FROM trades WHERE symbol = 'BTC-USD' SAMPLE BY 5m
+          output:
+            - 15:50 · vwap 94,120.45
+            - 15:55 · vwap 94,208.10
+      - agent: BTC-USD 5-minute VWAP rose from $94,120.45 at 15:50 to $94,208.10 at 15:55.
+zh:
+  title: QuestDB
+  tagline: 面向高频行情与 IoT 时序数据执行毫秒级窗口聚合。
+  summary: 连接正在运行的 QuestDB Web Console，在对话中探查时序表结构、执行 SAMPLE BY 窗口聚合与性能诊断。
+  overview: |-
+    在 Atd 中直接分析高频行情、监控指标与物联网时序数据。配置你的 QuestDB Web Console 地址后，智能体即可查看时间分区表结构、编写 SAMPLE BY 与 ASOF JOIN 查询并核验写入状态。
+
+    所有操作依托你已登录的 QuestDB 会话运行，并受 Atd 审批确认保护。
+  uses:
+    - title: 执行高效时序窗口聚合
+      text: 轻松编写并运行 SAMPLE BY、ASOF JOIN 与 LATEST ON 等时序分析语句。
+    - title: 检查分区与时间戳列
+      text: 快速核对指定时间戳列、分区粒度与 Symbol 字段配置。
+    - title: 联动控制台草拟图表
+      text: 在当前 QuestDB Web Console 会话中同步创建查询单元与可视化视图。
+  demo:
+    surface: panel
+    caption: 在 QuestDB 中按 5 分钟窗口计算 BTC-USD 成交量加权均价。
+    steps:
+      - user: 帮我用 QuestDB 算一下最近 1 小时 BTC-USD 每 5 分钟的 VWAP。
+      - tool:
+          name: questdb:run_query
+          input: SELECT timestamp, sum(price * amount) / sum(amount) AS vwap FROM trades WHERE symbol = 'BTC-USD' SAMPLE BY 5m
+          output:
+            - 15:50 · vwap 94,120.45
+            - 15:55 · vwap 94,208.10
+      - agent: BTC-USD 的 5 分钟 VWAP 从 15:50 的 $94,120.45 上升至 15:55 的 $94,208.10。
