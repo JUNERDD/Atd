@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "linkup",
+  "version": "1.0.0",
+  "description": "Connect Atd to Linkup for high-signal factual web search, deep research, and page extraction using a Keychain-stored API key.",
+  "homepage": "https://www.linkup.so/",
+  "repository": "https://github.com/LinkupPlatform/linkup-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Linkup",
+    "url": "https://www.linkup.so"
+  },
+  "keywords": ["linkup", "fact-checking", "deep-research", "web-search", "extraction"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

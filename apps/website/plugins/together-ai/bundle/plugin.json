@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "together-ai",
+  "version": "1.0.0",
+  "description": "Official Together AI MIT-licensed Agent Skill covering open-source inference, fine-tuning, batch jobs, and dedicated endpoints.",
+  "homepage": "https://docs.together.ai/",
+  "repository": "https://github.com/togethercomputer/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Together AI",
+    "url": "https://www.together.ai"
+  },
+  "keywords": ["together-ai", "open-source-models", "inference", "fine-tuning", "batch", "skills"]
+}

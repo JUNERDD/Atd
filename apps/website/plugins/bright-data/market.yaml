@@ -1,0 +1,57 @@
+category: developer
+order: 632
+updated: 2026-12-08
+en:
+  title: Bright Data
+  tagline: Unlock public web pages, regional SERPs, and structured data.
+  summary: Sign in with Bright Data (includes free monthly tier) to fetch hard-to-access public pages, regional search results, and product data.
+  overview: |-
+    Access public web pages that block standard HTTP fetches without maintaining proxy infrastructure. Sign in with your Bright Data account—which includes a generous free monthly request tier—to collect localized SERP rankings, public product listings, and clean page Markdown right inside Atd.
+
+    Ideal for multi-region market checks, price benchmarking, and reliable public data extraction.
+  uses:
+    - title: Check regional search rankings
+      text: Fetch real SERP results across countries and languages to audit organic and local visibility.
+    - title: Read protected public web pages
+      text: Retrieve clean Markdown from public sites that reject basic scrapers or geo-gate views.
+    - title: Compare public e-commerce listings
+      text: Extract normalized product titles, pricing, and stock status across major storefronts.
+  demo:
+    surface: panel
+    caption: Compare regional search results and public pricing with Bright Data.
+    steps:
+      - user: Check US vs. UK search results for "ergonomic split keyboard" on Bright Data and summarize top listings.
+      - tool:
+          name: bright-data:search_engine
+          input: query="ergonomic split keyboard" countries=["US", "GB"]
+          output:
+            - Fetched US (10 results) and UK (10 results) SERPs
+            - Identified 4 overlapping brands and regional price spread
+      - agent: 'Compared US and UK top search listings: 4 brands rank in both markets, while UK retail listings average 11% higher after VAT.'
+zh:
+  title: Bright Data
+  tagline: 无阻碍抓取多地区搜索结果、公开商品页与结构化网页数据。
+  summary: 一键登录 Bright Data 账号（含每月免费请求额度），采集多区域 SERP 与高防护公开网页数据。
+  overview: |-
+    无需自建代理池，即可稳定获取普通抓取易被拦截的公开网页信息。登录你的 Bright Data 账号（自带每月免费体验额度），即可在 Atd 中采集不同国家地区的搜索结果页、公开电商商品信息并转为干净正文。
+
+    非常适合跨境价格对标、多地区 SEO 排名核查与公开市场数据采集。
+  uses:
+    - title: 采集多地区真实搜索排名
+      text: 按国家与语言获取真实 SERP 结果，直观核查不同市场自然曝光表现。
+    - title: 稳定读取高防护公开页面
+      text: 自动处理反爬与地域限制，把公开网页内容干净整理为 Markdown。
+    - title: 汇总跨境商品价格与库存
+      text: 提取公开商品页的价格、规格与在售状态，快速生成横向比价表。
+  demo:
+    surface: panel
+    caption: 用 Bright Data 对比美英两地关键词搜索结果与公开价格差异。
+    steps:
+      - user: 用 Bright Data 查一下美国和英国搜索 "ergonomic split keyboard" 的前列结果和价格差异。
+      - tool:
+          name: bright-data:search_engine
+          input: query="ergonomic split keyboard" countries=["US", "GB"]
+          output:
+            - 已采集美国（10 条）与英国（10 条）SERP 结果
+            - 已识别 4 个两地共同上榜品牌及含税价差
+      - agent: 美英两地前十结果中共有 4 个重叠品牌，英国含增值税零售均价较美国高约 11%，详细对比清单已整理完毕。

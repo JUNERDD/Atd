@@ -1,0 +1,57 @@
+category: developer
+order: 630
+updated: 2026-12-08
+en:
+  title: Perplexity
+  tagline: Run live Sonar searches and deep research with clickable citations.
+  summary: Sign in with Perplexity to answer current questions, cross-check facts, and run deep multi-source research with source citations.
+  overview: |-
+    Ground decisions and technical briefs in live, cited web synthesis. Sign in with your Perplexity account to invoke Sonar real-time search, grounded reasoning, and Deep Research directly inside your Atd conversations.
+
+    Every answer comes backed by verifiable source URLs so you can audit claims before quoting them in specs, memos, or customer responses.
+  uses:
+    - title: Verify fast-moving news and releases
+      text: Check recent pricing changes, library releases, or market announcements with live citations.
+    - title: Run multi-source deep research
+      text: Synthesize complex industry, regulatory, or architecture topics across dozens of web sources.
+    - title: Fact-check drafts before publishing
+      text: Cross-verify statistics, dates, and product claims against authoritative references.
+  demo:
+    surface: panel
+    caption: Run a cited Perplexity Sonar brief across multiple current sources.
+    steps:
+      - user: Use Perplexity to summarize the latest EU AI Act compliance milestones with official citations.
+      - tool:
+          name: perplexity:perplexity_research
+          input: query="EU AI Act compliance deadlines official timeline 2025 2026"
+          output:
+            - Synthesized 9 authoritative EU & legal sources
+            - Verified effective dates for GPAI, high-risk systems, and governance
+      - agent: Compiled the EU AI Act timeline with 9 official citations, clearly separating GPAI obligations from high-risk system deadlines.
+zh:
+  title: Perplexity
+  tagline: 接入 Perplexity Sonar 实时联网搜索与带引用深度研究。
+  summary: 一键登录 Perplexity 账号，进行跨多来源实时核验、深度调研并输出附带可点击引用的简报。
+  overview: |-
+    让每一份技术调研与决策简报都有据可查。登录你的 Perplexity 账号后，可在 Atd 对话中直接调用 Sonar 实时联网搜索、推理问答与深度研究（Deep Research）。
+
+    每条结论均附带可追溯的原始出处链接，便于你在写入方案书、周报或客户回复前快速复核。
+  uses:
+    - title: 核验最新动态与版本发布
+      text: 即时查询近期产品定价变动、开源框架新版本与行业快讯，并附可靠来源。
+    - title: 多来源深度研究综述
+      text: 围绕复杂行业政策、市场格局或技术路线综合数十篇来源输出结构化报告。
+    - title: 发布前自动事实核查
+      text: 对照权威出处逐项核验草稿中的统计数据、时间节点与引用口径。
+  demo:
+    surface: panel
+    caption: 通过 Perplexity 综合多份官方来源输出带引用的合规时间线简报。
+    steps:
+      - user: 用 Perplexity 整理欧盟 AI 法案的最新合规时间节点，并附上官方来源引用。
+      - tool:
+          name: perplexity:perplexity_research
+          input: query="EU AI Act compliance deadlines official timeline 2025 2026"
+          output:
+            - 已综合 9 份欧盟官方与权威法律来源
+            - 已核对通用模型、高风险系统与治理机制的生效日期
+      - agent: 已整理附带 9 处官方引用的欧盟 AI 法案合规时间线，清晰区分了通用模型义务与高风险系统的生效阶段。

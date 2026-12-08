@@ -1,0 +1,59 @@
+category: developer
+order: 628
+updated: 2026-12-08
+shelfFeatured: true
+authMode: optional-oauth
+en:
+  title: Firecrawl
+  tagline: Turn any JS-rendered website into clean Markdown or JSON.
+  summary: Connect Firecrawl to scrape dynamic web pages, crawl full documentation sites, and extract schema-validated JSON data.
+  overview: |-
+    Read modern JavaScript-heavy websites as effortlessly as local Markdown files. Connect your Firecrawl account to render dynamic pages, strip navigation boilerplate, crawl multi-page documentation hubs, and extract structured JSON directly into your Atd session.
+
+    Ideal for ingesting fresh API changelogs, auditing live web apps, and collecting structured web datasets without writing custom scraper scripts.
+  uses:
+    - title: Scrape JS-rendered pages cleanly
+      text: Convert dynamic single-page apps and interactive docs into clean, citation-ready Markdown.
+    - title: Extract structured JSON fields
+      text: Pull tables, specs, pricing rows, or changelogs straight into typed JSON objects.
+    - title: Map and crawl entire doc sites
+      text: Discover every subpage on a site and collect targeted sections in one pass.
+  demo:
+    surface: panel
+    caption: Scrape a JS-rendered changelog site with Firecrawl and extract breaking changes.
+    steps:
+      - user: Use Firecrawl to scrape the SDK v5 changelog site and list every breaking API change.
+      - tool:
+          name: firecrawl:firecrawl_scrape
+          input: url="https://docs.example.dev/changelog" formats=["markdown"]
+          output:
+            - Rendered SPA page → 4,820 words clean Markdown
+            - Identified 6 breaking changes across v5.0–v5.2
+      - agent: I scraped the live changelog and extracted all 6 breaking changes, grouped by migration impact and affected endpoints.
+zh:
+  title: Firecrawl
+  tagline: 将动态渲染网页一键转为干净 Markdown 或结构化 JSON。
+  summary: 连接 Firecrawl 抓取前端动态渲染站点、整站文档归档与按字段抽取结构化 JSON 数据。
+  overview: |-
+    像读取本地 Markdown 文件一样轻松解析现代动态渲染网页。连接你的 Firecrawl 账号后，Atd 可完整渲染单页应用、剔除导航与广告冗余、批量抓取文档站子页，并按需求抽取结构化 JSON。
+
+    无论是整理最新 API 变更日志、批量收录文档，还是提取网页表格数据，都不必手写爬虫脚本。
+  uses:
+    - title: 高质量抓取动态渲染网页
+      text: 完整执行页面脚本并输出排版干净的 Markdown，适合直接送入上下文分析。
+    - title: 按需抽取结构化 JSON 数据
+      text: 把网页参数表、价格方案或变更列表直接提炼为规范的 JSON 结构。
+    - title: 整站映射与定向文档爬网
+      text: 先扫描整站链接地图，再批量抓取指定目录页面的完整内容。
+  demo:
+    surface: panel
+    caption: 用 Firecrawl 抓取动态渲染的更新日志页并汇总破坏性变更。
+    steps:
+      - user: 用 Firecrawl 抓取这份 SDK v5 更新日志网页，整理出所有破坏性接口变更。
+      - tool:
+          name: firecrawl:firecrawl_scrape
+          input: url="https://docs.example.dev/changelog" formats=["markdown"]
+          output:
+            - 已渲染动态页面并转为 4,820 字干净 Markdown
+            - 共识别 v5.0–v5.2 期间 6 处破坏性变更
+      - agent: 已抓取完整更新日志并整理出全部 6 项破坏性变更，按影响面与迁移建议分好了组。

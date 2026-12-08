@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "livekit",
+  "version": "1.0.0",
+  "description": "Official public LiveKit documentation lookup paired with MIT-licensed LiveKit Agents building, testing, and operations skills.",
+  "homepage": "https://docs.livekit.io/",
+  "repository": "https://github.com/livekit/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "LiveKit",
+    "url": "https://livekit.io"
+  },
+  "keywords": ["livekit", "webrtc", "voice-agents", "realtime", "docs", "skills"]
+}

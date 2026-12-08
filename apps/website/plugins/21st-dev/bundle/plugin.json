@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "21st-dev",
+  "version": "1.0.0",
+  "description": "Connect Atd to 21st.dev Magic to discover and assemble modern React and Tailwind UI sections using a Keychain-stored API key.",
+  "homepage": "https://21st.dev/magic/console",
+  "repository": "https://github.com/21st-dev/magic-mcp",
+  "license": "ISC",
+  "author": {
+    "name": "21st.dev",
+    "url": "https://21st.dev"
+  },
+  "keywords": ["21st-dev", "react", "tailwind", "ui-components", "frontend"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

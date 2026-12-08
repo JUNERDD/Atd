@@ -1,0 +1,57 @@
+category: design
+order: 607
+updated: 2026-12-08
+en:
+  title: shadcn/ui
+  tagline: Search registries, install blocks, and compose shadcn/ui.
+  summary: Browse official and community shadcn/ui registries locally, paired with the official MIT skill for accessible component composition.
+  overview: |-
+    Build consistent interfaces with real registry components instead of hand-coding boilerplate. This official package runs locally with zero API keys and pairs live shadcn/ui registry lookup with the official shadcn/ui engineering skill.
+
+    Search components, blocks, and presets across configured registries, inspect real usage examples, and keep Tailwind classes, forms, and accessible dialog structures aligned with project conventions.
+  uses:
+    - title: Search official and custom registries
+      text: Discover ready-made UI primitives, dashboard blocks, and theme presets right from your repo.
+    - title: Install components cleanly
+      text: Look up exact registry dependencies and install matching primitives into your project directory.
+    - title: Compose accessible UI patterns
+      text: Follow official rules for forms, dialogs, tabs, semantic tokens, and Base UI or Radix slots.
+  demo:
+    surface: panel
+    caption: Search the shadcn/ui registry for a data-table block and wire it into a page.
+    steps:
+      - user: Find a filterable data table block in shadcn/ui and add the needed components.
+      - tool:
+          name: shadcn:search_items_in_registries
+          input: query="data table filter" registries=["@shadcn"]
+          output:
+            - table · Accessible data table primitives
+            - dropdown-menu, input, badge · Filter & column controls
+      - agent: I found the matching table primitives in @shadcn. I can install table and dropdown-menu now and wire up a filterable toolbar using your semantic tokens.
+zh:
+  title: shadcn/ui
+  tagline: 检索官方与社区组件注册表，按规范组合 shadcn/ui 界面。
+  summary: 零密钥本地接入 shadcn/ui 组件注册表，并随包附带官方组件组合与无障碍编写技能。
+  overview: |-
+    直接使用经过验证的注册表组件，告别重复手写基础控件。本插件无需任何外部密钥，即可在本地检索官方与自定义 shadcn/ui 注册表，并结合官方技能确保代码风格与项目主题保持一致。
+
+    你可以按自然语言检索区块模板与组件源码、核查正确用法，并在编写表单、弹窗与语义化样式时遵循最佳实践。
+  uses:
+    - title: 检索官方与第三方组件源
+      text: 按需求查找现成的基础组件、页面区块与主题预设，直接查看真实示例。
+    - title: 规范写入项目目录
+      text: 准确核对依赖组件与项目配置，避免引入冲突样式或多余包裹层。
+    - title: 遵循无障碍与组合规范
+      text: 借助官方技能正确组合表单、弹窗、标签页与语义化色彩令牌。
+  demo:
+    surface: panel
+    caption: 在 shadcn/ui 注册表中检索可筛选数据表格组件并集成到页面。
+    steps:
+      - user: 帮我在 shadcn/ui 里找一套带筛选栏的数据表格组件并安装进项目。
+      - tool:
+          name: shadcn:search_items_in_registries
+          input: query="data table filter" registries=["@shadcn"]
+          output:
+            - table · 无障碍数据表格基础组件
+            - dropdown-menu、input、badge · 列显隐与条件筛选控件
+      - agent: 已在 @shadcn 注册表中定位到 table 与配套筛选控件，确认后即可写入项目并按现有语义令牌组装工具栏。

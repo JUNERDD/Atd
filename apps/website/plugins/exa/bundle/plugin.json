@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "exa",
+  "version": "1.0.0",
+  "description": "Connect Atd to Exa for neural semantic web search, code and research paper lookup, and similar-page discovery.",
+  "homepage": "https://exa.ai/",
+  "repository": "https://github.com/exa-labs/exa-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Exa",
+    "url": "https://exa.ai"
+  },
+  "keywords": ["exa", "web-search", "semantic-search", "research", "code-search"]
+}

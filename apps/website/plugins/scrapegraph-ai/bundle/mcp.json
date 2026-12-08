@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "scrapegraph-ai": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["scrapegraph-mcp"],
+      "env": {
+        "SGAI_API_KEY": "${settings.apiKey}"
+      }
+    }
+  }
+}

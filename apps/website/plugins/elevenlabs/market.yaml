@@ -1,0 +1,58 @@
+category: design
+order: 611
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: ElevenLabs
+  tagline: Generate lifelike voiceovers, sound effects, and voice agents.
+  summary: Sign in with ElevenLabs to synthesize multilingual speech, design custom sound effects, transcribe audio, and manage voice agents.
+  overview: |-
+    Add studio-grade voice and audio production directly to your Atd workflow. Sign in with your ElevenLabs workspace—no local keys required—to generate natural narration, craft custom sound effects, isolate or transcribe recordings, and configure conversational voice agents.
+
+    Every generation uses your selected ElevenLabs workspace voices and credits, with clear confirmation before running audio jobs.
+  uses:
+    - title: Produce multilingual voiceovers
+      text: Turn release notes, tutorials, or podcast intros into natural-sounding narration in dozens of languages.
+    - title: Generate custom sound effects
+      text: Describe UI clicks, transitions, or ambient audio and generate tailored sound clips on demand.
+    - title: Manage voices and audio agents
+      text: Browse workspace voices, transcribe recordings, or update conversational voice agent settings.
+  demo:
+    surface: panel
+    caption: Synthesize a narrated product intro and custom transition sound effect in ElevenLabs.
+    steps:
+      - user: Generate a warm English voiceover for our 20-second onboarding intro plus a subtle chime.
+      - tool:
+          name: elevenlabs:text_to_speech
+          input: voice="Rachel" model="eleven_multilingual_v2" text="Welcome to your faster workspace..."
+          output:
+            - Generated onboarding-intro.mp3 (19.4s, 44.1 kHz)
+            - Generated subtle-chime.mp3 (1.2s sound effect)
+      - agent: Both the 19.4-second onboarding narration and the subtle transition chime are ready to audition or drop into your project.
+zh:
+  title: ElevenLabs
+  tagline: 生成自然多语种配音、定制音效与对话语音智能体。
+  summary: 一键登录 ElevenLabs 工作区，快速合成高自然度旁白、定制转场音效、转写音频并管理语音助手。
+  overview: |-
+    把录音棚级语音与音效制作直接融入你的日常工作流。登录你的 ElevenLabs 工作区后（无需手动配置密钥），即可生成富有表现力的多语种配音、定制音效、清理或转写录音，并管理语音对话智能体。
+
+    所有生成任务均按所选工作区音色与额度执行，每次生成前都会向你确认。
+  uses:
+    - title: 一键合成多语种自然配音
+      text: 将发布说明、教程脚本或播客开场快速转化为自然流畅的多语言旁白。
+    - title: 按描述定制专属音效
+      text: 用自然语言描述界面提示音、转场声效或环境音，即时生成可用音频片段。
+    - title: 管理音色库与语音智能体
+      text: 浏览工作区音色、转写会议音频，或查看与调整实时语音助手配置。
+  demo:
+    surface: panel
+    caption: 在 ElevenLabs 中生成 20 秒引导旁白与配套轻柔提示音效。
+    steps:
+      - user: 帮我为 20 秒新手引导生成一段温暖自然的英文旁白，再配一个轻柔的提示音效。
+      - tool:
+          name: elevenlabs:text_to_speech
+          input: voice="Rachel" model="eleven_multilingual_v2" text="Welcome to your faster workspace..."
+          output:
+            - 已生成 onboarding-intro.mp3（19.4 秒，44.1 kHz）
+            - 已生成 subtle-chime.mp3（1.2 秒定制音效）
+      - agent: 19.4 秒引导旁白和轻柔转场提示音均已生成完毕，你可以直接试听或放入素材目录。

@@ -1,0 +1,58 @@
+category: developer
+order: 631
+updated: 2026-12-08
+authMode: none
+en:
+  title: Jina AI
+  tagline: Convert web pages and PDFs to clean Markdown with zero setup.
+  summary: Ready immediately with no account required—read long articles and academic PDFs as clean Markdown via Jina AI.
+  overview: |-
+    Feed messy articles, documentation pages, and PDFs cleanly into your conversation without setting up keys. Jina AI works immediately out of the box for reading URLs and converting PDFs into crisp, structured Markdown.
+
+    Great for digesting long engineering essays, whitepapers, and spec documents quickly while keeping context clean and focused.
+  uses:
+    - title: Convert articles to clean Markdown
+      text: Strip clutter, popups, and navbars from long web pages before summarizing or quoting them.
+    - title: Read online PDFs effortlessly
+      text: Extract clean headings, paragraphs, and tables from hosted papers and technical whitepapers.
+    - title: Compare multiple web references
+      text: Pull several URLs into one thread to distill consensus, differences, and key citations.
+  demo:
+    surface: panel
+    caption: Convert a hosted technical PDF into structured Markdown with Jina AI.
+    steps:
+      - user: Read this 28-page architecture PDF with Jina AI and summarize its storage design.
+      - tool:
+          name: jina-ai:read_url
+          input: url="https://example.org/papers/storage-engine-2026.pdf"
+          output:
+            - Converted 28 pages to clean Markdown (11,400 words)
+            - Preserved 6 section headings and 3 benchmark tables
+      - agent: I read the full paper and distilled its storage engine architecture—covering log-structured compaction, snapshot isolation, and the 3 benchmark tables.
+zh:
+  title: Jina AI
+  tagline: 零配置将长网页与在线 PDF 转为干净结构化 Markdown。
+  summary: 无需注册或密钥即可添加即用，通过 Jina Reader 快速解析复杂网页与学术 PDF 正文。
+  overview: |-
+    无需任何账号配置，即可把排版杂乱的长网页与在线 PDF 干净地送入对话上下文。Jina AI 添加后立即可用，能够自动去除弹窗、广告与侧边栏，保留清晰的标题层级与表格结构。
+
+    非常适合快速精读长篇工程文章、行业白皮书与技术论文。
+  uses:
+    - title: 网页正文一键转 Markdown
+      text: 过滤导航与广告干扰，将长篇博客或文档精准转为易读的 Markdown 文本。
+    - title: 轻松解析在线学术 PDF
+      text: 直接读取公开论文与白皮书链接，保留章节结构与核心对比表格。
+    - title: 多篇外链资料快速综述
+      text: 在一次对话中读入多条参考链接，快速提炼共识、分歧与关键数据。
+  demo:
+    surface: panel
+    caption: 免配置使用 Jina AI 解析 28 页技术论文 PDF 并提炼存储架构要点。
+    steps:
+      - user: 用 Jina AI 读一下这篇 28 页的存储引擎论文 PDF，帮我总结它的核心架构设计。
+      - tool:
+          name: jina-ai:read_url
+          input: url="https://example.org/papers/storage-engine-2026.pdf"
+          output:
+            - 已将 28 页 PDF 转为干净 Markdown（约 11,400 词）
+            - 完整保留 6 个核心章节与 3 张性能基准表
+      - agent: 已完整读取论文并提炼出存储引擎核心设计，涵盖日志结构合并策略、快照隔离实现以及 3 组关键基准数据对比。

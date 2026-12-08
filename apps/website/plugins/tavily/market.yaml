@@ -1,0 +1,57 @@
+category: developer
+order: 627
+updated: 2026-12-08
+en:
+  title: Tavily
+  tagline: Real-time web search, page extraction, and structured site crawl.
+  summary: Sign in with Tavily to run fast web searches, extract clean content from target URLs, map site trees, and crawl docs.
+  overview: |-
+    Give Atd fast, structured web research built specifically for AI workflows. Sign in with your Tavily account to run real-time searches filtered by domain or recency, extract clean content from specific URLs, map entire documentation sites, and crawl multi-page sources.
+
+    Ideal for competitive comparisons, up-to-date release checks, and turning live websites into structured briefs.
+  uses:
+    - title: Run focused real-time searches
+      text: Filter web and news results by topic, time window, and trusted domains for accurate answers.
+    - title: Extract clean content from URLs
+      text: Pull structured text from pricing pages, docs, or announcements without manual copy-paste.
+    - title: Map and crawl documentation sites
+      text: Discover site hierarchies and gather multi-page context for thorough feature comparisons.
+  demo:
+    surface: panel
+    caption: Map a competitor site with Tavily and extract a structured feature comparison.
+    steps:
+      - user: Crawl the pricing and enterprise security pages of these two tools with Tavily and compare them.
+      - tool:
+          name: tavily:tavily_extract
+          input: urls=["https://example-a.com/pricing", "https://example-b.com/pricing"]
+          output:
+            - Extracted 2 pricing matrices + SOC 2 / SSO availability
+            - Normalized seat minimums, annual discounts, and audit-log tiers
+      - agent: Here is a side-by-side comparison of both pricing tables, highlighting seat minimums, SSO tier gating, and audit-log retention.
+zh:
+  title: Tavily
+  tagline: 专为智能体优化的实时网页搜索、正文抽取与站点爬网。
+  summary: 一键登录 Tavily 账号，执行高时效网页搜索、定向页面抽取、站点地图扫描与深度内容采集。
+  overview: |-
+    为日常调研与竞品分析提供高信噪比的实时联网引擎。登录你的 Tavily 账号后，Atd 可按时间范围与指定域名精准检索网页、抽取目标链接干净正文、绘制整站目录树并进行定向爬网。
+
+    非常适合竞品定价对比、官方文档核查与实时行业简报整理。
+  uses:
+    - title: 按域名与时效精准检索
+      text: 限定权威站点与时间窗口获取最新新闻、产品发布与技术动态。
+    - title: 定向抽取多页干净正文
+      text: 批量提取定价页、发布日志与条款页面内容，无需手动复制整理。
+    - title: 站点映射与多页深度爬网
+      text: 快速梳理目标站点结构并抓取关键页面，生成结构化对比表。
+  demo:
+    surface: panel
+    caption: 用 Tavily 抽取两款竞品定价页并生成结构化功能对比表。
+    steps:
+      - user: 用 Tavily 抓取这两款产品的定价页和安全合规页，给我整理一张对比表。
+      - tool:
+          name: tavily:tavily_extract
+          input: urls=["https://example-a.com/pricing", "https://example-b.com/pricing"]
+          output:
+            - 已提取 2 份定价矩阵与 SOC 2 / SSO 支持情况
+            - 已对齐席位门槛、年付折扣与审计日志档位
+      - agent: 两款产品的定价与安全特性已整理为横向对比表，重点标出了起购席位数、SSO 档位门槛与审计日志保留周期。

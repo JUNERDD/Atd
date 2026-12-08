@@ -1,0 +1,58 @@
+category: developer
+order: 640
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Google Gemini API
+  tagline: Official Gemini API, Live API, and multimodal developer skills.
+  summary: Zero-setup official Apache-2.0 skills from Google covering the current google-genai SDK, Interactions API, Live API, and CLI workflows.
+  overview: |-
+    Write modern Gemini integrations right on the first try without falling back to deprecated legacy SDKs. This official Google skill pack works immediately with zero accounts or background processes—just add and start coding.
+
+    Covers the current google-genai SDKs (TypeScript & Python), Gemini Interactions API, real-time bidirectional Live API, multimodal image/audio/video generation, Gemini API CLI workflows, and Genie 4 interactive worlds.
+  uses:
+    - title: Use the current google-genai SDK
+      text: Avoid deprecated client packages and outdated model IDs when generating Gemini code.
+    - title: Build realtime Gemini Live apps
+      text: Follow official guidance for low-latency audio/video streaming, barge-in, and tool calling.
+    - title: Ship multimodal and CLI workflows
+      text: Apply verified patterns for structured outputs, function calling, media generation, and CLI tasks.
+  demo:
+    surface: panel
+    caption: Scaffold a typed Gemini multimodal client following official Google skills.
+    steps:
+      - user: Write a TypeScript helper using the latest Gemini SDK to analyze an uploaded PDF and return structured JSON.
+      - tool:
+          name: skill:gemini-api-dev
+          input: task="TypeScript @google/genai structured JSON PDF analysis"
+          output:
+            - Selected @google/genai SDK (not deprecated @google/generative-ai)
+            - Applied responseMimeType="application/json" + typed responseSchema
+      - agent: I scaffolded the helper with @google/genai, current Gemini model IDs, Files API upload handling, and a strict JSON response schema.
+zh:
+  title: Google Gemini API
+  tagline: Google 官方 Gemini SDK、Live API 与多模态开发技能套装。
+  summary: 零配置即装即用的 Google 官方 Apache-2.0 技能集，覆盖最新 google-genai SDK、Live API 与多模态工作流。
+  overview: |-
+    一次写出符合最新规范的 Gemini 接入代码，告别过时的旧版包名与废弃接口。本官方技能套装无需任何账号或本地进程，添加后即刻生效。
+
+    完整涵盖新版 google-genai SDK（TypeScript / Python）、Interactions API、实时双向音视频 Live API、多模态媒体生成、Gemini CLI 工作流以及 Genie 4 交互世界开发指引。
+  uses:
+    - title: 始终选用新版 google-genai SDK
+      text: 自动避开已废弃客户端库与过时模型代号，确保生成代码开箱可跑。
+    - title: 构建低延迟 Live API 实时应用
+      text: 遵循官方架构规范实现实时音视频流、对话打断与工具调用编排。
+    - title: 规范落地多模态与结构化输出
+      text: 套用官方验证的 Schema 约束、多模态文件处理与 CLI 自动化范式。
+  demo:
+    surface: panel
+    caption: 按 Google 官方技能一次性生成新版 Gemini 多模态结构化解析代码。
+    steps:
+      - user: 用最新版 Gemini SDK 写一个 TypeScript 方法，上传 PDF 并返回严格结构化 JSON。
+      - tool:
+          name: skill:gemini-api-dev
+          input: task="TypeScript @google/genai structured JSON PDF analysis"
+          output:
+            - 已选用新版 @google/genai（避开已废弃的 @google/generative-ai）
+            - 已应用 Files API 上传与严格 responseSchema 约束
+      - agent: 已基于新版 @google/genai 完成编写，采用当前推荐模型 ID、规范的 PDF 文件上传流程和严格类型化 JSON 输出契约。

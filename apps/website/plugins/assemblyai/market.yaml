@@ -1,0 +1,57 @@
+category: design
+order: 622
+updated: 2026-12-08
+en:
+  title: AssemblyAI
+  tagline: Transcribe audio with speaker labels, chapters, and summaries.
+  summary: Sign in with AssemblyAI to run high-accuracy speech-to-text, speaker diarization, sentiment analysis, and structured audio summaries.
+  overview: |-
+    Turn long recordings, customer calls, and podcasts into clean, searchable intelligence. Connect your AssemblyAI account via browser sign-in to transcribe audio with speaker labels, detect chapters and entities, redact sensitive PII, and extract action items directly inside Atd.
+
+    Ideal for turning multi-speaker meetings and media interviews into structured notes without manual listening.
+  uses:
+    - title: Transcribe multi-speaker recordings
+      text: Convert interviews, calls, and webinars into accurate transcripts with speaker diarization.
+    - title: Extract chapters and action items
+      text: Automatically summarize long audio files into topic chapters, key decisions, and follow-ups.
+    - title: Analyze sentiment and redact PII
+      text: Surface customer sentiment shifts or mask personal data in call recordings for safe sharing.
+  demo:
+    surface: panel
+    caption: Transcribe a customer interview in AssemblyAI and group action items by speaker.
+    steps:
+      - user: Transcribe this customer interview URL with speaker labels and pull out every feature request.
+      - tool:
+          name: assemblyai:transcribe_audio
+          input: audio_url="https://cdn.example.com/call-18.mp3" speaker_labels=true
+          output:
+            - Transcribed 32m 14s · 3 speakers identified (99.1% confidence)
+            - Extracted 4 feature requests with exact timestamps
+      - agent: Transcription is complete with 3 labeled speakers. The customer highlighted 4 recurring requests—led by bulk CSV export at 08:42 and SSO role mapping at 21:15.
+zh:
+  title: AssemblyAI
+  tagline: 高精度语音转写、说话人分离与长音频智能摘要。
+  summary: 一键登录 AssemblyAI 账号，对会议与访谈音频进行高精度转写、说话人区分、章节提炼与隐私脱敏。
+  overview: |-
+    把冗长的会议录音、客户回访与播客访谈迅速转化为清晰可检索的结构化纪要。登录你的 AssemblyAI 账号后，Atd 可直接完成高精度语音转写、说话人分离、章节划分、情感识别与敏感信息脱敏。
+
+    无需反复回听录音，即可在对话中按发言人提取关键结论与待办行动项。
+  uses:
+    - title: 多人录音精准转写与分轨
+      text: 为访谈、电话会议与线上分享生成带说话人标签与时间戳的高精度逐字稿。
+    - title: 自动提炼章节与行动项
+      text: 将数十分钟的长音频浓缩为主题章节、核心决策与跟进清单。
+    - title: 客户情绪分析与隐私脱敏
+      text: 识别通话情绪波动，并自动遮蔽个人隐私信息以便团队安全归档共享。
+  demo:
+    surface: panel
+    caption: 用 AssemblyAI 转写客户访谈录音并按发言人提取需求清单。
+    steps:
+      - user: 帮我用 AssemblyAI 转写这段客户访谈链接，区分发言人并提取所有功能诉求。
+      - tool:
+          name: assemblyai:transcribe_audio
+          input: audio_url="https://cdn.example.com/call-18.mp3" speaker_labels=true
+          output:
+            - 已完成 32 分 14 秒转写 · 识别 3 位发言人
+            - 已提取 4 项功能诉求及精确时间戳
+      - agent: 录音转写完成，共识别 3 位发言人。客户重点提出 4 项诉求，最核心的是 08:42 提到的批量 CSV 导出与 21:15 的 SSO 角色映射。

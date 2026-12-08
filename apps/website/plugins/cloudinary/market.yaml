@@ -1,0 +1,57 @@
+category: design
+order: 618
+updated: 2026-12-08
+en:
+  title: Cloudinary
+  tagline: Search, tag, transform, and optimize cloud media assets.
+  summary: Sign in with Cloudinary to manage image and video libraries, apply smart crops and WebP/AVIF transforms, and organize asset tags.
+  overview: |-
+    Keep product imagery and video libraries fast, organized, and responsive across devices. Sign in with your Cloudinary account—no local credentials required—to search assets, apply tags and folders, and build smart transformation URLs right from Atd.
+
+    Generate responsive WebP or AVIF delivery links, audit oversized media files, and keep campaign assets cleanly categorized with approval on every write.
+  uses:
+    - title: Search and organize media libraries
+      text: Locate campaign visuals by tag, folder, format, or dimensions and batch-update metadata.
+    - title: Generate responsive delivery URLs
+      text: Build optimized WebP, AVIF, and smart-cropped image or video URLs for desktop and mobile.
+    - title: Audit oversized assets
+      text: Spot heavy uncompressed images and videos slowing down landing pages and apply auto-optimization.
+  demo:
+    surface: panel
+    caption: Find campaign images in Cloudinary and generate responsive WebP delivery links.
+    steps:
+      - user: Find all autumn-launch hero images in Cloudinary and generate 1200px WebP links.
+      - tool:
+          name: cloudinary:search_assets
+          input: expression="tags=autumn-launch AND resource_type=image"
+          output:
+            - Matched 6 hero images in folder /campaigns/autumn
+            - Built f_auto,q_auto,w_1200,c_fill delivery URLs
+      - agent: Found all 6 autumn-launch hero assets and generated optimized 1200px f_auto/q_auto URLs ready for your landing page.
+zh:
+  title: Cloudinary
+  tagline: 云端检索、打标、智能裁切并优化图片与视频资产。
+  summary: 一键登录 Cloudinary 账号，高效管理图库视频资产、批量打标并生成多端自适应 WebP/AVIF 链接。
+  overview: |-
+    让产品图片与视频资产在各类终端保持清晰且高速加载。登录你的 Cloudinary 账号后（无需配置本地连接串），即可在 Atd 中检索媒体库、整理目录标签，并生成带智能裁切与自动压缩的分发链接。
+
+    每次上传、修改标签或批量整理资产前都会征求你的确认，确保线上媒体库整洁可控。
+  uses:
+    - title: 高效检索与归档媒体资产
+      text: 按标签、文件夹、格式或分辨率快速定位活动素材并批量补全元数据。
+    - title: 生成多端自适应优化链接
+      text: 一键构建自动适配 WebP/AVIF 与智能主体裁切的响应式图片与视频链接。
+    - title: 排查拖慢页面的大体积素材
+      text: 找出未压缩的超大图片或视频，快速套用自动画质与尺寸优化策略。
+  demo:
+    surface: panel
+    caption: 在 Cloudinary 检索秋季发布素材并批量生成 1200px 自适应优化链接。
+    steps:
+      - user: 在 Cloudinary 里找到所有 autumn-launch 标签的主图，生成 1200px 宽的自适应 WebP 链接。
+      - tool:
+          name: cloudinary:search_assets
+          input: expression="tags=autumn-launch AND resource_type=image"
+          output:
+            - 在 /campaigns/autumn 目录匹配到 6 张主图
+            - 已生成 f_auto,q_auto,w_1200,c_fill 分发链接
+      - agent: 已找到全部 6 张秋季发布主图，并生成带自动格式与画质优化的 1200px 链接，可直接贴入落地页。

@@ -1,0 +1,57 @@
+category: developer
+order: 644
+updated: 2026-12-08
+en:
+  title: Together AI
+  tagline: Official skills for Together AI inference, fine-tuning, and batch.
+  summary: Zero-setup official MIT skill from Together AI covering chat, vision, FLUX, embeddings, LoRA fine-tuning, and dedicated endpoints.
+  overview: |-
+    Build and operate open-source AI workloads on Together AI with official, up-to-date engineering patterns. This pure skill package installs immediately with zero credentials or local processes.
+
+    Guides Atd across Together SDKs and the tg CLI for streaming completions, structured outputs, FLUX image generation, LoRA/DPO fine-tuning, high-throughput batch inference, sandboxes, and dedicated GPU deployments.
+  uses:
+    - title: Build high-throughput batch pipelines
+      text: Use verified Together SDK patterns for JSONL batch inference, embeddings, and reranking jobs.
+    - title: Configure LoRA and DPO fine-tuning
+      text: Prepare training datasets, select base models, and deploy fine-tuned weights cleanly.
+    - title: Operate dedicated GPU endpoints
+      text: Set up autoscaling endpoints, traffic splits, and container workloads with accurate tg CLI flags.
+  demo:
+    surface: panel
+    caption: Scaffold a Together AI batch inference job following official SDK guidelines.
+    steps:
+      - user: Write a Python script using Together AI batch inference to classify 10,000 support tickets.
+      - tool:
+          name: skill:together-ai
+          input: area="batch-inference" sdk="together-python"
+          output:
+            - Loaded official Together batch JSONL format & file upload flow
+            - Selected current Llama/Qwen open-weight model ID and status polling
+      - agent: I wrote a complete Together Python batch pipeline that validates your JSONL inputs, uploads the batch file, submits the job, and downloads structured classifications on completion.
+zh:
+  title: Together AI
+  tagline: Together AI 推理、微调、批处理与专属部署官方开发技能。
+  summary: 零配置即装即用的 Together AI 官方 MIT 技能，覆盖开源模型推理、FLUX 生图、LoRA 微调与批处理任务。
+  overview: |-
+    用官方最新实践高效开发与运维 Together AI 开源模型工作负载。本纯技能包无需任何账号或本机进程，添加后立即可用。
+
+    全面指导智能体正确使用 Together SDK 与 tg 命令行工具，涵盖流式补全、结构化输出、FLUX 图像生成、LoRA/DPO 微调、高吞吐批处理推理、代码沙箱以及专属 GPU 端点部署。
+  uses:
+    - title: 构建高吞吐批处理推理任务
+      text: 遵循官方 SDK 范式编写 JSONL 批处理、向量嵌入与重排流水线，显著降低成本。
+    - title: 规范配置 LoRA 与 DPO 微调
+      text: 准确校验训练数据格式、挑选开源基座模型并平滑部署微调权重。
+    - title: 运维专属端点与 GPU 集群
+      text: 使用准确的 tg CLI 参数配置弹性扩缩容、流量灰度与容器化推理服务。
+  demo:
+    surface: panel
+    caption: 按 Together AI 官方技能编写万级工单批处理分类脚本。
+    steps:
+      - user: 帮我用 Together AI 批处理接口写一个 Python 脚本，批量分类 10,000 条客服工单。
+      - tool:
+          name: skill:together-ai
+          input: area="batch-inference" sdk="together-python"
+          output:
+            - 已加载官方 JSONL 批处理格式与文件上传流程
+            - 已选用最新开源模型 ID 与异步状态轮询逻辑
+      - agent: 已基于 Together Python SDK 写出完整批处理脚本，覆盖 JSONL 校验、文件上传、任务提交以及完成后的结构化结果拉取。

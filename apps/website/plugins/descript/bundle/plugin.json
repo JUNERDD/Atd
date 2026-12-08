@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "descript",
+  "version": "1.0.0",
+  "description": "Connect Atd to Descript for transcript-based podcast and video editing, filler-word cleanup, and Drive search with MIT skills.",
+  "homepage": "https://github.com/descriptinc/descript-mcp",
+  "repository": "https://github.com/descriptinc/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Descript",
+    "url": "https://www.descript.com"
+  },
+  "keywords": ["descript", "podcast", "video-editing", "transcription", "media", "skills"]
+}

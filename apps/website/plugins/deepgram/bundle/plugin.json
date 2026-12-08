@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "deepgram",
+  "version": "1.0.0",
+  "description": "Connect Atd to Deepgram for live Nova speech-to-text, Aura TTS, and Voice Agent documentation and developer tools.",
+  "homepage": "https://developers.deepgram.com/",
+  "repository": "https://github.com/deepgram/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Deepgram",
+    "url": "https://deepgram.com"
+  },
+  "keywords": ["deepgram", "speech-to-text", "tts", "voice-ai", "nova", "aura"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

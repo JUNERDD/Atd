@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runway",
+  "version": "1.0.0",
+  "description": "Connect Atd to Runway for AI video and image generation workflows, paired with official MIT-licensed Runway skills.",
+  "homepage": "https://runwayml.com/",
+  "repository": "https://github.com/runwayml/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Runway",
+    "url": "https://runwayml.com"
+  },
+  "keywords": ["runway", "video-generation", "cinema", "creative-ai", "skills"]
+}

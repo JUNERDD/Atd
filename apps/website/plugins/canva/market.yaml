@@ -1,0 +1,58 @@
+category: design
+order: 602
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Canva
+  tagline: Create, brand-check, resize, and export Canva designs.
+  summary: Connect your Canva account to search designs, generate editable decks and campaign visuals, and export PNG, PDF, or PPTX files.
+  overview: |-
+    Turn rough briefs and release notes into polished visual assets without leaving your workspace. Once connected to your Canva account, Atd can search existing templates, create editable presentations and social posts, and export ready-to-share files.
+
+    Keep every visual on-brand by working inside your Canva workspace and Brand Kit permissions, with clear approval prompts before creating or exporting assets.
+  uses:
+    - title: Draft editable launch decks
+      text: Turn a product brief or outline into a multi-slide Canva presentation you can refine anytime.
+    - title: Produce multi-size campaign visuals
+      text: Generate and resize social graphics, banners, and event covers across channels in one pass.
+    - title: Export ready-to-publish assets
+      text: Search team designs, inspect comments, and export final copies as PNG, PDF, PPTX, or MP4.
+  demo:
+    surface: panel
+    caption: Create an on-brand release deck in Canva and export it for review.
+    steps:
+      - user: Create a 6-slide launch deck in Canva for our Q4 release and export a PDF preview.
+      - tool:
+          name: canva:generate_design
+          input: type="presentation" title="Q4 Release Highlights" slides=6
+          output:
+            - Created editable design DAG8x1qP (6 slides)
+            - Exported preview PDF (2.4 MB)
+      - agent: Your 6-slide Q4 Release Highlights deck is ready in Canva, along with a PDF preview link for quick review.
+zh:
+  title: Canva
+  tagline: 在对话中生成、排版并导出 Canva 品牌设计物料。
+  summary: 连接你的 Canva 账号，快速检索团队模板、生成可编辑演示文稿与社媒海报，并导出多格式成品。
+  overview: |-
+    无需离开当前任务，即可把产品简报和发布要点转化为可编辑的视觉物料。连接 Canva 账号后，Atd 可检索已有设计、按主题生成演示文稿与活动海报，并导出为 PNG、PDF、PPTX 或 MP4。
+
+    所有操作严格遵循你在 Canva 中的个人或团队品牌套件权限，新建与导出动作均需经你确认后执行。
+  uses:
+    - title: 一键起草可编辑演示文稿
+      text: 将产品大纲或季度复盘整理为多页 Canva 幻灯片，后续随时可在网页端微调细节。
+    - title: 批量产出多尺寸宣传图
+      text: 围绕同一发布主题生成并适配不同比例的社媒配图、头图与活动海报。
+    - title: 检索并导出发布成品
+      text: 查找团队既有设计稿、查看评审批注，并直接导出高分辨率 PNG、PDF 或 PPTX。
+  demo:
+    surface: panel
+    caption: 按发布提纲生成 6 页 Canva 演示文稿并导出预览 PDF。
+    steps:
+      - user: 帮我在 Canva 新建一份 6 页 Q4 发布亮点演示文稿，并导出 PDF 预览。
+      - tool:
+          name: canva:generate_design
+          input: type="presentation" title="Q4 发布亮点" slides=6
+          output:
+            - 已创建可编辑设计稿 DAG8x1qP（共 6 页）
+            - 已生成预览 PDF（2.4 MB）
+      - agent: 6 页《Q4 发布亮点》演示文稿已在 Canva 创建完成，同时附上了 PDF 预览链接方便团队审阅。

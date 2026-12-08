@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "perplexity",
+  "version": "1.0.0",
+  "description": "Connect Atd to Perplexity Sonar for real-time cited web search, deep multi-source research, and grounded answers.",
+  "homepage": "https://docs.perplexity.ai/",
+  "repository": "https://github.com/perplexityai/modelcontextprotocol",
+  "license": "MIT",
+  "author": {
+    "name": "Perplexity",
+    "url": "https://www.perplexity.ai"
+  },
+  "keywords": ["perplexity", "sonar", "deep-research", "web-search", "citations"]
+}

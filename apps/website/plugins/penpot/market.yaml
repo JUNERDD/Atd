@@ -1,0 +1,57 @@
+category: design
+order: 606
+updated: 2026-12-08
+en:
+  title: Penpot
+  tagline: Inspect open-source Penpot canvases and export CSS tokens.
+  summary: Connect to your local Penpot bridge to inspect artboards, read design tokens, and automate layout edits inside open-source Penpot files.
+  overview: |-
+    Bring AI-assisted design inspection and code handoff to open-source Penpot workspaces. Run Penpot’s official local bridge on your Mac, load the browser companion plugin inside your active Penpot tab, and Atd connects directly on port 4401 without cloud API keys.
+
+    Query artboard hierarchies, extract semantic CSS custom properties, or build and refine design components interactively while keeping full control of your design file.
+  uses:
+    - title: Export semantic CSS variables
+      text: Inspect Penpot color palettes, typography styles, and spacing tokens and write clean CSS.
+    - title: Inspect artboards and component trees
+      text: Read layer geometry, auto-layout rules, and assets directly from your open Penpot tab.
+    - title: Automate repetitive canvas updates
+      text: Generate layout variants, align spacing, or update copy across multiple artboards.
+  demo:
+    surface: panel
+    caption: Read a Penpot design system artboard and generate semantic CSS variables.
+    steps:
+      - user: Read the Colors artboard in my open Penpot file and export CSS custom properties.
+      - tool:
+          name: penpot:high_level_overview
+          input: page="Design Tokens" frame="Colors"
+          output:
+            - Found 14 swatches across Neutral, Brand, and Semantic groups
+            - 'Extracted primary #2563EB, surface #F8FAFC, border #E2E8F0'
+      - agent: I extracted all 14 color swatches from your Penpot file and formatted them as :root semantic CSS variables ready to paste into tokens.css.
+zh:
+  title: Penpot
+  tagline: 连接开源设计工具 Penpot，读取画板结构并导出样式变量。
+  summary: 通过本地桥接服务连接 Penpot 设计画布，无需云端密钥即可审查图层、提取 CSS 变量与编辑设计元素。
+  overview: |-
+    为开源设计工具 Penpot 带来顺畅的设计审查与代码交付体验。在本机启动 Penpot 官方本地桥接服务，并在 Penpot 画布标签页中加载本地浏览器插件后，Atd 即可直连本机 4401 端口，无需任何云端密钥。
+
+    你可以直接读取画板层级、将配色与排版导出为语义化 CSS 变量，或在设计文件中批量微调组件与文案。
+  uses:
+    - title: 导出语义化 CSS 变量
+      text: 读取 Penpot 色板、字号与间距规范，一键生成可直接落盘的主题样式文件。
+    - title: 审查画板与组件层级
+      text: 从当前打开的 Penpot 标签页直接获取图层尺寸、弹性布局属性与切图信息。
+    - title: 批量执行画布调整
+      text: 自动生成多规格版式变体、统一间距或批量替换画板中的示例文案。
+  demo:
+    surface: panel
+    caption: 读取当前 Penpot 设计系统画板并导出语义化 CSS 自定义属性。
+    steps:
+      - user: 读取我当前 Penpot 文件里的 Colors 画板，帮我导出成语义化 CSS 变量。
+      - tool:
+          name: penpot:high_level_overview
+          input: page="Design Tokens" frame="Colors"
+          output:
+            - 共识别 14 个色块（中性色、品牌色与语义色）
+            - '已提取 primary #2563EB、surface #F8FAFC、border #E2E8F0'
+      - agent: 已从你的 Penpot 画板提取全部 14 项色值，并整理成可直接写入 tokens.css 的语义化 CSS 变量。

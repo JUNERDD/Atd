@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "elevenlabs",
+  "version": "1.0.0",
+  "description": "Connect Atd to ElevenLabs for lifelike speech synthesis, custom sound effects, voice cloning, transcription, and voice agents.",
+  "homepage": "https://elevenlabs.io/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["elevenlabs", "audio", "tts", "voice", "sound-effects"]
+}

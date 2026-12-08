@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tavily",
+  "version": "1.0.0",
+  "description": "Connect Atd to Tavily for LLM-optimized real-time web search, URL extraction, site mapping, and deep crawling.",
+  "homepage": "https://tavily.com/",
+  "repository": "https://github.com/tavily-ai/tavily-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Tavily",
+    "url": "https://tavily.com"
+  },
+  "keywords": ["tavily", "web-search", "extract", "crawl", "research"]
+}

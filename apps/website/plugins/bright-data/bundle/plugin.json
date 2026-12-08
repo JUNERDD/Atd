@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bright-data",
+  "version": "1.0.0",
+  "description": "Connect Atd to Bright Data for anti-bot web access, multi-region SERP collection, and structured public web extraction.",
+  "homepage": "https://brightdata.com/",
+  "repository": "https://github.com/brightdata/brightdata-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Bright Data",
+    "url": "https://brightdata.com"
+  },
+  "keywords": ["bright-data", "serp", "scraping", "web-data", "ecommerce"]
+}

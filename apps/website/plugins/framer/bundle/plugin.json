@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "framer",
+  "version": "1.0.0",
+  "description": "Connect Atd to Framer to inspect projects, update CMS collections, and edit site pages and component props via OAuth.",
+  "homepage": "https://www.framer.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["framer", "website", "design", "cms", "landing-pages"]
+}

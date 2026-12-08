@@ -1,0 +1,57 @@
+category: developer
+order: 635
+updated: 2026-12-08
+en:
+  title: Brave Search
+  tagline: Privacy-first web, news, image, and local search on Brave’s index.
+  summary: Connect your Brave Search API key in Keychain to query Brave’s independent web, news, video, and local business index.
+  overview: |-
+    Search the open web using Brave’s independent, privacy-focused search index. Save your Brave Search API key once in macOS Keychain—Atd runs the official Brave server seamlessly with zero manual environment setup.
+
+    Cross-check facts across independent rankings, look up recent news, or search local places and media without ad-heavy clutter.
+  uses:
+    - title: Verify facts on an independent index
+      text: Get clean web search results from Brave’s own crawler instead of recycled syndication feeds.
+    - title: Track breaking news and media
+      text: Search fresh news articles, videos, and images with recency and region filters.
+    - title: Look up local places and businesses
+      text: Query addresses, hours, and ratings for local venues when planning travel or logistics.
+  demo:
+    surface: panel
+    caption: Run an independent Brave Search news check for a recent release.
+    steps:
+      - user: Search Brave News for recent security advisories affecting OpenSSL this month.
+      - tool:
+          name: brave-search:brave_news_search
+          input: query="OpenSSL security advisory" freshness="pm"
+          output:
+            - 1. openssl.org · OpenSSL Security Advisory summary (6 days ago)
+            - 2. lwn.net · Distro patch rollout status for 3.x branches (4 days ago)
+      - agent: Found the official OpenSSL advisory from 6 days ago along with distro patch timelines. Let me know if you want me to check which version this repository uses.
+zh:
+  title: Brave Search
+  tagline: 基于 Brave 独立网页索引的隐私优先网页、新闻与本地检索。
+  summary: 通过钥匙串安全保存 Brave Search API 密钥，使用低噪音独立索引检索网页、新闻、图片与本地商户。
+  overview: |-
+    使用 Brave 自建的独立网页索引进行高信噪比、注重隐私的实时搜索。只需在弹窗中填入一次 Brave Search API 密钥（自动存入 macOS 钥匙串），无需折腾环境变量即可在 Atd 中开箱即用。
+
+    适合多源事实交叉验证、追踪近期新闻动态以及查询本地商户与地点信息。
+  uses:
+    - title: 基于独立索引交叉核验事实
+      text: 绕开同质化聚合结果，直接从 Brave 自有网页索引获取清爽精准的检索条目。
+    - title: 检索最新新闻、图片与视频
+      text: 按时间与地区筛选一手新闻报道与媒体资源，减少冗余推广干扰。
+    - title: 查询本地商户与出行信息
+      text: 检索周边餐厅、会议场地、营业时间与公开评分辅助日程安排。
+  demo:
+    surface: panel
+    caption: 使用 Brave Search 检索本月 OpenSSL 安全通告与发行版修复进度。
+    steps:
+      - user: 用 Brave Search 查一下本月有没有关于 OpenSSL 的安全通告。
+      - tool:
+          name: brave-search:brave_news_search
+          input: query="OpenSSL security advisory" freshness="pm"
+          output:
+            - 1. openssl.org · OpenSSL 安全通告说明（6 天前）
+            - 2. lwn.net · 各主流发行版 3.x 分支补丁进度（4 天前）
+      - agent: 查到 6 天前发布的 OpenSSL 官方安全通告以及各发行版补丁进度。需要我顺便检查当前仓库依赖的版本吗？

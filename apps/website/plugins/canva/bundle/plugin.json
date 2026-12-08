@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "canva",
+  "version": "1.0.0",
+  "description": "Connect Atd to Canva to generate, edit, review, resize, and export presentations, social graphics, and branded assets.",
+  "homepage": "https://www.canva.dev/docs/connect/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["canva", "design", "presentations", "social-media", "branding"]
+}

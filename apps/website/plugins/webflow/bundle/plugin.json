@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "webflow",
+  "version": "1.0.0",
+  "description": "Connect Atd to Webflow to manage CMS collections, site pages, SEO metadata, and safe staging publishes via OAuth.",
+  "homepage": "https://developers.webflow.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["webflow", "cms", "website", "marketing", "seo"]
+}

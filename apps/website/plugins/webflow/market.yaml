@@ -1,0 +1,57 @@
+category: design
+order: 604
+updated: 2026-12-08
+en:
+  title: Webflow
+  tagline: Manage Webflow CMS collections, pages, SEO, and publishes.
+  summary: Sign in with Webflow to inspect sites, update CMS items, audit SEO metadata, and publish updates with your workspace permissions.
+  overview: |-
+    Keep marketing sites and CMS content moving without tedious dashboard clicks. Connect your Webflow account to inspect site structures, query or update CMS collections, edit page SEO metadata, and publish changes to staging or production.
+
+    Every action inherits your Webflow workspace and site role permissions, and Atd asks for your approval before modifying or publishing live pages. EU workspaces can also connect to Webflow's EU regional host.
+  uses:
+    - title: Update CMS collections in bulk
+      text: Create, edit, or localize blog posts, changelogs, and customer stories from structured notes.
+    - title: Audit page titles and SEO fields
+      text: Scan landing pages for missing meta descriptions, Open Graph tags, or outdated headings.
+    - title: Publish safely to staging first
+      text: Review pending edits and trigger staging publishes directly from your task thread.
+  demo:
+    surface: panel
+    caption: Draft and publish a new changelog entry to a Webflow CMS collection.
+    steps:
+      - user: Add our v2.4 release notes to the Webflow Changelog collection and publish to staging.
+      - tool:
+          name: webflow:create_collection_item
+          input: collection="changelog" slug="release-2-4" draft=false
+          output:
+            - 'Created item 67a1f9 · "Release 2.4: Faster Workspace Sync"'
+            - Queued staging publish for staging.example.webflow.io
+      - agent: Release 2.4 is live on your Webflow staging site. Let me know once you have verified it and want to push to production.
+zh:
+  title: Webflow
+  tagline: 在对话中管理 Webflow 站点页面、CMS 内容与安全发布。
+  summary: 登录 Webflow 账号，直接读写 CMS 集合条目、巡检页面 SEO 元数据并发布到预发环境。
+  overview: |-
+    告别繁琐的后台逐条点击，让营销官网与内容更新保持流畅。连接你的 Webflow 账号后，Atd 可查看站点结构、批量读写 CMS 集合内容、核查页面 SEO 标签，并按需触发预发或线上发布。
+
+    所有权限均严格继承你的 Webflow 工作区角色，写入或发布页面前都会征求你的确认（欧盟工作区亦支持对应区域服务）。
+  uses:
+    - title: 批量更新 CMS 内容集合
+      text: 直接根据发布说明或文案草稿创建、修改博客文章、更新日志与客户案例条目。
+    - title: 全站巡检 SEO 与页面信息
+      text: 快速排查落地页缺失的标题、描述与分享卡片字段，保持搜索展示规范。
+    - title: 安全推送至预发环境
+      text: 在对话中确认改动范围并先发布到 Staging 域名验收，确认无误再上线。
+  demo:
+    surface: panel
+    caption: 向 Webflow 更新日志集合写入新版本条目并发布至预发环境。
+    steps:
+      - user: 把 v2.4 发布说明写入 Webflow 的更新日志集合，并先发布到预发环境。
+      - tool:
+          name: webflow:create_collection_item
+          input: collection="changelog" slug="release-2-4" draft=false
+          output:
+            - 已创建条目 67a1f9 · 《v2.4 发布：更快的工作区同步》
+            - 已提交预发站 staging.example.webflow.io 发布任务
+      - agent: v2.4 更新日志已发布到 Webflow 预发站点，你预览确认后我可以再帮你推送至正式域名。

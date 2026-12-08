@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "firecrawl",
+  "version": "1.0.0",
+  "description": "Connect Atd to Firecrawl to scrape JS-rendered sites into clean Markdown, crawl whole docs, and extract structured JSON.",
+  "homepage": "https://firecrawl.dev/",
+  "repository": "https://github.com/firecrawl/firecrawl-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Firecrawl",
+    "url": "https://firecrawl.dev"
+  },
+  "keywords": ["firecrawl", "scraping", "markdown", "crawling", "extraction"]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "spider",
+  "version": "1.0.0",
+  "description": "Official Spider.cloud high-concurrency web crawler, link discovery, and fast page scraper using a Keychain-stored API key.",
+  "homepage": "https://spider.cloud/docs/api",
+  "repository": "https://github.com/spider-cloud/spider-cloud-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Spider.cloud",
+    "url": "https://spider.cloud"
+  },
+  "keywords": ["spider", "crawler", "scraping", "links", "markdown"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

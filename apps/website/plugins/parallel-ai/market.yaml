@@ -1,0 +1,58 @@
+category: developer
+order: 633
+updated: 2026-12-08
+authMode: optional-oauth
+en:
+  title: Parallel AI
+  tagline: Low-latency concurrent web search and clean passage extraction.
+  summary: Run fast multi-query web research and targeted page extraction with Parallel AI—start free or sign in for higher quotas.
+  overview: |-
+    Accelerate broad web research when a single search query is not enough. Parallel AI runs concurrent, agent-tuned searches and returns concise, relevant excerpts rather than raw HTML dumps.
+
+    Use the public search tier immediately with zero keys, or sign in with your Parallel AI account for expanded quotas and deeper extraction modes.
+  uses:
+    - title: Search multiple angles at once
+      text: Fan out parallel queries across technical topics, vendors, or benchmarks in one step.
+    - title: Extract concise relevant passages
+      text: Pull only the high-signal sections from target web pages to keep context crisp.
+    - title: Build rapid research briefs
+      text: Combine multi-source findings with clear citations for product or engineering memos.
+  demo:
+    surface: panel
+    caption: Run concurrent Parallel AI searches to compare three vector index formats.
+    steps:
+      - user: Use Parallel AI to compare HNSW, IVF-PQ, and DiskANN memory footprints from recent benchmarks.
+      - tool:
+          name: parallel-ai:web_search
+          input: objective="Compare HNSW, IVF-PQ, DiskANN memory and recall benchmarks"
+          output:
+            - Returned 6 high-signal passages across 4 benchmark studies
+            - Extracted recall@10 vs. RAM trade-off numbers
+      - agent: 'Synthesized 4 benchmark studies: DiskANN cuts RAM usage by 5–8x at 95% recall@10 compared to in-memory HNSW, with slightly higher tail latency.'
+zh:
+  title: Parallel AI
+  tagline: 低延迟并发网页检索与高信噪比正文段落抽取。
+  summary: 即装即可体验 Parallel AI 并发搜索与精准正文抽取，也可登录账号解锁更高配额。
+  overview: |-
+    当单一检索词难以覆盖复杂调研主题时，Parallel AI 可低延迟并发执行多路搜索，直接返回紧扣目标的高信噪比正文摘录，而不把冗杂网页源码塞满上下文。
+
+    零配置即可体验公开检索额度，登录 Parallel AI 账号后可进一步解锁高配额与更多检索模式。
+  uses:
+    - title: 并行检索多个调研维度
+      text: 一步并发查询多个技术主题、厂商方案或基准测试，大幅缩短调研耗时。
+    - title: 精准抽取高相关正文段落
+      text: 只提取与当前问题直接相关的核心片段，保持对话上下文精炼聚焦。
+    - title: 快速汇编有据调研综述
+      text: 汇总多源关键事实与出处链接，直接用于技术选型或产品评审。
+  demo:
+    surface: panel
+    caption: 用 Parallel AI 并发检索三种向量索引的内存与召回率基准。
+    steps:
+      - user: 用 Parallel AI 并行检索对比 HNSW、IVF-PQ 和 DiskANN 的内存占用与召回率基准。
+      - tool:
+          name: parallel-ai:web_search
+          input: objective="Compare HNSW, IVF-PQ, DiskANN memory and recall benchmarks"
+          output:
+            - 从 4 份近期基准测试中精选出 6 段高相关正文
+            - 已提取 recall@10 与内存占用权衡数据
+      - agent: 综合 4 份基准报告：在 95% recall@10 条件下，DiskANN 较纯内存 HNSW 可节省 5–8 倍内存，代价是尾延迟略微增加。

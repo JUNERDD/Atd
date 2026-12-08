@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "imagekit",
+  "version": "1.0.0",
+  "description": "Connect Atd to ImageKit DAM to search media, upload assets, and construct real-time transformation URLs with MIT skills.",
+  "homepage": "https://imagekit.io/",
+  "repository": "https://github.com/imagekit-developer/skills",
+  "license": "MIT",
+  "author": {
+    "name": "ImageKit",
+    "url": "https://imagekit.io"
+  },
+  "keywords": ["imagekit", "dam", "cdn", "image-optimization", "media", "skills"]
+}

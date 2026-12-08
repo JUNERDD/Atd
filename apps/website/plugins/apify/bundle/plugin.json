@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "apify",
+  "version": "1.0.0",
+  "description": "Connect Atd to Apify to discover and run thousands of Apify Store scraping and web automation Actors.",
+  "homepage": "https://apify.com/",
+  "repository": "https://github.com/apify/apify-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Apify",
+    "url": "https://apify.com"
+  },
+  "keywords": ["apify", "actors", "scraping", "automation", "datasets"]
+}

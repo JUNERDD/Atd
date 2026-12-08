@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scrapegraph-ai",
+  "version": "1.0.0",
+  "description": "Official ScrapeGraphAI server for natural-language structured web extraction and site crawling via uvx and Keychain API key.",
+  "homepage": "https://scrapegraphai.com/",
+  "repository": "https://github.com/ScrapeGraphAI/scrapegraph-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "ScrapeGraphAI",
+    "url": "https://scrapegraphai.com"
+  },
+  "keywords": ["scrapegraph-ai", "smart-scraper", "extraction", "json", "crawling"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ]
+    }
+  }
+}

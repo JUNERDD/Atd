@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-docs",
+  "version": "1.0.0",
+  "description": "Official public Anthropic Claude Developer Platform documentation lookup for Messages API, tools, caching, and SDKs.",
+  "homepage": "https://platform.claude.com/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["anthropic", "claude", "docs", "api-reference", "sdk"]
+}

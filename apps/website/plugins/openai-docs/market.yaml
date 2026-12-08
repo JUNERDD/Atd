@@ -1,0 +1,58 @@
+category: developer
+order: 641
+updated: 2026-12-08
+authMode: none
+en:
+  title: OpenAI Developer Docs
+  tagline: Search live OpenAI Responses, Agents SDK, and API docs.
+  summary: Instant, zero-auth access to official OpenAI developer documentation so your API signatures and model options stay current.
+  overview: |-
+    Stop guessing new OpenAI API parameters from stale training data. This plugin connects immediately with zero sign-in to OpenAI’s official read-only developer documentation across developers.openai.com and platform.openai.com.
+
+    Verify Responses API payloads, Agents SDK patterns, Structured Outputs, Realtime API events, and current model limits right before writing code.
+  uses:
+    - title: Check current Responses API signatures
+      text: Confirm exact request fields, streaming events, and built-in tool schemas before coding.
+    - title: Verify OpenAI Agents SDK patterns
+      text: Look up official handoff, guardrail, tracing, and session patterns straight from docs.
+    - title: Compare model capabilities and limits
+      text: Inspect up-to-date context windows, modalities, reasoning options, and deprecations.
+  demo:
+    surface: panel
+    caption: Verify the latest OpenAI Responses API structured-output syntax from live docs.
+    steps:
+      - user: Check the latest OpenAI Responses API docs for streaming structured JSON with Zod.
+      - tool:
+          name: openai-docs:search_openai_docs
+          input: query="Responses API streaming structured outputs zod text.format"
+          output:
+            - 'Matched: Structured Outputs with Responses API (text.format)'
+            - Verified zodTextFormat helper and response.output_text.delta event
+      - agent: 'Verified against live OpenAI docs: pass text: { format: zodTextFormat(schema, "result") } with stream: true and listen for response.output_text.delta.'
+zh:
+  title: OpenAI 开发者文档
+  tagline: 免登录实时检索 OpenAI Responses API 与 Agents SDK 文档。
+  summary: 零配置即装即用，直接查询 OpenAI 官方只读开发者文档，写代码前实时核对最新接口签名。
+  overview: |-
+    写 OpenAI 接口代码时不再依赖过时记忆。本插件免账号、免密钥，添加后即可直连 OpenAI 官方只读开发者文档，覆盖 developers.openai.com 与 platform.openai.com 全站参考。
+
+    写代码前随时核验 Responses API 参数结构、Agents SDK 编排模式、实时音频事件与最新模型规格。
+  uses:
+    - title: 核对最新 Responses API 签名
+      text: 编码前准确查证请求字段、流式事件名与内置工具 Schema，避免参数报错。
+    - title: 查阅 Agents SDK 官方范式
+      text: 直接检索官方多智能体交接、安全护栏、链路追踪与会话状态指南。
+    - title: 确认最新模型能力与限额
+      text: 快速核实当前上下文窗口、多模态支持、推理参数与废弃提醒。
+  demo:
+    surface: panel
+    caption: 在 OpenAI 实时文档中核对 Responses API 流式结构化输出写法。
+    steps:
+      - user: 帮我查一下 OpenAI 最新文档里 Responses API 配合 Zod 做流式结构化输出的写法。
+      - tool:
+          name: openai-docs:search_openai_docs
+          input: query="Responses API streaming structured outputs zod text.format"
+          output:
+            - 已命中：Responses API 结构化输出指南（text.format）
+            - 已确认 zodTextFormat 辅助函数与 response.output_text.delta 事件
+      - agent: '已对照最新官方文档核实：开启 stream: true 并传入 text: { format: zodTextFormat(schema, "result") }，流式监听 response.output_text.delta 即可。'

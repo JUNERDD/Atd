@@ -1,0 +1,57 @@
+category: design
+order: 619
+updated: 2026-12-08
+en:
+  title: ImageKit
+  tagline: Manage ImageKit DAM media and build real-time CDN transforms.
+  summary: Sign in with ImageKit to search and upload digital assets, set access controls, and compose real-time image or video URL transforms.
+  overview: |-
+    Manage digital assets and real-time media optimization without leaving your editor. Connect your ImageKit account to search your DAM library, upload new files, adjust folder permissions, and generate exact transformation URLs for resizing, watermarking, and format conversion.
+
+    Includes official MIT-licensed ImageKit skills covering asset search, transformation syntax, AI media tasks, and framework integrations.
+  uses:
+    - title: Locate and upload DAM assets
+      text: Search your ImageKit media library by tags or folders and upload campaign files cleanly.
+    - title: Compose real-time transform URLs
+      text: Build accurate crop, watermark, blur, and adaptive-format CDN URLs without syntax guesswork.
+    - title: Wire framework media integrations
+      text: Use bundled ImageKit guides to configure Next.js, React, or responsive image components.
+  demo:
+    surface: panel
+    caption: Find a product photo in ImageKit DAM and build a watermarked CDN link.
+    steps:
+      - user: Find the Q4 lookbook cover in ImageKit and build an 800px watermarked preview URL.
+      - tool:
+          name: imagekit:search_assets
+          input: query="q4-lookbook-cover" fileType="image"
+          output:
+            - Found /lookbooks/q4-cover.jpg (3600×2400)
+            - Built URL with tr:w-800,q-80,f-auto,l-image,i-brand-mark.png
+      - agent: Located q4-cover.jpg in your ImageKit DAM and built the 800px watermarked preview link with automatic format optimization.
+zh:
+  title: ImageKit
+  tagline: 管理 ImageKit 媒体库资产，实时构建图片与视频变换链接。
+  summary: 一键登录 ImageKit 账号，检索与上传数字资产、配置访问权限并构建精准的实时 CDN 变换链接。
+  overview: |-
+    在当前任务中一站完成数字资产管理与实时图片视频优化。连接你的 ImageKit 账号后，Atd 可直接检索 DAM 媒体库、上传活动文件、查看访问控制，并精准拼接缩放、水印与格式转换链接。
+
+    随包附带 ImageKit 官方 MIT 技能集，涵盖资产检索、URL 变换语法、AI 图像处理与前端框架集成规范。
+  uses:
+    - title: 检索与上传 DAM 媒体库
+      text: 按标签、路径或文件类型快速定位视觉素材，并规范上传新批次文件。
+    - title: 精准拼接实时 CDN 变换参数
+      text: 无需死记参数语法，一键生成带尺寸约束、水印与自适应格式的加速链接。
+    - title: 快速接入前端媒体组件
+      text: 参考随包官方集成指南，在 React 或 Next.js 项目中正确配置响应式图片加载。
+  demo:
+    surface: panel
+    caption: 在 ImageKit 媒体库定位画册封面并生成带水印的 800px 预览链接。
+    steps:
+      - user: 在 ImageKit 里找到 Q4 画册封面图，生成一条 800px 宽且带品牌水印的预览链接。
+      - tool:
+          name: imagekit:search_assets
+          input: query="q4-lookbook-cover" fileType="image"
+          output:
+            - 已找到 /lookbooks/q4-cover.jpg（3600×2400）
+            - 已构建变换参数 tr:w-800,q-80,f-auto,l-image,i-brand-mark.png
+      - agent: 已在 ImageKit DAM 找到 q4-cover.jpg，并生成带品牌水印和自动格式优化的 800px 预览链接。

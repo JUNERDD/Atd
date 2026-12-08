@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "assemblyai",
+  "version": "1.0.0",
+  "description": "Connect Atd to AssemblyAI for high-accuracy speech transcription, speaker diarization, chapter summaries, and audio intelligence.",
+  "homepage": "https://www.assemblyai.com/docs",
+  "repository": "https://github.com/AssemblyAI/assemblyai-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "AssemblyAI",
+    "url": "https://www.assemblyai.com"
+  },
+  "keywords": ["assemblyai", "transcription", "speech-to-text", "audio", "diarization"]
+}

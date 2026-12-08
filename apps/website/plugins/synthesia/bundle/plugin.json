@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "synthesia",
+  "version": "1.0.0",
+  "description": "Connect Atd to Synthesia to generate branded training, onboarding, and customer explainer videos from scripts and templates.",
+  "homepage": "https://www.synthesia.io/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["synthesia", "training-video", "enterprise-video", "onboarding", "media"]
+}

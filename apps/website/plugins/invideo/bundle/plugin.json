@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "invideo",
+  "version": "1.0.0",
+  "description": "Connect Atd to invideo to edit timelines, generate AI video scenes, mix voiceovers, and produce videos with official Apache-2.0 skills.",
+  "homepage": "https://docs.invideo.io",
+  "repository": "https://github.com/invideoio/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "invideo",
+    "url": "https://invideo.io"
+  },
+  "keywords": ["invideo", "video", "editing", "timeline", "media", "skills"]
+}

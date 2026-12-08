@@ -1,0 +1,57 @@
+category: design
+order: 617
+updated: 2026-12-08
+en:
+  title: Descript
+  tagline: Edit podcasts and videos like a doc right from Descript Drive.
+  summary: Sign in with Descript to search projects, clean up transcripts, cut filler words, and pull social clips with official editing skills.
+  overview: |-
+    Turn raw interviews and recordings into tight episodes without scrubbing waveforms for hours. Connect your Descript Drive workspace to inspect transcripts, locate standout quotes, trim tangents, and prepare social-ready video highlights.
+
+    Paired with official MIT-licensed Descript skills for podcast editing, turning blog posts into social videos, and creative video styling.
+  uses:
+    - title: Tighten podcast interviews fast
+      text: Scan full episode transcripts to spot filler words, tangents, and dead air for clean cuts.
+    - title: Pull high-impact social clips
+      text: Extract quotable 30–60 second moments from long recordings for newsletters and social posts.
+    - title: Search your Descript Drive library
+      text: Find past recordings, episode notes, and captioned drafts across team workspaces.
+  demo:
+    surface: panel
+    caption: Review a podcast transcript in Descript and isolate top highlight clips.
+    steps:
+      - user: Scan Episode 42 in Descript Drive and pick 3 punchy 45-second clips for our launch post.
+      - tool:
+          name: descript:search_projects
+          input: query="Episode 42" includeTranscript=true
+          output:
+            - Loaded Episode 42 · Founder Interview (44m 18s)
+            - 'Flagged 3 high-energy segments: 06:12, 19:45, 34:08'
+      - agent: I found 3 standout 45-second moments in Episode 42 with clean openings and punchy takeaways. Ready to create labeled highlight compositions?
+zh:
+  title: Descript
+  tagline: 像改文档一样剪辑播客与视频，快速提炼高光切片。
+  summary: 一键登录 Descript Drive，基于文稿精剪播客访谈、清理口癖冗余并提取社媒切片，附官方剪辑技能。
+  overview: |-
+    告别在时间轴上逐秒拖动波形，用编辑文字的方式高效打磨播客与访谈视频。连接你的 Descript Drive 工作区后，Atd 可检索项目资产、通读文稿定位金句、精简冗余段落并筹备社媒亮点切片。
+
+    随包附带 Descript 官方 MIT 剪辑技能，覆盖播客精剪与博客转社媒短视频工作流。
+  uses:
+    - title: 快速精简长访谈与播客
+      text: 通读完整逐字稿，自动标出离题段落、重复口癖与冗长停顿供一键裁剪。
+    - title: 提炼高传播社媒亮点切片
+      text: 从一小时录音中精准挑选 30–60 秒观点金句，整理成可直接发布的短视频片段。
+    - title: 检索 Descript Drive 素材库
+      text: 跨项目快速查找历史访谈原片、字幕草稿与团队剪辑资产。
+  demo:
+    surface: panel
+    caption: 在 Descript Drive 中通读播客文稿并筛选 3 段 45 秒亮点切片。
+    steps:
+      - user: 帮我扫一遍 Descript Drive 里的第 42 期访谈，挑出 3 段适合发布预热的 45 秒金句切片。
+      - tool:
+          name: descript:search_projects
+          input: query="Episode 42" includeTranscript=true
+          output:
+            - 已加载《第 42 期 · 创始人访谈》（44 分 18 秒）
+            - 已标记 3 处高能片段：06:12、19:45、34:08
+      - agent: 已从第 42 期访谈中筛选出 3 段节奏干脆的 45 秒高光片段，确认后即可在 Descript 中生成带标题的独立切片。

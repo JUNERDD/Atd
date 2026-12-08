@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "heygen",
+  "version": "1.0.0",
+  "description": "Connect Atd to HeyGen to create presenter avatars, generate talking videos, and translate clips with lip-sync plus MIT skills.",
+  "homepage": "https://www.heygen.com/",
+  "repository": "https://github.com/heygen-com/skills",
+  "license": "MIT",
+  "author": {
+    "name": "HeyGen",
+    "url": "https://www.heygen.com"
+  },
+  "keywords": ["heygen", "avatar", "video-translation", "lip-sync", "video", "skills"]
+}

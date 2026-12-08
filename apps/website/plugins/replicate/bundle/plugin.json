@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "replicate",
+  "version": "1.0.0",
+  "description": "Connect Atd to Replicate to discover and run hosted open-source image, video, audio, and upscaling models.",
+  "homepage": "https://replicate.com/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["replicate", "flux", "open-source-models", "image-generation", "video"]
+}

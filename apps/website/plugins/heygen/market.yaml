@@ -1,0 +1,57 @@
+category: design
+order: 615
+updated: 2026-12-08
+en:
+  title: HeyGen
+  tagline: Create avatar presenter videos and lip-synced translations.
+  summary: Sign in with HeyGen to design reusable avatars, produce presenter videos, and dub existing clips into new languages with lip-sync.
+  overview: |-
+    Produce studio-ready presenter videos and global localizations without cameras or reshooting. Connect your HeyGen account to create custom avatars, turn release docs into talking-head explainers, and translate existing videos with natural voice cloning and lip-sync.
+
+    Paired with official MIT-licensed HeyGen skills for avatar setup, v3 video production, and multilingual dubbing workflows.
+  uses:
+    - title: Turn product updates into presenter videos
+      text: Convert release notes, onboarding guides, or customer pitches into polished avatar videos.
+    - title: Translate and lip-sync existing clips
+      text: Dub finished videos into Spanish, Japanese, French, or German while keeping the speaker voice.
+    - title: Build reusable presenter identities
+      text: Design consistent brand avatars and voices once and reuse them across future campaigns.
+  demo:
+    surface: panel
+    caption: Turn product release notes into a HeyGen presenter video and localize it.
+    steps:
+      - user: Turn our v3 release summary into a 60-second HeyGen presenter video and add a Japanese dub.
+      - tool:
+          name: heygen:generate_video
+          input: avatar="brand_presenter" duration_target=60s translate=["ja"]
+          output:
+            - English presenter video hg_3109 rendered (58s)
+            - Japanese voice-cloned lip-sync dub queued
+      - agent: Your 58-second English presenter video is ready to preview, and the Japanese lip-synced version is rendering now.
+zh:
+  title: HeyGen
+  tagline: 生成数字人口播视频，并一键完成多语种配音与唇形同步。
+  summary: 一键登录 HeyGen 账号，创建专属数字人形象、生成宣讲视频并完成多语言翻译配音，附官方制作技能。
+  overview: |-
+    无需架设灯光和反复补拍，即可持续产出专业口播视频与海外本地化版本。登录你的 HeyGen 账号后，Atd 可创建可复用的品牌数字人、把产品更新文档转化为口播宣讲片，并将既有成片翻译配音至多国语言且保持唇形同步。
+
+    随包附带 HeyGen 官方 MIT 制作技能，规范形象搭建、口播成片与多语种校对流程。
+  uses:
+    - title: 文档秒变数字人宣讲视频
+      text: 将版本更新说明、客户介绍或入门教程自动转化为自然流畅的口播视频。
+    - title: 多语种视频翻译与唇形同步
+      text: 克隆原演讲者音色并重新对齐口型，一键产出日语、西班牙语、德语等本地化版本。
+    - title: 打造可复用的品牌数字人
+      text: 一次设定专属出镜形象与声音，在后续所有发布与培训视频中保持统一。
+  demo:
+    surface: panel
+    caption: 将产品更新摘要生成为 HeyGen 口播视频并同步产出日语译制版。
+    steps:
+      - user: 把我们的 v3 更新摘要做成一条 60 秒 HeyGen 数字人介绍视频，并顺便翻译配音成日语版。
+      - tool:
+          name: heygen:generate_video
+          input: avatar="brand_presenter" duration_target=60s translate=["ja"]
+          output:
+            - 英文原版口播视频 hg_3109 已渲染完成（58 秒）
+            - 日语克隆音色与唇形同步任务已进入渲染队列
+      - agent: 58 秒英文数字人宣讲视频已生成可预览，日语唇形同步译制版正在渲染中。

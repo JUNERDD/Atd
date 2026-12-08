@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mobbin",
+  "version": "1.0.0",
+  "description": "Search 600,000+ real-world app screens and user flows in Mobbin, paired with official MIT-licensed UI redesign skills.",
+  "homepage": "https://github.com/mobbin/mobbin-mcp-server",
+  "repository": "https://github.com/mobbin/skills",
+  "license": "MIT",
+  "author": {
+    "name": "Mobbin",
+    "url": "https://mobbin.com"
+  },
+  "keywords": ["mobbin", "ui-patterns", "ux-research", "design", "skills"]
+}
