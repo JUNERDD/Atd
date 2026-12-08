@@ -1,4 +1,6 @@
 import { Type, type Static } from 'typebox';
+import { McpOAuthClientSchema } from './components.js';
+import { ItemNameSchema } from './names.js';
 import { JsonObjectSchema, LocalizedTextSchema, RelPathSchema } from './primitives.js';
 
 /**
@@ -147,6 +149,46 @@ export const AtdLocalesSchema = Type.Record(
 );
 export type AtdLocales = Static<typeof AtdLocalesSchema>;
 
+/** Leading-dot lowercase DNS suffix (`.cloud.databricks.com`) for templated MCP HTTP URLs. */
+export const HOST_SUFFIX_PATTERN =
+  '^\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$';
+
+/** Host allowlist policy for an HTTP MCP server whose URL interpolates `${settings.KEY}`. */
+export const AtdMcpPolicySchema = Type.Object(
+  {
+    allowedHostSuffixes: Type.Optional(
+      Type.Array(Type.String({ maxLength: 253, pattern: HOST_SUFFIX_PATTERN }), {
+        maxItems: 64,
+      }),
+    ),
+    allowCustomHttpsHost: Type.Optional(Type.Boolean()),
+    allowLoopback: Type.Optional(Type.Boolean()),
+  },
+  { additionalProperties: false },
+);
+export type AtdMcpPolicy = Static<typeof AtdMcpPolicySchema>;
+
+/** Bare executable name checked on `PATH` (no path separators or whitespace). */
+export const PREREQUISITE_COMMAND_PATTERN = '^[A-Za-z0-9._-]+$';
+
+/** External local CLI binary a plugin expects on the host (`uvx`, `docker`, `gcloud`). */
+export const AtdPrerequisiteSchema = Type.Object(
+  {
+    kind: Type.Literal('binary'),
+    command: Type.String({
+      minLength: 1,
+      maxLength: 64,
+      pattern: PREREQUISITE_COMMAND_PATTERN,
+    }),
+    label: Type.Optional(LocalizedTextSchema),
+    installUrl: Type.Optional(Type.String({ minLength: 1, maxLength: 512 })),
+    installCommand: Type.Optional(Type.String({ minLength: 1, maxLength: 256 })),
+    authHint: Type.Optional(LocalizedTextSchema),
+  },
+  { additionalProperties: false },
+);
+export type AtdPrerequisite = Static<typeof AtdPrerequisiteSchema>;
+
 /** Everything plugin-level the Atd extension declared. Its items are ordinary components. */
 export const AtdPluginSchema = Type.Object(
   {
@@ -158,6 +200,13 @@ export const AtdPluginSchema = Type.Object(
     permissions: AtdPermissionsSchema,
     settings: Type.Optional(AtdSettingsSchema),
     layout: Type.Optional(AtdLayoutSchema),
+    mcpAuth: Type.Optional(
+      Type.Record(ItemNameSchema, McpOAuthClientSchema, { maxProperties: 64 }),
+    ),
+    mcpPolicies: Type.Optional(
+      Type.Record(ItemNameSchema, AtdMcpPolicySchema, { maxProperties: 64 }),
+    ),
+    prerequisites: Type.Optional(Type.Array(AtdPrerequisiteSchema, { maxItems: 64 })),
     locales: AtdLocalesSchema,
   },
   { additionalProperties: false },

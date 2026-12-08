@@ -83,12 +83,18 @@ any other source refuses such a name, so no installed plugin can take over an ap
 ## Format notes
 
 - **Agent Plugins 1.0**: closed manifest schema; unknown fields are reported and ignored;
-  `extensions` namespaces other than `best.atd` are reported as unsupported. Only `${PLUGIN_ROOT}`
-  and `${PLUGIN_DATA}` are substituted, in stdio `args`, `env` values and `cwd`.
+  `extensions` namespaces other than `best.atd` are reported as unsupported. `${PLUGIN_ROOT}` and
+  `${PLUGIN_DATA}` are substituted in stdio `args`, `env` values and `cwd`; `${settings.KEY}` is
+  substituted in HTTP `url` (non-sensitive settings only, when `best.atd.mcpPolicies` declares a
+  host policy), HTTP `headers` values, HTTP `oauth.clientId`, and stdio `args` and `env` values
+  (never in `command`, `cwd`, or markdown bodies).
 - **Atd extension** (`extensions["best.atd"]`, files under `best.atd/`): closed schema, unknown
   fields reported and ignored, every path realpath-checked. It declares `engines.atd`, a `runtime`
   (`entry`, `activation`, `resident`), `permissions` (`capabilities` as `{op, hosts?, purpose}`,
   `hosts` only for `net.fetch`; `hooks` as `{event, mode, priority, scopes?, volatile?}`),
+  `mcpAuth` (pre-registered public or BYOA OAuth clients by HTTP MCP server, never a literal
+  `clientSecret`), `mcpPolicies` (host suffix / loopback / custom-HTTPS rules for templated HTTP
+  MCP URLs), `prerequisites` (external CLI binaries checked on `PATH`),
   `contributes` (instructions, rules, themes, tools, commands, views, surfaces, settings, layout,
   status items, automations, presets, triggers) and `locales` (`<lng>.json` tables; texts written
   as `%key%` resolve with `localize`, `en` is required). Each hook becomes a `hook` item named

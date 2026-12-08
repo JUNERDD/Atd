@@ -1,4 +1,4 @@
-import type { AtdLocales, AtdPermissions } from '../model/atd.js';
+import type { AtdLocales, AtdPermissions, AtdPrerequisite } from '../model/atd.js';
 import { LANGUAGE_TAG_PATTERN } from '../model/atd.js';
 import type { PluginComponent } from '../model/kinds.js';
 import { LOCALE_REFERENCE_PATTERN } from '../model/primitives.js';
@@ -135,6 +135,7 @@ export function checkLocaleReferences(
   locales: AtdLocales,
   components: readonly PluginComponent[],
   permissions: AtdPermissions,
+  prerequisites: readonly AtdPrerequisite[] = [],
 ): void {
   const fallback = Object.hasOwn(locales, FALLBACK_LANGUAGE)
     ? locales[FALLBACK_LANGUAGE]
@@ -142,6 +143,7 @@ export function checkLocaleReferences(
   const references = [
     ...components.flatMap((component) => localizableTexts(component)),
     ...permissions.capabilities.map((capability) => capability.purpose),
+    ...prerequisites.flatMap((entry) => [entry.label, entry.authHint]),
   ].flatMap((text) => {
     const key = text === undefined ? null : localeKey(text);
     return key === null ? [] : [key];

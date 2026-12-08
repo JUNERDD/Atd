@@ -267,6 +267,12 @@ export const RawAtdSchema = Type.Object(
         closed,
       ),
     ),
+    /** Pre-registered public or BYOA OAuth clients by MCP server name; read by `loadMcpAuth`. */
+    mcpAuth: Type.Optional(Type.Unknown()),
+    /** Host allowlist policies for templated HTTP MCP URLs; read by `loadMcpPolicies`. */
+    mcpPolicies: Type.Optional(Type.Unknown()),
+    /** External local CLI prerequisites checked on `PATH`; read by `loadPrerequisites`. */
+    prerequisites: Type.Optional(Type.Unknown()),
     /** The directory of `<lng>.json` tables; read by `loadLocales`. */
     locales: Type.Optional(Type.Unknown()),
   },

@@ -12,6 +12,7 @@ import { isRecord, report, type AdapterContext } from './context.js';
 import { readClosed, readClosedList } from './closed.js';
 import { loadHooks, loadInstructions, loadPresets, loadRules, loadThemes } from './atd-content.js';
 import { checkLocaleReferences, loadLocales } from './atd-locales.js';
+import { loadMcpAuth, loadMcpPolicies, loadPrerequisites } from './atd-mcp.js';
 import {
   RawAtdSchema,
   RawCapabilitySchema,
@@ -172,14 +173,20 @@ export async function loadAtdExtension(
   loadTriggers(state, contributes.triggers, section('triggers'));
   const settings = await loadSettings(state, contributes.settings);
   const layout = loadLayout(state, contributes.layout);
+  const mcpAuth = loadMcpAuth(state, raw.mcpAuth, settings);
+  const mcpPolicies = loadMcpPolicies(state, raw.mcpPolicies);
+  const prerequisites = loadPrerequisites(state, raw.prerequisites);
   const locales = await loadLocales(state, raw.locales);
-  checkLocaleReferences(state, locales, ctx.components.slice(first), permissions);
+  checkLocaleReferences(state, locales, ctx.components.slice(first), permissions, prerequisites);
   return {
     ...(engines === undefined ? {} : { engines }),
     ...(runtime === undefined ? {} : { runtime }),
     permissions,
     ...(settings === undefined ? {} : { settings }),
     ...(layout === undefined ? {} : { layout }),
+    ...(mcpAuth === undefined ? {} : { mcpAuth }),
+    ...(mcpPolicies === undefined ? {} : { mcpPolicies }),
+    ...(prerequisites === undefined ? {} : { prerequisites }),
     locales,
   };
 }

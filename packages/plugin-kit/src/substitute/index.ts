@@ -2,14 +2,20 @@ import type { PluginDiagnostic } from '../model/diagnostics.js';
 import type { McpTransport } from '../model/components.js';
 import type { PluginFormat, UserConfigValue } from '../model/manifest.js';
 import {
+  agentPluginsSecretDetector,
+  agentPluginsTransportResolver,
   claudeTransportResolver,
+  createDiagnosticReporter,
   expander,
   ownValue,
   pluginDirectoryResolver,
   secretDetector,
+  settingsKey,
   userConfigKey,
 } from './expand.js';
 import { resolveCommand, resolveCwd } from './paths.js';
+
+export { settingsKey };
 
 /** Values available to substitution for one installed plugin. */
 export interface SubstitutionContext {
@@ -23,19 +29,23 @@ export interface SubstitutionContext {
   sensitive: ReadonlySet<string>;
   /** Process environment for Claude `${VAR}` / `${VAR:-default}` in `.mcp.json`. */
   env: Readonly<Record<string, string | undefined>>;
+  /** Non-sensitive and sensitive Atd `contributes.settings` values together, keyed by setting key. */
+  settings?: Readonly<Record<string, UserConfigValue>>;
+  /** Atd `contributes.settings` keys (`writeOnly: true`) stored in the host SecretStore. */
+  sensitiveSettings?: ReadonlySet<string>;
 }
 
 /**
  * Resolves variables in one MCP transport following the format's exact rules (see README):
- * Agent Plugins expands only `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` in `args`, `env` values and
- * `cwd`; Claude also expands `${CLAUDE_PLUGIN_ROOT}`, `${CLAUDE_PLUGIN_DATA}`,
- * `${user_config.KEY}` and `${VAR[:-default]}` in command, args, env, url and headers. In an
- * HTTP url or header, a `${VAR}` stays `${VAR}` (its `:-` default aside) for the MCP client to
- * fill in from the same process environment when it connects, so the transport shows which
- * variables it sends to the server rather than their values. Single pass, non-recursive. For
- * stdio it also injects `PLUGIN_ROOT`, `PLUGIN_DATA` and the `CLAUDE_PLUGIN_*` aliases into
- * `env` (after the declared env), and resolves a `./` command and relative `cwd` against
- * `root`. Unresolvable variables stay literal and are reported.
+ * Agent Plugins expands `${PLUGIN_ROOT}` and `${PLUGIN_DATA}` in stdio `args`, `env` values and
+ * `cwd`, plus `${settings.KEY}` in HTTP `url` (non-sensitive only), HTTP `headers` values, HTTP
+ * `oauth.clientId`, and stdio `args` and `env` values; Claude expands `${CLAUDE_PLUGIN_ROOT}`,
+ * `${CLAUDE_PLUGIN_DATA}`, `${user_config.KEY}` and `${VAR[:-default]}` in command, args, env, url
+ * and headers. In a Claude HTTP url or header, a `${VAR}` stays `${VAR}` (its `:-` default aside)
+ * for the MCP client to fill in from the same process environment when it connects. Single pass,
+ * non-recursive. For stdio it also injects `PLUGIN_ROOT`, `PLUGIN_DATA` and the `CLAUDE_PLUGIN_*`
+ * aliases into `env` (after the declared env), and resolves a `./` command and relative `cwd`
+ * against `root`. Unresolvable variables stay literal and are reported.
  */
 export function substituteTransport(
   format: PluginFormat,
@@ -44,18 +54,56 @@ export function substituteTransport(
 ): { transport: McpTransport; diagnostics: PluginDiagnostic[] } {
   if (format === 'pi' || format === 'skill') return { transport, diagnostics: [] };
   const diagnostics: PluginDiagnostic[] = [];
+  const report = createDiagnosticReporter(diagnostics);
   const claude = format === 'claude';
   if (transport.type === 'http') {
-    if (!claude) return { transport, diagnostics };
-    const expandHttp = expander(claudeTransportResolver(context, diagnostics, true));
-    const headers = Object.fromEntries(
-      Object.entries(transport.headers).map(([name, value]) => [name, expandHttp(value)]),
+    if (claude) {
+      const expandHttp = expander(claudeTransportResolver(context, diagnostics, true));
+      const headers = Object.fromEntries(
+        Object.entries(transport.headers).map(([name, value]) => [name, expandHttp(value)]),
+      );
+      return { transport: { ...transport, url: expandHttp(transport.url), headers }, diagnostics };
+    }
+    const expandUrl = expander(
+      agentPluginsTransportResolver(context, report, { forbidSensitive: true }),
     );
-    return { transport: { ...transport, url: expandHttp(transport.url), headers }, diagnostics };
+    const expandValue = expander(agentPluginsTransportResolver(context, report));
+    const url = expandUrl(transport.url);
+    const headers = Object.fromEntries(
+      Object.entries(transport.headers).map(([name, value]) => [name, expandValue(value)]),
+    );
+    const oauth =
+      transport.oauth === undefined
+        ? undefined
+        : {
+            ...transport.oauth,
+            ...(transport.oauth.clientId === undefined
+              ? {}
+              : { clientId: expandValue(transport.oauth.clientId) }),
+          };
+    const secretSetting = transport.oauth?.clientSecretSetting;
+    if (secretSetting !== undefined) {
+      const value =
+        context.settings === undefined ? undefined : ownValue(context.settings, secretSetting);
+      if (value === undefined || String(value) === '') {
+        report({
+          level: 'warning',
+          code: 'needs-config',
+          message: `MCP OAuth client secret setting "${secretSetting}" has no value.`,
+        });
+      }
+    }
+    return {
+      transport: { ...transport, url, headers, ...(oauth === undefined ? {} : { oauth }) },
+      diagnostics,
+    };
   }
   const expand = expander(
-    claude ? claudeTransportResolver(context, diagnostics) : pluginDirectoryResolver(context),
+    claude
+      ? claudeTransportResolver(context, diagnostics)
+      : agentPluginsTransportResolver(context, report, { includeDirectories: true }),
   );
+  const expandCwd = claude ? expand : expander(pluginDirectoryResolver(context));
   const command = resolveCommand(
     claude ? expand(transport.command) : transport.command,
     context.root,
@@ -69,7 +117,7 @@ export function substituteTransport(
     ]),
   );
   const cwd = resolveCwd(
-    transport.cwd === undefined ? undefined : expand(transport.cwd),
+    transport.cwd === undefined ? undefined : expandCwd(transport.cwd),
     context.root,
     diagnostics,
   );
@@ -93,28 +141,44 @@ export interface TransportSecrets {
   env: string[];
   /** Header names whose values took a secret. */
   headers: string[];
-  /** Whether the command, an argument, the working directory, the URL or an env name took one. */
+  /** Whether the command, an argument, the working directory, the URL, OAuth clientId or an env name took one. */
   elsewhere: boolean;
+  /** Whether `oauth.clientSecretSetting` names a sensitive setting. */
+  oauthClientSecret?: boolean;
 }
 
 /**
  * Names where `substituteTransport` puts secrets into a transport, so a copy of the substituted
  * transport outside the plugin (a Personal duplicate) can leave them out instead of storing them
- * in plain text. Only the Claude format substitutes secrets. An HTTP `${VAR}` the environment
- * supplies still counts, although the substituted transport keeps only the reference.
+ * in plain text. Covers Claude (`${user_config.KEY}`, environment `${VAR}`) and Agent Plugins
+ * (`${settings.KEY}` and `oauth.clientSecretSetting`).
  */
 export function transportSecrets(
   format: PluginFormat,
   transport: McpTransport,
   context: SubstitutionContext,
 ): TransportSecrets {
-  if (format !== 'claude') return { env: [], headers: [], elsewhere: false };
-  const secret = secretDetector(context);
+  if (format !== 'claude' && format !== 'agent-plugins') {
+    return { env: [], headers: [], elsewhere: false };
+  }
+  const claude = format === 'claude';
+  const secret = claude ? secretDetector(context) : agentPluginsSecretDetector(context);
   const named = (entries: Record<string, string>) =>
     Object.entries(entries).flatMap(([name, value]) => (secret(value) ? [name] : []));
-  if (transport.type === 'http')
-    return { env: [], headers: named(transport.headers), elsewhere: secret(transport.url) };
-  const expand = expander(claudeTransportResolver(context, []));
+  if (transport.type === 'http') {
+    const secretSetting = !claude ? transport.oauth?.clientSecretSetting : undefined;
+    const oauthClientSecret =
+      secretSetting !== undefined && (context.sensitiveSettings?.has(secretSetting) ?? false);
+    return {
+      env: [],
+      headers: named(transport.headers),
+      elsewhere:
+        secret(transport.url) ||
+        (!claude && transport.oauth?.clientId !== undefined && secret(transport.oauth.clientId)),
+      ...(oauthClientSecret ? { oauthClientSecret: true } : {}),
+    };
+  }
+  const expand = claude ? expander(claudeTransportResolver(context, [])) : (name: string) => name;
   return {
     env: named(transport.env).map(expand),
     headers: [],

@@ -15,6 +15,7 @@ import {
   type AdapterContext,
 } from './context.js';
 import { ATD_NAMESPACE, loadAtdExtension } from './atd.js';
+import { applyAtdMcp } from './atd-mcp.js';
 import { checkToolRendererServers } from './atd-surfaces.js';
 import { InvalidPluginError, invalidManifest } from './errors.js';
 import { readMetadata } from './metadata.js';
@@ -115,6 +116,7 @@ export async function normalizeAgentPlugin(fs: ReadonlyFs): Promise<NormalizedPl
     );
   }
   if ((await statPath(ctx, 'mcp.json')) === 'file') await loadAgentPluginsMcp(ctx, schemaVersion);
+  applyAtdMcp(ctx, atd);
   // Tool renderers may name only the plugin's own MCP servers, known once mcp.json has loaded.
   checkToolRendererServers(ctx);
 
