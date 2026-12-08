@@ -111,12 +111,14 @@ export function MarketplaceExplore({
   connected,
   onClearSearch,
   onOpenPlugin,
+  onReviewInstall,
   onUninstallPlugin,
 }: {
   query: string;
   connected: boolean;
   onClearSearch: () => void;
   onOpenPlugin: (pluginId: string) => void;
+  onReviewInstall: (pluginId: string) => void;
   onUninstallPlugin: (pluginId: string) => Promise<boolean>;
 }) {
   const { t, i18n } = useTranslation('settings');
@@ -292,6 +294,7 @@ export function MarketplaceExplore({
             installingIds={installingIds}
             onInstantAdd={(entry) => void handleInstantAdd(entry)}
             onOpenPlugin={onOpenPlugin}
+            onReviewInstall={onReviewInstall}
             onUninstall={(id, name) => setUninstalling({ id, name })}
           />
         ))}

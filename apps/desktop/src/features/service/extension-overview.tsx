@@ -44,7 +44,7 @@ export function ExtensionOverview({
   onOpenItem: (pluginId: string, kind: ExtensionItemKind, name: string) => void;
   /** Opens one app's page (`ExtensionAppPage`). */
   onOpenApp: (appId: string) => void;
-  onInstall: () => void;
+  onInstall: (installSlug?: string) => void;
   onUpdate: (id: string) => void;
   onCreate: (kind: PersonalCreateKind) => void;
 }) {
@@ -103,7 +103,7 @@ export function ExtensionOverview({
         />
         <ExtensionAddMenu
           disabled={!connected || busy !== null}
-          onInstall={onInstall}
+          onInstall={() => onInstall()}
           onCreate={onCreate}
         />
       </SettingsHeading>
@@ -113,6 +113,7 @@ export function ExtensionOverview({
           connected={connected}
           onClearSearch={clearSearch}
           onOpenPlugin={(id) => onOpenPlugin(id)}
+          onReviewInstall={(slug) => onInstall(slug)}
           onUninstallPlugin={pluginMutations.uninstall}
         />
       ) : (
@@ -127,7 +128,7 @@ export function ExtensionOverview({
           onOpenPlugin={onOpenPlugin}
           onOpenItem={onOpenItem}
           onOpenApp={onOpenApp}
-          onInstall={onInstall}
+          onInstall={() => onInstall()}
           onUpdate={onUpdate}
           onCreate={onCreate}
         />

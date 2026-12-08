@@ -4,6 +4,7 @@ import { Badge } from '@atd/ui/components/badge';
 import { Button } from '@atd/ui/components/button';
 import { showErrorToast } from '../../../components/toast-store';
 import { MarketplaceBrand } from '../../service/marketplace-brand';
+import { openPluginInstallReview } from '../../service/plugin-connect-auth-watch';
 import { requestPluginConnect } from '../../service/plugin-connect-bus';
 import { pickMarketplaceText, useMarketplaceCatalog } from '../../service/use-marketplace-catalog';
 import { useServiceStatus } from '../../service/use-service';
@@ -40,6 +41,10 @@ export function PluginCardInline({ id }: { id?: string | undefined }) {
 
   function handleAdd() {
     if (!connected || !entry) return;
+    if (entry.layer > 1) {
+      openPluginInstallReview(entry.id);
+      return;
+    }
     requestPluginConnect({ pluginId: entry.id, mode: 'add' });
   }
 

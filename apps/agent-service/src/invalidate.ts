@@ -42,6 +42,7 @@ const PREFIX_SCOPES: ReadonlyArray<readonly [string, readonly InvalidateScope[]]
 const PRIVATE_WRITES = new Set([
   '/v1/skills/stage',
   '/v1/plugins/preview',
+  '/v1/plugins/prerequisites/check',
   '/v1/plugins/:id/update/preview',
   '/v1/plugins/:id/views/:view/events',
   PLUGIN_SURFACE_INVOKE_ROUTE,

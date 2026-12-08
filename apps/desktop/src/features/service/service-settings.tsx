@@ -127,7 +127,9 @@ export function ServiceSettings({
             open({ level: 'plugin', pluginId, ...(focus ? { focus } : {}) })
           }
           onOpenItem={(pluginId, kind, name) => openItem({ pluginId, kind, name })}
-          onInstall={() => open({ level: 'install' })}
+          onInstall={(installSlug?: string) =>
+            open(installSlug ? { level: 'install', installSlug } : { level: 'install' })
+          }
           onUpdate={(updateOf) => open({ level: 'install', updateOf })}
           onCreate={create}
         />

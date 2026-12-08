@@ -66,6 +66,37 @@ export function humanizeFormError(
   return t('connect.form.errors.generic');
 }
 
+export interface ConnectFlowInput {
+  pluginId: string;
+  installed: boolean;
+  detail: PluginDetail | null;
+  preview: PluginInstallPreview | null;
+  serverId: string | null;
+  entry: MarketplaceCatalogEntry | null;
+  onInstalled?: (detail: PluginDetail) => void;
+}
+
+function hasZeroReviewPermissions(preview: PluginInstallPreview | null): boolean {
+  return (
+    preview !== null &&
+    preview.plugin.atd?.runtime === undefined &&
+    preview.review.capabilities.length === 0 &&
+    preview.review.hooks.length === 0
+  );
+}
+
+/** True when adding this plugin must open the full permission-review page instead of the quick sheet. */
+export function needsFullPermissionReview(
+  mode: string | undefined,
+  installed: boolean,
+  entry: MarketplaceCatalogEntry | null,
+  preview: PluginInstallPreview | null,
+): boolean {
+  if ((mode ?? 'add') !== 'add' || installed) return false;
+  if (entry !== null && entry.layer > 1) return true;
+  return preview !== null && !hasZeroReviewPermissions(preview);
+}
+
 /** Installs from the official catalog if needed, using `enable: true` only when L1 fast-path eligible. */
 export async function ensurePluginInstalled(input: {
   pluginId: string;
@@ -73,6 +104,7 @@ export async function ensurePluginInstalled(input: {
   detail: PluginDetail | null;
   preview: PluginInstallPreview | null;
   enable: boolean;
+  onInstalled?: (detail: PluginDetail) => void;
 }): Promise<{ detail: PluginDetail | null; preview: PluginInstallPreview | null; added: boolean }> {
   if (input.installed) return { detail: input.detail, preview: input.preview, added: false };
   const preview =
@@ -83,16 +115,12 @@ export async function ensurePluginInstalled(input: {
     input.enable &&
     preview.source.kind === 'catalog' &&
     preview.engine?.compatible !== false &&
-    preview.plugin.atd?.runtime === undefined &&
     preview.review.stdio.length === 0 &&
-    preview.review.capabilities.length === 0 &&
-    preview.review.hooks.length === 0;
-  let detail = asPluginDetail(
+    hasZeroReviewPermissions(preview);
+  const detail = asPluginDetail(
     await serviceApi().installPlugin(preview.previewId, fastEnable ? true : undefined),
   );
-  if (input.enable && !detail.plugin.enabled && detail.plugin.enableable) {
-    detail = asPluginDetail(await serviceApi().setPluginEnabled(detail.plugin.id, true));
-  }
+  input.onInstalled?.(detail);
   void invalidatePluginQueries();
   return { detail, preview, added: true };
 }
@@ -104,30 +132,24 @@ export type FormSaveOutcome =
   | { kind: 'error'; detail: PluginDetail | null; serverId: string | null; message: string };
 
 /** Installs if needed, saves form settings, and probes live connection or multi-tenant/BYOA OAuth. */
-export async function saveAndProbeForm(input: {
-  pluginId: string;
-  installed: boolean;
-  detail: PluginDetail | null;
-  preview: PluginInstallPreview | null;
-  serverId: string | null;
-  entry: MarketplaceCatalogEntry | null;
-  values: PluginSettingsRequest['values'];
-  fields: readonly SettingField[];
-  t: TFunction<'plugins'>;
-}): Promise<{
+export async function saveAndProbeForm(
+  input: ConnectFlowInput & {
+    values: PluginSettingsRequest['values'];
+    fields: readonly SettingField[];
+    t: TFunction<'plugins'>;
+  },
+): Promise<{
   outcome: FormSaveOutcome;
   preview: PluginInstallPreview | null;
   added: boolean;
 }> {
-  const { preview, added } = await ensurePluginInstalled({
-    pluginId: input.pluginId,
-    installed: input.installed,
-    detail: input.detail,
-    preview: input.preview,
-    enable: true,
-  });
+  const { preview, added } = await ensurePluginInstalled({ ...input, enable: true });
   let saved = asPluginDetail(await serviceApi().setPluginSettings(input.pluginId, input.values));
-  if (!saved.plugin.enabled && saved.plugin.enableable) {
+  if (
+    !saved.plugin.enabled &&
+    saved.plugin.enableable &&
+    (input.installed || hasZeroReviewPermissions(preview))
+  ) {
     saved = asPluginDetail(await serviceApi().setPluginEnabled(saved.plugin.id, true));
   }
   void invalidatePluginQueries();
@@ -185,14 +207,7 @@ export type LocalAllowOutcome =
   | { kind: 'denied'; detail: PluginDetail; serverId: string; reason: ApprovalDenialReason };
 
 /** Installs (off), enables, requests native macOS launch approval when needed, and connects. */
-export async function approveAndConnectLocal(input: {
-  pluginId: string;
-  installed: boolean;
-  detail: PluginDetail | null;
-  preview: PluginInstallPreview | null;
-  serverId: string | null;
-  entry: MarketplaceCatalogEntry | null;
-}): Promise<{
+export async function approveAndConnectLocal(input: ConnectFlowInput): Promise<{
   outcome: LocalAllowOutcome;
   preview: PluginInstallPreview | null;
   added: boolean;
@@ -261,14 +276,7 @@ export async function completeManualOAuth(serverId: string, input: string): Prom
 }
 
 /** Installs if needed and resolves the primary server id for OAuth sign-in. */
-export async function prepareOAuthServer(input: {
-  pluginId: string;
-  installed: boolean;
-  detail: PluginDetail | null;
-  preview: PluginInstallPreview | null;
-  serverId: string | null;
-  entry: MarketplaceCatalogEntry | null;
-}) {
+export async function prepareOAuthServer(input: ConnectFlowInput) {
   const res = await ensurePluginInstalled({ ...input, enable: true });
   const target = await resolveServerId(
     input.serverId,
@@ -278,69 +286,4 @@ export async function prepareOAuthServer(input: {
     input.entry,
   );
   return { ...res, serverId: target };
-}
-
-const AUTH_POLL_MS = 1_500;
-const AUTH_TIMEOUT_MS = 5 * 60_000;
-
-/**
- * Watches a server waiting on browser OAuth via `extensions` events and periodic status checks.
- * When `signedIn()` moves the server from `auth_required` to `disconnected`, connects once so the
- * server reaches `ready` before invoking `onReady`.
- */
-export function watchBrowserAuth(
-  serverId: string,
-  callbacks: { onReady: () => void; onRetry: () => void },
-): () => void {
-  let active = true;
-  let connecting = false;
-  const check = async () => {
-    try {
-      const row = await readMcpRow(serverId);
-      if (!active || !row) return;
-      if (row.state === 'ready') {
-        active = false;
-        callbacks.onReady();
-        return;
-      }
-      if (row.state === 'disconnected' && !connecting) {
-        connecting = true;
-        try {
-          await serviceApi().mcpConnect(serverId);
-          if (active) {
-            active = false;
-            callbacks.onReady();
-          }
-        } catch {
-          if (active) {
-            active = false;
-            callbacks.onRetry();
-          }
-        }
-        return;
-      }
-      if (row.state === 'error' || (row.state === 'auth_required' && row.lastError.trim())) {
-        active = false;
-        callbacks.onRetry();
-      }
-    } catch {
-      // Keep waiting across transient read failures until timeout or user retry.
-    }
-  };
-  const unsubscribe = window.desktop?.service?.onChange((event) => {
-    if (event.type === 'extensions') void check();
-  });
-  const poll = window.setInterval(() => void check(), AUTH_POLL_MS);
-  const timeout = window.setTimeout(() => {
-    if (!active) return;
-    active = false;
-    callbacks.onRetry();
-  }, AUTH_TIMEOUT_MS);
-  void check();
-  return () => {
-    active = false;
-    unsubscribe?.();
-    window.clearInterval(poll);
-    window.clearTimeout(timeout);
-  };
 }

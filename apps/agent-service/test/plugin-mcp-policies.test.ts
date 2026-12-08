@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import Fastify from 'fastify';
+import type { InvalidateFrame } from '@atd/agent-contracts';
+import { registerInvalidation } from '../dist/invalidate.js';
 import { validateMcpHttpPolicy } from '../dist/plugins/mcp-policies.js';
 
 test('validateMcpHttpPolicy enforces https, credentials, fragments, host suffixes, loopback, and SSRF IP blocks', () => {
@@ -65,4 +68,19 @@ test('validateMcpHttpPolicy enforces https, credentials, fragments, host suffixe
   assert.notEqual(validateMcpHttpPolicy('http://127.0.0.2:3000/mcp', loop), null);
   assert.notEqual(validateMcpHttpPolicy('https://remote.example.com/mcp', loop), null);
   assert.notEqual(validateMcpHttpPolicy('https://remote.example.com/mcp', undefined), null);
+});
+
+test('POST /v1/plugins/prerequisites/check is a private write that emits no invalidation frames', async () => {
+  const frames: InvalidateFrame[] = [];
+  const app = Fastify();
+  registerInvalidation(app, (frame) => frames.push(frame));
+  app.post('/v1/plugins/prerequisites/check', async () => ({ results: [] }));
+  const res = await app.inject({
+    method: 'POST',
+    url: '/v1/plugins/prerequisites/check',
+    payload: { commands: ['npx'] },
+  });
+  await app.close();
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(frames, []);
 });

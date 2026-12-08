@@ -3,16 +3,17 @@ import { useTranslation } from 'react-i18next';
 import type { PluginDetail, PluginInstallPreview } from '@atd/agent-contracts';
 import { showToast } from '../../components/toast-store';
 import { serviceApi } from './extension-writes';
+import { openPluginInstallReview, useConnectStepWatchers } from './plugin-connect-auth-watch';
 import type { PluginConnectRequest } from './plugin-connect-bus';
 import {
   approveAndConnectLocal,
   completeManualOAuth,
   ensurePluginInstalled,
   humanizeFormError,
+  needsFullPermissionReview,
   prepareOAuthServer,
   saveAndProbeForm,
   validateConnectForm,
-  watchBrowserAuth,
 } from './plugin-connect-flows';
 import {
   checkLocalPrerequisites,
@@ -28,8 +29,6 @@ import { settingDraft } from './plugin-settings-draft';
 import { pickMarketplaceText, useMarketplaceCatalog } from './use-marketplace-catalog';
 
 export type { ApprovalDenialReason, ConnectStep, PrerequisiteCheckItem };
-
-const SUCCESS_CLOSE_MS = 800;
 
 /**
  * React state machine for the one-step Add & Connect dialog (`App / Add and connect sheet · Rhea`).
@@ -101,6 +100,10 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       (loaded) => {
         settled = true;
         if (!active) return;
+        if (needsFullPermissionReview(request.mode, loaded.installed, entry, loaded.preview)) {
+          openPluginInstallReview(request.pluginId);
+          return latestRef.current.onClose();
+        }
         patch({
           ...loaded,
           draft: settingDraft(loaded.fields, (key) => loaded.storedSettings?.values[key]?.value),
@@ -119,25 +122,14 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     };
   }, [catalog.loading, entry, initTick, language, request]);
 
-  useEffect(() => {
-    if (state.step !== 'success' && state.step !== 'tenantSuccess') return;
-    const timer = window.setTimeout(() => {
+  useConnectStepWatchers(state.step, state.serverId, {
+    onSuccessClose: () => {
       notifyConnected();
       latestRef.current.onClose();
-    }, SUCCESS_CLOSE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [state.step]);
-
-  useEffect(() => {
-    if ((state.step !== 'browser' && state.step !== 'tenantBrowser') || !state.serverId) return;
-    const targetSuccess = state.step === 'tenantBrowser' ? 'tenantSuccess' : 'success';
-    return watchBrowserAuth(state.serverId, {
-      onReady: () => finishConnected(targetSuccess),
-      onRetry: () => patch({ step: 'retry' }),
-    });
-  }, [state.serverId, state.step]);
+    },
+    onAuthReady: (target) => finishConnected(target),
+    onAuthRetry: () => patch({ step: 'retry' }),
+  });
 
   const run = async (action: () => Promise<void>) => {
     if (inFlightRef.current) return;
@@ -151,6 +143,18 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
     }
   };
 
+  const recordInstalled = (res: {
+    detail: PluginDetail | null;
+    preview: PluginInstallPreview | null;
+    added: boolean;
+  }) =>
+    patch({
+      detail: res.detail,
+      preview: res.added ? null : res.preview,
+      installed: true,
+      ...(res.added ? { addedInSession: true } : {}),
+    });
+
   const flowInput = () => {
     const cur = latestRef.current.state;
     return {
@@ -160,20 +164,10 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       preview: cur.preview,
       serverId: cur.serverId,
       entry,
+      onInstalled: (detail: PluginDetail) =>
+        recordInstalled({ detail, preview: null, added: true }),
     };
   };
-
-  const recordInstalled = (res: {
-    detail: PluginDetail | null;
-    preview: PluginInstallPreview | null;
-    added: boolean;
-  }) =>
-    patch({
-      detail: res.detail,
-      preview: res.preview,
-      installed: true,
-      ...(res.added ? { addedInSession: true } : {}),
-    });
 
   const beginAuth = async (origin: 'oauth' | 'tenant', target: string) => {
     patch({ authOrigin: origin, serverId: target });
@@ -270,17 +264,17 @@ export function usePluginConnect(request: PluginConnectRequest, onClose: () => v
       }),
     handleOAuthPrimary: () =>
       run(async () => {
-        let nowInstalled = state.installed;
         try {
           const res = await prepareOAuthServer(flowInput());
-          nowInstalled = true;
           recordInstalled(res);
           if (!res.serverId)
             return finishConnected('success', t('connect.addedToast', { name: title }));
           await beginAuth('oauth', res.serverId);
         } catch {
           patch(
-            nowInstalled ? { step: 'retry' } : { inlineError: t('connect.loadError.description') },
+            latestRef.current.state.installed
+              ? { step: 'retry' }
+              : { inlineError: t('connect.loadError.description') },
           );
         }
       }),

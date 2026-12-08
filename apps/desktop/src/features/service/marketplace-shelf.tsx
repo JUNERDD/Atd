@@ -52,6 +52,7 @@ export function MarketplaceShelf({
   installingIds,
   onInstantAdd,
   onOpenPlugin,
+  onReviewInstall,
   onUninstall,
 }: {
   title: string;
@@ -62,6 +63,7 @@ export function MarketplaceShelf({
   installingIds: ReadonlySet<string>;
   onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
   onOpenPlugin: (pluginId: string) => void;
+  onReviewInstall: (pluginId: string) => void;
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t } = useTranslation('settings');
@@ -92,6 +94,7 @@ export function MarketplaceShelf({
             installing={installingIds.has(entry.id)}
             onInstantAdd={onInstantAdd}
             onOpenPlugin={onOpenPlugin}
+            onReviewInstall={onReviewInstall}
             onUninstall={onUninstall}
           />
         ))}

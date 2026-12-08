@@ -43,6 +43,7 @@ export function MarketplaceCard({
   installing,
   onInstantAdd,
   onOpenPlugin,
+  onReviewInstall,
   onUninstall,
 }: {
   entry: MarketplaceCatalogEntry;
@@ -50,6 +51,7 @@ export function MarketplaceCard({
   installing: boolean;
   onInstantAdd: (entry: MarketplaceCatalogEntry) => void;
   onOpenPlugin: (pluginId: string) => void;
+  onReviewInstall: (pluginId: string) => void;
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t, i18n } = useTranslation('settings');
@@ -61,6 +63,10 @@ export function MarketplaceCard({
 
   function handleAdd() {
     if (!connected || installing) return;
+    if (entry.layer > 1) {
+      onReviewInstall(entry.id);
+      return;
+    }
     if (entry.setupKind === 'instant') {
       onInstantAdd(entry);
       return;
@@ -84,6 +90,10 @@ export function MarketplaceCard({
       return;
     }
     if (!connected || installing) return;
+    if (entry.layer > 1) {
+      onReviewInstall(entry.id);
+      return;
+    }
     requestPluginConnect({ pluginId: entry.id, mode: 'add' });
   }
 
