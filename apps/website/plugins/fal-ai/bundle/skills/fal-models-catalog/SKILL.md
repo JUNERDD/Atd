@@ -20,10 +20,10 @@ Endpoint-first navigation for fal.ai production work. Each modality reference li
 4. Check cost when relevant: `genmedia pricing <endpoint_id> --json`.
 5. Use text search only if the routed endpoint is missing, deprecated, rejected, or the role is not covered here:
 
- ```bash
- genmedia models "<task description>" --json
- genmedia docs "<topic>" --json
- ```
+```bash
+genmedia models "<task description>" --json
+genmedia docs "<topic>" --json
+```
 
 Do not invent endpoint IDs.
 

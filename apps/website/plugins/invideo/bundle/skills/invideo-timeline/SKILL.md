@@ -1,6 +1,6 @@
 ---
 name: invideo-timeline
-description: "Use for operations depth on an invideo timeline: frame math, tracks and layering, keyframes and motion, speed ramps, grades, LUTs, effects and custom shaders, audio buses, ducking and loudness."
+description: 'Use for operations depth on an invideo timeline: frame math, tracks and layering, keyframes and motion, speed ramps, grades, LUTs, effects and custom shaders, audio buses, ducking and loudness.'
 license: Apache-2.0
 ---
 
@@ -37,8 +37,8 @@ Move one reveal, keep everything else. Every edit touches only what it must; if 
 
 Every `edit_timeline` operation with its fields, and the effect, transition and audio effect names: https://docs.invideo.io/reference/edit-operations (markdown: add `.md`).
 
-| The need | Read |
-|---|---|
-| Easing, overlap, keyframing type, scale, position and opacity, speed ramps | `references/keyframes.md` |
-| Grades, LUTs, looks, masks, transitions, effects, custom shaders | `references/color-and-effects.md` |
-| Buses, sends, ducking, audio effects, loudness | `references/audio.md` |
+| The need                                                                   | Read                              |
+| -------------------------------------------------------------------------- | --------------------------------- |
+| Easing, overlap, keyframing type, scale, position and opacity, speed ramps | `references/keyframes.md`         |
+| Grades, LUTs, looks, masks, transitions, effects, custom shaders           | `references/color-and-effects.md` |
+| Buses, sends, ducking, audio effects, loudness                             | `references/audio.md`             |

@@ -21,10 +21,10 @@ A calling skill may set its own search rules, such as how many queries per probl
 
 ## Choosing the tool
 
-| Target | Tool |
-|---|---|
-| A screen or component in an app | `search_screens` with `platform` |
-| A section of a marketing site (hero, pricing, feature grid, footer) | `search_sections`, which takes no `platform` |
+| Target                                                                                       | Tool                                                                                                                                                                       |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A screen or component in an app                                                              | `search_screens` with `platform`                                                                                                                                           |
+| A section of a marketing site (hero, pricing, feature grid, footer)                          | `search_sections`, which takes no `platform`                                                                                                                               |
 | A journey, or one screen whose place in a journey matters (the verify-email step of sign-up) | `search_flows` with `platform`. For one screen, pick it from the flow's screens. Only some screens come with a preview; open the `image_url` of any other before citing it |
 
 `platform` is `ios` or `web`, and it is the only filter you set. The tools have no Android, so an Android target searches `ios`. Say the references are iOS wherever you cite them.
@@ -44,17 +44,17 @@ Rules:
 - **When the task is choosing between options, name the part, not one of the options.** The results need to show more than one way to solve it: "paywall with plan cards and a free trial button", not "paywall with a yearly toggle". Don't join options with "or", and don't put a fix in the query ("with a prompt to add", "placeholder bars"). When the task is finding that exact thing, name it ("banking app search tab with a text label").
 - **Say each thing once.** "Empty state", "no transactions yet" and "before any are added" are one state. Keep the shortest.
 
-| Don't | Do |
-|---|---|
-| "social app user profile with avatar, follower counts and post grid" (when the user's question is simply "find me profile screens from social apps", this adds parts nobody asked for) | "social app user profile screen" |
-| "paywall where the trial button is buried below a long table" (the problem in the query) | "paywall with a free trial button" |
-| "expense tracker home overview in empty state with no transactions yet and prompt to add first expense" (the state said twice, a fix named) | "expense tracker home with no transactions" |
-| "spending chart card with no data yet, placeholder bars or empty donut" (one card of a screen target, two options joined by "or") | "spending overview with no transactions" |
-| "ios signup screen" (platform in the query) | "signup screen", with `platform` `ios` |
-| "clean modern invoice list for Acme" (taste words, the user's product) | "invoice list" |
-| "onboarding paywall settings" (several screen types in one query) | one call per screen type |
-| "pricing page with hero, plans and FAQ" (several sections in one query) | one call per section |
-| "invite teammates screen" (one screen, when the target is a journey) | "inviting teammates during workspace setup", on `search_flows` |
+| Don't                                                                                                                                                                                  | Do                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| "social app user profile with avatar, follower counts and post grid" (when the user's question is simply "find me profile screens from social apps", this adds parts nobody asked for) | "social app user profile screen"                               |
+| "paywall where the trial button is buried below a long table" (the problem in the query)                                                                                               | "paywall with a free trial button"                             |
+| "expense tracker home overview in empty state with no transactions yet and prompt to add first expense" (the state said twice, a fix named)                                            | "expense tracker home with no transactions"                    |
+| "spending chart card with no data yet, placeholder bars or empty donut" (one card of a screen target, two options joined by "or")                                                      | "spending overview with no transactions"                       |
+| "ios signup screen" (platform in the query)                                                                                                                                            | "signup screen", with `platform` `ios`                         |
+| "clean modern invoice list for Acme" (taste words, the user's product)                                                                                                                 | "invoice list"                                                 |
+| "onboarding paywall settings" (several screen types in one query)                                                                                                                      | one call per screen type                                       |
+| "pricing page with hero, plans and FAQ" (several sections in one query)                                                                                                                | one call per section                                           |
+| "invite teammates screen" (one screen, when the target is a journey)                                                                                                                   | "inviting teammates during workspace setup", on `search_flows` |
 
 Leave out the user's copy, data and brand, and instructions such as "examples of" or "best". Visual traits Mobbin tags help when the request or problem names them: `dark mode`, `bottom sheet`, `modal`, `full-screen`, `card-based`.
 
@@ -64,10 +64,10 @@ When a pull returns products from outside the task's domain, search again with t
 
 `mode` is on `search_screens` only. Pick it from the query you wrote:
 
-| The query | `mode` |
-|---|---|
-| No constraints ("social app user profile screen", "Calm paywall") | `standard` |
-| One to three constraints ("paywall with lifetime option and a discount") | `deep` |
+| The query                                                                | `mode`     |
+| ------------------------------------------------------------------------ | ---------- |
+| No constraints ("social app user profile screen", "Calm paywall")        | `standard` |
+| One to three constraints ("paywall with lifetime option and a discount") | `deep`     |
 
 `deep` drops matches it scores as weak, so it can return fewer results than `limit`. A short pull means few close matches, not that Mobbin has none. Send a second pull or change the query before you say something is missing.
 

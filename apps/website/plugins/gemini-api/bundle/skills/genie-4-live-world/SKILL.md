@@ -27,11 +27,11 @@ license: Apache-2.0
 - **Python**: `google-genai >= 3.5.0` (`Python >= 3.11`) → `pip install -U google-genai`
 - **JavaScript / TypeScript**: `@google/genai >= 3.5.0` (`Node.js >= 22`) → `npm install @google/genai`
 
-| Runtime | Supported Transports | Recommended Choice |
-| :--- | :--- | :--- |
+| Runtime                       | Supported Transports                                                                  | Recommended Choice                                                                                                                                    |
+| :---------------------------- | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Browser (`@google/genai`)** | **WebRTC** (`{ transport: "webrtc" }`) & **WebSocket** (`{ transport: "websocket" }`) | **WebRTC** — lowest latency; video + stereo audio attach directly to an HTML `<video>` element while JSON events use the `"events"` `RTCDataChannel`. |
-| **Python (`google-genai`)** | **Async WebSocket** (`client.aio.interactions.connect`) | **Async WebSocket** — Python does not expose a WebRTC transport; yields base64 JPEG frames and `48 kHz` PCM16LE stereo chunks on `step.delta`. |
-| **Node.js (`@google/genai`)** | **WebSocket** (`{ transport: "websocket" }`, default) | **WebSocket** — use for server-side frame processing or headless pipelines; mint ephemeral tokens on Node.js when serving browsers. |
+| **Python (`google-genai`)**   | **Async WebSocket** (`client.aio.interactions.connect`)                               | **Async WebSocket** — Python does not expose a WebRTC transport; yields base64 JPEG frames and `48 kHz` PCM16LE stereo chunks on `step.delta`.        |
+| **Node.js (`@google/genai`)** | **WebSocket** (`{ transport: "websocket" }`, default)                                 | **WebSocket** — use for server-side frame processing or headless pipelines; mint ephemeral tokens on Node.js when serving browsers.                   |
 
 ## Ephemeral Auth Tokens (Browser Security)
 
@@ -88,124 +88,122 @@ export async function createGenieSession() {
 > Pass `{ transport: "webrtc" }` directly to `clientAi.interactions.connect(...)` and attach media via `session.transport.setVideoElement(videoEl)` — prefer this built-in transport option over manually instantiating `InteractionWebRTCTransport`.
 
 ```typescript
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI } from '@google/genai';
 
 const KEY_MAP: Record<string, string> = {
-    KeyW: "key_w",
-    KeyA: "key_a",
-    KeyS: "key_s",
-    KeyD: "key_d",
-    ArrowUp: "arrow_up",
-    ArrowDown: "arrow_down",
-    ArrowLeft: "arrow_left",
-    ArrowRight: "arrow_right",
+  KeyW: 'key_w',
+  KeyA: 'key_a',
+  KeyS: 'key_s',
+  KeyD: 'key_d',
+  ArrowUp: 'arrow_up',
+  ArrowDown: 'arrow_down',
+  ArrowLeft: 'arrow_left',
+  ArrowRight: 'arrow_right',
 };
 
-export async function startWorld(
-    videoEl: HTMLVideoElement,
-    promptText: string,
-) {
-    // 1. Fetch interactionId + ephemeral auth_token from your backend
-    const { interactionId, authToken } = await fetch("/api/genie-session", {
-        method: "POST",
-    }).then((r) => r.json());
+export async function startWorld(videoEl: HTMLVideoElement, promptText: string) {
+  // 1. Fetch interactionId + ephemeral auth_token from your backend
+  const { interactionId, authToken } = await fetch('/api/genie-session', {
+    method: 'POST',
+  }).then((r) => r.json());
 
-    // 2. Authenticate browser client with the ephemeral token
-    const clientAi = new GoogleGenAI({
-        apiKey: authToken,
-        apiVersion: "v1beta",
-    });
+  // 2. Authenticate browser client with the ephemeral token
+  const clientAi = new GoogleGenAI({
+    apiKey: authToken,
+    apiVersion: 'v1beta',
+  });
 
-    // 3. Open WebRTC connection (SDP exchange + "events" RTCDataChannel)
-    const session = await clientAi.interactions.connect(
-        interactionId,
-        { transport: "webrtc", apiVersion: "v1beta", timeout: 30_000 },
-    );
+  // 3. Open WebRTC connection (SDP exchange + "events" RTCDataChannel)
+  const session = await clientAi.interactions.connect(interactionId, {
+    transport: 'webrtc',
+    apiVersion: 'v1beta',
+    timeout: 30_000,
+  });
 
-    // Attach remote 16:9 video + 48 kHz stereo audio tracks to <video autoplay playsinline>
-    session.transport.setVideoElement(videoEl);
+  // Attach remote 16:9 video + 48 kHz stereo audio tracks to <video autoplay playsinline>
+  session.transport.setVideoElement(videoEl);
 
-    // 4. Consume lifecycle and error events in the background (one active receive() loop)
-    const eventLoop = (async () => {
-        try {
-            for await (const event of session.receive()) {
-                if (event.event_type === "error") {
-                    console.error("Genie 4 error:", event.error);
-                } else if (event.event_type === "interaction.completed") {
-                    break;
-                }
-            }
-        } catch (err) {
-            console.error("Genie 4 stream closed:", err);
+  // 4. Consume lifecycle and error events in the background (one active receive() loop)
+  const eventLoop = (async () => {
+    try {
+      for await (const event of session.receive()) {
+        if (event.event_type === 'error') {
+          console.error('Genie 4 error:', event.error);
+        } else if (event.event_type === 'interaction.completed') {
+          break;
         }
-    })();
+      }
+    } catch (err) {
+      console.error('Genie 4 stream closed:', err);
+    }
+  })();
 
-    // 5. Send mandatory initial world_setup before any actions or steering
-    await session.send({
-        event_type: "world_setup",
-        world_prompt: { text: promptText },
-    });
+  // 5. Send mandatory initial world_setup before any actions or steering
+  await session.send({
+    event_type: 'world_setup',
+    world_prompt: { text: promptText },
+  });
 
-    // 6. Wire non-repeating key_down / key_up controls (release held keys on blur)
-    const heldKeys = new Set<string>();
+  // 6. Wire non-repeating key_down / key_up controls (release held keys on blur)
+  const heldKeys = new Set<string>();
 
-    const onKeyDown = (e: KeyboardEvent) => {
-        if (e.repeat) return;
-        const input = KEY_MAP[e.code];
-        if (!input || heldKeys.has(input)) return;
-        e.preventDefault();
-        heldKeys.add(input);
-        void session
-            .send({
-                event_type: "user_action",
-                action: "key_down",
-                input,
-            })
-            .catch(console.error);
-    };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.repeat) return;
+    const input = KEY_MAP[e.code];
+    if (!input || heldKeys.has(input)) return;
+    e.preventDefault();
+    heldKeys.add(input);
+    void session
+      .send({
+        event_type: 'user_action',
+        action: 'key_down',
+        input,
+      })
+      .catch(console.error);
+  };
 
-    const onKeyUp = (e: KeyboardEvent) => {
-        const input = KEY_MAP[e.code];
-        if (!input || !heldKeys.delete(input)) return;
-        e.preventDefault();
-        void session
-            .send({
-                event_type: "user_action",
-                action: "key_up",
-                input,
-            })
-            .catch(console.error);
-    };
+  const onKeyUp = (e: KeyboardEvent) => {
+    const input = KEY_MAP[e.code];
+    if (!input || !heldKeys.delete(input)) return;
+    e.preventDefault();
+    void session
+      .send({
+        event_type: 'user_action',
+        action: 'key_up',
+        input,
+      })
+      .catch(console.error);
+  };
 
-    const releaseAllKeys = () => {
-        for (const input of heldKeys) {
-            void session
-                .send({
-                    event_type: "user_action",
-                    action: "key_up",
-                    input,
-                })
-                .catch(console.error);
-        }
-        heldKeys.clear();
-    };
+  const releaseAllKeys = () => {
+    for (const input of heldKeys) {
+      void session
+        .send({
+          event_type: 'user_action',
+          action: 'key_up',
+          input,
+        })
+        .catch(console.error);
+    }
+    heldKeys.clear();
+  };
 
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", releaseAllKeys);
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+  window.addEventListener('blur', releaseAllKeys);
 
-    return {
-        steer: (text: string) => session.send(text),
-        stop: async () => {
-            window.removeEventListener("keydown", onKeyDown);
-            window.removeEventListener("keyup", onKeyUp);
-            window.removeEventListener("blur", releaseAllKeys);
-            releaseAllKeys();
-            // Ends server-side generation and billing immediately
-            await session.complete();
-            await eventLoop;
-        },
-    };
+  return {
+    steer: (text: string) => session.send(text),
+    stop: async () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', releaseAllKeys);
+      releaseAllKeys();
+      // Ends server-side generation and billing immediately
+      await session.complete();
+      await eventLoop;
+    },
+  };
 }
 ```
 
@@ -336,21 +334,22 @@ if __name__ == "__main__":
 When connecting with `{ transport: "websocket" }` (Node.js or browser canvas fallback), `step.delta` events deliver base64 `video` (`image/jpeg`) and `audio` (`48 kHz`, 16-bit signed LE, stereo PCM):
 
 ```typescript
-const session = await clientAi.interactions.connect(
-    interactionId,
-    { transport: "websocket", apiVersion: "v1beta", timeout: 30_000 },
-);
+const session = await clientAi.interactions.connect(interactionId, {
+  transport: 'websocket',
+  apiVersion: 'v1beta',
+  timeout: 30_000,
+});
 
 for await (const event of session.receive()) {
-    if (event.event_type === "step.delta") {
-        if (event.delta?.type === "video" && event.delta.data) {
-            // Base64-encoded 16:9 JPEG frame (`data:image/jpeg;base64,${event.delta.data}`)
-        } else if (event.delta?.type === "audio" && event.delta.data) {
-            // Base64-encoded 48 kHz 16-bit signed LE stereo PCM
-        }
-    } else if (event.event_type === "interaction.completed") {
-        break;
+  if (event.event_type === 'step.delta') {
+    if (event.delta?.type === 'video' && event.delta.data) {
+      // Base64-encoded 16:9 JPEG frame (`data:image/jpeg;base64,${event.delta.data}`)
+    } else if (event.delta?.type === 'audio' && event.delta.data) {
+      // Base64-encoded 48 kHz 16-bit signed LE stereo PCM
     }
+  } else if (event.event_type === 'interaction.completed') {
+    break;
+  }
 }
 ```
 
@@ -385,10 +384,10 @@ Send one `world_setup` event immediately after connecting, containing `world_pro
 }
 ```
 
-| Field | Allowed Values | Behavior |
-| :--- | :--- | :--- |
-| `action` | `"key_down"`, `"key_up"`, `"key_click"` | `"key_down"` holds the input active until a matching `"key_up"`. `"key_click"` triggers a discrete tap. Always ignore `KeyboardEvent.repeat` and emit `"key_up"` for held keys on window `blur`. |
-| `input` | `"key_w"`, `"key_a"`, `"key_s"`, `"key_d"`, `"arrow_up"`, `"arrow_down"`, `"arrow_left"`, `"arrow_right"`, `"key_e"`, `"space"` | `key_w/a/s/d` and `arrow_*` drive primary movement and camera navigation (`"key_e"` and `"space"` are also accepted by the `UserActionInput` schema; for custom world actions such as toggling weather or interacting with scene props, bind keys on the client to send a short `input` text event via `session.send(...)`). |
+| Field    | Allowed Values                                                                                                                  | Behavior                                                                                                                                                                                                                                                                                                                     |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `action` | `"key_down"`, `"key_up"`, `"key_click"`                                                                                         | `"key_down"` holds the input active until a matching `"key_up"`. `"key_click"` triggers a discrete tap. Always ignore `KeyboardEvent.repeat` and emit `"key_up"` for held keys on window `blur`.                                                                                                                             |
+| `input`  | `"key_w"`, `"key_a"`, `"key_s"`, `"key_d"`, `"arrow_up"`, `"arrow_down"`, `"arrow_left"`, `"arrow_right"`, `"key_e"`, `"space"` | `key_w/a/s/d` and `arrow_*` drive primary movement and camera navigation (`"key_e"` and `"space"` are also accepted by the `UserActionInput` schema; for custom world actions such as toggling weather or interacting with scene props, bind keys on the client to send a short `input` text event via `session.send(...)`). |
 
 ### 3. Mid-Session `input` Steering & Dialogue
 
@@ -408,12 +407,12 @@ Send a plain string (`await conn.send("...")` / `await session.send("...")`) or 
 
 ### 4. Connection Lifecycle & Errors
 
-| Method / Exception | Purpose |
-| :--- | :--- |
-| `await conn.complete()` / `await session.complete()` | Sends `interaction.complete`, persists final state, and **stops video token billing**. Drain `receive()` until `interaction.completed`. |
-| `await conn.cancel()` / `await session.cancel()` | Aborts the active interaction immediately (`interaction.cancel`). |
-| `await conn.detach()` / `session.detach()` | Sends `interaction.disconnect` and closes the local transport **without** ending the server-side interaction (`close()` does not exist). |
-| `APIWebSocketError` / `APIWebRTCError` | Subclasses of `APIConnectionError` carrying `close_code` / `closeCode`, `http_status` / `httpStatus`, and `server_code` / `serverCode`. Only **one** `receive()` iterator may be active per connection at a time. |
+| Method / Exception                                   | Purpose                                                                                                                                                                                                           |
+| :--------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `await conn.complete()` / `await session.complete()` | Sends `interaction.complete`, persists final state, and **stops video token billing**. Drain `receive()` until `interaction.completed`.                                                                           |
+| `await conn.cancel()` / `await session.cancel()`     | Aborts the active interaction immediately (`interaction.cancel`).                                                                                                                                                 |
+| `await conn.detach()` / `session.detach()`           | Sends `interaction.disconnect` and closes the local transport **without** ending the server-side interaction (`close()` does not exist).                                                                          |
+| `APIWebSocketError` / `APIWebRTCError`               | Subclasses of `APIConnectionError` carrying `close_code` / `closeCode`, `http_status` / `httpStatus`, and `server_code` / `serverCode`. Only **one** `receive()` iterator may be active per connection at a time. |
 
 ## Migrating Early-Access Prototypes to `models/genie-4`
 

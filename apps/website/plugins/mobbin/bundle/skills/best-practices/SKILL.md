@@ -16,11 +16,11 @@ When the user asks what Mobbin is, what you can do or how to use this, read [ref
 
 ## What it can't do
 
-| Request | Example | Reply with |
-|---|---|---|
-| Their plan or connection | "What plan am I on?", "Is Mobbin connected?" | [Connection check](#connection-check) |
-| Anything the Mobbin MCP's tools don't do | "Switch my workspace" | [Out of scope](#out-of-scope) |
-| A whole product, several journeys at once, all the screens of their app, or a clone of an app | "Build me a social media app", "Redesign all the screens of my app", "Clone Airbnb" | [Too broad](#too-broad) |
+| Request                                                                                       | Example                                                                             | Reply with                            |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------- |
+| Their plan or connection                                                                      | "What plan am I on?", "Is Mobbin connected?"                                        | [Connection check](#connection-check) |
+| Anything the Mobbin MCP's tools don't do                                                      | "Switch my workspace"                                                               | [Out of scope](#out-of-scope)         |
+| A whole product, several journeys at once, all the screens of their app, or a clone of an app | "Build me a social media app", "Redesign all the screens of my app", "Clone Airbnb" | [Too broad](#too-broad)               |
 
 A request Mobbin can't help with at all (a regex, a deploy) isn't a Mobbin request. Answer it normally.
 
@@ -45,11 +45,11 @@ Check this before any request that needs a search. The introduction, connection 
 
 Use the quoted replies word for word.
 
-| What you see | Say | Then |
-|---|---|---|
-| The Mobbin search tools aren't in this session | "Sorry, the Mobbin MCP isn't connected here." Link https://docs.mobbin.com/mcp/introduction | Stop |
+| What you see                                                              | Say                                                                                                                                   | Then                                                                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| The Mobbin search tools aren't in this session                            | "Sorry, the Mobbin MCP isn't connected here." Link https://docs.mobbin.com/mcp/introduction                                           | Stop                                                                    |
 | A call was refused: the plan doesn't include the MCP, the sign-in expired | "Sorry, the Mobbin MCP isn't working right now", then the tool's reason in plain words. For the plan, link https://mobbin.com/pricing | Stop. Don't retry or change the query, since every call will be refused |
-| A call failed with no reason, or timed out | "Sorry, the Mobbin MCP isn't working right now. It returned an error with no reason." | Retry once, and say this only if it fails again |
+| A call failed with no reason, or timed out                                | "Sorry, the Mobbin MCP isn't working right now. It returned an error with no reason."                                                 | Retry once, and say this only if it fails again                         |
 
 - **Give the tool's reason, never a guess.** If it gave none, say so.
 - **Don't work around it.** No answer from memory, web search or other connector in Mobbin's place.

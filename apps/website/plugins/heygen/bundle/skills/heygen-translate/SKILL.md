@@ -33,7 +33,7 @@ what's already there.
 
 Detect in this order:
 
-1. **OpenClaw plugin mode** — If running inside OpenClaw and the `video_generate` tool exposes a HeyGen translation model, prefer that. *Currently the plugin generates videos but does not expose translation directly — fall through to the next tier until HeyGen ships translation through `video_generate`.*
+1. **OpenClaw plugin mode** — If running inside OpenClaw and the `video_generate` tool exposes a HeyGen translation model, prefer that. _Currently the plugin generates videos but does not expose translation directly — fall through to the next tier until HeyGen ships translation through `video_generate`._
 2. **CLI mode (API-key override)** — If `HEYGEN_API_KEY` is set in the environment AND `heygen --version` exits 0, use CLI. API-key presence is an explicit signal that the user wants direct API access.
 3. **MCP mode** — No `HEYGEN_API_KEY` AND HeyGen MCP tools are visible (`mcp__heygen__*`). OAuth auth, runs against the user's plan credits.
 4. **CLI mode (fallback)** — MCP tools not available AND `heygen --version` exits 0. Auth via `heygen auth login`.
@@ -45,7 +45,7 @@ After mode detection, verify auth actually works before entering Phase 1. This a
 
 - **MCP mode:** auth is handled by OAuth — no check needed.
 - **CLI mode:** run `heygen auth status` (silent). If it exits 0, proceed. If it exits non-zero (no key, expired, invalid):
-  1. Ask the user: *"I need your HeyGen API key to proceed. You can grab one from https://app.heygen.com/settings?nav=API — paste it here."*
+  1. Ask the user: _"I need your HeyGen API key to proceed. You can grab one from https://app.heygen.com/settings?nav=API — paste it here."_
   2. Once they provide it, persist it: `echo "<key>" | heygen auth login` (writes to `~/.heygen/credentials`, survives across sessions).
   3. Verify: `heygen auth status`. If still failing, surface the error and stop.
 
@@ -106,21 +106,21 @@ Ask only what you don't already have. Communicate in the user's language. **Neve
 
 **Required inputs (block until you have these):**
 
-1. **Source video.** Public URL, local file path, or a HeyGen asset_id from a previous step. If the user hasn't supplied it, ask: *"What's the source video — a URL, file path, or an existing HeyGen asset?"*
-2. **Target language(s).** Ask as an open-ended question in the user's language: *"Which language should I translate it into?"* Do NOT present a picker or pre-assigned choices — let the user type freely. They may want one language, multiple, or a region-specific variant. Accept whatever they give and validate against the canonical languages list in Phase 2.
+1. **Source video.** Public URL, local file path, or a HeyGen asset_id from a previous step. If the user hasn't supplied it, ask: _"What's the source video — a URL, file path, or an existing HeyGen asset?"_
+2. **Target language(s).** Ask as an open-ended question in the user's language: _"Which language should I translate it into?"_ Do NOT present a picker or pre-assigned choices — let the user type freely. They may want one language, multiple, or a region-specific variant. Accept whatever they give and validate against the canonical languages list in Phase 2.
 
 **Important inputs (ask if not provided, with smart defaults):**
 
-3. **Speaker count.** Single speaker is the default and what most users have. Ask once when ambiguous: *"How many distinct speakers are in the video?"* Wrong speaker count is the #1 quality killer — speaker confusion creates voice swaps mid-translation. Don't skip this for multi-person content.
+3. **Speaker count.** Single speaker is the default and what most users have. Ask once when ambiguous: _"How many distinct speakers are in the video?"_ Wrong speaker count is the #1 quality killer — speaker confusion creates voice swaps mid-translation. Don't skip this for multi-person content.
 4. **Content type.** You usually don't need to ask — infer from the video and confirm. The five profiles below cover ~95% of cases. Only ask if genuinely ambiguous.
 5. **Caption preference.** Default ON for talking-head and corporate; default OFF for podcast/audio-only. If you flip the default, mention it briefly in Phase 4.
-6. **Duration flexibility.** Ask: *"Does the translated video need to be exactly the same length as the original, or can it be slightly longer/shorter? Allowing flexibility usually sounds more natural — the translated speech gets enough room to be spoken at a comfortable pace instead of being sped up or compressed."* Default recommendation: flexible (`enable_dynamic_duration: true`). Only set to `false` when the user needs frame-exact timing (e.g., syncing to a timeline, ad slot, or external audio track).
+6. **Duration flexibility.** Ask: _"Does the translated video need to be exactly the same length as the original, or can it be slightly longer/shorter? Allowing flexibility usually sounds more natural — the translated speech gets enough room to be spoken at a comfortable pace instead of being sped up or compressed."_ Default recommendation: flexible (`enable_dynamic_duration: true`). Only set to `false` when the user needs frame-exact timing (e.g., syncing to a timeline, ad slot, or external audio track).
 
 **Optional (ask only if relevant):**
 
-7. **Glossary / do-not-translate terms.** For corporate or technical content, ask: *"Any product names, company names, or jargon I should keep in the original language?"* HeyGen doesn't currently accept a hard glossary, so this becomes guidance for the proofread step (Phase 3-Proofread) when stakes are high.
+7. **Glossary / do-not-translate terms.** For corporate or technical content, ask: _"Any product names, company names, or jargon I should keep in the original language?"_ HeyGen doesn't currently accept a hard glossary, so this becomes guidance for the proofread step (Phase 3-Proofread) when stakes are high.
 8. **Partial translation.** If the user mentions a specific segment ("just the intro", "from 1:30 to 4:00"), capture `start_time` and `end_time` in seconds.
-9. **Proofread before final render?** Default OFF (faster, fewer approvals). Default ON for: long videos (>3 min), corporate/branded content, high-stakes legal/medical/educational, languages the user reads natively (so they can verify). Ask: *"Want to review and edit the subtitles before final render? Adds about 5 minutes but lets you fix any wrong terms."*
+9. **Proofread before final render?** Default OFF (faster, fewer approvals). Default ON for: long videos (>3 min), corporate/branded content, high-stakes legal/medical/educational, languages the user reads natively (so they can verify). Ask: _"Want to review and edit the subtitles before final render? Adds about 5 minutes but lets you fix any wrong terms."_
 
 📖 **Locale-pair gotchas (formality registers, RTL languages, tonal compression, lip-sync ceiling) → [references/language-locale-guide.md](references/language-locale-guide.md)**
 
@@ -137,12 +137,12 @@ The list contains exact strings ("Spanish (Spain)", "Chinese (Mandarin, Simplifi
 
 **Check 2b: Source video routing.**
 
-| Source the user gave you | Route |
-|--------------------------|-------|
-| Public HTTPS URL (no auth, returns video MIME on `HEAD`) | Pass directly as `{type: "url", url: "..."}` |
-| Auth-walled URL, 403, 404, or HTML response | Tell the user, ask for a public URL or local file |
-| Local file path | Upload via `heygen asset create --file <path>` (CLI) or `upload_asset` (MCP). Max 32 MB. Use the returned `asset_id` as `{type: "asset_id", asset_id: "..."}` |
-| Existing HeyGen asset_id | Pass directly as `{type: "asset_id", asset_id: "..."}` |
+| Source the user gave you                                 | Route                                                                                                                                                         |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public HTTPS URL (no auth, returns video MIME on `HEAD`) | Pass directly as `{type: "url", url: "..."}`                                                                                                                  |
+| Auth-walled URL, 403, 404, or HTML response              | Tell the user, ask for a public URL or local file                                                                                                             |
+| Local file path                                          | Upload via `heygen asset create --file <path>` (CLI) or `upload_asset` (MCP). Max 32 MB. Use the returned `asset_id` as `{type: "asset_id", asset_id: "..."}` |
+| Existing HeyGen asset_id                                 | Pass directly as `{type: "asset_id", asset_id: "..."}`                                                                                                        |
 
 📖 **Asset routing edge cases (very large files, presigned URLs, auth-walled sources) → [references/asset-routing.md](references/asset-routing.md)**
 
@@ -150,15 +150,16 @@ The list contains exact strings ("Spanish (Spain)", "Chinese (Mandarin, Simplifi
 
 Pick one profile based on the source. Don't list all five to the user — propose silently and only ask if the source is genuinely ambiguous (e.g., a music-heavy talking-head where you can't tell if speech enhancement will help).
 
-| Profile | Use when | Flags |
-|---------|----------|-------|
-| **Talking head / presenter** (default) | One person speaks to camera; clean audio | `mode: precision`, `enable_speech_enhancement: true`, `enable_caption: true`, `enable_dynamic_duration: true`, `keep_the_same_format: true` |
-| **Podcast / audio-only** | The visual is static, doesn't matter, or doesn't exist | `mode: precision`, `translate_audio_only: true`, `enable_speech_enhancement: true`, `enable_caption: true` |
-| **Music / high-soundtrack** | Background music interferes with speech | `mode: precision`, `disable_music_track: true`, `enable_speech_enhancement: true`, `enable_dynamic_duration: true`, `keep_the_same_format: true` |
-| **Multi-speaker** | Two or more distinct speakers | Talking-head defaults + `speaker_num: <count>`. Speaker count is REQUIRED here — don't guess. |
-| **Corporate / branded** | Brand voice, glossary discipline, high-stakes | Talking-head defaults + (if user has one) `brand_voice_id`. Strongly consider proofreads for this profile. |
+| Profile                                | Use when                                               | Flags                                                                                                                                            |
+| -------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Talking head / presenter** (default) | One person speaks to camera; clean audio               | `mode: precision`, `enable_speech_enhancement: true`, `enable_caption: true`, `enable_dynamic_duration: true`, `keep_the_same_format: true`      |
+| **Podcast / audio-only**               | The visual is static, doesn't matter, or doesn't exist | `mode: precision`, `translate_audio_only: true`, `enable_speech_enhancement: true`, `enable_caption: true`                                       |
+| **Music / high-soundtrack**            | Background music interferes with speech                | `mode: precision`, `disable_music_track: true`, `enable_speech_enhancement: true`, `enable_dynamic_duration: true`, `keep_the_same_format: true` |
+| **Multi-speaker**                      | Two or more distinct speakers                          | Talking-head defaults + `speaker_num: <count>`. Speaker count is REQUIRED here — don't guess.                                                    |
+| **Corporate / branded**                | Brand voice, glossary discipline, high-stakes          | Talking-head defaults + (if user has one) `brand_voice_id`. Strongly consider proofreads for this profile.                                       |
 
 **Always:**
+
 - `mode: "precision"` unless the user explicitly asks for "fast" / "quick" / "speed".
 - `enable_dynamic_duration`: set based on the user's answer to the duration flexibility question in Phase 1. Default `true` (recommended) — lets translated speech breathe instead of being crammed into the source's exact timing. Set `false` only when the user explicitly needs fixed-length output. Tonal compression makes flexibility especially important for en→zh, en→ja, en→ko (Asian languages run shorter); de→en, ja→en (run longer); ar/he/ur (RTL + register shifts).
 - `keep_the_same_format: true` for visual translations — preserves the source's resolution and bitrate so the dubbed video matches the original's encoding.
@@ -177,7 +178,8 @@ Silent. Background work. Surface only on (a) per-language completion, (b) per-la
 
 Submit one job per target language using batch syntax (`--output-languages` accepts multiple).
 
-**MCP** *(single language only at time of writing)*:
+**MCP** _(single language only at time of writing)_:
+
 ```
 create_video_translation(
   video={type, url|asset_id},
@@ -192,6 +194,7 @@ create_video_translation(
 ```
 
 **CLI:**
+
 ```bash
 heygen video-translate create \
   -d '{"video":{"type":"url","url":"https://..."},"output_languages":["Spanish (Spain)","Japanese (Japan)"]}' \
@@ -278,7 +281,7 @@ One message per completed language. Format:
 
 If a language failed: one short line with the cause (from troubleshooting reference). Don't flood the user with retry options unless they ask. If the user batched many languages, deliver each as it completes — don't wait for all to finish before posting any.
 
-**Source-quality disclaimer.** Translation can't improve on the source. If the source has muffled audio, fast cuts, heavy occlusion of the face, or low resolution, lip-sync and voice quality will degrade. When you detect these conditions in Phase 2 (or the user mentions them), warn upfront. Don't surface this *after* a bad result.
+**Source-quality disclaimer.** Translation can't improve on the source. If the source has muffled audio, fast cuts, heavy occlusion of the face, or low resolution, lip-sync and voice quality will degrade. When you detect these conditions in Phase 2 (or the user mentions them), warn upfront. Don't surface this _after_ a bad result.
 
 ### Report feedback (CLI mode)
 
@@ -324,18 +327,20 @@ A 30-second triage in Phase 2 saves 10–30 minutes of bad translation. Watch/li
 ### Lip-sync ceiling
 
 Lip-sync is best on:
+
 - Stable, front-facing shots
 - ≥720p face resolution
 - Clean, well-lit faces
 - Minimal cuts (long takes work better)
 
 Lip-sync degrades on:
+
 - Profile shots, looking-down shots, partial-face occlusion
 - Fast cuts (<2s shots)
 - Low light, motion blur, or low-res faces
 - Heavy gesturing where the face moves rapidly
 
-If the user's source has these conditions, warn them in Phase 1/2: *"Heads up — the source has [X], so lip-sync won't be as tight as it would on a static talking-head. Want me to proceed anyway, or switch to audio-only translation?"*
+If the user's source has these conditions, warn them in Phase 1/2: _"Heads up — the source has [X], so lip-sync won't be as tight as it would on a static talking-head. Want me to proceed anyway, or switch to audio-only translation?"_
 
 ### Captions: burned-in vs sidecar
 
@@ -344,15 +349,16 @@ If the user's source has these conditions, warn them in Phase 1/2: *"Heads up �
 ### Audio-only translation
 
 `translate_audio_only: true` skips lip-sync entirely. Use it for:
+
 - Podcasts (the "video" is a static image or waveform)
 - Audio you'll re-composite into a different video later
 - Any case where lip-sync would be impossible (no face, very poor source face quality)
 
-Output is an audio file (typically MP3). Tell the user how to use it: *"This gives you a translated audio track. Composite it back over the original video in your editor, or use it standalone."* Do NOT pitch audio-only as a "quality workaround" for bad lip-sync — it's a different deliverable.
+Output is an audio file (typically MP3). Tell the user how to use it: _"This gives you a translated audio track. Composite it back over the original video in your editor, or use it standalone."_ Do NOT pitch audio-only as a "quality workaround" for bad lip-sync — it's a different deliverable.
 
 ### Cost & time awareness
 
-Translations bill by source video duration. A 5-minute video translated into 5 languages = 25 billable minutes. Surface time and cost expectations in Phase 1 when the user requests batches: *"That's 5 languages × 5 minutes = ~25 min of translation time. Each one will take 10–20 min to render. Sound good?"*
+Translations bill by source video duration. A 5-minute video translated into 5 languages = 25 billable minutes. Surface time and cost expectations in Phase 1 when the user requests batches: _"That's 5 languages × 5 minutes = ~25 min of translation time. Each one will take 10–20 min to render. Sound good?"_
 
 Don't quote dollar figures (pricing changes, varies by plan). Quote source minutes × language count, plus an honest render-time range.
 
@@ -360,15 +366,15 @@ Don't quote dollar figures (pricing changes, varies by plan). Quote source minut
 
 Common error responses → human-readable causes → next action:
 
-| Symptom | Likely cause | Fix |
-|---------|--------------|-----|
-| `400` "video URL not accessible" | URL requires auth, returned HTML, or wrong MIME | Ask for public URL or local file → upload route |
-| `400` "language not supported" | String didn't match canonical languages list | Re-run `languages list`, present closest matches |
-| `failed` status with "audio extraction" | Source has no audible speech, very corrupted audio, or wrong codec | Verify the source has speech; consider re-encoding |
-| `failed` with "speaker detection" | `speaker_num` mismatched actual speakers, or audio is too noisy | Re-submit with correct speaker count or `enable_speech_enhancement: true` |
-| Stuck >30 min in `running` | Backend queue / occasional stalls | Check status, give it 60 min total, then surface to user |
-| Lip-sync looks bad on output | Source face conditions (see lip-sync ceiling) | Re-frame expectation; offer audio-only as alternative |
-| Captions in wrong direction | RTL language with burned-in caption colliding with source layout | Switch to proofread + sidecar SRT |
+| Symptom                                 | Likely cause                                                       | Fix                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `400` "video URL not accessible"        | URL requires auth, returned HTML, or wrong MIME                    | Ask for public URL or local file → upload route                           |
+| `400` "language not supported"          | String didn't match canonical languages list                       | Re-run `languages list`, present closest matches                          |
+| `failed` status with "audio extraction" | Source has no audible speech, very corrupted audio, or wrong codec | Verify the source has speech; consider re-encoding                        |
+| `failed` with "speaker detection"       | `speaker_num` mismatched actual speakers, or audio is too noisy    | Re-submit with correct speaker count or `enable_speech_enhancement: true` |
+| Stuck >30 min in `running`              | Backend queue / occasional stalls                                  | Check status, give it 60 min total, then surface to user                  |
+| Lip-sync looks bad on output            | Source face conditions (see lip-sync ceiling)                      | Re-frame expectation; offer audio-only as alternative                     |
+| Captions in wrong direction             | RTL language with burned-in caption colliding with source layout   | Switch to proofread + sidecar SRT                                         |
 
 📖 **Full error → action table including auth and asset upload errors → [references/troubleshooting.md](references/troubleshooting.md)**
 
@@ -377,6 +383,7 @@ Common error responses → human-readable causes → next action:
 ## First-Time User Detection
 
 Signals the user is new to HeyGen translation specifically:
+
 - Asks "what languages do you support?"
 - Doesn't know about lip-sync vs audio-only
 - Hasn't used HeyGen before (no avatars, no past translations on `heygen video-translate list`)
@@ -389,7 +396,7 @@ When the source is borderline:
 
 > "Heads up — the source video has [muffled audio / dim lighting / fast cuts / heavy music / etc.]. The translation engine can't improve on the source, so the dub might inherit some of that. Want to proceed, fix the source first, or test with a short clip?"
 
-Don't surface this *after* a bad result. Surface it in Phase 2.
+Don't surface this _after_ a bad result. Surface it in Phase 2.
 
 ## Phase 2 / Roadmap (mention only if asked)
 

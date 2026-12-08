@@ -22,8 +22,8 @@ Probe, filmstrip and waveform every file (`invideo media metadata|video.frames|a
 
 ## What to read
 
-| The need | Read |
-|---|---|
+| The need                                                    | Read                        |
+| ----------------------------------------------------------- | --------------------------- |
 | Voice-over, music, sound effects, dialogue cleanup, dubbing | `references/voice-music.md` |
-| Generating images, video, voice, music and sound | `/invideo-generate` |
-| Mixing, ducking, loudness | `/invideo-timeline` |
+| Generating images, video, voice, music and sound            | `/invideo-generate`         |
+| Mixing, ducking, loudness                                   | `/invideo-timeline`         |

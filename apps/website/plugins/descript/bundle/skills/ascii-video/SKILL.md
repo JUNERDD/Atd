@@ -51,13 +51,13 @@ Both commands should succeed before moving on.
 
 Present the five templates:
 
-| Template | Description | Input |
-|----------|-------------|-------|
-| Music Visualizer | Audio-reactive ASCII visuals synced to a track | Audio file |
-| Intro Bumper | Short (5-15s) branded ASCII animation | None or logo image |
-| Social Clip | Portrait/square ASCII video for TikTok/IG/Shorts | Optional source video |
-| Lyric Video | ASCII visuals synced to lyrics with karaoke-style text | Audio + lyrics/SRT |
-| Product Launch | Product update/marketing video with ASCII aesthetic | Optional footage + script |
+| Template         | Description                                            | Input                     |
+| ---------------- | ------------------------------------------------------ | ------------------------- |
+| Music Visualizer | Audio-reactive ASCII visuals synced to a track         | Audio file                |
+| Intro Bumper     | Short (5-15s) branded ASCII animation                  | None or logo image        |
+| Social Clip      | Portrait/square ASCII video for TikTok/IG/Shorts       | Optional source video     |
+| Lyric Video      | ASCII visuals synced to lyrics with karaoke-style text | Audio + lyrics/SRT        |
+| Product Launch   | Product update/marketing video with ASCII aesthetic    | Optional footage + script |
 
 Once the user picks a template, read the corresponding reference file from `references/` for template-specific details.
 

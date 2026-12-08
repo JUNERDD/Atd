@@ -50,6 +50,7 @@ Write the change with `update_agent` on the dev agent, with a `version_descripti
   - Code-switching (mixing languages within a reply) only where callers do, such as English technical terms in Hindi. Speech mixes cleanly only in some pairs, such as Hindi and English; see [Multilingual voices](https://docs.cartesia.ai/build-with-cartesia/capability-guides/multilingual-voices.md#switching-languages-mid-conversation).
 
   See the cartesia-agents-prompting skill.
+
 - **Introduction.** Keep it in the primary language, apart from any line offering the switch.
 - **Knowledge base.** Documents in one language are translated by the agent as it answers, so the wording isn't checked against an approved translation. Where exact wording matters, such as policies or legal terms, suggest the user add translated documents. See the cartesia-agents-knowledge-base skill.
 - **Tools.** Results come back in whatever language the endpoint uses, and the agent reads them out in the caller's language. Callers may give values in their own language, such as a date said in Spanish, so parameter descriptions should say the format the endpoint expects. See the cartesia-agents-tools skill.
@@ -66,14 +67,14 @@ Run test calls on the dev agent (see the cartesia-agents skill) covering:
 
 To check across many calls, add a metric such as "Did the agent reply in the language the caller asked for?".
 
-| Symptom | Look at |
-|---|---|
-| Stays in the primary language after the caller asks | Whether the language is in `language.additional` |
+| Symptom                                                       | Look at                                                                                                     |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Stays in the primary language after the caller asks           | Whether the language is in `language.additional`                                                            |
 | Doesn't switch when the caller just speaks the other language | The default: the caller has to ask. If the user wants it to switch more readily, say so in the instructions |
-| English fillers or phrasing in another language | The instructions' language section |
-| Sounds accented in a language | Whether the voice's `accents` include that locale, or a preset `voice_id` for it |
-| Numbers or dates read the wrong way | The language's conventions, or a `normalization` preset |
-| A preset seems to have disappeared | An update sent `presets` without it |
+| English fillers or phrasing in another language               | The instructions' language section                                                                          |
+| Sounds accented in a language                                 | Whether the voice's `accents` include that locale, or a preset `voice_id` for it                            |
+| Numbers or dates read the wrong way                           | The language's conventions, or a `normalization` preset                                                     |
+| A preset seems to have disappeared                            | An update sent `presets` without it                                                                         |
 
 ## Docs
 

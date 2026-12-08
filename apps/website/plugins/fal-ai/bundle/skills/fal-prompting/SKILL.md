@@ -14,11 +14,11 @@ Model families have meaningful prompting nuances. A prompt that works on GPT Ima
 
 ## When to load which reference
 
-| Reference | Load when |
-|-----------|-----------|
-| [kling.md](references/kling.md) | Working with Kling video models (O3, v3), multi-prompt, element controls, Standard vs Pro tier |
+| Reference                                   | Load when                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [kling.md](references/kling.md)             | Working with Kling video models (O3, v3), multi-prompt, element controls, Standard vs Pro tier        |
 | [gpt-image-2.md](references/gpt-image-2.md) | Working with `openai/gpt-image-2` or `/edit`, structured prompts, EXACT TEXT, multi-image compositing |
-| [happy-horse.md](references/happy-horse.md) | Working with `alibaba/happy-horse/text-to-video` or `image-to-video`, brevity-first, camera language |
+| [happy-horse.md](references/happy-horse.md) | Working with `alibaba/happy-horse/text-to-video` or `image-to-video`, brevity-first, camera language  |
 
 ## Universal principles (all families)
 

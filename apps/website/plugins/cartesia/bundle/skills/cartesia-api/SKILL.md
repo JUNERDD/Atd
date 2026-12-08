@@ -80,7 +80,7 @@ Replace `/heads/main/` with `/tags/vX.X.X/` (e.g. `/tags/v3.2.0/`) to source cod
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | App or backend calling REST/WebSocket | [Python SDK](https://github.com/cartesia-ai/cartesia-python), [JS/TS SDK](https://github.com/cartesia-ai/cartesia-js), or native API requests / fetch |
 | IDE agent with MCP                    | Hosted `https://mcp.cartesia.ai/mcp` + docs fallback                                                                                                  |
-| Hosted voice agent, telephony, tools  | [Managed Agents](https://docs.cartesia.ai/agents/introduction.md)                                                                                         |
+| Hosted voice agent, telephony, tools  | [Managed Agents](https://docs.cartesia.ai/agents/introduction.md)                                                                                     |
 | OpenClaw bootstrap                    | `https://cartesia.sh/openclaw.md` then docs / `llms.txt`                                                                                              |
 
 ## Quick start (HTTP TTS, one-shot)

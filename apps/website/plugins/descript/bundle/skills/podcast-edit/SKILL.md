@@ -60,10 +60,10 @@ Filler words to catch: um, uh, like (filler use only), you know, right (rhetoric
 
 **Descript API — Steps 2a and 2b:**
 
-| Task | Agent prompt |
-|------|-------------|
-| Shorten word gaps | `"Shorten all word gaps to a maximum of 0.3 seconds"` |
-| Ignore filler words | `"Remove all filler words from the transcript"` |
+| Task                | Agent prompt                                          |
+| ------------------- | ----------------------------------------------------- |
+| Shorten word gaps   | `"Shorten all word gaps to a maximum of 0.3 seconds"` |
+| Ignore filler words | `"Remove all filler words from the transcript"`       |
 
 ### Step 3: Find the real interview start
 
@@ -87,8 +87,8 @@ All subsequent edits happen in the new copy. The original stays untouched as a b
 
 **Descript API:**
 
-| Task | Agent prompt |
-|------|-------------|
+| Task                 | Agent prompt                                                          |
+| -------------------- | --------------------------------------------------------------------- |
 | Duplicate and rename | `"Duplicate the current composition and rename the copy to '[name]'"` |
 
 ### Step 5: Trim the pre-interview intro
@@ -97,8 +97,8 @@ Delete everything before the confirmed start word from Step 3.
 
 **Descript API:**
 
-| Task | Agent prompt |
-|------|-------------|
+| Task       | Agent prompt                                                                  |
+| ---------- | ----------------------------------------------------------------------------- |
 | Trim intro | `"Remove everything from the beginning of the composition up to [timestamp]"` |
 
 ### Step 6: Find and remove the Q&A section
@@ -112,8 +112,8 @@ Show the user **15 words of context** around each cut point and get approval. Th
 
 **Descript API:**
 
-| Task | Agent prompt |
-|------|-------------|
+| Task               | Agent prompt                                                                   |
+| ------------------ | ------------------------------------------------------------------------------ |
 | Remove Q&A section | `"Remove the section from [Q&A start timestamp] to [goodbye start timestamp]"` |
 
 ### Step 7: Trim the ending
@@ -142,6 +142,7 @@ Present all 6 and offer your top picks. The user selects 2–3, totaling about 3
 Standard audio files (intro music, beat/bridge music, outro) typically live in Descript's shared media library or a team drive. The Descript API **cannot** pull from the shared library automatically — the user must manually drag them into the project's media panel in the desktop app.
 
 Ask the user to confirm:
+
 1. What their standard media files are called
 2. That they've been added to the project's media panel
 

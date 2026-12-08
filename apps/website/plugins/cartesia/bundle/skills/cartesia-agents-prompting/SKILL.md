@@ -38,6 +38,7 @@ Use these sections, in this order, each with a single `#` heading. Everything in
 Then a short "How you talk" block, because clean prose is what makes a voice sound synthetic. Give concrete sample lines, not a dial: fillers (um, uh, so, well), trailing off with an ellipsis, an occasional self-correction. Set the rate: about one every three or four turns, at most one per reply, and most turns none. Ordinary filler words and ellipses sound right in every voice; stutters with hyphens or restarts with dashes depend on the voice, so use them sparingly. Use less of all this for serious or regulated settings.
 
 **# Guardrails.** Behaviors that hold whatever the caller says:
+
 - Off-topic requests: redirect to what the agent handles, or to where the caller can get help.
 - Facts it wasn't given: use the not-knowing line, and offer to take a note.
 - Payment details, government IDs, passwords, and one-time codes: say where those are handled instead, unless the job needs that exact item.

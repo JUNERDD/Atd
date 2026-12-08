@@ -12,9 +12,9 @@ license: MIT
 
 This skill covers two complementary ways to build multi-step media pipelines on fal.ai. They share endpoints and concepts but differ in deliverable.
 
-| Mode | Deliverable | When to use |
-|------|-------------|-------------|
-| **A. Workflow JSON** | A portable `.json` file the fal.ai workflow runtime executes | The user wants a reusable, shareable workflow asset; the pipeline graph is fixed at design time |
+| Mode                              | Deliverable                                                           | When to use                                                                                                     |
+| --------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **A. Workflow JSON**              | A portable `.json` file the fal.ai workflow runtime executes          | The user wants a reusable, shareable workflow asset; the pipeline graph is fixed at design time                 |
 | **B. genmedia CLI orchestration** | A sequence of `genmedia run / status / upload` calls (often scripted) | Local scripting, exploratory pipelines, dataset jobs, branching logic, or pipelines that need conditional steps |
 
 If unsure: prefer Mode A when the result is a deliverable for someone else to run; Mode B when you are running it yourself or steps need runtime decisions.
@@ -26,6 +26,7 @@ If unsure: prefer Mode A when the result is a deliverable for someone else to ru
 Generate **100% working, production-ready fal.ai workflow JSON files**. Workflows chain multiple AI models together via a declarative graph.
 
 **JSON-mode references:**
+
 - [MODELS.md](references/MODELS.md), model configurations for JSON nodes
 - [PATTERNS.md](references/PATTERNS.md), reusable JSON workflow patterns
 - [EXAMPLES.md](references/EXAMPLES.md), code snippets and partial examples
@@ -36,6 +37,7 @@ Generate **100% working, production-ready fal.ai workflow JSON files**. Workflow
 Plan and execute a sequence of `genmedia` calls with clear inputs, outputs, dependencies, and quality checks. Use this when a single model call is not enough and the orchestration happens in your shell, not on fal.ai.
 
 **CLI-mode references:**
+
 - [pipeline-patterns.md](references/pipeline-patterns.md), fan-out, sequential composition, frame bridging, multi-modal assembly, variation matrices
 - [node-rules.md](references/node-rules.md), per-role rules (planner / generator / editor / utility / QA / manifest)
 - [utility-endpoints.md](references/utility-endpoints.md), utility endpoint catalog (resize, composite, mask, audio, subtitle, etc.)
@@ -53,9 +55,9 @@ For default endpoint choices in Mode B, consult `fal-models-catalog`. Always run
 
 ⚠️ **ONLY TWO VALID NODE TYPES EXIST:**
 
-| Type | Purpose |
-|------|---------|
-| `"run"` | Execute a model/app |
+| Type        | Purpose                |
+| ----------- | ---------------------- |
+| `"run"`     | Execute a model/app    |
 | `"display"` | Output results to user |
 
 **❌ INVALID:** `type: "input"` - This does NOT exist! Input is defined ONLY in `schema.input`.
@@ -64,65 +66,65 @@ For default endpoint choices in Mode B, consult `fal-models-catalog`. Always run
 
 ```json
 {
- "name": "my-workflow",
- "title": "My Workflow",
- "contents": {
- "name": "workflow",
- "nodes": {
- "output": {
- "type": "display",
- "id": "output",
- "depends": ["node-image"],
- "input": {},
- "fields": { "image": "$node-image.images.0.url" }
- },
- "node-image": {
- "type": "run",
- "id": "node-image",
- "depends": ["input"],
- "app": "fal-ai/flux/dev",
- "input": { "prompt": "$input.prompt" }
- }
- },
- "output": { "image": "$node-image.images.0.url" },
- "schema": {
- "input": {
- "prompt": {
- "name": "prompt",
- "label": "Prompt",
- "type": "string",
- "required": true,
- "modelId": "node-image"
- }
- },
- "output": {
- "image": { "name": "image", "label": "Generated Image", "type": "string" }
- }
- },
- "version": "1",
- "metadata": {
- "input": { "position": { "x": 0, "y": 0 } },
- "description": "Simple text to image workflow"
- }
- },
- "is_public": true,
- "user_id": "",
- "user_nickname": "",
- "created_at": ""
+  "name": "my-workflow",
+  "title": "My Workflow",
+  "contents": {
+    "name": "workflow",
+    "nodes": {
+      "output": {
+        "type": "display",
+        "id": "output",
+        "depends": ["node-image"],
+        "input": {},
+        "fields": { "image": "$node-image.images.0.url" }
+      },
+      "node-image": {
+        "type": "run",
+        "id": "node-image",
+        "depends": ["input"],
+        "app": "fal-ai/flux/dev",
+        "input": { "prompt": "$input.prompt" }
+      }
+    },
+    "output": { "image": "$node-image.images.0.url" },
+    "schema": {
+      "input": {
+        "prompt": {
+          "name": "prompt",
+          "label": "Prompt",
+          "type": "string",
+          "required": true,
+          "modelId": "node-image"
+        }
+      },
+      "output": {
+        "image": { "name": "image", "label": "Generated Image", "type": "string" }
+      }
+    },
+    "version": "1",
+    "metadata": {
+      "input": { "position": { "x": 0, "y": 0 } },
+      "description": "Simple text to image workflow"
+    }
+  },
+  "is_public": true,
+  "user_id": "",
+  "user_nickname": "",
+  "created_at": ""
 }
 ```
 
 ### Reference Syntax
 
-| Reference | Use Case | Example |
-|-----------|----------|---------|
-| `$input.field` | Input value | `$input.prompt` |
-| `$node.output` | LLM text output | `$node-llm.output` |
-| `$node.images.0.url` | First image URL | `$node-img.images.0.url` |
-| `$node.image.url` | Single image URL | `$node-upscale.image.url` |
-| `$node.video.url` | Video URL | `$node-vid.video.url` |
-| `$node.audio_file.url` | Audio URL | `$node-music.audio_file.url` |
-| `$node.frame.url` | Extracted frame | `$node-extract.frame.url` |
+| Reference              | Use Case         | Example                      |
+| ---------------------- | ---------------- | ---------------------------- |
+| `$input.field`         | Input value      | `$input.prompt`              |
+| `$node.output`         | LLM text output  | `$node-llm.output`           |
+| `$node.images.0.url`   | First image URL  | `$node-img.images.0.url`     |
+| `$node.image.url`      | Single image URL | `$node-upscale.image.url`    |
+| `$node.video.url`      | Video URL        | `$node-vid.video.url`        |
+| `$node.audio_file.url` | Audio URL        | `$node-music.audio_file.url` |
+| `$node.frame.url`      | Extracted frame  | `$node-extract.frame.url`    |
 
 ### CRITICAL: No String Interpolation
 
@@ -204,16 +206,16 @@ For default endpoint choices in Mode B, consult `fal-models-catalog`. Always run
 
 ### Output References
 
-| Model Type | Output Reference |
-|------------|------------------|
-| LLM | `$node.output` |
-| Text Concat | `$node.results` |
-| Merge Text | `$node.text` |
-| Image Gen (array) | `$node.images.0.url` |
-| Image Process (single) | `$node.image.url` |
-| Video | `$node.video.url` |
-| Music | `$node.audio_file.url` |
-| Frame Extract | `$node.frame.url` |
+| Model Type             | Output Reference       |
+| ---------------------- | ---------------------- |
+| LLM                    | `$node.output`         |
+| Text Concat            | `$node.results`        |
+| Merge Text             | `$node.text`           |
+| Image Gen (array)      | `$node.images.0.url`   |
+| Image Process (single) | `$node.image.url`      |
+| Video                  | `$node.video.url`      |
+| Music                  | `$node.audio_file.url` |
+| Frame Extract          | `$node.frame.url`      |
 
 Use `genmedia models "<query>" --json` or `genmedia models --category <cat> --json` to discover current models. See `references/MODELS.md` for workflow code templates.
 
@@ -281,28 +283,36 @@ Then write the corresponding `input` block in the workflow JSON.
 ## Troubleshooting
 
 ### Invalid Node Type Error (MOST COMMON)
+
 ```
 Error: unexpected value; permitted: 'run', 'display', field required
 ```
+
 **Cause:** You created a node with `type: "input"` which does NOT exist.
 **Solution:** Remove ANY node with `type: "input"`. Define input fields ONLY in `schema.input`.
 
 ### Dependency Error
+
 ```
 Error: Node references $node-x but doesn't depend on it
 ```
+
 **Solution:** Add the referenced node to the `depends` array.
 
 ### ID Mismatch Error
+
 ```
 Error: Node key "my-node" doesn't match id "different-id"
 ```
+
 **Solution:** Ensure the object key matches the `id` field exactly.
 
 ### LLM Vision Error
+
 ```
 Error: image_urls provided but using text-only router
 ```
+
 **Solution:** Switch to `openrouter/router/vision` when analyzing images.
 
 ---
@@ -310,11 +320,13 @@ Error: image_urls provided but using text-only router
 ## Finding Model Schemas
 
 Every model's input/output schema:
+
 ```
 https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=[endpoint_id]
 ```
 
 Example:
+
 ```
 https://fal.ai/api/openapi/queue/openapi.json?endpoint_id=fal-ai/nano-banana-pro
 ```
@@ -339,51 +351,51 @@ Ask only for missing information that changes the pipeline:
 
 1. Write a short pipeline graph before running anything.
 
- ```text
- input assets -> planner -> generation nodes -> utility nodes -> QA -> final outputs
- ```
+```text
+input assets -> planner -> generation nodes -> utility nodes -> QA -> final outputs
+```
 
 2. Resolve endpoints for each role. Check known endpoint IDs first via `fal-models-catalog`.
 
- ```bash
- genmedia models --endpoint_id <endpoint_id> --json
- ```
+```bash
+genmedia models --endpoint_id <endpoint_id> --json
+```
 
- Use text search only as fallback discovery for roles not covered:
+Use text search only as fallback discovery for roles not covered:
 
- ```bash
- genmedia models "image generation product photography" --json
- genmedia docs "fal.ai workflow utility endpoints" --json
- ```
+```bash
+genmedia models "image generation product photography" --json
+genmedia docs "fal.ai workflow utility endpoints" --json
+```
 
 3. Inspect every endpoint before use.
 
- ```bash
- genmedia schema <endpoint_id> --json
- genmedia pricing <endpoint_id> --json
- ```
+```bash
+genmedia schema <endpoint_id> --json
+genmedia pricing <endpoint_id> --json
+```
 
 4. Upload local files once and reuse returned URLs.
 
- ```bash
- genmedia upload ./input.png --json
- ```
+```bash
+genmedia upload ./input.png --json
+```
 
 5. Run each node with JSON output. Use `--async` for slow generation; poll with `genmedia status`.
 
- ```bash
- genmedia run <endpoint_id> --<field> "<value>" --json
- genmedia run <endpoint_id> --<field> "<value>" --async --json
- genmedia status <endpoint_id> <request_id> --download "./outputs/workflow/{request_id}_{index}.{ext}" --json
- ```
+```bash
+genmedia run <endpoint_id> --<field> "<value>" --json
+genmedia run <endpoint_id> --<field> "<value>" --async --json
+genmedia status <endpoint_id> <request_id> --download "./outputs/workflow/{request_id}_{index}.{ext}" --json
+```
 
 6. For downstream nodes, pass the media URL from the previous result. Only upload local intermediate files when no URL is available.
 
 7. Download final assets with templates that cannot collide:
 
- ```bash
- --download "./outputs/workflow/{request_id}_{index}.{ext}"
- ```
+```bash
+--download "./outputs/workflow/{request_id}_{index}.{ext}"
+```
 
 8. Return a compact manifest (see [node-rules.md](references/node-rules.md) for the manifest schema).
 

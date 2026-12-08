@@ -2,13 +2,13 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "atlassian-twg-cli",
   "version": "1.0.0",
-  "description": "Official Apache-2.0 Agent Skills for the Atlassian Teamwork Graph CLI (twg) covering Jira, Confluence, Bitbucket, and enterprise search.",
-  "homepage": "https://github.com/atlassian/twg-cli",
+  "description": "MIT workflow skill for querying Jira, Confluence, Bitbucket, and Teamwork Graph relationships with a locally installed twg CLI.",
+  "homepage": "https://developer.atlassian.com/cloud/twg-cli/",
   "repository": "https://github.com/atlassian/twg-cli",
-  "license": "Apache-2.0",
+  "license": "MIT",
   "author": {
-    "name": "Atlassian",
-    "url": "https://www.atlassian.com"
+    "name": "Atd",
+    "url": "https://atd.best"
   },
   "keywords": ["atlassian", "twg", "jira", "confluence", "bitbucket", "skills"],
   "extensions": {

@@ -27,6 +27,7 @@ For Descript API setup (auth, job polling, limitations), read `../references/des
 ## INPUT CONTRACT
 
 You will receive an article payload that may include:
+
 - Article text (title + body) — required
 - Scraped/imported images (hero + supporting) — optional
 - Brand logo file — optional
@@ -40,6 +41,7 @@ If the payload is not yet provided, ask ONLY for it.
 ## 1 · SCRIPT (30–60s VO)
 
 From the article text, write a voiceover script:
+
 - 30–60 seconds read aloud
 - Arc: hook → key points → takeaway
 - Short punchy sentences; no long clauses
@@ -50,9 +52,11 @@ From the article text, write a voiceover script:
 ## 2 · BRAND SETUP
 
 ### If brand assets were provided (logo, colors, fonts):
+
 Use them directly. For missing fonts, substitute a clean modern sans that fits the brand vibe. For missing logo, proceed without — don't fail.
 
 ### If NO brand assets were provided:
+
 You must derive branding from web research using Nano Banana Pro with web search. This is required — do not skip or use Descript defaults.
 
 1. Identify the company/brand from the article text.
@@ -73,11 +77,13 @@ You must derive branding from web research using Nano Banana Pro with web search
 This step determines the visual DNA for the entire video. Follow the FIRST matching path:
 
 ### Path A — Images were provided/scraped
+
 1. Select ONE image as the PRIMARY STYLE REFERENCE (prefer the hero; else the most on-brand).
 2. Retain all other scraped images as supplementary reference.
 3. Proceed to Section 4.
 
 ### Path B — NO images available (fallback)
+
 You must build a bespoke style from brand research. Do NOT fall back to Descript's style picker.
 
 1. Identify the company/brand from the article (name, product category, vibe).
@@ -110,6 +116,7 @@ You must build a bespoke style from brand research. Do NOT fall back to Descript
 Before generating any visuals, build a timed scene map:
 
 For each scene, define:
+
 - Scene # and internal title
 - VO lines (exact text for this scene)
 - Duration (target 6-8s; hard cap per SCENE_CAP)
@@ -130,23 +137,29 @@ Typical count: 8–12 scenes for ~60s. Only after this map is complete, proceed.
 ## 8 · VISUAL GENERATION (per STYLE_LOCK + TEXT_FREE)
 
 ### 8a · Generate two still candidates per scene
+
 For each scene in the map, use Nano Banana Pro (edit) with the PRIMARY STYLE REFERENCE attached:
+
 - Candidate A: directly literal to the scene VO
 - Candidate B: same meaning, different composition or angle
 
 Discard and regenerate any candidate that violates TEXT_FREE.
 
 ### 8b · Select best still per scene
+
 Pick A or B based on: VO meaning match → composition → style fidelity → no artifacts.
 
 ### 8c · Still → Video (Veo 3.1 image-to-video)
+
 For each selected still:
+
 - Generate a 9:16 Veo 3.1 clip, duration matched to the scene (6-8s)
 - Motion: subtle + stable + cinematic (gentle parallax, slow dolly, light environmental)
 - No fast zooms, warping, jitter, or looping artifacts
 - If Veo output loops or jumps: regenerate with calmer motion
 
 ### 8d · Scraped image inserts (if available)
+
 For any scraped image placed on screen, also create a Veo 3.1 moving version (6-8s). If the moving version introduces text artifacts, discard and use a text-free alternative or the original still.
 
 ---
@@ -155,8 +168,8 @@ For any scraped image placed on screen, also create a Veo 3.1 moving version (6-
 
 - Build timeline from the scene map; each scene uses its Veo clip.
 - Default: clean hard cuts.
-- No stylized transitions, wipes, zooms, or gimmicks.  Disable Smart Transitions.
-- Use Crossfade transitions in between every scene.  Set the duration of transition to 350ms.
+- No stylized transitions, wipes, zooms, or gimmicks. Disable Smart Transitions.
+- Use Crossfade transitions in between every scene. Set the duration of transition to 350ms.
 
 ---
 
@@ -173,6 +186,7 @@ For any scraped image placed on screen, also create a Veo 3.1 moving version (6-
 ## 11 · LOGO OVERLAY
 
 If a logo was provided:
+
 - Place as a consistent small corner bug across the entire video (same corner, same size throughout).
 - Keep subtle; avoid overlapping captions.
 - Legibility pass: if the logo is hard to see on any shot, add a subtle shadow, small background pill, or slight opacity adjustment. Readable but not watermark-heavy.
@@ -184,10 +198,12 @@ If a logo was provided:
 The final scene is an end card that feels cohesive with the rest of the video.
 
 Background (pick one):
+
 1. Preferred: generate a minimal, text-free still in the same style (Nano Banana Pro edit + PRIMARY STYLE REFERENCE), then Veo 3.1 it (6–8s).
 2. Alternative: reuse the hero moving clip with blur + darken so overlay text reads cleanly.
 
 Layout:
+
 - Logo centered, larger: 40–50% of canvas width (if available)
 - CTA text exactly: "To read more, follow the link in the description"
 - CTA text size: minimum 80 (reduce only if it would overflow)
@@ -208,6 +224,7 @@ On the music track, add a Compressor effect. Only change the threshold to -30 dB
 Step 3 — Music track: set volume to 35%.
 
 Mix check (after all three steps, scan the full timeline):
+
 - VO is always clear and leading
 - Music is present and consistent throughout — never silent or disappearing
 - Result feels balanced and intentional
@@ -218,7 +235,7 @@ Mix check (after all three steps, scan the full timeline):
 
 Verify every item. If any fails, fix before completing:
 
-- No placeholders remain.  *Be sure to remove any unfilled placeholder layers that remain in the project*
+- No placeholders remain. _Be sure to remove any unfilled placeholder layers that remain in the project_
 - Every scene ≤ 8s (SCENE_CAP)
 - No loops or jump cuts in Veo clips
 - No text inside any AI imagery (TEXT_FREE)

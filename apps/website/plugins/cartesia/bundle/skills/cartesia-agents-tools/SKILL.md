@@ -24,11 +24,11 @@ If the user describes the agent deciding something important from the instructio
 
 ## Pick the kind of tool
 
-| The agent needs to | Kind | Where it lives |
-|---|---|---|
-| End the call, transfer, press keypad tones, detect voicemail, or wait while the caller takes a moment | System tool | `config.system_tools` on the agent |
-| Read or change data in another system: the user's API or a third-party service | Webhook tool | A shared tool, attached by ID |
-| Do something in the user's own app, such as open a page or read on-screen state | Client tool | A shared tool, attached by ID |
+| The agent needs to                                                                                    | Kind         | Where it lives                     |
+| ----------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------- |
+| End the call, transfer, press keypad tones, detect voicemail, or wait while the caller takes a moment | System tool  | `config.system_tools` on the agent |
+| Read or change data in another system: the user's API or a third-party service                        | Webhook tool | A shared tool, attached by ID      |
+| Do something in the user's own app, such as open a page or read on-screen state                       | Client tool  | A shared tool, attached by ID      |
 
 Client tools only run on calls that come through the user's app over the [WebSocket API](https://docs.cartesia.ai/line/integrations/websocket-api.md). On phone calls and Playground previews the agent does not see them, so a phone agent that needs data must use a webhook tool.
 
@@ -149,13 +149,13 @@ The MCP cannot call a tool on its own; test it on a call.
 3. Ask the caller to try the normal case, a value the tool cannot find, and a request the tool should not be used for.
 4. Read `get_agent_call_logs` for the request and the error, then `get_agent_call` for what the model did with the result.
 
-| Symptom | Look at |
-|---|---|
-| Never called | The tool's description, whether it is attached, and whether the instructions say when to use it |
-| Called at the wrong time | The description, and the transfer `condition` for transfers |
-| Wrong or missing arguments | Parameter descriptions and `enum`, and whether the caller was asked for the value |
-| Request skipped for a missing variable | The call's `dynamic_variables`, or the assignment that should have set it |
-| Failed or timed out | The call logs, `response_timeout_secs`, the URL, and the credentials in the Playground |
-| Long silence before the answer | `pre_tool_speech`, `execution_mode`, and how long the endpoint takes |
-| Agent read out raw data | The response is too large or not shaped for the model; ask the user to return less, or say in the instructions how to summarize it |
-| Client tool never fired | The call did not come through the WebSocket API, or the app does not handle that tool name |
+| Symptom                                | Look at                                                                                                                            |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Never called                           | The tool's description, whether it is attached, and whether the instructions say when to use it                                    |
+| Called at the wrong time               | The description, and the transfer `condition` for transfers                                                                        |
+| Wrong or missing arguments             | Parameter descriptions and `enum`, and whether the caller was asked for the value                                                  |
+| Request skipped for a missing variable | The call's `dynamic_variables`, or the assignment that should have set it                                                          |
+| Failed or timed out                    | The call logs, `response_timeout_secs`, the URL, and the credentials in the Playground                                             |
+| Long silence before the answer         | `pre_tool_speech`, `execution_mode`, and how long the endpoint takes                                                               |
+| Agent read out raw data                | The response is too large or not shaped for the model; ask the user to return less, or say in the instructions how to summarize it |
+| Client tool never fired                | The call did not come through the WebSocket API, or the app does not handle that tool name                                         |

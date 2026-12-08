@@ -14,23 +14,23 @@ A recipe is a use-case-driven pipeline. It tells you the inputs to collect, the 
 
 Recipes use `genmedia` for execution and `fal-models-catalog` for endpoint defaults. They differ from `fal-workflow`:
 
-- **fal-workflow** = how to *build* a pipeline (JSON authoring or CLI orchestration patterns), generic
-- **fal-recipes** = how to *produce a specific kind of content*, opinionated by use case
+- **fal-workflow** = how to _build_ a pipeline (JSON authoring or CLI orchestration patterns), generic
+- **fal-recipes** = how to _produce a specific kind of content_, opinionated by use case
 
 ## Available recipes
 
-| Reference | Use for |
-|-----------|---------|
-| [cinematography.md](references/cinematography.md) | Cinematic stills and video, shot language, lighting, lens, color grade |
-| [character-design.md](references/character-design.md) | Original characters with consistent identity across shots |
-| [commercial.md](references/commercial.md) | Product photography, ads, e-commerce batches, hero shots |
-| [storytelling.md](references/storytelling.md) | Multi-shot narratives, short films, ads, brand films, social stories |
-| [character-lipsync.md](references/character-lipsync.md) | Talking head / lip-sync video (TTS → animated portrait) |
-| [image-restoration.md](references/image-restoration.md) | Smart-dispatch restoration, deblur, denoise, dehaze, fix faces, document restore |
-| [virtual-tryon.md](references/virtual-tryon.md) | Apply a garment onto a person photo (with optional cleanup chain) |
-| [video-with-audio.md](references/video-with-audio.md) | Add narration / SFX / music to a silent video |
-| [product-shot.md](references/product-shot.md) | Hero product photography from a packshot reference |
-| [realism.md](references/realism.md) | Photoreal stills (candid, editorial, documentary, archival, food, nature, architectural) with an anti-AI-look checklist |
+| Reference                                               | Use for                                                                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [cinematography.md](references/cinematography.md)       | Cinematic stills and video, shot language, lighting, lens, color grade                                                  |
+| [character-design.md](references/character-design.md)   | Original characters with consistent identity across shots                                                               |
+| [commercial.md](references/commercial.md)               | Product photography, ads, e-commerce batches, hero shots                                                                |
+| [storytelling.md](references/storytelling.md)           | Multi-shot narratives, short films, ads, brand films, social stories                                                    |
+| [character-lipsync.md](references/character-lipsync.md) | Talking head / lip-sync video (TTS → animated portrait)                                                                 |
+| [image-restoration.md](references/image-restoration.md) | Smart-dispatch restoration, deblur, denoise, dehaze, fix faces, document restore                                        |
+| [virtual-tryon.md](references/virtual-tryon.md)         | Apply a garment onto a person photo (with optional cleanup chain)                                                       |
+| [video-with-audio.md](references/video-with-audio.md)   | Add narration / SFX / music to a silent video                                                                           |
+| [product-shot.md](references/product-shot.md)           | Hero product photography from a packshot reference                                                                      |
+| [realism.md](references/realism.md)                     | Photoreal stills (candid, editorial, documentary, archival, food, nature, architectural) with an anti-AI-look checklist |
 
 ## How to choose a recipe
 

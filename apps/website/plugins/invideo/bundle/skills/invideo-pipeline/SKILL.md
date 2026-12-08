@@ -1,6 +1,6 @@
 ---
 name: invideo-pipeline
-description: "Use for scale and automation: a CSV to many videos, `--json`, idempotency keys, CI with device sign-in, outreach at scale, course batches, bulk orders, and several agents sharing one project."
+description: 'Use for scale and automation: a CSV to many videos, `--json`, idempotency keys, CI with device sign-in, outreach at scale, course batches, bulk orders, and several agents sharing one project.'
 license: Apache-2.0
 ---
 
@@ -48,8 +48,8 @@ Register a name that says your role, own one part, read the inbox and the timeli
 
 ## By type
 
-| Video | Focus |
-|---|---|
-| Outreach | A few real seconds from the sender up front, then a shared body about the prospect's own problem. |
+| Video        | Focus                                                                                                                              |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Outreach     | A few real seconds from the sender up front, then a shared body about the prospect's own problem.                                  |
 | Course batch | Lessons under six minutes. Lock lesson one as the reference; one loudness, one look. At the end, watch the first next to the last. |
-| Bulk order | Pilot the easiest and hardest item. Every client note goes into one style sheet the rest are checked against. |
+| Bulk order   | Pilot the easiest and hardest item. Every client note goes into one style sheet the rest are checked against.                      |

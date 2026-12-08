@@ -59,9 +59,11 @@ Repeat until the user is happy:
 1. **Change one thing.** Make one change on the dev agent and set `version_description` to what changed and why. One change per version makes results comparable and rollback simple.
 
    Only changes to the agent itself (`create_agent`, `update_agent`, and the attach and detach tools) create versions. Edits to a tool, a knowledge document or folder, or an event webhook take effect for every agent that uses it, with no version to roll back to. Before editing one, check which agents use it (`get_agent_tool` with `expand`, `get_knowledge_folder`), and prefer creating a new one and attaching it to the dev agent.
+
 2. **Test it.** The agent must be tested by a person. Ask the user whether they'd rather talk to it in the browser or take a call on their phone. For the browser, send them the `playground_url`. For a phone call, ask for their phone number in plain words, convert it to the `+` and country code format yourself (`+14155551234`), and read it back to confirm. Find a number to call from with `list_phone_numbers` (or get one, see [Go live](#go-live)), then call `create_agent_calls` with the dev agent and a short `max_call_duration_minutes`.
 
    Suggest what to try: the normal path, and the case the change was meant to fix. Before a larger change, also try a caller who goes off topic, interrupts, gives wrong details, or asks for a human. If there is a brief, use its test calls and success checks.
+
 3. **Review the call.** See [Review a call](#review-a-call). Check whether the change did what it was meant to and whether anything else got worse.
 4. **Decide with the user.**
    - Keep: go back to step 1 for the next change, or go live.
@@ -76,29 +78,29 @@ Repeat until the user is happy:
 4. When reviewing an older call, read the config that ran with `get_agent_version` and the call's `agent_version_id`.
 5. Explain what happened and propose the smallest change that fixes it.
 
-| Symptom | Look at |
-|---|---|
-| Made up facts | The instructions, and whether the right knowledge is attached and `ready` |
-| Never called a tool | The tool's `description` and whether the instructions say when to call it |
-| Tool failed or timed out | The call logs, the tool's timeout, and the user's endpoint |
-| Long silences | `latency_ms` per metric, the tool execution settings, the model |
-| Talked over the caller or cut them off | [Turn settings](https://docs.cartesia.ai/agents/configuration.md#turn-settings) |
-| Misheard names or terms | `config.keyterms` |
-| Mispronounced words | A [pronunciation dictionary](https://docs.cartesia.ai/agents/configuration.md#audio-output) |
-| Hung up early or never hung up | `end_reason`, the end call system tool, and when the instructions say to end |
-| Blank `{{variables}}` | The call's `dynamic_variables`. Sample values only apply to test calls |
+| Symptom                                | Look at                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Made up facts                          | The instructions, and whether the right knowledge is attached and `ready`                   |
+| Never called a tool                    | The tool's `description` and whether the instructions say when to call it                   |
+| Tool failed or timed out               | The call logs, the tool's timeout, and the user's endpoint                                  |
+| Long silences                          | `latency_ms` per metric, the tool execution settings, the model                             |
+| Talked over the caller or cut them off | [Turn settings](https://docs.cartesia.ai/agents/configuration.md#turn-settings)             |
+| Misheard names or terms                | `config.keyterms`                                                                           |
+| Mispronounced words                    | A [pronunciation dictionary](https://docs.cartesia.ai/agents/configuration.md#audio-output) |
+| Hung up early or never hung up         | `end_reason`, the end call system tool, and when the instructions say to end                |
+| Blank `{{variables}}`                  | The call's `dynamic_variables`. Sample values only apply to test calls                      |
 
 To check behavior across many calls, create a metric with `create_agent_metric` whose prompt asks one yes-or-no question, such as "Did the agent read the appointment time back to the caller?". Attach it with `attach_agent_metric` and read scores with `list_agent_metric_results`. Metrics only score calls that finish after they are attached.
 
 ## Add capabilities
 
-| The agent needs to | Use |
-|---|---|
-| End the call, transfer, press keys, detect voicemail, or stay silent for a turn | A system tool in `config.system_tools` |
-| Look up or change data in the user's systems during a call | A `webhook` tool (`create_agent_tool`, then `attach_agent_tool`) |
-| Do something in the caller's app, such as show a screen | A `client` tool. Only works when the call runs through the user's app over WebSocket |
-| Answer from documents: FAQs, policies, product details | A knowledge folder or documents, then attach them |
-| Tell the user's system when calls start or end | An event webhook in `config.event_webhook_id`. The agent cannot call it |
+| The agent needs to                                                              | Use                                                                                  |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| End the call, transfer, press keys, detect voicemail, or stay silent for a turn | A system tool in `config.system_tools`                                               |
+| Look up or change data in the user's systems during a call                      | A `webhook` tool (`create_agent_tool`, then `attach_agent_tool`)                     |
+| Do something in the caller's app, such as show a screen                         | A `client` tool. Only works when the call runs through the user's app over WebSocket |
+| Answer from documents: FAQs, policies, product details                          | A knowledge folder or documents, then attach them                                    |
+| Tell the user's system when calls start or end                                  | An event webhook in `config.event_webhook_id`. The agent cannot call it              |
 
 Webhook and client tools have no default [execution settings](https://docs.cartesia.ai/agents/tools.md#execution-settings), so decide them with the user. If a tool needs credentials, the user adds them in the Playground (see [Rules](#rules)). Then say in the instructions when to call each tool and what to do with its result. For defining, testing, and debugging tools, see the cartesia-agents-tools skill.
 

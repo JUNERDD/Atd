@@ -87,13 +87,13 @@ Run a test call on the dev agent (see the cartesia-agents skill) and ask the cal
 
 Then read the call with `get_agent_call_logs` and `get_agent_call`.
 
-| Symptom | Look at |
-|---|---|
-| Says it doesn't know something a document covers | Whether the document is attached to this agent and `ready`; whether its headings and wording match how callers ask |
-| Gives an old answer | Whether an older document with the same facts is still attached |
-| Makes up an answer | Whether the instructions say what to do when the knowledge base has no answer (see the cartesia-agents-prompting skill) |
-| Mixes up two products or policies | Documents that cover several topics at once; split them |
-| Reads out long passages | The instructions, which should say to answer in a sentence or two |
+| Symptom                                          | Look at                                                                                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| Says it doesn't know something a document covers | Whether the document is attached to this agent and `ready`; whether its headings and wording match how callers ask      |
+| Gives an old answer                              | Whether an older document with the same facts is still attached                                                         |
+| Makes up an answer                               | Whether the instructions say what to do when the knowledge base has no answer (see the cartesia-agents-prompting skill) |
+| Mixes up two products or policies                | Documents that cover several topics at once; split them                                                                 |
+| Reads out long passages                          | The instructions, which should say to answer in a sentence or two                                                       |
 
 ## Docs
 

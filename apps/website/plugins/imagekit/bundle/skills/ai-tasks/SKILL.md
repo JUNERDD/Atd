@@ -9,6 +9,7 @@ license: MIT
 # AI Tasks Skill
 
 ## When to use
+
 - User wants to tag images with business-specific categories
 - User needs controlled vocabularies (predefined value lists)
 - User wants yes/no quality checks on images
@@ -25,7 +26,9 @@ Each AI Task contains **1-10 sub-tasks** with:
 ## Action Types
 
 ### select_tags
+
 Adds tags from vocabulary. Supports multiple selections.
+
 ```json
 {
   "type": "select_tags",
@@ -36,7 +39,9 @@ Adds tags from vocabulary. Supports multiple selections.
 ```
 
 ### select_metadata
+
 Sets custom metadata field (field must exist in DAM).
+
 ```json
 {
   "type": "select_metadata",
@@ -48,7 +53,9 @@ Sets custom metadata field (field must exist in DAM).
 ```
 
 ### yes_no
+
 Binary quality check with conditional actions.
+
 ```json
 {
   "type": "yes_no",

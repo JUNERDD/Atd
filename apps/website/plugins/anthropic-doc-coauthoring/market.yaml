@@ -4,9 +4,9 @@ updated: 2026-12-08
 en:
   title: Doc Co-authoring
   tagline: Follow a structured 3-stage workflow to co-write specs and PRDs.
-  summary: An official Apache-2.0 writing workflow skill from Anthropic that guides context gathering, iterative section drafting, and reader testing with zero setup.
+  summary: An MIT writing workflow skill that guides context gathering, iterative section drafting, and cold-reader review with zero setup.
   overview: |-
-    Write clearer proposals, technical specs, PRDs, and decision documents without staring at a blank page. This official Apache-2.0 workflow skill guides you through three focused stages: context gathering, section-by-section refinement, and fresh-reader testing.
+    Write clearer proposals, technical specs, PRDs, and decision documents without staring at a blank page. This MIT workflow skill guides you through three focused stages: context framing, section-by-section refinement, and cold-reader auditing.
 
     Works completely locally with zero accounts or external dependencies—add it once and invoke structured co-authoring whenever a substantial document matters.
   uses:
@@ -25,15 +25,15 @@ en:
           name: skill:doc-coauthoring
           input: stage="1-context-gathering" docType="architecture-rfc"
           output:
-            - 'Loaded 3-stage workflow: Context Gathering → Refinement → Reader Testing'
+            - 'Loaded 3-stage workflow: Context Framing → Section Drafting → Cold-Reader Audit'
             - Prepared 4 targeted scoping questions for audience and constraints
       - agent: 'Let’s use the 3-stage doc co-authoring workflow. First, to lock in context: who is the primary audience, what volume must the queue sustain, and what rollback constraints apply?'
 zh:
   title: 文档共创工作流
   tagline: 通过三阶段结构化流程共创 PRD、技术方案与决策文档。
-  summary: 源自 Anthropic 官方 Apache-2.0 技能，无需配置即可在本地引导背景梳理、逐节打磨与陌生读者盲点检验。
+  summary: MIT 开源文档共创工作流技能，无需任何账号配置即可在本地引导背景对齐、逐节打磨与陌生读者盲点审校。
   overview: |-
-    告别对着空白文档发愁，高效写出清晰有力的 PRD、技术规范、提案与决策文档。本官方开源技能将写作拆解为背景收集、逐节共创与读者盲测三个阶段。
+    告别对着空白文档发愁，高效写出清晰有力的 PRD、技术规范、提案与决策文档。本 MIT 工作流技能将写作拆解为背景对齐、逐节共创与陌生读者审校三个阶段。
 
     纯本地运行、零账号依赖，添加后即可在撰写重要文档时随时启用。
   uses:
@@ -52,6 +52,6 @@ zh:
           name: skill:doc-coauthoring
           input: stage="1-context-gathering" docType="architecture-rfc"
           output:
-            - 已载入三阶段共创流程：背景收集 → 逐节打磨 → 读者盲测
+            - 已载入三阶段共创流程：背景对齐 → 逐节打磨 → 陌生读者审校
             - 已生成 4 个面向受众与约束的聚焦问题
       - agent: 我们按三阶段文档共创流程推进。先对齐背景：这份 RFC 的核心评审人是谁？队列需要承载多大峰值吞吐？上线回滚有哪些硬约束？

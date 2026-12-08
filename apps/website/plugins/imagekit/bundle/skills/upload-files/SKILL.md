@@ -18,11 +18,11 @@ An upload is a multipart/form-data POST to ImageKit's upload endpoint, authorize
 
 ## Which tool
 
-| Situation | Call |
-|-----------|------|
-| You can run shell commands in the user's environment (one file or many, local paths or public URLs) | `create_upload_signatures_in_bulk`, then run the returned `uploadCommand`. |
-| No shell, and the user wants to pick a file on their computer (the client can show MCP Apps) | `upload_file` with **no parameters**. Opens a picker (filename, folder, tags, custom metadata). |
-| The user will run the upload themselves elsewhere and needs the signed form fields | `create_upload_signature`; they POST each file with its `formFields`. |
+| Situation                                                                                           | Call                                                                                            |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| You can run shell commands in the user's environment (one file or many, local paths or public URLs) | `create_upload_signatures_in_bulk`, then run the returned `uploadCommand`.                      |
+| No shell, and the user wants to pick a file on their computer (the client can show MCP Apps)        | `upload_file` with **no parameters**. Opens a picker (filename, folder, tags, custom metadata). |
+| The user will run the upload themselves elsewhere and needs the signed form fields                  | `create_upload_signature`; they POST each file with its `formFields`.                           |
 
 Prefer `create_upload_signatures_in_bulk` whenever there is a shell, even for a single file: the signed tokens never enter the conversation, and one command uploads everything and reports a status line per file.
 

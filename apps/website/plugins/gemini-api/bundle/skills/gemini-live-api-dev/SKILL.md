@@ -13,6 +13,7 @@ license: Apache-2.0
 The Live API enables **low-latency, real-time voice and video interactions** with Gemini over WebSockets. It processes continuous streams of audio, video, or text to deliver immediate, human-like spoken responses and background reasoning.
 
 Key capabilities:
+
 - **Bidirectional audio streaming** — real-time mic-to-speaker conversations, including upgraded 8kHz telephony VAD
 - **Unified fast & background reasoning** — lowest-latency default (`MINIMAL`) or multi-step background reasoning (`LOW`/`MEDIUM`/`HIGH`) with spoken updates on `gemini-4-live`
 - **Extended voices** — 2,000+ preset voices and Paid Tier 3 custom voice replication
@@ -101,12 +102,13 @@ client = genai.Client(http_options={"api_version": "v1beta"})
 import { GoogleGenAI } from '@google/genai';
 
 // Reads GEMINI_API_KEY from the environment (or pass apiKey: 'YOUR_API_KEY')
-const ai = new GoogleGenAI({ httpOptions: { apiVersion: "v1beta" } });
+const ai = new GoogleGenAI({ httpOptions: { apiVersion: 'v1beta' } });
 ```
 
 ### Connecting to the Live API
 
 #### Python
+
 ```python
 from google.genai import types
 
@@ -122,30 +124,33 @@ async with client.aio.live.connect(model="gemini-4-live", config=config) as sess
 ```
 
 #### JavaScript
+
 ```js
 const session = await ai.live.connect({
   model: 'gemini-4-live',
   config: {
     responseModalities: ['audio'],
-    systemInstruction: { parts: [{ text: 'You are a helpful assistant.' }] }
+    systemInstruction: { parts: [{ text: 'You are a helpful assistant.' }] },
   },
   callbacks: {
     onopen: () => console.log('Connected'),
     onmessage: (response) => console.log('Message:', response),
     onerror: (error) => console.error('Error:', error),
-    onclose: () => console.log('Closed')
-  }
+    onclose: () => console.log('Closed'),
+  },
 });
 ```
 
 ### Sending Text
 
 #### Python
+
 ```python
 await session.send_realtime_input(text="Hello, how are you?")
 ```
 
 #### JavaScript
+
 ```js
 session.sendRealtimeInput({ text: 'Hello, how are you?' });
 ```
@@ -153,6 +158,7 @@ session.sendRealtimeInput({ text: 'Hello, how are you?' });
 ### Sending Audio
 
 #### Python
+
 ```python
 await session.send_realtime_input(
     audio=types.Blob(data=chunk, mime_type="audio/pcm;rate=16000")
@@ -160,15 +166,17 @@ await session.send_realtime_input(
 ```
 
 #### JavaScript
+
 ```js
 session.sendRealtimeInput({
-  audio: { data: chunk.toString('base64'), mimeType: 'audio/pcm;rate=16000' }
+  audio: { data: chunk.toString('base64'), mimeType: 'audio/pcm;rate=16000' },
 });
 ```
 
 ### Sending Video
 
 #### Python
+
 ```python
 # frame: raw JPEG-encoded bytes
 await session.send_realtime_input(
@@ -177,9 +185,10 @@ await session.send_realtime_input(
 ```
 
 #### JavaScript
+
 ```js
 session.sendRealtimeInput({
-  video: { data: frame.toString('base64'), mimeType: 'image/jpeg' }
+  video: { data: frame.toString('base64'), mimeType: 'image/jpeg' },
 });
 ```
 
@@ -189,6 +198,7 @@ session.sendRealtimeInput({
 > A single server event can contain **multiple content parts simultaneously** (e.g., audio chunks and transcript). Always process **all** parts in each event to avoid missing content.
 
 #### Python
+
 ```python
 async for response in session.receive():
     content = response.server_content
@@ -209,6 +219,7 @@ async for response in session.receive():
 ```
 
 #### JavaScript
+
 ```js
 // Inside the onmessage callback
 const content = response.serverContent;
@@ -221,7 +232,9 @@ if (content?.modelTurn?.parts) {
 }
 if (content?.inputTranscription) console.log('User:', content.inputTranscription.text);
 if (content?.outputTranscription) console.log('Gemini:', content.outputTranscription.text);
-if (content?.interrupted) { /* Stop playback, clear audio queue */ }
+if (content?.interrupted) {
+  /* Stop playback, clear audio queue */
+}
 ```
 
 ---
@@ -229,10 +242,12 @@ if (content?.interrupted) { /* Stop playback, clear audio queue */ }
 ## Background Reasoning
 
 `gemini-4-live` supports two operating modes on a single endpoint controlled by `thinking_level`:
+
 - **Fast default mode** (omit `thinking_level` or set `thinking_level="minimal"` / `MINIMAL`): Lowest latency (>3x faster Time to First Audio than `gemini-3.8-live`), standard `turn_complete` lifecycle, and support for both `NON_BLOCKING` (default) and explicit `BLOCKING` function declarations plus function response scheduling (`SILENT`, `WHEN_IDLE`, `INTERRUPT`).
-- **Deeper background reasoning mode** (`thinking_level` set to `"low"`, `"medium"`, or `"high"` / `LOW`, `MEDIUM`, `HIGH`): Use when your voice agent must evaluate complex data, plan multiple steps, or handle long-running tools. The model speaks natural conversational updates (e.g. *"Checking flight options now..."*) while running background reasoning and asynchronous tools.
+- **Deeper background reasoning mode** (`thinking_level` set to `"low"`, `"medium"`, or `"high"` / `LOW`, `MEDIUM`, `HIGH`): Use when your voice agent must evaluate complex data, plan multiple steps, or handle long-running tools. The model speaks natural conversational updates (e.g. _"Checking flight options now..."_) while running background reasoning and asynchronous tools.
 
 Key requirements for `LOW` / `MEDIUM` / `HIGH` mode:
+
 - **Thinking config**: Set `thinking_config=types.ThinkingConfig(thinking_level="low")` (`"low"` | `"medium"` | `"high"`). `thinking_budget` and `XHIGH` are **not** supported on `gemini-4-live`.
 - **Non-blocking tools required**: All function declarations **must** set `behavior="NON_BLOCKING"`. `BLOCKING` tools and function response scheduling (`SILENT`, `WHEN_IDLE`, `INTERRUPT`) return errors in this mode.
 - **Lifecycle tracking (`interaction_status`)**: Do **not** rely on `turn_complete=True` alone to detect turn completion. Monitor `message.server_content.interaction_status` (Python) / `message.serverContent?.interactionStatus` (JS/TS):
@@ -258,6 +273,7 @@ See [`references/migration.md`](references/migration.md) and the [Thinking in Li
 ### Proactive Video
 
 Enable proactive visual responses so the model can speak when relevant visual changes occur:
+
 - Python: `proactivity=types.ProactivityConfig(proactive_video=True)`
 - JS/TS: `proactivity: { proactiveVideo: true }`
 - **Turn coverage requirement**: Requires `realtime_input_config.turn_coverage` to be `TURN_INCLUDES_AUDIO_ACTIVITY_AND_ALL_VIDEO` (default) or `TURN_INCLUDES_ALL_INPUT` (incompatible with `TURN_INCLUDES_ONLY_ACTIVITY`).
@@ -266,6 +282,7 @@ Enable proactive visual responses so the model can speak when relevant visual ch
 ### Mid-Session Instruction & Tool Updates
 
 Update `system_instruction` and/or `tools` dynamically without reconnecting (wire message: `BidiGenerateContentContextUpdate`):
+
 - Python: `await session.send_context_update(system_instruction=..., tools=...)` (pass `tools=[]` to clear tools)
 - JS/TS: `session.sendContextUpdate({ systemInstruction: ..., tools: ... })`
 - **Prefix cache caveat**: Updating `system_instruction` or `tools` invalidates the session prefix cache.
@@ -281,9 +298,11 @@ Responses report implicit session prefix cache hits via `usage_metadata.cached_c
 The Live API supports real-time, low-latency speech-to-speech translation across 70+ languages (4,900+ language pairs), starting in under 2 seconds (~2x faster than `gemini-3.5-live-translate-preview`), with improved speaker echo handling. Context window: 16K input (`16,384`) / 32K output (`32,768`). Does **not** support tools, thinking, or text input. For full details, see the [Live Translate Guide](https://aistudio.google.com/docs/live-api/live-translate.md).
 
 ### Model
+
 - `gemini-4-live-translate` — The recommended translation model for all Live Translate use cases.
 
 ### Voices & Instructions
+
 - **Default voice (instant voice replication)**: Omit `speech_config` to automatically mirror each speaker's tone, pacing, and pitch.
 - **Optional extended voice library (2,000+ preset voices)**: Set `speech_config.voice_config.prebuilt_voice_config.voice_name` (as a sibling of `translation_config` inside `generationConfig` in raw WebSockets—**not** nested inside `translationConfig`) for a fixed voice across the session. Always filter preset voices via `client.voices.list(type_=["prebuilt"])` / `ai.voices.list({ type: ["prebuilt"] })` / `GET /v1beta/voices?type=prebuilt`.
 - **Voices created via the Voices API (`POST /v1beta/voices`, `voice_...` / `voicekey_...`) are NOT supported** and fail at setup with `400 INVALID_ARGUMENT`.
@@ -346,13 +365,16 @@ To enable translation, specify a `TranslationConfig` (`target_language_code`, op
 The Live API supports real-time streaming speech-to-text over WebSockets with low-latency interim hypotheses, finalized transcripts, and Hybrid VAD. For full details, see the [Live Transcription Guide](https://aistudio.google.com/docs/live-api/live-transcribe.md) and [Colab Cookbook](https://colab.research.google.com/github/google-gemini/cookbook/blob/main/quickstarts/Get_started_transcribe.ipynb).
 
 ### Model
+
 - `gemini-3.5-transcribe-live`
 
 ### Modes
+
 - `smart`: cleans up filler words, resolves inline self-corrections, and structures formatting.
 - `verbatim` (default): exact word-for-word transcript.
 
 ### Python
+
 ```python
 config = types.LiveConnectConfig(
     response_modalities=["TEXT"],
@@ -367,12 +389,13 @@ async with client.aio.live.connect(model="gemini-3.5-transcribe-live", config=co
 ```
 
 ### JavaScript
+
 ```javascript
 const session = await ai.live.connect({
   model: 'gemini-3.5-transcribe-live',
   config: {
     responseModalities: ['text'],
-    inputAudioTranscription: { mode: 'smart' }
+    inputAudioTranscription: { mode: 'smart' },
   },
   callbacks: {
     onmessage: (msg) => {
@@ -382,8 +405,8 @@ const session = await ai.live.connect({
       if (msg.serverContent?.inputTranscription) {
         console.log('Final:', msg.serverContent.inputTranscription.text);
       }
-    }
-  }
+    },
+  },
 });
 
 session.sendRealtimeInput({ audio: { data: chunkBase64, mimeType: 'audio/pcm;rate=16000' } });
@@ -391,6 +414,7 @@ session.sendRealtimeInput({ audioStreamEnd: true }); // Hybrid VAD
 ```
 
 ### Raw WebSockets
+
 ```json
 {
   "setup": {

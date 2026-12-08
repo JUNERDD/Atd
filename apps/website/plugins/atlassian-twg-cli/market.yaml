@@ -3,12 +3,12 @@ order: 405
 updated: 2026-12-08
 en:
   title: Atlassian Teamwork Graph
-  tagline: Query Jira, Confluence, and Bitbucket context via local twg skills.
-  summary: Bundled official Atlassian Apache-2.0 workflow skills for the local twg CLI to run fast, concise queries across your Teamwork Graph.
+  tagline: Query Jira, Confluence, and Bitbucket context via local twg CLI.
+  summary: MIT workflow skill for the locally installed Atlassian Teamwork Graph CLI (twg) to run concise lookups across Jira, Confluence, and Bitbucket.
   overview: |-
-    Give Atd official Atlassian playbooks for working with the Teamwork Graph CLI (twg). These Apache-2.0 skills teach the agent how to query Jira issues, Confluence docs, Bitbucket pull requests, status rollups, and cross-tool relationships with minimal context overhead.
+    Guide Atd through working cleanly with a locally installed Atlassian Teamwork Graph CLI (twg). This MIT workflow skill covers preflight checks, focused read-only queries across Jira issues, Confluence documents, and Bitbucket pull requests, weekly status rollups, and explicit confirmation before any write action.
 
-    Install the local twg command-line tool and run twg setup once; Atd will follow Atlassian’s safe read and write rules automatically.
+    Install Atlassian’s twg command-line tool on your Mac and run twg setup once so Atd can query your workspace graph with compact output.
   uses:
     - title: Fast terminal-native Atlassian lookups
       text: Pull Jira tickets, Confluence pages, and Bitbucket pull requests with compact structured output.
@@ -18,7 +18,7 @@ en:
       text: Map related repositories, docs, and subject-matter experts across your company knowledge graph.
   demo:
     surface: panel
-    caption: Use bundled Teamwork Graph CLI workflows to compile a sprint status rollup.
+    caption: Use the Teamwork Graph CLI workflow to compile a sprint status rollup.
     steps:
       - user: Use twg to summarize my team’s open Jira issues and Confluence design reviews this week.
       - tool:
@@ -30,12 +30,12 @@ en:
       - agent: 'Here is your weekly rollup: 4 active Jira issues (1 blocked on API review) and 2 Confluence specs awaiting approval.'
 zh:
   title: Atlassian Teamwork Graph
-  tagline: 借助官方 twg 技能高效检索跨产品企业知识图谱。
-  summary: 内置 Atlassian 官方 Apache-2.0 技能集，协同本机 twg 命令行工具低开销查询 Jira、Confluence、Bitbucket 与项目进展汇总。
+  tagline: 配合本机 twg 命令行检索 Jira、Confluence 与 Bitbucket 上下文。
+  summary: 面向本机 Atlassian Teamwork Graph 命令行工具（twg）的 MIT 工作流技能，支持低开销检索跨产品协作图谱与周报汇总。
   overview: |-
-    为 Atd 装配 Atlassian 官方开源的 Teamwork Graph 命令行（twg）技能手册，覆盖 Jira 事务、Confluence 文档、Bitbucket 代码评审、团队周报汇总与跨系统关联探索。
+    为 Atd 提供一套配合本机 Atlassian Teamwork Graph 命令行工具（twg）使用的 MIT 工作流技能，覆盖环境自检、Jira 事务与 Confluence 文档只读检索、Bitbucket 评审追踪、周报汇总以及写操作前明确确认。
 
-    在本机安装 twg 并执行一次 twg setup 登录后，智能体即可按官方安全读写规范精准拉取精简上下文。
+    在本机安装 Atlassian 的 twg 命令行工具并完成一次 twg setup 登录后，智能体即可通过精简输出高效读取跨产品工作上下文。
   uses:
     - title: 轻量快速的终端级查询
       text: 以极低上下文开销检索 Jira 工单、Confluence 页面与代码仓库状态。
@@ -45,7 +45,7 @@ zh:
       text: 沿着企业知识图谱定位关联仓库、关键决策文档与模块负责人。
   demo:
     surface: panel
-    caption: 通过 Teamwork Graph 技能汇总本周 Jira 工单与 Confluence 方案评审。
+    caption: 通过 Teamwork Graph 命令行工作流汇总本周 Jira 工单与 Confluence 方案评审。
     steps:
       - user: 用 twg 汇总一下我们团队本周进行中的 Jira 任务和待签核的 Confluence 方案。
       - tool:

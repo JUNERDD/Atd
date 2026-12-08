@@ -45,20 +45,20 @@ license: MIT
 
 Read each reference when its decision appears:
 
-| Need | Read |
-|---|---|
-| Inspect source, traces, the Harness, dependencies, access, and existing evals | [Discovery](references/discovery.md) |
-| Bootstrap or update reusable project knowledge | [World knowledge](references/world-knowledge.md) |
-| Propose Tasks and write the single Task Spec | [Task design](references/task-design.md) |
-| Build data, services, access, state, and reset | [Environment building](references/environment-building.md) |
-| Create structured or natural-language data | [Synthetic data](references/synthetic-data.md) |
-| Define independent evidence and scoring | [Verifier design](references/verifier-design.md) |
-| Apply Spec2Task to turn a reviewed Spec into an audited Task | [Task implementation](references/task-implementation.md) |
-| Compare model runs and classify failures | [Calibration](references/calibration.md) |
-| Package and run Harbor tasks | [Harbor](references/harbor.md) |
-| Adapt a known benchmark design | [Benchmark patterns](references/patterns.md) |
-| Build multi-turn conversations | [Multi-turn simulation](references/multi-turn-simulation/guide.md) |
-| See World knowledge learned across two Tasks | [Service-desk example](references/examples/service-desk.md) |
+| Need                                                                          | Read                                                               |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Inspect source, traces, the Harness, dependencies, access, and existing evals | [Discovery](references/discovery.md)                               |
+| Bootstrap or update reusable project knowledge                                | [World knowledge](references/world-knowledge.md)                   |
+| Propose Tasks and write the single Task Spec                                  | [Task design](references/task-design.md)                           |
+| Build data, services, access, state, and reset                                | [Environment building](references/environment-building.md)         |
+| Create structured or natural-language data                                    | [Synthetic data](references/synthetic-data.md)                     |
+| Define independent evidence and scoring                                       | [Verifier design](references/verifier-design.md)                   |
+| Apply Spec2Task to turn a reviewed Spec into an audited Task                  | [Task implementation](references/task-implementation.md)           |
+| Compare model runs and classify failures                                      | [Calibration](references/calibration.md)                           |
+| Package and run Harbor tasks                                                  | [Harbor](references/harbor.md)                                     |
+| Adapt a known benchmark design                                                | [Benchmark patterns](references/patterns.md)                       |
+| Build multi-turn conversations                                                | [Multi-turn simulation](references/multi-turn-simulation/guide.md) |
+| See World knowledge learned across two Tasks                                  | [Service-desk example](references/examples/service-desk.md)        |
 
 Reusable implementation resources:
 

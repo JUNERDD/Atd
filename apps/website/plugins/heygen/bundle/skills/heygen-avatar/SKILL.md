@@ -14,14 +14,14 @@ Create and manage HeyGen avatars for anyone: the agent, the user, or named chara
 
 This skill reads and writes the following. No other files are accessed without explicit user instruction.
 
-| Operation | Path | Purpose |
-|-----------|------|---------|
-| Read | `SOUL.md`, `IDENTITY.md` | Extract identity details when creating an avatar for the agent |
-| Read | `AVATAR-<NAME>.md` | Load existing avatar identity (for variant looks, voice updates) |
-| Write | `AVATAR-<NAME>.md` | Save new avatar identity after creation |
-| Write | `AVATAR-AGENT.md`, `AVATAR-USER.md` (symlinks) | Role aliases, see Phase 5 |
-| Temp write | `/tmp/openclaw/uploads/` | Voice preview audio (downloaded for user playback, deleted after session) |
-| Remote upload | HeyGen (via `heygen asset create` or MCP) | User-provided photos uploaded to HeyGen for digital-twin creation |
+| Operation     | Path                                           | Purpose                                                                   |
+| ------------- | ---------------------------------------------- | ------------------------------------------------------------------------- |
+| Read          | `SOUL.md`, `IDENTITY.md`                       | Extract identity details when creating an avatar for the agent            |
+| Read          | `AVATAR-<NAME>.md`                             | Load existing avatar identity (for variant looks, voice updates)          |
+| Write         | `AVATAR-<NAME>.md`                             | Save new avatar identity after creation                                   |
+| Write         | `AVATAR-AGENT.md`, `AVATAR-USER.md` (symlinks) | Role aliases, see Phase 5                                                 |
+| Temp write    | `/tmp/openclaw/uploads/`                       | Voice preview audio (downloaded for user playback, deleted after session) |
+| Remote upload | HeyGen (via `heygen asset create` or MCP)      | User-provided photos uploaded to HeyGen for digital-twin creation         |
 
 Assets are only uploaded to HeyGen when the user explicitly provides them.
 
@@ -60,7 +60,7 @@ Try to read `SOUL.md` from the workspace root.
 - **Found** → OpenClaw environment. Skip this entire section and go straight to Phase 0. Workspace-native identity (SOUL.md, IDENTITY.md) will drive agent onboarding.
 - **Not found** → Claude Code environment, no workspace identity files. Still go to Phase 0 next — do NOT skip ahead to listing user avatars or asking the user for a photo.
 
-**⚠️ AVATAR file caveat:** Ignore any AVATAR-*.md files found in the workspace that belong to a *different* person or agent (e.g., AVATAR-Eve.md when creating an avatar for Claude). Only use an AVATAR file if its name matches the subject you're creating for right now.
+**⚠️ AVATAR file caveat:** Ignore any AVATAR-*.md files found in the workspace that belong to a _different_ person or agent (e.g., AVATAR-Eve.md when creating an avatar for Claude). Only use an AVATAR file if its name matches the subject you're creating for right now.
 
 **⚠️ Do NOT fetch HeyGen avatars yet.** That's a Phase 0 sub-step (only after target detection). Fetching before Phase 0 causes the agent to frame the conversation around "your existing avatars" when the default should be creating one for the agent itself.
 
@@ -77,6 +77,7 @@ Try to read `SOUL.md` from the workspace root.
 **API:** v3 only. Never call v1 or v2 endpoints.
 
 **Docs-first rule:** Before calling any endpoint you're unsure about:
+
 - **Index:** `GET https://developers.heygen.com/llms.txt` — full sitemap
 - **Any page:** Append `.md` to the URL for clean markdown
 - Or run `heygen <noun> <verb> --help`
@@ -107,10 +108,12 @@ drift. Phase 5 of the workflow maintains them. Named characters get NO
 role alias — they are referenced by name only.
 
 Format:
+
 ```markdown
 # Avatar: <Name>
 
 ## Appearance
+
 - Age: <natural language>
 - Gender: <natural language>
 - Ethnicity: <natural language>
@@ -121,12 +124,14 @@ Format:
 - Reference: <optional workspace-relative path or URL>
 
 ## Voice
+
 - Tone: <natural language>
 - Accent: <natural language>
 - Energy: <natural language>
 - Think: <one-line analogy>
 
 ## HeyGen
+
 - Group ID: <character identity anchor — THE stable reference, never changes>
 - Voice ID: <matched or designed voice>
 - Voice Name: <human-readable>
@@ -177,7 +182,7 @@ role alias for this target is already pointing at the right named file:
   `AVATAR-AGENT.md` → `AVATAR-OLD-NAME.md` because the agent identity
   changed since the last run), re-link in Phase 5 even if no other
   changes are made. The named file is canonical, but the alias must
-  match the *current* identity, not the historical one.
+  match the _current_ identity, not the historical one.
 - For **user target**: same check on `AVATAR-USER.md`.
 - For **named character**: no alias to check.
 
@@ -193,12 +198,14 @@ If the list is non-empty, present the options and ask which to use or whether to
 **Order matters. Files first, questions second. Prompt-based creation is the default path — photo is an opt-in upgrade.**
 
 **For the agent** (Phase 0 target = agent):
+
 1. Read `SOUL.md`, `IDENTITY.md`, and any existing `AVATAR-<NAME>.md` from the workspace root.
 2. If SOUL.md or IDENTITY.md is found → extract appearance and voice traits silently. Do NOT ask the user "describe your appearance" — the agent IS the subject, and its identity lives in those files. **If the files describe only personality / values with no physical description, do NOT hallucinate traits.** Ask the user conversationally for the missing appearance traits only (one or two at a time).
 3. If neither file is found (e.g., Claude Code environment with no workspace identity) → ask the user to describe the agent's appearance and voice conversationally.
 4. Proceed directly to **Type A (prompt) creation** in Phase 2 by default. Do NOT ask for a photo unless the user volunteers one or explicitly asks for photo realism — agents almost always use prompt-based creation.
 
 **For users/named characters** (Phase 0 target = user or named):
+
 - Conversational onboarding. Ask naturally about appearance and voice — one or two questions at a time, not a form. Communicate in `user_language`.
 - **User path only:** after the onboarding Q&A, run the Reference Photo Nudge below.
 - **Named character path:** skip the nudge, go straight to Type A (prompt) creation.
@@ -210,14 +217,14 @@ Write `AVATAR-<NAME>.md` with the Appearance and Voice sections filled in. Leave
 Only run this step when Phase 0 target = **user** (real-person digital twin) OR when the user explicitly asks for photo realism.
 
 - Check AVATAR file's Appearance → Reference field first. If a photo is already on file, skip asking and use it.
-- Otherwise, ask one sentence: *"Got a headshot? It gives better face consistency for videos of you. I can also generate from your description — just say 'skip.'"*
+- Otherwise, ask one sentence: _"Got a headshot? It gives better face consistency for videos of you. I can also generate from your description — just say 'skip.'"_
 
 Branch:
+
 - **Photo provided** → upload via MCP `upload_asset` or `heygen asset create --file <path>`, then Type B (photo) creation in Phase 2.
 - **Skip** → Type A (prompt) creation in Phase 2.
 
 For agents and named characters, skip this entire step — go straight to Type A (prompt) creation.
-
 
 ### Phase 2 — Avatar Creation
 
@@ -246,6 +253,7 @@ Prompt limit is 1000 characters. Be descriptive — include style, features, exp
 **CLI:** `heygen avatar create -d '{"type":"photo","name":"...","file":{"type":"url","url":"..."},"avatar_group_id":"..."}'`
 
 File options for Type B:
+
 - `{ "type": "url", "url": "https://..." }` — public image URL
 - `{ "type": "asset_id", "asset_id": "<id>" }` — from `heygen asset create --file <path>`
 - `{ "type": "base64", "media_type": "image/png", "data": "<base64>" }` — inline
@@ -255,6 +263,7 @@ File options for Type B:
 **Response:** Returns `.data.avatar_item.id` (look ID) and `.data.avatar_item.group_id` (character identity).
 
 Map identity fields to HeyGen enums for the prompt:
+
 - **age**: Young Adult | Early Middle Age | Late Middle Age | Senior | Unspecified
 - **gender**: Man | Woman | Unspecified
 - **ethnicity**: White | Black | Asian American | East Asian | South East Asian | South Asian | Middle Eastern | Pacific | Hispanic | Unspecified
@@ -263,6 +272,7 @@ Map identity fields to HeyGen enums for the prompt:
 - **pose**: half_body | close_up | full_body
 
 Show the prompt to the user before creating:
+
 > **Appearance:** "[prompt]"
 > **Settings:** Young Adult | Woman | East Asian | Realistic
 > Look good? (yes / adjust / completely different)
@@ -287,6 +297,7 @@ Find matching voices via semantic search using the Voice section from the AVATAR
 **CLI:** `heygen voice create --prompt "..." --seed 0` (also accepts `--gender`, `--locale`)
 
 Returns 3 voice options per seed. Present all 3 with inline audio previews:
+
 - Download each `preview_audio_url` to a temp path (any standard download method works — no HeyGen auth needed, these are public S3 URLs)
 - Send as audio attachment: `message(action:send, media:"<path>", caption:"Option <n>: <voice_name> — <gender>, <language>")` so it plays inline in Telegram/Discord
 - After all previews sent, present selection buttons
@@ -294,6 +305,7 @@ Returns 3 voice options per seed. Present all 3 with inline audio previews:
 ⛔ **STOP. Wait for the user to pick a voice via buttons or text. Do NOT select a voice yourself or proceed to Phase 4 until the user explicitly chooses.**
 
 If none match:
+
 > "None of these hitting right? I can try a different set (same description, different variations) or you can tweak the description."
 
 Increment `seed` and call again. Different seeds give completely different voice options from the same prompt.
@@ -319,6 +331,7 @@ Update the HeyGen section of `AVATAR-<NAME>.md` to match the canonical format:
 
 ```markdown
 ## HeyGen
+
 - Group ID: <.data.avatar_item.group_id — THE stable reference, never changes>
 - Voice ID: <chosen voice_id>
 - Voice Name: <voice name>
@@ -373,7 +386,7 @@ same alias, expect interleaving and add explicit locking then.
 **Why symlink, not copy:** removes the duplicate-file drift class
 (content can never diverge between named file and alias). It does NOT
 remove staleness drift — if `IDENTITY.md` changes the agent name without
-re-running heygen-avatar, `AVATAR-AGENT.md` keeps pointing at the *old*
+re-running heygen-avatar, `AVATAR-AGENT.md` keeps pointing at the _old_
 named file. Phase 0 mismatch-and-re-alias handles this on the next
 invocation; until then, the alias is stale-but-pointing-somewhere-valid,
 not broken.
@@ -430,9 +443,9 @@ order:
 
 1. **Named request** ("Make a video with Eve") → read `AVATAR-EVE.md`.
 2. **Agent self-reference** ("make a video of yourself", "give us a video
-update") → read `AVATAR-AGENT.md` (symlink to current agent's named file).
+   update") → read `AVATAR-AGENT.md` (symlink to current agent's named file).
 3. **User self-reference** ("make a video of me", "my video update") → read
-`AVATAR-USER.md` (symlink to current user's named file).
+   `AVATAR-USER.md` (symlink to current user's named file).
 4. **No AVATAR file or symlink** → fall back to stock avatars or ask user.
 
 The alias targets are resolved by the OS at read time, so consumer skills

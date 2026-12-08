@@ -10,9 +10,9 @@ license: MIT
 
 Use the **DAM MCP** tools. Two surfaces — do not mix their tools.
 
-| Target | Read ACL | Write ACL |
-|--------|----------|-----------|
-| File or folder | `get_asset_access_list` | `update_asset_acl` |
+| Target           | Read ACL                     | Write ACL                         |
+| ---------------- | ---------------------------- | --------------------------------- |
+| File or folder   | `get_asset_access_list`      | `update_asset_acl`                |
 | Media collection | `get_collection_access_list` | `update_media_collection` (`acl`) |
 
 `list_associated_media_collections` only answers "which collections contain this file/folder?". It does not change membership; use `add_assets_to_media_collection` / `remove_assets_from_media_collection`.

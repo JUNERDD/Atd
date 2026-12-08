@@ -1,16 +1,6 @@
----
-description: License notices for third-party software bundled with TWG.
----
-
-# Third-party notices
-
-## std-env 4.2.0
-
-https://github.com/unjs/std-env
-
 MIT License
 
-Copyright (c) Pooya Parsa <pooya@pi0.io>
+Copyright (c) 2026 Atd
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

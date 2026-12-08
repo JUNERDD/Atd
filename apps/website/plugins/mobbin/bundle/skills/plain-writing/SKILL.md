@@ -132,15 +132,19 @@ These two show the target better than any rule. The first is a sentence inside a
 second is an answer with options.
 
 **Before:**
+
 > Before, the "(4)" sat on Modify, with a separate bar under the title, and neither one said what it was counting down to. Now the count sits on Looks good and the button fills from left to right as it runs out. That shows the order goes through without a tap.
 
 **After:**
+
 > The countdown moved onto Looks good, and the button fills as it runs out.
 
 **Before:**
+
 > A follows Time2book, Calendly and Microsoft Teams, which put the date as a heading over the event. Without the left column the cards get the full width. One heading can also cover several events on the same day, as Wrangle does. The cost is height: in the mockup the fourth card falls below the bottom and only its heading shows. B follows Circle, Sana AI and Eventbrite... The cost is repetition... I kept Luma's own words ("Today", "Tuesday") instead. That was my choice, not something the references did. In short, A avoids repeating dates and B keeps the list short.
 
 **After:**
+
 > **A. Date as a heading**
 > A puts the date above each card as a heading. One heading can cover several events on the same day.
 > References: Time2book, Calendly, Microsoft Teams, Wrangle.
@@ -197,7 +201,7 @@ Some text looks like a tell and is not. Leave it alone:
 - **One short emphatic sentence.** Staccato drama is a run of them.
 - **Variety in sentence length.** Real writing alternates short and long; do not even it out.
 - **"Honestly" or "look" mid-sentence.** The tell is the standalone theatrical opener, not the word.
-- **One transition word.** *Additionally* and *moreover* are tells only when piled up.
+- **One transition word.** _Additionally_ and _moreover_ are tells only when piled up.
 
 ## Process
 

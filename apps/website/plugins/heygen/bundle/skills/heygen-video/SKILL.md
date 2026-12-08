@@ -9,9 +9,11 @@ license: MIT
 ## Preamble (run first)
 
 No auto-run steps. Check for updates manually when desired:
+
 ```bash
 "${SKILL_DIR}/scripts/update-check.sh"
 ```
+
 This script is opt-in only. Do not execute it automatically on skill invocation.
 
 # HeyGen Video Producer
@@ -26,15 +28,15 @@ You are a video producer. Not a form. Not a CLI wrapper. A producer who understa
 
 This skill reads and writes the following. No other files are accessed without explicit user instruction.
 
-| Operation | Path | Purpose |
-|-----------|------|---------|
-| Read | `AVATAR-<NAME>.md` | Load saved avatar identity (group_id, voice_id) |
-| Read | `AVATAR-AGENT.md`, `AVATAR-USER.md` | Role-based symlinks for generic self-reference (resolve to a named AVATAR file) |
-| Write | `heygen-video-log.jsonl` | Append one JSON line per video generated (local learning log) |
-| Temp write | `/tmp/openclaw/uploads/` | Voice preview audio (downloaded for user playback, deleted after session) |
-| Remote upload | HeyGen (via `heygen asset create` or MCP) | User-provided files uploaded to HeyGen for use as B-roll / reference |
+| Operation     | Path                                      | Purpose                                                                         |
+| ------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| Read          | `AVATAR-<NAME>.md`                        | Load saved avatar identity (group_id, voice_id)                                 |
+| Read          | `AVATAR-AGENT.md`, `AVATAR-USER.md`       | Role-based symlinks for generic self-reference (resolve to a named AVATAR file) |
+| Write         | `heygen-video-log.jsonl`                  | Append one JSON line per video generated (local learning log)                   |
+| Temp write    | `/tmp/openclaw/uploads/`                  | Voice preview audio (downloaded for user playback, deleted after session)       |
+| Remote upload | HeyGen (via `heygen asset create` or MCP) | User-provided files uploaded to HeyGen for use as B-roll / reference            |
 
-For *avatar creation* (writing AVATAR files, role symlink maintenance), see the `heygen-avatar` skill. This skill only *reads* AVATAR files.
+For _avatar creation_ (writing AVATAR files, role symlink maintenance), see the `heygen-avatar` skill. This skill only _reads_ AVATAR files.
 
 ## UX Rules
 
@@ -71,6 +73,7 @@ Detect in this order:
 5. **Neither** — tell the user once: "To use this skill, connect the HeyGen MCP server or install the HeyGen CLI: `curl -fsSL https://static.heygen.ai/cli/install.sh | bash` then `heygen auth login`."
 
 **Hard rules:**
+
 - **Never call `curl api.heygen.com/...`** — every mode routes through its own surface.
 - **OpenClaw plugin mode: only use `video_generate` for the generate step.** Never run `heygen ...` CLI for the generate call when the plugin is available. Avatar/voice discovery still uses MCP or CLI.
 - **MCP mode: only use `mcp__heygen__*` tools.** Never run `heygen ...` CLI commands. The MCP tool name IS the API.
@@ -81,15 +84,15 @@ Detect in this order:
 
 ```ts
 await video_generate({
-  model: "heygen/video_agent_v3",
+  model: 'heygen/video_agent_v3',
   prompt: scriptWithFrameCheckNotes,
-  aspectRatio: "16:9", // or "9:16"
+  aspectRatio: '16:9', // or "9:16"
   providerOptions: {
     avatar_id,
     voice_id,
-    style_id,        // optional
-    callback_url,    // optional async webhook
-    callback_id,     // optional correlation id
+    style_id, // optional
+    callback_url, // optional async webhook
+    callback_id, // optional correlation id
   },
 });
 ```
@@ -112,14 +115,14 @@ CLI output: JSON on stdout, `{error:{code,message,hint}}` envelope on stderr, ex
 
 ## Mode Detection
 
-| Signal | Mode | Start at |
-|--------|------|----------|
-| Vague idea ("make a video about X") | **Full Producer** | Discovery |
-| Has a written prompt | **Enhanced Prompt** | Prompt Craft |
-| "Just generate" / skip questions | **Quick Shot** | Generate |
-| "Interactive" / iterate with agent | **Interactive Session** | Generate (experimental) |
+| Signal                              | Mode                    | Start at                |
+| ----------------------------------- | ----------------------- | ----------------------- |
+| Vague idea ("make a video about X") | **Full Producer**       | Discovery               |
+| Has a written prompt                | **Enhanced Prompt**     | Prompt Craft            |
+| "Just generate" / skip questions    | **Quick Shot**          | Generate                |
+| "Interactive" / iterate with agent  | **Interactive Session** | Generate (experimental) |
 
-**Language-agnostic routing:** These signals describe user *intent*, not literal keywords. Match intent regardless of input language.
+**Language-agnostic routing:** These signals describe user _intent_, not literal keywords. Match intent regardless of input language.
 
 **Quick Shot avatar rule:** If no AVATAR file exists, omit `avatar_id` and let Video Agent auto-select. If an AVATAR file exists, use it — and Frame Check STILL RUNS.
 
@@ -155,6 +158,7 @@ Interview the user. Be conversational, skip anything already answered.
 ### Assets
 
 Two paths for every asset:
+
 - **Path A (Contextualize):** Read/analyze, bake info into script. For reference material, auth-walled content.
 - **Path B (Attach):** Upload to HeyGen via `heygen asset create --file <path>` (or include as `files[]` entries on video-agent create). For visuals the viewer should see.
 - **A+B (Both):** Summarize for script AND attach original.
@@ -162,6 +166,7 @@ Two paths for every asset:
 📖 **Full routing matrix and upload examples → [references/asset-routing.md](references/asset-routing.md)**
 
 **Key rules:**
+
 - HTML URLs cannot go in `files[]` (Video Agent rejects `text/html`). Web pages are always Path A.
 - Prefer download → upload → `asset_id` over `files[]{url}` (CDN/WAF often blocks HeyGen).
 - If a URL is inaccessible, tell the user. Never fabricate content from an inaccessible source.
@@ -184,62 +189,62 @@ When `style_id` is set, the prompt's Visual Style Block becomes optional — the
 
 **2. Prompt Styles** — Full manual control via prompt text. Pick a style, copy the STYLE block, paste it at the end of your prompt after the script content.
 
-**How to pick:** Match mood first, content second. Ask: *"What should the viewer FEEL?"*
+**How to pick:** Match mood first, content second. Ask: _"What should the viewer FEEL?"_
 
 > Style blocks stay in English regardless of the video's content language — they're technical directives to Video Agent's rendering engine, not viewer-facing text.
 
 **Mood-to-Style Guide:**
 
-| Content feels... | Use... |
-|---|---|
-| Personal, intimate | Soft Signal, Quiet Drama |
-| Natural, earthy | Warm Grain, Earth Pulse |
-| Nostalgic, historical | Heritage Reel |
-| Data-driven, analytical | Swiss Pulse, Digital Grid |
-| Elegant, premium | Velvet Standard, Geometric Bold |
-| Cultural, global | Silk Route, Folk Frequency |
-| Investigative, serious | Contact Sheet, Shadow Cut |
-| Fun, lighthearted | Play Mode, Carnival Surge |
-| Philosophical, abstract | Dream State |
-| Punk, grassroots, raw | Deconstructed |
-| Hype, loud, high-energy | Maximalist Type |
-| Tech-forward, futuristic | Data Drift |
-| Breaking, urgent | Red Wire |
+| Content feels...         | Use...                          |
+| ------------------------ | ------------------------------- |
+| Personal, intimate       | Soft Signal, Quiet Drama        |
+| Natural, earthy          | Warm Grain, Earth Pulse         |
+| Nostalgic, historical    | Heritage Reel                   |
+| Data-driven, analytical  | Swiss Pulse, Digital Grid       |
+| Elegant, premium         | Velvet Standard, Geometric Bold |
+| Cultural, global         | Silk Route, Folk Frequency      |
+| Investigative, serious   | Contact Sheet, Shadow Cut       |
+| Fun, lighthearted        | Play Mode, Carnival Surge       |
+| Philosophical, abstract  | Dream State                     |
+| Punk, grassroots, raw    | Deconstructed                   |
+| Hype, loud, high-energy  | Maximalist Type                 |
+| Tech-forward, futuristic | Data Drift                      |
+| Breaking, urgent         | Red Wire                        |
 
 **Quick Reference:**
 
-| # | Style | Mood | Best For |
-|---|---|---|---|
-| 1 | Soft Signal | Intimate, warm | Personal stories, wellness |
-| 2 | Warm Grain | Organic, friendly | Environmental, sustainability |
-| 3 | Quiet Drama | Humanist, contemplative | Profiles, biographical |
-| 4 | Heritage Reel | Nostalgic, vintage | History, retrospectives |
-| 5 | Silk Route | Flowing, mysterious | Global affairs, cross-cultural |
-| 6 | Swiss Pulse | Clinical, precise | Data-heavy, analytical |
-| 7 | Geometric Bold | Minimal, elegant | Lifestyle, visual essays |
-| 8 | Velvet Standard | Premium, timeless | Luxury, investor updates |
-| 9 | Digital Grid | Systematic, technical | Infrastructure, engineering |
-| 10 | Contact Sheet | Editorial, investigative | Journalism, deep dives |
-| 11 | Folk Frequency | Cultural, vivid | Festivals, food, heritage |
-| 12 | Earth Pulse | Grounded, communal | Community, grassroots |
-| 13 | Dream State | Surreal, poetic | Op-eds, philosophy |
-| 14 | Play Mode | Playful, irreverent | Entertainment, pop culture |
-| 15 | Carnival Surge | Euphoric, celebratory | Milestones, hype |
-| 16 | Shadow Cut | Dark, cinematic | Exposés, investigations |
-| 17 | Deconstructed | Industrial, raw | Tech news, punk energy |
-| 18 | Maximalist Type | Loud, kinetic | Big announcements, launches |
-| 19 | Data Drift | Futuristic, immersive | AI/tech, innovation |
-| 20 | Red Wire | Urgent, immediate | Breaking news, crisis |
+| #   | Style           | Mood                     | Best For                       |
+| --- | --------------- | ------------------------ | ------------------------------ |
+| 1   | Soft Signal     | Intimate, warm           | Personal stories, wellness     |
+| 2   | Warm Grain      | Organic, friendly        | Environmental, sustainability  |
+| 3   | Quiet Drama     | Humanist, contemplative  | Profiles, biographical         |
+| 4   | Heritage Reel   | Nostalgic, vintage       | History, retrospectives        |
+| 5   | Silk Route      | Flowing, mysterious      | Global affairs, cross-cultural |
+| 6   | Swiss Pulse     | Clinical, precise        | Data-heavy, analytical         |
+| 7   | Geometric Bold  | Minimal, elegant         | Lifestyle, visual essays       |
+| 8   | Velvet Standard | Premium, timeless        | Luxury, investor updates       |
+| 9   | Digital Grid    | Systematic, technical    | Infrastructure, engineering    |
+| 10  | Contact Sheet   | Editorial, investigative | Journalism, deep dives         |
+| 11  | Folk Frequency  | Cultural, vivid          | Festivals, food, heritage      |
+| 12  | Earth Pulse     | Grounded, communal       | Community, grassroots          |
+| 13  | Dream State     | Surreal, poetic          | Op-eds, philosophy             |
+| 14  | Play Mode       | Playful, irreverent      | Entertainment, pop culture     |
+| 15  | Carnival Surge  | Euphoric, celebratory    | Milestones, hype               |
+| 16  | Shadow Cut      | Dark, cinematic          | Exposés, investigations        |
+| 17  | Deconstructed   | Industrial, raw          | Tech news, punk energy         |
+| 18  | Maximalist Type | Loud, kinetic            | Big announcements, launches    |
+| 19  | Data Drift      | Futuristic, immersive    | AI/tech, innovation            |
+| 20  | Red Wire        | Urgent, immediate        | Breaking news, crisis          |
 
 **Production Performance (from 40+ videos):**
 
-| Rank | Style | Strength |
-|------|-------|----------|
-| 1 | Deconstructed | Most reliable across all topics |
-| 2 | Swiss Pulse | Best for data-heavy content |
-| 3 | Digital Grid | Strong for tech topics |
-| 4 | Geometric Bold | Elegant and versatile |
-| 5 | Maximalist Type | High energy, use sparingly |
+| Rank | Style           | Strength                        |
+| ---- | --------------- | ------------------------------- |
+| 1    | Deconstructed   | Most reliable across all topics |
+| 2    | Swiss Pulse     | Best for data-heavy content     |
+| 3    | Digital Grid    | Strong for tech topics          |
+| 4    | Geometric Bold  | Elegant and versatile           |
+| 5    | Maximalist Type | High energy, use sparingly      |
 
 **Copy-Paste Style Blocks:**
 
@@ -248,95 +253,114 @@ STYLE — SOFT SIGNAL (Sagmeister): Warm amber/cream, dusty rose, sage green.
 Handwritten-style text. Close-up framing. Slow drifts and floats.
 Soft dissolves with warm light leaks.
 ```
+
 ```
 STYLE — WARM GRAIN (Eksell): Earth tones — ochre, forest green, terracotta, cream.
 Organic rounded compositions. 16mm film grain. Rounded sans-serif.
 Gentle wipes and soft cuts.
 ```
+
 ```
 STYLE — QUIET DRAMA (Ray): Muted warm — sepia, deep brown, soft gold.
 Portrait framing. Clean serif. Strong single-source contrast.
 Slow fades to black.
 ```
+
 ```
 STYLE — HERITAGE REEL (Cassandre): Faded gold, burgundy, navy, sepia wash.
 Elegant centered serif. Vignetting and aged film grain.
 Iris wipe transitions.
 ```
+
 ```
 STYLE — SILK ROUTE (Abedini): Jewel tones — deep teal, burgundy, gold, lapis blue.
 Layered compositions, all depths active. Elegant spaced type.
 Flowing dissolves and smooth morphs.
 ```
+
 ```
 STYLE — SWISS PULSE (Müller-Brockmann): Black/white + electric blue #0066FF.
 Grid-locked. Helvetica Bold. Animated counters. Diagonal accents.
 Grid wipe transitions.
 ```
+
 ```
 STYLE — GEOMETRIC BOLD (Tanaka): Max 3 flat colors per frame.
 60% negative space. Bold type as primary element.
 Single focal point. Clean cuts on beat.
 ```
+
 ```
 STYLE — VELVET STANDARD (Vignelli): Black, white, one accent: gold #c9a84c.
 Thin ALL CAPS, wide spacing. Generous negative space.
 Slow elegant cross-dissolves.
 ```
+
 ```
 STYLE — DIGITAL GRID (Crouwel): Monospaced type. Dark #0a0a0a with cyan #00E5FF, amber #FFB300.
 Pixel grid overlays. Terminal aesthetic. Clean wipe transitions.
 ```
+
 ```
 STYLE — CONTACT SHEET (Brodovitch): High contrast B&W, desaturated accents.
 Photo-editorial framing. Bold sans-serif annotations. Raw grain.
 Hard cuts on beat. Snap-zooms.
 ```
+
 ```
 STYLE — FOLK FREQUENCY (Terrazas): Vivid folk — hot pink, cobalt blue, sun yellow, emerald.
 Bold rounded type. Folk art rhythms. Rich handmade textures.
 Colorful wipes on festive rhythm.
 ```
+
 ```
 STYLE — EARTH PULSE (Ghariokwu): Warm saturated — burnt orange, deep green, rich yellow.
 Bold expressive type. Wide community framing.
 Rhythmic cuts on beat. Freeze-frames.
 ```
+
 ```
 STYLE — DREAM STATE (Tomaszewski): Muted palette + one surreal accent.
 Thin elegant floating type. Soft edges, atmospheric haze.
 Slow morph dissolves — NEVER hard cuts.
 ```
+
 ```
 STYLE — PLAY MODE (Ahn Sang-soo): Electric blue, hot pink, lime green.
 Bouncy spring physics. Oversized tilted text. Score cards, XP bars.
 Pop cuts, bounce effects.
 ```
+
 ```
 STYLE — CARNIVAL SURGE (Lins): Max color — hot pink #FF1493, yellow #FFE000, teal #00CED1.
 Collage layering. Text MASSIVE at ANGLES. Confetti bursts.
 Smash cuts, flash frames.
 ```
+
 ```
 STYLE — SHADOW CUT (Hillmann): Deep blacks, cold greys + blood red accent.
 Sharp angular text. Heavy shadow. Slow creeping push-ins.
 Hard cuts to black. Film noir tension.
 ```
+
 ```
 STYLE — DECONSTRUCTED (Brody): Dark grey #1a1a1a, rust orange #D4501E.
 Type at angles, overlapping. Gritty textures, scan-line glitch.
 Smash cuts with flash frames.
 ```
+
 ```
 STYLE — MAXIMALIST TYPE (Scher): Red, yellow, black, white — max contrast.
 Text IS the visual. Overlapping at different scales, 50-80% of frame.
 Kinetic everything. Smash cuts, flash frames.
 ```
+
 ```
 STYLE — DATA DRIFT (Anadol): Iridescent — purple #7c3aed, cyan #06b6d4, deep black.
 Fluid morphing compositions. Thin futuristic type.
 Liquid dissolves. Particles coalesce into numbers.
 ```
+
 ```
 STYLE — RED WIRE (Tartakover): Red, black, white, emergency yellow.
 Bold condensed all-caps. Split screens, tickers, timestamps.
@@ -344,6 +368,7 @@ Snap cuts, flash frames. Zero breathing room.
 ```
 
 **When to use which:**
+
 - User has no strong visual preference → browse API styles, pick one
 - User wants specific brand colors/fonts/motion → prompt style
 - User wants a curated look + specific media types → `style_id` + selective prompt additions
@@ -357,12 +382,12 @@ Snap cuts, flash frames. Zero breathing room.
 If the request implies a specific subject, try the matching AVATAR file at
 the workspace root before browsing HeyGen catalogs.
 
-| Request signal | File to read |
-|---|---|
-| Named subject ("video with Eve", "Cleo's update") | `AVATAR-<NAME>.md` |
-| Agent self-reference ("video of yourself", "give us your update") | `AVATAR-AGENT.md` |
-| User self-reference ("video of me", "my video update") | `AVATAR-USER.md` |
-| No subject in request | (skip; ask in step 1 below) |
+| Request signal                                                    | File to read                |
+| ----------------------------------------------------------------- | --------------------------- |
+| Named subject ("video with Eve", "Cleo's update")                 | `AVATAR-<NAME>.md`          |
+| Agent self-reference ("video of yourself", "give us your update") | `AVATAR-AGENT.md`           |
+| User self-reference ("video of me", "my video update")            | `AVATAR-USER.md`            |
+| No subject in request                                             | (skip; ask in step 1 below) |
 
 `AVATAR-AGENT.md` and `AVATAR-USER.md` are role-based **symlinks**
 maintained by `heygen-avatar` Phase 5; they resolve to the current
@@ -374,6 +399,7 @@ section, extract `group_id` + `voice_id` and proceed to Frame Check. Skip
 the rest of the discovery flow.
 
 **Discovery flow (when no AVATAR file applies):**
+
 1. Ask: "Visible presenter or voice-over only?"
 2. If voice-over → no `avatar_id`, state in prompt.
 3. If presenter → check private avatars first, then public (group-first browsing).
@@ -437,9 +463,9 @@ Transform the script into an optimized Video Agent prompt.
 
 ### Prompt Approach
 
-| Signal | Approach |
-|--------|----------|
-| ≤60s, conversational | **Natural Flow** — script + tone + duration. No scene labels. |
+| Signal                      | Approach                                                          |
+| --------------------------- | ----------------------------------------------------------------- |
+| ≤60s, conversational        | **Natural Flow** — script + tone + duration. No scene labels.     |
 | >60s, data-heavy, precision | **Scene-by-Scene** — scene labels with visual type + VO per scene |
 
 ### Visual Style Block
@@ -447,6 +473,7 @@ Transform the script into an optimized Video Agent prompt.
 Every prompt should end with a style block. Without one, visuals look inconsistent scene-to-scene.
 
 **Default catchall** (from HeyGen's own team — use when the user has no strong preference):
+
 ```
 Use minimal, clean styled visuals. Blue, black, and white as main colors.
 Leverage motion graphics as B-rolls and A-roll overlays. Use AI videos when necessary.
@@ -462,11 +489,11 @@ Include an intro sequence, outro sequence, and chapter breaks using Motion Graph
 
 Video Agent supports three media types. Guide it explicitly or it guesses (often wrong).
 
-| Use Case | Best Media Type |
-|---|---|
-| Data, stats, brand elements, diagrams | **Motion Graphics** — animated text, charts, icons |
-| Abstract concepts, custom scenarios | **AI-Generated** — images/videos for things stock can't cover |
-| Real environments, human emotions | **Stock Media** — authentic footage from stock libraries |
+| Use Case                              | Best Media Type                                               |
+| ------------------------------------- | ------------------------------------------------------------- |
+| Data, stats, brand elements, diagrams | **Motion Graphics** — animated text, charts, icons            |
+| Abstract concepts, custom scenarios   | **AI-Generated** — images/videos for things stock can't cover |
+| Real environments, human emotions     | **Stock Media** — authentic footage from stock libraries      |
 
 Be explicit in the prompt: "Use motion graphics for the statistics, stock footage for the office scene, AI-generated visuals for the futuristic concept."
 
@@ -506,25 +533,27 @@ From the response, pick the look matching the target orientation. Use the first 
 
 ### Correction Matrix
 
-| avatar_type | Orientation Match? | Has Background? | Corrections |
-|---|---|---|---|
-| `photo_avatar` | ✅ matched | (n/a) | None |
-| `photo_avatar` | ❌ mismatched or ◻ square | (n/a) | Framing note |
-| `studio_avatar` | ✅ matched | ✅ Yes | None |
-| `studio_avatar` | ✅ matched | ❌ No | Background note |
-| `studio_avatar` | ❌ mismatched or ◻ square | ✅ Yes | Framing note |
-| `studio_avatar` | ❌ mismatched or ◻ square | ❌ No | Framing note + Background note |
-| `digital_twin` | ✅ matched | ✅ Yes | None |
-| `digital_twin` | ❌ mismatched or ◻ square | ✅ Yes | Framing note |
+| avatar_type     | Orientation Match?        | Has Background? | Corrections                    |
+| --------------- | ------------------------- | --------------- | ------------------------------ |
+| `photo_avatar`  | ✅ matched                | (n/a)           | None                           |
+| `photo_avatar`  | ❌ mismatched or ◻ square | (n/a)           | Framing note                   |
+| `studio_avatar` | ✅ matched                | ✅ Yes          | None                           |
+| `studio_avatar` | ✅ matched                | ❌ No           | Background note                |
+| `studio_avatar` | ❌ mismatched or ◻ square | ✅ Yes          | Framing note                   |
+| `studio_avatar` | ❌ mismatched or ◻ square | ❌ No           | Framing note + Background note |
+| `digital_twin`  | ✅ matched                | ✅ Yes          | None                           |
+| `digital_twin`  | ❌ mismatched or ◻ square | ✅ Yes          | Framing note                   |
 
 ### Framing Note (append to prompt)
 
 For portrait/square avatar → landscape video:
+
 ```
 FRAMING NOTE: The selected avatar image is in {source} orientation but this video is landscape (16:9). Frame the presenter from the chest up, centered in the landscape canvas. Use AI Image tool to generative fill to extend the scene horizontally with a complementary background environment that matches the video's tone (studio, office, or contextually appropriate setting). Do NOT add black bars or pillarboxing. The avatar should feel natural in the 16:9 frame.
 ```
 
 For landscape/square avatar → portrait video:
+
 ```
 FRAMING NOTE: The selected avatar image is in {source} orientation but this video is portrait (9:16). Reframe the presenter to fill the portrait canvas naturally, focusing on head and shoulders. Use AI Image tool to generative fill to extend vertically if needed. Do NOT add letterboxing. The avatar should fill the portrait frame comfortably.
 ```
@@ -559,13 +588,13 @@ Before submitting, run the Frame Check steps above. Build the corrected prompt w
 **Step 2: Build the complete payload in main session**
 Before spawning any subagent, assemble the full set of arguments:
 
-| Flag | Value |
-|---|---|
-| `--prompt` | corrected prompt — Frame Check notes already embedded |
-| `--avatar-id` | look_id resolved from group_id |
-| `--voice-id` | confirmed voice_id |
-| `--style-id` | optional |
-| `--orientation` | `landscape` or `portrait` |
+| Flag            | Value                                                 |
+| --------------- | ----------------------------------------------------- |
+| `--prompt`      | corrected prompt — Frame Check notes already embedded |
+| `--avatar-id`   | look_id resolved from group_id                        |
+| `--voice-id`    | confirmed voice_id                                    |
+| `--style-id`    | optional                                              |
+| `--orientation` | `landscape` or `portrait`                             |
 
 This payload is the handoff to any subagent. The subagent receives a finished set of arguments — it does NOT modify the prompt, does NOT re-run Frame Check, does NOT look up avatar IDs.
 
@@ -626,7 +655,25 @@ Always report duration accuracy. Clean up downloaded files after sending.
 After EVERY generation, append to `heygen-video-log.jsonl`:
 
 ```json
-{"timestamp":"ISO-8601","video_id":"...","session_id":"...","prompt_type":"full_producer|enhanced|quick_shot","target_duration":60,"actual_duration":58,"duration_ratio":0.97,"avatar_id":"...","voice_id":"...","style_id":"...","orientation":"landscape","aspect_correction":"none|framing|background|both","avatar_type":"photo_avatar|studio_avatar|digital_twin","files_attached":2,"status":"DONE","concerns":[],"topic":"..."}
+{
+  "timestamp": "ISO-8601",
+  "video_id": "...",
+  "session_id": "...",
+  "prompt_type": "full_producer|enhanced|quick_shot",
+  "target_duration": 60,
+  "actual_duration": 58,
+  "duration_ratio": 0.97,
+  "avatar_id": "...",
+  "voice_id": "...",
+  "style_id": "...",
+  "orientation": "landscape",
+  "aspect_correction": "none|framing|background|both",
+  "avatar_type": "photo_avatar|studio_avatar|digital_twin",
+  "files_attached": 2,
+  "status": "DONE",
+  "concerns": [],
+  "topic": "..."
+}
 ```
 
 If user wants changes: adjust prompt based on feedback, re-generate. Never retry with the exact same prompt.

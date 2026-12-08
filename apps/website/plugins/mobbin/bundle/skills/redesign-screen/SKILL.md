@@ -27,17 +27,17 @@ Explore mode builds one variation per direction instead of one render, and swaps
 
 Read each file in full at the step that names it, not before. Don't read part of a file or search it, because a rule's exception often comes a few lines after the rule, and the part you read can say the opposite of what the file means.
 
-| File | Read at |
-|------|---------|
-| [references/scoping-round.md](references/scoping-round.md) | step 1, before asking anything |
-| [references/scope-and-preserve.md](references/scope-and-preserve.md) | step 1, for intents, regions, platform, relaxed defaults and look words |
-| [references/variations.md](references/variations.md) | as soon as the mode is explore; it replaces steps 2 to 8 where it says so |
-| [references/collections.md](references/collections.md) | step 3, when the user named one or more collections or pointed at their saved items |
-| [references/taste.md](references/taste.md) | steps 4 to 6, for how every part is built |
-| [references/before-after-board.md](references/before-after-board.md) | step 7 |
-| [references/report.md](references/report.md) | step 8 |
-| [references/reference-board.md](references/reference-board.md) | only when the user asks for the reference board |
-| [references/answering-a-challenge.md](references/answering-a-challenge.md) | only when the user asks why |
+| File                                                                       | Read at                                                                             |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [references/scoping-round.md](references/scoping-round.md)                 | step 1, before asking anything                                                      |
+| [references/scope-and-preserve.md](references/scope-and-preserve.md)       | step 1, for intents, regions, platform, relaxed defaults and look words             |
+| [references/variations.md](references/variations.md)                       | as soon as the mode is explore; it replaces steps 2 to 8 where it says so           |
+| [references/collections.md](references/collections.md)                     | step 3, when the user named one or more collections or pointed at their saved items |
+| [references/taste.md](references/taste.md)                                 | steps 4 to 6, for how every part is built                                           |
+| [references/before-after-board.md](references/before-after-board.md)       | step 7                                                                              |
+| [references/report.md](references/report.md)                               | step 8                                                                              |
+| [references/reference-board.md](references/reference-board.md)             | only when the user asks for the reference board                                     |
+| [references/answering-a-challenge.md](references/answering-a-challenge.md) | only when the user asks why                                                         |
 
 ## Ground rules
 
@@ -79,13 +79,13 @@ Two modes, set by `--explore` or `--targeted` in the invocation, or asked as the
 
 The render goes back in the form the source came in:
 
-| Source | Render |
-|--------|--------|
-| A codebase | edits to the source |
-| A design file | a new frame beside the original, written with the design tool's own tools, so the baseline survives |
-| A design file the tool can only read | a captured mockup in the product's own palette, type and spacing, said once at scoping |
-| An image | a PNG |
-| Anything else | the nearest of the three, said at scoping |
+| Source                               | Render                                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| A codebase                           | edits to the source                                                                                 |
+| A design file                        | a new frame beside the original, written with the design tool's own tools, so the baseline survives |
+| A design file the tool can only read | a captured mockup in the product's own palette, type and spacing, said once at scoping              |
+| An image                             | a PNG                                                                                               |
+| Anything else                        | the nearest of the three, said at scoping                                                           |
 
 Check that a frame can be written before promising one, since most design-tool connections only read. In explore mode every source renders as mockups first, and the table applies to the variation the user picks.
 
