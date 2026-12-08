@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "digitalocean",
+  "version": "1.0.0",
+  "description": "Connect Atd to DigitalOcean’s official remote platform to manage Droplets, App Platform, DOKS Kubernetes clusters, and DNS.",
+  "homepage": "https://docs.digitalocean.com/products/mcp/",
+  "repository": "https://github.com/digitalocean-labs/mcp-digitalocean",
+  "license": "MIT",
+  "author": {
+    "name": "DigitalOcean",
+    "url": "https://www.digitalocean.com"
+  },
+  "keywords": ["digitalocean", "droplets", "app-platform", "kubernetes", "cloud"]
+}

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "flux-operator",
+  "version": "1.0.0",
+  "description": "Diagnose Flux GitOps pipelines, HelmReleases, Kustomizations, and reconciliation errors using the official local flux-operator-mcp binary.",
+  "homepage": "https://github.com/controlplaneio-fluxcd/flux-operator",
+  "repository": "https://github.com/controlplaneio-fluxcd/flux-operator",
+  "license": "MIT",
+  "author": {
+    "name": "ControlPlane / FluxCD",
+    "url": "https://fluxoperator.dev"
+  },
+  "keywords": ["flux", "fluxcd", "gitops", "kubernetes", "helm"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "flux-operator-mcp",
+          "label": "Flux Operator Binary",
+          "installUrl": "https://fluxoperator.dev/docs/mcp/",
+          "installCommand": "brew install controlplaneio-fluxcd/tap/flux-operator-mcp",
+          "authHint": "Uses your local ~/.kube/config context"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,59 @@
+category: developer
+order: 113
+updated: 2026-12-08
+shelfFeatured: true
+authMode: none
+en:
+  title: AWS Knowledge
+  tagline: Search live AWS docs, architecture guides, and regional availability.
+  summary: Instant, account-free access to official AWS documentation, architecture guidance, What’s New releases, and regional service availability.
+  overview: |-
+    Give Atd direct access to live, authoritative AWS knowledge with zero AWS account or credentials required. Search official service documentation, Well-Architected best practices, API references, and recent AWS feature launches.
+
+    Also check whether specific AWS services and CloudFormation resource types are available in your target regions before writing infrastructure templates.
+  uses:
+    - title: Verify live AWS documentation
+      text: Look up current IAM policy syntax, SDK parameters, and service quotas straight from AWS.
+    - title: Check regional availability
+      text: Confirm whether an AWS service or CloudFormation resource is supported in your deployment region.
+    - title: Apply Well-Architected guidance
+      text: Ground reliability, security, and cost reviews in official AWS architecture recommendations.
+  demo:
+    surface: panel
+    caption: Atd checks live AWS regional availability and official service docs with no login.
+    steps:
+      - user: Is Amazon Bedrock Guardrails available in ap-northeast-1, and what IAM action controls it?
+      - tool:
+          name: aws-knowledge:search_docs
+          input: query="Bedrock Guardrails ap-northeast-1 IAM ApplyGuardrail"
+          output:
+            - 'Regional availability: Supported in ap-northeast-1 (Tokyo)'
+            - 'IAM action: bedrock:ApplyGuardrail'
+      - agent: Yes—Amazon Bedrock Guardrails is available in ap-northeast-1, and invoking it requires the bedrock:ApplyGuardrail IAM permission.
+zh:
+  title: AWS Knowledge
+  tagline: 免账号实时检索 AWS 官方文档、架构指南与区域服务可用性。
+  summary: 零配置免登录直连 AWS 官方知识服务，随时查询最新文档、Well-Architected 架构实践与区域支持清单。
+  overview: |-
+    无需 AWS 账号或任何密钥，即可让 Atd 实时检索权威的 AWS 官方文档、Well-Architected 架构最佳实践与最新功能公告。
+
+    在编写基础设施模板前，还可以直接核查特定 AWS 服务及 CloudFormation 资源类型在目标区域是否已上线，避免部署阶段才发现区域不支持。
+  uses:
+    - title: 权威查询最新 AWS 文档
+      text: 实时核对 IAM 权限策略、服务配额与接口参数，避免过时示例。
+    - title: 核查区域服务与资源可用性
+      text: 提前确认目标区域是否支持所需的 AWS 服务或 CloudFormation 资源。
+    - title: 参考 Well-Architected 架构建议
+      text: 将高可用、安全隔离与成本优化审查建立在官方架构指南之上。
+  demo:
+    surface: panel
+    caption: 智能体免登录查询 AWS 区域服务可用性与对应 IAM 权限。
+    steps:
+      - user: Amazon Bedrock Guardrails 在东京区域（ap-northeast-1）可用吗？需要哪个 IAM 权限？
+      - tool:
+          name: aws-knowledge:search_docs
+          input: query="Bedrock Guardrails ap-northeast-1 IAM ApplyGuardrail"
+          output:
+            - 区域支持：ap-northeast-1（东京）已支持
+            - 核心 IAM 权限：bedrock:ApplyGuardrail
+      - agent: 东京区域（ap-northeast-1）已支持 Amazon Bedrock Guardrails，调用时需授予 bedrock:ApplyGuardrail 权限。

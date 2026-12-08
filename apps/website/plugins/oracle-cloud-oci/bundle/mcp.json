@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "oracle-cloud-oci": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["oracle.oci-cloud-mcp-server@latest"]
+    }
+  }
+}

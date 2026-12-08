@@ -1,0 +1,57 @@
+category: developer
+order: 129
+updated: 2026-12-08
+en:
+  title: OVHcloud
+  tagline: Manage OVHcloud EU, CA, or US instances, storage, and DNS.
+  summary: Pick your OVHcloud region (Europe, Canada, or United States) and sign in with OVHcloud IAM to manage public cloud projects, instances, storage, and DNS.
+  overview: |-
+    Connect Atd to your OVHcloud account across Europe, Canada, or the United States. Simply pick the region matching your OVHcloud account, then sign in with OVHcloud IAM—no manual API keys required.
+
+    Inspect Public Cloud instances, object storage containers, DNS zones, and project quotas right inside Atd while every change stays behind confirmation.
+  uses:
+    - title: Support EU, CA, and US accounts
+      text: Select your regional OVHcloud endpoint once and sign in seamlessly with OVHcloud IAM.
+    - title: Inspect Public Cloud resources
+      text: Check compute instances, flavors, and object storage buckets across OVHcloud projects.
+    - title: Audit DNS zones and domains
+      text: Review DNS records, expiration dates, and routing setups directly from your task panel.
+  demo:
+    surface: panel
+    caption: Atd inspects OVHcloud EU public cloud instances and DNS zones.
+    steps:
+      - user: List active Public Cloud instances in our GRA11 region on OVHcloud.
+      - tool:
+          name: ovhcloud:list_instances
+          input: region="GRA11" status="ACTIVE"
+          output:
+            - eu-api-01 · b3-16 · ACTIVE (GRA11)
+            - eu-api-02 · b3-16 · ACTIVE (GRA11)
+      - agent: 'There are 2 active b3-16 instances in GRA11: eu-api-01 and eu-api-02.'
+zh:
+  title: OVHcloud
+  tagline: 按区域连接 OVHcloud（欧洲/加拿大/美国），管理云实例与 DNS。
+  summary: 选择账号所属区域并完成 OVHcloud IAM 登录，即可在 Atd 中管理公有云实例、对象存储与域名解析。
+  overview: |-
+    按账号所在区域（欧洲 EU、加拿大 CA 或美国 US）直连 OVHcloud 官方服务。只需选择对应区域并完成 OVHcloud 账号授权登录，无需手工维护 API 密钥。
+
+    可在对话中巡检公有云实例、对象存储桶、DNS 区域记录与项目配额，所有写操作均需经你确认。
+  uses:
+    - title: 一键切换欧/加/美三大区域
+      text: 选定账号所属区域后直接衔接 OVHcloud IAM 登录授权。
+    - title: 巡检公有云与对象存储
+      text: 快速查看各区域计算实例规格、状态及存储容器用量。
+    - title: 核对 DNS 与域名配置
+      text: 在对话面板检查域名解析记录与到期提醒，减少手工误改。
+  demo:
+    surface: panel
+    caption: 智能体查询 OVHcloud 欧洲区 GRA11 活跃的公有云实例。
+    steps:
+      - user: 帮我列出 OVHcloud 欧洲区 GRA11 里运行中的公有云实例。
+      - tool:
+          name: ovhcloud:list_instances
+          input: region="GRA11" status="ACTIVE"
+          output:
+            - eu-api-01 · b3-16 · 运行中（GRA11）
+            - eu-api-02 · b3-16 · 运行中（GRA11）
+      - agent: GRA11 区域目前有 2 台运行中的 b3-16 实例：eu-api-01 和 eu-api-02。

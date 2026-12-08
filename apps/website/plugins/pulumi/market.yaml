@@ -1,0 +1,57 @@
+category: developer
+order: 134
+updated: 2026-12-08
+en:
+  title: Pulumi
+  tagline: Inspect Pulumi stacks, detect cloud drift, and audit IaC policies.
+  summary: Connects Atd to Pulumi Cloud with one-click account sign-in to review stack state, recent updates, resource drift, and policy checks.
+  overview: |-
+    Keep multi-cloud Infrastructure as Code in sync right from Atd. Sign in once with your Pulumi account to inspect stacks, review recent preview or update summaries, check cross-cloud drift, and audit compliance policies.
+
+    Pair live Pulumi Cloud stack state with your TypeScript, Python, or Go infrastructure repository while every change waits for your explicit approval.
+  uses:
+    - title: Inspect stacks and recent updates
+      text: Check stack outputs, resource counts, and update history across AWS, GCP, and Azure.
+    - title: Catch cross-cloud drift early
+      text: Spot out-of-band console edits and policy violations before your next deployment.
+    - title: Author verified IaC faster
+      text: Reference live stack structure and provider schemas directly while editing infrastructure code.
+  demo:
+    surface: panel
+    caption: Atd inspects a Pulumi stack’s latest update and drift status.
+    steps:
+      - user: Check the prod stack status for core-infra in Pulumi and flag any drift.
+      - tool:
+          name: pulumi:get_stack
+          input: org="acme" project="core-infra" stack="prod"
+          output:
+            - 'Last update: #94 succeeded (48 resources)'
+            - 'Drift check: 1 modified resource (aws:ec2/securityGroup:api-sg)'
+      - agent: core-infra/prod has 48 managed resources and 1 drifted security group (api-sg). Want me to inspect the exact rule diff?
+zh:
+  title: Pulumi
+  tagline: 查看 Pulumi Stack 状态、检测跨云漂移与审计策略合规。
+  summary: 一键登录连接 Pulumi 官方云平台，在对话中核查多云资源栈状态、配置漂移与合规策略。
+  overview: |-
+    在 Atd 中实时掌握多语言多云基础设施状态。一键登录 Pulumi 账号后，即可检查 Stack 输出、最近更新摘要、跨云配置漂移与策略合规结果。
+
+    结合本地 TypeScript、Python 或 Go 基础设施代码协同排障，所有变更操作均会提前征求确认。
+  uses:
+    - title: 巡检资源栈与更新历史
+      text: 查看跨 AWS、GCP 与 Azure 的 Stack 资源清单与历史更新结果。
+    - title: 提前发现跨云配置漂移
+      text: 在下一次变更前识别控制台手工改动与策略违规项。
+    - title: 辅助编写多语言 IaC 代码
+      text: 对照线上 Stack 拓扑与资源定义编写更准确的基础设施代码。
+  demo:
+    surface: panel
+    caption: 智能体检查 Pulumi 生产资源栈状态并发现安全组漂移。
+    steps:
+      - user: 帮我查一下 Pulumi 上 core-infra/prod 栈的状态，看看有没有配置漂移。
+      - tool:
+          name: pulumi:get_stack
+          input: org="acme" project="core-infra" stack="prod"
+          output:
+            - 最近更新：#94 成功（共 48 项资源）
+            - 漂移检测：发现 1 项变更（aws:ec2/securityGroup:api-sg）
+      - agent: core-infra/prod 共托管 48 项资源，检测到安全组 api-sg 存在线上漂移。需要我继续展开具体规则差异吗？

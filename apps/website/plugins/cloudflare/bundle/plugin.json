@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cloudflare",
+  "version": "1.0.0",
+  "description": "Connect Atd to Cloudflare’s official remote platform server and Workers best-practice skills to manage Workers, KV, R2, D1, Pages, DNS, and AI Gateway.",
+  "homepage": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+  "repository": "https://github.com/cloudflare/mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cloudflare",
+    "url": "https://cloudflare.com"
+  },
+  "keywords": ["cloudflare", "workers", "edge", "r2", "kv", "d1", "dns"]
+}

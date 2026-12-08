@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "daytona",
+  "version": "1.0.0",
+  "description": "Connect Atd to your local Daytona CLI to spin up millisecond isolated development sandboxes, run code, manage files, and forward preview ports.",
+  "homepage": "https://www.daytona.io/docs/en/mcp/",
+  "repository": "https://github.com/daytonaio/daytona",
+  "license": "MIT",
+  "author": {
+    "name": "Daytona",
+    "url": "https://www.daytona.io"
+  },
+  "keywords": ["daytona", "sandbox", "dev-environments", "preview", "code-execution"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "daytona",
+          "label": "Daytona CLI",
+          "installUrl": "https://www.daytona.io/docs/en/tools/cli/",
+          "installCommand": "brew install daytonaio/cli/daytona",
+          "authHint": "Sign in locally with daytona login"
+        }
+      ]
+    }
+  }
+}

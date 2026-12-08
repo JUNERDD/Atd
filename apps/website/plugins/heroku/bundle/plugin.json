@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "heroku",
+  "version": "1.0.0",
+  "description": "Connect Atd to Heroku’s official remote platform to inspect apps, scale dynos, review config vars, manage pipelines, and run diagnostics.",
+  "homepage": "https://devcenter.heroku.com/articles/heroku-mcp-server",
+  "repository": "https://github.com/heroku/heroku-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Heroku",
+    "url": "https://www.heroku.com"
+  },
+  "keywords": ["heroku", "paas", "dynos", "pipelines", "cloud"]
+}

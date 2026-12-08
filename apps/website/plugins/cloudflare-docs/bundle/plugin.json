@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cloudflare-docs",
+  "version": "1.0.0",
+  "description": "Search up-to-date Cloudflare developer documentation directly from Atd with zero sign-in required.",
+  "homepage": "https://developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/",
+  "repository": "https://github.com/cloudflare/mcp-server-cloudflare",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Cloudflare",
+    "url": "https://cloudflare.com"
+  },
+  "keywords": ["cloudflare", "docs", "workers", "pages", "zero-trust"]
+}

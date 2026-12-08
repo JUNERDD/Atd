@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-maps-platform",
+  "version": "1.0.0",
+  "description": "Connect Atd to Google Maps Platform’s official Code Assist and Grounding Lite endpoints for SDK docs, Places, reviews, and Routes.",
+  "homepage": "https://developers.google.com/maps/ai/grounding-lite",
+  "repository": "https://github.com/googlemaps/platform-ai",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Maps Platform",
+    "url": "https://mapsplatform.google.com"
+  },
+  "keywords": ["google-maps", "places", "routes", "geospatial", "location"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

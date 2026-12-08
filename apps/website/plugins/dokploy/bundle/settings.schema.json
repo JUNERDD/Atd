@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["serverUrl", "apiKey"],
+  "properties": {
+    "serverUrl": {
+      "type": "string",
+      "title": "Dokploy Server URL",
+      "description": "Base URL of your self-hosted Dokploy dashboard.",
+      "examples": ["https://dokploy.example.com"],
+      "helpUrl": "https://docs.dokploy.com/docs/api"
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Dokploy API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["dk_..."],
+      "helpUrl": "https://docs.dokploy.com/docs/api"
+    }
+  }
+}

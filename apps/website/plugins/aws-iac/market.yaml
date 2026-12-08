@@ -1,0 +1,57 @@
+category: developer
+order: 115
+updated: 2026-12-08
+en:
+  title: AWS IaC
+  tagline: Validate CloudFormation & CDK templates and debug stack deployments.
+  summary: AWS Labs’ unified Infrastructure as Code toolkit for validating CloudFormation and AWS CDK templates, running compliance checks, and diagnosing stack failures.
+  overview: |-
+    Catch template errors and security policy violations before deploying to AWS. AWS Labs’ official unified IaC integration covers both CloudFormation and AWS CDK—replacing older separate template servers.
+
+    Validate template syntax, run compliance checks locally with minimal permissions, and inspect failed stack events using your local AWS profile when troubleshooting live deployments.
+  uses:
+    - title: Validate CloudFormation templates
+      text: Check resource schemas, intrinsic functions, and parameter wiring before creating a change set.
+    - title: Audit CDK and stack compliance
+      text: Spot overly permissive IAM policies, unencrypted buckets, or misconfigured security groups early.
+    - title: Troubleshoot stack rollbacks
+      text: Inspect CloudFormation stack events to isolate the exact resource error behind a rollback.
+  demo:
+    surface: panel
+    caption: Atd validates a CloudFormation template and flags a security issue before deploy.
+    steps:
+      - user: Validate infra/network.yaml and check for compliance warnings.
+      - tool:
+          name: aws-iac:validate_template
+          input: path="infra/network.yaml" compliance=true
+          output:
+            - 'Syntax: valid (12 resources)'
+            - 'Warning: S3 bucket LogsBucket lacks PublicAccessBlockConfiguration'
+      - agent: 'infra/network.yaml is syntactically valid, with 1 security warning: LogsBucket should define a PublicAccessBlockConfiguration. Want me to add it?'
+zh:
+  title: AWS IaC
+  tagline: 校验 CloudFormation 与 AWS CDK 模板，排查堆栈部署故障。
+  summary: AWS Labs 官方统一基础设施即代码工具，支持模板语法校验、合规扫描与堆栈回滚排障。
+  overview: |-
+    在真正部署到 AWS 之前提前拦截模板语法错误与安全合规隐患。本插件接入 AWS Labs 官方统一的 IaC 工具，完整覆盖 CloudFormation 与 AWS CDK 工作流。
+
+    支持在低权限环境下校验模板与安全基线，也可在排查线上回滚时结合本机 AWS Profile 读取堆栈失败事件。
+  uses:
+    - title: 前置校验 CloudFormation 模板
+      text: 在提交变更集前验证资源字段、内置函数与参数依赖关系。
+    - title: 扫描 CDK 与安全合规风险
+      text: 提前发现过宽的 IAM 策略、未加密存储桶或公开安全组规则。
+    - title: 快速定位堆栈回滚根因
+      text: 梳理失败的堆栈事件链，直接指出触发回滚的具体资源与报错。
+  demo:
+    surface: panel
+    caption: 智能体在部署前校验 CloudFormation 模板并提示安全合规项。
+    steps:
+      - user: 帮我校验 infra/network.yaml，顺便做一次合规检查。
+      - tool:
+          name: aws-iac:validate_template
+          input: path="infra/network.yaml" compliance=true
+          output:
+            - 语法校验：通过（共 12 项资源）
+            - 合规提示：LogsBucket 未配置 PublicAccessBlockConfiguration
+      - agent: infra/network.yaml 语法无误，但存在 1 项安全提示：LogsBucket 缺少公开访问拦截配置。需要我直接帮你补上吗？

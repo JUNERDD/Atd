@@ -1,0 +1,57 @@
+category: developer
+order: 116
+updated: 2026-12-08
+en:
+  title: AWS Serverless
+  tagline: Scaffold SAM apps and debug AWS Lambda and event mappings.
+  summary: AWS Labs’ official serverless toolkit for initializing SAM apps, inspecting Lambda functions, and troubleshooting event source mappings.
+  overview: |-
+    Accelerate AWS Lambda and SAM development directly from Atd. Runs AWS Labs’ official serverless toolkit at the latest patched release using your local AWS profile—no extra keys required.
+
+    Scaffold new SAM projects, inspect deployed Lambda metrics and logs, and diagnose SQS, Kinesis, or DynamoDB Stream event source mapping backlogs in one place.
+  uses:
+    - title: Scaffold and build SAM projects
+      text: Initialize serverless templates, configure runtimes, and validate local SAM builds quickly.
+    - title: Troubleshoot Lambda invocations
+      text: Inspect cold starts, timeout failures, and recent execution logs without leaving your codebase.
+    - title: Diagnose event source mappings
+      text: Check SQS, DynamoDB, or Kinesis trigger state, batch sizes, and dead-letter queue errors.
+  demo:
+    surface: panel
+    caption: Atd inspects a failing AWS Lambda event source mapping.
+    steps:
+      - user: Why is the order-events Lambda falling behind on its SQS queue?
+      - tool:
+          name: aws-serverless:inspect_esm
+          input: function="order-events" region="us-east-1"
+          output:
+            - 'State: Enabled · BatchSize: 10 · Concurrency limit hit (throttles: 42)'
+            - 'Last processing result: Function error (Timeout after 3s)'
+      - agent: order-events is timing out at 3s and hitting concurrency throttling. Raising the Lambda timeout and adding a batch item failure response will stop full-batch retries.
+zh:
+  title: AWS Serverless
+  tagline: 搭建 AWS SAM 应用并排查 Lambda 与事件源映射故障。
+  summary: AWS Labs 官方无服务器开发工具，覆盖 SAM 脚手架、Lambda 诊断与事件源映射排查。
+  overview: |-
+    在 Atd 中一站式开发与排查 AWS Lambda 和 SAM 无服务器应用。插件默认拉取最新安全版本的 AWS Labs 官方工具，直接复用本机 AWS Profile。
+
+    无论是初始化 SAM 项目模板、定位 Lambda 超时与冷启动问题，还是排查 SQS / Kinesis / DynamoDB 事件源堆积，都能在对话中高效完成。
+  uses:
+    - title: 快速搭建 SAM 项目脚手架
+      text: 初始化无服务器模板、配置运行时并在本地校验构建产物。
+    - title: 定位 Lambda 执行异常
+      text: 结合代码上下文检查函数超时、内存不足与近期调用日志。
+    - title: 排查事件源映射积压
+      text: 检查 SQS、Kinesis 与 DynamoDB 触发器状态、批大小与死信队列报错。
+  demo:
+    surface: panel
+    caption: 智能体诊断 AWS Lambda 消费 SQS 队列积压的原因。
+    steps:
+      - user: 查一下 order-events 这个 Lambda 为什么消费 SQS 越来越慢。
+      - tool:
+          name: aws-serverless:inspect_esm
+          input: function="order-events" region="us-east-1"
+          output:
+            - 状态：已启用 · 批大小 10 · 发生 42 次并发限流
+            - 最近处理结果：函数执行超时（3 秒上限）
+      - agent: order-events 频繁触发 3 秒超时并引起并发限流。建议调高超时时间并开启单条失败上报，避免整批重试。

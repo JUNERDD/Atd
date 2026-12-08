@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "netlify",
+  "version": "1.0.0",
+  "description": "Connect Atd to Netlify’s official remote platform to create sites, inspect deploys, manage environment variables, and troubleshoot Edge Functions.",
+  "homepage": "https://docs.netlify.com/build/build-with-ai/netlify-mcp-server/",
+  "repository": "https://github.com/netlify/netlify-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Netlify",
+    "url": "https://www.netlify.com"
+  },
+  "keywords": ["netlify", "deploy", "hosting", "edge-functions", "jamstack"]
+}

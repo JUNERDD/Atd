@@ -1,0 +1,57 @@
+category: developer
+order: 109
+updated: 2026-12-08
+en:
+  title: Northflank
+  tagline: Manage Northflank microservices, jobs, builds, and cloud clusters.
+  summary: Connects Atd to Northflank with one-click team sign-in to inspect container services, build pipelines, scheduled jobs, and cluster resources.
+  overview: |-
+    Deploy and monitor container workloads on Northflank without jumping between tabs. Sign in with your Northflank team account to check microservice health, inspect build pipelines, review job runs, and audit cluster capacity.
+
+    Keep full visibility into deployments and logs from Atd’s task panel while every operational change waits for your confirmation.
+  uses:
+    - title: Monitor microservices and builds
+      text: Check build pipeline status, container restarts, and deployment history across Northflank projects.
+    - title: Track cron and one-off jobs
+      text: Inspect scheduled job runs, exit codes, and logs for migrations or batch pipelines.
+    - title: Inspect managed clusters
+      text: Review node pools, workload distribution, and add-on databases across your cloud clusters.
+  demo:
+    surface: panel
+    caption: Atd inspects a Northflank project’s services and recent job runs.
+    steps:
+      - user: Check whether the nightly-indexer job succeeded on Northflank.
+      - tool:
+          name: northflank:list_job_runs
+          input: project="search-prod" job="nightly-indexer" limit=2
+          output:
+            - 'Run #418 · succeeded (4m 12s) · 02:04 UTC'
+            - 'Run #417 · failed (exit 137) · yesterday'
+      - agent: Today’s nightly-indexer run (#418) succeeded in 4m 12s, recovering from yesterday’s exit-137 memory limit failure.
+zh:
+  title: Northflank
+  tagline: 在 Atd 中管理 Northflank 容器微服务、构建流水线与托管集群。
+  summary: 一键团队授权连接 Northflank 官方平台，实时查看微服务、构建任务、定时作业与集群状态。
+  overview: |-
+    在 Atd 中直接查看和运维 Northflank 上的容器化微服务与托管云集群。完成团队账号登录后，无需手动配置令牌，即可巡检服务状态、构建流水线、批处理作业与集群资源。
+
+    所有变更操作均受 Atd 确认门禁保护，让你更放心地在对话中排查问题。
+  uses:
+    - title: 巡检微服务与构建流水线
+      text: 查看项目内各容器服务的部署状态、重启记录与构建输出。
+    - title: 追踪定时与一次性任务
+      text: 检查数据迁移或批处理 Job 的运行结果、退出码与执行耗时。
+    - title: 掌握集群与数据库状态
+      text: 在对话中核对云集群节点资源与托管附加组件健康度。
+  demo:
+    surface: panel
+    caption: 智能体查看 Northflank 定时作业最近的执行记录。
+    steps:
+      - user: 帮我看看 Northflank 上 nightly-indexer 昨晚跑成功了吗？
+      - tool:
+          name: northflank:list_job_runs
+          input: project="search-prod" job="nightly-indexer" limit=2
+          output:
+            - '任务 #418 · 成功（耗时 4 分 12 秒）· 02:04 UTC'
+            - '任务 #417 · 失败（退出码 137）· 前一日'
+      - agent: 今天的 nightly-indexer（#418）已成功完成，耗时 4 分 12 秒，已从前一天的内存超限失败中恢复。

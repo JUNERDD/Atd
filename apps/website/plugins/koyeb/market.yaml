@@ -1,0 +1,57 @@
+category: developer
+order: 111
+updated: 2026-12-08
+en:
+  title: Koyeb
+  tagline: Deploy and inspect serverless containers and services on Koyeb.
+  summary: Connects Atd to Koyeb with your Keychain-stored API token to manage apps, services, instances, and logs, paired with official Koyeb deployment guidance.
+  overview: |-
+    Manage globally distributed serverless containers and services on Koyeb directly inside Atd. Paste your Koyeb API token once—stored safely in macOS Keychain—to inspect apps, trace deployments, scale instances, and read runtime logs.
+
+    Bundled official Koyeb deployment guidance helps configure health checks, scaling bounds, and secrets cleanly from the start.
+  uses:
+    - title: Track deployments and instances
+      text: Inspect active container revisions, regional instances, and scaling status across Koyeb apps.
+    - title: Debug build and runtime logs
+      text: Pull service logs to diagnose failed health checks, image pulls, or startup crashes quickly.
+    - title: Follow official Koyeb patterns
+      text: Use bundled guidance for port configuration, zero-downtime rollouts, and secret management.
+  demo:
+    surface: panel
+    caption: Atd inspects a Koyeb service’s deployment status and regional instances.
+    steps:
+      - user: Check the status of the inference-api service on Koyeb.
+      - tool:
+          name: koyeb:list_services
+          input: app="ai-edge" service="inference-api"
+          output:
+            - 'Status: HEALTHY · 2 active instances (fra, was)'
+            - 'Latest deployment: dep-48f2 · Active (2h ago)'
+      - agent: inference-api is healthy with 2 active instances in Frankfurt and Washington on deployment dep-48f2.
+zh:
+  title: Koyeb
+  tagline: 在 Atd 中管理 Koyeb 无服务器容器、服务实例与部署日志。
+  summary: 通过钥匙串安全保存 API 令牌连接 Koyeb 官方服务，管理应用扩缩与日志，并内置官方部署技能。
+  overview: |-
+    在 Atd 中轻松管理部署在全球边缘节点的 Koyeb 无服务器容器。只需填入一次 Koyeb API 令牌（由 macOS 钥匙串安全保管），即可查看应用状态、追踪部署进度、调整实例并排查日志。
+
+    插件内置 Koyeb 官方部署指南，协助正确配置健康检查、端口监听与机密变量。
+  uses:
+    - title: 追踪部署与全球实例
+      text: 查看各区域的活跃容器版本、实例数量与自动扩缩状态。
+    - title: 快速定位构建与运行异常
+      text: 直接拉取服务日志，排查健康检查失败、镜像拉取或启动崩溃。
+    - title: 内置官方部署最佳实践
+      text: 配置新服务时自动核对端口映射、零停机发布与密钥引用规范。
+  demo:
+    surface: panel
+    caption: 智能体查看 Koyeb 无服务器容器的部署状态与区域实例。
+    steps:
+      - user: 帮我查一下 Koyeb 上 inference-api 服务的运行状态。
+      - tool:
+          name: koyeb:list_services
+          input: app="ai-edge" service="inference-api"
+          output:
+            - 状态：HEALTHY · 2 个活跃实例（fra、was）
+            - 最新部署：dep-48f2 · 运行中（2 小时前）
+      - agent: inference-api 当前健康运行，在法兰克福与华盛顿共有 2 个活跃实例，版本为 dep-48f2。

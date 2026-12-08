@@ -1,0 +1,57 @@
+category: developer
+order: 132
+updated: 2026-12-08
+en:
+  title: Backblaze B2
+  tagline: Manage B2 buckets, Object Lock, and S3-compatible object storage.
+  summary: Backblaze Labs’ official B2 storage toolkit with Keychain-stored application keys covering buckets, files, lifecycle rules, and Object Lock.
+  overview: |-
+    Inspect and manage Backblaze B2 Cloud Storage straight from Atd. Enter a scoped Backblaze B2 Application Key ID and Key—stored securely in macOS Keychain—to access up to 40 official native B2 and S3-compatible storage tools.
+
+    Audit bucket permissions, check lifecycle and Object Lock retention policies, inspect storage usage, and verify file versions while every write action prompts for confirmation.
+  uses:
+    - title: Manage buckets and lifecycle rules
+      text: Inspect B2 bucket settings, CORS rules, default encryption, and version retention policies.
+    - title: Verify Object Lock compliance
+      text: Check governance and compliance lock settings on critical backup and archive buckets.
+    - title: Inspect files and S3 compatibility
+      text: Browse prefixes, check object metadata, and generate presigned download links safely.
+  demo:
+    surface: panel
+    caption: Atd inspects Backblaze B2 buckets and verifies Object Lock retention.
+    steps:
+      - user: Check whether our backups-prod B2 bucket has Object Lock enabled.
+      - tool:
+          name: backblaze-b2:list_buckets
+          input: bucketName="backups-prod"
+          output:
+            - 'Bucket: backups-prod · Type: allPrivate · Encryption: SSE-B2'
+            - 'Object Lock: Enabled (Governance, 30 days default retention)'
+      - agent: backups-prod is private with SSE-B2 encryption and Object Lock enabled (30-day Governance default retention).
+zh:
+  title: Backblaze B2
+  tagline: 管理 B2 存储桶、Object Lock 合规锁与 S3 兼容对象存储。
+  summary: 通过钥匙串安全保存应用密钥连接 Backblaze 官方对象存储工具，覆盖存储桶、生命周期与合规锁管理。
+  overview: |-
+    在 Atd 中直接管理 Backblaze B2 对象存储。只需填入一次最小权限的 Application Key ID 与 Key（由 macOS 钥匙串安全保管），即可调用多达 40 项官方原生控制面与 S3 兼容工具。
+
+    轻松核查存储桶加密、CORS、生命周期规则与 Object Lock 保留策略，所有写操作均需经你确认。
+  uses:
+    - title: 管理存储桶与生命周期
+      text: 查看存储桶权限、默认加密、CORS 配置与历史版本自动清理策略。
+    - title: 核验 Object Lock 合规锁
+      text: 确认核心备份桶的防篡改锁定模式与保留天数是否符合合规要求。
+    - title: 检索对象与 S3 兼容数据面
+      text: 按前缀浏览文件元数据、核对存储占用或生成临时下载链接。
+  demo:
+    surface: panel
+    caption: 智能体核查 Backblaze B2 生产备份存储桶的加密与合规锁配置。
+    steps:
+      - user: 帮我确认 Backblaze B2 上 backups-prod 桶有没有开启 Object Lock。
+      - tool:
+          name: backblaze-b2:list_buckets
+          input: bucketName="backups-prod"
+          output:
+            - 存储桶：backups-prod · 私有访问 · SSE-B2 加密
+            - Object Lock：已开启（Governance 模式，默认保留 30 天）
+      - agent: backups-prod 已配置私有访问与 SSE-B2 加密，并启用了默认 30 天保留期的 Object Lock。

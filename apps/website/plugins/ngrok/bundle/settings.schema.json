@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["clientId"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "ngrok OAuth Client ID",
+      "description": "Public OAuth client ID from your ngrok dashboard for browser sign-in.",
+      "examples": ["your-ngrok-client-id"],
+      "helpUrl": "https://dashboard.ngrok.com/"
+    }
+  }
+}

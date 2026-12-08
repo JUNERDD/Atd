@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aws-iac",
+  "version": "1.0.0",
+  "description": "Validate CloudFormation and AWS CDK templates, check security compliance, and troubleshoot stack deployments with AWS Labs’ official IaC server.",
+  "homepage": "https://awslabs.github.io/mcp/servers/aws-iac-mcp-server/",
+  "repository": "https://github.com/awslabs/mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "AWS Labs",
+    "url": "https://github.com/awslabs"
+  },
+  "keywords": ["aws", "iac", "cloudformation", "cdk", "compliance"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv",
+          "authHint": "Uses your local ~/.aws profile for live stack inspection"
+        }
+      ]
+    }
+  }
+}

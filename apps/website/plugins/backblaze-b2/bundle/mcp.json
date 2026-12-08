@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "backblaze-b2": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@backblaze-labs/b2-mcp"],
+      "env": {
+        "B2_APPLICATION_KEY_ID": "${settings.applicationKeyId}",
+        "B2_APPLICATION_KEY": "${settings.applicationKey}"
+      }
+    }
+  }
+}

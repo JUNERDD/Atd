@@ -1,0 +1,59 @@
+category: developer
+order: 110
+updated: 2026-12-08
+en:
+  title: Fly.io
+  tagline: Manage global Fly Machines, volumes, certs, and live app logs.
+  summary: Uses your signed-in local Fly CLI so Atd can inspect Fly Machines, regions, volumes, TLS certificates, and logs without separate API keys.
+  overview: |-
+    Control your Fly.io apps across global edge regions directly from Atd. This plugin connects through your locally installed Fly CLI and reuses your existing `fly auth login` session—no separate token files needed.
+
+    Inspect Machine states, check persistent volume usage, verify custom domain certificates, and stream recent logs while every command stays behind Atd’s approval gate.
+  uses:
+    - title: Inspect global Fly Machines
+      text: Check machine regions, memory sizing, health checks, and start/stop states across apps.
+    - title: Monitor volumes and TLS certs
+      text: Verify persistent volume capacity and custom domain certificate issuance in one conversation.
+    - title: Reuse your existing Fly login
+      text: Authenticates through your local Fly CLI session with no extra keys to manage.
+  demo:
+    surface: panel
+    caption: Atd inspects Fly Machines across regions using the local Fly CLI.
+    steps:
+      - user: Check the status of all Fly Machines for realtime-gateway.
+      - tool:
+          name: fly-io:machines_list
+          input: app="realtime-gateway"
+          output:
+            - iad · 2 machines started (healthy)
+            - fra · 2 machines started (healthy)
+            - nrt · 1 machine stopped (auto-stop idle)
+      - agent: realtime-gateway has 4 healthy machines running in iad and fra, plus 1 idle auto-stopped machine in nrt.
+zh:
+  title: Fly.io
+  tagline: 管理全球边缘 Fly Machines、持久化卷、证书与实时日志。
+  summary: 直接复用本机已登录的 Fly CLI，无需额外配置密钥即可巡检全球边缘实例、存储卷与日志。
+  overview: |-
+    在 Atd 中直接管理分布于全球边缘节点的 Fly.io 应用。插件通过你本机已安装的 Fly CLI 运行，并直接复用现有登录态，无需额外导出或管理 API 密钥。
+
+    你可以随时查看各区域 Fly Machines 健康状态、持久化卷容量、自定义域名 TLS 证书与实时应用日志，所有操作均需经你确认。
+  uses:
+    - title: 巡检全球边缘 Fly Machines
+      text: 按区域查看实例运行状态、内存规格、健康检查与自动启停情况。
+    - title: 核查持久化卷与 TLS 证书
+      text: 快速确认存储卷剩余空间与自定义域名证书签发状态。
+    - title: 零密钥复用本机登录态
+      text: 直接沿用本机 fly auth login 会话，减少凭据分散风险。
+  demo:
+    surface: panel
+    caption: 智能体通过本机 Fly CLI 检查多区域 Fly Machines 运行状态。
+    steps:
+      - user: 帮我查一下 realtime-gateway 在各区域的 Fly Machines 状态。
+      - tool:
+          name: fly-io:machines_list
+          input: app="realtime-gateway"
+          output:
+            - iad：2 台运行中（健康）
+            - fra：2 台运行中（健康）
+            - nrt：1 台已停止（空闲自动休眠）
+      - agent: realtime-gateway 目前在 iad 和 fra 各有 2 台健康运行，nrt 区域有 1 台处于空闲自动休眠状态。

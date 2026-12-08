@@ -1,0 +1,58 @@
+category: developer
+order: 102
+updated: 2026-12-08
+authMode: none
+en:
+  title: Cloudflare Docs
+  tagline: Search live Cloudflare developer docs instantly—no account needed.
+  summary: Gives Atd instant, sign-in-free semantic search across official Cloudflare documentation for Workers, Pages, R2, D1, and Zero Trust.
+  overview: |-
+    Ground every Cloudflare configuration and code snippet in live official documentation. This lightweight plugin connects straight to Cloudflare’s public documentation search service with zero login or keys required.
+
+    Use it whenever you are writing Wrangler configs, checking platform limits, or comparing Workers AI and Zero Trust APIs so the agent verifies current behavior instead of guessing from stale training data.
+  uses:
+    - title: Verify Wrangler and API specs
+      text: Look up current binding syntax, compatibility flags, and runtime limits directly from official Cloudflare docs.
+    - title: Compare Cloudflare products fast
+      text: Check pricing tiers, limits, and architectural trade-offs across KV, D1, R2, Durable Objects, and Queues.
+    - title: Zero setup, instant answers
+      text: Start querying immediately after adding the plugin—no Cloudflare account or API key required.
+  demo:
+    surface: panel
+    caption: Atd looks up current Workers Logs configuration from official Cloudflare docs.
+    steps:
+      - user: How do I enable both logs and traces in wrangler.jsonc?
+      - tool:
+          name: cloudflare-docs:search
+          input: query="wrangler observability logs traces enabled"
+          output:
+            - Workers Observability — wrangler.jsonc
+            - Set observability.enabled=true and observability.traces.enabled=true
+      - agent: 'In wrangler.jsonc, add an observability block with both enabled: true and traces: { enabled: true }—the top-level flag alone does not turn on traces.'
+zh:
+  title: Cloudflare Docs
+  tagline: 免登录实时检索 Cloudflare 官方开发者文档。
+  summary: 零配置直连 Cloudflare 公开文档检索服务，实时查阅 Workers、Pages、R2、D1 与 Zero Trust 最新文档。
+  overview: |-
+    让每一段 Cloudflare 配置和边缘代码都以最新官方文档为依据。本插件免登录、免密钥直连 Cloudflare 公开文档服务，添加后即可立即使用。
+
+    编写 Wrangler 配置、核对平台配额限制或查阅 Zero Trust 与 Workers AI 接口时，智能体可直接检索权威原文，避免过时用法与参数幻觉。
+  uses:
+    - title: 实时核对 Wrangler 与接口规范
+      text: 直接查阅最新的绑定字段、兼容性开关与运行时限制，避免使用已废弃写法。
+    - title: 快速对比边缘产品方案
+      text: 随时查询 KV、D1、R2、Durable Objects 与 Queues 的能力边界与适用场景。
+    - title: 免账号即加即用
+      text: 无需登录 Cloudflare 账号或申请密钥，添加后即可在对话中检索文档。
+  demo:
+    surface: panel
+    caption: 智能体免登录检索 Cloudflare 官方文档，确认日志与链路追踪配置。
+    steps:
+      - user: wrangler.jsonc 里怎么同时开启 Workers 日志和链路追踪？
+      - tool:
+          name: cloudflare-docs:search
+          input: query="wrangler observability logs traces enabled"
+          output:
+            - Workers Observability — wrangler.jsonc
+            - 需同时设置 observability.enabled=true 与 observability.traces.enabled=true
+      - agent: '需要在 wrangler.jsonc 的 observability 字段里同时开启 enabled: true 和 traces.enabled: true，只开顶层开关不会启用链路追踪。'

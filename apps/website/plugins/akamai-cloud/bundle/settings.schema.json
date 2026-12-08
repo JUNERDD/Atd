@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["apiToken"],
+  "properties": {
+    "apiToken": {
+      "type": "string",
+      "title": "Linode Read-Only API Token",
+      "description": "Stored securely in your macOS Keychain. A read-only token is recommended.",
+      "writeOnly": true,
+      "examples": ["linode-read-only-token"],
+      "helpUrl": "https://cloud.linode.com/profile/tokens"
+    }
+  }
+}

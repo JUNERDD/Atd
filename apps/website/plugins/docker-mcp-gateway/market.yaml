@@ -1,0 +1,58 @@
+category: developer
+order: 138
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Docker Gateway
+  tagline: Bridge Atd to containerized tools managed in Docker Desktop.
+  summary: Connects Atd to Docker’s official local gateway so every containerized tool you enable in Docker Desktop is available inside isolated containers.
+  overview: |-
+    Bring the containerized tools you manage in Docker Desktop straight into Atd. Docker Gateway acts as a single isolated bridge—keeping tool runtimes inside Docker containers and storing their credentials in Docker’s local secret store.
+
+    Enable or disable tools once in Docker Desktop and use them seamlessly in Atd with full approval prompts.
+  uses:
+    - title: Run tools inside isolated containers
+      text: Keep third-party local tools sandboxed in Docker containers instead of installing runtimes on your host.
+    - title: Reuse Docker secret management
+      text: Credentials stay managed inside Docker Desktop rather than scattered across config files.
+    - title: One bridge for your Docker catalog
+      text: Expose every tool enabled in your Docker Desktop catalog through a single clean integration.
+  demo:
+    surface: panel
+    caption: Atd connects through Docker Desktop’s gateway to run a containerized tool.
+    steps:
+      - user: Which containerized tools are currently active in my Docker Gateway?
+      - tool:
+          name: docker-mcp-gateway:list_tools
+          input: status="enabled"
+          output:
+            - '3 servers active: postgres-readonly, redis-inspect, fetch-sandbox'
+            - 'Isolation: Docker Desktop container gateway'
+      - agent: 'Docker Gateway is exposing 3 containerized toolsets right now: postgres-readonly, redis-inspect, and fetch-sandbox.'
+zh:
+  title: Docker 隔离网关
+  tagline: 一键桥接 Docker Desktop 中启用的容器化隔离工具集。
+  summary: 直连 Docker 官方本地隔离网关，在容器沙箱与 Docker 凭据托管下向 Atd 暴露已启用工具。
+  overview: |-
+    将你在 Docker Desktop 中统一管理的容器化工具无缝接入 Atd。Docker 隔离网关作为单一安全入口，让所有工具在独立容器内运行，并由 Docker 本地集中隔离保管凭据。
+
+    在 Docker Desktop 中勾选启用所需工具后，即可在 Atd 对话中直接调用，且每次操作均经过审批确认。
+  uses:
+    - title: 全容器沙箱隔离运行
+      text: 无需在宿主机安装繁杂运行环境，所有工具均运行在受限 Docker 容器内。
+    - title: 复用 Docker 本地凭据保管
+      text: 敏感凭据集中由 Docker Desktop 隔离管理，避免明文散落配置文件。
+    - title: 统一暴露已选工具目录
+      text: 一次接入即可同步使用 Docker 目录中已开启的全部容器工具。
+  demo:
+    surface: panel
+    caption: 智能体查看 Docker 隔离网关当前对外开放的容器化工具集。
+    steps:
+      - user: 帮我看看本机 Docker 网关里现在启用了哪些容器工具。
+      - tool:
+          name: docker-mcp-gateway:list_tools
+          input: status="enabled"
+          output:
+            - 已启用 3 组容器工具：postgres-readonly、redis-inspect、fetch-sandbox
+            - 运行隔离：Docker Desktop 容器网关
+      - agent: 本机 Docker 网关当前暴露了 3 组容器化工具：postgres-readonly、redis-inspect 与 fetch-sandbox。

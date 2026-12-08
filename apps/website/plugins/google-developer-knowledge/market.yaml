@@ -1,0 +1,57 @@
+category: developer
+order: 123
+updated: 2026-12-08
+en:
+  title: Google Developer Knowledge
+  tagline: Search official Google Cloud, Firebase, Android & Gemini docs.
+  summary: Connects Atd to Google’s official Developer Knowledge API with your Keychain-stored key for sourced answers across Google developer platforms.
+  overview: |-
+    Ground Android, Flutter, Chrome, Firebase, Google Cloud, and Gemini work in live official Google documentation. Enter your Google API key once—stored safely in macOS Keychain—to retrieve clean, up-to-date Markdown documentation with citations.
+
+    Eliminate outdated SDK snippets and verify breaking API changes straight from Google’s authoritative knowledge base.
+  uses:
+    - title: Verify Google Cloud & Firebase APIs
+      text: Look up current SDK signatures, auth flows, and quotas directly from official Google docs.
+    - title: Stay current on Android & Flutter
+      text: Retrieve up-to-date Jetpack, Compose, and Flutter API guidance with source links.
+    - title: Reference Gemini & Chrome specs
+      text: Check live Gemini API parameters and modern Web/Chrome capabilities without tab-hopping.
+  demo:
+    surface: panel
+    caption: Atd retrieves official Google documentation for Gemini structured output.
+    steps:
+      - user: What is the current field name for JSON schema output in the Gemini API?
+      - tool:
+          name: developer-knowledge:search
+          input: query="Gemini API structured outputs responseJsonSchema"
+          output:
+            - ai.google.dev/gemini-api/docs/structured-output
+            - Use generationConfig.responseMimeType="application/json" with responseSchema
+      - agent: Official Gemini docs specify setting responseMimeType to "application/json" alongside responseSchema (or responseJsonSchema in supported SDKs).
+zh:
+  title: Google 开发者知识库
+  tagline: 权威检索 Google Cloud、Firebase、Android、Flutter 与 Gemini 文档。
+  summary: 通过钥匙串密钥直连 Google 官方开发者知识服务，获取可溯源的最新技术文档与接口说明。
+  overview: |-
+    让 Android、Flutter、Chrome、Firebase、Google Cloud 与 Gemini 开发始终基于最新的 Google 官方文档。填入一次 Google API Key（安全保存在 macOS 钥匙串），即可检索干净的官方原文并附带引用来源。
+
+    编写 SDK 集成代码或核对版本变更时，直接获取一手文档，避免过时用法。
+  uses:
+    - title: 核对 Google Cloud 与 Firebase 接口
+      text: 实时查阅官方 SDK 参数、鉴权方式与配额说明。
+    - title: 紧跟 Android 与 Flutter 更新
+      text: 检索最新 Jetpack、Compose 与 Flutter 文档并附可溯源链接。
+    - title: 查询 Gemini 与 Chrome 规范
+      text: 在对话中直接确认 Gemini 接口字段与现代 Web 平台能力。
+  demo:
+    surface: panel
+    caption: 智能体检索 Google 官方文档确认 Gemini 结构化输出字段。
+    steps:
+      - user: Gemini API 里指定结构化 JSON Schema 输出的字段叫什么？
+      - tool:
+          name: developer-knowledge:search
+          input: query="Gemini API structured outputs responseJsonSchema"
+          output:
+            - ai.google.dev/gemini-api/docs/structured-output
+            - 需设置 responseMimeType="application/json" 与 responseSchema
+      - agent: 根据 Google 官方文档，需要配置 responseMimeType 为 "application/json"，并传入 responseSchema（部分新版 SDK 也支持 responseJsonSchema）。

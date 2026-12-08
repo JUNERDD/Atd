@@ -1,0 +1,57 @@
+category: developer
+order: 140
+updated: 2026-12-08
+en:
+  title: Argo CD
+  tagline: Inspect GitOps sync status, resource trees, and deploy diffs.
+  summary: CNCF argoproj-labs’ official Argo CD integration connecting to your Argo CD instance with a Keychain-stored API token.
+  overview: |-
+    Debug GitOps releases in Argo CD directly alongside your manifests in Atd. Enter your Argo CD server URL and API token once—stored safely in macOS Keychain—to inspect Application sync states, resource tree health, and live-vs-Git diffs.
+
+    Pinpoint OutOfSync resources or stuck sync hooks quickly while every sync or rollback waits for your confirmation.
+  uses:
+    - title: Check GitOps sync and health
+      text: Surface OutOfSync or Degraded Argo CD Applications across clusters in seconds.
+    - title: Inspect resource trees and diffs
+      text: Compare live cluster manifests against your Git target revision to explain drift cleanly.
+    - title: Troubleshoot failed sync hooks
+      text: Trace PreSync or PostSync job failures straight back to the failing Kubernetes object.
+  demo:
+    surface: panel
+    caption: Atd inspects an OutOfSync Argo CD Application to explain its drift.
+    steps:
+      - user: Why is the web-frontend app OutOfSync in Argo CD?
+      - tool:
+          name: argocd:get_application
+          input: name="web-frontend" include="diff"
+          output:
+            - 'Sync: OutOfSync · Health: Healthy (rev 8c4a12)'
+            - 'Diff: Deployment/web-frontend replicas live=4 vs git=3'
+      - agent: web-frontend is healthy but OutOfSync because live replicas is 4 while Git specifies 3 (likely scaled by HPA or manually). Want me to check its ignoreDifferences config?
+zh:
+  title: Argo CD
+  tagline: 查看 Argo CD 同步状态、资源树健康度与 GitOps 发布差异。
+  summary: CNCF 官方 Argo CD 集成，通过钥匙串令牌直连自建实例，快速排查同步偏移与发布故障。
+  overview: |-
+    结合本地配置仓库直接在 Atd 中排查 Argo CD GitOps 发布问题。填入自建 Argo CD 实例地址与 API 令牌（由 macOS 钥匙串安全保存），即可查看 Application 同步状态、资源树健康度与线上实时差异。
+
+    快速定位 OutOfSync 资源或卡住的同步钩子，所有同步与回滚操作均会先征求你的同意。
+  uses:
+    - title: 总览 GitOps 同步健康度
+      text: 快速筛出各集群中处于 OutOfSync 或 Degraded 状态的应用。
+    - title: 精准比对线上与 Git 差异
+      text: 查看具体偏离字段与目标提交，迅速厘清配置漂移来源。
+    - title: 定位同步钩子失败原因
+      text: 追踪 PreSync / PostSync 任务报错，直达故障 Kubernetes 资源。
+  demo:
+    surface: panel
+    caption: 智能体检查 Argo CD 应用 OutOfSync 的具体差异字段。
+    steps:
+      - user: 帮我查一下 Argo CD 里 web-frontend 为什么显示 OutOfSync。
+      - tool:
+          name: argocd:get_application
+          input: name="web-frontend" include="diff"
+          output:
+            - 同步：OutOfSync · 健康度：Healthy（版本 8c4a12）
+            - 差异：Deployment/web-frontend 线上副本数为 4，Git 中为 3
+      - agent: web-frontend 运行健康，但线上副本数为 4 而 Git 声明为 3（可能由 HPA 自动扩容引起）。需要我核对它的 ignoreDifferences 配置吗？

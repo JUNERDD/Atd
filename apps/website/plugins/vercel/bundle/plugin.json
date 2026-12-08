@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "vercel",
+  "version": "1.0.0",
+  "description": "Connect Atd to Vercel’s official remote platform and open-source React, Next.js, and Web Interface skills.",
+  "homepage": "https://vercel.com/docs/mcp/vercel-mcp",
+  "repository": "https://github.com/vercel-labs/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Vercel",
+    "url": "https://vercel.com"
+  },
+  "keywords": ["vercel", "nextjs", "react", "deployments", "frontend", "hosting"]
+}

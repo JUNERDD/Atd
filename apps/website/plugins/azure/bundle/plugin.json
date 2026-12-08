@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "azure",
+  "version": "1.0.0",
+  "description": "Connect Atd to Microsoft Azure’s official toolkit and Advisor/FinOps skills to manage Resource Manager, App Service, Container Apps, Storage, and Key Vault.",
+  "homepage": "https://github.com/microsoft/mcp",
+  "repository": "https://github.com/microsoft/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Microsoft",
+    "url": "https://azure.microsoft.com"
+  },
+  "keywords": ["azure", "microsoft", "cloud", "bicep", "containers", "finops"]
+}

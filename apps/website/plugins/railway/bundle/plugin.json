@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "railway",
+  "version": "1.0.0",
+  "description": "Connect Atd to Railway’s official remote platform and deployment workflow skills to manage projects, services, environments, variables, and logs.",
+  "homepage": "https://docs.railway.com/reference/mcp-server",
+  "repository": "https://github.com/railwayapp/railway-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Railway",
+    "url": "https://railway.com"
+  },
+  "keywords": ["railway", "paas", "deployments", "containers", "cloud"]
+}

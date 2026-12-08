@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-cloud-gcloud",
+  "version": "1.0.0",
+  "description": "Run structured Google Cloud CLI (gcloud) operations across GCP projects using your signed-in local gcloud configuration.",
+  "homepage": "https://github.com/googleapis/gcloud-mcp",
+  "repository": "https://github.com/googleapis/gcloud-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": ["google-cloud", "gcloud", "gcp", "compute", "iam"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "gcloud",
+          "label": "Google Cloud CLI (gcloud)",
+          "installUrl": "https://cloud.google.com/sdk/docs/install",
+          "installCommand": "brew install --cask google-cloud-sdk",
+          "authHint": "Sign in with gcloud auth login"
+        }
+      ]
+    }
+  }
+}

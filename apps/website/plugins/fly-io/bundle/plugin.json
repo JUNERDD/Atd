@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fly-io",
+  "version": "1.0.0",
+  "description": "Connect Atd to your local Fly.io CLI to inspect Fly Machines, volumes, certificates, secrets, and live application logs.",
+  "homepage": "https://fly.io/docs/flyctl/mcp/",
+  "repository": "https://github.com/superfly/flyctl",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Fly.io",
+    "url": "https://fly.io"
+  },
+  "keywords": ["fly-io", "flyctl", "machines", "edge", "containers"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "fly",
+          "label": "Fly CLI (flyctl)",
+          "installUrl": "https://fly.io/docs/flyctl/install/",
+          "installCommand": "brew install flyctl",
+          "authHint": "Sign in locally with fly auth login"
+        }
+      ]
+    }
+  }
+}

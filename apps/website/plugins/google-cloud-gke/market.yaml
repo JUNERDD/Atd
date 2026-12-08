@@ -1,0 +1,57 @@
+category: developer
+order: 122
+updated: 2026-12-08
+en:
+  title: Google Kubernetes Engine
+  tagline: Inspect GKE clusters, node pools, and production Kubernetes manifests.
+  summary: Google Cloud’s official GKE toolkit for querying cluster topology, checking Autopilot and node pool health, and generating production manifests.
+  overview: |-
+    Work with Google Kubernetes Engine clusters directly from Atd using Google Cloud’s official GKE tool and your local Application Default Credentials.
+
+    Inspect Autopilot or Standard cluster settings, check upgrade channels and node pool health, and generate GKE-aligned Kubernetes manifests backed by official best practices.
+  uses:
+    - title: Inspect GKE cluster topology
+      text: Review Autopilot vs Standard settings, release channels, Workload Identity, and node pool sizing.
+    - title: Troubleshoot cluster upgrades
+      text: Check deprecated APIs, node pool status, and regional availability before upgrading GKE.
+    - title: Generate GKE-ready manifests
+      text: Draft production Kubernetes manifests aligned with GKE networking, GPU, and security patterns.
+  demo:
+    surface: panel
+    caption: Atd inspects a GKE cluster’s release channel and node pool status.
+    steps:
+      - user: Inspect the prod-us-central GKE cluster and check its node pools.
+      - tool:
+          name: google-cloud-gke:get_cluster
+          input: project="acme-prod" location="us-central1" cluster="prod-us-central"
+          output:
+            - 'GKE 1.31.3-gke.102 · Release channel: REGULAR'
+            - 'Pools: general-pool (6 nodes, RUNNING), gpu-l4 (2 nodes, RUNNING)'
+      - agent: prod-us-central is running GKE 1.31.3 on the REGULAR channel with both general-pool (6 nodes) and gpu-l4 (2 nodes) healthy.
+zh:
+  title: Google Kubernetes Engine
+  tagline: 巡检 GKE 集群拓扑、节点池状态并生成生产级 Kubernetes 清单。
+  summary: Google Cloud 官方 GKE 工具，复用本机 GCP 凭据检查集群配置、升级通道与最佳实践清单。
+  overview: |-
+    借助 Google Cloud 官方 GKE 命令行工具与本机应用默认凭据，在 Atd 中直接查看和规划 Google Kubernetes Engine 集群。
+
+    支持巡检 Autopilot 与标准集群拓扑、核查发布通道与节点池健康状态，并结合官方最佳实践生成生产级工作负载清单。
+  uses:
+    - title: 巡检 GKE 集群与节点池
+      text: 快速核对版本通道、Workload Identity 配置与各类节点池规模。
+    - title: 护航集群版本升级
+      text: 在升级前排查废弃 API、节点池状态与区域维护窗口。
+    - title: 生成 GKE 最佳实践清单
+      text: 按官方推荐规范生成适配 GKE 网络、GPU 与安全策略的部署文件。
+  demo:
+    surface: panel
+    caption: 智能体巡检 GKE 集群的发布通道与节点池运行状态。
+    steps:
+      - user: 帮我查看 prod-us-central 这个 GKE 集群和节点池状态。
+      - tool:
+          name: google-cloud-gke:get_cluster
+          input: project="acme-prod" location="us-central1" cluster="prod-us-central"
+          output:
+            - GKE 1.31.3-gke.102 · 发布通道：REGULAR
+            - 节点池：general-pool（6 节点，正常）、gpu-l4（2 节点，正常）
+      - agent: prod-us-central 运行在 REGULAR 通道的 1.31.3 版本，general-pool（6 节点）与 gpu-l4（2 节点）均处于健康状态。

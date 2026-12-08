@@ -1,0 +1,57 @@
+category: developer
+order: 108
+updated: 2026-12-08
+en:
+  title: Heroku
+  tagline: Scale dynos, inspect pipelines, and debug Heroku apps from Atd.
+  summary: Connects Atd to Heroku’s official platform with account sign-in to check apps, dynos, add-ons, config vars, and pipeline promotions.
+  overview: |-
+    Operate Heroku apps and delivery pipelines without context-switching to the dashboard. Sign in with your Heroku account to check dyno formations, inspect recent releases, review add-on health, and diagnose app issues.
+
+    Check staging-to-production pipeline readiness or run isolated one-off diagnostic commands while every mutating action stays behind Atd’s confirmation prompt.
+  uses:
+    - title: Monitor apps and dyno formations
+      text: Check running web and worker dyno counts, sizes, and crash states across Heroku apps.
+    - title: Track releases and pipelines
+      text: Compare staging and production releases before promoting changes through a Heroku Pipeline.
+    - title: Inspect add-ons and config vars
+      text: Review attached databases, queues, and app configuration while keeping sensitive values guarded.
+  demo:
+    surface: panel
+    caption: Atd checks Heroku dyno status and recent releases for a production app.
+    steps:
+      - user: Check dyno status and the latest release on acme-web-prod in Heroku.
+      - tool:
+          name: heroku:get_app_info
+          input: app="acme-web-prod" include="dynos,releases"
+          output:
+            - 'web: 2x Standard-2X (up) · worker: 1x Standard-1X (crashed)'
+            - 'Latest release: v184 · "Upgrade Sidekiq concurrency" (18m ago)'
+      - agent: Web dynos are healthy, but worker.1 crashed shortly after release v184. Want me to fetch the worker logs or compare v184 against v183?
+zh:
+  title: Heroku
+  tagline: 在 Atd 中扩缩 Dynos、检查流水线并诊断 Heroku 应用。
+  summary: 一键登录连接 Heroku 官方平台，查看应用与 Dyno 状态、配置项、插件及 Pipeline 晋级进度。
+  overview: |-
+    在 Atd 中高效管理 Heroku 应用与发布流水线。登录 Heroku 账号后，可随时检查 Dyno 规格与运行状态、对比最近版本发布、核查附加组件健康度并排查线上故障。
+
+    支持核对测试到生产的 Pipeline 差异或执行一次性隔离诊断命令，所有写操作均受审批门禁保护。
+  uses:
+    - title: 巡检应用与 Dyno 状态
+      text: 快速查看 Web 与 Worker Dyno 的实例数量、规格及异常崩溃状态。
+    - title: 把关 Pipeline 发布晋级
+      text: 在推动流水线从预发布晋级至生产前，先核对版本差异与健康检查。
+    - title: 排查附加组件与配置
+      text: 集中查看绑定的数据库、缓存插件与配置项状态，加速故障定位。
+  demo:
+    surface: panel
+    caption: 智能体检查 Heroku 生产应用的 Dyno 状态与最近发布记录。
+    steps:
+      - user: 查一下 Heroku 上 acme-web-prod 的 Dyno 状态和最近版本。
+      - tool:
+          name: heroku:get_app_info
+          input: app="acme-web-prod" include="dynos,releases"
+          output:
+            - web：2x Standard-2X（正常）· worker：1x Standard-1X（已崩溃）
+            - 最新版本：v184（18 分钟前发布）
+      - agent: Web 实例运行正常，但 worker.1 在 v184 发布后发生崩溃。需要我继续拉取 worker 日志或对比 v183 的变更吗？

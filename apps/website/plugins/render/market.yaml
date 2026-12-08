@@ -1,0 +1,57 @@
+category: developer
+order: 107
+updated: 2026-12-08
+en:
+  title: Render
+  tagline: Inspect Render services, filtered logs, and performance metrics.
+  summary: Connects Atd to Render’s official cloud platform via account sign-in to deploy services, check cron jobs, and inspect logs, CPU, and memory metrics.
+  overview: |-
+    Keep an eye on your Render web services, static sites, background workers, and cron jobs directly from Atd. Sign in with your Render account to check deploy history, filter live application logs, and inspect resource telemetry.
+
+    Correlate latency spikes or memory pressure with recent commits in one place, while every deployment or configuration change asks for your explicit approval first.
+  uses:
+    - title: Filter live application logs
+      text: Search Render service logs by severity, path, or time window to isolate production errors quickly.
+    - title: Check CPU, memory, and latency
+      text: Inspect runtime metrics alongside deploy timestamps to spot regressions right after a release.
+    - title: Manage services and cron jobs
+      text: Review web services, static sites, and scheduled jobs across your Render workspaces.
+  demo:
+    surface: panel
+    caption: Atd inspects Render telemetry and logs after a latency alert.
+    steps:
+      - user: Check memory usage and recent errors for billing-api on Render.
+      - tool:
+          name: render:get_metrics
+          input: service="billing-api" metrics="memory,http_5xx" range="2h"
+          output:
+            - 'Memory: 482 MB / 512 MB (94% peak at 08:10 UTC)'
+            - 'Errors: 3x OOM restart events since deploy dep-91c4'
+      - agent: billing-api hit 94% of its 512 MB limit and restarted 3 times after deploy dep-91c4. Want me to inspect the logs right before the first OOM?
+zh:
+  title: Render
+  tagline: 在 Atd 中管理 Render 服务、筛选运行日志并查看性能指标。
+  summary: 一键登录连接 Render 官方云平台，查看 Web 服务、静态站点、定时任务、过滤日志及资源指标。
+  overview: |-
+    在 Atd 中统一巡检你的 Render Web 服务、静态站点、后台 Worker 与定时任务。登录后即可检索部署历史、按条件筛选实时日志，并查看 CPU、内存与响应延迟遥测指标。
+
+    将资源异常与最近发布记录关联分析，快速定位内存泄漏或性能退化，所有变更操作均先征求确认。
+  uses:
+    - title: 按条件筛选实时日志
+      text: 按时间段、级别与关键词过滤服务日志，迅速锁定线上异常。
+    - title: 查看 CPU、内存与延迟指标
+      text: 结合发布记录排查发布后的内存飙升或慢请求回归。
+    - title: 管理服务与定时任务
+      text: 查看工作区内的 Web 服务、静态站点与 Cron 任务运行状态。
+  demo:
+    surface: panel
+    caption: 智能体查看 Render 服务内存遥测与重启记录。
+    steps:
+      - user: 帮我查一下 Render 上 billing-api 的内存占用和最近报错。
+      - tool:
+          name: render:get_metrics
+          input: service="billing-api" metrics="memory,http_5xx" range="2h"
+          output:
+            - 内存峰值：482 MB / 512 MB（08:10 UTC 达 94%）
+            - 自部署 dep-91c4 以来发生 3 次 OOM 重启
+      - agent: billing-api 在部署 dep-91c4 后内存触及 94% 并触发了 3 次 OOM 重启。需要我继续拉取首次重启前的日志吗？

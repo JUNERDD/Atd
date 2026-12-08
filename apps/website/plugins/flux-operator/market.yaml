@@ -1,0 +1,57 @@
+category: developer
+order: 141
+updated: 2026-12-08
+en:
+  title: Flux Operator
+  tagline: Diagnose Flux Kustomizations, HelmReleases, and reconciliation errors.
+  summary: Connects Atd to your local Flux Operator binary using ~/.kube/config to drill down from GitOps reconciliation errors into pods and logs.
+  overview: |-
+    Trace Flux GitOps issues end to end without jumping between `flux get` and `kubectl describe`. This plugin runs your locally installed official Flux Operator CLI and reuses your `~/.kube/config` permissions with zero extra credentials.
+
+    Drill from failing `Kustomization` or `HelmRelease` objects down to underlying source revisions, events, and pod logs in one clear thread.
+  uses:
+    - title: Trace Flux reconciliation failures
+      text: Inspect Kustomization, GitRepository, and OCIRepository conditions to find why a sync stalled.
+    - title: Debug HelmRelease rollouts
+      text: Compare chart versions, values overlays, and failed upgrade conditions directly in Atd.
+    - title: Drill down to workload logs
+      text: Follow Flux inventory links straight to unhealthy deployments and container logs.
+  demo:
+    surface: panel
+    caption: Atd traces a failing Flux HelmRelease down to its chart validation error.
+    steps:
+      - user: Why is the ingress-nginx HelmRelease failing to reconcile in flux-system?
+      - tool:
+          name: flux-operator:get_flux_instance
+          input: kind="HelmRelease" namespace="flux-system" name="ingress-nginx"
+          output:
+            - 'Ready: False · Reason: UpgradeFailed'
+            - 'Message: chart values validation failed: controller.replicaCount must be integer'
+      - agent: ingress-nginx failed upgrade because controller.replicaCount in your values overlay is a string instead of an integer. Want me to locate and fix it in the repo?
+zh:
+  title: Flux Operator
+  tagline: 端到端诊断 Flux Kustomization、HelmRelease 与协调故障。
+  summary: 复用本机 ~/.kube/config 唤起官方 Flux Operator 本地工具，从 GitOps 状态一路下钻到 Pod 日志。
+  overview: |-
+    在一次对话内完成 Flux GitOps 流水线的全链路排障。插件调用你本机安装的官方 Flux Operator 工具并复用现有 `~/.kube/config` 权限，无需额外配置密钥。
+
+    轻松从异常的 `Kustomization` 或 `HelmRelease` 下钻到上游仓库修订、事件与容器日志，快速恢复协调同步。
+  uses:
+    - title: 排查 Flux 协调失败
+      text: 检查 Kustomization、GitRepository 与 OCIRepository 状态，快速定位同步卡点。
+    - title: 诊断 HelmRelease 发布报错
+      text: 核对 Chart 版本、Values 覆盖项与升级失败原因。
+    - title: 联动下钻到 Pod 日志
+      text: 顺着 Flux 资源清单直接定位异常工作负载与容器报错。
+  demo:
+    surface: panel
+    caption: 智能体诊断 Flux HelmRelease 升级失败的值校验错误。
+    steps:
+      - user: 帮我查一下 flux-system 里的 ingress-nginx HelmRelease 为什么协调失败。
+      - tool:
+          name: flux-operator:get_flux_instance
+          input: kind="HelmRelease" namespace="flux-system" name="ingress-nginx"
+          output:
+            - Ready：False · 原因：UpgradeFailed
+            - 详情：values 校验失败，controller.replicaCount 须为整数
+      - agent: ingress-nginx 升级失败是因为 values 中的 controller.replicaCount 写成了字符串而非整数。需要我在仓库里定位并修正它吗？

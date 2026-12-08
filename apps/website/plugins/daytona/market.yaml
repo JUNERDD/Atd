@@ -1,0 +1,57 @@
+category: developer
+order: 143
+updated: 2026-12-08
+en:
+  title: Daytona Sandbox
+  tagline: Launch isolated dev sandboxes, run code, and share web previews.
+  summary: Uses your signed-in local Daytona CLI to create fast isolated sandboxes with Git cloning, code execution, file management, and preview URLs.
+  overview: |-
+    Spin up clean, isolated development sandboxes in milliseconds directly from Atd. Powered by your locally installed Daytona CLI and existing `daytona login` session, you can clone branches, run test suites, inspect files, and generate shareable preview links.
+
+    Keep experimental builds and multi-branch reproductions isolated from your local workstation while every action stays behind Atd’s confirmation prompt.
+  uses:
+    - title: Spin up isolated sandboxes fast
+      text: Create fresh development containers in milliseconds to test PR branches or reproduce bugs cleanly.
+    - title: Run commands and manage files
+      text: Clone repos, install dependencies, and execute test suites inside a clean remote workspace.
+    - title: Forward live preview URLs
+      text: Expose running web servers inside a sandbox through authenticated preview links.
+  demo:
+    surface: panel
+    caption: Atd spins up a Daytona sandbox to test a branch and expose a preview URL.
+    steps:
+      - user: Create a Daytona sandbox for branch feat/billing-v2 and start the dev server on port 3000.
+      - tool:
+          name: daytona:create_sandbox
+          input: repo="acme/web" branch="feat/billing-v2" preview_port=3000
+          output:
+            - Sandbox sb-72e1 ready (0.4s)
+            - 'Preview URL: https://3000-sb-72e1.proxy.daytona.work'
+      - agent: Sandbox sb-72e1 is ready on feat/billing-v2 and serving on https://3000-sb-72e1.proxy.daytona.work.
+zh:
+  title: Daytona 沙箱
+  tagline: 毫秒级拉起隔离开发沙箱，支持代码执行与 Web 预览转发。
+  summary: 复用本机 daytona login 登录态，在对话中快速创建隔离沙箱、克隆代码、执行测试并生成预览链接。
+  overview: |-
+    在 Atd 中毫秒级创建干净的隔离开发环境。插件通过你本机已登录的 Daytona CLI 运行，支持克隆分支、执行命令、管理沙箱文件并生成可分享的 Web 预览端口链接。
+
+    将多分支验证与临时构建与本机彻底隔离，所有操作均受 Atd 确认保护。
+  uses:
+    - title: 毫秒级拉起隔离沙箱
+      text: 快速为 PR 分支或缺陷复现创建独立运行环境，不污染本机依赖。
+    - title: 远程执行构建与测试
+      text: 在沙箱内完成 Git 克隆、依赖安装、文件读写与测试套件运行。
+    - title: 一键生成 Web 预览地址
+      text: 将沙箱内开发服务器端口安全转发为可访问的预览链接。
+  demo:
+    surface: panel
+    caption: 智能体拉起 Daytona 沙箱运行特性分支并生成预览地址。
+    steps:
+      - user: 帮我为 feat/billing-v2 分支拉一个 Daytona 沙箱，并暴露 3000 端口预览。
+      - tool:
+          name: daytona:create_sandbox
+          input: repo="acme/web" branch="feat/billing-v2" preview_port=3000
+          output:
+            - 沙箱 sb-72e1 已就绪（0.4 秒）
+            - 预览链接：https://3000-sb-72e1.proxy.daytona.work
+      - agent: 分支 feat/billing-v2 已在沙箱 sb-72e1 中启动，可通过 https://3000-sb-72e1.proxy.daytona.work 实时预览。

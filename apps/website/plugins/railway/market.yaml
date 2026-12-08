@@ -1,0 +1,58 @@
+category: developer
+order: 106
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Railway
+  tagline: Deploy services, sync environments, and inspect logs on Railway.
+  summary: Connects Atd to Railway’s official remote platform with one-click sign-in and includes Railway’s official deployment workflow skill.
+  overview: |-
+    Orchestrate full-stack apps, background workers, and databases on Railway straight from Atd. Sign in once to inspect projects, compare staging and production environments, deploy templates, and trace build or runtime logs.
+
+    Includes Railway’s official workflow guidance so the agent wires internal service references cleanly, verifies port bindings, and checks staging before touching production.
+  uses:
+    - title: Inspect projects and environments
+      text: Review running services, replica status, and recent deployments across staging and production.
+    - title: Trace build and crash logs
+      text: Pull build and runtime logs directly to isolate startup failures, port mismatches, or missing variables.
+    - title: Manage variables and templates
+      text: Sync service configuration using Railway reference variables and spin up official database templates.
+  demo:
+    surface: panel
+    caption: Atd inspects a Railway service’s runtime logs to diagnose a startup crash.
+    steps:
+      - user: Check why the api-worker service in Railway staging keeps restarting.
+      - tool:
+          name: railway:get_logs
+          input: project="core-app" environment="staging" service="api-worker"
+          output:
+            - 'Error: ECONNREFUSED 127.0.0.1:6379'
+            - REDIS_URL not referencing ${{Redis.REDIS_URL}}
+      - agent: api-worker is falling back to localhost:6379 because REDIS_URL is missing in staging. Want me to update it to reference the Redis service?
+zh:
+  title: Railway
+  tagline: 在 Atd 中编排 Railway 项目、多环境部署与服务日志排障。
+  summary: 一键登录连接 Railway 官方远程平台，并附带官方部署与环境运维最佳实践技能。
+  overview: |-
+    在对话中直接管理 Railway 上的全栈服务、后台任务与托管数据库。一键登录后，即可查看项目结构、对比多环境变量、部署官方模板并排查构建与运行日志。
+
+    内置 Railway 官方工作流技能，帮助智能体优先使用服务间引用变量、检查端口监听并在测试环境验证后再变更生产配置。
+  uses:
+    - title: 掌握多环境服务状态
+      text: 随时查看 staging 与 production 下的服务健康度、部署历史与副本状态。
+    - title: 快速定位启动崩溃
+      text: 直接拉取构建与运行期日志，区分依赖构建错误与运行期端口或连接失败。
+    - title: 安全管理变量与模板
+      text: 使用服务引用变量打通数据库与缓存连接，一键拉起官方服务模板。
+  demo:
+    surface: panel
+    caption: 智能体查看 Railway 测试环境服务日志，定位重启原因。
+    steps:
+      - user: 看看 Railway staging 环境里 api-worker 为什么一直重启。
+      - tool:
+          name: railway:get_logs
+          input: project="core-app" environment="staging" service="api-worker"
+          output:
+            - 'Error: ECONNREFUSED 127.0.0.1:6379'
+            - staging 环境缺少 REDIS_URL 引用变量
+      - agent: api-worker 因 staging 环境缺少 REDIS_URL 而回退连接了本机 6379 端口。需要我帮你把它指向 Redis 服务的引用变量吗？

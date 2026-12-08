@@ -1,0 +1,58 @@
+category: developer
+order: 104
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Vercel
+  tagline: Inspect deployments, debug build logs, and ship faster React apps.
+  summary: Connects Atd to your Vercel projects with one-click sign-in and bundles Vercel’s official React performance, composition, and UI review skills.
+  overview: |-
+    Bring deployment awareness and Vercel’s frontend engineering standards directly into Atd. Sign in to inspect projects, check preview URLs, read build and runtime error logs, and verify domain or environment status without leaving your editor workflow.
+
+    Included official Vercel skills guide the agent to eliminate async waterfalls, slim client bundles, design clean composable React components, and audit interfaces for accessibility.
+  uses:
+    - title: Diagnose failed preview builds
+      text: Pull build logs from failing Vercel deployments and trace TypeScript or bundling errors right back to your code.
+    - title: Inspect projects and domains
+      text: Check live deployment health, preview links, and production promotion status across your Vercel teams.
+    - title: Apply Vercel React best practices
+      text: Audit waterfalls, bundle size, component composition, and web accessibility using official engineering rules.
+  demo:
+    surface: panel
+    caption: Atd inspects a failed Vercel preview deployment and pinpoints the build error.
+    steps:
+      - user: Why did the latest preview deployment for marketing-web fail?
+      - tool:
+          name: vercel:get_deployment_logs
+          input: project="marketing-web" target="preview" latest=true
+          output:
+            - 'Deployment dpl_8k2a · status: ERROR'
+            - 'Build failed: Module not found "@/components/pricing-grid"'
+      - agent: The preview build failed because "@/components/pricing-grid" could not be resolved. Want me to locate the renamed file and fix the import?
+zh:
+  title: Vercel
+  tagline: 查看部署日志、排查预览构建故障，并内置官方 React 性能技能。
+  summary: 一键登录连接 Vercel 官方平台，同时内置 React 性能优化、组件组合与 Web 界面审查官方技能。
+  overview: |-
+    将 Vercel 部署上下文与前端工程规范直接带入 Atd 对话流。一键登录后，即可查看项目列表、预览链接、构建与运行期错误日志，快速定位上线阻碍。
+
+    同时附带 Vercel 官方开源技能，在编写或重构 React / Next.js 页面时自动规避请求瀑布流、压缩客户端包体积，并按 Web 界面准则审查无障碍与交互细节。
+  uses:
+    - title: 秒级定位预览构建失败
+      text: 直接拉取失败部署的构建日志，将打包或类型报错迅速对应到本地源码。
+    - title: 掌握项目与上线状态
+      text: 在对话中查看团队项目、预览部署链接与生产发布状态，无需频繁切换网页。
+    - title: 落地官方 React 与界面规范
+      text: 内置性能、组件架构与无障碍审查准则，助力持续产出高质量前端代码。
+  demo:
+    surface: panel
+    caption: 智能体拉取 Vercel 预览构建日志，迅速定位缺失模块报错。
+    steps:
+      - user: 帮我查一下 marketing-web 最新一次预览部署为什么失败了。
+      - tool:
+          name: vercel:get_deployment_logs
+          input: project="marketing-web" target="preview" latest=true
+          output:
+            - 部署 dpl_8k2a · 状态：ERROR
+            - 构建失败：找不到模块 "@/components/pricing-grid"
+      - agent: 最新预览构建因找不到模块 "@/components/pricing-grid" 而中断。需要我帮你在仓库里核对文件路径并修复导入吗？

@@ -1,0 +1,57 @@
+category: developer
+order: 144
+updated: 2026-12-08
+en:
+  title: Coolify
+  tagline: Manage apps, deployments, and logs on your self-hosted Coolify.
+  summary: Connects Atd directly to your private Coolify instance over HTTPS with a Keychain-stored API token to manage deployments, servers, and logs.
+  overview: |-
+    Operate your self-hosted Coolify PaaS right from Atd. Enter your Coolify instance hostname and API token once—stored safely in macOS Keychain—to inspect deployed applications, check server health, and review container logs.
+
+    Designed for private Coolify instances with API access enabled, while every deployment or restart waits for your confirmation in Atd.
+  uses:
+    - title: Monitor self-hosted applications
+      text: Check running apps, services, and database containers across your Coolify servers.
+    - title: Inspect deploys and logs
+      text: Pull recent build and container logs when troubleshooting a failed push or restart.
+    - title: Private instance, Keychain auth
+      text: Connects directly over HTTPS to your own Coolify host with your token kept in macOS Keychain.
+  demo:
+    surface: panel
+    caption: Atd checks application health and recent deploy logs on a self-hosted Coolify host.
+    steps:
+      - user: Check the status and latest deploy logs for docs-portal on Coolify.
+      - tool:
+          name: coolify:get_application
+          input: app="docs-portal" include="latest_deployment"
+          output:
+            - 'Status: running:healthy · Server: vps-eu-1'
+            - 'Latest deploy: finished in 48s (commit 3f9c2a)'
+      - agent: docs-portal is healthy on vps-eu-1, and commit 3f9c2a finished deploying cleanly in 48 seconds.
+zh:
+  title: Coolify
+  tagline: 直连自托管 Coolify 实例，管理应用部署、容器状态与日志。
+  summary: 填入私有 Coolify 域名与钥匙串 API 令牌，在对话中轻松运维自托管 PaaS 应用与服务器。
+  overview: |-
+    在 Atd 中直接管理你的私有自托管 Coolify 平台。只需填写一次实例域名与 API 令牌（由 macOS 钥匙串安全保管），即可巡检服务器状态、应用部署进度与容器运行日志。
+
+    专为开启 API 的自建 Coolify 实例设计，所有发布、重启或配置变更均会提前征求确认。
+  uses:
+    - title: 巡检自托管应用与服务
+      text: 查看各台 VPS 上运行的应用、Compose 服务与数据库容器健康度。
+    - title: 快速查看构建与容器日志
+      text: 上线失败或容器异常重启时，直接在面板中拉取日志定位根因。
+    - title: HTTPS 直连与钥匙串保管
+      text: 直连你的私有 Coolify 域名，访问令牌安全保存于 macOS 钥匙串。
+  demo:
+    surface: panel
+    caption: 智能体检查自托管 Coolify 上的应用健康状态与最近部署耗时。
+    steps:
+      - user: 帮我看看自建 Coolify 上 docs-portal 的状态和最近部署记录。
+      - tool:
+          name: coolify:get_application
+          input: app="docs-portal" include="latest_deployment"
+          output:
+            - 状态：运行中且健康 · 服务器：vps-eu-1
+            - 最近部署：48 秒完成（提交 3f9c2a）
+      - agent: docs-portal 在 vps-eu-1 上运行健康，最新提交 3f9c2a 已在 48 秒内顺利完成部署。

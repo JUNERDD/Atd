@@ -1,0 +1,57 @@
+category: developer
+order: 112
+updated: 2026-12-08
+en:
+  title: Fastly
+  tagline: Inspect Fastly CDN services, purge caches, and refine edge logic.
+  summary: Connects Atd to Fastly’s official local toolkit to inspect CDN services, backends, and caches, paired with official Fastly VCL and Compute guidance.
+  overview: |-
+    Inspect and troubleshoot your Fastly CDN and Compute services without leaving Atd. Explore service configurations, review backends, dictionaries, and ACLs, and trigger targeted surrogate-key cache purges with confirmation.
+
+    Bundled official Fastly guidance encourages safe cache invalidation, clear `Surrogate-Control` vs `Cache-Control` headers, and careful version validation before activating edge changes.
+  uses:
+    - title: Inspect CDN services and backends
+      text: Review active service versions, origin backends, domains, and edge dictionaries in seconds.
+    - title: Run targeted cache purges
+      text: Purge specific URLs or surrogate keys safely instead of flushing an entire distribution.
+    - title: Apply Fastly edge best practices
+      text: Review VCL and Compute configs with official guidance on caching headers and origin protection.
+  demo:
+    surface: panel
+    caption: Atd checks a Fastly service’s active version and prepares a targeted purge.
+    steps:
+      - user: Check the active Fastly version for assets-cdn and inspect its backends.
+      - tool:
+          name: fastly:execute
+          input: service="assets-cdn" inspect="active_version,backends"
+          output:
+            - 'Active version: 42 (locked)'
+            - 'Backends: origin-us-east (healthy), origin-eu-west (healthy)'
+      - agent: assets-cdn is running active version 42 with both US and EU origins healthy. Want me to check cache hit stats or purge a specific surrogate key?
+zh:
+  title: Fastly
+  tagline: 巡检 Fastly CDN 配置、执行精准缓存刷新并优化边缘逻辑。
+  summary: 接入 Fastly 官方工具链与边缘开发技能，在对话中查看 CDN 服务、源站配置与精准缓存清理。
+  overview: |-
+    在 Atd 中直接检查和排查 Fastly CDN 与 Compute 边缘服务。快速查看当前激活版本、源站后端、边缘字典与访问控制列表，并在确认后执行按 URL 或 Surrogate Key 的精准缓存刷新。
+
+    同时内置 Fastly 官方边缘最佳实践技能，协助规范缓存头策略并降低误刷新源站压力的风险。
+  uses:
+    - title: 巡检 CDN 服务与源站配置
+      text: 快速核对当前激活版本、域名绑定、源站后端与边缘字典条目。
+    - title: 安全执行精准缓存刷新
+      text: 优先按单条 URL 或 Surrogate Key 软刷新缓存，保护源站稳定性。
+    - title: 内置 VCL 与 Compute 规范
+      text: 在修改边缘逻辑时遵循官方缓存策略与版本验证流程。
+  demo:
+    surface: panel
+    caption: 智能体查看 Fastly 服务当前激活版本与源站健康度。
+    steps:
+      - user: 帮我看看 Fastly 上 assets-cdn 当前的激活版本和源站配置。
+      - tool:
+          name: fastly:execute
+          input: service="assets-cdn" inspect="active_version,backends"
+          output:
+            - 当前激活版本：v42（已锁定）
+            - 源站：origin-us-east（健康）、origin-eu-west（健康）
+      - agent: assets-cdn 当前激活版本为 v42，美东与欧洲两个源站均健康。需要我继续查看命中率统计或刷新指定 Surrogate Key 吗？

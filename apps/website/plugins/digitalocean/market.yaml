@@ -1,0 +1,58 @@
+category: developer
+order: 127
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: DigitalOcean
+  tagline: Manage Droplets, App Platform, DOKS clusters, and domains from Atd.
+  summary: Connects Atd to DigitalOcean’s official cloud platform with one-click account sign-in to inspect Droplets, App Platform deploys, and Kubernetes clusters.
+  overview: |-
+    Operate your DigitalOcean infrastructure right from Atd with zero API keys to copy. Sign in with your DigitalOcean account to inspect Droplets, review App Platform build logs, check DOKS Kubernetes clusters, and verify DNS records.
+
+    Every scaling, restart, or configuration change requires your confirmation in Atd first.
+  uses:
+    - title: Inspect Droplets and networking
+      text: Check Droplet sizes, regions, IP addresses, firewalls, and snapshots across projects.
+    - title: Debug App Platform deploys
+      text: Read deployment status and runtime logs for managed web services and static sites.
+    - title: Check DOKS Kubernetes clusters
+      text: Review node pool health, cluster versions, and managed add-ons in one place.
+  demo:
+    surface: panel
+    caption: Atd inspects DigitalOcean App Platform status and Droplets.
+    steps:
+      - user: Check the health of my DigitalOcean App Platform services and list active Droplets.
+      - tool:
+          name: digitalocean:list_apps
+          input: include="deployments,droplets"
+          output:
+            - 'App: storefront-web · ACTIVE (deploy 9f2a · nyc)'
+            - 'Droplets: 2 active (s-2vcpu-4gb in nyc3, s-4vcpu-8gb in sfo3)'
+      - agent: storefront-web is active in nyc on deploy 9f2a, and both Droplets in nyc3 and sfo3 are running normally.
+zh:
+  title: DigitalOcean
+  tagline: 一键登录管理 Droplets、App Platform 与 DOKS 集群。
+  summary: 一键账号授权连接 DigitalOcean 官方云平台，无需配置密钥即可巡检主机、托管应用与集群。
+  overview: |-
+    无需手动申请和粘贴令牌，一键登录 DigitalOcean 账号即可在 Atd 中统一管理云端基础设施。随时查看 Droplets 主机、App Platform 部署日志、DOKS Kubernetes 集群与域名解析。
+
+    所有重启、扩缩容或配置变更均会先征求你的同意。
+  uses:
+    - title: 巡检 Droplets 与防火墙
+      text: 快速查看各项目下的主机规格、区域、快照与防火墙入站规则。
+    - title: 排查 App Platform 部署
+      text: 读取托管应用与静态站点的构建状态和运行日志。
+    - title: 查看 DOKS 集群健康度
+      text: 在对话中核对托管 Kubernetes 节点池与版本状态。
+  demo:
+    surface: panel
+    caption: 智能体巡检 DigitalOcean 托管应用与活跃 Droplets 状态。
+    steps:
+      - user: 帮我检查一下 DigitalOcean 上 App Platform 应用和 Droplets 的状态。
+      - tool:
+          name: digitalocean:list_apps
+          input: include="deployments,droplets"
+          output:
+            - 应用：storefront-web · 运行中（部署 9f2a · nyc）
+            - Droplets：2 台活跃（nyc3 与 sfo3）
+      - agent: storefront-web 已在 nyc 正常运行（版本 9f2a），nyc3 和 sfo3 两台 Droplets 状态均正常。

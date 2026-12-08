@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "akamai-cloud",
+  "version": "1.0.0",
+  "description": "Connect Atd to Akamai Cloud (Linode)’s official read-only server to inspect Linode compute instances, LKE clusters, regions, and pricing.",
+  "homepage": "https://github.com/akamai-developers/akamai-cloud-mcp",
+  "repository": "https://github.com/akamai-developers/akamai-cloud-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Akamai",
+    "url": "https://www.linode.com"
+  },
+  "keywords": ["akamai", "linode", "cloud", "lke", "compute"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

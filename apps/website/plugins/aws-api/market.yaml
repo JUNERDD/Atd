@@ -1,0 +1,57 @@
+category: developer
+order: 114
+updated: 2026-12-08
+en:
+  title: AWS API
+  tagline: Inspect and troubleshoot AWS resources using your local IAM profile.
+  summary: Runs AWS Labs’ official guardrail-protected AWS API toolkit locally, reusing your existing ~/.aws profiles and AWS SSO sessions.
+  overview: |-
+    Inspect EC2, S3, CloudWatch, IAM, and hundreds of AWS services safely inside Atd. Built by AWS Labs, this local integration validates command syntax and operates strictly within your existing local `~/.aws` profile or AWS SSO permissions.
+
+    No long-lived keys need to be pasted into Atd, and every operation remains gated by Atd’s tool approval prompt.
+  uses:
+    - title: Cross-service AWS troubleshooting
+      text: Inspect EC2 instances, security groups, S3 buckets, and CloudWatch logs in one conversation.
+    - title: Stay inside your IAM boundary
+      text: Reuses your existing local AWS SSO or named profiles with zero extra credentials stored.
+    - title: Validated command execution
+      text: Checks AWS CLI arguments and surfaces structured results instead of raw shell guesswork.
+  demo:
+    surface: panel
+    caption: Atd inspects running EC2 instances in a staging profile using AWS API.
+    steps:
+      - user: List running EC2 instances tagged env=staging in us-west-2.
+      - tool:
+          name: aws-api:call_aws
+          input: aws ec2 describe-instances --region us-west-2 --filters Name=tag:env,Values=staging
+          output:
+            - i-0a91c4e2 · t3.large · running (staging-api-1)
+            - i-0b77d2f9 · t3.large · running (staging-worker-1)
+      - agent: 'Found 2 running t3.large staging instances in us-west-2: staging-api-1 and staging-worker-1.'
+zh:
+  title: AWS API
+  tagline: 复用本机 IAM 配置安全巡检与排查全线 AWS 云资源。
+  summary: 接入 AWS Labs 官方带安全护栏的通用接口工具，直接沿用 ~/.aws 配置或 AWS SSO 会话。
+  overview: |-
+    在既有 IAM 权限边界内跨服务巡检与排查 AWS 基础设施。插件运行 AWS Labs 官方本地服务，直接复用你本机的 `~/.aws` 配置文件或 AWS SSO 登录态，无需把长期密钥复制到应用里。
+
+    支持查询 EC2、S3、CloudWatch、IAM 等各类云资源，命令参数经过内置校验，且每次调用都会征求你的确认。
+  uses:
+    - title: 跨服务排查 AWS 线上问题
+      text: 在一次对话里串联检查 EC2、安全组、S3 存储桶与 CloudWatch 日志。
+    - title: 严格遵循现有 IAM 权限
+      text: 直接复用本机 AWS SSO 或命名 Profile，无需额外存放访问密钥。
+    - title: 带安全护栏的命令执行
+      text: 自动校验命令与参数结构，并以清晰结果返回，避免手工拼错命令。
+  demo:
+    surface: panel
+    caption: 智能体使用本机 AWS Profile 查询测试环境运行中的 EC2 实例。
+    steps:
+      - user: 帮我列出 us-west-2 里带 env=staging 标签的运行中 EC2 实例。
+      - tool:
+          name: aws-api:call_aws
+          input: aws ec2 describe-instances --region us-west-2 --filters Name=tag:env,Values=staging
+          output:
+            - i-0a91c4e2 · t3.large · running (staging-api-1)
+            - i-0b77d2f9 · t3.large · running (staging-worker-1)
+      - agent: us-west-2 中共有 2 台运行中的 staging 实例：staging-api-1 与 staging-worker-1（均为 t3.large）。

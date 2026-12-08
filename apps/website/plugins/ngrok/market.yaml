@@ -1,0 +1,57 @@
+category: developer
+order: 137
+updated: 2026-12-08
+en:
+  title: ngrok
+  tagline: Inspect live tunnels, reserved domains, and Traffic Policies.
+  summary: Connects Atd to ngrok’s official remote platform with your ngrok OAuth Client ID and bundles official skills for exposing and securing endpoints.
+  overview: |-
+    Manage ngrok endpoints, reserved domains, and edge Traffic Policies without leaving Atd. Enter your ngrok OAuth Client ID once and complete browser sign-in to inspect online tunnels, domains, and gateway rules.
+
+    Bundled official ngrok skills help you expose local dev servers cleanly and layer OAuth login, IP allowlists, or rate limits at the edge without touching app code.
+  uses:
+    - title: Inspect active tunnels and domains
+      text: Check online endpoints, reserved hostnames, and active tunnel sessions across your ngrok account.
+    - title: Author edge Traffic Policies
+      text: Draft and debug OAuth gates, rate limiting, IP restrictions, and header rules with official patterns.
+    - title: Share local previews securely
+      text: Follow built-in guidance to avoid dev-server host issues and lock down shared preview URLs.
+  demo:
+    surface: panel
+    caption: Atd inspects active ngrok endpoints and reviews Traffic Policy protection.
+    steps:
+      - user: List our online ngrok endpoints and check whether staging-hook.ngrok.app has IP limits.
+      - tool:
+          name: ngrok:list_endpoints
+          input: domain="staging-hook.ngrok.app"
+          output:
+            - ep_2k91 · https://staging-hook.ngrok.app -> localhost:3000
+            - 'Traffic Policy: rate-limit active, no restrict-ips rule'
+      - agent: staging-hook.ngrok.app is online with rate limiting enabled, but no IP restriction rule yet. Want me to draft a restrict-ips Traffic Policy for your webhook provider?
+zh:
+  title: ngrok
+  tagline: 巡检在线隧道、预留域名并编写边缘 Traffic Policy 策略。
+  summary: 填写 ngrok OAuth Client ID 完成账号登录，并内置官方本地暴露与边缘安全防护技能。
+  overview: |-
+    在 Atd 中直接查看与治理你的 ngrok 在线隧道、预留域名和流量策略。填入你的 ngrok OAuth Client ID 并完成浏览器登录，即可巡检活跃端点与域名绑定。
+
+    同时内置 ngrok 官方开源技能，帮助你快速将本地服务安全暴露到公网，并在不改业务代码的前提下通过 Traffic Policy 叠加登录鉴权、IP 白名单与限流规则。
+  uses:
+    - title: 巡检在线隧道与预留域名
+      text: 集中查看活跃端点、自定义域名与隧道会话状态。
+    - title: 编写与调试 Traffic Policy
+      text: 借助官方规则模板快速添加登录保护、限流与请求头改写。
+    - title: 更安全地分享本地预览
+      text: 自动规避开发服务器 Host 校验报错并为临时预览加上访问门槛。
+  demo:
+    surface: panel
+    caption: 智能体检查在线 ngrok 端点状态并核对 Traffic Policy 安全规则。
+    steps:
+      - user: 帮我查一下在线的 ngrok 端点，确认 staging-hook.ngrok.app 有没有配 IP 限制。
+      - tool:
+          name: ngrok:list_endpoints
+          input: domain="staging-hook.ngrok.app"
+          output:
+            - ep_2k91 · https://staging-hook.ngrok.app -> localhost:3000
+            - Traffic Policy：已启用限流，暂未配置 restrict-ips
+      - agent: staging-hook.ngrok.app 目前在线并开启了限流，但尚未设置 IP 白名单。需要我帮你起草一段针对 Webhook 来源的 restrict-ips 策略吗？

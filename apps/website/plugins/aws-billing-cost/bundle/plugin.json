@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aws-billing-cost",
+  "version": "1.0.0",
+  "description": "Analyze AWS spend trends, detect cost anomalies, and evaluate Savings Plans and Reserved Instances with AWS Labs’ official Billing & Cost server.",
+  "homepage": "https://awslabs.github.io/mcp/servers/billing-cost-management-mcp-server/",
+  "repository": "https://github.com/awslabs/mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "AWS Labs",
+    "url": "https://github.com/awslabs"
+  },
+  "keywords": ["aws", "finops", "billing", "cost-explorer", "budgets"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "uv (uvx)",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "brew install uv",
+          "authHint": "Uses your local ~/.aws profile with Cost Explorer access"
+        }
+      ]
+    }
+  }
+}

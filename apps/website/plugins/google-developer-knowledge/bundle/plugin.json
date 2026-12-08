@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-developer-knowledge",
+  "version": "1.0.0",
+  "description": "Search authoritative Google Developer documentation across Google Cloud, Firebase, Android, Flutter, Chrome, and Gemini with your Keychain-stored API key.",
+  "homepage": "https://developers.google.com/knowledge",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Google",
+    "url": "https://developers.google.com"
+  },
+  "keywords": ["google", "documentation", "android", "flutter", "cloud", "gemini"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

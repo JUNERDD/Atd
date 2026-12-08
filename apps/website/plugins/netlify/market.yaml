@@ -1,0 +1,58 @@
+category: developer
+order: 105
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Netlify
+  tagline: Deploy sites, inspect builds, and manage Edge Functions from Atd.
+  summary: Connects Atd to Netlify with one-click account sign-in to manage sites, review deploy logs, check forms, and configure environment variables.
+  overview: |-
+    Streamline static and full-stack web deployments on Netlify right from Atd. Sign in with your Netlify account—no local CLI setup or manual tokens needed—to inspect sites, review deploy statuses, and debug build failures.
+
+    Manage environment variables across deploy contexts, inspect Netlify Forms submissions, and verify Functions or Edge Functions logs while every write action prompts for your approval.
+  uses:
+    - title: Debug deploy and build failures
+      text: Read failing build logs and plugin output directly in the task panel to resolve broken previews faster.
+    - title: Manage sites and env contexts
+      text: Inspect site settings, domains, and environment variables across production and branch deploys.
+    - title: Inspect Forms and Functions
+      text: Check recent form submissions and serverless or Edge Function logs without leaving your workflow.
+  demo:
+    surface: panel
+    caption: Atd checks a Netlify site’s latest deploy status and environment settings.
+    steps:
+      - user: List recent deploys for docs-site on Netlify and check why the last one failed.
+      - tool:
+          name: netlify:get_deploy
+          input: site="docs-site" limit=3
+          output:
+            - Deploy 675a1 · error · Command exited with code 1
+            - 'Cause: Missing environment variable ALGOLIA_INDEX_NAME'
+      - agent: The latest deploy failed because ALGOLIA_INDEX_NAME is missing in the branch-deploy context. Want me to check how it is configured in production?
+zh:
+  title: Netlify
+  tagline: 在 Atd 中一键管理站点部署、构建日志与 Edge Functions。
+  summary: 一键登录连接 Netlify 官方平台，轻松查看站点状态、分析构建报错、管理环境变量与表单提交。
+  overview: |-
+    无需本地配置命令行或手动复制令牌，一键登录 Netlify 账号即可在 Atd 中管理前端站点与全栈部署。
+
+    你可以在对话中排查失败的构建日志、核对不同部署上下文的环境变量、查看表单提交记录与函数运行日志，所有变更操作均会提前征求确认。
+  uses:
+    - title: 快速分析构建失败原因
+      text: 在对话面板直接读取构建输出与报错信息，缩短预览修复周期。
+    - title: 核对站点与环境变量
+      text: 检查生产与分支预览环境的域名、构建配置及变量差异。
+    - title: 查看表单与边缘函数状态
+      text: 便捷检索 Netlify Forms 提交记录及 Functions 运行日志。
+  demo:
+    surface: panel
+    caption: 智能体检查 Netlify 站点最近部署记录并定位缺失变量。
+    steps:
+      - user: 帮我查一下 Netlify 上 docs-site 最近一次部署为什么报错。
+      - tool:
+          name: netlify:get_deploy
+          input: site="docs-site" limit=3
+          output:
+            - 部署 675a1 · 失败 · 构建命令退出码 1
+            - 原因：分支部署缺少环境变量 ALGOLIA_INDEX_NAME
+      - agent: 最近一次部署失败是因为分支预览上下文缺少 ALGOLIA_INDEX_NAME。需要我对比一下生产环境的变量配置吗？

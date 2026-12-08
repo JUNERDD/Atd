@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-cloud-run",
+  "version": "1.0.0",
+  "description": "Deploy local folders, source code, or container images to Google Cloud Run and inspect service revisions and logs.",
+  "homepage": "https://github.com/GoogleCloudPlatform/cloud-run-mcp",
+  "repository": "https://github.com/GoogleCloudPlatform/cloud-run-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Google Cloud",
+    "url": "https://cloud.google.com"
+  },
+  "keywords": ["google-cloud", "cloud-run", "serverless", "containers", "gcp"]
+}

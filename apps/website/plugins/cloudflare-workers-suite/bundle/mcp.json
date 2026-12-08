@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "workers-bindings": {
+      "type": "streamable-http",
+      "url": "https://bindings.mcp.cloudflare.com/mcp"
+    },
+    "observability": {
+      "type": "streamable-http",
+      "url": "https://observability.mcp.cloudflare.com/mcp"
+    },
+    "browser": {
+      "type": "streamable-http",
+      "url": "https://browser.mcp.cloudflare.com/mcp"
+    },
+    "ai-gateway": {
+      "type": "streamable-http",
+      "url": "https://ai-gateway.mcp.cloudflare.com/mcp"
+    },
+    "radar": {
+      "type": "streamable-http",
+      "url": "https://radar.mcp.cloudflare.com/mcp"
+    }
+  }
+}

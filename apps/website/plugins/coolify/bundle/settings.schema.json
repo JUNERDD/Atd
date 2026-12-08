@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["instanceHost", "apiToken"],
+  "properties": {
+    "instanceHost": {
+      "type": "string",
+      "title": "Coolify Instance Host",
+      "description": "Hostname of your self-hosted Coolify panel (without https://).",
+      "examples": ["coolify.example.com"],
+      "helpUrl": "https://coolify.io/docs/api-reference/authorization"
+    },
+    "apiToken": {
+      "type": "string",
+      "title": "Coolify API Token",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["1|coolify_api_token..."],
+      "helpUrl": "https://coolify.io/docs/api-reference/authorization"
+    }
+  }
+}

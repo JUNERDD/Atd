@@ -1,0 +1,58 @@
+category: developer
+order: 119
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Firebase
+  tagline: Manage Firebase projects, Functions, Hosting, and Security Rules.
+  summary: Connects Atd to Firebase’s official 30+ project tools using your local Firebase login, paired with official Firebase basics and Security Rules audit skills.
+  overview: |-
+    Build and operate Firebase apps faster from Atd. Powered by the official `firebase-tools` toolkit, this plugin reuses your existing `firebase login` session so you can inspect projects, query Firestore, read Cloud Functions logs, check Crashlytics issues, and validate Security Rules.
+
+    Bundled official Firebase skills reinforce emulator-first testing and strict Security Rules auditing before shipping to production.
+  uses:
+    - title: Audit Firestore & Storage rules
+      text: Spot overly broad read/write rules, missing auth checks, and schema validation gaps early.
+    - title: Inspect Functions and Hosting
+      text: Read Cloud Functions logs, check Hosting channels, and verify project configuration in one place.
+    - title: Track Crashlytics and releases
+      text: Surface top mobile crash clusters and link stack traces straight back to your workspace.
+  demo:
+    surface: panel
+    caption: Atd audits Firestore Security Rules and checks Firebase Functions logs.
+    steps:
+      - user: Audit firestore.rules for any overly permissive collection access.
+      - tool:
+          name: firebase:validate_rules
+          input: file="firestore.rules" target="firestore"
+          output:
+            - 'Syntax: valid'
+            - 'Finding: /profiles/{uid} allows list to any authenticated user'
+      - agent: firestore.rules compiles cleanly, but /profiles/{uid} uses allow read instead of allow get, letting any signed-in user enumerate all profiles. Want me to tighten it?
+zh:
+  title: Firebase
+  tagline: 管理 Firebase 项目、云函数、托管与安全规则审计。
+  summary: 复用本机 firebase login 登录态连接 30+ 官方工具，并内置 Firebase 开发与安全规则审计技能。
+  overview: |-
+    在 Atd 中高效构建和运维 Firebase 应用。插件通过官方 `firebase-tools` 工具套件直接复用你本机的登录态，支持管理项目初始化、Hosting、Firestore、Cloud Functions 日志与 Crashlytics 崩溃排查。
+
+    同时附带官方 Firebase 开源技能，在编写或发布前强化模拟器本地验证与安全规则严格审计。
+  uses:
+    - title: 严格审计安全规则
+      text: 自动识别过于宽松的读写权限、缺失身份校验与字段篡改风险。
+    - title: 排查云函数与托管部署
+      text: 查看 Cloud Functions 运行日志、Hosting 预览通道与项目配置。
+    - title: 结合 Crashlytics 追踪崩溃
+      text: 在对话中检索移动端高频崩溃堆栈并关联到本地代码。
+  demo:
+    surface: panel
+    caption: 智能体校验并审计 Firestore 安全规则中的过度开放风险。
+    steps:
+      - user: 帮我审计一下 firestore.rules 有没有权限过宽的集合规则。
+      - tool:
+          name: firebase:validate_rules
+          input: file="firestore.rules" target="firestore"
+          output:
+            - 语法校验：通过
+            - 风险提示：/profiles/{uid} 允许任意已登录用户枚举列表
+      - agent: 规则语法无误，但 /profiles/{uid} 使用了 allow read 而非 allow get，导致任意登录用户可遍历全表。需要我帮你收紧为仅允许单条读取吗？

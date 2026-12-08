@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "runpod": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@runpod/mcp-server"],
+      "env": {
+        "RUNPOD_API_KEY": "${settings.apiKey}"
+      }
+    }
+  }
+}

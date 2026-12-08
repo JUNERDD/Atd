@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "firebase",
+  "version": "1.0.0",
+  "description": "Connect Atd to Firebase’s official CLI toolkit and Agent Skills for Hosting, Firestore, Cloud Functions, Crashlytics, and Security Rules audits.",
+  "homepage": "https://firebase.google.com/docs/cli/mcp-server",
+  "repository": "https://github.com/firebase/firebase-tools",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Firebase",
+    "url": "https://firebase.google.com"
+  },
+  "keywords": ["firebase", "firestore", "hosting", "cloud-functions", "crashlytics"]
+}

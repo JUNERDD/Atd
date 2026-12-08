@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "argocd",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Argo CD server using CNCF argoproj-labs’ official toolkit to inspect application sync status, resource trees, and GitOps diffs.",
+  "homepage": "https://github.com/argoproj-labs/mcp-for-argocd",
+  "repository": "https://github.com/argoproj-labs/mcp-for-argocd",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Argo Project",
+    "url": "https://argoproj.github.io"
+  },
+  "keywords": ["argocd", "gitops", "kubernetes", "cncf", "deployments"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

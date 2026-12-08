@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "flux-operator": {
+      "type": "stdio",
+      "command": "flux-operator-mcp",
+      "args": ["serve"]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+category: developer
+order: 125
+updated: 2026-12-08
+en:
+  title: Microsoft Azure
+  tagline: Manage Azure resources, Container Apps, Storage, and Advisor reviews.
+  summary: Microsoft’s official Azure toolkit reusing your local Azure CLI login, bundled with official Azure Advisor and Cost Optimization skills.
+  overview: |-
+    Inspect and troubleshoot Microsoft Azure subscriptions straight from Atd. Powered by Microsoft’s official Azure tooling, it authenticates through `DefaultAzureCredential`—seamlessly reusing your existing `az login` or `azd auth login` session.
+
+    Cover Resource Manager, App Service, Container Apps, Storage, and Key Vault while bundled Microsoft skills help prioritize Azure Advisor reliability findings and cloud cost optimizations.
+  uses:
+    - title: Inspect Azure subscriptions cleanly
+      text: Query resource groups, App Service, Container Apps, Storage accounts, and Key Vault metadata.
+    - title: Reuse your local Azure sign-in
+      text: Authenticates via DefaultAzureCredential so you never need to copy static keys.
+    - title: Run Advisor and cost reviews
+      text: Apply official Microsoft checklists for reliability, security posture, and spend rightsizing.
+  demo:
+    surface: panel
+    caption: Atd inspects Azure Container Apps and Advisor recommendations.
+    steps:
+      - user: List Container Apps in resource group rg-prod-eastus and flag any unhealthy revisions.
+      - tool:
+          name: azure:containerapps_list
+          input: resourceGroup="rg-prod-eastus"
+          output:
+            - ca-web-prod · Running · 3 replicas healthy
+            - ca-ingest-prod · Degraded · 1 revision failing probe
+      - agent: ca-web-prod is healthy, while ca-ingest-prod has a degraded revision failing its readiness probe. Want me to inspect its recent logs?
+zh:
+  title: Microsoft Azure
+  tagline: 管理 Azure 云资源、容器应用、存储账户与架构成本优化。
+  summary: 复用本机 az login 登录态接入微软官方 Azure 工具套件，并内置 Advisor 与成本优化技能。
+  overview: |-
+    在 Atd 中直接巡检和运维 Microsoft Azure 订阅。插件通过微软官方工具包复用本机 `az login` 或 `azd auth login` 凭据，无需手动管理静态密钥。
+
+    覆盖资源管理器、App Service、Container Apps、Storage 与 Key Vault 等常用服务，并附带微软官方 Azure Advisor 与云成本优化技能。
+  uses:
+    - title: 跨服务巡检 Azure 资源
+      text: 查看资源组、App Service、Container Apps、存储账户与 Key Vault 状态。
+    - title: 无缝复用本机 Azure 登录态
+      text: 基于默认身份凭据链认证，零静态密钥落盘风险。
+    - title: 内置架构与成本审查技能
+      text: 结合官方指南识别高可用隐患、安全建议与闲置资源浪费。
+  demo:
+    surface: panel
+    caption: 智能体巡检 Azure 容器应用健康状态并定位异常修订版本。
+    steps:
+      - user: 帮我列出 rg-prod-eastus 资源组里的 Container Apps，看看有没有异常版本。
+      - tool:
+          name: azure:containerapps_list
+          input: resourceGroup="rg-prod-eastus"
+          output:
+            - ca-web-prod · 运行中 · 3 个副本健康
+            - ca-ingest-prod · 降级 · 1 个修订版本就绪探针失败
+      - agent: ca-web-prod 运行正常，但 ca-ingest-prod 有一个修订版本处于降级状态且就绪探针失败。需要我拉取它的容器日志排查吗？

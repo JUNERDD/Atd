@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runpod",
+  "version": "1.0.0",
+  "description": "Connect Atd to RunPod’s official toolkit to manage on-demand GPU Pods, Serverless inference endpoints, templates, and network volumes.",
+  "homepage": "https://github.com/runpod/runpod-mcp",
+  "repository": "https://github.com/runpod/runpod-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "RunPod",
+    "url": "https://www.runpod.io"
+  },
+  "keywords": ["runpod", "gpu", "ai-inference", "serverless", "containers"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

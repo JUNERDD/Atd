@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "scaleway-skills",
+  "version": "1.0.0",
+  "description": "Official Scaleway open-source skills for installing, configuring, and operating the Scaleway CLI (scw) across European cloud regions.",
+  "homepage": "https://github.com/scaleway/scaleway-skills",
+  "repository": "https://github.com/scaleway/scaleway-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Scaleway",
+    "url": "https://www.scaleway.com"
+  },
+  "keywords": ["scaleway", "scw", "cloud", "europe", "skills"]
+}

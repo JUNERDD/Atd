@@ -1,0 +1,57 @@
+category: developer
+order: 128
+updated: 2026-12-08
+en:
+  title: Vultr Cloud
+  tagline: Safely inspect Vultr instances, networks, firewalls, and billing.
+  summary: Connects Atd to Vultr’s official read-only cloud endpoint via Vultr account sign-in for worry-free infrastructure and spend inspection.
+  overview: |-
+    Audit your Vultr Cloud infrastructure with peace of mind. Vultr’s official hosted endpoint is read-only by design and authenticates through your Vultr IAM account—letting Atd inspect compute instances, VPC networks, firewalls, and usage without any risk of accidental deletion.
+
+    Great for routine health checks, capacity audits, and quick billing reviews directly from the task panel.
+  uses:
+    - title: Audit compute instances safely
+      text: List Vultr instances, regions, plans, and power states with zero risk of unintended mutations.
+    - title: Inspect VPCs and firewall groups
+      text: Review active firewall rules, private networks, and load balancer settings in seconds.
+    - title: Check account billing and usage
+      text: Pull current month spend, bandwidth usage, and invoice history right in your conversation.
+  demo:
+    surface: panel
+    caption: Atd performs a read-only audit of Vultr compute instances and billing.
+    steps:
+      - user: Summarize our active Vultr instances and current month spend.
+      - tool:
+          name: vultr:list_instances
+          input: include="billing_summary"
+          output:
+            - 3 active instances (nrt, fra, ewr) · all running
+            - 'Current month accrued charges: $114.20'
+      - agent: You have 3 running Vultr instances across Tokyo, Frankfurt, and New Jersey, with $114.20 in accrued charges so far this month.
+zh:
+  title: Vultr Cloud
+  tagline: 官方只读接入，安全巡检 Vultr 云主机、网络、防火墙与账单。
+  summary: 一键登录连接 Vultr 官方只读托管端点，无误删风险地检查计算实例、网络配置与月度用量。
+  overview: |-
+    放心地让智能体巡检你的 Vultr 云端资产。Vultr 官方托管服务默认只读并绑定你的 Vultr IAM 账号，支持查询计算实例、VPC 网络、防火墙规则与账单用量，从根源上避免误操作删除。
+
+    适合日常资源盘点、安全规则复核与费用速查。
+  uses:
+    - title: 安全巡检计算实例
+      text: 只读查看各区域主机规格、运行状态与公私网地址，无误删风险。
+    - title: 核查网络与防火墙组
+      text: 快速审查防火墙放行规则、VPC 私有网络与负载均衡配置。
+    - title: 随时查看账单与带宽用量
+      text: 在对话中直接汇总当月已产生费用与流量消耗。
+  demo:
+    surface: panel
+    caption: 智能体只读汇总 Vultr 活跃实例与当月累计账单。
+    steps:
+      - user: 帮我汇总一下 Vultr 上活跃的云主机和本月费用。
+      - tool:
+          name: vultr:list_instances
+          input: include="billing_summary"
+          output:
+            - 共 3 台运行中实例（东京、法兰克福、新泽西）
+            - 本月累计费用：$114.20
+      - agent: Vultr 账号下目前有 3 台运行中的实例（分布于东京、法兰克福与新泽西），本月已累计消费 $114.20。

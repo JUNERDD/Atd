@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "kubernetes",
+  "version": "1.0.0",
+  "description": "Connect Atd directly to your Kubernetes clusters via the official Go kubernetes-mcp-server binary reusing ~/.kube/config.",
+  "homepage": "https://github.com/containers/kubernetes-mcp-server",
+  "repository": "https://github.com/containers/kubernetes-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Containers",
+    "url": "https://github.com/containers"
+  },
+  "keywords": ["kubernetes", "k8s", "helm", "pods", "clusters"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "kubernetes-mcp-server",
+          "label": "Kubernetes Server Binary",
+          "installUrl": "https://github.com/containers/kubernetes-mcp-server",
+          "installCommand": "brew install kubernetes-mcp-server",
+          "authHint": "Uses your local ~/.kube/config context"
+        }
+      ]
+    }
+  }
+}

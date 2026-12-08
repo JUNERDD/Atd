@@ -1,0 +1,57 @@
+category: developer
+order: 136
+updated: 2026-12-08
+en:
+  title: HashiCorp Vault
+  tagline: Manage KV paths, secrets engines, and PKI on your Vault server.
+  summary: Launches HashiCorp’s official Vault container locally against your Vault address with a Keychain-stored least-privilege token.
+  overview: |-
+    Administer your self-hosted or HCP HashiCorp Vault instance inside trusted network boundaries. Enter your Vault server URL and a least-privilege Vault token—stored safely in macOS Keychain—to inspect secret mounts, browse KV metadata, and manage PKI issuers.
+
+    Runs HashiCorp’s official container via Docker with every operation requiring explicit approval in Atd.
+  uses:
+    - title: Inspect mounts and KV paths
+      text: List mounted secrets engines, check KV v2 metadata, and audit key paths cleanly.
+    - title: Manage PKI roles and certs
+      text: Inspect PKI mount configuration, certificate TTLs, and issuer chains from the task panel.
+    - title: Scoped least-privilege access
+      text: Pairs your Keychain-stored scoped Vault token with Atd’s per-call approval gate.
+  demo:
+    surface: panel
+    caption: Atd lists secrets engine mounts on a private HashiCorp Vault server.
+    steps:
+      - user: List enabled secrets engines and check the pki-internal mount TTL.
+      - tool:
+          name: hashicorp-vault:list_mounts
+          input: filter="pki-internal,kv"
+          output:
+            - secret/ · kv (v2) · active
+            - pki-internal/ · pki · max_lease_ttl=8760h
+      - agent: Vault has secret/ (KV v2) and pki-internal/ mounted, with pki-internal max lease TTL set to 8760h (1 year).
+zh:
+  title: HashiCorp Vault
+  tagline: 在受控网络内管理 Vault KV 路径、挂载引擎与 PKI 证书。
+  summary: 通过本机 Docker 运行 HashiCorp 官方镜像，配合钥匙串最小权限令牌连接自托管 Vault 实例。
+  overview: |-
+    在受控内网边界下安全运维自托管或 HCP HashiCorp Vault 实例。填入你的 Vault 地址与最小权限令牌（由 macOS 钥匙串安全保管），即可检查已挂载引擎、KV 路径元数据与 PKI 证书角色。
+
+    通过 Docker 运行官方隔离镜像，且每次工具调用均需经你审批确认。
+  uses:
+    - title: 巡检挂载引擎与 KV 路径
+      text: 查看已启用的秘密引擎、KV v2 版本策略与路径结构。
+    - title: 管理 PKI 证书签发配置
+      text: 核对内部 CA 证书链、角色约束与最大租约 TTL。
+    - title: 最小权限与钥匙串隔离
+      text: 推荐使用受限策略的 Vault Token，令牌仅存于 macOS 钥匙串。
+  demo:
+    surface: panel
+    caption: 智能体查询私有 HashiCorp Vault 实例的挂载引擎与 PKI 租约配置。
+    steps:
+      - user: 帮我列出 Vault 已启用的引擎，并看看 pki-internal 的最大 TTL。
+      - tool:
+          name: hashicorp-vault:list_mounts
+          input: filter="pki-internal,kv"
+          output:
+            - secret/ · kv (v2) · 活跃
+            - pki-internal/ · pki · max_lease_ttl=8760h
+      - agent: 当前已挂载 secret/（KV v2）与 pki-internal/，其中 pki-internal 的最大租约时长为 8760 小时（1 年）。

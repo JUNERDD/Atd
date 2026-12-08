@@ -1,0 +1,57 @@
+category: developer
+order: 131
+updated: 2026-12-08
+en:
+  title: Scaleway Skills
+  tagline: Official workflows for installing and using the Scaleway CLI.
+  summary: Instant, zero-setup official Scaleway skills that guide Atd through installing, configuring, and safely operating the Scaleway CLI (scw).
+  overview: |-
+    Get started with Scaleway’s European cloud platform cleanly from Atd. This lightweight, zero-setup skill bundle carries Scaleway’s official Apache-2.0 guidance for installing the `scw` CLI on macOS, Linux, or Windows and configuring regional profiles.
+
+    Use it to verify your local `scw` setup and follow safe inspection-first practices across Scaleway Instances, Kapsule, Serverless, and Object Storage.
+  uses:
+    - title: Install the Scaleway CLI cleanly
+      text: Detect your platform architecture and install the verified official scw release binary.
+    - title: Configure profiles and zones
+      text: Set up default project IDs and European zones such as fr-par or nl-ams cleanly.
+    - title: Operate cloud resources safely
+      text: Follow inspection-first command patterns before modifying instances or storage volumes.
+  demo:
+    surface: panel
+    caption: Atd guides installing and verifying the Scaleway CLI on Apple Silicon.
+    steps:
+      - user: Help me install the Scaleway CLI on this Mac and verify my fr-par profile.
+      - tool:
+          name: bash
+          input: uname -sm && scw version
+          output:
+            - Darwin arm64
+            - 'Version 2.34.0 · Profile: default (zone fr-par-1)'
+      - agent: Scaleway CLI 2.34.0 is installed for Apple Silicon and configured for fr-par-1. Want me to list your active instances or serverless containers?
+zh:
+  title: Scaleway 技能集
+  tagline: 开箱即用的 Scaleway 官方命令行安装与欧洲云工作流技能。
+  summary: 免配置一键启用的 Scaleway 官方开源技能，指导智能体规范安装、初始化与操作 scw 命令行。
+  overview: |-
+    零配置即可为 Atd 注入 Scaleway 欧洲云平台的官方操作规范。本插件打包了 Scaleway 官方 Apache-2.0 技能，覆盖跨平台安装 `scw` CLI、配置区域 Profile 及安全运维流程。
+
+    在管理 Scaleway 实例、Kapsule 集群、无服务器容器与对象存储时，帮助智能体始终先核查区域与状态再执行变更。
+  uses:
+    - title: 规范安装 Scaleway CLI
+      text: 自动识别系统架构并指导安装对应平台的官方 scw 发行版。
+    - title: 快速配置多区域 Profile
+      text: 清晰配置默认项目 ID 与 fr-par、nl-ams 等欧洲云区域参数。
+    - title: 遵循先检视再变更准则
+      text: 操作实例与存储卷前先确认目标区域与现有资源状态，降低误操作风险。
+  demo:
+    surface: panel
+    caption: 智能体依据 Scaleway 官方技能核对本机 scw 环境与区域配置。
+    steps:
+      - user: 帮我在 Mac 上检查 Scaleway CLI 是否就绪，并确认 fr-par 配置。
+      - tool:
+          name: bash
+          input: uname -sm && scw version
+          output:
+            - Darwin arm64
+            - Version 2.34.0 · 默认配置（区域 fr-par-1）
+      - agent: Apple Silicon 版本的 Scaleway CLI 2.34.0 已就绪并指向 fr-par-1 区域。需要我帮你查看现有实例或无服务器容器吗？

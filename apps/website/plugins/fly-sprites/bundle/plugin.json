@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fly-sprites",
+  "version": "1.0.0",
+  "description": "Connect Atd to Fly.io Sprites for persistent, checkpointable cloud sandboxes with instant rollback via one-click account sign-in.",
+  "homepage": "https://sprites.dev/",
+  "repository": "https://github.com/superfly/sprites-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Fly.io",
+    "url": "https://fly.io"
+  },
+  "keywords": ["fly-io", "sprites", "sandbox", "checkpoints", "cloud"]
+}

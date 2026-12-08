@@ -1,0 +1,57 @@
+category: developer
+order: 133
+updated: 2026-12-08
+en:
+  title: RunPod GPU Cloud
+  tagline: Manage GPU Pods, Serverless inference endpoints, and volumes.
+  summary: RunPod’s official GPU cloud integration with a Keychain-stored API key to inspect and control Pods, Serverless endpoints, templates, and network volumes.
+  overview: |-
+    Orchestrate AI training and inference workloads on RunPod without leaving Atd. Store your RunPod API key once in macOS Keychain to check running GPU Pods, inspect Serverless worker scaling, manage container templates, and verify persistent network volumes.
+
+    Avoid leaving idle GPUs running by auditing pod states and stopping unused workloads right from the task panel.
+  uses:
+    - title: Monitor active GPU Pods
+      text: Check GPU types, uptime, hourly cost, and container status so idle pods never go unnoticed.
+    - title: Manage Serverless AI endpoints
+      text: Inspect worker counts, queue depth, and active container templates for inference endpoints.
+    - title: Organize persistent network volumes
+      text: Track shared model weight volumes across regions before launching new training or inference pods.
+  demo:
+    surface: panel
+    caption: Atd checks active RunPod GPU Pods and Serverless inference endpoints.
+    steps:
+      - user: List any running GPU Pods on RunPod so I can stop idle ones.
+      - tool:
+          name: runpod:list_pods
+          input: status="RUNNING"
+          output:
+            - pod-ft-7b · 1x H100 SXM · running 6h (GPU util 0% last 40m)
+            - pod-eval-02 · 1x A40 · running 1h (GPU util 78%)
+      - agent: pod-ft-7b (H100 SXM) has been at 0% GPU utilization for 40 minutes while pod-eval-02 is active. Want me to stop pod-ft-7b?
+zh:
+  title: RunPod GPU 云
+  tagline: 管理按需 GPU Pods、Serverless 推理端点与持久化网络卷。
+  summary: 通过钥匙串安全保存 API 密钥连接 RunPod 官方平台，高效管理 AI 训练算力与推理服务。
+  overview: |-
+    在 Atd 中直接编排 RunPod 上的 GPU 训练与推理任务。只需在 macOS 钥匙串中配置一次 RunPod API Key，即可查看运行中的 GPU Pods、Serverless 推理队列、容器模板与网络卷。
+
+    随时盘点闲置 GPU 实例并及时停止，避免算力空转产生不必要开销，所有变更均先征求确认。
+  uses:
+    - title: 巡检运行中的 GPU Pods
+      text: 查看卡型、运行时长与利用率，及时发现并关停闲置算力实例。
+    - title: 管理 Serverless 推理端点
+      text: 检查推理工作节点扩缩容状态、模板配置与请求排队情况。
+    - title: 统筹模型权重网络卷
+      text: 核对各区域持久化网络卷容量，便于多任务复用模型文件。
+  demo:
+    surface: panel
+    caption: 智能体盘点 RunPod 上运行中的 GPU 实例并识别闲置卡。
+    steps:
+      - user: 帮我看看 RunPod 上现在开着哪些 GPU Pod，把闲置的找出来。
+      - tool:
+          name: runpod:list_pods
+          input: status="RUNNING"
+          output:
+            - pod-ft-7b · 1x H100 SXM · 已运行 6 小时（近 40 分钟利用率 0%）
+            - pod-eval-02 · 1x A40 · 已运行 1 小时（利用率 78%）
+      - agent: pod-ft-7b（H100 SXM）已连续 40 分钟 GPU 利用率为 0%，pod-eval-02 仍在高负载运行。需要我帮你停止 pod-ft-7b 吗？

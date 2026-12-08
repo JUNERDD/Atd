@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "fastly",
+  "version": "1.0.0",
+  "description": "Connect Atd to Fastly’s official API toolkit and edge development skills for CDN inspection, cache purging, VCL, and Compute workflows.",
+  "homepage": "https://www.fastly.com/documentation/guides/mcp/",
+  "repository": "https://github.com/fastly/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Fastly",
+    "url": "https://www.fastly.com"
+  },
+  "keywords": ["fastly", "cdn", "vcl", "compute", "edge", "cache"]
+}

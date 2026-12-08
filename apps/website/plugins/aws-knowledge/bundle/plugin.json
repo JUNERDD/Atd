@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aws-knowledge",
+  "version": "1.0.0",
+  "description": "Search up-to-date official AWS documentation, Well-Architected guides, What’s New announcements, and regional service availability with zero sign-in.",
+  "homepage": "https://awslabs.github.io/mcp/servers/aws-knowledge-mcp-server/",
+  "repository": "https://github.com/awslabs/mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "AWS",
+    "url": "https://aws.amazon.com"
+  },
+  "keywords": ["aws", "documentation", "architecture", "cloudformation", "knowledge"]
+}
