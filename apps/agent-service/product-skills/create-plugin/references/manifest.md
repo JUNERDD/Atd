@@ -64,21 +64,28 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
 
 - `type` is `stdio`, `streamable-http` or `sse`.
 - A stdio server takes `command`, `args`, `env` and `cwd`. A remote server takes `url` and `headers`.
+- `${settings.KEY}` expands a setting declared in `contributes.settings` (`settings.schema.json`) in a single non-recursive pass:
+  - Allowed in HTTP `headers` values, HTTP `url` templates (non-secret settings only, paired with `mcpPolicies`), `mcpAuth` `clientId`, and stdio `args` and `env` values.
+  - Forbidden in stdio `command` or `cwd`, in HTTP `url` when the setting is `writeOnly: true`, and in `SKILL.md` or any model-visible text.
+  - While a referenced setting has no value, Atd holds the MCP server back (`needs-config`) instead of sending an empty header or credential, and duplicating the server to Personal strips any secret-backed entries.
 - The review lists every server, and local servers still need the user's approval before they start.
 
 ## The best.atd extension
 
 ```json
 "best.atd": {
-  "engines": { "atd": "^1.0.0" },
+  "engines": { "atd": "^1.1.0" },
   "runtime": { "entry": "runtime/index.mjs" },
   "permissions": { "capabilities": [], "hooks": [] },
+  "mcpAuth": {},
+  "mcpPolicies": {},
+  "prerequisites": [],
   "contributes": { },
   "locales": "locales"
 }
 ```
 
-- **`engines.atd`.** A semver range checked against Atd's plugin API version, which is `1.0.0`. A plugin whose range does not match, or is not a range, cannot be turned on. Write `^1.0.0`.
+- **`engines.atd`.** A semver range checked against Atd's plugin API version, which is `1.1.0`. A plugin whose range does not match, or is not a range, cannot be turned on. Write `^1.1.0` when the plugin relies on `1.1.0` capabilities (`${settings.KEY}` in `mcp.json`, `mcpAuth`, `mcpPolicies`, `prerequisites` or `helpUrl` in `settings.schema.json`), or `^1.0.0` when `1.0.0` suffices.
 - **`runtime`.** Present only when the plugin has `runtime/index.ts`.
   - `entry` must be `runtime/index.mjs`, the file the build makes.
   - Leave `activation` out. A runtime starts when something needs it, and a run warms runtimes that have tools or hooks so they answer in time. `"activation": ["onRun"]` also warms it when any run starts.
@@ -90,6 +97,14 @@ Paths in `plugin.json` are relative to the folder and cannot leave it. The build
   - Ask the running Atd for the ops, their tiers and limits, and whether it offers them: `plugin` `capabilities` inside Atd, `atd plugin capabilities` outside it.
 - **`permissions.hooks`.** The agent hooks the runtime answers; see `hooks.md`.
 - **`contributes`.** The parts. The declarative ones are below. Commands, settings and status items are here too, while their placement is in `ui.md`. Tools and triggers are in `sdk.md`, views and themes in `ui.md`, and surfaces in `surfaces.md`.
+- **`mcpAuth`.** Pre-registered OAuth 2.1 client metadata keyed by HTTP MCP server name, for remote servers without dynamic client registration or where the user brings their own OAuth app:
+  - Takes `clientId` (which may expand `${settings.KEY}`), `callbackPort` (`1..65535`), `authServerMetadataUrl` (`https://`, or loopback `http://`, without credentials or a fragment), and `clientSecretSetting` (naming a `"type": "string", "writeOnly": true` property in `settings.schema.json` whose secret Atd reads from the keychain at runtime).
+  - Never put a literal `clientSecret` in the bundle; `mcpAuth` rejects unknown fields, and an HTTP server that uses OAuth must omit a static `Authorization` header in `mcp.json`.
+- **`mcpPolicies`.** Host allowlist policies keyed by HTTP MCP server name, required whenever an HTTP `url` in `mcp.json` interpolates `${settings.KEY}`:
+  - `allowedHostSuffixes`: leading-dot lowercase DNS suffixes such as `[".cloud.databricks.com", ".azuredatabricks.net"]`; the resolved ASCII hostname must match a suffix with at least one non-empty label before the leading dot.
+  - `allowCustomHttpsHost`: allows user-supplied self-hosted `https://` domains while still refusing credentials, fragments, and private, loopback, link-local, CGNAT or ULA IP literals.
+  - `allowLoopback`: permits `localhost`, `127.0.0.1` and `::1` (including `http://` on those three loopback hosts) for local development servers.
+- **`prerequisites`.** External local CLI binaries a stdio plugin expects on `PATH` (`[{ "kind": "binary", "command": "uvx", "label"?: …, "installUrl"?: "https://…", "installCommand"?: "…" }]`). Atd checks `PATH` read-only without executing the binary and shows `installUrl` / `installCommand` for the user to run themselves. Leave `npx` out: Atd falls back to its bundled Node runtime automatically when `npx` is not on `PATH`.
 - **`locales`.** See "Locales" below.
 
 ### Names and limits
@@ -184,13 +199,13 @@ The schema file is a JSON Schema object. The plugin's page shows its top-level `
 
 Atd edits these properties (keys match `^[A-Za-z_][A-Za-z0-9_]*$`):
 
-- a `boolean`, `string`, `number` or `integer`, with `title`, `description`, `default` and the type's own limits;
+- a `boolean`, `string`, `number` or `integer`, with `title`, `description`, `default`, optional `examples` (the first string becomes the text field's placeholder), optional `helpUrl` (a credential-free `https://` link where the user obtains the key or workspace domain) and the type's own limits;
 - a choice: an `enum`, or `oneOf` of `{ "const": …, "title": … }`;
 - a secret: a `string` with `"writeOnly": true`.
 
 How the values behave:
 
-- **Secrets.** Atd keeps a secret in the keychain and only shows whether it is set. The runtime receives its value.
+- **Secrets.** Atd keeps a secret in the keychain and only shows whether it is set. The runtime receives its value, and `mcp.json` / `mcpAuth` can reference it via `${settings.KEY}` or `clientSecretSetting`.
 - **Unsupported properties.** The page names any other property as unsupported, and the runtime gets its `default`.
 - **Required properties.** `required` lists the keys the plugin cannot work without. The user cannot clear a required property that has no default, but it stays empty until they fill it, so the code must check for it (`sdk.md`).
 - **What the runtime receives.** The stored value, or else the default (`sdk.md`).
@@ -199,7 +214,13 @@ How the values behave:
 {
   "type": "object",
   "properties": {
-    "token": { "type": "string", "title": "API token", "writeOnly": true },
+    "token": {
+      "type": "string",
+      "title": "API token",
+      "writeOnly": true,
+      "examples": ["tok_live_..."],
+      "helpUrl": "https://console.example.com/settings/tokens"
+    },
     "onWrite": {
       "type": "string",
       "title": "When the agent would change one",

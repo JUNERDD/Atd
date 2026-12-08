@@ -1,0 +1,275 @@
+import { readFile } from 'node:fs/promises';
+import {
+  MarketplaceCatalogEntrySchema,
+  type MarketplaceCatalogResponse,
+} from '@atd/agent-contracts';
+import { DEFAULT_CATALOG_URL } from '@atd/plugin-kit/node';
+import { Value } from 'typebox/value';
+import { atomicWrite } from '../config.js';
+import type { Logger } from '../logging.js';
+import type { McpAuthority } from '../mcp/authority.js';
+import {
+  enrichMarketplaceCatalog,
+  type RawCatalogPlugin,
+  type RawCatalogSnapshot,
+} from './catalog-enrich.js';
+import { pluginHostPath, type PluginView } from './host.js';
+
+export const CATALOG_CACHE_TTL_MS = 15 * 60 * 1000;
+const MAX_CATALOG_BYTES = 4 * 1024 * 1024;
+const FETCH_TIMEOUT_MS = 10_000;
+
+interface StoredCatalogCache {
+  url: string;
+  fetchedAt: number;
+  etag?: string;
+  generatedAt: string;
+  plugins: RawCatalogPlugin[];
+}
+
+const inflightFetches = new Map<string, Promise<RawCatalogSnapshot>>();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizeRawPlugin(item: unknown): RawCatalogPlugin | null {
+  if (!isRecord(item)) return null;
+  const candidate = {
+    id: item.id,
+    version: item.version,
+    updated: item.updated,
+    tarball: item.tarball,
+    integrity: item.integrity,
+    bytes: item.bytes,
+    engines: item.engines,
+    layer: item.layer,
+    category: item.category === 'integrations' ? 'developer' : item.category,
+    title: item.title,
+    tagline: item.tagline ?? item.summary,
+    summary: item.summary,
+    icon: item.icon === undefined ? null : item.icon,
+    setupKind: item.setupKind ?? 'instant',
+    featured: typeof item.featured === 'boolean' ? item.featured : false,
+    ...(typeof item.authOptional === 'boolean' ? { authOptional: item.authOptional } : {}),
+    ...(Array.isArray(item.prerequisites) ? { prerequisites: item.prerequisites } : {}),
+    installed: false,
+    enabled: false,
+    needsConfig: false,
+    mcpServerIds: [],
+    connectionState: 'none' as const,
+  };
+  if (!Value.Check(MarketplaceCatalogEntrySchema, candidate)) return null;
+  const {
+    installed: _installed,
+    enabled: _enabled,
+    needsConfig: _needsConfig,
+    mcpServerIds: _mcpServerIds,
+    connectionState: _connectionState,
+    ...raw
+  } = candidate;
+  return raw;
+}
+
+function parseCatalogDocument(doc: unknown): { generatedAt: string; plugins: RawCatalogPlugin[] } {
+  if (!isRecord(doc) || doc.version !== 1 || !Array.isArray(doc.plugins)) {
+    throw new Error('The plugin catalog document is not a supported version 1 catalog.');
+  }
+  const generatedAt =
+    typeof doc.generatedAt === 'string' && doc.generatedAt.length <= 64
+      ? doc.generatedAt
+      : new Date().toISOString();
+  const plugins = doc.plugins
+    .map((entry) => normalizeRawPlugin(entry))
+    .filter((entry): entry is RawCatalogPlugin => entry !== null);
+  return { generatedAt, plugins };
+}
+
+function cacheFilePath(dataDir: string): string {
+  return pluginHostPath(dataDir, 'catalog-cache.json');
+}
+
+async function readStoredCache(dataDir: string): Promise<StoredCatalogCache | null> {
+  const text = await readFile(cacheFilePath(dataDir), 'utf8').catch(() => null);
+  if (text === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (
+      !isRecord(parsed) ||
+      typeof parsed.url !== 'string' ||
+      typeof parsed.fetchedAt !== 'number' ||
+      typeof parsed.generatedAt !== 'string' ||
+      !Array.isArray(parsed.plugins)
+    ) {
+      return null;
+    }
+    const plugins = parsed.plugins
+      .map((entry) => normalizeRawPlugin(entry))
+      .filter((entry): entry is RawCatalogPlugin => entry !== null);
+    return {
+      url: parsed.url,
+      fetchedAt: parsed.fetchedAt,
+      ...(typeof parsed.etag === 'string' && parsed.etag ? { etag: parsed.etag } : {}),
+      generatedAt: parsed.generatedAt,
+      plugins,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function readResponseTextCapped(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const step = await reader.read();
+    if (step.done) break;
+    total += step.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error(`The plugin catalog exceeded ${maxBytes} bytes.`);
+    }
+    chunks.push(step.value);
+  }
+  return Buffer.concat(chunks, total).toString('utf8');
+}
+
+function offlineFallback(cached: StoredCatalogCache | null): RawCatalogSnapshot {
+  if (cached) {
+    return {
+      generatedAt: cached.generatedAt,
+      stale: true,
+      offline: true,
+      plugins: cached.plugins,
+    };
+  }
+  return { generatedAt: new Date().toISOString(), stale: true, offline: true, plugins: [] };
+}
+
+async function fetchRawCatalog(
+  dataDir: string,
+  log: Logger,
+  options: {
+    now?: number;
+    ttlMs?: number;
+    fetchImpl?: typeof globalThis.fetch;
+    catalogUrl?: string;
+    catalogFile?: string;
+  } = {},
+): Promise<RawCatalogSnapshot> {
+  const catalogFile = options.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
+  if (catalogFile) {
+    try {
+      const doc = parseCatalogDocument(JSON.parse(await readFile(catalogFile, 'utf8')));
+      return { generatedAt: doc.generatedAt, stale: false, plugins: doc.plugins };
+    } catch (error) {
+      log.warn('Local plugin catalog file could not be read.', {
+        catalogFile,
+        error: String(error),
+      });
+      return offlineFallback(await readStoredCache(dataDir));
+    }
+  }
+
+  const catalogUrl =
+    options.catalogUrl ?? (process.env.ATD_PLUGIN_CATALOG_URL?.trim() || DEFAULT_CATALOG_URL);
+  const now = options.now ?? Date.now();
+  const ttlMs = options.ttlMs ?? CATALOG_CACHE_TTL_MS;
+  const cached = await readStoredCache(dataDir);
+  const matchedCache = cached?.url === catalogUrl ? cached : null;
+  if (matchedCache && now - matchedCache.fetchedAt < ttlMs) {
+    return { generatedAt: matchedCache.generatedAt, stale: false, plugins: matchedCache.plugins };
+  }
+
+  const fetchFn = options.fetchImpl ?? globalThis.fetch;
+  try {
+    const parsedUrl = new URL(catalogUrl);
+    if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+      throw new Error(`Unsupported catalog protocol "${parsedUrl.protocol}".`);
+    }
+    if (parsedUrl.username || parsedUrl.password) {
+      throw new Error('The plugin catalog URL must not carry credentials.');
+    }
+    const headers: Record<string, string> = {
+      accept: 'application/json',
+      ...(matchedCache?.etag ? { 'if-none-match': matchedCache.etag } : {}),
+    };
+    const response = await fetchFn(catalogUrl, {
+      headers,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    if (response.url && new URL(response.url).origin !== parsedUrl.origin) {
+      throw new Error('Refused cross-origin plugin catalog redirect.');
+    }
+    if (response.status === 304 && matchedCache) {
+      const etag = response.headers.get('etag')?.trim() || matchedCache.etag;
+      const refreshed: StoredCatalogCache = {
+        ...matchedCache,
+        fetchedAt: now,
+        ...(etag ? { etag } : {}),
+      };
+      await atomicWrite(cacheFilePath(dataDir), refreshed).catch(() => undefined);
+      return { generatedAt: refreshed.generatedAt, stale: false, plugins: refreshed.plugins };
+    }
+    if (!response.ok) throw new Error(`The plugin catalog answered ${response.status}.`);
+    const doc = parseCatalogDocument(
+      JSON.parse(await readResponseTextCapped(response, MAX_CATALOG_BYTES)),
+    );
+    const etag = response.headers.get('etag')?.trim();
+    const nextCache: StoredCatalogCache = {
+      url: catalogUrl,
+      fetchedAt: now,
+      ...(etag ? { etag } : {}),
+      generatedAt: doc.generatedAt,
+      plugins: doc.plugins,
+    };
+    await atomicWrite(cacheFilePath(dataDir), nextCache).catch((error: unknown) => {
+      log.warn('Plugin catalog cache write failed.', { error: String(error) });
+    });
+    return { generatedAt: doc.generatedAt, stale: false, plugins: doc.plugins };
+  } catch (error) {
+    log.warn('Plugin catalog fetch failed; serving cached fallback.', {
+      catalogUrl,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return offlineFallback(matchedCache);
+  }
+}
+
+/**
+ * Fetches or serves the cached marketplace catalog and enriches every entry with live installation,
+ * enablement, configuration, MCP server ids, and connection state (`GET /v1/plugins/catalog`).
+ */
+export async function readMarketplaceCatalog(input: {
+  dataDir: string;
+  log: Logger;
+  view: PluginView;
+  mcp: () => Promise<McpAuthority>;
+  now?: number;
+  ttlMs?: number;
+  fetchImpl?: typeof globalThis.fetch;
+  catalogUrl?: string;
+  catalogFile?: string;
+}): Promise<MarketplaceCatalogResponse> {
+  const bypassInflight = input.now !== undefined || input.fetchImpl !== undefined;
+  const key = `${input.dataDir}\0${input.catalogFile ?? process.env.ATD_PLUGIN_CATALOG_FILE?.trim() ?? ''}\0${input.catalogUrl ?? process.env.ATD_PLUGIN_CATALOG_URL?.trim() ?? ''}`;
+  let pending = bypassInflight ? undefined : inflightFetches.get(key);
+  if (!pending) {
+    pending = fetchRawCatalog(input.dataDir, input.log, {
+      ...(input.now === undefined ? {} : { now: input.now }),
+      ...(input.ttlMs === undefined ? {} : { ttlMs: input.ttlMs }),
+      ...(input.fetchImpl === undefined ? {} : { fetchImpl: input.fetchImpl }),
+      ...(input.catalogUrl === undefined ? {} : { catalogUrl: input.catalogUrl }),
+      ...(input.catalogFile === undefined ? {} : { catalogFile: input.catalogFile }),
+    });
+    if (!bypassInflight) {
+      inflightFetches.set(key, pending);
+      void pending.finally(() => {
+        if (inflightFetches.get(key) === pending) inflightFetches.delete(key);
+      });
+    }
+  }
+  return enrichMarketplaceCatalog(await pending, input.view, input.mcp);
+}

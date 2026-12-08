@@ -1,5 +1,6 @@
 import { errorMessage, type McpServerConfig } from '@atd/agent-contracts';
 import type { Logger } from '../logging.js';
+import { resolveBundledNpx } from './bundled-npx.js';
 import type { CountMemory } from './catalog-memory.js';
 import { MCP_REQUEST_TIMEOUT_MS } from './constants.js';
 import { ConnectOvertaken, translateConnectError } from './connect-errors.js';
@@ -40,6 +41,8 @@ export interface ConnectionDeps {
   transports: McpTransportFactory;
   /** Keeps each server's last-known counts across restarts. */
   memory: CountMemory;
+  /** Profile root directory (`<dataDir>/mcp-npx-cache` isolates bundled `npx` downloads). */
+  dataDir?: string;
   /** The authority's cwd: where a stdio server without its own cwd starts. */
   defaultCwd: string;
   log: Logger;
@@ -143,8 +146,23 @@ export class ConnectionManager implements McpConnections {
         cwd: record.stdio.cwd,
         env: record.stdio.env,
       });
-      if (!probe.ok || !probe.resolved) throw new Error(probe.detail);
-      spec.command = probe.resolved;
+      if (probe.ok && probe.resolved) {
+        spec.command = probe.resolved;
+        return spec;
+      }
+      if (record.stdio.command.trim() === 'npx') {
+        const bundled = resolveBundledNpx(this.deps.dataDir ?? this.deps.defaultCwd, {
+          ...process.env,
+          ...spec.env,
+        });
+        if (bundled) {
+          spec.command = bundled.command;
+          spec.args = [bundled.npxCliPath, '--cache', bundled.cacheDir, ...(spec.args ?? [])];
+          spec.env = { ...spec.env, ...bundled.env };
+          return spec;
+        }
+      }
+      throw new Error(probe.detail);
     }
     return spec;
   }

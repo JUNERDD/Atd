@@ -9,8 +9,10 @@ import { Type } from 'typebox';
 import type { Logger } from '../../logging.js';
 import { RENDERER_ROUTE } from '../../relay-routes.js';
 import { findInstalled } from '../detail.js';
+import { followPluginChange } from '../follow-change.js';
 import type { PluginHost } from '../host.js';
 import { onPluginLifecycle } from '../lifecycle-events.js';
+import { collectRenderedSkills } from '../rendered.js';
 import { PluginSettingsStore, writePluginSettings } from './index.js';
 
 export interface PluginSettingsRouteContext {
@@ -38,8 +40,11 @@ export function registerPluginSettingsRoutes(
   app.put('/v1/plugins/:id/settings', RENDERER_ROUTE, async (request) => {
     const { id } = parse(Params, request.params);
     const { values } = parse(PluginSettingsRequestSchema, request.body);
-    const installed = findInstalled(await (await ctx.host()).view(), id);
+    const plugins = await ctx.host();
+    const installed = findInstalled(await plugins.view(), id);
     await writePluginSettings(await store(), installed, values);
+    await followPluginChange(ctx.dataDir);
+    await collectRenderedSkills(plugins);
     return ctx.detail(id);
   });
 

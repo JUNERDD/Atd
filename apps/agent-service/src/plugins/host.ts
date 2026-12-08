@@ -20,11 +20,20 @@ import {
 } from '@atd/plugin-kit/node';
 import { createLogger, type Logger } from '../logging.js';
 import { readServiceId, servicePaths } from '../storage.js';
-import { HOST_PLUGIN_IDS, loadHostPlugins, type HostCatalog } from './host-plugins.js';
+import {
+  HOST_PLUGIN_IDS,
+  loadHostPlugins,
+  RESERVED_PLUGIN_IDS,
+  type HostCatalog,
+} from './host-plugins.js';
 import { emitPluginLifecycle, type PluginLifecycleEvent } from './lifecycle-events.js';
 import { migrateLegacySkills } from './migrate.js';
 import { applyPluginPermissions, clearPluginPermissions, permissionTicket } from './permissions.js';
 import { keyringSecretStore } from './secrets.js';
+import {
+  applySettingsNeedsConfig,
+  readPluginSettingsSubstitution,
+} from './settings-substitution.js';
 import { readPluginShortcutPolicy } from './shortcut-policy.js';
 
 /**
@@ -42,6 +51,8 @@ async function refuseHostPluginName(dir: string): Promise<void> {
   const name = typeof manifest === 'object' && manifest && 'name' in manifest && manifest.name;
   if (typeof name === 'string' && HOST_PLUGIN_IDS.includes(name))
     throw new TypeError(`Invalid plugin: "${name}" is the name of a built-in plugin.`);
+  if (typeof name === 'string' && RESERVED_PLUGIN_IDS.includes(name))
+    throw new TypeError(`Invalid plugin: "${name}" is a reserved plugin id.`);
 }
 
 /**
@@ -164,9 +175,7 @@ export class PluginHost {
         if (needsReview.length)
           log.warn(
             'Installed plugins ask for more than was reviewed; only the reviewed part runs.',
-            {
-              plugins: needsReview,
-            },
+            { plugins: needsReview },
           );
       },
       (error: unknown) => {
@@ -221,6 +230,7 @@ export class PluginHost {
     });
     for (const plugin of catalog.plugins)
       plugin.diagnostics.push(...(host.diagnostics.get(plugin.id) ?? []));
+    await applySettingsNeedsConfig(this.dataDir, this.log, installed, catalog.plugins);
     return { catalog, installed, state, host };
   }
 
@@ -249,9 +259,7 @@ export class PluginHost {
     await this.changed({ type: 'residentGrant', pluginId, granted });
   }
 
-  /**
-   * Installs or updates a previewed bundle (`installed`); an update keeps the reviewed scope (D7).
-   */
+  /** Installs or updates a previewed bundle (`installed`); an update keeps the reviewed scope (D7). */
   async install(previewId: string): Promise<InstalledPlugin> {
     const installed = await this.installer.install(previewId);
     await this.changed({ type: 'installed', pluginId: installed.id });
@@ -287,10 +295,7 @@ export class PluginHost {
     await this.changed({ type: 'removed', pluginId });
   }
 
-  /**
-   * After a stored change: authorization's view first, so new calls follow the change, then the
-   * lifecycle listeners, which end what was already running.
-   */
+  /** After a stored change: rebuild authorization's view first, then notify lifecycle listeners. */
   private async changed(event: PluginLifecycleEvent | null): Promise<void> {
     await this.refreshPermissions();
     if (event) await emitPluginLifecycle(this.dataDir, event, this.log);
@@ -318,6 +323,7 @@ export class PluginHost {
       config: await this.installer.readConfig(plugin.id, options),
       sensitive: new Set(options.filter((option) => option.sensitive).map((option) => option.key)),
       env: process.env,
+      ...(await readPluginSettingsSubstitution(this.dataDir, this.log, plugin)),
     };
   }
 

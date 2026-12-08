@@ -126,6 +126,17 @@ export function mcpProxyTool(
           ...(result.isError ? { isError: true } : {}),
         };
       } catch (error) {
+        if (error instanceof McpError && error.code === 'auth_required') {
+          return {
+            content: [{ type: 'text', text: errorMessage(error) }],
+            isError: true,
+            details: {
+              ...proxyDetails(binding, true, [], ''),
+              authRequired: 'auth_required',
+              ...(binding.pluginId ? { pluginId: binding.pluginId } : {}),
+            },
+          };
+        }
         if (
           error instanceof McpError &&
           error.code === 'forbidden' &&

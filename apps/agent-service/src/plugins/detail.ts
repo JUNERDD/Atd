@@ -45,10 +45,12 @@ export function toSummary(
 ): PluginSummary {
   const { runtimeContentHash: _trustedOnly, ...summary } = plugin;
   const app = plugin.origin === 'installed' ? apps.find(plugin.id) : undefined;
+  const diagnostics = [...plugin.diagnostics, ...extra];
   return {
     ...summary,
+    needsConfig: summary.needsConfig || diagnostics.some((d) => d.code === 'needs-config'),
     ...(app ? { displayName: app.name, app: { version: app.currentVersion } } : {}),
-    diagnostics: [...plugin.diagnostics, ...extra],
+    diagnostics,
   };
 }
 

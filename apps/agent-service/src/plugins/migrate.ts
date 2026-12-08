@@ -5,7 +5,7 @@ import { readDisabledSkillNames, setSkillHarnessEnabled } from '../skills/harnes
 import { skillProfilePaths } from '../skills/profile.js';
 import { listCurrent } from '../skills/versions.js';
 import type { PluginHost } from './host.js';
-import { HOST_PLUGIN_IDS } from './host-plugins.js';
+import { RESERVED_PLUGIN_IDS } from './host-plugins.js';
 
 /** What one migration pass did, kept as its run-once marker. */
 interface MigrationMarker {
@@ -56,7 +56,7 @@ export async function migrateLegacySkills(host: PluginHost): Promise<string[]> {
       await rm(copy, { recursive: true, force: true });
       await cp(record.baseDir, copy, { recursive: true });
       const preview = await host.installer.preview({ kind: 'local', path: copy });
-      if (HOST_PLUGIN_IDS.includes(preview.plugin.manifest.name))
+      if (RESERVED_PLUGIN_IDS.includes(preview.plugin.manifest.name))
         throw new Error(`"${preview.plugin.manifest.name}" is reserved for a built-in plugin.`);
       const installed = await host.installer.install(preview.previewId);
       await host.installer.setPluginEnabled(installed.id, true);

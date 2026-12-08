@@ -147,13 +147,23 @@ async function withoutSecrets(
     );
   const keep = (values: Record<string, string>, omit: readonly string[]) =>
     Object.fromEntries(Object.entries(values).filter(([key]) => !omit.includes(key)));
+  const omitClientSecret = secrets.oauthClientSecret === true && record.http?.auth.type === 'oauth';
+  let http = record.http && { ...record.http, headers: keep(record.http.headers, secrets.headers) };
+  if (http && omitClientSecret && http.auth.type === 'oauth') {
+    const { clientSecret: _omitted, ...authWithoutSecret } = http.auth;
+    http = { ...http, auth: authWithoutSecret };
+  }
   return {
     record: {
       ...record,
       stdio: record.stdio && { ...record.stdio, env: keep(record.stdio.env, secrets.env) },
-      http: record.http && { ...record.http, headers: keep(record.http.headers, secrets.headers) },
+      http,
     },
-    omitted: [...secrets.env, ...secrets.headers],
+    omitted: [
+      ...secrets.env,
+      ...secrets.headers,
+      ...(omitClientSecret ? ['oauth.clientSecret'] : []),
+    ],
   };
 }
 

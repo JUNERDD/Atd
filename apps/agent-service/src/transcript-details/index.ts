@@ -24,6 +24,7 @@ import { projectCodemodeDetails, type CodemodeDetailsInput, type StepList } from
 import { projectComputerDetails } from './computer.js';
 import { projectEditDetails } from './edit.js';
 import { projectMcpApprovalDetails } from './mcp-approval.js';
+import { projectMcpAuthRequiredDetails } from './mcp-auth.js';
 import { mcpProxyNamespace } from '../mcp/proxy-names.js';
 import {
   isPluginToolName,
@@ -83,7 +84,9 @@ function projectorOf(tool: string): Projector | undefined {
   const own = PROJECTORS.get(tool);
   if (own) return own;
   if (isPluginToolName(tool)) return projectPluginToolDetails;
-  return mcpProxyNamespace(tool) === null ? undefined : projectRenderedMcpDetails;
+  return mcpProxyNamespace(tool) === null
+    ? undefined
+    : (raw) => projectMcpAuthRequiredDetails(raw) ?? projectRenderedMcpDetails(raw);
 }
 
 /** One tool call of an assistant message, as its block reports it (transcript-blocks.ts). */
@@ -149,6 +152,10 @@ export function projectBlockDetails(
   }
   if (isPluginToolName(name))
     return result ? projectToolDetails(name, result.details, log) : undefined;
+  if (mcpProxyNamespace(name) !== null && result && status !== 'completed') {
+    const authDetails = projectMcpAuthRequiredDetails(result.details);
+    return authDetails ? checked(name, authDetails, log) : undefined;
+  }
   return result && status === 'completed'
     ? projectToolDetails(name, result.details, log)
     : undefined;

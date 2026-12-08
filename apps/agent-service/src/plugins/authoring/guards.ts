@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { isAgentReservedName, type InstalledPlugin } from '@atd/plugin-kit';
 import { realInside } from '../../service-fs.js';
-import { HOST_PLUGIN_IDS } from '../host-plugins.js';
+import { HOST_PLUGIN_IDS, RESERVED_PLUGIN_IDS } from '../host-plugins.js';
 
 /**
  * What the `plugin` tool may touch (C40 §5): plugins agents built, never a user app (its reserved
@@ -14,6 +14,8 @@ export function assertAuthorable(id: string): void {
     throw new Error(`"${id}" is the id of a user app; the app tool builds and inspects apps.`);
   if (HOST_PLUGIN_IDS.includes(id))
     throw new Error(`"${id}" is a built-in plugin; the plugin tool changes only agent-built ones.`);
+  if (RESERVED_PLUGIN_IDS.includes(id))
+    throw new Error(`"${id}" is a reserved plugin id; choose another name in plugin.json.`);
 }
 
 /**

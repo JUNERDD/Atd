@@ -18,13 +18,13 @@ import { ConnectionManager } from './connect.js';
 import { McpError } from './errors.js';
 import { McpFacade } from './facade.js';
 import { LaunchApprovals } from './launch-approvals.js';
-import { resolveHttpUrl, resolveLaunch } from './launch-resolve.js';
+import { resolveHttpUrl, resolveOAuthHeadersFor } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
 import { OAuthProviders } from './oauth-provider.js';
 import { upsertRecord } from './server-edits.js';
 import { McpServerRecords, type RecordChange } from './server-records.js';
-import { bearerSecrets, reuseKey, toLaunchSpec } from './servers.js';
+import { bearerSecrets, reuseKey } from './servers.js';
 import { loadRunMcpSelection } from './staging.js';
 import { prepareMcpTools, type McpProxyHost } from './tool-proxies.js';
 import { CredentialTransactions } from './transactions.js';
@@ -134,14 +134,7 @@ export class McpAuthority {
       log: deps.log,
       // OAuth requests to the server's origin carry the record's own headers, resolved as a connect
       // resolves them (R8); a header that cannot be resolved fails the request, sanitized.
-      headersFor: async (record) => {
-        const launch = await resolveLaunch(record, toLaunchSpec(record), {
-          defaultCwd: deps.cwd,
-          env: process.env,
-          bearerToken: null,
-        });
-        return launch.kind === 'stdio' ? {} : launch.headers;
-      },
+      headersFor: (record) => resolveOAuthHeadersFor(record, deps.cwd),
     });
     await migrateSignIns(deps, records, providers, states);
     // The gate needs the connections' launch spec and the connections need the gate: the closure
@@ -159,6 +152,7 @@ export class McpAuthority {
       counter: countCatalog,
       transports: options.transports ?? createTransport,
       memory,
+      dataDir: deps.dataDir,
       defaultCwd: deps.cwd,
       log: deps.log,
     });
@@ -268,7 +262,10 @@ export class McpAuthority {
    */
   private async apply(tool: string, change: RecordChange): Promise<void> {
     const incoming = new Map(change.next.map((record) => [record.serverId, record]));
-    const leaving = change.previous.filter((old) => incoming.get(old.serverId)?.disabled ?? true);
+    const leaving = change.previous.filter((old) => {
+      const next = incoming.get(old.serverId);
+      return !next || next.disabled || next.revision !== old.revision;
+    });
     for (const old of leaving) {
       for (const identity of this.identities.get(old.serverId) ?? [])
         this.transactions.revoke(identity);
@@ -316,6 +313,7 @@ export class McpAuthority {
         facade: this.facade,
         records: await this.runServers(host.runId()),
         rendered: (serverId, tool) => this.servers.renderedTool(serverId, tool),
+        pluginOf: (serverId) => this.servers.pluginSource(serverId)?.id,
         ...(selection ? { selected: selection.tools } : {}),
       },
       signal,

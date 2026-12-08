@@ -71,6 +71,8 @@ export interface McpProxyOptions {
   selected?: { connectionId: string; tool: string }[];
   /** A plugin tool's transcript details when a `toolRenderer` surface draws it (C36). */
   rendered?: (serverId: string, tool: string) => PluginToolDetails | undefined;
+  /** Owning installed plugin id for a plugin MCP server, if any. */
+  pluginOf?: (serverId: string) => string | undefined;
 }
 
 export interface McpProxyDetails {
@@ -82,6 +84,10 @@ export interface McpProxyDetails {
   progress?: { progress: number; total?: number; message?: string };
   /** The binding's `plugin`, which the transcript shows (plugins/tools/details.ts). */
   plugin?: PluginToolDetails;
+  /** Set when an MCP call fails because the server requires sign-in or configuration. */
+  authRequired?: 'auth_required' | 'needs_config';
+  /** Owning installed plugin id attached on `authRequired` failures. */
+  pluginId?: string;
 }
 
 export interface McpToolBinding {
@@ -101,6 +107,8 @@ export interface McpToolBinding {
   guarded: boolean;
   /** The plugin tool a `toolRenderer` surface draws, as its calls' details name it. */
   plugin?: PluginToolDetails;
+  /** Owning installed plugin id, when `serverId` belongs to a plugin. */
+  pluginId?: string;
 }
 
 /**
@@ -204,6 +212,11 @@ export async function prepareMcpTools(
       const proxyName = mcpProxyName(record.serverId, ref.name, used);
       used.add(proxyName);
       const plugin = options.rendered?.(record.serverId, ref.name);
+      const colon = record.serverId.indexOf(':');
+      const pluginId =
+        options.pluginOf?.(record.serverId) ??
+        plugin?.pluginId ??
+        (colon > 0 ? record.serverId.slice(0, colon) : undefined);
       bindings.push({
         proxyName,
         serverId: record.serverId,
@@ -216,6 +229,7 @@ export async function prepareMcpTools(
         exposure,
         guarded: McpApprovalBroker.approvalRequired(record.approveTools, ref.name),
         ...(plugin ? { plugin } : {}),
+        ...(pluginId ? { pluginId } : {}),
       });
     }
   }

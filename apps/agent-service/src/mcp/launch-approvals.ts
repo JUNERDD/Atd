@@ -21,6 +21,7 @@ import {
 } from './launch-fingerprint.js';
 import { launchKey, readLaunchKey } from './launch-key.js';
 import { LaunchStore } from './launch-store.js';
+import { isLiteralMcpRecord } from './literal-values.js';
 import type { McpServerRecords } from './server-records.js';
 import { commandValueField, commandValueRefusal } from './servers.js';
 import type { McpLaunchSpec } from './types.js';
@@ -260,6 +261,7 @@ export class LaunchApprovals implements LaunchGate {
  * what the value asked for, and a plain HTTP server needs no approval at all.
  */
 function refuseCommandValues(record: McpServerConfig, spec: McpLaunchSpec): void {
+  if (isLiteralMcpRecord(record)) return;
   const field = commandValueField(spec);
   if (field) throw commandValueRefusal(record.serverId, field);
 }
