@@ -1,15 +1,19 @@
 import {
+  MarketplaceCatalogResponseSchema,
   PluginDetailSchema,
   PluginDuplicateResponseSchema,
   PluginInstallPreviewSchema,
   PluginListResponseSchema,
+  PluginPrerequisitesCheckResponseSchema,
   parse,
+  type MarketplaceCatalogResponse,
   type PluginConfigRequest,
   type PluginDetail,
   type PluginDuplicateResponse,
   type PluginInstallPreview,
   type PluginItemKind,
   type PluginListResponse,
+  type PluginPrerequisitesCheckResponse,
   type PluginPreviewRequest,
   type PluginSettingsRequest,
 } from '@atd/agent-contracts';
@@ -174,13 +178,55 @@ export function readPluginPreview(
   );
 }
 
-/** Publishes a previewed bundle. A new plugin lands disabled; an update keeps its state. */
+/**
+ * Publishes a previewed bundle. A new plugin lands disabled unless `enable` is true and the
+ * service's zero-permission catalog guard allows it; an update keeps its state.
+ */
 export function installPlugin(
   options: AgentClientOptions,
   previewId: string,
   fetchImpl?: typeof fetch,
+  enable?: boolean,
 ): Promise<PluginDetail> {
-  return manageRequest(options, '/v1/plugins/install', 'POST', { previewId }, detail, fetchImpl);
+  return manageRequest(
+    options,
+    '/v1/plugins/install',
+    'POST',
+    { previewId, ...(enable === undefined ? {} : { enable }) },
+    detail,
+    fetchImpl,
+  );
+}
+
+/** Curated marketplace catalog merged with installed, enabled, and connection state. */
+export function getPluginCatalog(
+  options: AgentClientOptions,
+  fetchImpl?: typeof fetch,
+): Promise<MarketplaceCatalogResponse> {
+  return manageRequest(
+    options,
+    '/v1/plugins/catalog',
+    'GET',
+    undefined,
+    (json) => parse(MarketplaceCatalogResponseSchema, json),
+    fetchImpl,
+  );
+}
+
+/** Checks whether local prerequisite binaries exist on PATH or via the bundled runtime. */
+export function checkPluginPrerequisites(
+  options: AgentClientOptions,
+  commands: readonly string[],
+  fetchImpl?: typeof fetch,
+): Promise<PluginPrerequisitesCheckResponse> {
+  return manageRequest(
+    options,
+    '/v1/plugins/prerequisites/check',
+    'POST',
+    { commands: [...commands] },
+    (json) => parse(PluginPrerequisitesCheckResponseSchema, json),
+    fetchImpl,
+  );
 }
 
 /** Removes an installed plugin with its data and secrets. */

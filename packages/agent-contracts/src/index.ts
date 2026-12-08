@@ -61,6 +61,7 @@ export * from './plugin-theme.js';
 export * from './shortcuts.js';
 export * from './shortcut-holders.js';
 export * from './plugins.js';
+export * from './plugin-catalog.js';
 export * from './plugin-settings.js';
 export * from './plugin-shortcuts.js';
 export * from './plugin-presets.js';

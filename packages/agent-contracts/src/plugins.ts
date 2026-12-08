@@ -289,7 +289,14 @@ export const PluginPreviewRequestSchema = Type.Object(
 export type PluginPreviewRequest = Static<typeof PluginPreviewRequestSchema>;
 
 export const PluginInstallRequestSchema = Type.Object(
-  { previewId: Type.String({ minLength: 1, maxLength: 128 }) },
+  {
+    previewId: Type.String({ minLength: 1, maxLength: 128 }),
+    /**
+     * When true, enables the plugin immediately after install if the preview passes the service's
+     * zero-permission L1 catalog fast-path guard.
+     */
+    enable: Type.Optional(Type.Boolean()),
+  },
   { additionalProperties: false },
 );
 export type PluginInstallRequest = Static<typeof PluginInstallRequestSchema>;

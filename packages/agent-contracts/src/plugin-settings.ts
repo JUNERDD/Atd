@@ -75,6 +75,8 @@ interface SettingFieldBase {
   /** The property's `title`, else its key. */
   title: string;
   description?: string;
+  /** Verified `https://` documentation or console link for obtaining this setting's value. */
+  helpUrl?: string;
   required: boolean;
   /** The property's own schema, which `checkSettingValue` applies. */
   schema: object;
@@ -111,6 +113,19 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined;
 }
 
+/** Accepts only credential-free `https://` URLs up to 512 chars; silently drops invalid values. */
+function helpUrlOf(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.length > 512) return undefined;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'https:' || url.username || url.password) return undefined;
+  return value;
+}
+
 /** `enum` values, or `oneOf` branches that are each `{ const, title? }`; else none. */
 function choicesOf(property: Record<string, unknown>): SettingChoice[] | undefined {
   const { enum: listed, oneOf } = property;
@@ -133,7 +148,15 @@ function fieldOf(
 ): SettingField | undefined {
   const title = text(property.title) ?? key;
   const description = text(property.description);
-  const base = { key, title, required, schema: property, ...(description ? { description } : {}) };
+  const helpUrl = helpUrlOf(property.helpUrl);
+  const base = {
+    key,
+    title,
+    required,
+    schema: property,
+    ...(description ? { description } : {}),
+    ...(helpUrl ? { helpUrl } : {}),
+  };
   // A default the field's own schema refuses is not offered as one.
   const fallback = Schema.Check(property, property.default) ? property.default : undefined;
   const choices = choicesOf(property);
