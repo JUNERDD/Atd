@@ -16,6 +16,7 @@ import { ToastHost } from '../../components/toast';
 import { useAppLanguage } from '../../i18n/use-app-language';
 import { useAppTheme } from '../../theme/plugin-theme/apply';
 import '../agent/agent.css';
+import { PluginConnectDialog } from '../service/plugin-connect-dialog';
 import { PluginConsentHost } from '../service/plugin-consent-host';
 import { GeneralSettings } from './general-settings';
 import { LanguageSelector } from './language-selector';
@@ -314,6 +315,7 @@ export function SettingsWindow() {
                     onDiscard={unsaved.discard}
                   />
                   <PluginConsentHost />
+                  <PluginConnectDialog />
                   <ToastHost top={52} />
                 </SettingsUnsavedChangesContext>
               </SettingsPageHistoryContext>

@@ -204,6 +204,8 @@
     "clear": "Clear",
     "keep": "Keep",
     "secretStored": "Stored in your keychain. Enter a new value to replace it",
+    "getKey": "Get key",
+    "getKeyFor": "Get {{field}}",
     "issues": {
       "required": "Enter a value.",
       "number": "Enter a number.",
@@ -262,6 +264,102 @@
     "settingsSection": {
       "title": "{{plugin}} page",
       "description": "{{plugin}} draws this page itself. It runs in a sandboxed frame and saves through the plugin."
+    }
+  },
+  "connect": {
+    "loading": "Preparing {{name}}…",
+    "loadingGeneric": "Preparing connection…",
+    "cancel": "Cancel",
+    "done": "Done",
+    "later": "Later",
+    "back": "Back",
+    "retry": "Try again",
+    "addedToast": "Added {{name}}. You can use it in your conversations now.",
+    "addedWithoutSignInToast": "Added {{name}}. You can sign in anytime in Settings.",
+    "connectedToast": "{{name}} is connected.",
+    "security": {
+      "trigger": "Security details",
+      "actions": "Every action asks for your confirmation before it runs.",
+      "credentials": "Your sign-in and keys stay encrypted in your Mac’s keychain.",
+      "control": "You can disconnect or turn off {{name}} anytime in Settings."
+    },
+    "instant": {
+      "body": "Add {{name}} so you can use it right away in your conversations.",
+      "action": "Add {{name}}",
+      "adding": "Adding…"
+    },
+    "oauth": {
+      "addBody": "Sign in to your {{name}} account in your browser to add and connect it.",
+      "authBody": "Sign in to your {{name}} account in your browser to connect it.",
+      "optionalNote": "You can skip sign-in for now to start with public access, or sign in for full access.",
+      "addAndConnect": "Add and connect {{name}}",
+      "connect": "Connect {{name}}",
+      "connecting": "Opening browser…",
+      "addWithoutSignIn": "Add without signing in",
+      "skipSignIn": "Skip sign-in for now"
+    },
+    "browser": {
+      "title": "Finish signing in in your browser…",
+      "description": "Approve access in {{name}}, then come back here. This window updates automatically.",
+      "reopen": "Open sign-in page",
+      "manualLabel": "Paste the redirect link or code",
+      "manualPlaceholder": "Paste link or code from your browser",
+      "manualSubmit": "Complete sign-in"
+    },
+    "retryStep": {
+      "title": "Sign-in didn’t finish. You can try again anytime.",
+      "addedNote": "{{name}} has been added. You can try again now or connect later in Settings.",
+      "existingNote": "Check your browser window and try signing in again."
+    },
+    "form": {
+      "note": "Your details are saved securely on this Mac.",
+      "saveAndConnect": "Save and connect",
+      "saving": "Connecting…",
+      "noFields": "No connection details are needed.",
+      "tenantSavedTitle": "Details saved",
+      "tenantSavedBody": "Sign in with your {{name}} account in your browser to finish connecting.",
+      "tenantLogin": "Sign in with {{name}}",
+      "errors": {
+        "rejected": "That key or credential wasn’t accepted. Check it and try again.",
+        "denied": "Access was denied. Check your details and try again.",
+        "unreachable": "Couldn’t reach that address. Check the URL and your network connection, then try again.",
+        "timeout": "Connection timed out. Check your details and try again.",
+        "generic": "Couldn’t connect with those details. Double-check them and try again."
+      }
+    },
+    "local": {
+      "checking": "Checking what {{name}} needs on this Mac…",
+      "missingTitle": "Install required tool first",
+      "missingDescription": "{{name}} needs the following installed on your Mac before it can run.",
+      "copyCommand": "Copy command",
+      "copiedCommand": "Copied",
+      "installGuide": "Install guide",
+      "checkAgain": "Check again",
+      "readyDescription": "{{name}} runs a local tool on your Mac. Atd will ask you to review and allow it before it starts.",
+      "bundledTitle": "Built-in runtime ready",
+      "bundledDescription": "Atd includes everything needed to run this tool—no extra install required.",
+      "noHostNote": "Allowing a local tool requires the desktop app.",
+      "addAndAllow": "Add and allow",
+      "reviewAndAllow": "Review and allow",
+      "allowing": "Waiting for approval…",
+      "deniedTitle": "Permission wasn’t granted yet",
+      "deniedAddedNote": "{{name}} has been added, but it won’t run until you allow it.",
+      "deniedExistingNote": "{{name}} won’t run until you allow it.",
+      "reviewAgain": "Review and allow again",
+      "deniedReasons": {
+        "busy": "Another confirmation window is already open. Finish it, then try again.",
+        "changed": "The tool’s setup changed while waiting. Review and allow it again.",
+        "unavailable": "Couldn’t open the confirmation prompt right now. Try again in a moment."
+      }
+    },
+    "success": {
+      "title": "{{name}} is connected",
+      "addedTitle": "{{name}} is ready",
+      "description": "You can use {{name}} in your conversations now."
+    },
+    "loadError": {
+      "title": "Couldn’t prepare {{name}}",
+      "description": "Check your connection and try again."
     }
   }
 }

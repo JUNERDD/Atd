@@ -1,4 +1,5 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SettingField } from '@atd/agent-contracts';
 import { Badge } from '@atd/ui/components/badge';
@@ -13,6 +14,7 @@ import {
   SelectValue,
 } from '@atd/ui/components/select';
 import { Switch } from '@atd/ui/components/switch';
+import { showErrorToast } from '../../components/toast-store';
 import type { SettingDraft, SettingIssue } from './plugin-settings-draft';
 import { useSettingIssueText } from './plugin-settings-issues';
 
@@ -135,6 +137,7 @@ export function SettingFields({
     const secret = field.control === 'text' && field.secret && secrets !== undefined;
     const isSet = secret && secrets.isSet(field.key);
     const isCleared = secret && secrets.cleared.has(field.key);
+    const { helpUrl } = field;
     return (
       // `settings-field`: in an `aligned-fields` grid the header and everything under it take one
       // row each, so parallel fields keep their controls level whatever their headers hold.
@@ -148,6 +151,23 @@ export function SettingFields({
             <Badge variant="outline">
               {isSet && !isCleared ? t('settings.set') : t('settings.unset')}
             </Badge>
+          ) : null}
+          {helpUrl ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="ml-auto text-muted-foreground hover:text-foreground"
+              aria-label={t('settings.getKeyFor', { field: field.title })}
+              title={helpUrl}
+              onClick={() => {
+                const open = window.desktop?.agent?.openLink(helpUrl);
+                if (open) void open.catch((error: unknown) => showErrorToast(error));
+              }}
+            >
+              {t('settings.getKey')}
+              <ExternalLink data-icon="inline-end" aria-hidden="true" />
+            </Button>
           ) : null}
         </div>
         <div className="flex min-w-0 flex-col gap-2">
