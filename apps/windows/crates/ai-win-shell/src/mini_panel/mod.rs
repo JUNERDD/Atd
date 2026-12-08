@@ -1,3 +1,4 @@
+mod hover;
 mod preferences;
 mod render;
 pub(crate) mod snap;
@@ -11,11 +12,13 @@ use ai_win_core::capabilities::surfaces::{
     RendererSurface::{Onboarding, Panel, Settings},
     SurfaceChange, SurfaceEvent,
 };
+use hover::{Decision, Hover, Mode};
 use preferences::{OpenOn, Preferences};
 use serde_json::{Value, json};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},
+    time::Instant,
 };
 
 thread_local! {static LIVE:RefCell<Weak<Mini>>=RefCell::default();}
@@ -26,18 +29,13 @@ pub(super) fn register(ctx: &Context) -> Result<Option<Box<dyn Extension>>, Stri
         token: Cell::new(None),
         overlay: RefCell::default(),
         mode: Cell::new(Mode::Tucked),
+        hover: RefCell::default(),
         commands: RefCell::default(),
         actions: RefCell::default(),
         initialized: Cell::new(false),
     });
     LIVE.with_borrow_mut(|w| *w = Rc::downgrade(&state));
     Ok(Some(Box::new(Provider(state))))
-}
-#[derive(Clone, Copy, PartialEq)]
-enum Mode {
-    Tucked,
-    Expanded,
-    Commands(usize),
 }
 #[derive(Clone)]
 enum Action {
@@ -57,6 +55,7 @@ struct Mini {
     token: Cell<Option<DocumentToken>>,
     overlay: RefCell<Option<Rc<Overlay>>>,
     mode: Cell<Mode>,
+    hover: RefCell<Hover>,
     commands: RefCell<Vec<(String, String)>>,
     actions: RefCell<Vec<Action>>,
     initialized: Cell<bool>,
@@ -95,6 +94,7 @@ impl Mini {
             }
         };
         self.mode.set(mode);
+        self.hover.borrow_mut().on_transition(mode);
         self.render()
     }
     fn publish(&self) {
@@ -115,6 +115,11 @@ impl Mini {
         if update.is_err() {
             self.prefs.replace(old);
             let _ = self.render();
+        } else if !prefs.shown {
+            self.mode.set(Mode::Tucked);
+            self.hover.borrow_mut().reset();
+        } else {
+            self.hover.borrow_mut().held();
         }
         self.publish();
         update
@@ -188,6 +193,7 @@ impl Extension for Provider {
             SurfaceChange::Ready(token) => {
                 m.token.set(Some(token));
                 m.mode.set(Mode::Tucked);
+                m.hover.borrow_mut().reset();
                 if !m.initialized.replace(true)
                     && let Ok(path) = m.windows.mini_panel_preferences()
                 {
@@ -200,6 +206,7 @@ impl Extension for Provider {
             SurfaceChange::Closed | SurfaceChange::Invalidated(_) => {
                 m.token.take();
                 m.overlay.take();
+                m.hover.borrow_mut().reset();
                 m.commands.borrow_mut().clear();
             }
             SurfaceChange::AppearanceChanged | SurfaceChange::DisplayChanged => {
@@ -228,23 +235,29 @@ impl Extension for Provider {
             let Some(o) = binding.as_ref() else {
                 return;
             };
-            if o.dragging_edge() {
+            if o.dragging_edge() || !o.ready() {
+                m.hover.borrow_mut().held();
                 None
             } else if let Some(index) = o.take_action() {
                 m.actions.borrow().get(index).cloned()
-            } else if o.hovered()
-                && m.mode.get() == Mode::Tucked
-                && m.prefs.borrow().open_on == OpenOn::Hover
-            {
-                Some(Action::Expand)
             } else {
-                None
+                match m.hover.borrow_mut().poll(
+                    m.mode.get(),
+                    m.prefs.borrow().open_on == OpenOn::Hover,
+                    o.hovered(),
+                    Instant::now(),
+                ) {
+                    Some(Decision::Expand) => Some(Action::Expand),
+                    Some(Decision::Collapse) => Some(Action::Collapse),
+                    None => None,
+                }
             }
         };
         if let Some(action) = selection
             && m.choose(action).is_err()
         {
             m.mode.set(Mode::Tucked);
+            m.hover.borrow_mut().on_transition(Mode::Tucked);
             let _ = m.render();
         }
     }

@@ -1,14 +1,16 @@
 use super::{
-    keyboard_handoff::Target,
-    low_level_hook::{INPUT, Observed, held},
+    gating::{self, HotKeyAdmission},
+    keyboard_handoff::{CapturedTarget, foreground, foreground_uipi_suppressed, on_input_desktop},
+    low_level_hook::{INPUT, Observed, TAP, held},
+    registrar::Registrar,
 };
-use ai_win_core::hotkeys::{Accelerator, Modifier, Release, ReleaseStep, TIMEOUT_MS};
+use ai_win_core::hotkeys::{Accelerator, Chord, Modifier, Release, ReleaseStep, TIMEOUT_MS};
 use std::sync::atomic::{AtomicU64, Ordering};
-use windows::Win32::System::SystemInformation::GetTickCount;
+use windows::Win32::{System::SystemInformation::GetTickCount, UI::WindowsAndMessaging::MSG};
 
 pub(super) struct Wait {
     observed: Observed,
-    target: Target,
+    target: CapturedTarget,
     release: Release,
 }
 
@@ -16,7 +18,7 @@ pub(super) struct Wait {
 pub(super) struct Ready {
     pub id: String,
     observed: Observed,
-    target: Target,
+    target: CapturedTarget,
     settled_at: u32,
 }
 
@@ -38,6 +40,10 @@ impl Ready {
         now.wrapping_sub(self.observed.at) < TIMEOUT_MS && now.wrapping_sub(self.settled_at) < 250
     }
 
+    pub fn desktop_authorized(&self) -> bool {
+        on_input_desktop() && self.target.intact()
+    }
+
     pub fn authorized(&self) -> bool {
         self.target.authorized()
     }
@@ -49,8 +55,8 @@ impl Ready {
 }
 
 impl Wait {
-    pub fn start(observed: Observed) -> Option<Self> {
-        let target = Target::capture(observed.hwnd)?;
+    pub fn start(observed: Observed, allow_empty: bool) -> Option<Self> {
+        let target = CapturedTarget::capture(observed.hwnd, allow_empty)?;
         INPUT.with_borrow_mut(|input| {
             if let Some(input) = input {
                 input.release = Some(ReleaseInput::start(observed));
@@ -97,7 +103,53 @@ impl Wait {
     }
 }
 
-fn valid(observed: Observed, target: Target, epoch: &AtomicU64) -> bool {
+pub(super) fn observe(msg: &MSG, registrar: &Registrar, epoch: &AtomicU64) -> Option<Observed> {
+    INPUT.with_borrow_mut(|state| {
+        let input = state.as_mut()?;
+        if msg.message == TAP {
+            return input.completed_tap.take();
+        }
+        let id = u16::try_from(msg.wParam.0).ok()?;
+        let lparam = u32::try_from(msg.lParam.0).ok()?;
+        let chord = Chord {
+            modifiers: (lparam & 15) as u8,
+            vk: u8::try_from(lparam >> 16).ok()?,
+        };
+        let shortcut_id = registrar.chord_name(id, chord)?;
+        let hook_observed = input
+            .pressed
+            .is_some_and(|press| press.id == id && press.chord == Some(chord));
+        let hwnd = foreground();
+        let uipi_suppressed = !hook_observed
+            && !gating::requires_target_authorization(shortcut_id)
+            && foreground_uipi_suppressed(hwnd);
+        let desktop_authorized = uipi_suppressed && on_input_desktop();
+        match gating::admit_wm_hotkey(
+            shortcut_id,
+            hook_observed,
+            uipi_suppressed,
+            desktop_authorized,
+        ) {
+            HotKeyAdmission::AcceptHook => input.pressed.take(),
+            HotKeyAdmission::AcceptUipiFallback => {
+                input.pressed = None;
+                // SAFETY: GetTickCount matches the wrapping clock used by Release and Ready::fresh.
+                let at = unsafe { GetTickCount() };
+                Some(Observed {
+                    id,
+                    chord: Some(chord),
+                    tap: None,
+                    hwnd,
+                    at,
+                    epoch: epoch.load(Ordering::Acquire),
+                })
+            }
+            HotKeyAdmission::Reject => None,
+        }
+    })
+}
+
+fn valid(observed: Observed, target: CapturedTarget, epoch: &AtomicU64) -> bool {
     epoch.load(Ordering::Acquire) == observed.epoch && target.intact()
 }
 

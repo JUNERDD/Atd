@@ -1,4 +1,4 @@
-use super::*;
+use super::{super::low_level_hook::Observed, *};
 use ai_win_core::hotkeys::{Accelerator, MOD_ALT, MOD_CONTROL, MOD_SHIFT};
 use serde_json::json;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -42,14 +42,17 @@ fn native_shortcut_registration_suspends_resumes_and_ignores_unobserved_messages
     let eligible = worker.live.epoch.load(Ordering::Acquire);
     // SAFETY: This reads the same clock as a native registered shortcut observation.
     let at = unsafe { windows::Win32::System::SystemInformation::GetTickCount() };
-    let stale = Wait::start(Observed {
-        id: 1,
-        chord: None,
-        tap: None,
-        hwnd: super::super::keyboard_handoff::foreground(),
-        at,
-        epoch: eligible,
-    })
+    let stale = Wait::start(
+        Observed {
+            id: 1,
+            chord: None,
+            tap: None,
+            hwnd: super::super::keyboard_handoff::foreground(),
+            at,
+            epoch: eligible,
+        },
+        false,
+    )
     .expect("The interactive desktop has a foreground window")
     .ready("testShortcut".into());
     worker.send(Command::Pause(true)).unwrap();

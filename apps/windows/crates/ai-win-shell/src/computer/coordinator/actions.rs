@@ -94,6 +94,9 @@ pub(super) fn act(
                 .min(5000) as f64,
             user_typed_within_guard: false,
         };
+        if foreground {
+            let _ = target.driver.allow_foreground();
+        }
         let reply = target.driver.call(DriverRequest::Perform(request), &|| {
             stop() || Instant::now() >= deadline
         });

@@ -8,7 +8,6 @@ mod desktop;
 mod dialog;
 mod endpoint_marker;
 mod listener;
-mod locators;
 mod managed_chrome;
 mod manifest_contract;
 mod mcp_protocol;

@@ -1,10 +1,11 @@
 use super::{
-    low_level_hook::{self, INPUT, Observed, TAP},
+    gating,
+    low_level_hook::{self, INPUT, TAP},
     power::{Monitor, RESET},
     registrar::{Registrar, Registration},
-    release_wait::{Ready, Wait},
+    release_wait::{self, Ready, Wait},
 };
-use ai_win_core::hotkeys::{Chord, POLL_MS, ReleaseStep};
+use ai_win_core::hotkeys::{POLL_MS, ReleaseStep};
 use serde_json::Value;
 use std::{
     cell::RefCell,
@@ -253,8 +254,11 @@ fn run(
                 wake();
             }
             WM_HOTKEY | TAP if msg.hwnd.is_invalid() && hooks.is_some() && !recording => {
-                if let Some(observed) = observation(&msg) {
-                    pending = Wait::start(observed);
+                if let Some(observed) = release_wait::observe(&msg, &registrar, &live.epoch) {
+                    let allow_empty = registrar
+                        .name(observed.id)
+                        .is_some_and(gating::allows_empty_foreground);
+                    pending = Wait::start(observed, allow_empty);
                 }
             }
             WM_TIMER if msg.hwnd.is_invalid() && timer.0 != msg.wParam.0 => continue,
@@ -285,25 +289,6 @@ fn run(
             });
         }
     }
-}
-
-fn observation(msg: &MSG) -> Option<Observed> {
-    INPUT.with_borrow_mut(|state| {
-        let input = state.as_mut()?;
-        if msg.message == TAP {
-            return input.completed_tap.take();
-        }
-        let id = u16::try_from(msg.wParam.0).ok()?;
-        let lparam = u32::try_from(msg.lParam.0).ok()?;
-        let chord = Chord {
-            modifiers: (lparam & 15) as u8,
-            vk: u8::try_from(lparam >> 16).ok()?,
-        };
-        let matches = input
-            .pressed
-            .is_some_and(|press| press.id == id && press.chord == Some(chord));
-        matches.then(|| input.pressed.take()).flatten()
-    })
 }
 
 #[derive(Default)]

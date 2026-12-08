@@ -19,6 +19,7 @@ pub(in crate::capture) enum TextIntent {
 pub(in crate::capture) enum TextStatus {
     Running,
     Done,
+    Copied,
     Failed,
     Cancelled,
 }
@@ -73,7 +74,7 @@ impl TextSession {
             return false;
         }
         self.current = match status {
-            TextStatus::Failed | TextStatus::Cancelled => None,
+            TextStatus::Copied | TextStatus::Failed | TextStatus::Cancelled => None,
             _ => Some((id, status)),
         };
         true
@@ -122,5 +123,24 @@ mod tests {
         session.queue(&image, "D", [200, 200, 230, 400]);
         assert!(matches!(session.take(), Some(TextIntent::Run { id: next, .. }) if next > id));
         assert!(!session.current(id));
+    }
+
+    #[test]
+    fn copied_status_completes_session_so_follow_up_cancel_is_ignored() {
+        let image = Pixels {
+            width: 1,
+            height: 1,
+            bgra: vec![55, 4, 1, 255],
+        };
+        let mut session = TextSession::default();
+        session.queue(&image, "BC", [100, 200, 300, 400]);
+        let Some(TextIntent::Run { id, .. }) = session.take() else {
+            panic!("expected queued run intent");
+        };
+        assert!(session.status(id, TextStatus::Done));
+        assert!(session.current(id));
+        assert!(session.status(id, TextStatus::Copied));
+        assert!(!session.current(id));
+        assert!(!session.status(id, TextStatus::Cancelled));
     }
 }

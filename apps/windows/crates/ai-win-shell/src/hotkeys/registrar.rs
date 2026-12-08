@@ -1,5 +1,5 @@
 use super::low_level_hook::INPUT;
-use ai_win_core::hotkeys::Accelerator;
+use ai_win_core::hotkeys::{Accelerator, Chord};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use windows::Win32::UI::Input::KeyboardAndMouse::{
@@ -52,6 +52,13 @@ impl Registrar {
         self.installed
             .values()
             .find(|item| item.numeric_id == numeric_id)
+            .map(|item| item.id.as_str())
+    }
+
+    pub fn chord_name(&self, numeric_id: u16, chord: Chord) -> Option<&str> {
+        self.installed
+            .get(&Accelerator::Chord(chord))
+            .filter(|item| item.numeric_id == numeric_id)
             .map(|item| item.id.as_str())
     }
 

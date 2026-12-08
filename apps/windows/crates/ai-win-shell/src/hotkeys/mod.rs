@@ -1,3 +1,4 @@
+mod gating;
 pub(crate) mod keyboard_handoff;
 mod launch;
 mod low_level_hook;

@@ -3,6 +3,7 @@
 
 pub mod action_outcome;
 pub mod admission;
+pub mod browser;
 pub mod completion;
 pub mod delivery;
 pub mod frame_proofs;

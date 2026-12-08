@@ -108,6 +108,16 @@ impl Formats {
         self.contents != 0 && supports(data, self.descriptors)
     }
 
+    pub(super) fn offer_count(self, data: &IDataObject) -> u32 {
+        use windows::Win32::System::Com::TYMED_HGLOBAL;
+        let count = Medium::get_indexed(data, self.descriptors, -1, TYMED_HGLOBAL)
+            .ok()
+            .and_then(|medium| medium.with_global(MAX_DESCRIPTOR_BYTES, descriptor_count))
+            .flatten()
+            .and_then(|count| u32::try_from(count).ok());
+        count.unwrap_or(1).max(1)
+    }
+
     pub(super) fn receive(self, data: &IDataObject, active: impl Fn() -> bool) -> ImportedPaths {
         let deadline = Instant::now() + MAX_DROP_TIME;
         let cancelled = Cell::new(false);

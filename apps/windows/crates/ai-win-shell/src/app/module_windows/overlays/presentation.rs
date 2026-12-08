@@ -207,7 +207,28 @@ impl Overlay {
         .map_err(|e| e.to_string())?;
         window::round(self.hwnd, width, height, pixels(16.0, dpi));
         self.bounds.set(Some((width, height)));
+        self.revalidate_hover();
         Ok(edge_side)
+    }
+
+    fn revalidate_hover(&self) {
+        if self.hovered.get() && !self.cursor_inside() {
+            self.hovered.set(false);
+        }
+    }
+
+    fn cursor_inside(&self) -> bool {
+        let mut point = windows::Win32::Foundation::POINT::default();
+        let mut rect = RECT::default();
+        // SAFETY: Both out parameters stay local and self.hwnd is a live overlay window.
+        unsafe {
+            GetCursorPos(&mut point).is_ok()
+                && GetWindowRect(self.hwnd, &mut rect).is_ok()
+                && point.x >= rect.left
+                && point.x < rect.right
+                && point.y >= rect.top
+                && point.y < rect.bottom
+        }
     }
 
     pub(super) fn refresh_environment(&self, display: bool) {

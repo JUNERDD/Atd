@@ -1,4 +1,4 @@
-mod clipboard_image;
+pub(crate) mod clipboard_image;
 pub(crate) mod dpi_geometry;
 mod guide_surface;
 
@@ -20,7 +20,6 @@ pub(crate) mod d2d_target;
 #[cfg(windows)]
 pub(crate) mod drop_image;
 mod file_drop;
-#[cfg(windows)]
 mod focus_policy;
 #[cfg(windows)]
 pub(crate) mod fs;
@@ -82,3 +81,8 @@ pub(crate) fn random_hex<const N: usize>() -> ::windows::core::Result<String> {
 pub(crate) fn random_hex_16() -> ::windows::core::Result<String> {
     random_hex::<16>()
 }
+
+#[cfg(all(test, not(windows)))]
+#[allow(dead_code)]
+#[path = "../hotkeys/gating.rs"]
+mod hotkeys_gating_portable_tests;

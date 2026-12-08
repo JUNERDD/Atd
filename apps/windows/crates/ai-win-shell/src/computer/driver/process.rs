@@ -7,6 +7,7 @@ use std::{fs::OpenOptions, io, os::windows::io::OwnedHandle, sync::Arc};
 use windows::Win32::{
     Foundation::*,
     System::{JobObjects::*, SystemInformation::GetSystemTimePreciseAsFileTime, Threading::*},
+    UI::WindowsAndMessaging::AllowSetForegroundWindow,
 };
 struct Revocation {
     event: OwnedHandle,
@@ -25,6 +26,7 @@ impl Revocation {
 }
 
 pub(super) struct Child {
+    pid: u32,
     process: Arc<OwnedHandle>,
     job: OwnedHandle,
     revoked: Option<Arc<Revocation>>,
@@ -113,6 +115,7 @@ impl Child {
             inherited_handles: &handles,
         })?;
         let child = Self {
+            pid: launched.pid,
             process: Arc::new(launched.process),
             job: launched.job,
             revoked,
@@ -137,6 +140,15 @@ impl Child {
             // SAFETY: signalling the private manual-reset event only revokes this grant.
             let _ = unsafe { SetEvent(h(&grant.event)) };
         }
+    }
+
+    pub fn allow_foreground(&self) -> bool {
+        if self.exited(0) || !self.granted() {
+            return false;
+        }
+        // SAFETY: Grants foreground activation permission only to this still-live, verified
+        // driver child owned by this private Job.
+        unsafe { AllowSetForegroundWindow(self.pid) }.is_ok()
     }
 
     pub fn granted(&self) -> bool {
@@ -187,6 +199,7 @@ mod tests {
         // SAFETY: Both handles belong to the fixture or the private child it just created.
         let child = unsafe {
             Child {
+                pid: worker.id(),
                 process: Arc::new(own(
                     OpenProcess(PROCESS_SYNCHRONIZE, false, worker.id()).unwrap()
                 )),
@@ -216,11 +229,13 @@ mod tests {
     #[test]
     fn preview_observes_original_driver_exit() {
         let (child, mut worker) = fixture();
+        assert_eq!(child.pid, worker.id());
         let guard = child.preview_guard().unwrap();
         assert!(guard());
         exit(&mut worker);
         assert!(!guard());
         assert!(child.preview_guard().is_none());
+        assert!(!child.allow_foreground());
     }
 
     #[test]
@@ -229,7 +244,7 @@ mod tests {
         let guard = child.preview_guard().unwrap();
         assert!(guard());
         child.revoke();
-        let revoked = !guard() && worker.try_wait().unwrap().is_none();
+        let revoked = !guard() && !child.allow_foreground() && worker.try_wait().unwrap().is_none();
         exit(&mut worker);
         assert!(revoked);
     }

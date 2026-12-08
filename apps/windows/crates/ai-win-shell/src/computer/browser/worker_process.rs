@@ -5,6 +5,8 @@ use super::{
     node_process::{Node, Transport},
     socket::Socket,
 };
+pub(super) use ai_win_driver_kit::computer::browser::BrowserTool as Tool;
+use ai_win_driver_kit::computer::browser::{BrowserCallError as Failure, BrowserClient};
 use serde_json::{Value, json};
 use std::{
     io::{self, BufReader, BufWriter, Write},
@@ -16,31 +18,6 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-#[derive(Clone, Copy)]
-pub(super) enum Tool {
-    ListPages,
-    Observe,
-    Press,
-    Scroll,
-    Wait,
-    Navigate,
-    Select,
-    OpenPage,
-}
-impl Tool {
-    fn name(self) -> &'static str {
-        match self {
-            Self::ListPages => "list_pages",
-            Self::Observe => "observe",
-            Self::Press => "press",
-            Self::Scroll => "scroll",
-            Self::Wait => "wait",
-            Self::Navigate => "navigate",
-            Self::Select => "select",
-            Self::OpenPage => "open_page",
-        }
-    }
-}
 
 pub(super) struct Worker {
     child: Node,
@@ -53,13 +30,6 @@ pub(super) struct Worker {
     pub stamp: String,
     pub socket: SocketAddr,
     pub instance: u64,
-}
-
-#[derive(Debug)]
-pub(super) struct Failure {
-    pub message: &'static str,
-    /// The JSON-RPC request may have already reached the worker.
-    pub uncertain: bool,
 }
 
 impl Worker {
@@ -252,6 +222,17 @@ impl Worker {
 
     fn stop(&mut self) {
         self.child.stop();
+    }
+}
+
+impl BrowserClient for Worker {
+    fn call(
+        &mut self,
+        tool: Tool,
+        args: Value,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Value, Failure> {
+        Worker::call(self, tool, args, stopped)
     }
 }
 

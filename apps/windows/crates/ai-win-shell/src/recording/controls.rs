@@ -29,6 +29,23 @@ impl Controls {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ReadyAction {
+    Start,
+    StartPaused,
+    Cancel,
+}
+
+impl ReadyAction {
+    pub fn resolve(action: Option<Action>) -> Self {
+        match action {
+            None | Some(Action::Resume | Action::KeepRecording) => Self::Start,
+            Some(Action::Pause) => Self::StartPaused,
+            Some(Action::AskDiscard | Action::Stop | Action::Discard) => Self::Cancel,
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Intent {
     paused: bool,
@@ -124,5 +141,28 @@ mod tests {
             assert_eq!(intent.accept(confirm.actions()[0]), Effect::Pause(paused));
             assert_eq!(intent.visible(true, false), before);
         }
+    }
+
+    #[test]
+    fn ready_phase_maps_starting_bar_buttons_to_pause_or_cancel_instead_of_setup() {
+        let starting = Controls::Starting.actions();
+        assert_eq!(starting, &[Action::Pause, Action::AskDiscard, Action::Stop]);
+        assert_eq!(ReadyAction::resolve(None), ReadyAction::Start);
+        assert_eq!(
+            ReadyAction::resolve(starting.first().copied()),
+            ReadyAction::StartPaused
+        );
+        assert_eq!(
+            ReadyAction::resolve(starting.get(1).copied()),
+            ReadyAction::Cancel
+        );
+        assert_eq!(
+            ReadyAction::resolve(starting.get(2).copied()),
+            ReadyAction::Cancel
+        );
+
+        let mut intent = Intent::default();
+        assert_eq!(intent.accept(starting[0]), Effect::Pause(true));
+        assert_eq!(intent.visible(false, false), Controls::Paused);
     }
 }

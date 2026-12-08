@@ -1,3 +1,4 @@
+use ai_win_driver_kit::computer::browser::sensitive_name;
 use serde_json::{Value, json};
 use url::Url;
 
@@ -130,47 +131,6 @@ pub(super) fn safe_url(mut url: Url) -> String {
     url.into()
 }
 
-fn sensitive_name(value: &str) -> bool {
-    let compact: String = value
-        .chars()
-        .filter(char::is_ascii_alphanumeric)
-        .flat_map(char::to_lowercase)
-        .collect();
-    [
-        "password",
-        "passcode",
-        "secret",
-        "token",
-        "apikey",
-        "authorization",
-        "credential",
-        "cookie",
-        "otp",
-        "signin",
-        "login",
-        "payment",
-        "cardnumber",
-        "securitycode",
-    ]
-    .iter()
-    .any(|word| compact.contains(word))
-}
-
-pub(super) fn protected_element(element: &Value) -> bool {
-    element["value"].as_str() == Some("[masked]")
-        || element["value"].as_str() == Some("•••")
-        || element["role"].as_str().is_some_and(sensitive_name)
-        || element["name"].as_str().is_some_and(sensitive_name)
-        || element["name"].as_str().is_some_and(|name| {
-            ["密码", "令牌", "验证码", "口令", "登录"]
-                .iter()
-                .any(|word| name.contains(word))
-        })
-        || element["value"].as_str().is_some_and(|value| {
-            !value.is_empty() && value.chars().all(|ch| matches!(ch, '•' | '●' | '*'))
-        })
-}
-
 pub(super) fn valid_id(id: &str) -> bool {
     id.strip_prefix("w-").is_some_and(|value| {
         value.len() == 32
@@ -183,6 +143,7 @@ pub(super) fn valid_id(id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use ai_win_driver_kit::computer::browser::protected_element;
 
     #[test]
     fn scope_rejects_url_credentials_and_cross_origin_or_prefix_confusion() {

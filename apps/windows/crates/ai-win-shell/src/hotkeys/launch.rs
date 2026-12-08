@@ -1,4 +1,10 @@
-use super::{Hotkeys, keyboard_handoff::foreground, release_wait::Ready, worker::Worker};
+use super::{
+    Hotkeys,
+    gating::{self, LaunchContext, LaunchPlan},
+    keyboard_handoff::foreground,
+    release_wait::Ready,
+    worker::Worker,
+};
 use ai_win_core::{
     bridge::generated::native::{PANEL_SHORTCUT_ID, RECORD_SHORTCUT_ID, SCREENSHOT_SHORTCUT_ID},
     capabilities::{
@@ -45,42 +51,54 @@ impl Hotkeys {
         let Ok(input) = self.devices.claim(&[DeviceResource::ForegroundInput]) else {
             return;
         };
-        if !action.fresh() || !action.authorized() || !worker.current(&action) {
+        if !action.fresh() || !worker.current(&action) {
             return;
         }
-        let hiding_panel = action.id == PANEL_SHORTCUT_ID && self.panel_has_keyboard();
-        let selection_action = !hiding_panel
-            && !matches!(
-                action.id.as_str(),
-                SCREENSHOT_SHORTCUT_ID | RECORD_SHORTCUT_ID
-            );
-        if selection_action || hiding_panel {
-            super::super::selection::clear_summon(panel);
-        }
+        let panel_has_keyboard = self.panel_has_keyboard();
         let selection_wanted = self.selection_wanted.get();
-        let command = action.id != PANEL_SHORTCUT_ID && selection_action;
-        if (selection_wanted || command) && selection_action && !self.panel_has_keyboard() {
-            let current = worker.watch(&action);
-            let cancelled = Arc::new(AtomicBool::new(false));
-            let watching = cancelled.clone();
-            let deadline = Instant::now() + SELECTION_LIMIT;
-            let valid =
-                move || !watching.load(Ordering::Acquire) && Instant::now() < deadline && current();
-            if let Some(completion) = super::super::selection::prepare_summon(
-                panel,
-                action.hwnd(),
+        let desktop_authorized = action.desktop_authorized();
+        let needs_target = gating::requires_target_authorization(&action.id)
+            || (action.id == PANEL_SHORTCUT_ID && !panel_has_keyboard && selection_wanted);
+        let target_authorized = desktop_authorized && needs_target && action.authorized();
+        match gating::plan_fire(
+            &action.id,
+            LaunchContext {
+                desktop_authorized,
+                target_authorized,
+                panel_has_keyboard,
                 selection_wanted,
-                valid,
-            ) {
-                self.pending.replace(Some(Pending {
+            },
+        ) {
+            LaunchPlan::Block => return,
+            LaunchPlan::Dispatch => {}
+            LaunchPlan::ClearSelectionAndDispatch => {
+                super::super::selection::clear_summon(panel);
+            }
+            LaunchPlan::PrepareSelection => {
+                super::super::selection::clear_summon(panel);
+                let current = worker.watch(&action);
+                let cancelled = Arc::new(AtomicBool::new(false));
+                let watching = cancelled.clone();
+                let deadline = Instant::now() + SELECTION_LIMIT;
+                let valid = move || {
+                    !watching.load(Ordering::Acquire) && Instant::now() < deadline && current()
+                };
+                if let Some(completion) = super::super::selection::prepare_summon(
                     panel,
-                    action,
-                    completion,
-                    cancelled,
-                    deadline,
-                    _input: input,
-                }));
-                return;
+                    action.hwnd(),
+                    selection_wanted,
+                    valid,
+                ) {
+                    self.pending.replace(Some(Pending {
+                        panel,
+                        action,
+                        completion,
+                        cancelled,
+                        deadline,
+                        _input: input,
+                    }));
+                    return;
+                }
             }
         }
         self.dispatch(worker, panel, &action);
@@ -109,7 +127,13 @@ impl Hotkeys {
     }
 
     fn dispatch(&self, worker: &Worker, panel: DocumentToken, action: &Ready) {
-        if !action.authorized() || !worker.current(action) {
+        let desktop_authorized = action.desktop_authorized();
+        let target_authorized = desktop_authorized
+            && gating::requires_target_authorization(&action.id)
+            && action.authorized();
+        if !gating::can_dispatch(&action.id, desktop_authorized, target_authorized)
+            || !worker.current(action)
+        {
             return;
         }
         match action.id.as_str() {

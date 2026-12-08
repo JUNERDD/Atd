@@ -1,33 +1,32 @@
 #[cfg(windows)]
 mod medium;
 mod promised_drop;
+#[cfg(windows)]
+mod reader;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod routing;
+
+#[cfg(windows)]
+pub use reader::clipboard_file_sequence;
 
 #[cfg(windows)]
 use {
-    super::clipboard_image::{MAX_IMAGE_BYTES, bitmap_file},
-    medium::{Medium, format_etc},
+    medium::Medium,
     promised_drop::{Formats, ImportedPaths, queue},
-    std::{cell::Cell, os::windows::ffi::OsStringExt, path::PathBuf, rc::Rc},
+    reader::{hdrop_count, offered_format, read_data, supports},
+    routing::offer_counts,
+    std::{cell::Cell, rc::Rc},
     windows::{
         Win32::{
-            Foundation::{HWND, POINTL, S_OK},
+            Foundation::{HWND, POINTL},
             System::{
-                Com::{IDataObject, TYMED_HGLOBAL},
-                DataExchange::{
-                    GetClipboardSequenceNumber, IsClipboardFormatAvailable,
-                    RegisterClipboardFormatW,
-                },
-                Ole::*,
+                Com::IDataObject, DataExchange::RegisterClipboardFormatW, Ole::*,
                 SystemServices::MODIFIERKEYS_FLAGS,
             },
-            UI::Shell::{DragQueryFileW, HDROP},
         },
         core::{Interface, Ref, Result, implement, w},
     },
 };
-
-#[cfg(windows)]
-const MAX_FILES: u32 = 1024;
 
 #[cfg(windows)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -41,6 +40,7 @@ pub enum ImageFormat {
 pub enum DropContent {
     Paths(ImportedPaths),
     Image { bytes: Vec<u8>, format: ImageFormat },
+    ImageFailure { reason: &'static str },
 }
 
 #[cfg(windows)]
@@ -236,19 +236,6 @@ impl IDropTarget_Impl for DropTarget_Impl {
 }
 
 #[cfg(windows)]
-pub fn clipboard_file_sequence() -> Option<usize> {
-    // SAFETY: All queries read clipboard formats without acquiring OLE data or pumping messages.
-    unsafe {
-        let png = RegisterClipboardFormatW(w!("PNG"));
-        let has_file = [u32::from(CF_HDROP.0), u32::from(CF_DIB.0), png]
-            .into_iter()
-            .any(|format| format != 0 && IsClipboardFormatAvailable(format).is_ok());
-        let sequence = GetClipboardSequenceNumber();
-        (has_file && sequence != 0).then_some(sequence as usize)
-    }
-}
-
-#[cfg(windows)]
 fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
     // SAFETY: IDropTarget passes a writable drop effect for this synchronous callback.
     let Some(effect) = (unsafe { effect.as_mut() }) else {
@@ -261,67 +248,4 @@ fn copy_effect(effect: *mut DROPEFFECT, enabled: bool) -> bool {
         DROPEFFECT_NONE
     };
     copy
-}
-
-#[cfg(windows)]
-fn supports(data: &IDataObject, format: u16) -> bool {
-    // SAFETY: OLE reads the initialized FORMATETC synchronously.
-    format != 0 && unsafe { data.QueryGetData(&format_etc(format, -1, TYMED_HGLOBAL)) } == S_OK
-}
-
-#[cfg(windows)]
-fn offered_format(data: &IDataObject, png: u16, active: impl Fn() -> bool) -> Option<u16> {
-    [CF_HDROP.0, png, CF_DIB.0]
-        .into_iter()
-        .find(|&format| active() && supports(data, format))
-}
-
-#[cfg(windows)]
-fn read_data(
-    data: &IDataObject,
-    format: u16,
-    png: u16,
-    active: impl Fn() -> bool,
-) -> Option<DropContent> {
-    active().then_some(())?;
-    let medium = Medium::get(data, format)?;
-    active().then_some(())?;
-    if format == CF_HDROP.0 {
-        let files = paths(HDROP(medium.global()?.0));
-        return (!files.is_empty()).then(|| DropContent::Paths(files.into()));
-    }
-    let bytes = medium.with_global(MAX_IMAGE_BYTES, <[u8]>::to_vec)?;
-    if format == png && bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
-        Some(DropContent::Image {
-            bytes,
-            format: ImageFormat::Png,
-        })
-    } else if format == CF_DIB.0 {
-        Some(DropContent::Image {
-            bytes: bitmap_file(bytes)?,
-            format: ImageFormat::Bitmap,
-        })
-    } else {
-        None
-    }
-}
-
-#[cfg(windows)]
-fn paths(drop: HDROP) -> Vec<PathBuf> {
-    // SAFETY: The caller keeps the medium that owns HDROP alive for the whole iteration.
-    unsafe {
-        let count = DragQueryFileW(drop, u32::MAX, None).min(MAX_FILES);
-        (0..count)
-            .filter_map(|index| {
-                let chars = DragQueryFileW(drop, index, None);
-                if chars == 0 || chars > 32_767 {
-                    return None;
-                }
-                let mut path = vec![0u16; chars as usize + 1];
-                let written = DragQueryFileW(drop, index, Some(&mut path)) as usize;
-                let path = PathBuf::from(std::ffi::OsString::from_wide(path.get(..written)?));
-                path.is_absolute().then_some(path)
-            })
-            .collect()
-    }
 }

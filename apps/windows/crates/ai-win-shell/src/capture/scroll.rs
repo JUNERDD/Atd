@@ -1,10 +1,12 @@
-use super::long_screenshot::auto_scroll::Auto;
+mod sampler;
+
+#[cfg(windows)]
+use self::sampler::{Status, accepts_review, run_loop};
+#[cfg(windows)]
 use super::{
-    display_freeze::Freeze,
-    interactive,
-    long_screenshot::{Progress, Stitch},
-    texture::Pixels,
+    display_freeze::Freeze, interactive, long_screenshot::auto_scroll::Auto, texture::Pixels,
 };
+#[cfg(windows)]
 use crate::{
     app::module_windows::{
         ModuleWindows,
@@ -12,10 +14,12 @@ use crate::{
     },
     win32::apartment::WinrtMta,
 };
+#[cfg(windows)]
 use ai_win_core::{
     capabilities::{arbiter::DeviceArbiter, surfaces::DocumentToken},
     localization::Locale,
 };
+#[cfg(windows)]
 use std::{
     rc::Rc,
     sync::{
@@ -26,16 +30,10 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
+#[cfg(windows)]
 use windows::Graphics::Capture::GraphicsCaptureItem;
 
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum Status {
-    Starting,
-    Scrolling,
-    Changed,
-    Full,
-}
-
+#[cfg(windows)]
 pub(super) struct Scroll {
     source: Option<GraphicsCaptureItem>,
     crop: Option<super::picker::Area>,
@@ -51,6 +49,7 @@ pub(super) struct Scroll {
     painted: Instant,
 }
 
+#[cfg(windows)]
 impl Scroll {
     pub fn open(
         windows: &ModuleWindows,
@@ -174,36 +173,42 @@ impl Scroll {
             self.painted = Instant::now();
             return Ok(Outcome::Waiting);
         }
-        if action == Some(1) {
+        if let Some(item) = self.source.take() {
+            self.worker = Some(Sampler::start(item, self.crop)?);
+        }
+        let (done, latest_status) = {
+            let worker = self.worker.as_ref().ok_or("Capture worker unavailable.")?;
+            (worker.done.try_recv(), worker.events.try_iter().last())
+        };
+        match done {
+            Ok(result) => return result.map(Outcome::Image),
+            Err(TryRecvError::Disconnected) => return Err("Scrolling capture stopped.".into()),
+            Err(TryRecvError::Empty) => {}
+        }
+        let mut status_changed = false;
+        if let Some(status) = latest_status
+            && status != self.status
+        {
+            self.status = status;
+            status_changed = true;
+        }
+        let review = accepts_review(self.status, action);
+        if review {
             self.auto.take();
             self.automatic = false;
-        }
-        if self.automatic && Instant::now() >= self.next_step {
+            if let Some(worker) = self.worker.as_ref() {
+                worker.finish.store(true, Ordering::Release);
+            }
+        } else if self.automatic && Instant::now() >= self.next_step {
             if self.auto.as_mut().is_none_or(|auto| auto.step().is_err()) {
                 self.auto.take();
                 self.automatic = false;
                 self.manual();
-                self.show()?;
-                self.painted = Instant::now();
+                status_changed = true;
             }
             self.next_step = Instant::now() + Duration::from_millis(500);
         }
-        if let Some(item) = self.source.take() {
-            self.worker = Some(Sampler::start(item, self.crop)?);
-        }
-        let worker = self.worker.as_ref().ok_or("Capture worker unavailable.")?;
-        if action == Some(1) {
-            worker.finish.store(true, Ordering::Release);
-        }
-        match worker.done.try_recv() {
-            Ok(result) => return result.map(Outcome::Image),
-            Err(TryRecvError::Disconnected) => return Err("Scrolling capture stopped.".into()),
-            _ => {}
-        }
-        if let Some(status) = worker.events.try_iter().last()
-            && status != self.status
-        {
-            self.status = status;
+        if status_changed && !review {
             self.show()?;
             self.painted = Instant::now();
         }
@@ -211,12 +216,14 @@ impl Scroll {
     }
 }
 
+#[cfg(windows)]
 pub(super) enum Outcome {
     Waiting,
     Cancel,
     Image(Pixels),
 }
 
+#[cfg(windows)]
 struct Sampler {
     live: Arc<AtomicBool>,
     finish: Arc<AtomicBool>,
@@ -224,6 +231,7 @@ struct Sampler {
     done: Receiver<Result<Pixels, String>>,
 }
 
+#[cfg(windows)]
 impl Sampler {
     fn start(item: GraphicsCaptureItem, crop: Option<super::picker::Area>) -> Result<Self, String> {
         let (send, done) = mpsc::sync_channel(1);
@@ -249,12 +257,14 @@ impl Sampler {
         })
     }
 }
+#[cfg(windows)]
 impl Drop for Sampler {
     fn drop(&mut self) {
         self.live.store(false, Ordering::Release);
     }
 }
 
+#[cfg(windows)]
 fn run(
     item: GraphicsCaptureItem,
     crop: Option<super::picker::Area>,
@@ -267,50 +277,20 @@ fn run(
     }
     // A new scrolling session keeps the system border on the same previously picked item.
     let frames = Freeze::start(item, None).map_err(|e| e.to_string())?;
-    let mut image: Option<Stitch> = None;
     let began = Instant::now();
-    let mut full = false;
-    let mut last = Status::Starting;
-    while active.load(Ordering::Acquire)
-        && interactive()
-        && began.elapsed() < Duration::from_secs(600)
-    {
-        if finish.load(Ordering::Acquire) {
-            break;
-        }
-        if image.is_none() && began.elapsed() > Duration::from_secs(4) {
-            return Err("The source did not provide a frame.".into());
-        }
-        if !full && let Some(frame) = frames.frame().map_err(|e| e.to_string())? {
-            let frame = match crop {
-                Some(area) => area.crop(frame)?,
-                None => frame,
-            };
-            let status = if let Some(stitch) = &mut image {
-                match stitch.push_cancellable(frame, || !active.load(Ordering::Acquire))? {
-                    Progress::Still | Progress::Grew => Status::Scrolling,
-                    Progress::Unmatched => Status::Changed,
-                    Progress::Limit => {
-                        full = true;
-                        Status::Full
-                    }
-                }
-            } else {
-                image = Some(Stitch::new_cancellable(frame, || {
-                    !active.load(Ordering::Acquire)
-                })?);
-                Status::Scrolling
-            };
-            if status != last && events.try_send(status).is_ok() {
-                last = status;
-            }
-        }
-        thread::sleep(Duration::from_millis(180));
-    }
-    if !finish.load(Ordering::Acquire) || !active.load(Ordering::Acquire) || !interactive() {
-        return Err("Scrolling capture cancelled.".into());
-    }
-    image
-        .map(Stitch::finish)
-        .ok_or_else(|| "No scrolling frame is ready.".into())
+    run_loop(
+        active,
+        finish,
+        events,
+        interactive,
+        || began.elapsed(),
+        || match frames.frame().map_err(|e| e.to_string())? {
+            Some(frame) => match crop {
+                Some(area) => area.crop(frame).map(Some),
+                None => Ok(Some(frame)),
+            },
+            None => Ok(None),
+        },
+        thread::sleep,
+    )
 }

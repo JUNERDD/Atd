@@ -8,7 +8,7 @@ mod audio_driver;
 mod clock;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod commands;
-#[cfg(windows)]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod controls;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod countdown;
@@ -270,17 +270,8 @@ impl Session {
                 }
             }
             Phase::Ready(_) => {
-                // The live control generation has painted. Discard/Stop win over delayed startup.
-                if matches!(action, Some(1 | 2)) || !on_input_desktop() {
+                if !self.step_ready(owner, action) {
                     return false;
-                }
-                let Phase::Ready(source) = self.replace_phase() else {
-                    return false;
-                };
-                if action == Some(0) {
-                    self.phase = Phase::Choice(source);
-                } else {
-                    self.start(owner, source);
                 }
             }
             Phase::Active(active) => {

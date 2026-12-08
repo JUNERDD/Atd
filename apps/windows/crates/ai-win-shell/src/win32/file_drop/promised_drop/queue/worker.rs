@@ -1,4 +1,6 @@
-use super::super::super::{DropContent, Formats, offered_format, read_data};
+use super::super::super::{
+    DropContent, Formats, hdrop_count, offer_counts, offered_format, read_data,
+};
 use super::budget::Budget;
 use std::{
     sync::{
@@ -55,7 +57,11 @@ impl Cancel {
 }
 
 pub(super) enum Signal {
-    Offer { files: u32, virtual_file: bool },
+    Offer {
+        files: u32,
+        attachable: u32,
+        virtual_file: bool,
+    },
     Complete(DropContent),
 }
 
@@ -130,8 +136,18 @@ fn copy_drag(
     // SAFETY: Resolve creates a proxy for the worker's current initialized COM apartment.
     let data: IDataObject = unsafe { source.0.Resolve() }.ok()?;
     if let Some(format) = offered_format(&data, png, || cancel.active()) {
+        let raw_count = if format == CF_HDROP.0 {
+            hdrop_count(&data, || cancel.active())
+        } else {
+            1
+        };
+        if !cancel.active() {
+            return None;
+        }
+        let (files, attachable) = offer_counts(raw_count);
         send.send(Signal::Offer {
-            files: u32::from(format != CF_HDROP.0),
+            files,
+            attachable,
             virtual_file: false,
         })
         .ok()?;
@@ -149,8 +165,13 @@ fn copy_drag(
     if !unsafe { operation.GetAsyncMode() }.is_ok_and(|mode| mode.as_bool()) || !cancel.active() {
         return None;
     }
+    let (files, attachable) = offer_counts(formats.offer_count(&data));
+    if !cancel.active() {
+        return None;
+    }
     send.send(Signal::Offer {
-        files: 0,
+        files,
+        attachable,
         virtual_file: true,
     })
     .ok()?;

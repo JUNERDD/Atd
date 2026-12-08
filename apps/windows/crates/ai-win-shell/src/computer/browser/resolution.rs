@@ -152,20 +152,19 @@ impl Owner {
                 "The temporary profile belongs to another run",
             ));
         }
-        let (page, generation, document) =
-            self.with_worker(session, stopped, |worker, stopped| {
-                let page =
-                    find_page(worker, &scope, operation, stopped)?.ok_or_else(opening_required)?;
-                let raw = page_snapshot(worker, &scope, &page, operation, stopped)?;
-                Ok((page, worker.instance, raw["navigationGeneration"].clone()))
-            })?;
+        let (page, generation) = self.with_worker(session, stopped, |worker, stopped| {
+            let page =
+                find_page(worker, &scope, operation, stopped)?.ok_or_else(opening_required)?;
+            let _ = page_snapshot(worker, &scope, &page, operation, stopped)?;
+            Ok((page, worker.instance))
+        })?;
         let id = managed_chrome::new_id()
             .map_err(|_| error("engineFailed", "The browser reference ID is unavailable"))?;
         let reference = json!({
             "id":id, "bindingId":binding["bindingId"], "bindingRevision":binding["revision"],
             "hostGeneration":host_generation, "engine":"playwright", "engineGeneration":generation,
             "browser":{"profileId":scope.profile,"contextId":format!("w-{:x}",session.browser.generation()),
-               "pageId":page,"navigationGeneration":document},
+               "pageId":page,"navigationGeneration":0},
             "capabilities":actions::capabilities()
         });
         state.targets.retain(|_, target| {

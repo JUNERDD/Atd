@@ -93,6 +93,7 @@ impl Session {
             Action::Copy if run.current.state == State::Done && run.current.output == "copy" => {
                 let _lease = capture.devices.claim(&[DeviceResource::Clipboard])?;
                 clipboard::write(capture.windows.owner(Panel)?.hwnd, &run.current.text)?;
+                let _ = editor.text_status(self.editor_id, TextStatus::Copied);
                 return Ok(Outcome::Closed);
             }
             Action::Adjust => run.adjusting = true,

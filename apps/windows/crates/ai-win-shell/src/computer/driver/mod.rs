@@ -101,6 +101,10 @@ impl Driver {
         self.child.as_ref()?.preview_guard()
     }
 
+    pub fn allow_foreground(&self) -> bool {
+        self.child.as_ref().is_some_and(Child::allow_foreground)
+    }
+
     pub fn running(&self) -> bool {
         self.child
             .as_ref()

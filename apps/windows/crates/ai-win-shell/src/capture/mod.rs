@@ -24,7 +24,7 @@ pub(crate) mod preferences;
 mod save;
 #[cfg(windows)]
 pub(super) use save::stage as stage_image;
-#[cfg(windows)]
+#[cfg_attr(not(windows), allow(dead_code))]
 mod scroll;
 #[cfg(windows)]
 mod stages;

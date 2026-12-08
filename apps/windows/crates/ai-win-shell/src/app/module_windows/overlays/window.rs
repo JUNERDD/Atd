@@ -168,11 +168,14 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
                 }
                 return LRESULT(0);
             }
-            let comp = owner.composition.borrow().clone();
-            if let Some(comp) = comp
-                && comp.mouse(hwnd, msg, w, l)
-            {
-                return LRESULT(0);
+            if let Some(comp) = owner.composition.borrow().clone() {
+                if msg == WM_SETCURSOR {
+                    if l.0 as u16 == HTCLIENT as u16 && comp.cursor() {
+                        return LRESULT(1);
+                    }
+                } else if comp.mouse(hwnd, msg, w, l) {
+                    return LRESULT(0);
+                }
             }
         }
     }

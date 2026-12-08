@@ -8,7 +8,10 @@ use super::{
     scope::valid_id,
     worker_process::Worker,
 };
-use ai_win_driver_kit::computer::admission::Envelope;
+pub(super) use ai_win_driver_kit::computer::browser::{
+    BrowserObservation as Observation, check_worker_reply as checked, stale_target_error as stale,
+};
+use ai_win_driver_kit::computer::{admission::Envelope, browser::admit_operation};
 use serde_json::{Value, json};
 
 pub(super) struct Target {
@@ -17,13 +20,6 @@ pub(super) struct Target {
     pub page: String,
     pub worker_generation: u64,
     pub observation: Option<Observation>,
-}
-
-pub(super) struct Observation {
-    pub id: String,
-    pub version: u64,
-    pub elements: Vec<Value>,
-    pub baseline: Option<String>,
 }
 
 pub(super) fn owns(op: &Value, kind: &str) -> bool {
@@ -58,16 +54,11 @@ impl Owner {
         let run = envelope.run_id.as_str();
         let task = envelope.task_id.as_str();
         let operation = envelope.operation_id.as_str();
-        if stopped() {
-            return Err(error("cancelled", "The browser operation was cancelled"));
+        admit_operation(kind, stopped(), interactive())?;
+        if kind == "release" {
+            return release_target(state, &op["targetRef"], task, run);
         }
         let stop = || stopped() || !interactive();
-        if stop() {
-            return Err(error(
-                "needsPermission",
-                "The Windows desktop is locked or unavailable",
-            ));
-        }
         match kind {
             "prepareAccess" => self.prepare(&op["target"]),
             "openAccess" => self.open(state, op, envelope, operation, &stop),
@@ -81,24 +72,6 @@ impl Owner {
                         "bindingId":binding["bindingId"],"error":problem
                     }]})),
                 }
-            }
-            "release" => {
-                let reference = &op["targetRef"];
-                let target =
-                    checked_target(state, reference["id"].as_str(), Some(reference), task, run)?;
-                let profile = target.auth.scope.profile.clone();
-                state
-                    .targets
-                    .remove(reference["id"].as_str().unwrap_or_default());
-                if !state
-                    .targets
-                    .values()
-                    .any(|target| target.auth.scope.profile == profile)
-                    && let Some(session) = state.browsers.get_mut(&profile)
-                {
-                    session.worker = None;
-                }
-                Ok(json!({"kind":"released"}))
             }
             "observe" | "act" => {
                 let reference = (kind == "observe").then_some(&op["targetRef"]);
@@ -197,6 +170,28 @@ impl Owner {
     }
 }
 
+fn release_target(
+    state: &mut State,
+    reference: &Value,
+    task: &str,
+    run: &str,
+) -> Result<Value, Value> {
+    let target = checked_target(state, reference["id"].as_str(), Some(reference), task, run)?;
+    let profile = target.auth.scope.profile.clone();
+    state
+        .targets
+        .remove(reference["id"].as_str().unwrap_or_default());
+    if !state
+        .targets
+        .values()
+        .any(|target| target.auth.scope.profile == profile)
+        && let Some(session) = state.browsers.get_mut(&profile)
+    {
+        session.worker = None;
+    }
+    Ok(json!({"kind":"released"}))
+}
+
 fn checked_target<'a>(
     state: &'a State,
     key: Option<&str>,
@@ -213,40 +208,6 @@ fn checked_target<'a>(
                 && reference.is_none_or(|reference| target.reference == *reference)
         })
         .ok_or_else(stale)
-}
-
-pub(super) fn stale() -> Value {
-    error(
-        "targetChanged",
-        "This browser reference or its authorization has changed",
-    )
-}
-
-pub(super) fn checked(raw: &Value) -> Result<(), Value> {
-    if raw["ok"] == true {
-        return Ok(());
-    }
-    let code = raw["error"]["code"]
-        .as_str()
-        .filter(|code| {
-            matches!(
-                *code,
-                "staleObservation"
-                    | "notFound"
-                    | "ambiguous"
-                    | "targetChanged"
-                    | "unsupported"
-                    | "timeout"
-                    | "cancelled"
-            )
-        })
-        .unwrap_or("engineFailed");
-    // The worker may include the page's contents in an error. Keep the error class and
-    // supply local text so page data is not returned as an execution diagnostic.
-    Err(error(
-        code,
-        "The approved browser operation could not complete",
-    ))
 }
 
 #[cfg(test)]
@@ -310,8 +271,16 @@ mod tests {
             .is_err()
         );
         assert!(checked_target(&state, Some(id), Some(&reference), "task", "run").is_ok());
-        let mut altered = reference;
+        let mut altered = reference.clone();
         altered["browser"]["navigationGeneration"] = json!(2);
         assert!(checked_target(&state, Some(id), Some(&altered), "task", "run").is_err());
+
+        // Release is exempt from locked-desktop rejection and removes the tracked target.
+        assert!(admit_operation("release", false, false).is_ok());
+        assert_eq!(
+            release_target(&mut state, &reference, "task", "run").unwrap()["kind"],
+            "released"
+        );
+        assert!(!state.targets.contains_key(id));
     }
 }

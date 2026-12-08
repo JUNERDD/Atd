@@ -27,6 +27,35 @@ pub(super) struct Target {
     process: u32,
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum CapturedTarget {
+    Window(Target),
+    EmptyForeground,
+}
+
+impl CapturedTarget {
+    pub fn capture(hwnd: usize, allow_empty: bool) -> Option<Self> {
+        if hwnd == 0 {
+            return (allow_empty && foreground() == 0).then_some(Self::EmptyForeground);
+        }
+        Target::capture(hwnd).map(Self::Window)
+    }
+
+    pub fn intact(self) -> bool {
+        match self {
+            Self::Window(target) => target.intact(),
+            Self::EmptyForeground => foreground() == 0,
+        }
+    }
+
+    pub fn authorized(self) -> bool {
+        match self {
+            Self::Window(target) => target.authorized(),
+            Self::EmptyForeground => false,
+        }
+    }
+}
+
 impl Target {
     pub fn capture(hwnd: usize) -> Option<Self> {
         if hwnd == 0 || foreground() != hwnd {
@@ -58,6 +87,13 @@ impl Target {
             && target_guard::process_allowed_pid(self.process)
             && target_guard::thread_focus_is_password(self.thread) == Some(false)
     }
+}
+
+/// Returns `true` when `hwnd` is the live foreground window of a process outside Atd's token/IL
+/// boundary (such as an elevated High-IL window), where Windows UIPI suppresses `WH_KEYBOARD_LL`
+/// for a Medium-IL process even though kernel `RegisterHotKey` still delivers `WM_HOTKEY`.
+pub(super) fn foreground_uipi_suppressed(hwnd: usize) -> bool {
+    Target::capture(hwnd).is_some_and(|target| !target_guard::process_allowed_pid(target.process))
 }
 
 /// Opening the input desktop for metadata is also a permission check. A locked workstation,

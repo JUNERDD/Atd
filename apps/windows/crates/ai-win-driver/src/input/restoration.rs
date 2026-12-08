@@ -8,10 +8,12 @@ use std::{
 use windows::Win32::{
     Foundation::{HANDLE, HWND, WAIT_TIMEOUT},
     System::Threading::{
-        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
+        AttachThreadInput, GetCurrentThreadId, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION,
+        PROCESS_SYNCHRONIZE, WaitForSingleObject,
     },
     UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible, SetForegroundWindow,
+        GetForegroundWindow, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_NOREMOVE,
+        PeekMessageW, SetForegroundWindow, WM_USER,
     },
 };
 
@@ -103,19 +105,48 @@ impl PreviousWindow {
         {
             return false;
         }
-        // SAFETY: Restore only from the exact window the driver activated, to the original
-        // still-live window. Re-read both identities and the disturbance flag after COM queries.
-        unsafe {
-            if self.live()
-                && operation.target.check().is_ok()
-                && GetForegroundWindow() == operation.target.hwnd
-                && operation.cancellation.can_restore()
-                && SetForegroundWindow(self.hwnd).as_bool()
-            {
-                return self.confirm(operation);
+        if self.ready_to_restore(operation) {
+            // SAFETY: Restore only from the exact window the driver activated, to the original
+            // still-live window. Try the standard foreground handoff first.
+            if unsafe { SetForegroundWindow(self.hwnd) }.as_bool() && self.confirm(operation) {
+                return true;
             }
         }
-        false
+        self.restore_via_target_input(operation)
+    }
+
+    fn ready_to_restore(&self, operation: &Operation<'_>) -> bool {
+        // SAFETY: Re-read both identities and the disturbance flag before any activation call.
+        self.live()
+            && operation.target.check().is_ok()
+            && unsafe { GetForegroundWindow() } == operation.target.hwnd
+            && operation.cancellation.can_restore()
+    }
+
+    fn restore_via_target_input(&self, operation: &Operation<'_>) -> bool {
+        if !self.ready_to_restore(operation) {
+            return false;
+        }
+        // SAFETY: Reads thread IDs only; the target window was just verified live and foreground.
+        let (current, target_thread) = unsafe {
+            (
+                GetCurrentThreadId(),
+                GetWindowThreadProcessId(operation.target.hwnd, None),
+            )
+        };
+        if target_thread == 0 || target_thread == current {
+            return false;
+        }
+        let Some(attached) = ThreadInputAttachment::attach(current, target_thread) else {
+            return false;
+        };
+        let requested = self.ready_to_restore(operation)
+            // SAFETY: After `activate()` and `SendInput`, the external target holds foreground
+            // and last-input ownership. Temporarily sharing the verified foreground target's
+            // input queue allows handing focus back to the original still-live foreground window.
+            && unsafe { SetForegroundWindow(self.hwnd) }.as_bool();
+        drop(attached);
+        requested && self.confirm(operation)
     }
 
     fn confirm(&self, operation: &Operation<'_>) -> bool {
@@ -134,5 +165,31 @@ impl PreviousWindow {
             }
             thread::sleep(Duration::from_millis(5));
         }
+    }
+}
+
+struct ThreadInputAttachment {
+    from: u32,
+    to: u32,
+}
+
+impl ThreadInputAttachment {
+    fn attach(from: u32, to: u32) -> Option<Self> {
+        let mut message = MSG::default();
+        // SAFETY: PeekMessageW with PM_NOREMOVE ensures this MTA worker thread has a Win32
+        // message queue before AttachThreadInput without removing queued messages.
+        unsafe {
+            let _ = PeekMessageW(&mut message, None, WM_USER, WM_USER, PM_NOREMOVE);
+            AttachThreadInput(from, to, true)
+                .as_bool()
+                .then_some(Self { from, to })
+        }
+    }
+}
+
+impl Drop for ThreadInputAttachment {
+    fn drop(&mut self) {
+        // SAFETY: Mirrors the successful AttachThreadInput(from, to, true) acquired in attach.
+        let _ = unsafe { AttachThreadInput(self.from, self.to, false) };
     }
 }

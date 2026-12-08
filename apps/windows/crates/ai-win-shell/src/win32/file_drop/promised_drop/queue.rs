@@ -257,6 +257,7 @@ impl Queue {
         match pending.signal.try_recv() {
             Ok(Signal::Offer {
                 files,
+                attachable,
                 virtual_file,
             }) if pending.phase == Phase::Probe => {
                 pending.phase = Phase::Hover { virtual_file };
@@ -266,7 +267,7 @@ impl Queue {
                     document: key.document,
                     drag: key.drag,
                     files,
-                    attachable: files,
+                    attachable,
                 });
             }
             Ok(Signal::Complete(content)) if pending.phase == Phase::Read => {

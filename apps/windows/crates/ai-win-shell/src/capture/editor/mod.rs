@@ -280,6 +280,7 @@ impl Editor {
             let key = match status {
                 TextStatus::Running => "windows.capture.editor.status.processingText",
                 TextStatus::Done => "windows.capture.editor.status.textReady",
+                TextStatus::Copied => "captureText.note.copied",
                 TextStatus::Failed => "windows.capture.editor.status.textFailed",
                 TextStatus::Cancelled => "windows.capture.editor.status.textCancelled",
             };

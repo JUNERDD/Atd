@@ -1,4 +1,10 @@
-use super::{Active, controls::Effect, media_foundation, overlays::View, worker::State};
+use super::{
+    Active,
+    controls::{Effect, ReadyAction},
+    media_foundation, on_input_desktop,
+    overlays::View,
+    worker::State,
+};
 use super::{DeviceResource, Failure, Phase, Recorder, Session, Source, Worker, stop_shortcut};
 use serde_json::{Value, json};
 use std::{
@@ -55,6 +61,28 @@ impl Active {
 }
 
 impl Session {
+    pub(super) fn step_ready(&mut self, owner: &Recorder, action: Option<usize>) -> bool {
+        if !on_input_desktop() {
+            return false;
+        }
+        // The live control generation has painted; dispatch through the rendered action map.
+        let live = action.and_then(|index| self.shown.and_then(|view| view.active_action(index)));
+        let decision = ReadyAction::resolve(live);
+        if decision == ReadyAction::Cancel {
+            return false;
+        }
+        let Phase::Ready(source) = self.replace_phase() else {
+            return false;
+        };
+        self.start(owner, source);
+        if decision == ReadyAction::StartPaused
+            && let Phase::Active(active) = &mut self.phase
+        {
+            return active_action(active, self.shown, action);
+        }
+        true
+    }
+
     pub(super) fn start(&mut self, owner: &Recorder, source: Source) {
         let microphone = if source.options.microphone {
             match owner.devices.claim(&[DeviceResource::Microphone]) {
