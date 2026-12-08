@@ -69,13 +69,11 @@ export async function loadConnectSession(
           .catch(() => null)
       : null;
   const installed = detail !== null || Boolean(entry?.installed);
-  const serverId = await resolveServerId(
-    request.serverId ?? null,
-    request.pluginId,
-    detail,
-    null,
-    entry,
-  ).catch(() => null);
+  const serverId = installed
+    ? await resolveServerId(request.serverId ?? null, request.pluginId, detail, null, entry).catch(
+        () => null,
+      )
+    : (request.serverId ?? entry?.mcpServerIds[0] ?? null);
   const row =
     mode === 'auth' && serverId ? await readMcpRow(serverId).catch(() => undefined) : undefined;
   const flow = pickConnectFlow(mode, installed, entry, row);

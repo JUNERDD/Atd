@@ -69,12 +69,33 @@ export interface ConnectState {
   deniedReason: ApprovalDenialReason | null;
 }
 
+/**
+ * Resolves the initial step synchronously when the catalog entry already has everything the first
+ * screen needs (uninstalled L1 `instant` or `oauth` plugins in `add` mode), avoiding a 1-frame
+ * `loading` state that resizes and shifts the centered dialog on open.
+ */
+export function resolveInitialConnectStep(
+  request: PluginConnectRequest,
+  entry: MarketplaceCatalogEntry | null,
+): ConnectStep {
+  if (
+    (request.mode ?? 'add') === 'add' &&
+    entry !== null &&
+    !entry.installed &&
+    entry.layer <= 1 &&
+    (entry.setupKind === 'instant' || entry.setupKind === 'oauth')
+  ) {
+    return entry.setupKind === 'instant' ? 'instant' : 'account';
+  }
+  return 'loading';
+}
+
 export function initialConnectState(
   request: PluginConnectRequest,
   entry: MarketplaceCatalogEntry | null,
 ): ConnectState {
   return {
-    step: 'loading',
+    step: resolveInitialConnectStep(request, entry),
     busy: false,
     inlineError: '',
     detail: null,

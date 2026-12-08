@@ -56,7 +56,7 @@ export function usePluginConnect(
   const aliveRef = useRef(true);
   const connectedRef = useRef(false);
   const inFlightRef = useRef(false);
-  const initializedRef = useRef(false);
+  const initializedRef = useRef(state.step !== 'loading');
   const installedSyncRef = useRef(state.installed);
   const latestRef = useRef({ onClose, request, state, entry, title: '', language, t });
   const patch = (update: Partial<ConnectState> | ((prev: ConnectState) => ConnectState)) => {
