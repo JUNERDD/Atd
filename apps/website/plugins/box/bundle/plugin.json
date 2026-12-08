@@ -1,0 +1,33 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "box",
+  "version": "1.0.0",
+  "description": "Connect Atd to Box to search secure enterprise content, extract document text, and use Box AI with your Box app credentials.",
+  "homepage": "https://developer.box.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["box", "content-cloud", "files", "documents", "enterprise"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "box": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      }
+    }
+  }
+}

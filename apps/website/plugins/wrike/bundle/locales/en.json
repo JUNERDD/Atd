@@ -1,0 +1,4 @@
+{
+  "settings.accessToken.title": "Wrike Permanent Access Token",
+  "settings.accessToken.desc": "Permanent access token from your Wrike Apps & Integrations API console, stored securely in macOS Keychain."
+}

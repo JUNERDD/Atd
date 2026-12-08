@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gitbook",
+  "version": "1.0.0",
+  "description": "Connect Atd to GitBook to search and read team documentation spaces, guides, and knowledge bases.",
+  "homepage": "https://gitbook.com/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["gitbook", "documentation", "knowledge-base", "guides", "docs"]
+}

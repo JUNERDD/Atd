@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-internal-comms",
+  "version": "1.0.0",
+  "description": "Official Apache-2.0 internal communications skill from Anthropic with templates for 3P updates, leadership briefs, newsletters, and FAQs.",
+  "homepage": "https://github.com/anthropics/skills/tree/main/skills/internal-comms",
+  "repository": "https://github.com/anthropics/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://www.anthropic.com"
+  },
+  "keywords": ["anthropic", "internal-comms", "3p-updates", "newsletters", "writing", "skills"]
+}

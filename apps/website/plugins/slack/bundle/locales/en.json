@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Slack App Client ID",
+  "settings.clientId.desc": "Client ID from your workspace’s configured Slack App.",
+  "settings.clientSecret.title": "Slack App Client Secret",
+  "settings.clientSecret.desc": "Client secret for your Slack App, stored securely in your macOS Keychain."
+}

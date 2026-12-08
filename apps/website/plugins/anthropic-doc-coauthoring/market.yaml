@@ -1,0 +1,57 @@
+category: productivity
+order: 438
+updated: 2026-12-08
+en:
+  title: Doc Co-authoring
+  tagline: Follow a structured 3-stage workflow to co-write specs and PRDs.
+  summary: An official Apache-2.0 writing workflow skill from Anthropic that guides context gathering, iterative section drafting, and reader testing with zero setup.
+  overview: |-
+    Write clearer proposals, technical specs, PRDs, and decision documents without staring at a blank page. This official Apache-2.0 workflow skill guides you through three focused stages: context gathering, section-by-section refinement, and fresh-reader testing.
+
+    Works completely locally with zero accounts or external dependencies—add it once and invoke structured co-authoring whenever a substantial document matters.
+  uses:
+    - title: Transfer context before drafting
+      text: Answer targeted clarifying questions upfront so the draft reflects real constraints and audience needs.
+    - title: Refine one section at a time
+      text: Brainstorm options, curate key points, and tighten prose iteratively without rewriting the whole doc.
+    - title: Stress-test for blind spots
+      text: Simulate a fresh reader to catch missing assumptions, ambiguity, or unanswered stakeholder questions.
+  demo:
+    surface: panel
+    caption: Kick off the structured three-stage co-authoring workflow for an architecture RFC.
+    steps:
+      - user: Help me write an RFC for migrating our notification pipeline to an event-driven queue.
+      - tool:
+          name: skill:doc-coauthoring
+          input: stage="1-context-gathering" docType="architecture-rfc"
+          output:
+            - 'Loaded 3-stage workflow: Context Gathering → Refinement → Reader Testing'
+            - Prepared 4 targeted scoping questions for audience and constraints
+      - agent: 'Let’s use the 3-stage doc co-authoring workflow. First, to lock in context: who is the primary audience, what volume must the queue sustain, and what rollback constraints apply?'
+zh:
+  title: 文档共创工作流
+  tagline: 通过三阶段结构化流程共创 PRD、技术方案与决策文档。
+  summary: 源自 Anthropic 官方 Apache-2.0 技能，无需配置即可在本地引导背景梳理、逐节打磨与陌生读者盲点检验。
+  overview: |-
+    告别对着空白文档发愁，高效写出清晰有力的 PRD、技术规范、提案与决策文档。本官方开源技能将写作拆解为背景收集、逐节共创与读者盲测三个阶段。
+
+    纯本地运行、零账号依赖，添加后即可在撰写重要文档时随时启用。
+  uses:
+    - title: 动笔前先对齐关键背景
+      text: 通过有针对性的澄清提问快速传递约束条件与受众诉求，避免偏题返工。
+    - title: 分章节迭代打磨正文
+      text: 逐段发散要点、筛选结构并收紧措辞，让每一节都逻辑清晰、言之有物。
+    - title: 模拟陌生读者排查盲点
+      text: 在发给评审人前以零背景视角通读检验，提前补齐隐含前提与常见疑问。
+  demo:
+    surface: panel
+    caption: 启动三阶段文档共创流程起草通知链路重构 RFC。
+    steps:
+      - user: 帮我写一份把通知发送链路改造成事件队列的架构 RFC。
+      - tool:
+          name: skill:doc-coauthoring
+          input: stage="1-context-gathering" docType="architecture-rfc"
+          output:
+            - 已载入三阶段共创流程：背景收集 → 逐节打磨 → 读者盲测
+            - 已生成 4 个面向受众与约束的聚焦问题
+      - agent: 我们按三阶段文档共创流程推进。先对齐背景：这份 RFC 的核心评审人是谁？队列需要承载多大峰值吞吐？上线回滚有哪些硬约束？

@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Box App Client ID",
+  "settings.clientId.desc": "Client ID from your authorized Box Developer Console integration.",
+  "settings.clientSecret.title": "Box App Client Secret",
+  "settings.clientSecret.desc": "Client secret for your Box integration, stored securely in your macOS Keychain."
+}

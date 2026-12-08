@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dropbox-dash",
+  "version": "1.0.0",
+  "description": "Connect Atd to Dropbox Dash for universal enterprise search and document retrieval across connected cloud sources.",
+  "homepage": "https://www.dropbox.com/dash",
+  "repository": "https://github.com/dropbox/mcp-server-dash",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["dropbox", "dropbox-dash", "enterprise-search", "files", "documents"]
+}

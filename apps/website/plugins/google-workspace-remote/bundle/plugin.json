@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "google-workspace-remote",
+  "version": "1.0.0",
+  "description": "Connect Atd to Google Workspace hosted cloud endpoints using your own Google Cloud OAuth client ID.",
+  "homepage": "https://developers.google.com/workspace",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["google-workspace", "gmail", "google-drive", "google-calendar", "cloud"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpAuth": {
+        "google-workspace": {
+          "clientId": "${settings.clientId}"
+        }
+      }
+    }
+  }
+}

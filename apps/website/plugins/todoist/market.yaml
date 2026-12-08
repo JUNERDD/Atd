@@ -1,0 +1,60 @@
+category: productivity
+order: 421
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Todoist
+  tagline: Organize Todoist tasks, projects, labels, and schedules in Atd.
+  summary: Sign in to Todoist to review your daily agenda, reschedule overdue tasks, organize projects, and capture new to-dos effortlessly.
+  overview: |-
+    Keep your personal and team task lists clear without breaking focus. Connecting Todoist gives Atd rich tools for reviewing projects, filtering by labels or priorities, rescheduling overdue items, and adding tasks.
+
+    Turn any brainstorm or meeting wrap-up into clean, prioritized Todoist entries while approving every change before it saves.
+  uses:
+    - title: Start the day with a clear agenda
+      text: Review today’s priorities, overdue tasks, and key project deadlines in one quick view.
+    - title: Reschedule and organize effortlessly
+      text: Batch-move overdue tasks, apply labels, or sort inbox items into the right projects.
+    - title: Capture tasks right from conversation
+      text: Add tasks with natural due dates, priorities, and project sections as ideas come up.
+  demo:
+    surface: panel
+    caption: Review overdue Todoist tasks and reschedule lower-priority items to tomorrow.
+    steps:
+      - user: Show my overdue Todoist tasks and move any P3 or P4 items to tomorrow morning.
+      - tool:
+          name: todoist:find-tasks-by-date
+          input: startDate="overdue"
+          output:
+            - P1 · Send signed MSA to legal (Work)
+            - P3 · Renew domain SSL notice (Ops)
+            - P4 · Read quarterly newsletter draft (Inbox)
+      - agent: You have 3 overdue tasks. Keeping "Send signed MSA to legal" (P1) on today’s list—approve to move the 2 P3/P4 tasks to tomorrow.
+zh:
+  title: Todoist
+  tagline: 在 Atd 中高效整理 Todoist 待办、项目、标签与日程。
+  summary: 一键登录 Todoist，在对话中查看每日清单、顺延逾期任务、按标签筛选项目并快速记下新待办。
+  overview: |-
+    无需打断手头专注即可保持待办清单井井有条。连接 Todoist 后，Atd 可以总览项目清单、按标签与优先级筛选任务、重排逾期日程并快速整理收件箱。
+
+    把讨论产出的行动项一键转为带日期与优先级的 Todoist 任务，所有变更都会先请你确认。
+  uses:
+    - title: 快速开启每日计划
+      text: 一眼查看今日高优任务、逾期事项与重点项目截止日，从容安排节奏。
+    - title: 批量整理与顺延排期
+      text: 轻松将低优先级逾期项顺延至明天，或把收件箱杂项归类到对应项目。
+    - title: 随时捕捉灵感与待办
+      text: 在对话中用自然语言添加带优先级、标签和截止日期的新任务。
+  demo:
+    surface: panel
+    caption: 梳理 Todoist 逾期任务并将低优先级事项批量顺延至明天。
+    steps:
+      - user: 帮我看看 Todoist 里有哪些逾期任务，把 P3 和 P4 的挪到明天上午。
+      - tool:
+          name: todoist:find-tasks-by-date
+          input: startDate="overdue"
+          output:
+            - P1 · 发送已签署主协议给法务（工作）
+            - P3 · 核对域名续费通知（运维）
+            - P4 · 阅读季度通讯草稿（收件箱）
+      - agent: 共有 3 条逾期任务：保留 P1「发送已签署主协议」在今天，确认后即可将另外 2 条 P3/P4 任务调整到明天上午。

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mintlify",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mintlify to search, inspect, and maintain developer documentation projects.",
+  "homepage": "https://mintlify.com/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["mintlify", "developer-docs", "api-docs", "documentation"]
+}

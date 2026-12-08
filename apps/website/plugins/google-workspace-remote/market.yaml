@@ -1,0 +1,57 @@
+category: productivity
+order: 403
+updated: 2026-12-08
+en:
+  title: Google Workspace Cloud
+  tagline: Connect directly to Google-hosted Workspace endpoints in the cloud.
+  summary: Link Gmail, Drive, Calendar, Docs, Sheets, and Slides through Google’s hosted cloud service with your Google Cloud OAuth client.
+  overview: |-
+    Connect directly to Google’s cloud-hosted Workspace gateway with no local command-line tools to install. Built for teams that manage workspace access and audit policies centrally in Google Cloud.
+
+    Enter your Google Cloud OAuth Client ID once, sign in with your Google account, and let Atd search documents, review calendars, and draft updates under your organization’s Workspace permissions.
+  uses:
+    - title: Zero local tool maintenance
+      text: Access Google Workspace directly over Google’s hosted cloud endpoints without installing local CLIs.
+    - title: Respect enterprise Workspace policies
+      text: Operate within your organization’s Google Cloud project permissions, DLP rules, and audit logs.
+    - title: Search and summarize across apps
+      text: Gather context from Gmail, Drive, Calendar, and Docs in a single conversation.
+  demo:
+    surface: panel
+    caption: Search Google Drive and Calendar directly through Google Workspace Cloud.
+    steps:
+      - user: Find the vendor security review doc in Drive and check when our review meeting is scheduled.
+      - tool:
+          name: google-workspace:drive_search
+          input: query="vendor security review"
+          output:
+            - Vendor Security Review 2026.gdoc · Updated yesterday
+            - 'Calendar: Security Sign-off · Thu 11:00 AM'
+      - agent: Found "Vendor Security Review 2026" (updated yesterday) and your sign-off meeting on Thursday at 11:00 AM. Want a summary of open items?
+zh:
+  title: Google Workspace 云端版
+  tagline: 免本机依赖直连 Google 官方云端 Workspace 服务。
+  summary: 使用你的 Google Cloud OAuth 客户端直连 Google 云端托管入口，在 Atd 中安全检索与协作处理 Workspace 邮件、云盘与日程。
+  overview: |-
+    无需在本机安装任何命令行工具，即可直连 Google 云端托管的 Workspace 服务，适合在 Google Cloud 统一治理权限与审计合规的企业团队。
+
+    填入你的 Google Cloud OAuth 客户端 ID 并完成账号登录后，即可在组织权限与数据保护策略下检索云盘文档、查看日历并整理邮件。
+  uses:
+    - title: 免本机工具零维护
+      text: 直接通过 Google 官方云端托管服务连接，无需配置或升级本机 CLI 环境。
+    - title: 遵循企业安全与审计策略
+      text: 所有访问严格受所在 Google Cloud 项目权限、数据防泄漏与管理员审计约束。
+    - title: 跨应用汇总工作上下文
+      text: 在一次对话内串联邮件、云盘文件与会议日程，快速理清背景信息。
+  demo:
+    surface: panel
+    caption: 通过云端入口检索 Drive 安全评审文档并核对评审会议时间。
+    steps:
+      - user: 帮我找一下 Drive 里的供应商安全评审文档，并确认评审会定在什么时候。
+      - tool:
+          name: google-workspace:drive_search
+          input: query="供应商安全评审"
+          output:
+            - Vendor Security Review 2026.gdoc · 昨天更新
+            - 日历：安全评审签核会 · 周四 11:00
+      - agent: 已找到昨天更新的《Vendor Security Review 2026》，评审签核会安排在周四 11:00。需要我帮你提炼待确认事项吗？

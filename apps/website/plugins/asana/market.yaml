@@ -1,0 +1,57 @@
+category: productivity
+order: 411
+updated: 2026-12-08
+en:
+  title: Asana
+  tagline: Manage Asana projects, tasks, milestones, and goals in Atd.
+  summary: Connect Asana with your registered app credentials to review portfolios, track milestones, and create or update tasks securely.
+  overview: |-
+    Coordinate cross-team projects and milestones without leaving your workspace. Enter your Asana Developer Console app credentials once to store the secret in macOS Keychain and sign in with your Asana account.
+
+    Ask Atd to summarize project status, check upcoming milestones, or turn meeting action items into assigned Asana tasks with approval.
+  uses:
+    - title: Monitor milestones and portfolios
+      text: Check project health, at-risk milestones, and status updates across departments.
+    - title: Capture tasks with owners and dates
+      text: Turn meeting notes into structured Asana tasks complete with sections, assignees, and due dates.
+    - title: Summarize task threads cleanly
+      text: Distill long comment discussions on key deliverables into clear next steps.
+  demo:
+    surface: panel
+    caption: Check upcoming milestones in an Asana launch project and summarize blockers.
+    steps:
+      - user: What milestones are due this month in our Asana Annual Launch project?
+      - tool:
+          name: asana:search_tasks
+          input: project="Annual Launch" is_milestone=true due_this_month=true
+          output:
+            - May 14 · Security & privacy sign-off (On track)
+            - May 22 · Press kit finalized (At risk)
+      - agent: '2 milestones are due this month: Security & privacy sign-off (May 14, on track) and Press kit finalized (May 22, at risk). Want a breakdown of the blockers?'
+zh:
+  title: Asana
+  tagline: 在 Atd 中协同管理 Asana 项目、任务、里程碑与目标。
+  summary: 配置你在 Asana 开发者控制台注册的应用凭据并登录后，即可在对话中检索项目组合、跟踪里程碑并更新任务。
+  overview: |-
+    无需切出当前工作流，即可掌握跨部门项目节奏与目标进展。填入你的 Asana 应用客户端 ID 与密钥（安全存于 macOS 钥匙串）并完成账号授权后即可使用。
+
+    你可以让 Atd 汇总项目状态、核对关键里程碑，或把会议纪要拆解为带负责人与截止日期的 Asana 任务，所有写入均需确认。
+  uses:
+    - title: 追踪里程碑与项目组合
+      text: 跨团队快速检查重点项目健康度、临近里程碑与风险更新。
+    - title: 一键分配会议行动项
+      text: 将会议记录直接整理为归属明确、排期清晰的 Asana 任务。
+    - title: 提炼长讨论串结论
+      text: 快速总结复杂任务下的多轮评论，提取明确的下一步动作。
+  demo:
+    surface: panel
+    caption: 查询 Asana 年度发布项目本月到期里程碑并识别风险项。
+    steps:
+      - user: 看看 Asana 里 Annual Launch 项目本月有哪些到期里程碑？
+      - tool:
+          name: asana:search_tasks
+          input: project="Annual Launch" is_milestone=true due_this_month=true
+          output:
+            - 5 月 14 日 · 安全与隐私合规签核（正常）
+            - 5 月 22 日 · 媒体发布资料定稿（有风险）
+      - agent: 本月共有 2 个关键里程碑：5 月 14 日安全签核（正常），5 月 22 日媒体资料定稿（有风险）。需要我展开查看具体阻塞点吗？

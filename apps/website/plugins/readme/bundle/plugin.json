@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "readme",
+  "version": "1.0.0",
+  "description": "Connect Atd to your ReadMe developer hub to search API references, guides, and interactive documentation.",
+  "homepage": "https://docs.readme.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["readme", "api-docs", "developer-hub", "documentation"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "mcpPolicies": {
+        "readme": {
+          "allowCustomHttpsHost": true
+        }
+      }
+    }
+  }
+}

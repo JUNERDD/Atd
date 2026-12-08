@@ -1,0 +1,58 @@
+category: productivity
+order: 413
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Notion
+  tagline: Search, read, and update Notion pages and databases in Atd.
+  summary: Sign in to Notion to search across your workspace, summarize wikis, update database entries, and draft pages with your exact page permissions.
+  overview: |-
+    Turn your Notion workspace into live context for every task. Connecting Notion lets Atd search pages and databases semantically, read specs and meeting notes, post comments, and draft structured documentation.
+
+    Access strictly matches your signed-in Notion permissions, and every page creation or database update waits for your approval.
+  uses:
+    - title: Search wikis and docs instantly
+      text: Find product specs, onboarding guides, and past decisions across your entire Notion workspace.
+    - title: Draft and refine Notion pages
+      text: Generate structured meeting summaries, PRDs, or release notes directly into the right parent page.
+    - title: Maintain team databases
+      text: Query roadmaps, content calendars, or issue trackers and add new rows without manual data entry.
+  demo:
+    surface: panel
+    caption: Search Notion product specs and draft a new release summary page.
+    steps:
+      - user: Find our Q2 Pricing FAQ in Notion and list any open questions marked for product review.
+      - tool:
+          name: notion:search
+          input: query="Q2 Pricing FAQ"
+          output:
+            - Q2 Pricing & Packaging FAQ · Product Wiki
+            - 3 unresolved comments tagged @product
+      - agent: Found "Q2 Pricing & Packaging FAQ" with 3 open questions about annual discounts, seat minimums, and legacy migrations. Want me to draft answers?
+zh:
+  title: Notion
+  tagline: 在 Atd 中检索、阅读并维护 Notion 页面与数据库。
+  summary: 一键授权你的 Notion 工作区，按真实页面权限跨库搜索知识文档、提炼会议纪要，并起草页面或维护数据库条目。
+  overview: |-
+    让整个 Notion 知识库成为你手边的实时上下文。连接 Notion 后，Atd 可以跨工作区语义搜索页面与数据库、阅读产品方案与会议记录，并协助起草结构化文档。
+
+    访问范围严格遵循你的 Notion 账号权限，所有页面创建、评论与数据库写入均需经你确认。
+  uses:
+    - title: 秒搜团队知识库与文档
+      text: 跨工作区定位产品规范、入职指南与历史决策记录，省去翻找时间。
+    - title: 直接起草与润色页面
+      text: 把会议纪要、PRD 或发布说明一键整理并写入指定目录页面。
+    - title: 维护协作数据库台账
+      text: 检索产品路线图、内容排期或任务数据库，并快速补充结构化条目。
+  demo:
+    surface: panel
+    caption: 搜索 Notion 定价常见问题文档并汇总待产品评审的问题。
+    steps:
+      - user: 在 Notion 里找一下 Q2 定价 FAQ，列出还标着待产品评审的问题。
+      - tool:
+          name: notion:search
+          input: query="Q2 定价 FAQ"
+          output:
+            - Q2 Pricing & Packaging FAQ · 产品知识库
+            - 发现 3 条未解决的产品评审评论
+      - agent: 已找到《Q2 Pricing & Packaging FAQ》，包含 3 条待确认问题：年付折扣、最低席位数与老客户迁移方案。需要我起草回复建议吗？

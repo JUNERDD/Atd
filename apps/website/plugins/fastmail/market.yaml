@@ -1,0 +1,57 @@
+category: productivity
+order: 428
+updated: 2026-12-08
+en:
+  title: Fastmail
+  tagline: Read, organize, and draft Fastmail email and calendars privately.
+  summary: Sign in to Fastmail with granular read-only, draft, or send permission levels to search mail, check contacts, and manage your calendar.
+  overview: |-
+    Bring fast, privacy-first email and calendars into Atd while staying strictly in control of what the agent can do. Fastmail lets you choose between read-only, write/draft, and send access levels during sign-in.
+
+    Summarize long threads, check contact details, organize folders, or prepare clean reply drafts—with every outbound action waiting for your approval.
+  uses:
+    - title: Choose your exact comfort level
+      text: Pick read-only, draft-only, or send permissions when connecting your Fastmail account.
+    - title: Triage mail and draft replies
+      text: Search threads quickly, summarize newsletters or client updates, and save polished drafts.
+    - title: Check contacts and calendar events
+      text: Verify upcoming appointments and contact info right alongside your email context.
+  demo:
+    surface: panel
+    caption: Search Fastmail for travel confirmations and summarize your upcoming itinerary.
+    steps:
+      - user: Find my flight and hotel confirmation emails for next week’s Tokyo trip in Fastmail.
+      - tool:
+          name: fastmail:search_emails
+          input: query="Tokyo flight OR hotel confirmation"
+          output:
+            - ANA Confirmation · SFO → HND · May 18 12:15
+            - Hotel Booking · Shibuya Granbell · May 19–23
+      - agent: 'Found your Tokyo itinerary: ANA flight SFO → HND departing May 18 at 12:15 PM, and Shibuya Granbell check-in May 19–23.'
+zh:
+  title: Fastmail
+  tagline: 以分级最小权限安全管理 Fastmail 邮件、联系人与日历。
+  summary: 一键登录 Fastmail，按需选择只读、起草或发送权限，在 Atd 中高效检索邮件、核对联系人并安排日历。
+  overview: |-
+    将注重隐私保护的高效邮箱接入 Atd，同时牢牢掌控权限边界。Fastmail 支持在授权时按只读、写入草稿、发送邮件三级粒度灵活控权。
+
+    快速检索往来邮件、整理文件夹或起草得体回复，任何发送与修改都会先经过你的确认。
+  uses:
+    - title: 三级最小权限自由选择
+      text: 授权时按需开放只读、起草或发送权限，兼顾隐私安全与办公效率。
+    - title: 高效整理邮件与起草回复
+      text: 秒搜重要往来信件、总结长邮件串，并将回复保存为待审草稿。
+    - title: 同步核对联系人与日程
+      text: 结合邮件上下文随时查询联系人资料与近期日历安排。
+  demo:
+    surface: panel
+    caption: 在 Fastmail 中检索下周东京差旅的机票与酒店确认函。
+    steps:
+      - user: 帮我在 Fastmail 里找一下下周去东京的机票和酒店确认邮件。
+      - tool:
+          name: fastmail:search_emails
+          input: query="Tokyo flight OR hotel confirmation"
+          output:
+            - ANA 航班确认 · SFO → HND · 5 月 18 日 12:15
+            - 酒店预订确认 · 涩谷格兰贝尔 · 5 月 19–23 日
+      - agent: 已为你整理下周东京行程：5 月 18 日 12:15 搭乘全日空由 SFO 飞往羽田，5 月 19 至 23 日入住涩谷格兰贝尔酒店。

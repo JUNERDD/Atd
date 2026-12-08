@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["clientId", "clientSecret"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "%settings.clientId.title%",
+      "description": "%settings.clientId.desc%",
+      "examples": ["aBcDeFgHiJkLmNoPqRsTuV"],
+      "helpUrl": "https://marketplace.zoom.us/develop/create"
+    },
+    "clientSecret": {
+      "type": "string",
+      "title": "%settings.clientSecret.title%",
+      "description": "%settings.clientSecret.desc%",
+      "writeOnly": true,
+      "examples": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://marketplace.zoom.us/develop/create"
+    }
+  }
+}

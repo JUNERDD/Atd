@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["docsHost"],
+  "properties": {
+    "docsHost": {
+      "type": "string",
+      "title": "%settings.docsHost.title%",
+      "description": "%settings.docsHost.desc%",
+      "examples": ["your-project.readme.io"],
+      "helpUrl": "https://docs.readme.com/main/docs"
+    }
+  }
+}

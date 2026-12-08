@@ -1,0 +1,58 @@
+category: productivity
+order: 406
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: ClickUp
+  tagline: Manage ClickUp tasks, lists, docs, and time tracking from Atd.
+  summary: Sign in to ClickUp to search spaces, create or update tasks, read ClickUp Docs, and review tracked time right in conversation.
+  overview: |-
+    Keep projects moving across spaces and lists without switching windows. Connecting ClickUp lets Atd look up tasks, inspect checklists and comments, read ClickUp Docs, and log updates.
+
+    Draft structured tasks from notes, check sprint capacity, or summarize overdue deliverables while every change remains behind your confirmation.
+  uses:
+    - title: Search and triage workspace tasks
+      text: Filter tasks by list, assignee, status, or due date to spot bottlenecks before standup.
+    - title: Create tasks and update statuses
+      text: Turn meeting takeaways into assigned ClickUp tasks with priorities, descriptions, and due dates.
+    - title: Reference ClickUp Docs and time logs
+      text: Read project briefs stored in ClickUp Docs and review tracked hours across active initiatives.
+  demo:
+    surface: panel
+    caption: Check overdue ClickUp tasks in the Launch list and draft a follow-up task.
+    steps:
+      - user: Show overdue tasks in the Q2 Launch list on ClickUp and summarize who owns each one.
+      - tool:
+          name: clickup:search_tasks
+          input: list="Q2 Launch" overdue=true
+          output:
+            - 'CU-812 · Finalize pricing FAQ · Owner: Maya'
+            - 'CU-819 · QA checkout mobile layout · Owner: Devon'
+      - agent: 'There are 2 overdue tasks in Q2 Launch: CU-812 (Maya) and CU-819 (Devon). Would you like me to draft a status check-in or adjust due dates?'
+zh:
+  title: ClickUp
+  tagline: 在 Atd 中直接管理 ClickUp 任务、清单、文档与工时。
+  summary: 一键登录 ClickUp 工作区，在对话中检索任务与清单、更新状态、查阅 ClickUp 文档并核对项目工时记录。
+  overview: |-
+    无需频繁切换项目空间，即可让团队协同保持流畅。连接 ClickUp 后，Atd 可以检索各空间与清单下的任务、评论、文档及工时追踪记录。
+
+    你可以把会议纪要快速转为带负责人和截止日期的任务卡片，或在站会前一键梳理逾期项；所有写入操作均先征得你的同意。
+  uses:
+    - title: 快速筛选工作区任务
+      text: 按清单、负责人、状态或截止时间排查卡点，提前准备团队同步。
+    - title: 一键新建并流转任务
+      text: 把讨论结论直接整理为带优先级、描述与排期的规范 ClickUp 任务。
+    - title: 查阅项目文档与工时记录
+      text: 读取 ClickUp Docs 中的方案说明，并核对重点项目的工时投入情况。
+  demo:
+    surface: panel
+    caption: 排查 ClickUp 发布清单中的逾期任务并按负责人汇总。
+    steps:
+      - user: 查一下 ClickUp 里 Q2 Launch 清单中的逾期任务，列出各自负责人。
+      - tool:
+          name: clickup:search_tasks
+          input: list="Q2 Launch" overdue=true
+          output:
+            - CU-812 · 定稿定价页常见问题 · 负责人：Maya
+            - CU-819 · 移动端结账页回归测试 · 负责人：Devon
+      - agent: Q2 Launch 清单共有 2 项逾期任务：CU-812（Maya）和 CU-819（Devon）。需要我起草跟进留言或调整截止日期吗？

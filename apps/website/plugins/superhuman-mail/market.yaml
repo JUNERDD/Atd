@@ -1,0 +1,57 @@
+category: productivity
+order: 429
+updated: 2026-12-08
+en:
+  title: Superhuman Mail
+  tagline: Search threads, draft replies, and fly through Superhuman Mail.
+  summary: Connect your Superhuman Business or Enterprise inbox to search conversations, draft crisp replies, and coordinate follow-ups from Atd.
+  overview: |-
+    Keep your inbox at zero while staying focused on deep work. Connecting Superhuman Mail (for Superhuman Business and Enterprise accounts) lets Atd search threads, summarize priority messages, coordinate scheduling, and prepare crisp reply drafts.
+
+    Review every draft before it leaves your outbox so communication stays fast and personal.
+  uses:
+    - title: Surface priority threads instantly
+      text: Find unread VIP messages, pending follow-ups, and shared inbox assignments in seconds.
+    - title: Draft sharp replies in your voice
+      text: Prepare concise email responses grounded in thread history and ready for a quick send.
+    - title: Coordinate scheduling smoothly
+      text: Cross-check calendar availability alongside incoming meeting requests without tab switching.
+  demo:
+    surface: panel
+    caption: Summarize unread investor threads in Superhuman Mail and prepare a crisp reply draft.
+    steps:
+      - user: Summarize unread emails from investors in Superhuman Mail and draft a quick reply to Marcus.
+      - tool:
+          name: superhuman-mail:search_threads
+          input: query="label:Investors is:unread"
+          output:
+            - Marcus Li · Quick question on April net retention
+            - Elena Vance · Intro to Enterprise Design Partner
+      - agent: '2 unread investor threads: Marcus asked about April net retention and Elena sent a design-partner intro. Draft reply to Marcus is ready for your approval.'
+zh:
+  title: Superhuman Mail
+  tagline: 在 Atd 中极速检索 Superhuman 收件箱并起草精炼回复。
+  summary: 连接 Superhuman Business / Enterprise 邮箱账号，在对话中搜索邮件串、协同处理共享收件箱并高效起草回复。
+  overview: |-
+    在保持深度专注的同时轻松清零收件箱。连接 Superhuman Mail（适用于 Business 与 Enterprise 账号）后，Atd 可以检索重点往来邮件、提炼未读待办并协助协调会议日程。
+
+    所有回复草稿均在发件前供你审阅确认，兼顾极致响应速度与个人表达风格。
+  uses:
+    - title: 秒级锁定高优邮件串
+      text: 快速筛出重要客户未读邮件、待跟进线索与团队共享收件箱任务。
+    - title: 起草简洁精准的回复
+      text: 结合历史往来上下文拟定干练回复草稿，确认即可发送。
+    - title: 顺滑衔接日程协调
+      text: 在阅读约会邮件的同时核对空闲时段，减少反复切屏。
+  demo:
+    surface: panel
+    caption: 汇总 Superhuman Mail 未读投资人邮件并起草简洁回复。
+    steps:
+      - user: 汇总一下 Superhuman Mail 里投资人标签下的未读邮件，帮我起草一封回给 Marcus。
+      - tool:
+          name: superhuman-mail:search_threads
+          input: query="label:Investors is:unread"
+          output:
+            - Marcus Li · 询问 4 月净留存率数据
+            - Elena Vance · 引荐企业级设计合作伙伴
+      - agent: 共有 2 封未读邮件：Marcus 询问 4 月净留存数据，Elena 引荐了一位企业合作伙伴。回给 Marcus 的回复草稿已备好，确认即可保存。

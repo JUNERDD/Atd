@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "excalidraw",
+  "version": "1.0.0",
+  "description": "Connect Atd directly to Excalidraw to generate editable hand-drawn architecture diagrams, flowcharts, and shareable links with zero setup.",
+  "homepage": "https://excalidraw.com",
+  "repository": "https://github.com/excalidraw/excalidraw-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["excalidraw", "diagrams", "whiteboard", "architecture", "flowcharts"]
+}

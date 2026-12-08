@@ -1,0 +1,27 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "microsoft-work-iq",
+  "version": "1.0.0",
+  "description": "Connect Atd to Microsoft 365 Work IQ across Outlook email and calendar, Teams chats, SharePoint, and OneDrive.",
+  "homepage": "https://github.com/microsoft/work-iq",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["microsoft-365", "work-iq", "outlook", "teams", "sharepoint", "onedrive"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "workiq": {
+          "clientId": "ba081686-5d24-4bc6-a0d6-d034ecffed87",
+          "callbackPort": 12798
+        }
+      }
+    }
+  }
+}

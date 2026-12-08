@@ -1,0 +1,58 @@
+category: productivity
+order: 402
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Google Workspace
+  tagline: Work across Gmail, Drive, Calendar, Docs, Sheets, and Slides.
+  summary: Use the open-source Google Workspace local tool and bundled workflow guides to search Drive, draft emails, check calendars, and edit documents.
+  overview: |-
+    Bring your entire Google Workspace into Atd using your signed-in local Google Workspace CLI credentials. This bundle pairs local workspace tools with official Apache-2.0 guides for Gmail, Drive, Calendar, Docs, Sheets, Slides, and Tasks.
+
+    Run one-time setup with gws auth setup and gws auth login, then let Atd triage threads, locate Drive files, summarize calendars, and prepare documents with approval before every write.
+  uses:
+    - title: Triage Gmail and draft replies
+      text: Search threads, summarize unread updates, and prepare replies ready for your final review.
+    - title: Find and update Drive and Docs
+      text: Locate shared files, read specs or spreadsheets, and append structured notes to team docs.
+    - title: Coordinate Calendar and Tasks
+      text: Check availability across calendars, schedule meetings, and capture action items into Google Tasks.
+  demo:
+    surface: panel
+    caption: Check upcoming Google Calendar meetings and pull the linked Drive brief before a call.
+    steps:
+      - user: Summarize my next Google Calendar meeting and find the latest Q3 roadmap doc in Drive.
+      - tool:
+          name: google-workspace:calendar_events_list
+          input: calendarId="primary" maxResults=3
+          output:
+            - 15:00–15:45 · Q3 Roadmap Sync (4 attendees)
+            - 'Attachment: Q3 Product Roadmap.gdoc'
+      - agent: Your next meeting is Q3 Roadmap Sync at 3:00 PM with 4 attendees. I found the linked roadmap doc and summarized its three open decisions.
+zh:
+  title: Google Workspace
+  tagline: 打通 Gmail、Drive、日历、文档、表格与幻灯片协作。
+  summary: 通过开源 Google Workspace 本机工具与内置官方指南，在 Atd 中检索云盘、处理邮件、查看日历并编辑文档表格。
+  overview: |-
+    借助本机已登录的 Google Workspace 命令行凭据，将 Gmail、Drive、Calendar、Docs、Sheets、Slides 与 Tasks 全套办公流接入 Atd，并随包附带官方 Apache-2.0 场景指南。
+
+    首次使用仅需在本机完成 gws auth setup 与 gws auth login 登录，即可在对话中检索云盘文件、起草邮件与整理日程，所有写入均需你确认。
+  uses:
+    - title: 高效整理 Gmail 邮件
+      text: 按主题检索重要往来邮件、提炼未读重点，并起草待审回复草稿。
+    - title: 检索并整理 Drive 与文档
+      text: 快速定位共享云盘文件、读取文档或表格数据，并将会议结论追加至团队文档。
+    - title: 联动日历与 Google Tasks
+      text: 查看会议空档、安排日程，并将讨论产出的待办同步记入任务清单。
+  demo:
+    surface: panel
+    caption: 查询下一场 Google 日历会议并定位关联的云盘路线图文档。
+    steps:
+      - user: 帮我看看下一场 Google 日历会议，并找出 Drive 里最新的 Q3 路线图文档。
+      - tool:
+          name: google-workspace:calendar_events_list
+          input: calendarId="primary" maxResults=3
+          output:
+            - 15:00–15:45 · Q3 路线图对齐会（4 位参会人）
+            - 关联文档：Q3 Product Roadmap.gdoc
+      - agent: 你下一场会议是 15:00 的 Q3 路线图对齐会，共 4 位参会人。我已找到关联文档并提炼出 3 项待决事项。

@@ -1,0 +1,57 @@
+category: productivity
+order: 433
+updated: 2026-12-08
+en:
+  title: Zoom
+  tagline: Manage Zoom meetings, recordings, team chat, and Zoom Docs.
+  summary: Connect Zoom with your Zoom App Marketplace credentials to check upcoming meetings, review summaries, and coordinate in Zoom Workplace.
+  overview: |-
+    Bring Zoom Workplace right into your Atd workflow. Enter your Zoom App Marketplace General App credentials once—keeping the secret securely in macOS Keychain—and sign in with your Zoom account.
+
+    Inspect upcoming meetings, pull meeting recaps or Zoom Docs, and schedule sessions while approving every action before it runs.
+  uses:
+    - title: Check and schedule Zoom meetings
+      text: List upcoming calls, copy join links, or set up new sessions with approved settings.
+    - title: Review recaps and Zoom Docs
+      text: Surface meeting summaries and collaborative Zoom Docs straight in your conversation.
+    - title: Coordinate across Zoom Team Chat
+      text: Find key messages and prepare channel follow-ups without switching apps.
+  demo:
+    surface: panel
+    caption: List today’s Zoom meetings and pull the join link for an afternoon customer call.
+    steps:
+      - user: Show my remaining Zoom meetings today and grab the join link for the Partner QBR.
+      - tool:
+          name: zoom:list_meetings
+          input: type="upcoming" range="today"
+          output:
+            - 14:00 · Partner QBR (ID 842 9104 3321)
+            - 16:30 · Design Critique (ID 891 2045 7710)
+      - agent: 'You have 2 Zoom meetings left today: Partner QBR at 2:00 PM and Design Critique at 4:30 PM. Here is the join link for Partner QBR.'
+zh:
+  title: Zoom
+  tagline: 在 Atd 中管理 Zoom 会议、团队聊天与 Zoom Docs。
+  summary: 配置你在 Zoom 应用市场创建的应用凭据并登录后，即可查看近期会议、回顾纪要并协同处理 Zoom Workplace。
+  overview: |-
+    将 Zoom 会议与协作空间直接融入 Atd 工作流。填入一次 Zoom App Marketplace 通用应用的客户端 ID 与密钥（安全存于 macOS 钥匙串）并登录账号即可使用。
+
+    随时查询今日会议、提取参会链接与 Zoom Docs 纪要，或预约新会议，所有创建与发送操作均先由你确认。
+  uses:
+    - title: 快速查看与预约 Zoom 会议
+      text: 列出今日待开会议、提取入会链接，或在确认后安排新的视频会议。
+    - title: 回顾会议摘要与 Zoom Docs
+      text: 直接在任务面板中调取会议纪要与协作文档，保持会后执行不断档。
+    - title: 联动 Zoom 团队聊天
+      text: 检索频道关键讨论并起草跟进同步消息，减少跨窗口切换。
+  demo:
+    surface: panel
+    caption: 查询今天剩余的 Zoom 会议并提取合作伙伴季度复盘会链接。
+    steps:
+      - user: 帮我列出今天剩下的 Zoom 会议，并把 Partner QBR 的入会链接找出来。
+      - tool:
+          name: zoom:list_meetings
+          input: type="upcoming" range="today"
+          output:
+            - 14:00 · Partner QBR（会议号 842 9104 3321）
+            - 16:30 · Design Critique（会议号 891 2045 7710）
+      - agent: 今天还有 2 场 Zoom 会议：14:00 的 Partner QBR 与 16:30 的 Design Critique，已为你整理好 Partner QBR 入会链接。

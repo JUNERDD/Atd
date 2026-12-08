@@ -1,0 +1,57 @@
+category: productivity
+order: 414
+updated: 2026-12-08
+en:
+  title: Airtable
+  tagline: Query and update Airtable bases, tables, and records from Atd.
+  summary: Sign in to Airtable with per-base permissions to inspect schemas, filter records, and keep operational trackers up to date.
+  overview: |-
+    Bring structured trackers, content calendars, and lightweight business tables directly into your workflow. Connecting Airtable lets you choose exactly which bases Atd can access during sign-in.
+
+    Filter records, cross-check campaign statuses, or add new rows from conversation while approving every write before it touches your base.
+  uses:
+    - title: Query operational trackers fast
+      text: Filter records across bases by status, owner, or date to answer business questions in seconds.
+    - title: Keep content and product roadmaps fresh
+      text: Add or update records from meeting notes without manually filling out spreadsheet columns.
+    - title: Explore base structure safely
+      text: Inspect table fields, views, and linked records under fine-grained per-base authorization.
+  demo:
+    surface: panel
+    caption: Filter upcoming launches in an Airtable Editorial Calendar base.
+    steps:
+      - user: Which articles in our Airtable Editorial Calendar are scheduled to publish this week?
+      - tool:
+          name: airtable:list_records
+          input: base="Editorial Calendar" status="Scheduled"
+          output:
+            - 'Wed · Introducing Team Workspaces · Author: Lin'
+            - 'Fri · Customer Story: Acme Ops · Author: Sam'
+      - agent: '2 articles are scheduled this week: "Introducing Team Workspaces" (Wed, Lin) and "Customer Story: Acme Ops" (Fri, Sam).'
+zh:
+  title: Airtable
+  tagline: 在 Atd 中查询与维护 Airtable 多维数据表与记录。
+  summary: 按 Base 细粒度授权登录 Airtable，在对话中查看表结构、筛选业务记录并安全新增或更新数据行。
+  overview: |-
+    将轻量业务台账、产品路线图与内容排期表直接融入对话工作流。连接 Airtable 时，你可以在登录页精确勾选允许访问的 Base 范围。
+
+    无论是筛选活动排期、核对运营数据，还是把会议产出直接录入表格，所有数据变更都会先请你确认。
+  uses:
+    - title: 秒查业务台账与排期
+      text: 按状态、负责人或日期条件筛选记录，几秒钟内回答业务核对问题。
+    - title: 同步更新内容与路线图
+      text: 将讨论结果直接写入对应数据表，免去手工逐列填表的繁琐操作。
+    - title: 按 Base 精细控权
+      text: 只开放所需的数据库表，安全查看字段结构、视图与关联记录。
+  demo:
+    surface: panel
+    caption: 查询 Airtable 内容日历中本周待发布的文章排期。
+    steps:
+      - user: 查一下 Airtable 的内容排期表，本周计划发布哪几篇文章？
+      - tool:
+          name: airtable:list_records
+          input: base="Editorial Calendar" status="Scheduled"
+          output:
+            - 周三 · 团队协作空间发布介绍 · 作者：Lin
+            - 周五 · 客户实践：Acme 运营提效 · 作者：Sam
+      - agent: 本周共有 2 篇文章排期发布：周三《团队协作空间发布介绍》（Lin）和周五《客户实践：Acme 运营提效》（Sam）。

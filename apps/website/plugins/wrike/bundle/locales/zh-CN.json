@@ -1,0 +1,4 @@
+{
+  "settings.accessToken.title": "Wrike 永久访问令牌",
+  "settings.accessToken.desc": "在 Wrike API 应用控制台生成的永久访问令牌，将安全保存至 macOS 钥匙串。"
+}

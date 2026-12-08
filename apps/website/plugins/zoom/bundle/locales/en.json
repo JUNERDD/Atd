@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Zoom App Client ID",
+  "settings.clientId.desc": "Client ID from your Zoom App Marketplace General App.",
+  "settings.clientSecret.title": "Zoom App Client Secret",
+  "settings.clientSecret.desc": "Client secret for your Zoom General App, stored securely in your macOS Keychain."
+}

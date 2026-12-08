@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "calendly",
+  "version": "1.0.0",
+  "description": "Connect Atd to Calendly to view scheduled events, invitees, event types, and scheduling links.",
+  "homepage": "https://developer.calendly.com",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["calendly", "scheduling", "meetings", "calendar", "bookings"]
+}

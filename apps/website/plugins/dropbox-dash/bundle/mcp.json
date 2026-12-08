@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "dropbox-dash": {
+      "type": "streamable-http",
+      "url": "https://mcp.dropbox.com/dash"
+    }
+  }
+}

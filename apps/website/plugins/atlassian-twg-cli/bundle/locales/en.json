@@ -1,0 +1,4 @@
+{
+  "prereq.twg.label": "Atlassian Teamwork Graph CLI (twg)",
+  "prereq.twg.authHint": "Run `twg setup` in your terminal to sign in to your Atlassian site."
+}

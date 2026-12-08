@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "anthropic-doc-coauthoring",
+  "version": "1.0.0",
+  "description": "Official Apache-2.0 structured workflow skill from Anthropic for collaboratively authoring proposals, PRDs, specs, and decision documents.",
+  "homepage": "https://github.com/anthropics/skills/tree/main/skills/doc-coauthoring",
+  "repository": "https://github.com/anthropics/skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Anthropic",
+    "url": "https://www.anthropic.com"
+  },
+  "keywords": ["anthropic", "documentation", "prd", "rfcs", "writing", "skills"]
+}

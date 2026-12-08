@@ -1,0 +1,57 @@
+category: productivity
+order: 409
+updated: 2026-12-08
+en:
+  title: Shortcut
+  tagline: Track and update Shortcut stories, epics, and iterations.
+  summary: Connect your Shortcut workspace to search stories, review active iterations, and keep epics aligned from planning to release.
+  overview: |-
+    Bridge planning and engineering execution without leaving Atd. Connecting Shortcut lets you search stories, inspect epic progress, check iteration velocity, and draft well-scoped stories.
+
+    Keep product and engineering context in sync while every story edit or state transition stays behind your approval.
+  uses:
+    - title: Review active iteration status
+      text: Check which stories are in review, blocked, or ready to deploy before team standups.
+    - title: Break epics into clear stories
+      text: Draft new Shortcut stories with descriptions, estimates, and epic links directly from specs.
+    - title: Connect code work to tickets
+      text: Look up story acceptance criteria and update workflow states as implementation wraps up.
+  demo:
+    surface: panel
+    caption: Inspect stories in the current Shortcut iteration and highlight items awaiting review.
+    steps:
+      - user: List the stories in our current Shortcut iteration that are waiting on code review.
+      - tool:
+          name: shortcut:search_stories
+          input: iteration="current" state="Ready for Review"
+          output:
+            - sc-4410 · Add CSV export to usage report (2 pts)
+            - sc-4418 · Handle expired invite tokens cleanly (1 pt)
+      - agent: '2 stories are waiting for review in the current iteration: sc-4410 (CSV export) and sc-4418 (invite token handling).'
+zh:
+  title: Shortcut
+  tagline: 随时查询与更新 Shortcut 需求卡片、史诗与迭代。
+  summary: 连接 Shortcut 工作区，在对话中检索 Story、追踪 Epic 与当前 Iteration 进展，打通需求拆解到交付闭环。
+  overview: |-
+    让产品规划与研发交付自然衔接。连接 Shortcut 后，Atd 可以快速查询敏捷团队的 Story、Epic 与 Iteration 状态，并协助拆解需求描述。
+
+    无论是核对验收标准还是站会前梳理待评审卡片，所有变更操作都会在执行前请你确认。
+  uses:
+    - title: 速览当前迭代进展
+      text: 查看哪些 Story 正在评审、受阻或准备发布，让每日站会更有焦点。
+    - title: 把需求文档拆解为 Story
+      text: 根据方案说明起草带背景描述、估点与 Epic 关联的规范任务卡片。
+    - title: 交付收尾同步状态
+      text: 开发过程中随时核对验收条件，并在完成后顺手更新工作流状态。
+  demo:
+    surface: panel
+    caption: 查看当前 Shortcut 迭代中等待代码评审的 Story。
+    steps:
+      - user: 帮我列出当前 Shortcut 迭代里等待代码评审的 Story。
+      - tool:
+          name: shortcut:search_stories
+          input: iteration="current" state="Ready for Review"
+          output:
+            - sc-4410 · 用量报表支持 CSV 导出（2 点）
+            - sc-4418 · 优化过期邀请令牌的提示处理（1 点）
+      - agent: 当前迭代共有 2 张待评审卡片：sc-4410（CSV 导出）与 sc-4418（邀请令牌处理）。

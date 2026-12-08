@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "todoist",
+  "version": "1.0.0",
+  "description": "Connect Atd to Todoist to manage tasks, projects, sections, labels, filters, and daily schedules.",
+  "homepage": "https://todoist.com",
+  "repository": "https://github.com/Doist/todoist-ai",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["todoist", "tasks", "todo", "productivity", "gtd"]
+}

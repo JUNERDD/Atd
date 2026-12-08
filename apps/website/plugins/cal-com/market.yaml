@@ -1,0 +1,59 @@
+category: productivity
+order: 423
+updated: 2026-12-08
+en:
+  title: Cal.com
+  tagline: Check Cal.com bookings, availability, and team schedules.
+  summary: Sign in to Cal.com to review upcoming bookings, inspect free time slots, and manage event types directly from Atd.
+  overview: |-
+    Coordinate open-source scheduling without leaving your workspace. Connecting Cal.com lets Atd check your upcoming bookings, inspect open availability slots, and view team round-robin schedules.
+
+    Quickly answer when you are free, review attendee details before a call, or adjust bookings with approval.
+  uses:
+    - title: Check open availability windows
+      text: Find free booking slots across your Cal.com schedules to propose meeting times immediately.
+    - title: Review upcoming bookings
+      text: Inspect attendee details, booking notes, and video links ahead of every session.
+    - title: Coordinate team event types
+      text: Look up round-robin or collective team booking links and verify scheduling settings.
+  demo:
+    surface: panel
+    caption: Check available Cal.com slots for Thursday afternoon and list confirmed bookings.
+    steps:
+      - user: What open slots do I have on Cal.com for a 30-minute intro call this Thursday afternoon?
+      - tool:
+          name: cal-com:get_available_slots
+          input: eventType="30-min-intro" date="Thursday"
+          output:
+            - 13:30 – 14:00
+            - 15:00 – 15:30
+            - 16:30 – 17:00
+      - agent: 'You have 3 open 30-minute slots on Thursday afternoon: 1:30 PM, 3:00 PM, and 4:30 PM. Want me to draft a reply with these times and your booking link?'
+zh:
+  title: Cal.com
+  tagline: 在 Atd 中查看 Cal.com 预约事件、空闲时段与团队排班。
+  summary: 登录你的 Cal.com 账号，在对话中快速查询空闲时段、即将到来的预约记录与团队排班配置。
+  overview: |-
+    把开源日程预约平台直接融入日常对话。连接 Cal.com 后，Atd 可以检索你的已确认预约、可约空闲时段以及团队轮询排班设置。
+
+    无论是对外提议合适的会议时间，还是会前核对参会人信息，都无需反复切换网页后台。
+  uses:
+    - title: 秒查可约空闲时段
+      text: 快速列出指定日期和会议类型的空闲时间窗口，方便立即回复约会请求。
+    - title: 核对近期预约详情
+      text: 提前查看参会人信息、预约表单备注与会议加入链接。
+    - title: 统筹团队排班与预约类型
+      text: 检索团队轮询或多人协作预约入口，确认排班规则是否符合预期。
+  demo:
+    surface: panel
+    caption: 查询周四下午 Cal.com 30 分钟沟通会的可约空闲时段。
+    steps:
+      - user: 帮我查一下这周四下午 Cal.com 上 30 分钟沟通会还有哪些空档？
+      - tool:
+          name: cal-com:get_available_slots
+          input: eventType="30-min-intro" date="Thursday"
+          output:
+            - 13:30 – 14:00
+            - 15:00 – 15:30
+            - 16:30 – 17:00
+      - agent: 周四下午还有 3 个 30 分钟空档：13:30、15:00 与 16:30。需要我附上预约链接帮你起草回复吗？

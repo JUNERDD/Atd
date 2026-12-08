@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "coda",
+  "version": "1.0.0",
+  "description": "Connect Atd to Coda to search docs, read and edit pages, and query or update Coda tables.",
+  "homepage": "https://coda.io/developers/apis/v1",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["coda", "docs", "tables", "wiki", "collaboration"]
+}

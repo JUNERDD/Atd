@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "monday",
+  "version": "1.0.0",
+  "description": "Connect Atd to monday.com to read and update boards, items, workspaces, and docs.",
+  "homepage": "https://developer.monday.com/apps/docs/monday-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["monday", "boards", "project-management", "work-os", "collaboration"]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "microsoft-learn",
+  "version": "1.0.0",
+  "description": "Connect Atd directly to Microsoft Learn public documentation for live technical references, architecture guides, and official code samples.",
+  "homepage": "https://learn.microsoft.com",
+  "repository": "https://github.com/MicrosoftDocs/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["microsoft", "microsoft-learn", "azure", "dotnet", "documentation"]
+}

@@ -1,0 +1,57 @@
+category: productivity
+order: 430
+updated: 2026-12-08
+en:
+  title: Granola
+  tagline: Search your Granola meeting notes and transcripts from Atd.
+  summary: Sign in to Granola to query past meeting notes, pull exact transcript quotes, and extract decisions or follow-up tasks.
+  overview: |-
+    Turn every meeting you captured in Granola into searchable, actionable knowledge. Connecting Granola lets Atd browse your meeting folders, read enhanced notes, and verify exact quotes in transcripts.
+
+    Synthesize customer interviews, trace when a decision was made, or turn recent calls into follow-up emails and tasks in seconds.
+  uses:
+    - title: Recall decisions from past meetings
+      text: Search across weeks of Granola notes to find who agreed to what and why.
+    - title: Synthesize customer interviews
+      text: Pull recurring themes and direct transcript quotes from an entire folder of user calls.
+    - title: Turn calls into crisp follow-ups
+      text: Draft recap emails, PRDs, or action checklists straight from your latest meeting notes.
+  demo:
+    surface: panel
+    caption: Search Granola customer-discovery notes for recurring onboarding feedback.
+    steps:
+      - user: Search my Granola Customer Discovery folder for feedback on workspace onboarding.
+      - tool:
+          name: granola:query_meetings
+          input: folder="Customer Discovery" query="workspace onboarding"
+          output:
+            - Call with Acme Ops (May 4) · Asked for bulk invite CSV
+            - Call with Vela Design (May 6) · Loved templates, wants SSO earlier
+      - agent: Across 2 recent discovery calls, customers praised starter templates and requested earlier SSO setup plus CSV bulk invites during onboarding.
+zh:
+  title: Granola
+  tagline: 在 Atd 中检索 Granola 会议笔记、逐字稿与文件夹。
+  summary: 一键登录 Granola，直接搜索历史会议笔记与完整逐字稿，自动提炼决策结论、客户反馈与后续行动项。
+  overview: |-
+    让 Granola 记录下的每一场会议随时为你所用。连接 Granola 后，Atd 可以按文件夹检索会议笔记、核对原话逐字稿并汇总跨会议趋势。
+
+    无论是复盘用户访谈、追溯某项决策背景，还是把刚结束的例会转化为跟进邮件与任务清单，都能几秒完成。
+  uses:
+    - title: 随时回溯历史会议决策
+      text: 跨多周会议笔记快速检索谁在何时达成了哪些共识，免去翻找记忆。
+    - title: 跨场次提炼用户访谈洞察
+      text: 汇总整个访谈文件夹中的高频诉求，并附带原话逐字稿佐证。
+    - title: 一键整理会后跟进事项
+      text: 基于最新会议记录快速起草同步邮件、需求文档或待办清单。
+  demo:
+    surface: panel
+    caption: 检索 Granola 客户访谈文件夹中关于新手引导的反馈要点。
+    steps:
+      - user: 搜一下我 Granola 的客户访谈文件夹，看看大家对工作区新手引导有什么反馈。
+      - tool:
+          name: granola:query_meetings
+          input: folder="Customer Discovery" query="workspace onboarding"
+          output:
+            - Acme Ops 访谈（5 月 4 日）· 希望支持 CSV 批量邀请成员
+            - Vela Design 访谈（5 月 6 日）· 认可起始模板，期待前置 SSO 配置
+      - agent: 近期 2 场访谈均认可起始模板体验，主要改进诉求集中在引导阶段前置 SSO 配置以及支持 CSV 批量邀请成员。

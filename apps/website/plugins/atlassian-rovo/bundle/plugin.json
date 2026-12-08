@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "atlassian-rovo",
+  "version": "1.0.0",
+  "description": "Connect Atd to Atlassian Rovo to search and update Jira, Confluence, Jira Service Management, Compass, Bitbucket, and Loom.",
+  "homepage": "https://www.atlassian.com/platform/remote-mcp-server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["atlassian", "jira", "confluence", "bitbucket", "rovo", "loom"]
+}

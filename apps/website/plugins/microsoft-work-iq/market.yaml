@@ -1,0 +1,57 @@
+category: productivity
+order: 427
+updated: 2026-12-08
+en:
+  title: Microsoft 365 Work IQ
+  tagline: Search Outlook, Teams, SharePoint, and OneDrive in one place.
+  summary: Connect your Microsoft 365 organization through Work IQ to summarize emails, meetings, Teams threads, and SharePoint files (requires Entra admin consent and Copilot license).
+  overview: |-
+    Bring your entire Microsoft 365 workday into Atd through Microsoft’s official Work IQ service. Search across Outlook mail and calendars, Microsoft Teams conversations, SharePoint sites, and OneDrive files in one connected query.
+
+    Requires Microsoft Entra ID tenant admin consent and an eligible Microsoft 365 Copilot license; all access strictly follows your organizational permissions.
+  uses:
+    - title: Prep for Outlook meetings fast
+      text: Combine calendar invites, recent Outlook email threads, and shared decks before every call.
+    - title: Synthesize Teams and SharePoint
+      text: Trace decisions across Teams channels, OneDrive docs, and SharePoint libraries in one view.
+    - title: Honor Microsoft 365 governance
+      text: Operate under your Entra ID identity, sensitivity labels, and tenant admin consent controls.
+  demo:
+    surface: panel
+    caption: Gather context across Outlook emails, Teams messages, and SharePoint for a budget review.
+    steps:
+      - user: Summarize recent Outlook emails and Teams updates from Sarah about the Q3 budget.
+      - tool:
+          name: workiq:ask
+          input: query="emails and Teams messages from Sarah about Q3 budget"
+          output:
+            - 'Outlook · Re: Q3 Cloud Budget (sent yesterday)'
+            - SharePoint · Q3_Budget_v3.xlsx · Updated 3h ago
+      - agent: Sarah sent an update yesterday noting a 12% cloud reserve reduction and uploaded Q3_Budget_v3.xlsx to SharePoint 3 hours ago for final review.
+zh:
+  title: Microsoft 365 Work IQ
+  tagline: 统一检索 Outlook、Teams、SharePoint 与 OneDrive 工作上下文。
+  summary: 通过微软官方 Work IQ 接入 Microsoft 365，跨邮件、日历、Teams 与云文档汇总工作进展（需租户管理员同意及 Copilot 许可）。
+  overview: |-
+    以单一官方入口贯通你的整个 Microsoft 365 办公空间。连接 Work IQ 后，Atd 可以跨 Outlook 邮件与日历、Teams 聊天、SharePoint 站点与 OneDrive 文档检索并综合信息。
+
+    使用前需由组织 Microsoft Entra ID 租户管理员授予一次性同意并具备 Microsoft 365 Copilot 许可，访问范围严格遵循企业合规权限。
+  uses:
+    - title: 高效准备 Outlook 会议
+      text: 会前自动汇总日历邀请、近期往来邮件与共享演示文稿，迅速掌握议题背景。
+    - title: 串联 Teams 与 SharePoint 资料
+      text: 跨越聊天频道、OneDrive 与文档库追溯完整决策脉络。
+    - title: 符合 Microsoft 365 企业治理
+      text: 全面遵循 Entra ID 身份认证、敏感度标签与租户管理员合规控制。
+  demo:
+    surface: panel
+    caption: 跨 Outlook 邮件、Teams 消息与 SharePoint 汇总 Q3 预算更新。
+    steps:
+      - user: 帮我汇总一下 Sarah 最近在 Outlook 和 Teams 里关于 Q3 预算的最新更新。
+      - tool:
+          name: workiq:ask
+          input: query="Sarah Q3 budget updates"
+          output:
+            - Outlook · 回复：Q3 云资源预算（昨天发送）
+            - SharePoint · Q3_Budget_v3.xlsx（3 小时前更新）
+      - agent: Sarah 昨天在邮件中说明云资源预留额度下调 12%，并于 3 小时前在 SharePoint 更新了 Q3_Budget_v3.xlsx 等待最终确认。

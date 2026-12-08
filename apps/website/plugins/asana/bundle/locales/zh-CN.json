@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Asana 应用客户端 ID",
+  "settings.clientId.desc": "在 Asana 开发者控制台注册应用后获得的 Client ID。",
+  "settings.clientSecret.title": "Asana 应用客户端密钥",
+  "settings.clientSecret.desc": "Asana 应用的 Client Secret，将安全保存至 macOS 钥匙串。"
+}

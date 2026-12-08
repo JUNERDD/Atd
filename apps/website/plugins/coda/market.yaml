@@ -1,0 +1,57 @@
+category: productivity
+order: 415
+updated: 2026-12-08
+en:
+  title: Coda
+  tagline: Read and update Coda docs, pages, and relational tables.
+  summary: Connect your Coda workspace to search collaborative docs, summarize project hubs, and update table rows right from Atd.
+  overview: |-
+    Bring documents and relational tables together in one conversation. Connecting Coda gives Atd access to your docs, pages, and tables using your Coda account permissions.
+
+    Pull context from team hubs, log action items into meeting tables, or update roadmap rows while approving every write.
+  uses:
+    - title: Pull context from team hubs
+      text: Search across Coda docs and pages to surface OKRs, specs, and decision logs.
+    - title: Update Coda tables effortlessly
+      text: Insert new rows or change statuses in trackers and meeting-action tables from chat.
+    - title: Draft structured pages faster
+      text: Compile summaries and briefs directly alongside your team’s existing Coda documentation.
+  demo:
+    surface: panel
+    caption: Query open action items in a Coda Leadership Hub table.
+    steps:
+      - user: Check our Coda Leadership Hub for open action items assigned to Engineering.
+      - tool:
+          name: coda:list_rows
+          input: doc="Leadership Hub" table="Action Items" owner_team="Engineering"
+          output:
+            - Finalize Q3 reliability targets · Due Fri
+            - Share hiring plan update · Due Mon
+      - agent: 'Found 2 open Engineering action items in Leadership Hub: Q3 reliability targets (due Fri) and hiring plan update (due Mon).'
+zh:
+  title: Coda
+  tagline: 在 Atd 中读写 Coda 文档页面与关系型数据表。
+  summary: 连接你的 Coda 工作区，在对话中检索团队知识中心、读取页面内容并更新文档内的协作表格。
+  overview: |-
+    把文档与关系型表格合一的协作空间接入 Atd。授权登录 Coda 后，智能体可以按你的账号权限检索文档、阅读方案页面并读写内置数据表。
+
+    无论是从团队中枢提取 OKR 背景，还是把会议行动项直接记入跟踪表格，每一步写入都会先请你确认。
+  uses:
+    - title: 快速检索团队知识中枢
+      text: 跨文档定位 OKR、产品设计规范与关键决策记录，减少翻页查找。
+    - title: 轻松维护文档内数据表
+      text: 直接在对话中向项目跟踪表或会议行动表新增条目、更新状态。
+    - title: 高效整理结构化简报
+      text: 基于已有页面与表格数据，快速起草同步文档与阶段性汇报。
+  demo:
+    surface: panel
+    caption: 查询 Coda 管理中枢里指派给研发团队的未完成行动项。
+    steps:
+      - user: 查一下 Coda 的 Leadership Hub 里指派给研发团队的未完成行动项。
+      - tool:
+          name: coda:list_rows
+          input: doc="Leadership Hub" table="Action Items" owner_team="Engineering"
+          output:
+            - 确定 Q3 稳定性指标目标 · 周五截止
+            - 同步下半年招聘计划进展 · 周一截止
+      - agent: Leadership Hub 中有 2 项研发团队待办：周五前确定 Q3 稳定性目标，周一前同步招聘计划进展。

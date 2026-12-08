@@ -1,0 +1,4 @@
+{
+  "settings.clientId.title": "Google OAuth Client ID",
+  "settings.clientId.desc": "Public OAuth 2.0 client ID created in your Google Cloud project for Google Workspace access."
+}

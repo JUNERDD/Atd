@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lucid",
+  "version": "1.0.0",
+  "description": "Connect Atd to Lucid to search, summarize, and create diagrams across Lucidchart and Lucidspark.",
+  "homepage": "https://developer.lucid.co",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["lucid", "lucidchart", "lucidspark", "diagrams", "flowcharts"]
+}

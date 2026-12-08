@@ -1,0 +1,57 @@
+category: productivity
+order: 412
+updated: 2026-12-08
+en:
+  title: Wrike
+  tagline: Track Wrike projects, schedules, and task progress from Atd.
+  summary: Connect Wrike with a Keychain-stored access token to inspect project folders, check schedule risks, and update task statuses.
+  overview: |-
+    Streamline enterprise project management and PMO reporting right from Atd. Paste your Wrike Permanent Access Token once—stored securely in macOS Keychain—to query folders, projects, tasks, and timelines.
+
+    Compile status digests across multi-team portfolios or log updates and new tasks with approval before any write is sent.
+  uses:
+    - title: Monitor multi-project schedules
+      text: Check overdue deliverables, dependencies, and upcoming milestones across Wrike folders.
+    - title: Update tasks and status notes
+      text: Keep task statuses, dates, and progress comments fresh without digging through nested views.
+    - title: Prepare PMO status digests
+      text: Roll up workload and completion summaries across teams in seconds.
+  demo:
+    surface: panel
+    caption: Summarize active Wrike tasks at risk in the Operations folder.
+    steps:
+      - user: Summarize all active Wrike tasks due this week in the Operations Rollout project.
+      - tool:
+          name: wrike:query_tasks
+          input: project="Operations Rollout" due="this_week"
+          output:
+            - Complete warehouse SOP training · In Progress
+            - Verify regional ERP cutover · Pending Approval
+      - agent: '2 tasks are due this week in Operations Rollout: SOP training (In Progress) and regional ERP cutover (Pending Approval). Want me to draft a status update?'
+zh:
+  title: Wrike
+  tagline: 在 Atd 中同步追踪 Wrike 多项目排期与工单进度。
+  summary: 使用安全存于钥匙串的 Wrike 永久访问令牌连接工作区，随时查询项目文件夹、排期风险并更新任务状态。
+  overview: |-
+    将企业级项目管理与 PMO 进度汇总融入日常对话。只需填入一次 Wrike 永久访问令牌（自动保存至 macOS 钥匙串），即可查询项目目录、甘特排期与任务状态。
+
+    无论是整理跨团队周报，还是在会议后快速更新任务进展与截止日期，每项写入都会先向你确认。
+  uses:
+    - title: 掌握多项目排期风险
+      text: 跨项目文件夹排查临近截止项、前后置依赖与关键里程碑。
+    - title: 快速更新工单与进展备注
+      text: 无需层层展开目录树，直接在对话中更新任务状态与评论记录。
+    - title: 一键汇总 PMO 进度简报
+      text: 按项目或团队自动提炼本周完成情况与待协调阻塞项。
+  demo:
+    surface: panel
+    caption: 汇总 Wrike 运营上线项目本周到期任务与当前状态。
+    steps:
+      - user: 帮我汇总一下 Wrike 里 Operations Rollout 项目本周到期的任务。
+      - tool:
+          name: wrike:query_tasks
+          input: project="Operations Rollout" due="this_week"
+          output:
+            - 完成仓储 SOP 培训 · 进行中
+            - 核验区域 ERP 切换方案 · 待审批
+      - agent: Operations Rollout 本周共有 2 项到期任务：仓储 SOP 培训（进行中）和区域 ERP 切换核验（待审批）。需要我起草一份进度简报吗？

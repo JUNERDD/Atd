@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["accessToken"],
+  "properties": {
+    "accessToken": {
+      "type": "string",
+      "title": "%settings.accessToken.title%",
+      "description": "%settings.accessToken.desc%",
+      "writeOnly": true,
+      "examples": ["eyJ0eXAiOiJKV1QiLCJhbGciOi..."],
+      "helpUrl": "https://www.wrike.com/frontend/apps/index.html#/api"
+    }
+  }
+}

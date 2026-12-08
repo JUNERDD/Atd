@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "airtable",
+  "version": "1.0.0",
+  "description": "Connect Atd to Airtable to inspect bases, tables, and schemas, search records, and create or update rows.",
+  "homepage": "https://www.airtable.com/developers/web/api/introduction",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["airtable", "bases", "spreadsheets", "databases", "operations"]
+}

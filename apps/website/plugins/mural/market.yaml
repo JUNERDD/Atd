@@ -1,0 +1,57 @@
+category: productivity
+order: 436
+updated: 2026-12-08
+en:
+  title: Mural
+  tagline: Synthesize Mural workshop canvases and research boards in Atd.
+  summary: Connect your Mural workspace to read design-thinking canvases, cluster retrospective stickies, and turn workshop output into action.
+  overview: |-
+    Bring facilitation and design-thinking workshops directly into your delivery workflow. Connecting Mural lets Atd read canvases across your authorized rooms, organize qualitative research, and add structured items.
+
+    Turn sprint retrospectives or discovery workshops into crisp summaries and follow-up plans while approving every board update.
+  uses:
+    - title: Distill sprint retrospectives
+      text: Group retrospective stickies into clear themes and draft concrete action items for the next sprint.
+    - title: Synthesize UX research boards
+      text: Extract patterns, quotes, and pain points across affinity maps and customer journey canvases.
+    - title: Collaborate inside enterprise SSO
+      text: Sign in with your organization’s Mural workspace policies and room-level permissions.
+  demo:
+    surface: panel
+    caption: Summarize a Mural sprint retrospective canvas and extract concrete follow-up actions.
+    steps:
+      - user: Summarize our Sprint 18 Retro canvas in Mural and list the top three things to improve.
+      - tool:
+          name: mural:get_widgets
+          input: mural="Sprint 18 Retro"
+          output:
+            - 19 stickies in "What slowed us down"
+            - 'Top themes: flaky preview env (7), late spec changes (6), review queues (4)'
+      - agent: 'Sprint 18 Retro highlighted three main improvements: stabilizing preview environments (7 votes), locking specs earlier (6), and shrinking PR review wait times (4).'
+zh:
+  title: Mural
+  tagline: 在 Atd 中整理 Mural 工作坊画布与用户研究素材。
+  summary: 连接你的 Mural 工作区，读取设计思维画布与敏捷复盘白板，将发散讨论快速转化为可执行计划。
+  overview: |-
+    让敏捷复盘与设计思维工作坊的产出无缝衔接后续交付。连接 Mural 后，Atd 可以按企业工作区权限读取画布内容、聚类研究素材并补充结构化卡片。
+
+    快速把一场复盘会或用户研究画布提炼成行动清单，每次画布修改都会先请你确认。
+  uses:
+    - title: 高效整理敏捷复盘结论
+      text: 自动归纳复盘便利贴中的共性问题，并起草下个迭代的改进动作。
+    - title: 提炼用户研究亲和图
+      text: 从旅程地图与研究画布中汇总高频痛点、用户原话与机会点。
+    - title: 兼容企业 SSO 与空间权限
+      text: 遵循组织工作区管理员策略与房间级权限安全访问画布内容。
+  demo:
+    surface: panel
+    caption: 汇总 Mural 第 18 迭代复盘画布并提炼前三项改进点。
+    steps:
+      - user: 帮我总结一下 Mural 里 Sprint 18 复盘画布，列出最需要改进的三件事。
+      - tool:
+          name: mural:get_widgets
+          input: mural="Sprint 18 Retro"
+          output:
+            - 「拖慢进度的因素」区共 19 张便利贴
+            - 高频项：预览环境不稳定（7）、需求临期变更（6）、评审排队（4）
+      - agent: 第 18 迭代复盘最突出的三项改进方向是：稳定预览环境（7 票）、提前冻结需求规格（6 票）以及缩短代码评审等待时间（4 票）。

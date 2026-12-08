@@ -1,0 +1,6 @@
+{
+  "settings.clientId.title": "Slack 应用客户端 ID",
+  "settings.clientId.desc": "来自工作区已配置 Slack 应用的 Client ID。",
+  "settings.clientSecret.title": "Slack 应用客户端密钥",
+  "settings.clientSecret.desc": "Slack 应用的 Client Secret，将安全保存至 macOS 钥匙串。"
+}

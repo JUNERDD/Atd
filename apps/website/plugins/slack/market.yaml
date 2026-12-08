@@ -1,0 +1,57 @@
+category: productivity
+order: 426
+updated: 2026-12-08
+en:
+  title: Slack
+  tagline: Search Slack channels, summarize threads, and post updates.
+  summary: Connect Slack with your app credentials to search workspace conversations, catch up on busy channels, and send approved replies.
+  overview: |-
+    Turn fast-moving Slack discussions into clear context without getting pulled into notification noise. Enter your Slack App credentials once—kept securely in macOS Keychain—and sign in with your own user permissions.
+
+    Summarize incident threads, find buried decisions across channels, or draft updates ready to post only after you approve.
+  uses:
+    - title: Catch up on busy channels fast
+      text: Summarize overnight discussions, key decisions, and open questions across channels you follow.
+    - title: Find buried links and files
+      text: Search messages and shared files to recover specs, screenshots, or answers from past threads.
+    - title: Draft and send team updates
+      text: Compose concise status posts or thread replies and send them only after your final approval.
+  demo:
+    surface: panel
+    caption: Summarize an overnight incident thread in Slack and prepare a status update.
+    steps:
+      - user: 'Summarize the latest discussion in #eng-release about the v2.4 rollout.'
+      - tool:
+          name: slack:search_messages
+          input: channel="#eng-release" query="v2.4 rollout"
+          output:
+            - 18 messages in thread · Canary hit 100% at 07:40
+            - 'Open question: confirm mobile cache TTL before full release'
+      - agent: 'Canary for v2.4 reached 100% with no error spike at 7:40 AM. One open item remains: confirming the mobile cache TTL before promoting globally.'
+zh:
+  title: Slack
+  tagline: 在 Atd 中检索 Slack 频道讨论、总结消息串并发送更新。
+  summary: 使用你的 Slack 应用凭据完成登录，按真实用户权限检索频道记录、速览长讨论串并经确认后发送团队同步。
+  overview: |-
+    无需被刷屏通知打断，即可提取 Slack 频道里的关键信息。只需填入一次 Slack 应用客户端 ID 与密钥（安全存于 macOS 钥匙串）并登录个人账号即可使用。
+
+    无论是快速回顾长讨论串、找回历史共享文件，还是起草团队同步消息，所有对外发送都会先经过你的确认。
+  uses:
+    - title: 快速跟进高频频道动态
+      text: 一键总结隔夜讨论、核心结论与尚未解答的问题，省去逐条爬楼。
+    - title: 找回散落的决策与文件
+      text: 跨频道搜索聊天记录与共享文件，迅速定位历史方案链接与截图。
+    - title: 起草并审慎发送消息
+      text: 在面板中拟定简洁的进度同步或回复，经你点头后再发送到对应频道。
+  demo:
+    surface: panel
+    caption: '总结 Slack #eng-release 频道关于 v2.4 发布的最新讨论。'
+    steps:
+      - user: '帮我总结一下 Slack #eng-release 频道里关于 v2.4 发布的最新讨论。'
+      - tool:
+          name: slack:search_messages
+          input: channel="#eng-release" query="v2.4 rollout"
+          output:
+            - 消息串共 18 条 · 灰度已于 07:40 达到 100%
+            - 待确认项：全量前需核对移动端缓存 TTL
+      - agent: v2.4 灰度已于 07:40 平稳放量至 100%，无异常报错；全量发布前还需确认移动端缓存 TTL 设置。

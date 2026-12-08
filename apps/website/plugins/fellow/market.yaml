@@ -1,0 +1,57 @@
+category: productivity
+order: 432
+updated: 2026-12-08
+en:
+  title: Fellow
+  tagline: Prepare Fellow meeting agendas, notes, and action items in Atd.
+  summary: Connect Fellow with your workspace OAuth client ID to inspect 1-on-1 agendas, review recurring meeting notes, and track action items.
+  overview: |-
+    Make every 1-on-1 and team sync more prepared and accountable. Enter your Fellow OAuth Client ID once and sign in to access your structured meeting agendas, collaborative notes, and assigned action items.
+
+    Pull carryover items before a recurring meeting or draft talking points directly from your current work while approving any updates.
+  uses:
+    - title: Prep 1-on-1 and staff agendas
+      text: Review last week’s notes and open action items so every recurring meeting starts in context.
+    - title: Track assigned action items
+      text: Surface incomplete follow-ups across all your meetings without checking each note manually.
+    - title: Add talking points in seconds
+      text: Draft structured agenda items and discussion questions straight from your task panel.
+  demo:
+    surface: panel
+    caption: Review open Fellow action items ahead of your weekly engineering staff meeting.
+    steps:
+      - user: Check my Fellow notes for open action items from last week’s Engineering Staff sync.
+      - tool:
+          name: fellow:list_action_items
+          input: meeting="Engineering Staff" status="open"
+          output:
+            - 'Share on-call rotation proposal · Owner: Jordan'
+            - 'Confirm Q3 intern project list · Owner: You'
+      - agent: '2 action items remain open from last week’s Engineering Staff sync: Jordan’s on-call rotation proposal and your Q3 intern project list.'
+zh:
+  title: Fellow
+  tagline: 在 Atd 中高效筹备 Fellow 会议议程、纪要与行动项。
+  summary: 填写 Fellow OAuth 客户端 ID 并登录后，随时查阅 1-on-1 议程、例会纪要与待办行动项。
+  overview: |-
+    让每一次 1-on-1 与跨部门例会都有备而来、闭环落地。填入你的 Fellow OAuth 客户端 ID 并完成授权后，即可读取结构化会议议程、协作纪要与分配的行动项。
+
+    会前一键回顾遗留待办，或根据当前工作进展快速补充讨论议题，所有修改均需你确认。
+  uses:
+    - title: 轻松筹备 1-on-1 与例会议程
+      text: 会前自动拉取上次纪要与遗留行动项，让每次周期会议衔接顺畅。
+    - title: 跨会议追踪待办行动项
+      text: 集中查看所有会议中尚未关闭的跟进事项，避免遗漏承诺。
+    - title: 快速拟定讨论要点
+      text: 直接结合手头任务为即将召开的例会起草清晰议题。
+  demo:
+    surface: panel
+    caption: 会前检查 Fellow 研发周例会遗留的未完成行动项。
+    steps:
+      - user: 帮我查一下 Fellow 里上周研发周例会还有哪些未完成的行动项。
+      - tool:
+          name: fellow:list_action_items
+          input: meeting="Engineering Staff" status="open"
+          output:
+            - 同步值班轮换方案 · 负责人：Jordan
+            - 确认 Q3 实习生课题清单 · 负责人：你
+      - agent: 上周研发周例会还有 2 项未完成行动项：Jordan 的值班轮换方案，以及你负责确认的 Q3 实习生课题清单。

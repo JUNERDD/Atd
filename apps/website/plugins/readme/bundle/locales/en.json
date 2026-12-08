@@ -1,0 +1,4 @@
+{
+  "settings.docsHost.title": "ReadMe Docs Hostname",
+  "settings.docsHost.desc": "Your ReadMe project subdomain (e.g. your-project.readme.io) or custom HTTPS documentation domain."
+}

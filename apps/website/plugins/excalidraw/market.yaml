@@ -1,0 +1,59 @@
+category: productivity
+order: 437
+updated: 2026-12-08
+shelfFeatured: true
+authMode: none
+en:
+  title: Excalidraw
+  tagline: Sketch hand-drawn architecture diagrams and flows instantly.
+  summary: Zero-setup access to Excalidraw so Atd can generate clean hand-drawn system diagrams, flowcharts, and editable encrypted share links right away.
+  overview: |-
+    Turn architecture ideas and state machines into clean, hand-drawn diagrams the moment you add this plugin—no account or sign-in required.
+
+    Describe a system topology, sequence, or product flow in plain language and get an editable Excalidraw diagram you can tweak or share with your team immediately.
+  uses:
+    - title: Sketch system architecture in seconds
+      text: Generate readable hand-drawn service maps, data pipelines, and network diagrams from prose or code.
+    - title: Export editable shareable links
+      text: Open generated sketches directly in Excalidraw to rearrange boxes or collaborate live.
+    - title: Visualize flows with zero setup
+      text: Start diagramming right after clicking add—no sign-in, API key, or local tools required.
+  demo:
+    surface: panel
+    caption: Generate an editable Excalidraw architecture sketch straight from a text prompt.
+    steps:
+      - user: 'Draw an Excalidraw diagram showing our webhook ingestion flow: API Gateway → Queue → Worker → Postgres.'
+      - tool:
+          name: excalidraw:create_view
+          input: elements="API Gateway -> Queue -> Worker -> Postgres + Dead Letter Queue"
+          output:
+            - Rendered 5 labeled nodes and 4 directional connectors
+            - Shareable editable link generated
+      - agent: Created your webhook ingestion sketch in Excalidraw, including a dead-letter branch off the queue. Open the link anytime to edit labels or layout.
+zh:
+  title: Excalidraw
+  tagline: 零配置即时生成可编辑的手绘风架构图与流程图。
+  summary: 无需登录，添加即可在对话中用自然语言绘制手绘风格系统架构图、状态流转图，并导出可编辑分享链接。
+  overview: |-
+    添加即可开箱绘制开发者最喜爱的手绘风格白板图，无需注册账号或配置任何凭据。
+
+    只需用自然语言描述服务拓扑、数据流或状态机，即可立即生成结构清晰且支持继续编辑的 Excalidraw 图表与加密分享链接。
+  uses:
+    - title: 几秒钟画出系统架构图
+      text: 从文字方案或代码逻辑直接生成易读的手绘风服务拓扑与数据流图。
+    - title: 导出可二次编辑的分享链接
+      text: 一键在 Excalidraw 打开生成的草图，随时微调布局或发给团队协作。
+    - title: 免登录零配置即点即用
+      text: 添加后立即可开始绘图，无需配置密钥或安装任何本机依赖。
+  demo:
+    surface: panel
+    caption: 用自然语言即时生成可编辑的 Excalidraw Webhook 架构草图。
+    steps:
+      - user: 帮我用 Excalidraw 画一张 Webhook 接入架构图：API 网关 → 队列 → Worker → Postgres。
+      - tool:
+          name: excalidraw:create_view
+          input: elements="API 网关 -> 队列 -> Worker -> Postgres + 死信队列"
+          output:
+            - 已绘制 5 个带标签节点与 4 条流向连线
+            - 已生成可编辑分享链接
+      - agent: 已为你生成 Webhook 接入架构手绘图，并补充了队列的死信分支。点击链接即可继续调整排版或分享给团队。

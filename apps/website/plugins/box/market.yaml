@@ -1,0 +1,57 @@
+category: productivity
+order: 425
+updated: 2026-12-08
+en:
+  title: Box
+  tagline: Search enterprise Box files and extract document insights safely.
+  summary: Connect your Box Content Cloud using your Box app credentials to find files, extract text, and ask Box AI questions right from Atd.
+  overview: |-
+    Work with governed enterprise documents without downloading sensitive files locally. Enter your Box Developer Console credentials once—the secret stays safely in macOS Keychain—and sign in with your Box account.
+
+    Search folders, extract clauses from contracts, or summarize project files while honoring your organization’s Box permissions and admin policies.
+  uses:
+    - title: Locate governed enterprise files
+      text: Search Box folders, metadata, and file contents with your existing Box permissions.
+    - title: Extract text and key terms
+      text: Pull structured fields, dates, and summaries from PDFs, agreements, and reports.
+    - title: Leverage Box AI in workflow
+      text: Ask questions across approved enterprise documents without leaving your task.
+  demo:
+    surface: panel
+    caption: Search Box Legal folders for an executed NDA and extract renewal terms.
+    steps:
+      - user: Find the signed NDA with Horizon Labs in Box and check its expiration date.
+      - tool:
+          name: box:search_files
+          input: query="Horizon Labs NDA" folder="Legal"
+          output:
+            - Horizon_Labs_Mutual_NDA_Signed.pdf · Legal/Executed
+            - 'Effective: 2025-03-01 · Term: 3 years (expires 2028-03-01)'
+      - agent: Found "Horizon_Labs_Mutual_NDA_Signed.pdf" in Legal/Executed. It took effect on March 1, 2025 with a 3-year term expiring March 1, 2028.
+zh:
+  title: Box
+  tagline: 在 Atd 中安全检索企业 Box 内容云并提取文档要点。
+  summary: 使用你的 Box 应用凭据连接安全内容云，在对话中查找受管文件、提取合同条款并调用 Box AI 分析文档。
+  overview: |-
+    无需将敏感企业文档下载至本地，即可在对话中高效查阅分析。填入你的 Box 开发者控制台客户端 ID 与密钥（安全存于 macOS 钥匙串）并完成登录后即可使用。
+
+    支持按组织权限检索文件夹、提取合同与报告正文，并严格遵循 Box 企业治理策略。
+  uses:
+    - title: 精准检索受管企业文件
+      text: 按原有 Box 权限检索目录、元数据与文件内容，快速找到归档资料。
+    - title: 自动提取正文与关键条款
+      text: 从合同、PDF 与业务报告中提炼生效日期、核心条款与摘要。
+    - title: 在工作流中结合 Box AI
+      text: 围绕已授权的企业文档直接提问对比，加速法务与业务审阅。
+  demo:
+    surface: panel
+    caption: 检索 Box 法务目录中的已签署保密协议并核对到期日。
+    steps:
+      - user: 在 Box 里找一下与 Horizon Labs 签署的 NDA，帮我确认到期时间。
+      - tool:
+          name: box:search_files
+          input: query="Horizon Labs NDA" folder="Legal"
+          output:
+            - Horizon_Labs_Mutual_NDA_Signed.pdf · Legal/Executed
+            - 生效日期：2025-03-01 · 有效期 3 年（2028-03-01 到期）
+      - agent: 已在 Legal/Executed 找到《Horizon_Labs_Mutual_NDA_Signed.pdf》，协议自 2025 年 3 月 1 日生效，有效期 3 年，将于 2028 年 3 月 1 日到期。

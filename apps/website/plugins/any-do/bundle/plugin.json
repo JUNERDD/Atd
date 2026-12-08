@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "any-do",
+  "version": "1.0.0",
+  "description": "Connect Atd to Any.do to manage personal tasks, subtasks, recurring reminders, calendars, and shared boards.",
+  "homepage": "https://www.any.do",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["any-do", "tasks", "reminders", "calendar", "productivity"]
+}

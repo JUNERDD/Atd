@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mural",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mural to read workshop canvases, organize research findings, and create visual collaboration items.",
+  "homepage": "https://www.mural.co",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["mural", "whiteboard", "design-thinking", "retrospectives", "workshops"]
+}

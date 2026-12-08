@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "notion",
+  "version": "1.0.0",
+  "description": "Connect Atd to Notion to search workspaces, read and edit pages, add comments, and manage databases.",
+  "homepage": "https://developers.notion.com/docs/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["notion", "wiki", "docs", "databases", "knowledge-base"]
+}

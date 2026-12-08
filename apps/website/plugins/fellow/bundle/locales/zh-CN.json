@@ -1,0 +1,4 @@
+{
+  "settings.clientId.title": "Fellow OAuth 客户端 ID",
+  "settings.clientId.desc": "在 Fellow 工作区集成设置中配置的公开 OAuth 客户端 ID。"
+}

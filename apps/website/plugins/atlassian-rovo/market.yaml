@@ -1,0 +1,58 @@
+category: productivity
+order: 404
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Atlassian Rovo
+  tagline: Search and update Jira, Confluence, Bitbucket, and Loom together.
+  summary: Connect your Atlassian Cloud workspace with one sign-in to inspect issues, read Confluence specs, check pull requests, and update tickets.
+  overview: |-
+    Bring Jira, Confluence, Jira Service Management, Compass, Bitbucket, and Loom into one connected workflow. Atlassian Rovo inherits your exact Atlassian Cloud permissions so Atd only sees what you can access.
+
+    Draft Jira issues from design docs, summarize Confluence pages before meetings, or trace related tickets and pull requests without juggling browser tabs.
+  uses:
+    - title: Triage and update Jira issues
+      text: Search sprints, inspect blockers, transition statuses, and create linked issues with approval.
+    - title: Read and draft Confluence pages
+      text: Pull architecture decisions, product specs, and meeting notes straight into your active task.
+    - title: Connect code, incidents, and Loom
+      text: Cross-reference Bitbucket pull requests, JSM incidents, and Loom updates in one thread.
+  demo:
+    surface: panel
+    caption: Search Jira blockers and link them to the matching Confluence launch spec.
+    steps:
+      - user: Find open release blockers in Jira project CORE and pull the rollout plan from Confluence.
+      - tool:
+          name: atlassian-rovo:search
+          input: query="project = CORE AND priority = High" products="jira,confluence"
+          output:
+            - CORE-284 · Fix webhook timeout under load (In Progress)
+            - Confluence · Q2 Core Rollout Checklist (Updated 2h ago)
+      - agent: Found 1 high-priority blocker (CORE-284) and the latest Q2 Core Rollout Checklist in Confluence. Want me to summarize launch readiness?
+zh:
+  title: Atlassian Rovo
+  tagline: 一站式联动 Jira、Confluence、Bitbucket 与 Loom。
+  summary: 一键登录 Atlassian Cloud，在 Atd 中跨产品检索与更新 Jira 任务、Confluence 文档、Bitbucket 代码评审与 Loom 视频记录。
+  overview: |-
+    通过单一官方连接打通 Jira、Confluence、Jira Service Management、Compass、Bitbucket 与 Loom。所有查询均继承你在 Atlassian Cloud 中的真实账号权限。
+
+    无论是在会前速览 Confluence 方案、根据排障结论创建 Jira 缺陷，还是关联代码评审与工单状态，都不必离开当前工作面板。
+  uses:
+    - title: 高效检索与流转 Jira 工单
+      text: 查询迭代阻塞项、核对优先级，并在确认后创建或流转关联任务。
+    - title: 速读与起草 Confluence 文档
+      text: 直接拉取产品需求、技术方案与会议纪要，为当前任务补充准确上下文。
+    - title: 串联代码、告警与 Loom 同步
+      text: 在同一对话里对照 Bitbucket 合并请求、服务台工单与 Loom 录屏摘要。
+  demo:
+    surface: panel
+    caption: 检索 Jira 项目高优阻塞项并对照 Confluence 发布清单。
+    steps:
+      - user: 查一下 Jira CORE 项目里未解决的高优阻塞，再把 Confluence 里的发布计划找出来。
+      - tool:
+          name: atlassian-rovo:search
+          input: query="project = CORE AND priority = High" products="jira,confluence"
+          output:
+            - CORE-284 · 高并发下 Webhook 超时修复（进行中）
+            - Confluence · Q2 核心版本发布检查清单（2 小时前更新）
+      - agent: 找到 1 条高优阻塞项 CORE-284，以及 2 小时前更新的《Q2 核心版本发布检查清单》。需要我汇总当前发布就绪情况吗？
