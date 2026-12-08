@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openalex",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for exploring the CC0 OpenAlex scholarly knowledge graph of works, authors, institutions, journals, and citation networks.",
+  "homepage": "https://docs.openalex.org/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["openalex", "scholarly-graph", "citations", "bibliometrics", "cc0", "research"]
+}

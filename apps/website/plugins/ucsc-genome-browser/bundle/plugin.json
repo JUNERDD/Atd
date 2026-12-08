@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ucsc-genome-browser",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the public UCSC Genome Browser Web REST API for reference DNA sequences, genomic tracks, and evolutionary conservation scores.",
+  "homepage": "https://genome.ucsc.edu/goldenPath/help/api.html",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ucsc-genome-browser", "genomics", "dna-sequence", "tracks", "phylop", "hg38"]
+}

@@ -1,0 +1,57 @@
+category: science
+order: 712
+updated: 2026-12-08
+en:
+  title: PubChem
+  tagline: Look up chemical properties, SMILES, CIDs, and GHS safety data.
+  summary: Queries NIH/NCBI PubChem PUG-REST to convert chemical identifiers, retrieve molecular properties and bioassays, and check GHS hazard warnings.
+  overview: |-
+    Look up authoritative chemical data without leaving your research notes. This skill queries the official NIH/NCBI PubChem PUG-REST and PUG-View interfaces to resolve compound names, CIDs, SMILES, and InChIKeys into physicochemical properties, bioassay summaries, and GHS hazard classifications.
+
+    No account is required, and batch CID queries automatically respect PubChem’s 5 requests/second limit.
+  uses:
+    - title: Normalize chemical identifiers
+      text: Convert between trivial names, IUPAC names, PubChem CIDs, Canonical SMILES, and InChIKeys accurately.
+    - title: Inspect physicochemical properties
+      text: Retrieve molecular weight, formula, XLogP, TPSA, and hydrogen-bond counts in a single batched call.
+    - title: Check GHS hazard classifications
+      text: Pull official safety pictograms and hazard statements from PubChem PUG-View before lab work.
+  demo:
+    surface: panel
+    caption: Look up physicochemical descriptors and GHS hazard statements for a compound on PubChem.
+    steps:
+      - user: Get the PubChem CID, InChIKey, XLogP, TPSA, and GHS hazards for imatinib.
+      - tool:
+          name: bash
+          input: curl -s "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/imatinib/property/.../JSON"
+          output:
+            - 'CID: 5291 · Formula: C29H31N7O · MW: 493.6 g/mol'
+            - 'XLogP: 3.0 · TPSA: 86.3 Å² · InChIKey: KTUFNOKKBVMGRW-UHFFFAOYSA-N'
+      - agent: Imatinib (PubChem CID 5291) has MW 493.6 g/mol, XLogP 3.0, TPSA 86.3 Å², and GHS H302/H360/H373 hazard flags. Want its bioassay summary as well?
+zh:
+  title: PubChem
+  tagline: 按化合物名、CID 或 SMILES 查询理化性质与 GHS 安全警示。
+  summary: 调用 NIH/NCBI PubChem 官方 PUG-REST 接口，实现化合物标识符互转、理化性质查询、生物活性摘要与 GHS 危险性核查。
+  overview: |-
+    在实验设计或文献阅读中随时核查权威化合物数据。本技能直连 NIH/NCBI PubChem 官方公开接口，支持将化合物名称、CID、SMILES 或 InChIKey 转换为分子式、XLogP、TPSA、生物测定摘要与 GHS 安全警示。
+
+    免登录即用，批量查询时自动遵循每秒不超过 5 次请求的官方限速要求。
+  uses:
+    - title: 统一化合物标识符
+      text: 在俗名、IUPAC 名、PubChem CID、SMILES 与 InChIKey 之间准确转换核对。
+    - title: 批量拉取理化描述符
+      text: 一次查询即可获取分子量、脂水分配系数 XLogP、极性表面积 TPSA 与氢键数。
+    - title: 核查 GHS 实验室安全分类
+      text: 通过 PUG-View 快速提取化合物的危险性说明与实验室安全注意事项。
+  demo:
+    surface: panel
+    caption: 通过 PubChem 查询伊马替尼的理化属性与 GHS 危险性警示。
+    steps:
+      - user: 帮我查一下伊马替尼的 PubChem CID、InChIKey、XLogP、TPSA 和 GHS 安全提示。
+      - tool:
+          name: bash
+          input: curl -s "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/imatinib/property/.../JSON"
+          output:
+            - 'CID: 5291 · 分子式 C29H31N7O · 分子量 493.6 g/mol'
+            - 'XLogP: 3.0 · TPSA: 86.3 Å² · InChIKey: KTUFNOKKBVMGRW-UHFFFAOYSA-N'
+      - agent: 伊马替尼（PubChem CID 5291）分子量为 493.6 g/mol，XLogP 3.0，TPSA 86.3 Å²，GHS 标注 H302/H360/H373 风险提示。需要继续查看它的生物测定摘要吗？

@@ -1,0 +1,57 @@
+category: science
+order: 740
+updated: 2026-12-08
+en:
+  title: MuJoCo
+  tagline: Model MJCF robots, audit contact physics, and tune MuJoCo sims.
+  summary: Guides local physics simulation with Google DeepMind’s Apache-2.0 MuJoCo engine for MJCF modeling, contact stability audits, actuator tuning, and Sim2Real.
+  overview: |-
+    Build physically realistic, numerically stable robotics simulations faster. This skill teaches Atd best practices for Google DeepMind’s open-source MuJoCo engine—from clean MJCF XML structure and visual/collision geom separation to inertia validation, contact stiffness tuning, and MuJoCo MPC task setup.
+
+    Runs completely locally with your Python or C++ MuJoCo installation, requiring zero cloud sign-in.
+  uses:
+    - title: Author clean MJCF robot models
+      text: Structure defaults, collision primitives, joint limits, and keyframes without redundant XML boilerplate.
+    - title: Debug contact jitter and explosions
+      text: Audit timesteps, implicit integrators, inertia tensors, armature, and solver warnings in seconds.
+    - title: Prepare Sim2Real validation sweeps
+      text: Tune actuator force ranges, friction parameters, and domain randomization bounds before real-robot transfer.
+  demo:
+    surface: panel
+    caption: Audit an MJCF quadruped model in local MuJoCo for inertia, contact, and stability warnings.
+    steps:
+      - user: Audit robot/quadruped.xml in MuJoCo for unstable contacts, timestep issues, and inertia warnings.
+      - tool:
+          name: bash
+          input: python3 -c "import mujoco; m=mujoco.MjModel.from_xml_path('robot/quadruped.xml'); ..."
+          output:
+            - Loaded 18 bodies, 12 actuators · detected 2 visual meshes enabled for collision
+            - '1000-step drop test: high solver iterations with Euler @ 0.005s; implicitfast @ 0.002s stable'
+      - agent: 'Audited robot/quadruped.xml in MuJoCo: two visual meshes had collision enabled and the 5 ms Euler timestep caused foot bounce. Switching to capsule foot geoms and implicitfast at 2 ms stabilized the 1000-step rollout.'
+zh:
+  title: MuJoCo
+  tagline: 指导 MJCF 机器人建模、接触力学排障与 Sim2Real 物理仿真。
+  summary: 基于 Google DeepMind 开源 MuJoCo 物理引擎，辅助编写规范 MJCF 模型、排查接触抖动与惯量异常并优化 Sim2Real 参数。
+  overview: |-
+    更高效地构建高保真且数值稳定的机器人物理仿真。本技能沉淀了 Google DeepMind 开源 MuJoCo 引擎的工程实践，覆盖 MJCF/XML 结构化建模、视觉与碰撞几何分离、惯量张量核查、接触稳定性排障与 MPC 仿真调优。
+
+    纯本地 Python 或 C++ 运行，免云端登录，即装即用。
+  uses:
+    - title: 编写规范可维护的 MJCF 模型
+      text: 合理拆分 default 类、简化碰撞体、约束关节限位并配置标准初始关键帧。
+    - title: 快速定位接触抖动与仿真发散
+      text: 自动检查时间步长、隐式积分器、关节电枢与求解器告警，消除穿透和弹跳。
+    - title: 校准 Sim2Real 关键物理参数
+      text: 核对执行器力矩上限、摩擦系数与域随机化区间，缩小仿真与真机差距。
+  demo:
+    surface: panel
+    caption: 使用本地 MuJoCo 审计四足机器人 MJCF 模型的碰撞与数值稳定性。
+    steps:
+      - user: 帮我用本地 MuJoCo 检查 robot/quadruped.xml 里的接触稳定性、步长和惯量问题。
+      - tool:
+          name: bash
+          input: python3 -c "import mujoco; m=mujoco.MjModel.from_xml_path('robot/quadruped.xml'); ..."
+          output:
+            - 已加载 18 个刚体与 12 个执行器 · 发现 2 个视觉网格误开启碰撞
+            - 1000 步跌落测试：0.005s Euler 存在足端弹跳；改用 0.002s implicitfast 后稳定收敛
+      - agent: 已完成 quadruped.xml 体检：两处视觉网格误参与碰撞且 5 ms Euler 步长导致足端弹跳。将足端替换为胶囊碰撞体并改用 2 ms implicitfast 积分器后，1000 步测试已完全稳定。

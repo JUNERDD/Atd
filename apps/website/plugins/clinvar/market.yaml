@@ -1,0 +1,57 @@
+category: science
+order: 724
+updated: 2026-12-08
+en:
+  title: ClinVar
+  tagline: Check human variant pathogenicity, review stars, and evidence.
+  summary: Queries NIH/NCBI ClinVar for germline and somatic variant classifications, review status stars, associated phenotypes, and conflicting assertions.
+  overview: |-
+    Review authoritative NIH/NCBI clinical variant interpretations in seconds. This skill searches ClinVar by gene, rsID, HGVS expression, or Variation ID to extract pathogenicity classifications, review status star ratings, evaluation dates, and linked diseases.
+
+    No login is needed under standard NCBI limits, and summaries always flag review strength and any conflicting submissions.
+  uses:
+    - title: Verify clinical pathogenicity tiers
+      text: Look up Pathogenic, Likely Pathogenic, VUS, or Benign classifications along with review star levels (0–4 stars).
+    - title: Spot conflicting assertions quickly
+      text: Inspect whether an expert panel reviewed a variant or if clinical labs submitted discordant classifications.
+    - title: Link variants to disease traits
+      text: Retrieve associated hereditary conditions, MedGen links, and canonical VCV identifiers for variant reports.
+  demo:
+    surface: panel
+    caption: Look up ClinVar germline classification and expert-panel review status for a BRCA1 variant.
+    steps:
+      - user: Check ClinVar classification and review stars for BRCA1 rs80357906.
+      - tool:
+          name: bash
+          input: curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=17661&retmode=json"
+          output:
+            - VCV000017661 · BRCA1 c.5266dup (p.Gln1756fs)
+            - 'Germline: Pathogenic · Review: 3 stars (reviewed by expert panel · ENIGMA)'
+      - agent: ClinVar (VCV000017661) classifies BRCA1 c.5266dup as Pathogenic for hereditary breast and ovarian cancer syndrome with 3-star expert-panel review (ENIGMA).
+zh:
+  title: ClinVar
+  tagline: 检索人类基因变异临床致病性分级、审核星级与表型证据。
+  summary: 调用 NIH/NCBI ClinVar 官方接口查询胚系与体细胞变异致病性分级、专家评审星级、关联疾病表型及冲突判读提示。
+  overview: |-
+    快速核验 NIH/NCBI 权威人类遗传变异临床解读。本技能支持按基因、rsID、HGVS 命名或 VCV 编号查询 ClinVar，自动提取致病性分级、0–4 星审核等级、最新评估日期及关联遗传病。
+
+    免登录即可使用，汇总结果始终清晰标明审核星级与是否存在不同实验室间的冲突判读。
+  uses:
+    - title: 核查致病性分级与星级
+      text: 提取 Pathogenic、Likely Pathogenic、VUS 或 Benign 分类以及对应的专家评审星级。
+    - title: 及时识别冲突临床判读
+      text: 一目了然地区分经由专家委员会审定的共识变异与存在分歧的提交记录。
+    - title: 关联临床表型与 VCV 编号
+      text: 输出规范 VCV 编号、相关遗传综合征与最近评估日期，便于整理变异报告。
+  demo:
+    surface: panel
+    caption: 查询 BRCA1 变异 rs80357906 在 ClinVar 中的致病性分级与专家审核星级。
+    steps:
+      - user: 帮我查一下 BRCA1 rs80357906 在 ClinVar 里的致病性分级和审核星级。
+      - tool:
+          name: bash
+          input: curl -s "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi?db=clinvar&id=17661&retmode=json"
+          output:
+            - VCV000017661 · BRCA1 c.5266dup (p.Gln1756fs)
+            - 胚系分级：Pathogenic · 审核状态：3 星（ENIGMA 专家组审定）
+      - agent: ClinVar（VCV000017661）将 BRCA1 c.5266dup 判定为致病性变异（Pathogenic），关联遗传性乳腺癌/卵巢癌综合征，审核等级为 3 星（ENIGMA 专家委员会审定）。

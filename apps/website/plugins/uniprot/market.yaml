@@ -1,0 +1,57 @@
+category: science
+order: 721
+updated: 2026-12-08
+en:
+  title: UniProt
+  tagline: Query Swiss-Prot protein sequences, functions, PTMs, and ID mappings.
+  summary: Queries the official UniProt REST API for curated protein sequences, functional domains, post-translational modifications, and cross-database ID mapping.
+  overview: |-
+    Access the world’s reference protein knowledgebase directly from Atd. This skill queries the official UniProt Consortium API to pull reviewed Swiss-Prot annotations, FASTA sequences, subcellular localization, PTM sites, and batch identifier conversions across Ensembl, PDB, and Gene symbols.
+
+    Works immediately without login while preserving CC-BY-4.0 UniProt attribution.
+  uses:
+    - title: Retrieve reviewed Swiss-Prot entries
+      text: Look up canonical protein functions, catalytic sites, disease variants, and FASTA sequences by gene or accession.
+    - title: Inspect PTMs and localization
+      text: Extract phosphorylation, ubiquitination, disulfide bonds, and subcellular compartment annotations cleanly.
+    - title: Run cross-database ID mapping
+      text: Convert lists of gene symbols, Ensembl IDs, or PDB chains to canonical UniProt accessions in batch.
+  demo:
+    surface: panel
+    caption: Fetch reviewed human Swiss-Prot annotations and key phosphorylation sites for TP53.
+    steps:
+      - user: 'Look up reviewed human TP53 in UniProt: accession, length, localization, and key PTM sites.'
+      - tool:
+          name: bash
+          input: curl -s "https://rest.uniprot.org/uniprotkb/P04637.json"
+          output:
+            - P04637 (P53_HUMAN) · Reviewed Swiss-Prot · 393 aa
+            - 'Subcellular: Nucleus, Cytoplasm · 42 curated PTM sites (incl. Ser15, Ser20, Ser46)'
+      - agent: Human TP53 (UniProt P04637, 393 aa, reviewed Swiss-Prot) localizes primarily to the nucleus and carries 42 curated PTM annotations including DNA-damage phosphorylation at Ser15 and Ser20.
+zh:
+  title: UniProt
+  tagline: 查询 Swiss-Prot 蛋白序列、功能注释、翻译后修饰与跨库 ID 映射。
+  summary: 调用 UniProt Consortium 官方公开接口，检索人工审校蛋白序列、亚细胞定位、翻译后修饰及批量跨库标识符映射。
+  overview: |-
+    在对话中直连全球权威蛋白质知识库。本技能调用 UniProt 官方接口优先拉取人工审校的 Swiss-Prot 条目、FASTA 序列、功能位点、翻译后修饰与亚细胞定位，并支持在基因名、Ensembl、PDB 与 UniProt 编号间批量映射。
+
+    免登录即可使用，遵循 UniProt CC-BY-4.0 开放署名规范。
+  uses:
+    - title: 检索人工审校 Swiss-Prot 条目
+      text: 按基因名或登录号获取权威蛋白功能描述、活性位点与标准 FASTA 序列。
+    - title: 提取翻译后修饰与定位注释
+      text: 快速整理磷酸化、泛素化、二硫键及细胞器亚细胞定位记录。
+    - title: 批量完成跨库 ID 映射
+      text: 一键将基因列表、Ensembl 或 PDB 编号转换为规范的 UniProt Accession。
+  demo:
+    surface: panel
+    caption: 查询人源 TP53 的 Swiss-Prot 审校信息与关键磷酸化修饰位点。
+    steps:
+      - user: 用 UniProt 查一下人源 TP53 的登录号、序列长度、亚细胞定位和关键翻译后修饰位点。
+      - tool:
+          name: bash
+          input: curl -s "https://rest.uniprot.org/uniprotkb/P04637.json"
+          output:
+            - P04637 (P53_HUMAN) · Swiss-Prot 已审校 · 393 aa
+            - 定位：细胞核、细胞质 · 含 42 处人工审校修饰位点（含 Ser15/Ser20/Ser46）
+      - agent: 人源 TP53（UniProt P04637，393 aa）为已审校 Swiss-Prot 条目，主要定位于细胞核，包含 Ser15、Ser20 等 42 处翻译后修饰注释。需要导出它的 FASTA 序列吗？

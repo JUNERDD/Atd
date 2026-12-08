@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "carto",
+  "version": "1.0.0",
+  "description": "Connect Atd to your CARTO cloud-native spatial analytics account with regional tenant URL configuration and MIT-licensed CARTO agent skills.",
+  "homepage": "https://github.com/CartoDB/agent-skills",
+  "repository": "https://github.com/CartoDB/agent-skills",
+  "license": "MIT",
+  "author": {
+    "name": "CARTO",
+    "url": "https://carto.com"
+  },
+  "keywords": ["carto", "geospatial", "spatial-sql", "location-intelligence", "gis"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "mcpPolicies": {
+        "carto": {
+          "allowedHostSuffixes": [".api.carto.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

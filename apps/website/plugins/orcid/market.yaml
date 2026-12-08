@@ -1,0 +1,57 @@
+category: science
+order: 709
+updated: 2026-12-08
+en:
+  title: ORCID
+  tagline: Disambiguate researchers and read public ORCID profiles and works.
+  summary: Queries the official ORCID Public API v3.0 to resolve researcher identities, inspect public affiliations and education, and list verified works.
+  overview: |-
+    Solve author name ambiguity cleanly during literature reviews, speaker research, or grant vetting. This skill reads the official ORCID Public API v3.0 to look up researchers by name and affiliation or inspect any ORCID iD’s public profile.
+
+    Read-only access to public CC0 ORCID records works immediately without sign-in.
+  uses:
+    - title: Disambiguate common author names
+      text: Match researchers reliably by combining name, affiliation, and known paper DOIs to find the right ORCID iD.
+    - title: Aggregate public publication lists
+      text: Pull a scholar’s self-curated works list with linked DOIs and PMIDs across journals and preprints.
+    - title: Review academic affiliations
+      text: Inspect public employment, education, and grant funding summaries directly inside your research workspace.
+  demo:
+    surface: panel
+    caption: Resolve a researcher’s ORCID iD and summarize public affiliations and recent works.
+    steps:
+      - user: Look up the public ORCID profile for 0000-0002-1825-0097 and list recent works.
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://pub.orcid.org/v3.0/0000-0002-1825-0097/works"'
+          output:
+            - Josiah Carberry · Brown University (Psychoceramics)
+            - 7 public works with linked DOIs returned
+      - agent: Retrieved the public ORCID record for Josiah Carberry (0000-0002-1825-0097), including Brown University affiliation and 7 linked works.
+zh:
+  title: ORCID
+  tagline: 按 ORCID iD 消歧研究者身份，查询公开履历与代表作列表。
+  summary: 调用 ORCID 官方公开接口 v3.0 解析研究者身份、检索机构任职与教育背景并汇总关联 DOI 的公开成果。
+  overview: |-
+    在文献调研、审稿人背景核查或合作者检索中彻底消除同名学者歧义。本技能直连 ORCID 官方 v3.0 公开接口，支持按姓名与机构定位准确 ORCID iD，并读取公开档案中的任职、教育与成果列表。
+
+    公开档案遵循 CC0 协议，只读查询免登录即开即用。
+  uses:
+    - title: 精准消歧同名学者
+      text: 结合姓名、所属机构与已知论文 DOI 快速锁定唯一对应的 ORCID iD。
+    - title: 汇总公开代表作清单
+      text: 读取研究者自行维护的成果列表，并附带各篇论文的 DOI 或 PMID 链接。
+    - title: 核查学术任职与背景
+      text: 在任务面板直接查看公开的教育经历、任职机构与项目资助摘要。
+  demo:
+    surface: panel
+    caption: 查询指定 ORCID iD 的公开研究者档案与关联成果。
+    steps:
+      - user: 帮我查一下 ORCID 0000-0002-1825-0097 的公开档案和近期成果。
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://pub.orcid.org/v3.0/0000-0002-1825-0097/works"'
+          output:
+            - Josiah Carberry · Brown University
+            - 返回 7 项带 DOI 关联的公开成果
+      - agent: 已拉取 ORCID 0000-0002-1825-0097（Josiah Carberry）的公开档案，包含布朗大学任职信息及 7 项关联成果。

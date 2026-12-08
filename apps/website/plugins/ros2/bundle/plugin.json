@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ros2",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for Open Robotics ROS 2 CLI and SDK workflows: node/topic/action diagnostics, TF/URDF validation, rosbag inspection, and Nav2/MoveIt debugging.",
+  "homepage": "https://docs.ros.org/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ros2", "robotics", "urdf", "tf2", "rosbag", "nav2", "open-robotics"]
+}

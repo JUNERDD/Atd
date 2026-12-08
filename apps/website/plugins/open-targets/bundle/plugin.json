@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "open-targets",
+  "version": "1.0.0",
+  "description": "Connect Atd to the official Open Targets Platform remote service to explore target-disease evidence, known drugs, genetic associations, and safety profiles.",
+  "homepage": "https://platform.opentargets.org/",
+  "repository": "https://github.com/opentargets/platform-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Open Targets",
+    "url": "https://www.opentargets.org"
+  },
+  "keywords": ["open-targets", "drug-discovery", "targets", "genetics", "gwas", "embl-ebi"]
+}

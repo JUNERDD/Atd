@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rcsb-pdb",
+  "version": "1.0.0",
+  "description": "Official MIT-licensed RCSB Protein Data Bank local integration via uvx rcsb-mcp for querying 3D macromolecular structures, ligands, and sequence coordinates.",
+  "homepage": "https://github.com/rcsb/rcsb-mcp",
+  "repository": "https://github.com/rcsb/rcsb-mcp",
+  "license": "MIT",
+  "author": {
+    "name": "RCSB Protein Data Bank",
+    "url": "https://www.rcsb.org"
+  },
+  "keywords": ["rcsb-pdb", "pdb", "structural-biology", "proteins", "ligands", "3d-structures"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh"
+        }
+      ]
+    }
+  }
+}

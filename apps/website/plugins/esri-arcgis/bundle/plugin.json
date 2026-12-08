@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "esri-arcgis",
+  "version": "1.0.0",
+  "description": "Official Esri ArcGIS remote developer documentation and location services paired with Apache-2.0 ArcGIS developer Agent Skills.",
+  "homepage": "https://github.com/Esri/esri-developer-agent-skills",
+  "repository": "https://github.com/Esri/esri-developer-agent-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Esri",
+    "url": "https://www.esri.com"
+  },
+  "keywords": ["esri", "arcgis", "gis", "geospatial", "maps", "location-services"]
+}

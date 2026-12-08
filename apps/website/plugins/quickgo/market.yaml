@@ -1,0 +1,57 @@
+category: science
+order: 730
+updated: 2026-12-08
+en:
+  title: QuickGO
+  tagline: Search Gene Ontology hierarchies and protein GO evidence codes.
+  summary: Queries EMBL-EBI QuickGO for Gene Ontology definitions, ancestor and descendant term graphs, and protein GO annotations filtered by experimental evidence.
+  overview: |-
+    Audit Gene Ontology annotations with full evidence transparency. QuickGO lets Atd resolve GO identifiers, traverse parent and child ontology relationships, and distinguish direct experimental protein annotations (IDA, IMP, IPI) from automated electronic inferences (IEA).
+
+    Works immediately without login against EMBL-EBI’s public QuickGO service.
+  uses:
+    - title: Traverse GO term hierarchies
+      text: Inspect definitions, synonyms, obsolete replacements, and ancestor/descendant graphs for any GO ID.
+    - title: Filter experimental GO evidence
+      text: Audit a protein’s GO annotations by separating wet-lab evidence codes from automated electronic assignments.
+    - title: Build accurate GO term subsets
+      text: Expand a parent biological process term into its descendant GO IDs for downstream enrichment scripts.
+  demo:
+    surface: panel
+    caption: Filter experimental Gene Ontology annotations for a human protein using QuickGO.
+    steps:
+      - user: List experimentally supported QuickGO Biological Process terms for human BECN1 (Q14457).
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.ebi.ac.uk/QuickGO/services/annotation/search?geneProductId=Q14457&aspect=biological_process..."'
+          output:
+            - GO:0000045 autophagosome assembly (IMP · IDA) · GO:0016236 macroautophagy (IMP)
+            - Filtered out 14 electronic-only (IEA) annotations
+      - agent: Retrieved experimentally backed Biological Process GO annotations for human BECN1 (Q14457), led by autophagosome assembly (GO:0000045, IDA/IMP) and macroautophagy (GO:0016236), excluding IEA-only entries.
+zh:
+  title: QuickGO
+  tagline: 检索 Gene Ontology 本体层级与蛋白质 GO 功能注释证据码。
+  summary: 调用 EMBL-EBI QuickGO 官方公开接口查询 GO 术语定义、祖先/子节点层级及按实验证据码筛选的蛋白功能注释。
+  overview: |-
+    严谨核验 Gene Ontology 注释及其实验依据。通过 EMBL-EBI QuickGO 公开接口，智能体可快速解析 GO 编号、遍历本体上下游层级，并清晰区分直接湿实验证据（IDA、IMP、IPI）与纯计算推断注释（IEA）。
+
+    免登录即开即用，适合功能注释核查与本体子集构建。
+  uses:
+    - title: 遍历 GO 本体上下游层级
+      text: 查看任意 GO 术语的定义、弃用替代项及祖先与子节点层级关系。
+    - title: 按实验证据码筛选注释
+      text: 剔除仅依赖电子推断（IEA）的条目，精准保留有实验文献支撑的蛋白功能注释。
+    - title: 生成下游分析 GO 子集
+      text: 一键展开父级生物学过程下的全部子 GO 编号，用于自定义富集脚本。
+  demo:
+    surface: panel
+    caption: 通过 QuickGO 筛选人源 BECN1 具备实验证据支撑的 GO 生物学过程注释。
+    steps:
+      - user: 用 QuickGO 查一下人源 BECN1（Q14457）有实验证据支撑的 GO 生物学过程注释。
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.ebi.ac.uk/QuickGO/services/annotation/search?geneProductId=Q14457&aspect=biological_process..."'
+          output:
+            - GO:0000045 自噬体组装（IMP · IDA）· GO:0016236 巨自噬（IMP）
+            - 已过滤 14 条仅电子推断（IEA）注释
+      - agent: 已提取人源 BECN1（Q14457）具实验证据支撑的 GO 注释，核心条目为自噬体组装（GO:0000045，IDA/IMP）与巨自噬（GO:0016236），已排除纯 IEA 推断项。

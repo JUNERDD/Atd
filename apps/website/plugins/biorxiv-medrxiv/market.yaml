@@ -1,0 +1,57 @@
+category: science
+order: 705
+updated: 2026-12-08
+en:
+  title: bioRxiv / medRxiv
+  tagline: Track biology and clinical preprints and journal publication status.
+  summary: Queries the official bioRxiv and medRxiv API to fetch preprint metadata by DOI or date range and check whether a preprint was published in a journal.
+  overview: |-
+    Monitor emerging life-science and clinical research before journal publication. This skill queries the official Cold Spring Harbor Laboratory endpoints for both bioRxiv and medRxiv, retrieving abstracts, categories, version histories, and formal journal publication links.
+
+    No login is needed, and the agent clearly distinguishes unreviewed preprints from versions that have since appeared in peer-reviewed journals.
+  uses:
+    - title: Check if a preprint is published
+      text: Resolve any bioRxiv or medRxiv DOI to see whether a peer-reviewed journal version now exists.
+    - title: Scan weekly domain preprints
+      text: Pull recent submissions in bioinformatics, genomics, neuroscience, or epidemiology by date window.
+    - title: Inspect version histories
+      text: Compare preprint posting dates, revisions, and author affiliations directly in the task panel.
+  demo:
+    surface: panel
+    caption: Check recent bioRxiv bioinformatics preprints and verify journal publication status.
+    steps:
+      - user: Check whether bioRxiv DOI 10.1101/2024.05.12.593811 has been published in a journal.
+      - tool:
+          name: bash
+          input: curl -s "https://api.biorxiv.org/pubs/biorxiv/10.1101/2024.05.12.593811/na/json"
+          output:
+            - 'biorxiv_doi: 10.1101/2024.05.12.593811'
+            - 'published_journal: Nature Methods · published_doi: 10.1038/s41592-025-02411-x'
+      - agent: Yes — that preprint was published in Nature Methods (DOI 10.1038/s41592-025-02411-x). Cite the published version instead of the preprint.
+zh:
+  title: bioRxiv / medRxiv
+  tagline: 拉取生命科学与临床预印本，并追踪是否已正式发表至期刊。
+  summary: 调用冷泉港实验室官方 bioRxiv / medRxiv 接口，按 DOI 或日期区间检索预印本元数据并核验正式期刊发表状态。
+  overview: |-
+    在论文正式见刊前掌握生命科学与临床医学前沿进展。本技能直连冷泉港实验室官方 bioRxiv 与 medRxiv 公开接口，支持按学科与时间窗口拉取摘要、版本记录，并一键核对是否已转正发表至同行评审期刊。
+
+    免登录即可使用，智能体在汇总结论时会自动标注尚未经过同行评审的预印本状态。
+  uses:
+    - title: 核验预印本是否已见刊
+      text: 输入 bioRxiv 或 medRxiv 的 DOI，立刻查明对应的正式发表期刊与新 DOI。
+    - title: 按周期速览细分领域新作
+      text: 按日期窗口与学科分类汇总生物信息、神经科学或临床流行病学最新预印本。
+    - title: 追踪修订版本与题录
+      text: 在对话中直接查看预印本投稿日期、修订版本及作者单位信息。
+  demo:
+    surface: panel
+    caption: 核验 bioRxiv 预印本 DOI 是否已正式发表并获取目标期刊引用信息。
+    steps:
+      - user: 帮我查一下 bioRxiv DOI 10.1101/2024.05.12.593811 有没有正式发表到期刊？
+      - tool:
+          name: bash
+          input: curl -s "https://api.biorxiv.org/pubs/biorxiv/10.1101/2024.05.12.593811/na/json"
+          output:
+            - 'biorxiv_doi: 10.1101/2024.05.12.593811'
+            - '已发表期刊：Nature Methods · DOI: 10.1038/s41592-025-02411-x'
+      - agent: '该预印本已正式发表于 Nature Methods（DOI: 10.1038/s41592-025-02411-x），建议在参考文献中直接引用正式发表版本。'

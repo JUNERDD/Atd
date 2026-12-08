@@ -1,0 +1,5 @@
+{
+  "prereq.docker.label": "Docker (to run the official Wolfram Engine container)",
+  "setting.entitlementId.title": "Wolfram Entitlement ID",
+  "setting.entitlementId.desc": "Your Wolfram Service Credits Entitlement ID stored securely in macOS Keychain."
+}

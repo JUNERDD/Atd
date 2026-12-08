@@ -1,0 +1,6 @@
+{
+  "setting.region.title": "CARTO 区域前缀",
+  "setting.region.desc": "你的 CARTO 云区域前缀（例如 gcp-us-east1 或 gcp-europe-west1）。",
+  "setting.accountId.title": "CARTO 账号 ID",
+  "setting.accountId.desc": "可在 CARTO 工作区地址或开发者设置中查看的组织账号 ID。"
+}

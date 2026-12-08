@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "lerobot",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for Hugging Face LeRobot: embodied AI dataset recording and replay, ACT/Diffusion/VLA policy training, calibration, and deployment.",
+  "homepage": "https://github.com/huggingface/lerobot",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["lerobot", "hugging-face", "robotics", "imitation-learning", "vla", "embodied-ai"]
+}

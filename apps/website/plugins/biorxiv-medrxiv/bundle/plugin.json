@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "biorxiv-medrxiv",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for retrieving bioRxiv and medRxiv preprint metadata, DOI details, and journal publication status via the official API.",
+  "homepage": "https://api.biorxiv.org/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["biorxiv", "medrxiv", "preprints", "biology", "clinical", "cshl"]
+}

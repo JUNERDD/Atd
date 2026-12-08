@@ -1,0 +1,57 @@
+category: science
+order: 731
+updated: 2026-12-08
+en:
+  title: Human Protein Atlas
+  tagline: Inspect tissue, single-cell, subcellular, and tumor expression.
+  summary: Queries the Human Protein Atlas API for protein-level IHC staining, single-cell enrichment, subcellular localization, secretome status, and cancer prognosis.
+  overview: |-
+    Go beyond bulk RNA to see where human proteins actually sit across organs, single cell types, organelles, and tumor sections. This skill queries official Human Protein Atlas JSON endpoints to pull tissue specificity, immunofluorescence localization with reliability tiers, and pathology prognostic markers.
+
+    No login is needed, and outputs clearly separate RNA consensus nTPM from antibody staining reliability under CC-BY-4.0 attribution.
+  uses:
+    - title: Check subcellular organelle localization
+      text: Inspect immunofluorescence main and additional organelle locations alongside HPA reliability ratings.
+    - title: Profile single-cell and tissue specificity
+      text: Identify which normal cell populations express a target protein and whether it is secreted into blood.
+    - title: Review cancer pathology markers
+      text: Check favorable or unfavorable tumor prognostic associations across major TCGA cancer types.
+  demo:
+    surface: panel
+    caption: Inspect subcellular location, tissue specificity, and cancer prognosis in Human Protein Atlas.
+    steps:
+      - user: Summarize Human Protein Atlas localization, tissue specificity, and tumor prognosis for ERBB2.
+      - tool:
+          name: bash
+          input: curl -s "https://www.proteinatlas.org/ENSG00000141736.json"
+          output:
+            - 'ERBB2 (ENSG00000141736) · Subcellular: Plasma membrane, Cytosol (Supported)'
+            - 'Tissue: Low tissue specificity (broadly detected) · Pathology: Unfavorable marker in Renal cancer'
+      - agent: Human Protein Atlas (CC-BY-4.0) annotates ERBB2 at the plasma membrane and cytosol (Supported reliability), broadly expressed across epithelial tissues, with IHC overexpression noted in breast and gastric cancers.
+zh:
+  title: Human Protein Atlas
+  tagline: 查询人类蛋白在组织、单细胞、亚细胞器及肿瘤切片中的表达注释。
+  summary: 调用 Human Protein Atlas 官方公开接口，获取免疫组化蛋白表达、单细胞富集、亚细胞器定位与肿瘤预后标志物注释。
+  overview: |-
+    不止看转录组，更看清蛋白质在器官、单细胞类群、细胞器与肿瘤切片中的真实分布。本技能直连 Human Protein Atlas 官方接口，提取组织特异性、免疫荧光亚细胞定位及可靠性分级、分泌蛋白分类与癌症预后关联。
+
+    免登录即可使用，输出清晰区分抗体染色可靠性与共识 RNA 表达值，并遵循 CC-BY-4.0 署名。
+  uses:
+    - title: 核查亚细胞器真实定位
+      text: 获取免疫荧光证实的主定位细胞器及 HPA 抗体可靠性分级（Enhanced/Supported）。
+    - title: 洞察单细胞与分泌属性
+      text: 识别蛋白富集的具体单细胞亚群，并确认其是否属于膜蛋白或血液分泌蛋白。
+    - title: 检索肿瘤病理与预后标志物
+      text: 查看目标蛋白在各主要癌种切片中的染色水平及有利/不利预后关联。
+  demo:
+    surface: panel
+    caption: 通过 Human Protein Atlas 查询 ERBB2 的亚细胞定位与肿瘤病理注释。
+    steps:
+      - user: 查一下 Human Protein Atlas 里 ERBB2 的亚细胞定位、组织特异性和肿瘤病理注释。
+      - tool:
+          name: bash
+          input: curl -s "https://www.proteinatlas.org/ENSG00000141736.json"
+          output:
+            - ERBB2 (ENSG00000141736) · 定位：质膜、细胞质（Supported 可靠度）
+            - 组织：低组织特异性（多上皮组织表达）· 肿瘤：乳腺癌与胃癌高表达
+      - agent: Human Protein Atlas（CC-BY-4.0）显示 ERBB2 定位于质膜与细胞质（Supported 级），广泛表达于多种上皮组织，并在乳腺癌与胃癌切片中呈显著过表达。

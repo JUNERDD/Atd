@@ -1,0 +1,57 @@
+category: science
+order: 719
+updated: 2026-12-08
+en:
+  title: BioRender
+  tagline: Search scientific icons, pathway templates, and BioRender figures.
+  summary: Connects Atd to BioRender through your BioRender account to discover vetted biology icons, signaling templates, and figure assets for publication graphics.
+  overview: |-
+    Plan publication-ready biological illustrations faster without hunting through menus. After signing in to BioRender, Atd can search BioRender’s curated scientific icon library, surface relevant signaling and cellular pathway templates, and help outline clear visual layouts for manuscripts and grant proposals.
+
+    Available features reflect your BioRender plan tier and workspace access.
+  uses:
+    - title: Find vetted scientific icons
+      text: Search accurate cellular, molecular, and lab-equipment icons for graphical abstracts and slides.
+    - title: Discover pathway templates
+      text: Browse curated immunology, oncology, and neuroscience figure templates to kick-start a diagram.
+    - title: Plan manuscript figure layouts
+      text: Map experimental steps or signaling cascades to matching BioRender assets before opening the canvas.
+  demo:
+    surface: panel
+    caption: Search BioRender templates and icons to plan a CAR-T mechanism figure.
+    steps:
+      - user: Find BioRender templates and icons for a CAR-T tumor microenvironment figure.
+      - tool:
+          name: biorender:search_templates
+          input: query="CAR-T cell tumor microenvironment"
+          output:
+            - Template · CAR-T Cell Recognition and Cytolysis Mechanism
+            - Template · Tumor Microenvironment Immunosuppression Overview
+      - agent: Found two matching BioRender templates plus curated icons for CAR-T cells, PD-1/PD-L1 checkpoints, and cytokines. Want a panel-by-panel layout plan for your manuscript figure?
+zh:
+  title: BioRender
+  tagline: 检索官方科研绘图图标库、细胞通路模板与个人画布素材。
+  summary: 登录 BioRender 账号连接官方服务，检索专业生物学图标库与信号通路模板，高效构思高水平论文插图与汇报配图。
+  overview: |-
+    让论文机制图与基金申请配图的构思更省时。登录 BioRender 账号后，智能体可检索官方科学图标库与细胞信号通路模板，并结合你的实验流程整理清晰的插图分栏方案。
+
+    可用素材与功能遵循你当前的 BioRender 订阅计划与工作区权限。
+  uses:
+    - title: 检索专业科研矢量图标
+      text: 按分子、细胞器或实验仪器快速查找可直接用于论文摘要图的规范图标。
+    - title: 挑选成熟信号通路模板
+      text: 发现免疫、肿瘤与神经科学领域的官方机制图模板，避免从空白画布起步。
+    - title: 辅助规划论文插图版式
+      text: 将实验步骤或分子机制拆解为清晰的分步视觉元素并匹配对应素材。
+  demo:
+    surface: panel
+    caption: 在 BioRender 中检索 CAR-T 肿瘤微环境相关模板与科研图标。
+    steps:
+      - user: 帮我找几个适合画 CAR-T 肿瘤微环境机制图的 BioRender 模板和图标。
+      - tool:
+          name: biorender:search_templates
+          input: query="CAR-T cell tumor microenvironment"
+          output:
+            - 模板 · CAR-T 细胞识别与肿瘤杀伤机制
+            - 模板 · 肿瘤微环境免疫抑制全景图
+      - agent: 找到 2 套高度契合的 BioRender 官方模板，并整理了 CAR-T、PD-1/PD-L1 与细胞因子图标清单。需要我按论文 Figure A/B/C 帮你规划图注布局吗？

@@ -1,0 +1,57 @@
+category: science
+order: 738
+updated: 2026-12-08
+en:
+  title: MATLAB
+  tagline: Run MATLAB scripts, static checks, and tests on your local MATLAB.
+  summary: Connects Atd to MathWorks’ official local MATLAB service to execute scripts, inspect installed Toolboxes, lint code, and run MATLAB unit tests.
+  overview: |-
+    Accelerate signal processing, control design, and numerical simulation by letting Atd run and verify code directly inside your licensed local MATLAB session. Point the plugin to your MATLAB installation folder, and the agent can run scripts, check Code Analyzer diagnostics, execute test suites, and verify available Toolboxes.
+
+    License requirement: requires a locally installed, validly licensed MATLAB (R2021a or newer) and MathWorks’ official local binary under the single-user MathWorks Software License Agreement.
+  uses:
+    - title: Run and verify engineering scripts
+      text: Execute MATLAB calculations, filter designs, or ODE simulations and inspect numeric outputs right in the panel.
+    - title: Run Code Analyzer and unit tests
+      text: Catch performance warnings with checkcode and execute matlab.unittest suites automatically after edits.
+    - title: Inspect installed Toolboxes
+      text: Verify which MathWorks Toolboxes are licensed locally before generating domain-specific control or DSP code.
+  demo:
+    surface: panel
+    caption: Run a MATLAB unit test suite and static Code Analyzer check locally.
+    steps:
+      - user: Run checkcode and the unit tests in tests/FilterDesignTest.m using my local MATLAB.
+      - tool:
+          name: matlab:run_matlab_test_file
+          input: script_path="tests/FilterDesignTest.m"
+          output:
+            - 'Code Analyzer: 0 errors, 1 preallocation suggestion (line 42)'
+            - 'Test suite passed: 12/12 tests (0.84 s) · Signal Processing Toolbox verified'
+      - agent: All 12 MATLAB tests in FilterDesignTest.m passed in 0.84 s. Code Analyzer flagged one array preallocation opportunity on line 42 — want me to optimize it?
+zh:
+  title: MATLAB
+  tagline: 在本地 MATLAB 中运行脚本、静态代码检查与工程单元测试。
+  summary: 对接 MathWorks 官方本地 MATLAB 服务，支持执行数值仿真脚本、运行静态检查与单元测试并查询已安装的 Toolbox。
+  overview: |-
+    把信号处理、控制工程与数值仿真验证直接融入对话流程。只需指定本机 MATLAB 安装目录，智能体即可调用官方本地服务执行脚本、运行 Code Analyzer 静态诊断、验证单元测试并查询已授权的 Toolbox。
+
+    许可要求：依赖本机已安装且持有效单用户商业或学术许可的 MATLAB（R2021a+）及 MathWorks 官方本地服务程序，严禁多用户共享许可。
+  uses:
+    - title: 直接运行工程计算与仿真脚本
+      text: 在对话中执行滤波设计、控制系统仿真与矩阵计算并即时核验数值输出。
+    - title: 自动执行静态检查与单元测试
+      text: 结合 checkcode 与 matlab.unittest 在修改脚本后立即验证性能与正确性。
+    - title: 核验本机已安装 Toolbox
+      text: 在编写专业工具箱代码前先确认本机授权清单，避免调用缺失函数。
+  demo:
+    surface: panel
+    caption: 调用本机 MATLAB 运行静态代码检查与滤波器设计单元测试。
+    steps:
+      - user: 用本机 MATLAB 对 tests/FilterDesignTest.m 跑一遍静态检查和单元测试。
+      - tool:
+          name: matlab:run_matlab_test_file
+          input: script_path="tests/FilterDesignTest.m"
+          output:
+            - 静态检查：0 错误，第 42 行建议预分配数组内存
+            - 单元测试全部通过：12/12（0.84 秒）· 已确认 Signal Processing Toolbox 可用
+      - agent: FilterDesignTest.m 的 12 项单元测试已全部通过（耗时 0.84 秒）。静态检查提示第 42 行可做数组预分配优化，需要我帮你修改吗？

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orcid",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for disambiguating researchers and retrieving public ORCID education, employment, and publication records.",
+  "homepage": "https://info.orcid.org/documentation/features/public-api/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["orcid", "researchers", "identity", "disambiguation", "publications", "cc0"]
+}

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "europe-pmc",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying EMBL-EBI Europe PMC life-science abstracts, open-access full text, preprints, and text-mined annotations.",
+  "homepage": "https://europepmc.org/RestfulWebService",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "europe-pmc",
+    "embl-ebi",
+    "life-sciences",
+    "open-access",
+    "literature",
+    "annotations"
+  ]
+}

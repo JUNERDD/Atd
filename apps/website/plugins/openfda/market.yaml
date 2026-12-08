@@ -1,0 +1,57 @@
+category: science
+order: 711
+updated: 2026-12-08
+en:
+  title: openFDA
+  tagline: Query FDA drug labels, FAERS adverse events, recalls, and devices.
+  summary: Queries U.S. FDA openFDA public datasets for Structured Product Labeling, FAERS safety reports, recall enforcement notices, and 510(k) device clearances.
+  overview: |-
+    Bring authoritative U.S. FDA regulatory data into pharmacology, safety, and compliance workflows. This skill queries official openFDA endpoints for drug prescribing labels, boxed warnings, FAERS adverse event counts, enforcement recalls, and medical device clearances.
+
+    No login is needed for everyday queries (1,000 requests/day), and FAERS summaries automatically preserve FDA signal-interpretation caveats.
+  uses:
+    - title: Inspect official drug labeling
+      text: Pull approved indications, boxed warnings, contraindications, and interaction sections from FDA SPL records.
+    - title: Summarize FAERS safety signals
+      text: Aggregate top reported MedDRA adverse reactions by drug name while keeping spontaneous-report caveats clear.
+    - title: Track recalls and device clearances
+      text: Search FDA enforcement recalls and 510(k) or PMA medical device records in seconds.
+  demo:
+    surface: panel
+    caption: Pull FDA boxed warnings and top reported FAERS reactions for a drug via openFDA.
+    steps:
+      - user: Check the openFDA drug label warnings and top FAERS reactions for semaglutide.
+      - tool:
+          name: bash
+          input: curl -s "https://api.fda.gov/drug/event.json?search=patient.drug.medicinalproduct:SEMAGLUTIDE..."
+          output:
+            - 'SPL boxed warning: Thyroid C-cell tumors risk noted'
+            - 'Top FAERS MedDRA terms: Nausea, Vomiting, Diarrhoea, Off label use'
+      - agent: Pulled the official FDA label warning summary and top reported FAERS reaction terms for semaglutide. Note that FAERS counts reflect spontaneous reports rather than proven incidence.
+zh:
+  title: openFDA
+  tagline: 查询 FDA 药品说明书、FAERS 不良事件、召回通报与器械审批。
+  summary: 调用美国 FDA openFDA 官方公开接口，检索药品说明书标签、FAERS 药物不良事件统计、召回通报及医疗器械审批记录。
+  overview: |-
+    把权威的美国 FDA 监管数据直接引入药物警戒与合规研究工作流。本技能直连 openFDA 官方公开数据集，支持查询药品黑框警告、适应症与相互作用标签、FAERS 不良反应分布、召回记录及 510(k) 医疗器械审批信息。
+
+    免登录即可使用（每日千次免费额度），输出 FAERS 统计时自动附带 FDA 自发报告非因果提示。
+  uses:
+    - title: 查阅官方药品说明书标签
+      text: 快速提取 FDA 批准的适应症、黑框警告、禁忌症与药物相互作用段落。
+    - title: 汇总 FAERS 不良事件信号
+      text: 按药物名统计常见 MedDRA 不良反应频次，并清晰标注自发报告的数据边界。
+    - title: 检索召回与医疗器械审批
+      text: 实时查询 FDA 药品/器械召回通报及 510(k)/PMA 审批历史。
+  demo:
+    surface: panel
+    caption: 通过 openFDA 查询司美格鲁肽的官方黑框警告与常见 FAERS 不良反应。
+    steps:
+      - user: 用 openFDA 查一下司美格鲁肽的 FDA 说明书黑框警告和常见 FAERS 报告反应。
+      - tool:
+          name: bash
+          input: curl -s "https://api.fda.gov/drug/event.json?search=patient.drug.medicinalproduct:SEMAGLUTIDE..."
+          output:
+            - SPL 黑框警告：甲状腺 C 细胞肿瘤风险提示
+            - 高频 FAERS 术语：Nausea、Vomiting、Diarrhoea、Off label use
+      - agent: 已提取司美格鲁肽的 FDA 说明书黑框警告及高频 FAERS 报告反应。需注意 FAERS 属于自发报告统计，不等同于真实发生率或因果结论。

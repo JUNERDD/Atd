@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gtex",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the Broad Institute GTEx Portal REST API v2 for normal human tissue gene expression (TPM) and eQTL/sQTL regulatory associations.",
+  "homepage": "https://gtexportal.org/api/v2/docs",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["gtex", "broad-institute", "expression", "eqtl", "sqtl", "transcriptomics"]
+}

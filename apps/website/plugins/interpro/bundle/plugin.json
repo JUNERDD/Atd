@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "interpro",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the EMBL-EBI InterPro REST API for protein families, conserved domains, active sites, and Pfam/SMART/PROSITE signatures.",
+  "homepage": "https://interpro-documentation.readthedocs.io/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["interpro", "pfam", "protein-domains", "embl-ebi", "proteomics", "cc0"]
+}

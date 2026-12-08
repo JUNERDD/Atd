@@ -1,0 +1,58 @@
+category: science
+order: 739
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Wolfram|Alpha & Language
+  tagline: Verify symbolic math, differential equations, and constants.
+  summary: Runs Wolfram Research’s official Wolfram Engine container with Keychain-stored entitlement credentials for exact symbolic algebra, calculus, and physics.
+  overview: |-
+    Eliminate arithmetic and algebraic errors in technical work. This integration runs Wolfram Research’s official container image locally via Docker, authenticated with your Wolfram Entitlement ID stored securely in macOS Keychain.
+
+    Solve differential equations symbolically, verify integrals and linear algebra derivations, and check physical and chemical constants with exact computational backing under Wolfram Developer/Engine terms.
+  uses:
+    - title: Solve symbolic calculus and ODEs
+      text: Obtain exact closed-form integrals, Laplace transforms, eigenvalues, and differential equation solutions.
+    - title: Verify physical & chemical units
+      text: Check unit conversions, thermodynamic constants, and dimensional analysis without mental-math errors.
+    - title: Audit derivations step by step
+      text: Cross-check analytical formulas from research papers numerically and symbolically before coding them.
+  demo:
+    surface: panel
+    caption: Solve a damped harmonic oscillator ODE symbolically using Wolfram Engine.
+    steps:
+      - user: Solve y''(t) + 2*z*w*y'(t) + w^2*y(t) == 0 with y(0)=1, y'(0)=0 in Wolfram.
+      - tool:
+          name: wolfram:WolframLanguageEvaluator
+          input: DSolve[{y''[t] + 2 z w y'[t] + w^2 y[t] == 0, y[0] == 1, y'[0] == 0}, y[t], t]
+          output:
+            - 'Exact underdamped form: Exp[-w z t] (Cos[w Sqrt[1-z^2] t] + z/Sqrt[1-z^2] Sin[w Sqrt[1-z^2] t])'
+            - Verified boundary conditions y(0)=1, y'(0)=0
+      - agent: Wolfram returned the exact closed-form solution for the damped harmonic oscillator and verified both initial conditions. Want me to plot the response for z = 0.2, 0.7, and 1.2?
+zh:
+  title: Wolfram|Alpha 与语言
+  tagline: 提供可验证的符号数学求解、微分方程计算与物理化学常数换算。
+  summary: 通过本机 Docker 运行 Wolfram Research 官方计算容器，凭钥匙串加密保存的授权 ID 提供精确符号代数、微积分与科学事实计算。
+  overview: |-
+    彻底消除大模型在科研推导中的算术与代数幻觉。本插件借助本机 Docker 运行 Wolfram Research 官方镜像，你的 Wolfram Entitlement ID 将安全加密存入 macOS 钥匙串。
+
+    支持解析求解微分方程、精确符号微积分、矩阵特征值与带单位的物理化学常数计算，遵循 Wolfram 开发者与引擎许可条款。
+  uses:
+    - title: 精确求解微积分与微分方程
+      text: 直接获得解析闭式解、拉普拉斯变换、线性代数特征分解与渐近展开。
+    - title: 严谨核验物理化学量纲单位
+      text: 自动完成热力学常数、量纲分析与单位换算，杜绝数量级笔误。
+    - title: 交叉验证论文公式与代码
+      text: 在把论文解析公式写成仿真代码前，先用符号与数值双通道验证无误。
+  demo:
+    surface: panel
+    caption: 调用 Wolfram 官方计算引擎求阻尼谐振子常微分方程的精确解析解。
+    steps:
+      - user: 用 Wolfram 求阻尼谐振子方程 y''(t)+2zw y'(t)+w^2 y(t)=0 在 y(0)=1, y'(0)=0 下的解析解。
+      - tool:
+          name: wolfram:WolframLanguageEvaluator
+          input: DSolve[{y''[t] + 2 z w y'[t] + w^2 y[t] == 0, y[0] == 1, y'[0] == 0}, y[t], t]
+          output:
+            - 欠阻尼精确解：Exp[-w z t] (Cos[w Sqrt[1-z^2] t] + z/Sqrt[1-z^2] Sin[w Sqrt[1-z^2] t])
+            - 已验证初值条件 y(0)=1 与 y'(0)=0 均严格成立
+      - agent: Wolfram 已给出阻尼谐振子方程的精确闭式解析解并校验初值条件成立。需要按阻尼比 z = 0.2、0.7、1.2 对比响应曲线吗？

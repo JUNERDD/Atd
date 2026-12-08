@@ -1,0 +1,4 @@
+{
+  "prereq.sirius.label": "SIRIUS 6 命令行工具（需本机单独安装）",
+  "prereq.sirius.authHint": "本地分子式与碎片树可离线计算；CSI:FingerID 与 CANOPUS 云端服务需 SIRIUS 账号（学术研究免费，商业用途需订阅许可）。"
+}

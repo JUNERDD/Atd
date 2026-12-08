@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gnps-mona",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for tandem mass spectrometry (MS/MS) preprocessing and public spectral library searches across GNPS and MoNA.",
+  "homepage": "https://ccms-ucsd.github.io/GNPSDocumentation/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["gnps", "mona", "mass-spectrometry", "msms", "metabolomics", "spectra"]
+}

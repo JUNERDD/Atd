@@ -1,0 +1,57 @@
+category: science
+order: 710
+updated: 2026-12-08
+en:
+  title: ClinicalTrials.gov
+  tagline: Search global clinical trials by condition, drug, phase, and outcomes.
+  summary: Queries the official NIH/NLM ClinicalTrials.gov API v2 to filter trials by indication, intervention, phase, recruitment status, and posted endpoints.
+  overview: |-
+    Track clinical pipelines and trial designs straight from the official U.S. National Library of Medicine registry. This skill queries ClinicalTrials.gov API v2 to inspect trial phases, sponsors, inclusion and exclusion criteria, enrollment targets, and posted outcome results.
+
+    No login is needed. Every summary links cleanly to authoritative NCT identifiers and distinguishes protocol designs from posted results.
+  uses:
+    - title: Scan active clinical pipelines
+      text: Filter recruiting or completed Phase I–IV studies by disease indication, therapeutic modality, or sponsor.
+    - title: Compare eligibility and endpoints
+      text: Extract inclusion/exclusion criteria and primary outcome measures across competing clinical trials.
+    - title: Inspect posted study results
+      text: Check whether a completed NCT trial has posted outcome data or adverse event summaries.
+  demo:
+    surface: panel
+    caption: Filter recruiting Phase 3 oncology trials on ClinicalTrials.gov and compare primary endpoints.
+    steps:
+      - user: List recruiting Phase 3 ClinicalTrials.gov studies for KRAS G12C in NSCLC.
+      - tool:
+          name: bash
+          input: curl -s "https://clinicaltrials.gov/api/v2/studies?query.cond=NSCLC&query.intr=KRAS+G12C..."
+          output:
+            - 'totalCount=9 · NCT06119581 (Phase 3 · Recruiting · Primary: PFS)'
+            - 'NCT05920356 (Phase 3 · Active, not recruiting · Primary: OS/PFS)'
+      - agent: Found 9 Phase 3 KRAS G12C NSCLC trials on ClinicalTrials.gov. Here is a breakdown by NCT ID, sponsor, status, enrollment target, and primary endpoints.
+zh:
+  title: ClinicalTrials.gov
+  tagline: 按适应症、药物、分期与终点检索全球注册临床试验。
+  summary: 调用 NIH/NLM 官方 ClinicalTrials.gov v2 接口，多维筛选临床试验分期、招募状态、入排标准与已公开研究终点。
+  overview: |-
+    直连美国国家医学图书馆官方临床试验注册库，实时掌握全球药物研发管线与试验方案。本技能支持按适应症、干预药物、I–IV 期分期与招募状态检索研究，并结构化提取入排标准、入组规模及已公开的终点结果。
+
+    免登录即可使用，每条结论均附带权威 NCT 编号并明确区分方案设计与已公布结果。
+  uses:
+    - title: 追踪在研临床管线
+      text: 按疾病适应症、药物靶点、临床分期与申办方筛选正在招募或已完成的临床试验。
+    - title: 横向对比入排标准与终点
+      text: 快速提炼多项同类试验的入组条件、排除标准与主要疗效终点指标。
+    - title: 核查已公开试验结果
+      text: 查看已完成 NCT 试验是否已披露临床结局数据与安全性汇总。
+  demo:
+    surface: panel
+    caption: 筛选正在招募的 KRAS G12C 非小细胞肺癌 III 期临床试验并对比主要终点。
+    steps:
+      - user: 查一下 ClinicalTrials.gov 上正在招募的 KRAS G12C 非小细胞肺癌 III 期临床试验。
+      - tool:
+          name: bash
+          input: curl -s "https://clinicaltrials.gov/api/v2/studies?query.cond=NSCLC&query.intr=KRAS+G12C..."
+          output:
+            - 共 9 项 · NCT06119581（III 期 · 招募中 · 主要终点：PFS）
+            - NCT05920356（III 期 · 随访中 · 主要终点：OS/PFS）
+      - agent: 检索到 9 项 KRAS G12C 非小细胞肺癌 III 期临床试验，已按 NCT 编号、申办方、招募状态、入组规模与主要终点整理成表。

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "encode",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the ENCODE Portal REST API for ChIP-seq, ATAC-seq, DNase-seq experiments, biosamples, and candidate cis-regulatory elements (cCREs).",
+  "homepage": "https://www.encodeproject.org/help/rest-api/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["encode", "epigenomics", "chip-seq", "atac-seq", "ccre", "regulatory-genomics"]
+}

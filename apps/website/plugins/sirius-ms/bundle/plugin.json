@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sirius-ms",
+  "version": "1.0.0",
+  "description": "MIT-licensed thin wrapper skill for orchestrating an externally installed SIRIUS CLI or local OpenAPI service for MS/MS formula, fragmentation tree, CSI:FingerID, and CANOPUS workflows.",
+  "homepage": "https://v6.docs.sirius-ms.io/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["sirius", "mass-spectrometry", "csi-fingerid", "canopus", "metabolomics"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "sirius",
+          "label": "%prereq.sirius.label%",
+          "installUrl": "https://v6.docs.sirius-ms.io/install/",
+          "authHint": "%prereq.sirius.authHint%"
+        }
+      ]
+    }
+  }
+}

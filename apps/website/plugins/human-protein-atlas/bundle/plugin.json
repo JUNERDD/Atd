@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "human-protein-atlas",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the Human Protein Atlas (HPA) REST API for tissue, single-cell, subcellular, blood, and cancer pathology protein expression.",
+  "homepage": "https://www.proteinatlas.org/about/help/dataaccess",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "human-protein-atlas",
+    "hpa",
+    "immunohistochemistry",
+    "single-cell",
+    "subcellular",
+    "pathology"
+  ]
+}

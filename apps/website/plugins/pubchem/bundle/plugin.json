@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pubchem",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying NIH/NCBI PubChem PUG-REST APIs for chemical identifiers, physicochemical properties, 3D conformers, and GHS safety.",
+  "homepage": "https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["pubchem", "chemistry", "smiles", "inchikey", "nih", "cheminformatics"]
+}

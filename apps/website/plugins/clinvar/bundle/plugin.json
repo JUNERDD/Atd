@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "clinvar",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying NIH/NCBI ClinVar via official E-utilities to retrieve clinical variant pathogenicity, review stars, and condition assertions.",
+  "homepage": "https://www.ncbi.nlm.nih.gov/clinvar/docs/maintenance_use/#api",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["clinvar", "ncbi", "variants", "pathogenicity", "clinical-genetics", "acmg"]
+}

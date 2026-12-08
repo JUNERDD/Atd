@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wolfram-alpha",
+  "version": "1.0.0",
+  "description": "Connect Atd to Wolfram Research’s official Wolfram Engine container for verified symbolic math, calculus, differential equations, and scientific computation.",
+  "homepage": "https://products.wolframalpha.com/llm-api",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": [
+    "wolfram",
+    "wolfram-alpha",
+    "wolfram-language",
+    "symbolic-math",
+    "calculus",
+    "physics"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "docker",
+          "label": "%prereq.docker.label%",
+          "installUrl": "https://docs.docker.com/desktop/setup/install/mac-install/"
+        }
+      ],
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

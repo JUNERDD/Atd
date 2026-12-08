@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "semantic-scholar",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the AI2 Semantic Scholar Academic Graph API for TLDR summaries, citation intent, and paper recommendations.",
+  "homepage": "https://api.semanticscholar.org/api-docs/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["semantic-scholar", "ai2", "citations", "tldr", "recommendations", "research"]
+}

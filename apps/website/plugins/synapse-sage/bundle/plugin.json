@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "synapse-sage",
+  "version": "1.0.0",
+  "description": "Connect Atd to Sage Bionetworks Synapse to search open biomedical cohorts, inspect dataset metadata, browse project hierarchies, and trace data provenance.",
+  "homepage": "https://www.synapse.org/",
+  "repository": "https://github.com/Sage-Bionetworks/synapse-mcp",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Sage Bionetworks",
+    "url": "https://sagebionetworks.org"
+  },
+  "keywords": ["synapse", "sage-bionetworks", "biomedical-data", "cohorts", "provenance"]
+}

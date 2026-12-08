@@ -1,0 +1,6 @@
+{
+  "setting.region.title": "CARTO Region",
+  "setting.region.desc": "Your CARTO cloud region prefix (for example, gcp-us-east1 or gcp-europe-west1).",
+  "setting.accountId.title": "CARTO Account ID",
+  "setting.accountId.desc": "Your CARTO organization account ID from the workspace URL or developer settings."
+}

@@ -1,0 +1,57 @@
+category: science
+order: 701
+updated: 2026-12-08
+en:
+  title: Wiley Scholar Gateway
+  tagline: Search peer-reviewed Wiley journals with DOI-backed citations.
+  summary: Connects Atd to Wiley Scholar Gateway through your Wiley CONNECT account so you can query peer-reviewed research passages and verify citations inline.
+  overview: |-
+    Bring peer-reviewed journal evidence directly into literature reviews and technical memos. After signing in with your Wiley CONNECT credentials, the agent searches subscribed Wiley journal full text semantically and returns grounded excerpts linked to authoritative DOIs.
+
+    Access reflects your personal or institutional Wiley subscription scope, and every search runs transparently in the task panel.
+  uses:
+    - title: Retrieve peer-reviewed passages
+      text: Query millions of scholarly articles by concept and inspect verbatim excerpts with exact bibliographic metadata.
+    - title: Verify claims with authoritative DOIs
+      text: Cross-check methods, statistics, and prior findings against published Wiley articles before citing them.
+    - title: Accelerate literature synthesis
+      text: Compare study designs and experimental outcomes across journals without manually downloading PDFs.
+  demo:
+    surface: panel
+    caption: Search subscribed Wiley journals for peer-reviewed clinical trial evidence with DOI citations.
+    steps:
+      - user: Find recent Wiley journal evidence on solid-state electrolyte dendrite suppression.
+      - tool:
+          name: wiley-scholar-gateway:search
+          input: query="solid-state electrolyte lithium dendrite suppression" limit=3
+          output:
+            - 'Advanced Materials (2025) · DOI: 10.1002/adma.202501421'
+            - 'Advanced Energy Materials (2024) · DOI: 10.1002/aenm.202403892'
+      - agent: Found two peer-reviewed Wiley studies covering interfacial interlayers and grain-boundary engineering, complete with DOI citations. Want a structured comparison of their cycling stability?
+zh:
+  title: Wiley Scholar Gateway
+  tagline: 语义检索 Wiley 同行评审期刊全文，返回带精准 DOI 的学术证据。
+  summary: 通过 Wiley CONNECT 账号连接官方学术检索服务，在对话中直接查找同行评审论文片段并核验权威 DOI 引文。
+  overview: |-
+    把经过同行评审的期刊证据直接融入文献综述与研究备忘录。登录你的 Wiley CONNECT 账号后，智能体可在已订阅的 Wiley 期刊全文范围内进行语义检索，返回带有完整题录与权威 DOI 的原始片段。
+
+    检索权限遵循个人或机构的 Wiley 订阅范围，每次查询都在任务面板中清晰呈现。
+  uses:
+    - title: 精准检索同行评审片段
+      text: 按研究概念检索海量期刊全文，直接获取带出处与页码的可靠引证内容。
+    - title: 核查论据与 DOI 引文
+      text: 在撰写综述或论文前对照正式发表文献核验实验方法、数据指标与结论。
+    - title: 加速跨期刊文献整合
+      text: 无需逐篇下载 PDF，即可对比不同期刊在实验设计与结果上的异同。
+  demo:
+    surface: panel
+    caption: 在已订阅的 Wiley 期刊中语义检索固态电解质研究证据并附带 DOI 引文。
+    steps:
+      - user: 帮我查一下 Wiley 期刊里关于固态电解质抑制锂枝晶的最新综述或研究。
+      - tool:
+          name: wiley-scholar-gateway:search
+          input: query="solid-state electrolyte lithium dendrite suppression" limit=3
+          output:
+            - 'Advanced Materials (2025) · DOI: 10.1002/adma.202501421'
+            - 'Advanced Energy Materials (2024) · DOI: 10.1002/aenm.202403892'
+      - agent: 检索到 2 篇 Wiley 同行评审论文，分别聚焦界面中间层与晶界调控，并附带完整 DOI。需要我按循环寿命和电流密度整理对比表吗？

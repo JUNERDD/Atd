@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "reactome",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the Reactome Content Service and Analysis Service APIs for curated biological pathways, molecular reactions, and over-representation analysis.",
+  "homepage": "https://reactome.org/ContentService/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["reactome", "pathways", "signaling", "metabolism", "enrichment", "biology"]
+}

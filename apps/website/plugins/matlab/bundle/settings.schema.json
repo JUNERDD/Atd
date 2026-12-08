@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["matlabRoot"],
+  "properties": {
+    "matlabRoot": {
+      "type": "string",
+      "title": "%setting.matlabRoot.title%",
+      "description": "%setting.matlabRoot.desc%",
+      "examples": ["/Applications/MATLAB_R2025a.app"],
+      "helpUrl": "https://github.com/matlab/matlab-mcp-server"
+    }
+  }
+}

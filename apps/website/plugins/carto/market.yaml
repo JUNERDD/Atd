@@ -1,0 +1,57 @@
+category: science
+order: 737
+updated: 2026-12-08
+en:
+  title: CARTO
+  tagline: Run cloud spatial SQL, workflows, and location analytics on CARTO.
+  summary: Connects to your regional CARTO workspace with MIT-licensed spatial analytics skills for H3 modeling, workflows, and cloud data-warehouse maps.
+  overview: |-
+    Bring cloud-native location intelligence directly into Atd. Enter your CARTO cloud region and account ID once, then sign in with your CARTO account to query connected spatial data warehouses, run H3/Quadbin models, and build interactive maps.
+
+    Includes MIT-licensed spatial analytics playbooks grounded in CARTO’s official open-source agent skills.
+  uses:
+    - title: Write dialect-safe spatial SQL
+      text: Run BigQuery, Snowflake, Databricks, or PostGIS spatial joins and H3 aggregations cleanly on your connected tables.
+    - title: Automate site selection & hotspots
+      text: Score candidate retail or logistics sites using trade areas, demographics, and hotspot statistics.
+    - title: Orchestrate CARTO Workflows & maps
+      text: Inspect schemas, verify projections, and compose Builder maps or tilesets without switching tabs.
+  demo:
+    surface: panel
+    caption: Run an H3 spatial density aggregation on a connected CARTO cloud warehouse.
+    steps:
+      - user: Aggregate our store visits table to H3 resolution 8 and flag top hotspot cells in Austin.
+      - tool:
+          name: carto:run_sql
+          input: connection="bigquery-prod" sql="SELECT h3_index, COUNT(*) AS visits ... GROUP BY 1"
+          output:
+            - Computed 1,420 H3-r8 cells across Austin metro
+            - Top 5 hotspot cells concentrated along Congress Ave & Domain corridor
+      - agent: Aggregated Austin visits to H3 resolution 8 across 1,420 cells and identified the top 5 hotspot clusters. Want me to publish a CARTO Builder map layer from this result?
+zh:
+  title: CARTO
+  tagline: 云原生空间数仓分析、空间 SQL 建模与地理可视化编排。
+  summary: 填入你的 CARTO 区域与账号 ID 并登录，结合开源空间分析技能在云端数仓中开展 H3 网格聚合、热区分析与地图构建。
+  overview: |-
+    把云原生位置智能分析直接接入日常研究与商业决策。只需填写一次你的 CARTO 云区域与组织账号 ID 并完成账号登录，即可查询已连接的 BigQuery、Snowflake 或 PostGIS 空间数仓并编排地理可视化工作流。
+
+    内置基于 CARTO 官方开源 MIT 技能沉淀的空间建模实践，自动适配不同数仓的 SQL 方言。
+  uses:
+    - title: 编写多引擎兼容的空间 SQL
+      text: 自动识别底层数仓方言，高效执行空间连接、H3 与 Quadbin 网格聚合。
+    - title: 开展选址评估与热区洞察
+      text: 结合商圈可达性与空间聚类统计，快速筛选高潜力网点或服务盲区。
+    - title: 串联 Workflows 与地图图层
+      text: 在发布瓦片或 Builder 地图前自动核对坐标系与表结构。
+  demo:
+    surface: panel
+    caption: 在已连接的 CARTO 云数仓中执行 H3 网格密度聚合与热点识别。
+    steps:
+      - user: 把门店到访表按 H3 8 级网格聚合，找出奥斯汀区域最集中的前 5 个热点网格。
+      - tool:
+          name: carto:run_sql
+          input: connection="bigquery-prod" sql="SELECT h3_index, COUNT(*) AS visits ... GROUP BY 1"
+          output:
+            - 已完成奥斯汀 1,420 个 H3-r8 网格聚合
+            - 前 5 个核心热点集中于 Congress Ave 与 Domain 走廊
+      - agent: 已完成 1,420 个 H3 网格聚合，并定位到最显著的 5 个热点区域。需要我基于该结果生成 CARTO Builder 可视化图层吗？

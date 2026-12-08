@@ -1,0 +1,57 @@
+category: science
+order: 728
+updated: 2026-12-08
+en:
+  title: InterPro
+  tagline: Identify protein families, conserved domains, and Pfam signatures.
+  summary: Queries the EMBL-EBI InterPro REST API to map protein domain architectures, conserved active sites, and unified Pfam, SMART, and PROSITE annotations.
+  overview: |-
+    Decode protein domain architecture in seconds. InterPro integrates predictive models from Pfam, SMART, PROSITE, CDD, and PANTHER under one EMBL-EBI CC0 public API so you can see exact domain boundaries, catalytic sites, and homologous superfamilies for any UniProt protein.
+
+    No login is needed, and residue intervals map cleanly onto UniProt numbering.
+  uses:
+    - title: Map linear protein domain boundaries
+      text: Pull exact start and end residue intervals for every conserved domain, repeat, and active site on a protein.
+    - title: Unify Pfam, SMART, and PROSITE hits
+      text: Review integrated member-database signatures and GO mappings for any InterPro or Pfam accession.
+    - title: Find human proteins sharing a domain
+      text: List reviewed Swiss-Prot proteins in a species that carry a specific kinase, zinc-finger, or SH2 domain.
+  demo:
+    surface: panel
+    caption: Map conserved InterPro and Pfam domain intervals on human EGFR.
+    steps:
+      - user: Map the InterPro domains and residue intervals of human EGFR (P00533).
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.ebi.ac.uk/interpro/api/entry/interpro/protein/uniprot/P00533/"'
+          output:
+            - IPR006211 Furin-like cysteine-rich (185–338) · IPR000494 EGF receptor L domains
+            - IPR000719 Protein kinase domain (712–968) · IPR008266 Tyrosine-protein kinase active site (833–845)
+      - agent: 'Mapped human EGFR (P00533) via InterPro: extracellular L1/CR1/L2/CR2 domains (57–645) followed by the intracellular tyrosine kinase domain (712–968, active site 833–845).'
+zh:
+  title: InterPro
+  tagline: 识别蛋白质家族、保守结构域、活性位点与 Pfam 联合注释。
+  summary: 调用 EMBL-EBI InterPro 官方公开接口，解析蛋白线性结构域边界、催化位点及 Pfam/SMART/PROSITE 联合特征。
+  overview: |-
+    快速看清蛋白质的功能结构域排布。EMBL-EBI InterPro 整合了 Pfam、SMART、PROSITE、CDD 与 PANTHER 等主流蛋白特征库，以 CC0 协议开放查询任意 UniProt 蛋白的家族归属、结构域起止残基与活性位点。
+
+    免登录即可使用，残基区间与 UniProt 标准编号完全对齐。
+  uses:
+    - title: 绘制蛋白线性结构域区间
+      text: 提取任意 UniProt 蛋白的保守结构域、重复序列与活性位点起止坐标。
+    - title: 整合 Pfam 与 PROSITE 特征
+      text: 一站式查看 InterPro 编号对应的各成员库特征标签及关联 GO 注释。
+    - title: 按结构域检索同类蛋白家族
+      text: 按物种筛选含有特定激酶域或锌指域的 Swiss-Prot 已审校蛋白集合。
+  demo:
+    surface: panel
+    caption: 通过 InterPro 解析人源 EGFR（P00533）的保守结构域与残基区间。
+    steps:
+      - user: 帮我用 InterPro 列出人源 EGFR（P00533）的主要结构域和残基区间。
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.ebi.ac.uk/interpro/api/entry/interpro/protein/uniprot/P00533/"'
+          output:
+            - IPR006211 Furin 样富半胱氨酸域 (185–338) · IPR000494 胞外 L 结构域
+            - IPR000719 蛋白激酶域 (712–968) · IPR008266 酪氨酸激酶活性位点 (833–845)
+      - agent: InterPro 注释显示人源 EGFR（P00533）包含胞外 L1/CR1/L2/CR2 域（57–645）及胞内酪氨酸激酶域（712–968，活性位点位于 833–845）。

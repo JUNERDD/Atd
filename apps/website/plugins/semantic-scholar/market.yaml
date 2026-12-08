@@ -1,0 +1,57 @@
+category: science
+order: 707
+updated: 2026-12-08
+en:
+  title: Semantic Scholar
+  tagline: Inspect citation contexts, TLDR digests, and paper recommendations.
+  summary: Queries the AI2 Semantic Scholar Academic Graph for TLDR summaries, citation intent snippets, influential citations, and related paper suggestions.
+  overview: |-
+    Understand not just how often a paper is cited, but why. Semantic Scholar enriches bibliographic records with one-sentence TLDR summaries, verbatim citation contexts, and intent labels distinguishing background mentions from methods and results comparisons.
+
+    Works out of the box for light queries and supports an optional free Semantic Scholar key for dedicated throughput, with proper AI2 attribution.
+  uses:
+    - title: Inspect citation context and intent
+      text: See exact sentences where follow-up papers build on, compare against, or challenge a target study.
+    - title: Scan papers with TLDR digests
+      text: Review concise AI2-generated summaries and influential citation counts before reading full PDFs.
+    - title: Discover related literature
+      text: Use Semantic Scholar recommendations from a seed DOI or arXiv ID to uncover adjacent work.
+  demo:
+    surface: panel
+    caption: Inspect influential citations and citation intent snippets for a foundational paper.
+    steps:
+      - user: Show influential citations that compare results against arXiv:2305.14314 using Semantic Scholar.
+      - tool:
+          name: bash
+          input: curl -s "https://api.semanticscholar.org/graph/v1/paper/ARXIV:2305.14314/citations?..."
+          output:
+            - 3 influential result-comparison citations retrieved
+            - Contexts include benchmark deltas and memory overhead notes
+      - agent: Found 3 influential follow-up papers citing arXiv:2305.14314 in results comparisons, along with their exact citation snippets from Semantic Scholar.
+zh:
+  title: Semantic Scholar
+  tagline: 检索学术图谱、引用上下文意图、TLDR 摘要与相关论文推荐。
+  summary: 调用 AI2 Semantic Scholar 官方学术图谱接口，获取引用上下文片段、影响力引文、TLDR 一句话摘要与相似论文推荐。
+  overview: |-
+    不仅看论文被引了多少次，更看清别人究竟是怎么引用它的。Semantic Scholar 为文献补充了 TLDR 极简摘要、原句级引用上下文，以及区分背景介绍、方法沿用与结果对比的引用意图标签。
+
+    低频查询可直接使用，高频研究建议配置免费个人密钥以获得稳定配额，并按 AI2 条款保留署名。
+  uses:
+    - title: 透视引用上下文与意图
+      text: 直接查看后续论文在方法或实验对比中引用目标文献的原句上下文。
+    - title: 借 TLDR 快速筛读文献
+      text: 结合一句话摘要与高影响力被引数，在精读全文前迅速锁定关键论文。
+    - title: 基于种子论文拓展推荐
+      text: 输入一篇 DOI 或 arXiv 编号，获取 Semantic Scholar 推荐的高相关文献列表。
+  demo:
+    surface: panel
+    caption: 查询目标论文在实验结果对比中的高影响力施引片段。
+    steps:
+      - user: 用 Semantic Scholar 查一下有哪些高影响力论文在实验对比中引用了 arXiv:2305.14314。
+      - tool:
+          name: bash
+          input: curl -s "https://api.semanticscholar.org/graph/v1/paper/ARXIV:2305.14314/citations?..."
+          output:
+            - 返回 3 篇结果对比类高影响力施引论文
+            - 包含基准测试差异与显存开销原句片段
+      - agent: 已从 Semantic Scholar 提取 3 篇在结果对比中重点引用 arXiv:2305.14314 的后续研究及对应引用原句。

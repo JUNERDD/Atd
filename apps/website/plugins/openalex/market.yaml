@@ -1,0 +1,57 @@
+category: science
+order: 706
+updated: 2026-12-08
+en:
+  title: OpenAlex
+  tagline: Explore global papers, authors, institutions, and citation trends.
+  summary: Queries the open CC0 OpenAlex scholarly graph for publication search, citation counts, co-author networks, and institutional research trends.
+  overview: |-
+    Analyze the global scholarly ecosystem across every discipline in seconds. OpenAlex indexes hundreds of millions of works alongside disambiguated authors, institutions, journals, funders, and topic hierarchies under CC0 public-domain terms.
+
+    Atd uses OpenAlex filters and server-side grouping to compute publication trends, compare citation impact, and trace open-access availability with zero sign-in required.
+  uses:
+    - title: Analyze research trends with group-by
+      text: Count annual publications by topic, country, institution, or open-access status directly from the OpenAlex graph.
+    - title: Map citation and co-author networks
+      text: Identify foundational papers, citing works, and prolific collaborators for any field or researcher.
+    - title: Profile institutions and venues
+      text: Compare journal output, institutional focus areas, and grant-backed research portfolios.
+  demo:
+    surface: panel
+    caption: Aggregate annual OpenAlex publication counts and top-cited works for a research topic.
+    steps:
+      - user: Show the top-cited open-access papers on protein language models since 2023 via OpenAlex.
+      - tool:
+          name: bash
+          input: curl -s "https://api.openalex.org/works?search=protein+language+model&filter=..."
+          output:
+            - 'W4327719021 · Evolutionary-scale prediction of atomic-level protein structure · cited: 2,940'
+            - 'W4391042817 · Open-weight multimodal protein design models · cited: 612'
+      - agent: Retrieved the highest-cited open-access protein language model papers since 2023 from OpenAlex, along with annual publication counts and DOIs.
+zh:
+  title: OpenAlex
+  tagline: 检索全球开放学术图谱，分析论文、作者、机构与引文趋势。
+  summary: 调用 OurResearch 维护的 CC0 开源学术图谱 OpenAlex，开展跨学科论文检索、引文网络分析、合作者画像与科研趋势统计。
+  overview: |-
+    一站式洞察全球全学科科研版图。OpenAlex 以 CC0 公共领域协议开放数亿篇论文及消歧后的作者、机构、期刊、资助方与主题层级关系。
+
+    无需登录即可使用，智能体可直接借助服务端分组聚合与多维筛选统计年度发文趋势、高被引成果与开放获取比例。
+  uses:
+    - title: 统计学科与机构发文趋势
+      text: 按年份、国家、高校或开放获取状态快速聚合指定研究方向的产出变化。
+    - title: 梳理引文脉络与合作网络
+      text: 定位领域奠基论文、后续施引研究以及核心学者合作关系图谱。
+    - title: 画像期刊与资助项目
+      text: 对比不同期刊的学术影响力、机构优势主题与基金资助覆盖情况。
+  demo:
+    surface: panel
+    caption: 通过 OpenAlex 检索 2023 年以来蛋白质语言模型高被引开放获取论文。
+    steps:
+      - user: 用 OpenAlex 查一下 2023 年以来蛋白质语言模型领域引用最高的开放获取论文。
+      - tool:
+          name: bash
+          input: curl -s "https://api.openalex.org/works?search=protein+language+model&filter=..."
+          output:
+            - W4327719021 · 原子级蛋白结构演化尺度预测 · 引用 2,940 次
+            - W4391042817 · 开放权重多模态蛋白设计模型 · 引用 612 次
+      - agent: 已从 OpenAlex 拉取 2023 年以来该方向引用最高的开放获取论文及对应 DOI，并附带近三年发文量趋势。

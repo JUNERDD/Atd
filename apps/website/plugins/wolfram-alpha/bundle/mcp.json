@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "wolfram": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "WOLFRAMSCRIPT_ENTITLEMENTID",
+        "-e",
+        "MCP_SERVER_NAME=Wolfram",
+        "ghcr.io/wolframresearch/mcpserver:latest"
+      ],
+      "env": {
+        "WOLFRAMSCRIPT_ENTITLEMENTID": "${settings.entitlementId}"
+      }
+    }
+  }
+}

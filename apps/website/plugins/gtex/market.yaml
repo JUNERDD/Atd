@@ -1,0 +1,57 @@
+category: science
+order: 726
+updated: 2026-12-08
+en:
+  title: GTEx Portal
+  tagline: Query human tissue gene expression (TPM) and eQTL/sQTL loci.
+  summary: Queries the Broad Institute GTEx Portal API v2 for gene expression across 50+ normal human tissues, isoform distributions, and tissue-specific eQTLs.
+  overview: |-
+    Evaluate tissue specificity and non-coding variant regulation across normal human anatomy. This skill queries the official GTEx Portal REST API v2 to resolve versioned GENCODE IDs, rank median TPM expression across 54 tissues, and inspect significant cis-eQTL and sQTL associations.
+
+    Public aggregate summaries work immediately with no sign-in required.
+  uses:
+    - title: Profile expression across 50+ tissues
+      text: Check where a therapeutic target is expressed in healthy human organs to anticipate on-target safety risks.
+    - title: Inspect tissue-specific eQTLs and sQTLs
+      text: Link GWAS variants to gene expression or splicing changes in relevant tissues with effect sizes and p-values.
+    - title: Compare transcript isoform usage
+      text: Examine tissue-specific splice isoforms before designing primers, ASOs, or functional assays.
+  demo:
+    surface: panel
+    caption: Rank median GTEx tissue expression (TPM) for a candidate target gene.
+    steps:
+      - user: Show the top 5 normal human tissues expressing PCSK9 in GTEx (median TPM).
+      - tool:
+          name: bash
+          input: curl -s "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000169174.10..."
+          output:
+            - 'Liver: 48.2 TPM · Small Intestine - Terminal Ileum: 14.6 TPM'
+            - 'Colon - Transverse: 6.1 TPM · Kidney - Cortex: 4.3 TPM · Brain < 0.5 TPM'
+      - agent: In GTEx, PCSK9 is strongly enriched in Liver (48.2 median TPM), followed by Small Intestine (14.6 TPM), with negligible expression in brain tissues.
+zh:
+  title: GTEx Portal
+  tagline: 查询 50+ 人类正常组织基因表达谱（TPM）与 eQTL/sQTL 位点。
+  summary: 调用 Broad Institute GTEx Portal v2 官方接口，检索多组织基因表达中位 TPM、剪接体分布与组织特异性表达/剪接数量性状位点。
+  overview: |-
+    在靶点安全性评估与非编码变异解析中迅速掌握人类正常组织表达谱。本技能直连 GTEx Portal 官方 v2 接口，自动解析带版本号的 GENCODE ID，汇总 50 余种正常组织的中位 TPM 表达与显著 eQTL/sQTL 调控关联。
+
+    公开汇总数据免登录即可直接使用。
+  uses:
+    - title: 核查 50+ 正常组织表达谱
+      text: 评估候选药物靶点在心、肝、脑等正常器官的本底表达，预判在靶毒性风险。
+    - title: 解析组织特异性 eQTL 与 sQTL
+      text: 将非编码区 GWAS 变异关联到特定组织的基因表达或剪接调控效应（NES 与 P 值）。
+    - title: 对比不同组织的剪接异构体
+      text: 在设计引物或反义寡核苷酸前核对目标基因在各组织中的主表达转录本。
+  demo:
+    surface: panel
+    caption: 通过 GTEx 查询 PCSK9 在人类正常组织中的中位 TPM 表达排名。
+    steps:
+      - user: 帮我查一下 PCSK9 在 GTEx 里表达量排前 5 的正常人类组织（中位 TPM）。
+      - tool:
+          name: bash
+          input: curl -s "https://gtexportal.org/api/v2/expression/medianGeneExpression?gencodeId=ENSG00000169174.10..."
+          output:
+            - 肝脏：48.2 TPM · 小肠末端回肠：14.6 TPM
+            - 横结肠：6.1 TPM · 肾皮质：4.3 TPM · 脑组织 < 0.5 TPM
+      - agent: GTEx 数据显示 PCSK9 高度富集于肝脏（48.2 TPM），其次为小肠（14.6 TPM），在脑组织中几乎不表达。

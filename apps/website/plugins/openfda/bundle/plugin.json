@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openfda",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying U.S. FDA openFDA APIs for FAERS adverse events, drug labeling (SPL), recalls, and medical device clearances.",
+  "homepage": "https://open.fda.gov/apis/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["openfda", "fda", "faers", "pharmacovigilance", "drug-labels", "recalls"]
+}

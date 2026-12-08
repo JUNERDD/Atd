@@ -1,0 +1,58 @@
+category: science
+order: 735
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Mapbox
+  tagline: Geocode addresses, route trips, compute isochrones, and search POIs.
+  summary: Connects Atd to Mapbox’s official remote service with one-click browser sign-in for geocoding, directions, travel-time matrices, and location intelligence.
+  overview: |-
+    Bring live geospatial search and routing straight into site selection, logistics, and mapping workflows. After signing in with your Mapbox account, Atd can geocode places, search nearby points of interest, compute driving or walking isochrones, and calculate multi-stop travel-time matrices.
+
+    No manual access tokens or local packages are required, and every call stays visible in the task panel.
+  uses:
+    - title: Compute reachability isochrones
+      text: Measure 10-, 20-, or 30-minute driving, cycling, or walking catchments around candidate locations.
+    - title: Geocode and discover nearby POIs
+      text: Convert street addresses to coordinates and find surrounding transit hubs, facilities, or businesses.
+    - title: Calculate routes and travel matrices
+      text: Compare travel times and distances across multiple origins and destinations in one turn.
+  demo:
+    surface: panel
+    caption: Calculate driving travel times and 15-minute isochrone reachability using Mapbox.
+    steps:
+      - user: Compute a 15-minute driving isochrone around San Francisco Caltrain Station and check distance to SFO.
+      - tool:
+          name: mapbox:isochrone
+          input: coordinates=[-122.3943,37.7764] profile="driving" contours_minutes=[15]
+          output:
+            - Isochrone polygon covers SoMa, Mission, Potrero Hill, and Financial District
+            - 'Driving route to SFO: 13.1 mi · ~21 min typical traffic'
+      - agent: Computed the 15-minute driving catchment around SF Caltrain and checked the route to SFO (13.1 miles, ~21 minutes). Want the GeoJSON polygon saved to your project folder?
+zh:
+  title: Mapbox
+  tagline: 地理编码、POI 搜索、路径规划、等时圈与行程时间矩阵分析。
+  summary: 一键登录连接 Mapbox 官方云端服务，在对话中完成地址地理编码、周边 POI 搜索、多方式路径规划与等时圈可达性计算。
+  overview: |-
+    把实时地理空间分析与路径计算直接融入选址评估、物流规划与地图开发工作流。登录你的 Mapbox 账号后，智能体即可完成地址解析、兴趣点检索、驾车或步行等时圈计算以及多起终点行程矩阵分析。
+
+    无需手动粘贴令牌或安装本地依赖，每次空间查询都在任务面板透明呈现。
+  uses:
+    - title: 测算区域可达性等时圈
+      text: 一键计算候选网点周边 10、20 或 30 分钟驾车、骑行或步行覆盖范围。
+    - title: 精准地理编码与 POI 发现
+      text: 将自然语言地址转为经纬度坐标，并检索周边交通枢纽或配套设施。
+    - title: 批量计算路径与时间矩阵
+      text: 横向对比多组起点与目的地之间的路程距离与典型通行耗时。
+  demo:
+    surface: panel
+    caption: 使用 Mapbox 计算 15 分钟驾车等时圈并测算机场通行耗时。
+    steps:
+      - user: 用 Mapbox 算一下旧金山 Caltrain 站 15 分钟驾车等时圈，并查到 SFO 机场的距离和耗时。
+      - tool:
+          name: mapbox:isochrone
+          input: coordinates=[-122.3943,37.7764] profile="driving" contours_minutes=[15]
+          output:
+            - 15 分钟驾车等时圈覆盖 SoMa、Mission、Potrero Hill 与金融区
+            - 至 SFO 机场驾车约 13.1 英里 · 常规路况约 21 分钟
+      - agent: 已算出旧金山 Caltrain 站 15 分钟驾车覆盖范围，至 SFO 机场约 13.1 英里（约 21 分钟）。需要把等时圈 GeoJSON 保存到本地目录吗？

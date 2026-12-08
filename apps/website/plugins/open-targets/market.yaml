@@ -1,0 +1,59 @@
+category: science
+order: 717
+updated: 2026-12-08
+shelfFeatured: true
+authMode: none
+en:
+  title: Open Targets
+  tagline: Explore drug target-disease evidence, GWAS genetics, and known drugs.
+  summary: Connects directly to the public Open Targets Platform with zero sign-in to evaluate therapeutic targets, disease associations, variants, and clinical pipelines.
+  overview: |-
+    Accelerate drug target identification and validation straight from Atd. Maintained by EMBL-EBI, Wellcome Sanger Institute, and Open Targets partners, this public integration connects immediately with no login required.
+
+    Query genetic associations, somatic mutations, tractability assessments, known drugs, and safety liabilities across targets and diseases while every tool call stays visible in the panel.
+  uses:
+    - title: Prioritize therapeutic targets
+      text: Inspect target-disease association scores combining genetics, expression, literature, and clinical evidence.
+    - title: Review known drugs and mechanisms
+      text: Check approved and investigational therapies, clinical phases, and mechanisms of action for any gene or indication.
+    - title: Trace GWAS loci to causal genes
+      text: Explore variant-to-gene evidence, credible sets, and target safety flags without writing GraphQL by hand.
+  demo:
+    surface: panel
+    caption: Evaluate TYK2 target-disease evidence and approved drugs directly via Open Targets.
+    steps:
+      - user: Summarize Open Targets evidence and known drugs for TYK2 in autoimmune diseases.
+      - tool:
+          name: open-targets:search_entities
+          input: query="TYK2" entity_types=["target"]
+          output:
+            - 'ENSG00000105397 (TYK2) · Top diseases: Psoriasis (0.86), SLE (0.74), IBD (0.69)'
+            - 'Known Phase 4 drug: Deucravacitinib (allosteric TYK2 inhibitor)'
+      - agent: TYK2 (ENSG00000105397) has strong genetic and clinical evidence in psoriasis (score 0.86), SLE, and IBD, with deucravacitinib approved in Phase 4. Want its tractability and safety profile next?
+zh:
+  title: Open Targets
+  tagline: 零配置直连药物靶点验证平台，查询靶点-疾病遗传与临床证据。
+  summary: 免登录直连 EMBL-EBI / Sanger Open Targets 官方服务，检索靶点-疾病关联评分、GWAS 遗传证据、成药性与在研药物机制。
+  overview: |-
+    在 Atd 中高效开展药物靶点发现与验证。Open Targets Platform 由 EMBL-EBI、Wellcome Sanger 等权威机构共建，本插件无需任何账号登录即可一键启用。
+
+    你可以直接查询基因靶点与疾病的遗传学、体细胞突变、成药性、已知药物管线与安全性风险，全部数据遵循 CC0 开放协议。
+  uses:
+    - title: 评估靶点与疾病关联强度
+      text: 综合遗传学、表达谱、文献与临床数据，快速评估候选靶点的适应症优先级。
+    - title: 盘点已知药物与作用机制
+      text: 查询任意靶点或适应症下已上市和临床在研药物的分期与作用机制。
+    - title: 追溯 GWAS 变异与安全性
+      text: 无需手写复杂查询语句即可解析变异-基因关联及潜在靶点毒性警示。
+  demo:
+    surface: panel
+    caption: 免登录直连 Open Targets 查询 TYK2 在自身免疫疾病中的证据与已知药物。
+    steps:
+      - user: 用 Open Targets 查一下 TYK2 在自身免疫疾病里的靶点证据和已知药物。
+      - tool:
+          name: open-targets:search_entities
+          input: query="TYK2" entity_types=["target"]
+          output:
+            - ENSG00000105397 (TYK2) · 重点适应症：银屑病 (0.86)、系统性红斑狼疮 (0.74)、IBD (0.69)
+            - 已上市药物：Deucravacitinib（TYK2 变构抑制剂，IV 期）
+      - agent: TYK2（ENSG00000105397）在银屑病（0.86）、红斑狼疮和炎症性肠病中具备充分遗传与临床证据，已上市代表药物为 Deucravacitinib。需要继续查看它的成药性与安全性评估吗？

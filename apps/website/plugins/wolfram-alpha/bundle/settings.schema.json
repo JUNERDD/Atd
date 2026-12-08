@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "required": ["entitlementId"],
+  "properties": {
+    "entitlementId": {
+      "type": "string",
+      "title": "%setting.entitlementId.title%",
+      "description": "%setting.entitlementId.desc%",
+      "writeOnly": true,
+      "examples": ["O-XXXX-XXXXXX"],
+      "helpUrl": "https://account.wolfram.com/products"
+    }
+  }
+}

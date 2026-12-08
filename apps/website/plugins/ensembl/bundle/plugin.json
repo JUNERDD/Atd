@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ensembl",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the EMBL-EBI Ensembl REST API for gene coordinates, transcripts, Compara orthologs, genome liftover, and VEP variant annotation.",
+  "homepage": "https://rest.ensembl.org/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ensembl", "genomics", "vep", "transcripts", "orthologs", "embl-ebi"]
+}

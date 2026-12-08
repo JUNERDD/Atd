@@ -1,0 +1,57 @@
+category: science
+order: 733
+updated: 2026-12-08
+en:
+  title: ENCODE
+  tagline: Search ChIP-seq, ATAC-seq, DNase-seq, and regulatory cCRE datasets.
+  summary: Queries the ENCODE Portal REST API to locate epigenomic experiments by cell type and target, inspect QC audits, and find cCRE regulatory annotations.
+  overview: |-
+    Find high-quality functional genomics datasets without wading through portal filters manually. This skill queries the official ENCODE Portal REST API for released ChIP-seq, ATAC-seq, DNase-seq, Hi-C, and cCRE annotations across human and mouse biosamples, checking ENCODE audit flags before recommending files.
+
+    No login is needed, and every result reports ENCSR/ENCFF accessions and genome build clearly.
+  uses:
+    - title: Locate cell-type epigenomic assays
+      text: Filter released ChIP-seq, ATAC-seq, and DNase-seq datasets by biosample, histone mark, or transcription factor.
+    - title: Audit dataset quality before download
+      text: Check ENCODE compliance audits and select replicated or IDR-thresholded GRCh38 peak files automatically.
+    - title: Retrieve cCRE regulatory annotations
+      text: Locate biosample-specific candidate cis-regulatory element (cCRE) tracks for enhancer and promoter analysis.
+  demo:
+    surface: panel
+    caption: Search released ENCODE H3K27ac ChIP-seq datasets in K562 cells with clean QC audits.
+    steps:
+      - user: Find released ENCODE GRCh38 H3K27ac ChIP-seq experiments in K562 with replicated peaks.
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.encodeproject.org/search/?type=Experiment&status=released&target.label=H3K27ac..."'
+          output:
+            - ENCSR000AKP · K562 H3K27ac ChIP-seq · 0 audit errors
+            - 'GRCh38 replicated peaks BED: ENCFF544LXB · signal bigWig: ENCFF465GBD'
+      - agent: Found released ENCODE dataset ENCSR000AKP (K562 H3K27ac ChIP-seq, clean audit status) with GRCh38 replicated peaks (ENCFF544LXB) and fold-change signal bigWig (ENCFF465GBD).
+zh:
+  title: ENCODE
+  tagline: 检索 ChIP-seq、ATAC-seq、DNase-seq 实验与顺式调控元件（cCREs）。
+  summary: 调用 ENCODE Portal 官方公开接口按细胞系与靶标筛选表观基因组实验、核查质控审计标记并获取 cCREs 调控注释文件。
+  overview: |-
+    快速定位高质量的功能基因组与表观遗传数据集。本技能直连 ENCODE 官方接口，按细胞系、组织、组蛋白修饰或转录因子检索已发布的 ChIP-seq、ATAC-seq、DNase-seq 与 cCREs 调控注释，并在推荐文件前自动检查 ENCODE 质控审计状态。
+
+    免登录即可使用，输出规范保留 ENCSR/ENCFF 编号与 GRCh38 版本信息。
+  uses:
+    - title: 按细胞系筛选表观基因组数据
+      text: 组合样本类型、组蛋白修饰或转录因子条件快速定位已发布的实验记录。
+    - title: 下载前自动核查质控审计
+      text: 检查 ENCODE 审计警告并优先挑选经 IDR 或重复验证的 GRCh38 峰文件。
+    - title: 定位 cCREs 顺式调控元件注释
+      text: 检索特定细胞类型的启动子与增强子候选调控轨道，服务非编码变异解读。
+  demo:
+    surface: panel
+    caption: 检索 K562 细胞系中通过质控审计的 ENCODE H3K27ac ChIP-seq 数据集。
+    steps:
+      - user: 在 ENCODE 找 K562 细胞系里 GRCh38 已发布的 H3K27ac ChIP-seq 重复验证峰文件。
+      - tool:
+          name: bash
+          input: 'curl -sH "Accept: application/json" "https://www.encodeproject.org/search/?type=Experiment&status=released&target.label=H3K27ac..."'
+          output:
+            - ENCSR000AKP · K562 H3K27ac ChIP-seq · 质控审计零错误
+            - GRCh38 重复峰 BED：ENCFF544LXB · 信号 bigWig：ENCFF465GBD
+      - agent: 已找到质控通过的 ENCODE 实验 ENCSR000AKP（K562 H3K27ac ChIP-seq），提供 GRCh38 重复验证峰（ENCFF544LXB）与信号轨道（ENCFF465GBD）。

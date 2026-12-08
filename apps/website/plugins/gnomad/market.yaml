@@ -1,0 +1,57 @@
+category: science
+order: 725
+updated: 2026-12-08
+en:
+  title: gnomAD
+  tagline: Query population allele frequencies and LOEUF/pLI gene constraint.
+  summary: Queries the Broad Institute gnomAD GraphQL API for v4 ancestry-specific allele frequencies, homozygote counts, and LoF gene constraint scores.
+  overview: |-
+    Separate ultra-rare candidate variants from common benign polymorphisms with Broad Institute reference data. This skill queries the official gnomAD GraphQL API for exome and genome allele frequencies across genetic ancestry groups alongside gene-level constraint scores (LOEUF, pLI, missense Z).
+
+    Public CC0 aggregate data works immediately without login, always stating dataset release and genome build.
+  uses:
+    - title: Filter rare variants by allele frequency
+      text: Check overall and ancestry-group maximum allele frequencies plus homozygote counts in gnomAD v4.
+    - title: Evaluate gene LoF constraint
+      text: Retrieve LOEUF, pLI, observed/expected LoF counts, and missense Z-scores for candidate disease genes.
+    - title: Verify build-specific coordinates
+      text: Keep GRCh38 (gnomAD v4) and GRCh37 (v2.1) queries cleanly separated to avoid coordinate mismatches.
+  demo:
+    surface: panel
+    caption: Retrieve gnomAD v4 loss-of-function constraint scores for a human disease gene.
+    steps:
+      - user: Get gnomAD v4 gene constraint metrics (LOEUF, pLI, missense Z) for SCN1A.
+      - tool:
+          name: bash
+          input: curl -s -X POST "https://gnomad.broadinstitute.org/api" -d '{"query":"...SCN1A..."}'
+          output:
+            - SCN1A (GRCh38 · gnomAD v4) · pLI = 1.00 · LOEUF = 0.08
+            - obs_lof = 2 vs exp_lof = 112.4 · missense Z = 5.42 (strongly constrained)
+      - agent: In gnomAD v4 (GRCh38), SCN1A is strongly intolerant to loss-of-function and missense variation (pLI = 1.00, LOEUF = 0.08, 2 observed vs 112.4 expected LoF variants).
+zh:
+  title: gnomAD
+  tagline: 查询大规模人群等位基因频率与基因约束分值（LOEUF/pLI）。
+  summary: 调用 Broad Institute gnomAD 官方 GraphQL 接口，获取人群外显子与全基因组等位基因频率、纯合子数及基因功能缺失约束指标。
+  overview: |-
+    借助 Broad Institute 权威人群基因组参考库高效过滤罕见变异。本技能直连 gnomAD 官方接口，查询各遗传祖源人群的等位基因频率、纯合子计数，以及基因层面的 LOEUF、pLI 与错义变异约束 Z 分值。
+
+    公开聚合数据遵循 CC0 协议，免登录即可使用，并明确区分 gnomAD v4（GRCh38）与 v2.1（GRCh37）。
+  uses:
+    - title: 按人群频率精准过滤罕见变异
+      text: 查看 gnomAD v4 总体及各细分人群最高等位基因频率与纯合子个体数。
+    - title: 评估基因功能缺失不耐受度
+      text: 提取候选致病基因的 LOEUF、pLI、实测/期望 LoF 数与错义约束分值。
+    - title: 严格对齐参考基因组版本
+      text: 清晰标注 GRCh38 与 GRCh37 坐标体系，防止变异位点错配。
+  demo:
+    surface: panel
+    caption: 查询人源 SCN1A 基因在 gnomAD v4 中的功能缺失约束分值。
+    steps:
+      - user: 用 gnomAD v4 查一下 SCN1A 的基因约束指标（LOEUF、pLI、错义 Z 分）。
+      - tool:
+          name: bash
+          input: curl -s -X POST "https://gnomad.broadinstitute.org/api" -d '{"query":"...SCN1A..."}'
+          output:
+            - SCN1A（GRCh38 · gnomAD v4）· pLI = 1.00 · LOEUF = 0.08
+            - 实测 LoF = 2（期望 112.4）· 错义 Z = 5.42（极强负选择约束）
+      - agent: 在 gnomAD v4（GRCh38）中，SCN1A 对功能缺失与错义变异高度不耐受（pLI = 1.00，LOEUF = 0.08，实测 LoF 仅 2 例而期望值达 112.4）。

@@ -1,0 +1,58 @@
+category: science
+order: 736
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Esri ArcGIS
+  tagline: Build GIS apps with ArcGIS docs, location services, and SDK skills.
+  summary: Combines Esri’s official ArcGIS developer documentation and location services with Apache-2.0 ArcGIS developer skills for spatial apps and GIS workflows.
+  overview: |-
+    Pair live Esri ArcGIS Location Services and up-to-date developer documentation with structured ArcGIS engineering guidance. Sign in with your ArcGIS account to query spatial location services, verify current Maps SDK APIs, and follow Esri-recommended authentication and application architecture patterns.
+
+    Private ArcGIS Enterprise portals can be configured separately with organization-specific endpoints.
+  uses:
+    - title: Query live ArcGIS Location Services
+      text: Run geocoding, reverse geocoding, places search, and routing directly against official Esri services.
+    - title: Check current ArcGIS SDK docs
+      text: Look up accurate Maps SDK for JavaScript, Python, and .NET APIs without outdated module names.
+    - title: Follow secure Esri auth patterns
+      text: Select the right API key, user OAuth, or server authentication architecture for ArcGIS Online and Enterprise apps.
+  demo:
+    surface: panel
+    caption: Verify current ArcGIS Maps SDK patterns and test an ArcGIS Location Services query.
+    steps:
+      - user: Help me set up an ArcGIS Maps SDK web map component with OAuth login and a hosted feature layer.
+      - tool:
+          name: arcgis-developers:search_docs
+          input: query="arcgis-map web component OAuthInfo FeatureLayer"
+          output:
+            - '@arcgis/map-components · <arcgis-map basemap="streets-vector">'
+            - IdentityManager + OAuthInfo PKCE registration guide retrieved
+      - agent: Pulled the latest @arcgis/map-components and OAuthInfo PKCE guidance from Esri docs. Ready to scaffold the map view and feature layer wiring cleanly.
+zh:
+  title: Esri ArcGIS
+  tagline: 融合 ArcGIS 官方定位服务、开发文档与开源 GIS 开发技能。
+  summary: 整合 Esri 官方开发者文档、定位服务与 Apache-2.0 开源开发技能，助力空间分析、地图应用开发与企业 GIS 集成。
+  overview: |-
+    将 Esri 官方实时定位服务、最新 SDK 文档检索与结构化 ArcGIS 开发实践融为一体。登录 ArcGIS 账号即可在对话中开展地理编码与路径分析、核对 Maps SDK 最新组件用法，并遵循 Esri 官方认证与架构规范。
+
+    如需对接企业私有 ArcGIS Enterprise 门户，可按组织实例单独配置。
+  uses:
+    - title: 直连官方 ArcGIS 定位服务
+      text: 在任务面板直接执行地理编码、兴趣点查询与空间路径分析。
+    - title: 实时检索最新 ArcGIS SDK 文档
+      text: 随时核验 JavaScript、Python 与 .NET SDK 的最新组件与图层接口，避免过时写法。
+    - title: 落实规范的 Esri 鉴权架构
+      text: 按公开底图、私有要素图层或后台作业场景合理选用密钥或 OAuth 认证模式。
+  demo:
+    surface: panel
+    caption: 查询最新 ArcGIS Maps SDK 组件文档并生成带 OAuth 登录的地图接入方案。
+    steps:
+      - user: 帮我基于最新 ArcGIS Maps SDK 搭一个带 OAuth 登录和托管要素图层的网页地图组件。
+      - tool:
+          name: arcgis-developers:search_docs
+          input: query="arcgis-map web component OAuthInfo FeatureLayer"
+          output:
+            - '@arcgis/map-components · <arcgis-map basemap="streets-vector">'
+            - 已获取 IdentityManager 与 OAuthInfo PKCE 认证规范
+      - agent: 已从 Esri 官方文档确认最新版 @arcgis/map-components 与 OAuthInfo PKCE 接入方式，可以直接为你生成地图与图层加载代码。

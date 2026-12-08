@@ -1,0 +1,57 @@
+category: science
+order: 720
+updated: 2026-12-08
+en:
+  title: RCSB PDB
+  tagline: Search 3D macromolecular PDB structures, ligands, and resolutions.
+  summary: Runs the official RCSB Protein Data Bank tool locally via uvx to query 3D experimental structures, ligand binding pockets, and UniProt sequence alignments.
+  overview: |-
+    Inspect experimental 3D biomolecular structures straight from the RCSB Protein Data Bank. Maintained officially by the RCSB PDB team under the MIT license, this local tool bridges Atd to the RCSB Search, Data, and Sequence Coordinates services with no API key or login needed.
+
+    Requires uv (uvx) installed on your Mac; Atd checks availability before enabling and asks your approval before launching the local tool.
+  uses:
+    - title: Find high-resolution 3D structures
+      text: Filter PDB entries by protein name, organism, experimental method (cryo-EM, X-ray), and resolution.
+    - title: Inspect bound ligands and assemblies
+      text: Check co-crystallized small-molecule ligands, biological assemblies, and mutation annotations for any PDB ID.
+    - title: Map PDB and UniProt residue coordinates
+      text: Align structural residue numbering cleanly against canonical UniProt and NCBI sequences.
+  demo:
+    surface: panel
+    caption: Search RCSB PDB for high-resolution co-crystal structures of KRAS G12C bound to covalent inhibitors.
+    steps:
+      - user: Find RCSB PDB structures of human KRAS G12C bound to sotorasib with resolution under 2.0 Å.
+      - tool:
+          name: rcsb-pdb:search_structures
+          input: query="KRAS G12C sotorasib" max_resolution=2.0
+          output:
+            - 6OIM · X-ray 1.65 Å · KRAS G12C bound to AMG 510 (sotorasib)
+            - 6OIJ · X-ray 1.85 Å · Switch-II pocket covalent complex
+      - agent: Found high-resolution crystal structures including 6OIM (1.65 Å X-ray) showing sotorasib covalently bound in the KRAS G12C Switch-II pocket.
+zh:
+  title: RCSB PDB
+  tagline: 检索生物大分子 3D 实验结构、配体结合口袋与分辨率指标。
+  summary: 通过本机 uvx 运行 RCSB Protein Data Bank 官方工具，免密钥直连 PDB 检索、数据与序列坐标服务。
+  overview: |-
+    在对话中直接查验全球蛋白质结构数据库的实验三维结构。本插件运行 RCSB PDB 团队官方维护的开源工具，原生覆盖结构检索、分子装配体数据与 UniProt/PDB 残基坐标映射，无需登录或 API 密钥。
+
+    依赖本机已安装的 uv（uvx），启用前 Atd 会自动检测环境并在首次启动前征得你的同意。
+  uses:
+    - title: 按分辨率筛选高质量 3D 结构
+      text: 结合靶点名称、物种、X 射线或冷冻电镜方法与分辨率快速锁定最佳 PDB 编号。
+    - title: 核查共晶配体与生物装配体
+      text: 查看任意 PDB 条目的小分子配体、突变位点与寡聚体状态注释。
+    - title: 精准对齐 PDB 与 UniProt 残基编号
+      text: 自动映射实验结构残基与标准 UniProt 序列坐标，避免编号偏移出错。
+  demo:
+    surface: panel
+    caption: 检索分辨率优于 2.0 Å 的人源 KRAS G12C 与索托雷塞共晶结构。
+    steps:
+      - user: 在 RCSB PDB 找分辨率小于 2.0 Å、结合 sotorasib 的人源 KRAS G12C 结构。
+      - tool:
+          name: rcsb-pdb:search_structures
+          input: query="KRAS G12C sotorasib" max_resolution=2.0
+          output:
+            - 6OIM · X 射线 1.65 Å · KRAS G12C 与 AMG 510（sotorasib）共晶结构
+            - 6OIJ · X 射线 1.85 Å · Switch-II 口袋共价复合物
+      - agent: 检索到 6OIM（1.65 Å）等高分辨率晶体结构，清晰展示了 sotorasib 在 KRAS G12C Switch-II 口袋的共价结合模式。需要提取它的序列坐标映射吗？

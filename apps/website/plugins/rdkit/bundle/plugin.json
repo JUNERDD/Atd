@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rdkit",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for local cheminformatics with BSD-3-Clause RDKit: descriptors, drug-likeness, Morgan fingerprints, SMARTS, and 3D conformers.",
+  "homepage": "https://www.rdkit.org/docs/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["rdkit", "cheminformatics", "smiles", "smarts", "fingerprints", "python"]
+}

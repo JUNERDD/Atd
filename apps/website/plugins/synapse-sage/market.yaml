@@ -1,0 +1,57 @@
+category: science
+order: 718
+updated: 2026-12-08
+en:
+  title: Synapse
+  tagline: Explore Sage Bionetworks biomedical cohorts, datasets, and provenance.
+  summary: Connects Atd to Sage Bionetworks Synapse with browser sign-in so you can search research projects, inspect entity metadata, and trace data provenance.
+  overview: |-
+    Navigate collaborative biomedical data repositories without clicking through nested web portals. After signing in to your Synapse account, Atd can search studies and consortia (such as AD Knowledge Portal and NF Data Portal), inspect synID annotations, explore folder hierarchies, and verify dataset provenance.
+
+    Every action honors your Synapse project permissions and controlled-access agreements.
+  uses:
+    - title: Search biomedical consortia datasets
+      text: Locate studies, assays, and cohort tables across Synapse portals by disease, modality, or synID.
+    - title: Inspect entity metadata and wikis
+      text: Review file annotations, study documentation, and folder hierarchies before downloading large cohorts.
+    - title: Audit analysis provenance
+      text: Trace which raw files, code links, and pipeline runs generated a derived Synapse dataset.
+  demo:
+    surface: panel
+    caption: Inspect a Synapse project’s dataset structure and provenance metadata.
+    steps:
+      - user: Inspect Synapse project syn2580853 and list its top RNA-seq dataset folders.
+      - tool:
+          name: synapse:get_entity_children
+          input: parent_id="syn2580853" include_types=["folder","dataset"]
+          output:
+            - syn3388564 · ROSMAP RNAseq · 638 harmonized samples
+            - syn8456629 · Bulk RNA-seq Reprocessing Provenance
+      - agent: Found the ROSMAP RNA-seq folders under syn2580853, including the harmonized reprocessing dataset (syn8456629) with full provenance links.
+zh:
+  title: Synapse
+  tagline: 检索 Sage Bionetworks 生物医学队列项目、数据集元数据与溯源记录。
+  summary: 通过浏览器登录连接 Sage Bionetworks Synapse 官方平台，探索开放队列项目、查阅 synID 注释并追踪数据溯源。
+  overview: |-
+    无需在层层嵌套的网页目录中手动翻找生物医学协作数据。登录 Synapse 账号后，智能体可按疾病、测序模态或 synID 检索研究项目与数据集，读取注释和 Wiki 说明，并核查衍生数据的完整溯源链。
+
+    所有访问严格遵循你的 Synapse 项目权限与受控数据使用协议。
+  uses:
+    - title: 检索协作队列与多组学数据
+      text: 按研究联盟、疾病领域或 synID 快速定位 RNA-seq、蛋白组与临床表型数据集。
+    - title: 预览注释与目录层级
+      text: 在下载大规模数据前先检查文件元数据、样本量及项目说明文档。
+    - title: 核查数据分析溯源链
+      text: 追踪某份衍生结果文件由哪些原始数据与分析流程生成，保障科研可复现性。
+  demo:
+    surface: panel
+    caption: 查看 Synapse 生物医学项目中的 RNA-seq 数据集结构与溯源信息。
+    steps:
+      - user: 帮我查看 Synapse 项目 syn2580853 下的主要 RNA-seq 数据文件夹。
+      - tool:
+          name: synapse:get_entity_children
+          input: parent_id="syn2580853" include_types=["folder","dataset"]
+          output:
+            - syn3388564 · ROSMAP RNAseq · 638 例标准化样本
+            - syn8456629 · Bulk RNA-seq 重处理溯源记录
+      - agent: 已在 syn2580853 下找到 ROSMAP RNA-seq 目录与带完整溯源记录的重处理数据集（syn8456629）。需要查看具体的样本注释字段吗？

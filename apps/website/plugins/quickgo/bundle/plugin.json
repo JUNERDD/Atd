@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "quickgo",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying the EMBL-EBI QuickGO REST API for Gene Ontology (GO) term hierarchies, ancestors/descendants, and protein GO annotations with evidence codes.",
+  "homepage": "https://www.ebi.ac.uk/QuickGO/api/index.html",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["quickgo", "gene-ontology", "go-terms", "embl-ebi", "annotations", "evidence-codes"]
+}

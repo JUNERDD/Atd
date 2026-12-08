@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pubmed-ncbi",
+  "version": "1.0.0",
+  "description": "MIT-licensed Agent Skill for querying PubMed, PMC, MeSH, and NCBI databases through official NIH/NLM E-utilities REST APIs.",
+  "homepage": "https://www.ncbi.nlm.nih.gov/books/NBK25501/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["pubmed", "ncbi", "biomedical", "mesh", "literature", "nih", "nlm"]
+}
