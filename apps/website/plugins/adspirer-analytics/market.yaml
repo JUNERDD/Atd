@@ -1,0 +1,58 @@
+category: business
+order: 528
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Adspirer Marketing Analytics
+  tagline: Analyze cross-channel ad spend, CPA, and ROAS in one place.
+  summary: Connect your Adspirer account for read-only marketing attribution across Google Ads, Meta, TikTok, LinkedIn, GA4, and Search Console.
+  overview: |-
+    Compare paid acquisition and organic performance without stitching together six ad managers. Sign in to Adspirer Marketing Analytics to query spend, conversions, CPA, and ROAS across Google Ads, Meta Ads, TikTok, LinkedIn, Google Analytics 4, and Search Console in a single conversation.
+
+    This analytics profile is strictly read-only, so your team can investigate campaign performance freely without risking accidental budget or bid changes.
+  uses:
+    - title: Compare cross-channel ROAS
+      text: Rank Google, Meta, TikTok, and LinkedIn campaigns side by side on spend, CPA, and revenue.
+    - title: Spot budget waste fast
+      text: Identify ad sets with rising acquisition costs or declining click-through rates early.
+    - title: Connect paid and organic views
+      text: Pair ad performance with GA4 conversions and Search Console trends for weekly growth reviews.
+  demo:
+    surface: panel
+    caption: Compare weekly spend, CPA, and ROAS across Google Ads and Meta in Adspirer.
+    steps:
+      - user: Compare Google Ads and Meta Ads spend, conversions, and ROAS over the last 14 days.
+      - tool:
+          name: adspirer-analytics:channel_report
+          input: channels=["google_ads","meta_ads"] days=14 metrics=["spend","conversions","cpa","roas"]
+          output:
+            - Google Ads · Spend $18,400 · 412 conv · CPA $44.66 · ROAS 3.8x
+            - Meta Ads · Spend $12,900 · 248 conv · CPA $52.02 · ROAS 2.9x
+      - agent: Over the past 14 days, Google Ads delivered stronger efficiency (3.8x ROAS, $44.66 CPA) than Meta Ads (2.9x ROAS, $52.02 CPA). Want me to break this down by campaign?
+zh:
+  title: Adspirer 营销分析
+  tagline: 跨渠道分析 Google、Meta、TikTok 与 LinkedIn 广告 ROI。
+  summary: 一键登录 Adspirer，只读汇总多平台广告消耗、转化、CPA 与 ROAS 归因报表，兼顾 GA4 与搜索表现。
+  overview: |-
+    无需在多个广告后台间手动拼表，即可全景洞察营销投放效果。登录 Adspirer Marketing Analytics 后，智能体可跨 Google Ads、Meta、TikTok、LinkedIn Ads、GA4 与 Search Console 统一对比消耗、转化、获客成本（CPA）与广告回报率（ROAS）。
+
+    本接入专注只读分析，团队可安心复盘各渠道表现而不会误改预算或出价。
+  uses:
+    - title: 横向对比各渠道 ROAS
+      text: 一屏比较 Google、Meta、TikTok 与 LinkedIn 投放消耗、转化率与投入产出比。
+    - title: 快速定位低效预算
+      text: 第一时间识别获客成本攀升或点击率下滑的广告系列。
+    - title: 打通付费与自然流量复盘
+      text: 结合 GA4 转化数据与 Search Console 趋势输出周度增长简报。
+  demo:
+    surface: panel
+    caption: 在 Adspirer 中对比近 14 天 Google Ads 与 Meta Ads 的消耗与 ROAS。
+    steps:
+      - user: 帮我对比过去 14 天 Google Ads 和 Meta Ads 的消耗、转化和 ROAS。
+      - tool:
+          name: adspirer-analytics:channel_report
+          input: channels=["google_ads","meta_ads"] days=14 metrics=["spend","conversions","cpa","roas"]
+          output:
+            - Google Ads · 消耗 $18,400 · 转化 412 · CPA $44.66 · ROAS 3.8x
+            - Meta Ads · 消耗 $12,900 · 转化 248 · CPA $52.02 · ROAS 2.9x
+      - agent: 近 14 天 Google Ads 投放效率更高（ROAS 3.8x，CPA $44.66），Meta Ads 为 ROAS 2.9x（CPA $52.02）。需要按具体广告系列进一步拆解吗？

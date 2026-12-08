@@ -1,0 +1,59 @@
+category: business
+order: 509
+updated: 2026-12-08
+en:
+  title: Mercury
+  tagline: Check Mercury business bank balances, transactions, and cards.
+  summary: Connect your Mercury banking account with one-click sign-in to review balances, inspect transactions, summarize cash burn, and prepare draft payment requests.
+  overview: |-
+    Monitor company cash flow and banking activity without leaving Atd. Sign in to your Mercury account to check checking, savings, and treasury balances, search incoming wires or ACH transfers, review card spend, and draft controlled payment requests for team approval.
+
+    Atd enforces approval before any draft or state-changing request is submitted, and Mercury's own dual-control policies remain intact.
+  uses:
+    - title: Check balances and runway
+      text: Summarize cash balances across operating, payroll, and treasury accounts in one view.
+    - title: Search banking transactions
+      text: Filter ACH transfers, wires, and incoming customer payments by counterparty or date.
+    - title: Prepare payment drafts safely
+      text: Draft vendor payment requests that still go through your team approval workflow in Mercury.
+  demo:
+    surface: panel
+    caption: Summarize Mercury operating cash flow and recent incoming wires.
+    steps:
+      - user: Show our current Mercury account balances and any incoming wires over $10k this week.
+      - tool:
+          name: mercury:get_accounts
+          input: include_recent_wires=true min_wire=10000
+          output:
+            - Operating Checking · $412,850.00
+            - Treasury Reserve · $1,250,000.00
+            - Incoming Wire · Globex Inc · +$24,000.00 · settled today
+      - agent: 'Your Operating Checking sits at $412,850 and Treasury Reserve at $1,250,000. One incoming wire over $10k settled today: $24,000 from Globex Inc.'
+zh:
+  title: Mercury
+  tagline: 查询 Mercury 商业银行余额、交易流水与受控付款草稿。
+  summary: 一键登录 Mercury 商业银行账号，查看各账户余额、检索电汇与 ACH 流水、核对卡片消费并起草受控付款申请。
+  overview: |-
+    在日常工作区中随时掌控企业现金流与银行动态。连接 Mercury 账号后，智能体可以汇总运营账户与国库储备余额、检索客户回款和供应商转账流水、检查卡片开支，并起草待审批的付款申请。
+
+    所有草稿提交操作均需你先确认，且仍严格遵循 Mercury 原有的团队审批风控机制。
+  uses:
+    - title: 实时查看账户余额与现金流
+      text: 一站式汇总运营户、发薪户与国库账户余额，快速估算现金跑道。
+    - title: 检索大额回款与转账流水
+      text: 按交易对手或日期筛选电汇、ACH 转账及客户到账记录。
+    - title: 安全起草供应商付款申请
+      text: 根据账单信息起草付款草稿，保留 Mercury 团队复核审批流程。
+  demo:
+    surface: panel
+    caption: 汇总 Mercury 账户余额以及本周超过 1 万美元的入账电汇。
+    steps:
+      - user: 帮我查一下 Mercury 各账户当前余额，以及本周超过 1 万美元的入账电汇。
+      - tool:
+          name: mercury:get_accounts
+          input: include_recent_wires=true min_wire=10000
+          output:
+            - 运营支票户 · $412,850.00
+            - 国库储备户 · $1,250,000.00
+            - 入账电汇 · Globex Inc · +$24,000.00 · 今日已到账
+      - agent: 目前运营户余额为 $412,850，国库储备户为 $1,250,000。本周有 1 笔超 1 万美元的电汇今日到账：Globex Inc 回款 $24,000。

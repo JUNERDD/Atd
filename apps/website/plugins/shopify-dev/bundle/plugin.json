@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "shopify-dev",
+  "version": "1.0.0",
+  "description": "Official local Shopify Dev tool for validating Admin and Storefront GraphQL schemas, Liquid themes, Shopify Functions, and developer documentation.",
+  "homepage": "https://github.com/Shopify/dev-mcp",
+  "repository": "https://github.com/Shopify/dev-mcp",
+  "license": "ISC",
+  "author": {
+    "name": "Shopify",
+    "url": "https://shopify.dev"
+  },
+  "keywords": ["shopify", "ecommerce", "graphql", "liquid", "developer-docs"]
+}

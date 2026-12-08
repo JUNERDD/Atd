@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "chargebee",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Chargebee site for subscription lookups, MRR and churn analysis, invoices, and billing catalog data.",
+  "homepage": "https://www.chargebee.com/docs/billing/2.0/mcp/overview",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["chargebee", "subscriptions", "billing", "saas", "mrr", "invoices"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "chargebee": {
+          "allowedHostSuffixes": [
+            ".mcp.chargebee.com",
+            ".mcp.eu.chargebee.com",
+            ".mcp.au.chargebee.com"
+          ]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

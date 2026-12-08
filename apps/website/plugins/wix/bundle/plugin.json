@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wix",
+  "version": "1.0.0",
+  "description": "Connect Atd to Wix to manage site pages, ecommerce catalogs, CRM contacts, bookings, and online store operations.",
+  "homepage": "https://dev.wix.com/docs/build-apps/developer-tools/wix-mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["wix", "website", "ecommerce", "cms", "store", "crm"]
+}

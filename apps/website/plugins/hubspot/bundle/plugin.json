@@ -1,0 +1,32 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hubspot",
+  "version": "1.0.0",
+  "description": "Connect Atd to HubSpot CRM using your registered HubSpot app credentials to search and update contacts, companies, deals, tickets, and engagements.",
+  "homepage": "https://developers.hubspot.com/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["hubspot", "crm", "contacts", "deals", "tickets", "marketing"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "hubspot": {
+          "clientId": "${settings.clientId}",
+          "clientSecretSetting": "clientSecret"
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

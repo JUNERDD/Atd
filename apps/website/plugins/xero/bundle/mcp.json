@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "xero": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@xeroapi/xero-mcp-server@latest"],
+      "env": {
+        "XERO_CLIENT_ID": "${settings.clientId}",
+        "XERO_CLIENT_SECRET": "${settings.clientSecret}"
+      }
+    }
+  }
+}

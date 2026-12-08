@@ -1,0 +1,59 @@
+category: business
+order: 520
+updated: 2026-12-08
+en:
+  title: Attio
+  tagline: Query and update Attio CRM records, lists, deals, and notes.
+  summary: Connect your Attio workspace with one-click sign-in to search people, companies, custom objects, pipeline lists, and meeting notes.
+  overview: |-
+    Work with Attio's flexible object model straight from your task panel. Sign in to your Attio workspace to look up people, companies, deals, and custom objects, inspect list entries, and review collaborative notes before customer calls.
+
+    Every record update, list addition, or note write asks for your approval first so your CRM data stays clean.
+  uses:
+    - title: Search flexible CRM objects
+      text: Query standard people, companies, and deals alongside your team custom objects and attributes.
+    - title: Review lists and pipelines
+      text: Check fundraising, partnership, or enterprise sales lists filtered by owner and stage.
+    - title: Log structured meeting notes
+      text: Turn call summaries into clean Attio notes linked directly to the right company or deal.
+  demo:
+    surface: panel
+    caption: Look up an enterprise prospect across Attio companies, deals, and recent notes.
+    steps:
+      - user: Summarize everything we have in Attio on Solstice Robotics before our demo.
+      - tool:
+          name: attio:search_records
+          input: query="Solstice Robotics" include_notes=true
+          output:
+            - 'Company: Solstice Robotics · Series B · 180 employees · Owner: Samira'
+            - 'Deal: Platform Rollout · $72,000 ARR · Technical Evaluation'
+            - 'Last note (3 days ago): Requested SOC 2 report and SSO documentation'
+      - agent: Solstice Robotics (Series B, 180 employees) is in Technical Evaluation for a $72k ARR rollout. Their last note from 3 days ago requested your SOC 2 report and SSO docs.
+zh:
+  title: Attio
+  tagline: 检索并更新 Attio 灵活对象 CRM 记录、列表视图与笔记。
+  summary: 一键登录 Attio 工作区，随时查询联系人、企业、自定义对象、交易列表与协作笔记。
+  overview: |-
+    在 Atd 中直接调用 Attio 灵活的对象模型 CRM。一键登录工作区后，智能体可检索联系人、公司、商机与团队自定义对象，查看各类管线列表并在会议前快速汇总历史笔记。
+
+    所有记录修改、列表写入或笔记创建均会在执行前请求你的确认。
+  uses:
+    - title: 检索自定义对象与字段
+      text: 支持同时查询联系人、企业、商机以及团队定制的业务对象属性。
+    - title: 跟踪列表与交易管线
+      text: 按负责人或阶段筛选销售、渠道合作或融资跟踪列表。
+    - title: 沉淀结构化会议纪要
+      text: 将会后总结快速整理为规范笔记并关联到对应企业或商机。
+  demo:
+    surface: panel
+    caption: 在演示会前快速汇总 Attio 中关于 Solstice Robotics 的商机与近期笔记。
+    steps:
+      - user: 演示前帮我汇总一下 Attio 里关于 Solstice Robotics 的全部背景信息。
+      - tool:
+          name: attio:search_records
+          input: query="Solstice Robotics" include_notes=true
+          output:
+            - 企业：Solstice Robotics · B 轮 · 180 人 · 负责人：Samira
+            - 商机：平台采购 · $72,000 ARR · 技术评估阶段
+            - 最近笔记（3 天前）：对方索要 SOC 2 报告与 SSO 文档
+      - agent: Solstice Robotics（B 轮，180 人）当前处于技术评估阶段，商机金额 $72,000 ARR。3 天前的笔记显示对方重点关注 SOC 2 报告与 SSO 配置文档。

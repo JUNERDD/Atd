@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "razorpay",
+  "version": "1.0.0",
+  "description": "Connect Atd to Razorpay to manage payments, payment links, orders, refunds, settlements, and merchant lookups.",
+  "homepage": "https://razorpay.com/docs/api/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["razorpay", "payments", "settlements", "refunds", "india", "fintech"]
+}

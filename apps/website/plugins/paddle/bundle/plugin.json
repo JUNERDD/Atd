@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "paddle",
+  "version": "1.0.0",
+  "description": "Connect Atd to Paddle to analyze SaaS subscription billing, customers, transactions, pricing catalogs, and revenue metrics.",
+  "homepage": "https://developer.paddle.com/mcp/overview",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["paddle", "saas", "billing", "subscriptions", "revenue", "mor"]
+}

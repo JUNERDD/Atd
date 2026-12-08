@@ -1,0 +1,57 @@
+category: business
+order: 524
+updated: 2026-12-08
+en:
+  title: Salesforce
+  tagline: Query and update Salesforce Org accounts, opportunities, and cases.
+  summary: Connect your Salesforce External Client App to inspect accounts, opportunities, contacts, and Org metadata with read-only or read-write scope.
+  overview: |-
+    Access enterprise Salesforce data safely from Atd. Enter the External Client App Consumer Key configured by your Salesforce administrator, select read-only or full object access, and sign in with your Salesforce credentials to query accounts, opportunities, cases, and schema metadata.
+
+    Your Salesforce profile permissions and sharing rules apply automatically, and Atd confirms every record write before executing.
+  uses:
+    - title: Inspect accounts and opportunities
+      text: Query enterprise accounts, open opportunities, renewal dates, and executive sponsors fast.
+    - title: Review support cases and SLAs
+      text: Check escalated customer cases alongside open deal context before account reviews.
+    - title: Explore Org objects and fields
+      text: Inspect custom object schemas and field names accurately before drafting updates.
+  demo:
+    surface: panel
+    caption: Query Salesforce enterprise opportunities closing in the next 30 days.
+    steps:
+      - user: List Salesforce opportunities in Commit stage closing within the next 30 days.
+      - tool:
+          name: salesforce:query_records
+          input: object="Opportunity" stage="Commit" close_days=30
+          output:
+            - 'Apex Manufacturing · $185,000 · Commit · Close Dec 20 · Owner: D. Brooks'
+            - 'Helios Telecom · $120,000 · Commit · Close Dec 29 · Owner: R. Lin'
+      - agent: 'Found 2 Commit opportunities closing in the next 30 days totaling $305,000: Apex Manufacturing ($185k) and Helios Telecom ($120k).'
+zh:
+  title: Salesforce
+  tagline: 查询与维护 Salesforce 企业客户、商机、工单与对象元数据。
+  summary: 填入 Salesforce 管理员配置的外部应用 Consumer Key 并登录授权，安全查询账户、商机与平台对象数据。
+  overview: |-
+    在 Atd 中安全接入企业级 Salesforce Org。输入管理员预先创建的 External Client App Consumer Key，选择只读（sobject-reads）或读写（sobject-all）访问模式并完成登录，即可查询客户档案、商机进度、服务工单及自定义对象结构。
+
+    全程继承你的 Salesforce 角色与数据共享权限，所有记录写入操作均需你逐一确认。
+  uses:
+    - title: 查询大客户与在途商机
+      text: 快速检索企业客户档案、商机阶段、续约日期与关键干系人。
+    - title: 联动核查客户服务工单
+      text: 在业务复盘前同步查看升级工单与在途商机风险。
+    - title: 读取平台对象与字段元数据
+      text: 准确了解自定义对象与字段定义，减少报表与写入差错。
+  demo:
+    surface: panel
+    caption: 查询 Salesforce 中未来 30 天内处于 Commit 阶段的重点商机。
+    steps:
+      - user: 帮我查一下 Salesforce 里未来 30 天结单且处于 Commit 阶段的商机。
+      - tool:
+          name: salesforce:query_records
+          input: object="Opportunity" stage="Commit" close_days=30
+          output:
+            - Apex Manufacturing · $185,000 · Commit · 12 月 20 日结单 · 负责人：D. Brooks
+            - Helios Telecom · $120,000 · Commit · 12 月 29 日结单 · 负责人：R. Lin
+      - agent: 未来 30 天内处于 Commit 阶段的商机共有 2 笔，合计 $305,000：Apex Manufacturing（$185k）与 Helios Telecom（$120k）。

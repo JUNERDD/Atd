@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "quickbooks-online",
+  "version": "1.0.0",
+  "description": "Connect Atd to QuickBooks Online to query customers, invoices, vendors, bills, accounts, and financial reports.",
+  "homepage": "https://github.com/intuit/quickbooks-online-mcp-server",
+  "repository": "https://github.com/intuit/quickbooks-online-mcp-server",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Intuit",
+    "url": "https://developer.intuit.com"
+  },
+  "keywords": ["quickbooks", "intuit", "accounting", "invoices", "bookkeeping"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+category: business
+order: 501
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Stripe
+  tagline: Manage payments, invoices, subscriptions, and refunds in Stripe.
+  summary: Connect your Stripe account with one-click sign-in to inspect customers, create payment links, review invoices, and follow official payment architecture practices.
+  overview: |-
+    Handle billing operations and payment integrations without jumping back and forth to the Stripe Dashboard. Sign in with your Stripe account to look up customers, inspect subscriptions, generate payment links, and check invoice or refund status right from your conversation.
+
+    This plugin also bundles Stripe's open-source best-practice guides for Checkout, subscriptions, Connect marketplaces, tax, and webhook safety. Every write action—such as issuing a refund or creating an invoice—asks for your approval before running.
+  uses:
+    - title: Inspect customers and subscriptions
+      text: Look up customer profiles, active plans, upcoming renewals, and failed payments in seconds.
+    - title: Create payment links and invoices
+      text: Generate shareable checkout links or draft structured invoices with the right products and prices.
+    - title: Build safer payment integrations
+      text: Follow official guidance for isolated sandboxes, restricted keys, webhooks, and Stripe Connect.
+  demo:
+    surface: panel
+    caption: Check past-due invoices in Stripe and draft a follow-up payment link with approval.
+    steps:
+      - user: Show open invoices over $500 in Stripe from the past 14 days.
+      - tool:
+          name: stripe:list_invoices
+          input: status="open" created_days=14 min_amount=50000
+          output:
+            - in_1Q9x2A · Acme Corp · $1,200.00 USD · due in 3 days
+            - in_1Q9y8K · Northwind Labs · $850.00 USD · past due 2 days
+      - agent: Found 2 open invoices over $500. Northwind Labs ($850.00) is 2 days past due—want me to fetch its hosted payment link or customer details?
+zh:
+  title: Stripe
+  tagline: 在 Atd 中管理 Stripe 支付、发票、订阅与退款。
+  summary: 一键登录你的 Stripe 账号，在对话中查询客户、生成收款链接、核对发票与订阅状态，并内置官方支付集成最佳实践。
+  overview: |-
+    无需反复切换 Stripe 后台，即可处理日常计费运营与支付集成。登录你的 Stripe 账号后，智能体可实时查询客户档案、订阅续费、账单发票与退款进度，并按需创建商品价格或收款链接。
+
+    同时内置 Stripe 官方开源最佳实践指南，覆盖沙箱隔离、结账流程、订阅计费、Connect 平台与 Webhook 安全。所有退款、开票等写入操作在执行前都会先征求你的确认。
+  uses:
+    - title: 快速查询客户与订阅
+      text: 即时查看客户资料、在用套餐、即将续费账单以及扣款失败原因。
+    - title: 生成收款链接与发票
+      text: 按指定商品与价格快速创建可分享结账链接或草拟客户发票。
+    - title: 遵循官方集成规范
+      text: 内置沙箱隔离、受限密钥、税务与 Webhook 验签等官方实践指引。
+  demo:
+    surface: panel
+    caption: 查询 Stripe 近两周大额未付发票，并在确认后获取催款链接。
+    steps:
+      - user: 帮我查一下 Stripe 最近 14 天内超过 500 美元的未支付发票。
+      - tool:
+          name: stripe:list_invoices
+          input: status="open" created_days=14 min_amount=50000
+          output:
+            - in_1Q9x2A · Acme Corp · $1,200.00 USD · 3 天后到期
+            - in_1Q9y8K · Northwind Labs · $850.00 USD · 已逾期 2 天
+      - agent: 共找到 2 笔超过 500 美元的未付发票，其中 Northwind Labs（$850.00）已逾期 2 天。需要我提取付款链接或查看该客户联系信息吗？

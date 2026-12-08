@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "spaceship",
+  "version": "1.0.0",
+  "description": "Connect Atd to Spaceship (by Namecheap) to search domains, inspect DNS records, check renewals, and manage domain portfolios.",
+  "homepage": "https://docs.spaceship.dev/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["spaceship", "domains", "dns", "namecheap", "networking"]
+}

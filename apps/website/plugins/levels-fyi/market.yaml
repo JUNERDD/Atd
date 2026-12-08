@@ -1,0 +1,59 @@
+category: business
+order: 543
+updated: 2026-12-08
+shelfFeatured: true
+authMode: none
+en:
+  title: Levels.fyi
+  tagline: Benchmark tech salaries, career levels, and job openings instantly.
+  summary: Ready right away with no sign-in required—compare total compensation packages, level mappings, and salary bands across roles and locations.
+  overview: |-
+    Ground hiring budgets, offer reviews, and career planning in real market data. Add Levels.fyi and start querying immediately with no account sign-in required for public compensation benchmarks—compare base, equity, and bonus breakdowns across companies, job families, seniority levels, and cities.
+
+    All queries are read-only and built for hiring managers, founders, recruiters, and candidates alike.
+  uses:
+    - title: Benchmark compensation bands
+      text: Compare median and percentile total compensation by role, level, and geographic market.
+    - title: Map equivalent career levels
+      text: Translate engineering, product, and design levels across major technology companies.
+    - title: Explore market openings
+      text: Search current roles and salary ranges to calibrate job postings or career moves.
+  demo:
+    surface: panel
+    caption: Compare Staff Software Engineer compensation benchmarks across major hubs.
+    steps:
+      - user: Compare median total compensation for Staff Software Engineers in San Francisco vs Seattle on Levels.fyi.
+      - tool:
+          name: levels-fyi:comp_benchmark
+          input: role="Software Engineer" level="Staff" locations=["San Francisco","Seattle"]
+          output:
+            - San Francisco · Median $445k ($240k base · $175k stock · $30k bonus)
+            - Seattle · Median $410k ($225k base · $160k stock · $25k bonus)
+      - agent: On Levels.fyi, Staff Software Engineer median total comp is $445k in San Francisco ($240k base, $175k stock, $30k bonus) vs $410k in Seattle.
+zh:
+  title: Levels.fyi
+  tagline: 免登录查询科技行业职级薪酬基准与岗位机会。
+  summary: 添加即用、无需登录，快速对标全球科技公司职级体系、总包薪酬分位数与地区薪资水平。
+  overview: |-
+    用真实市场薪酬数据支撑招聘预算、Offer 评估与职业规划。添加 Levels.fyi 后无需登录即可查询公开薪酬基准，按岗位类别、职级与城市对比底薪、股票与奖金结构。
+
+    所有查询均为只读公开基准数据，适合招聘经理、HR、创业团队与求职者快速参考。
+  uses:
+    - title: 对标岗位薪酬分位数
+      text: 按职位、资历与城市对比总包中位数及底薪、期权、奖金构成。
+    - title: 换算各大厂职级体系
+      text: 快速对照研发、产品、设计等序列在不同科技公司之间的职级映射。
+    - title: 检索市场在招岗位
+      text: 查看当前在招职位与薪资区间，辅助校准岗位 JD 或求职定位。
+  demo:
+    surface: panel
+    caption: 免登录查询旧金山与西雅图 Staff 软件工程师的薪酬中位数对比。
+    steps:
+      - user: 帮我在 Levels.fyi 对比一下旧金山和西雅图 Staff 软件工程师的总包中位数。
+      - tool:
+          name: levels-fyi:comp_benchmark
+          input: role="Software Engineer" level="Staff" locations=["San Francisco","Seattle"]
+          output:
+            - 旧金山 · 中位数 $445k（底薪 $240k · 股票 $175k · 奖金 $30k）
+            - 西雅图 · 中位数 $410k（底薪 $225k · 股票 $160k · 奖金 $25k）
+      - agent: Levels.fyi 数据显示，旧金山 Staff 软件工程师总包中位数为 $445k，高于西雅图的 $410k，主要差距体现在股票与底薪部分。

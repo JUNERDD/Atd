@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "alpaca",
+  "version": "1.0.0",
+  "description": "Connect Atd to Alpaca Markets to inspect stock, options, and crypto market data, portfolio positions, and paper or live orders.",
+  "homepage": "https://github.com/alpacahq/alpaca-mcp-server",
+  "repository": "https://github.com/alpacahq/alpaca-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Alpaca",
+    "url": "https://alpaca.markets"
+  },
+  "keywords": ["alpaca", "trading", "stocks", "options", "market-data", "finance"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "locales": "locales",
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      },
+      "prerequisites": [
+        {
+          "kind": "binary",
+          "command": "uvx",
+          "label": "%prereq.uvx.label%",
+          "installUrl": "https://docs.astral.sh/uv/getting-started/installation/",
+          "installCommand": "curl -LsSf https://astral.sh/uv/install.sh | sh"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mercury",
+  "version": "1.0.0",
+  "description": "Connect Atd to Mercury to view business bank balances, statements, transactions, cards, and draft payment requests.",
+  "homepage": "https://docs.mercury.com/reference/mcp-overview",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["mercury", "banking", "treasury", "transactions", "finance"]
+}

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "freshworks",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Freshdesk or Freshservice tenant to search tickets, inspect requester history, triage IT incidents, and draft responses.",
+  "homepage": "https://developers.freshworks.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["freshworks", "freshdesk", "freshservice", "support", "itsm", "tickets"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpPolicies": {
+        "freshworks": {
+          "allowedHostSuffixes": [
+            ".freshdesk.com",
+            ".freshservice.com",
+            ".freshworks.com",
+            ".freshworks.dev"
+          ]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

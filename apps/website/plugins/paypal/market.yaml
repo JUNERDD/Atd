@@ -1,0 +1,57 @@
+category: business
+order: 502
+updated: 2026-12-08
+en:
+  title: PayPal
+  tagline: Manage PayPal invoices, orders, disputes, and shipment tracking.
+  summary: Connect your PayPal business account with one-click sign-in to create invoices, track orders, inspect disputes, and review subscription plans.
+  overview: |-
+    Run day-to-day commerce operations directly from Atd. Sign in to your PayPal business account to review incoming orders, draft or send invoices, inspect open customer disputes, and attach shipment tracking details.
+
+    Read-only lookups keep your billing and fulfillment context close at hand, while every action that sends an invoice, issues a refund, or updates an order waits for your explicit confirmation.
+  uses:
+    - title: Draft and track invoices
+      text: Create itemized PayPal invoices, check payment status, and spot overdue balances quickly.
+    - title: Monitor orders and refunds
+      text: Look up transaction details, verify captures, and prepare customer refunds with clear audit summaries.
+    - title: Review disputes and shipments
+      text: Surface open buyer disputes and attach carrier tracking numbers to fulfill orders cleanly.
+  demo:
+    surface: panel
+    caption: Review open PayPal disputes and check matching order details before responding.
+    steps:
+      - user: List any open PayPal customer disputes that need attention this week.
+      - tool:
+          name: paypal:list_disputes
+          input: status="OPEN" limit=10
+          output:
+            - PP-D-88412 · $149.00 USD · Item not received · reply due in 4 days
+            - PP-D-88439 · $64.50 USD · Duplicate charge inquiry · under review
+      - agent: There are 2 open disputes. PP-D-88412 ($149.00) has a response deadline in 4 days—would you like me to pull the shipment tracking for that order?
+zh:
+  title: PayPal
+  tagline: 在 Atd 中处理 PayPal 发票、订单、争议与物流追踪。
+  summary: 一键登录你的 PayPal 商业账号，快速查询订单、起草发送发票、跟进客户争议并维护订阅与物流单号。
+  overview: |-
+    在对话中直接处理 PayPal 商业收单与账单运营。登录账号后，智能体可以核查订单状态、整理未付发票、排查待处理买家争议，并查询商品目录与订阅计划。
+
+    所有查询操作即时返回，而发送发票、发起退款或更新订单等变更动作均会在执行前征求你的明确确认。
+  uses:
+    - title: 起草与追踪商业发票
+      text: 快速创建明细发票、查看收款进度并筛选逾期未付账单。
+    - title: 核查订单与退款流程
+      text: 检索交易详情与扣款状态，在确认后规范发起退款。
+    - title: 跟进争议与物流信息
+      text: 汇总待响应买家争议，并核对或补充包裹承运商追踪号。
+  demo:
+    surface: panel
+    caption: 查看 PayPal 待处理客户争议，并进一步核对对应物流单号。
+    steps:
+      - user: 帮我查一下本周需要处理的 PayPal 客户争议。
+      - tool:
+          name: paypal:list_disputes
+          input: status="OPEN" limit=10
+          output:
+            - PP-D-88412 · $149.00 USD · 未收到商品 · 4 天后截止回复
+            - PP-D-88439 · $64.50 USD · 重复扣款问询 · 审核中
+      - agent: 目前有 2 笔待处理争议，其中 PP-D-88412（$149.00）将在 4 天后截止回复。需要我帮你查这笔订单的物流追踪记录吗？

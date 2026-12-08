@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "paypal",
+  "version": "1.0.0",
+  "description": "Connect Atd to PayPal to manage invoices, orders, refunds, disputes, subscriptions, catalogs, and shipment tracking.",
+  "homepage": "https://developer.paypal.com/tools/mcp-server/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["paypal", "payments", "invoices", "orders", "commerce"]
+}

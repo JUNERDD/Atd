@@ -1,0 +1,58 @@
+category: business
+order: 523
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Bigin by Zoho
+  tagline: Manage Bigin CRM pipelines, contacts, calls, and customer follow-ups.
+  summary: Connect your Zoho Bigin workspace host and sign in with Zoho to inspect sales pipelines, search contacts and deals, log calls, and plan follow-ups.
+  overview: |-
+    Run lightweight small-business CRM workflows directly inside Atd. Enter the Bigin portal host generated for your organization in Zoho's portal and sign in with your Zoho account to review pipeline stages, look up contacts and deals, check call logs, and plan timely customer follow-ups.
+
+    Connections are strictly scoped to verified Zoho regional hosts, and every CRM edit or email draft waits for your approval.
+  uses:
+    - title: Review active CRM pipelines
+      text: Check deal stages, expected revenue, and overdue tasks across your Bigin team pipelines.
+    - title: Find contacts and call history
+      text: Look up customer phone logs, past notes, and linked deals before reaching back out.
+    - title: Log calls and plan follow-ups
+      text: Turn quick voice or chat summaries into structured Bigin call logs and next-step tasks.
+  demo:
+    surface: panel
+    caption: Review open Bigin by Zoho deals and overdue follow-up tasks for the week.
+    steps:
+      - user: Show my Bigin deals in Proposal stage and any overdue follow-up calls.
+      - tool:
+          name: zoho-bigin:list_deals
+          input: stage="Proposal" include_overdue_tasks=true
+          output:
+            - Cedar Dental Group · $6,400 · Proposal · follow-up call 1 day overdue
+            - Oakridge Architects · $9,200 · Proposal · demo recap due tomorrow
+      - agent: You have 2 deals in Proposal ($15,600 total). Cedar Dental Group has a follow-up call 1 day overdue—want me to draft an email check-in or reschedule the task?
+zh:
+  title: Bigin by Zoho
+  tagline: 管理 Zoho Bigin 轻量化 CRM 管线、联系人、通话与跟进。
+  summary: 填入你的 Zoho Bigin 专属主机并登录 Zoho 账号，随时查看销售管线、检索客户与商机并规划跟进任务。
+  overview: |-
+    在 Atd 中高效打理面向中小团队的 Zoho Bigin CRM。输入在 Zoho 门户为团队生成的专属主机地址并完成 Zoho 账号登录后，即可查阅销售管线进度、检索联系人与商机详情、记录通话纪要并安排客户回访。
+
+    连接地址严格限定为官方 Zoho 区域域名，所有商机修改与客户邮件草拟均需你确认后执行。
+  uses:
+    - title: 掌控轻量化销售管线
+      text: 快速查看各阶段商机分布、预计成交额及团队待办提醒。
+    - title: 检索客户与通话记录
+      text: 回访客户前一键回顾历史通话日志、备注与关联商机。
+    - title: 记录跟进与安排回访
+      text: 将沟通要点整理为规范通话记录和下一步提醒任务。
+  demo:
+    surface: panel
+    caption: 查看 Zoho Bigin 方案报价阶段的商机与逾期回访任务。
+    steps:
+      - user: 帮我查一下 Bigin 里处于方案阶段的商机，以及逾期的回访电话。
+      - tool:
+          name: zoho-bigin:list_deals
+          input: stage="Proposal" include_overdue_tasks=true
+          output:
+            - Cedar Dental Group · $6,400 · 方案阶段 · 回访电话已逾期 1 天
+            - Oakridge Architects · $9,200 · 方案阶段 · 演示跟进明日到期
+      - agent: 方案阶段共有 2 个商机（合计 $15,600），其中 Cedar Dental Group 的回访电话已逾期 1 天。需要我起草一封跟进邮件或顺延提醒吗？

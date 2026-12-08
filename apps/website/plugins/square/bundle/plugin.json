@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "square",
+  "version": "1.0.0",
+  "description": "Connect Atd to Square to manage POS payments, store catalogs, inventory, orders, invoices, customers, and bookings.",
+  "homepage": "https://developer.squareup.com/docs/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["square", "pos", "payments", "retail", "inventory", "commerce"]
+}

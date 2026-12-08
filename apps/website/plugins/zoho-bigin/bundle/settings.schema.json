@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "required": ["mcpHost"],
+  "properties": {
+    "mcpHost": {
+      "type": "string",
+      "title": "Zoho Bigin Portal Host",
+      "description": "Hostname generated for your Bigin instance in the Zoho portal.",
+      "examples": ["bigin.zohomcp.com"],
+      "helpUrl": "https://www.zoho.com/mcp/"
+    }
+  }
+}

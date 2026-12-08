@@ -1,0 +1,13 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "pipedream": {
+      "type": "streamable-http",
+      "url": "https://remote.mcp.pipedream.net/v3",
+      "headers": {
+        "Authorization": "Bearer ${settings.accessToken}",
+        "x-pd-external-user-id": "${settings.externalUserId}"
+      }
+    }
+  }
+}

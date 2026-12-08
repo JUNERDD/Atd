@@ -1,0 +1,57 @@
+category: business
+order: 540
+updated: 2026-12-08
+en:
+  title: Make
+  tagline: Run Make automation scenarios and manage workflows on demand.
+  summary: Connect your Make account with one-click sign-in to discover on-demand scenarios, pass structured inputs, and monitor scenario executions.
+  overview: |-
+    Trigger visual multi-step automations right from your conversation. Sign in to your Make account and select the scenario execution or team scopes you want to grant, letting Atd run on-demand scenarios with structured parameters and return their results immediately.
+
+    Every scenario run or team configuration change waits for your confirmation before executing.
+  uses:
+    - title: Trigger scenarios on demand
+      text: Pass clean parameters from your chat directly into Make scenarios and inspect outputs.
+    - title: Audit active team scenarios
+      text: List enabled scenarios, check recent execution health, and spot paused automations.
+    - title: Orchestrate multi-app handoffs
+      text: Delegate complex branching workflows to Make while keeping oversight in Atd.
+  demo:
+    surface: panel
+    caption: Trigger an on-demand Make scenario to generate a client onboarding package.
+    steps:
+      - user: Run our Make scenario "Provision Client Workspace" for Harbor Labs (Enterprise plan).
+      - tool:
+          name: make:run_scenario
+          input: scenario="Provision Client Workspace" client="Harbor Labs" tier="Enterprise"
+          output:
+            - 'Execution #98214 · Succeeded in 3.4s'
+            - Created shared folder, welcome doc, and kickoff checklist
+      - agent: The "Provision Client Workspace" scenario succeeded in 3.4s and created the shared folder, welcome doc, and kickoff checklist for Harbor Labs.
+zh:
+  title: Make
+  tagline: 按需运行 Make 自动化场景并协同管理团队工作流。
+  summary: 一键登录 Make 账号，在对话中发现并触发按需自动化场景、传入结构化参数并查看执行结果。
+  overview: |-
+    在对话中随时调度可视化多步业务自动化。登录你的 Make 账号并按需勾选场景执行或团队管理权限，智能体即可将结构化参数传入 Make 场景并实时返回执行结果。
+
+    所有触发场景运行或修改团队资产的操作均会在执行前征求你的确认。
+  uses:
+    - title: 按需触发业务场景
+      text: 把对话中的结构化信息直接传给 Make 场景并实时获取回传结果。
+    - title: 巡检团队场景健康度
+      text: 列出已启用场景、核查近期执行状态并发现暂停中的流程。
+    - title: 托管复杂多应用编排
+      text: 将多分支跨系统流转交由 Make 执行，同时在 Atd 内保持全程掌控。
+  demo:
+    surface: panel
+    caption: 按需运行 Make 客户入驻自动化场景并确认产物已生成。
+    steps:
+      - user: 帮我运行 Make 里的“初始化客户工作区”场景，客户为 Harbor Labs，套餐 Enterprise。
+      - tool:
+          name: make:run_scenario
+          input: scenario="Provision Client Workspace" client="Harbor Labs" tier="Enterprise"
+          output:
+            - '执行 #98214 · 成功（耗时 3.4 秒）'
+            - 已自动创建共享目录、欢迎文档与启动清单
+      - agent: “初始化客户工作区”已在 3.4 秒内执行完成，已为 Harbor Labs 创建好共享目录、欢迎文档与启动清单。

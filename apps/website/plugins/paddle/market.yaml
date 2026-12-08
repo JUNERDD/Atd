@@ -1,0 +1,57 @@
+category: business
+order: 504
+updated: 2026-12-08
+en:
+  title: Paddle
+  tagline: Analyze SaaS subscriptions, revenue metrics, and Paddle billing.
+  summary: Connect your Paddle account to inspect products, prices, active subscriptions, transactions, and SaaS revenue trends with read-first safety.
+  overview: |-
+    Understand how your SaaS business is performing without exporting spreadsheets. Sign in to Paddle to explore active subscriptions, check transaction histories, audit product pricing tiers, and review revenue or churn metrics directly inside Atd.
+
+    Paddle's hosted service defaults to safe read-only access for analytics and billing lookups, and Atd asks before any write action runs.
+  uses:
+    - title: Track recurring revenue trends
+      text: Inspect monthly recurring revenue, checkout conversion, and churn signals over custom time windows.
+    - title: Review customer subscriptions
+      text: Look up active plans, renewals, past-due billings, and discount usage for any account.
+    - title: Audit products and pricing
+      text: Compare catalog items, regional prices, and tax-inclusive configurations across tiers.
+  demo:
+    surface: panel
+    caption: Review active Paddle subscriptions that recently entered past-due status.
+    steps:
+      - user: Show Paddle subscriptions that became past due in the last 7 days.
+      - tool:
+          name: paddle:list_subscriptions
+          input: status="past_due" updated_days=7
+          output:
+            - sub_01j8a · Pro Annual · $588.00 · retry scheduled tomorrow
+            - sub_01j8f · Team Monthly · $199.00 · card expired
+      - agent: Found 2 subscriptions newly past due in the past week, totaling $787.00. One failed due to an expired card—want me to inspect the customer contact details?
+zh:
+  title: Paddle
+  tagline: 分析 Paddle SaaS 订阅计费、收入指标与客户账单。
+  summary: 一键登录 Paddle 账号，实时查看 SaaS 订阅状态、交易流水、产品定价目录及月度经常性收入趋势。
+  overview: |-
+    无需手动导出表格即可掌握 SaaS 订阅经营状况。登录你的 Paddle 账号后，智能体可以查询活跃订阅、核对交易账单、梳理产品与价格档位，并分析收入增长与流失趋势。
+
+    Paddle 官方服务默认提供安全只读分析体验，所有可能变更账户状态的操作在执行前均会请求你的确认。
+  uses:
+    - title: 追踪订阅收入趋势
+      text: 按时间区间查看 MRR 走势、结账转化与订阅流失信号。
+    - title: 排查客户账单与续费
+      text: 快速定位逾期订阅、扣款重试计划及优惠券使用情况。
+    - title: 核对商品与多区定价
+      text: 对比不同套餐价格、计费周期与含税配置。
+  demo:
+    surface: panel
+    caption: 排查近 7 天内进入逾期状态的 Paddle 订阅，快速跟进挽留。
+    steps:
+      - user: 帮我列出近 7 天新进入逾期状态的 Paddle 订阅。
+      - tool:
+          name: paddle:list_subscriptions
+          input: status="past_due" updated_days=7
+          output:
+            - sub_01j8a · Pro 年付 · $588.00 · 明日自动重试扣款
+            - sub_01j8f · Team 月付 · $199.00 · 银行卡已过期
+      - agent: 近 7 天共有 2 笔新增逾期订阅，合计 $787.00，其中 1 笔因银行卡过期失败。需要我提取对应客户信息以便提醒续费吗？

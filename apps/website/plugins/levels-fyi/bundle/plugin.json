@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "levels-fyi",
+  "version": "1.0.0",
+  "description": "Zero-config access to Levels.fyi compensation benchmarks, leveling comparisons, and open tech roles.",
+  "homepage": "https://www.levels.fyi/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["levels-fyi", "compensation", "salary", "benchmarks", "recruiting", "careers"]
+}

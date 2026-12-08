@@ -1,0 +1,57 @@
+category: business
+order: 547
+updated: 2026-12-08
+en:
+  title: Workable
+  tagline: Track Workable open roles, candidate pipelines, and interviews.
+  summary: Connect your Workable recruiting account with one-click sign-in to review open jobs, inspect candidate stages, and summarize hiring velocity.
+  overview: |-
+    Keep hiring managers and recruiters aligned without digging through ATS tabs. Sign in to your Workable account to list active job requisitions, inspect candidate pipelines by stage, review interview progress, and surface candidates waiting for feedback.
+
+    Every candidate update, note, or stage change waits for your confirmation before writing to Workable.
+  uses:
+    - title: Review active hiring pipelines
+      text: See candidate counts by stage across open roles to spot screening or interview bottlenecks.
+    - title: Prepare for candidate interviews
+      text: Summarize a candidate profile, stage history, and team notes ahead of an interview.
+    - title: Keep requisitions moving
+      text: Identify shortlisted applicants waiting more than a few days for a decision.
+  demo:
+    surface: panel
+    caption: Summarize candidate funnel counts for an open engineering role in Workable.
+    steps:
+      - user: Summarize our Workable candidate pipeline for Senior Backend Engineer.
+      - tool:
+          name: workable:get_job_candidates
+          input: job_title="Senior Backend Engineer" group_by="stage"
+          output:
+            - 'Applied: 42 · Phone Screen: 9 · Technical Interview: 4 · Final Round: 2'
+            - 2 candidates in Technical Interview have been waiting 5+ days for feedback
+      - agent: Senior Backend Engineer has 57 active candidates (2 in Final Round, 4 in Technical Interview). Two Technical Interview candidates have waited 5+ days for feedback.
+zh:
+  title: Workable
+  tagline: 查看 Workable 在招职位、候选人漏斗与面试推进进度。
+  summary: 一键登录 Workable 招聘账号，实时盘点在招岗位、各阶段候选人分布与待反馈面试记录。
+  overview: |-
+    让用人经理与招聘团队在对话中同步招聘节奏。登录你的 Workable 账号后，智能体可列出在招职位、按阶段统计候选人漏斗、回顾面试评价并提醒超时未反馈的候选人。
+
+    所有候选人备注写入或阶段流转操作均会先请求你的确认。
+  uses:
+    - title: 盘点职位招聘漏斗
+      text: 按简历筛选、初面、终面等阶段统计人数，及时发现流程卡点。
+    - title: 快速筹备面试背景
+      text: 面试前一键汇总候选人履历亮点与历史面试官评价要点。
+    - title: 减少候选人流失
+      text: 自动标出在当前阶段等待反馈超过多日的重点人选。
+  demo:
+    surface: panel
+    caption: 汇总 Workable 中高级后端工程师职位的候选人阶段分布与超期反馈项。
+    steps:
+      - user: 帮我总结 Workable 里“高级后端工程师”目前的候选人推进情况。
+      - tool:
+          name: workable:get_job_candidates
+          input: job_title="Senior Backend Engineer" group_by="stage"
+          output:
+            - 新投递：42 · 电话沟通：9 · 技术面试：4 · 终面：2
+            - 技术面试阶段有 2 位候选人等待面评已超 5 天
+      - agent: “高级后端工程师”当前共有 57 位在途候选人（终面 2 位、技术面 4 位），其中技术面有 2 位已等待反馈超过 5 天，建议优先催评。

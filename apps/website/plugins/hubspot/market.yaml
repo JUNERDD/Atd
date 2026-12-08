@@ -1,0 +1,57 @@
+category: business
+order: 522
+updated: 2026-12-08
+en:
+  title: HubSpot
+  tagline: Search and update HubSpot contacts, companies, deals, and tickets.
+  summary: Connect your HubSpot app credentials stored in Keychain and sign in to inspect CRM records, track deal pipelines, and log engagement notes.
+  overview: |-
+    Bring your HubSpot CRM into daily planning, sales prep, and customer support. Enter your HubSpot Developer app Client ID and Secret once—stored securely in macOS Keychain—then complete browser sign-in to search contacts, companies, deals, tickets, and engagement logs under your HubSpot user permissions.
+
+    Every CRM edit or new engagement note asks for your approval before writing back to HubSpot.
+  uses:
+    - title: Look up full account history
+      text: Pull contacts, company records, deals, and past emails or calls before customer meetings.
+    - title: Review pipeline and forecast
+      text: Inspect deals by stage, owner, and close date to spot risks early in the quarter.
+    - title: Keep CRM records current
+      text: Log clean call notes, update deal properties, or create follow-up tickets with confirmation.
+  demo:
+    surface: panel
+    caption: Review HubSpot deals closing this quarter over $25k along with recent activity.
+    steps:
+      - user: Show open HubSpot deals over $25,000 closing this quarter.
+      - tool:
+          name: hubspot:search_deals
+          input: min_amount=25000 stage!="closedwon" close_quarter="current"
+          output:
+            - Vanguard Logistics · $48,000 · Contract Sent · close Dec 18
+            - Clearview Energy · $32,000 · Decision Maker Bought-In · close Dec 22
+      - agent: 'Found 2 open deals over $25k closing this quarter ($80,000 total): Vanguard Logistics ($48k, Contract Sent) and Clearview Energy ($32k, Decision Maker Bought-In).'
+zh:
+  title: HubSpot
+  tagline: 检索与维护 HubSpot 联系人、公司、商机与客服工单。
+  summary: 在钥匙串中配置 HubSpot 应用凭证并登录授权，随时查阅全栈 CRM 记录、商机管线与互动日志。
+  overview: |-
+    将 HubSpot 全栈 CRM 融入日常销售筹备与客户支持。填入一次你的 HubSpot 开发者应用 Client ID 与 Secret（安全存入 macOS 钥匙串）并完成浏览器登录后，智能体即可按你的账号权限查询联系人、企业、商机、工单与互动记录。
+
+    所有 CRM 字段修改或互动日志写入均会在执行前向你确认。
+  uses:
+    - title: 会前速览客户全貌
+      text: 一键拉取联系人、公司属性、在途商机与过往邮件通话记录。
+    - title: 盘点季度商机管线
+      text: 按阶段、负责人与预计结单日筛选高价值商机，提前识别风险。
+    - title: 高效维护 CRM 数据
+      text: 在确认后补充会议备注、更新商机属性或创建关联工单。
+  demo:
+    surface: panel
+    caption: 查看 HubSpot 本季度预计结单且金额超过 2.5 万美元的重点商机。
+    steps:
+      - user: 帮我查一下 HubSpot 本季度预计结单、金额超过 25,000 美元的在途商机。
+      - tool:
+          name: hubspot:search_deals
+          input: min_amount=25000 stage!="closedwon" close_quarter="current"
+          output:
+            - Vanguard Logistics · $48,000 · 合同已发 · 预计 12 月 18 日结单
+            - Clearview Energy · $32,000 · 决策人认可 · 预计 12 月 22 日结单
+      - agent: 本季度有 2 笔超过 2.5 万美元的重点商机（合计 $80,000）：Vanguard Logistics（$48k，合同已发）与 Clearview Energy（$32k，决策人认可）。

@@ -1,0 +1,58 @@
+category: business
+order: 537
+updated: 2026-12-08
+authMode: none
+en:
+  title: BigCommerce Docs
+  tagline: Search official BigCommerce REST, GraphQL, and storefront docs.
+  summary: Ready right away with no sign-in required—look up BigCommerce API specs, webhook events, Stencil themes, and commerce data models.
+  overview: |-
+    Get authoritative answers from BigCommerce's official developer documentation without leaving your editor or task panel. Add the plugin and start asking immediately—no account sign-in or API keys required.
+
+    Look up Storefront GraphQL schemas, REST catalog endpoints, checkout customization guides, and webhook event payloads with direct links back to official docs.
+  uses:
+    - title: Query REST and GraphQL specs
+      text: Verify endpoint paths, required API scopes, and field types for BigCommerce APIs.
+    - title: Build storefronts and themes
+      text: Find current Stencil, Catalyst, and headless storefront integration examples quickly.
+    - title: Check webhook event schemas
+      text: Inspect exact webhook payloads for order, cart, inventory, and customer lifecycle events.
+  demo:
+    surface: panel
+    caption: Look up BigCommerce webhook scopes and payloads without leaving Atd.
+    steps:
+      - user: What webhook scope and payload fields does BigCommerce send when an order status changes?
+      - tool:
+          name: bigcommerce-docs:search_docs
+          input: query="store/order/statusUpdated webhook payload"
+          output:
+            - 'Scope: store/order/statusUpdated'
+            - 'Payload data: { type: "order", id, status: { previous_status_id, new_status_id } }'
+      - agent: Subscribe to scope store/order/statusUpdated. BigCommerce sends the order id along with previous_status_id and new_status_id inside the data object.
+zh:
+  title: BigCommerce 文档
+  tagline: 免登录检索 BigCommerce 官方电商 API 与建站开发文档。
+  summary: 添加即用、无需账号登录，随时查阅 BigCommerce REST/GraphQL 接口规范、Webhook 事件与数据模型。
+  overview: |-
+    无需离开 Atd，即可直接查阅权威的 BigCommerce 官方开发文档。添加后即刻可用，无需登录账号或配置任何密钥。
+
+    快速检索 Storefront GraphQL 模式、商品目录 REST 接口、无头电商与 Stencil 主题指南以及各类 Webhook 事件负载结构。
+  uses:
+    - title: 核对 REST 与 GraphQL 规范
+      text: 准确确认接口路径、所需权限范围、请求字段与分页参数。
+    - title: 加速主题与无头建站
+      text: 快速查找 Stencil、Catalyst 与结账定制的最新官方示例。
+    - title: 查阅 Webhook 事件结构
+      text: 即时获取订单、购物车、库存与客户变更回调的完整字段定义。
+  demo:
+    surface: panel
+    caption: 免配置直接检索 BigCommerce 订单状态变更 Webhook 订阅范围与字段。
+    steps:
+      - user: BigCommerce 订单状态变化时对应的 Webhook scope 和返回字段是什么？
+      - tool:
+          name: bigcommerce-docs:search_docs
+          input: query="store/order/statusUpdated webhook payload"
+          output:
+            - 订阅范围：store/order/statusUpdated
+            - '负载数据：{ type: "order", id, status: { previous_status_id, new_status_id } }'
+      - agent: 需订阅 store/order/statusUpdated。回调 data 对象会携带订单 id，以及 status 下的 previous_status_id 与 new_status_id。

@@ -1,0 +1,28 @@
+{
+  "type": "object",
+  "required": ["accountSid", "apiKey", "apiSecret"],
+  "properties": {
+    "accountSid": {
+      "type": "string",
+      "title": "Account SID",
+      "description": "Your Twilio Account SID starting with AC.",
+      "examples": ["ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://console.twilio.com/"
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Twilio API Key SID",
+      "description": "Your Twilio API Key SID starting with SK.",
+      "examples": ["SKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://console.twilio.com/us1/account/keys-credentials/api-keys"
+    },
+    "apiSecret": {
+      "type": "string",
+      "title": "Twilio API Secret",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["your-twilio-api-secret"],
+      "helpUrl": "https://console.twilio.com/us1/account/keys-credentials/api-keys"
+    }
+  }
+}

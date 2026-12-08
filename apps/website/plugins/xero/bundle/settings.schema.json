@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["clientId", "clientSecret"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "Xero Client ID",
+      "description": "Client ID from your Xero Custom Connection app.",
+      "examples": ["A1B2C3D4E5F6..."],
+      "helpUrl": "https://developer.xero.com/app/manage"
+    },
+    "clientSecret": {
+      "type": "string",
+      "title": "Xero Client Secret",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["your-xero-client-secret"],
+      "helpUrl": "https://developer.xero.com/app/manage"
+    }
+  }
+}

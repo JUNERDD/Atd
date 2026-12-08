@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "xero",
+  "version": "1.0.0",
+  "description": "Connect Atd to Xero accounting to inspect invoices, contacts, bank transactions, chart of accounts, and financial reports.",
+  "homepage": "https://github.com/XeroAPI/xero-mcp-server",
+  "repository": "https://github.com/XeroAPI/xero-mcp-server",
+  "license": "MIT",
+  "author": {
+    "name": "Xero",
+    "url": "https://www.xero.com"
+  },
+  "keywords": ["xero", "accounting", "invoices", "bookkeeping", "finance"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

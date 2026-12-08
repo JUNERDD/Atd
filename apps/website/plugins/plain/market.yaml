@@ -1,0 +1,57 @@
+category: business
+order: 521
+updated: 2026-12-08
+en:
+  title: Plain
+  tagline: Triage B2B support threads and customer context in Plain.
+  summary: Sign in to your Plain workspace to search support threads, inspect customer tiers, summarize SLA risks, and draft technical responses.
+  overview: |-
+    Give technical support and engineering teams instant visibility into customer issues. Sign in to Plain to search active support threads across Slack, email, and portal channels, review customer tenant context, and surface urgent SLA-bound tickets.
+
+    Any thread update, priority change, or customer reply waits for your confirmation before posting.
+  uses:
+    - title: Triage urgent support queues
+      text: List open high-priority threads approaching SLA deadlines across your engineering tiers.
+    - title: Pull full customer context
+      text: Inspect linked companies, tiers, and past incident threads before replying to a customer.
+    - title: Draft clear technical updates
+      text: Summarize root causes from code or logs into accurate, customer-ready Plain replies.
+  demo:
+    surface: panel
+    caption: Surface urgent Plain support threads with upcoming SLA targets.
+    steps:
+      - user: Show open Priority 0 and Priority 1 threads in Plain right now.
+      - tool:
+          name: plain:list_threads
+          input: status="TODO" priorities=[0,1]
+          output:
+            - TH-904 · P0 · Meridian Pay · API 502 errors on EU edge · SLA 28m left
+            - TH-911 · P1 · Looma Cloud · Webhook signature mismatch after key rotation
+      - agent: 'There are 2 urgent threads open: TH-904 (P0, Meridian Pay, 28 minutes left on SLA for EU 502 errors) and TH-911 (P1, Looma Cloud, webhook signature mismatch).'
+zh:
+  title: Plain
+  tagline: 在 Plain 中分拣 B2B 技术支持工单与客户上下文。
+  summary: 一键登录 Plain 工作区，检索多渠道支持线程、追踪 SLA 紧急工单并汇总客户背景信息。
+  overview: |-
+    让技术支持与研发团队在对话中直接同步客户问题。登录 Plain 工作区后，智能体可检索来自 Slack、邮件与工单门户的活跃线程，查看客户套餐与历史记录，并快速标出临近 SLA 截止的高优事项。
+
+    所有回复客户、调整优先级或更新线程状态的操作均需先经你确认。
+  uses:
+    - title: 优先分拣高优工单队列
+      text: 列出临近 SLA 响应时限的 P0/P1 支持线程，减少漏单风险。
+    - title: 即时掌握客户全貌
+      text: 回复前快速查看客户所属企业、服务等级及近期关联问题。
+    - title: 起草精准技术回复
+      text: 将排障结论整理为清晰易懂的客户说明，确认后再发出。
+  demo:
+    surface: panel
+    caption: 查看 Plain 当前待处理的 P0 与 P1 高优先级支持线程。
+    steps:
+      - user: 帮我查一下 Plain 里现在所有待处理的 P0 和 P1 工单。
+      - tool:
+          name: plain:list_threads
+          input: status="TODO" priorities=[0,1]
+          output:
+            - TH-904 · P0 · Meridian Pay · 欧洲节点 API 报 502 · 距 SLA 剩 28 分钟
+            - TH-911 · P1 · Looma Cloud · 密钥轮换后 Webhook 验签失败
+      - agent: 当前有 2 条紧急工单：TH-904（P0，Meridian Pay，欧洲节点 502 错误，SLA 剩余 28 分钟）以及 TH-911（P1，Looma Cloud，Webhook 验签问题）。

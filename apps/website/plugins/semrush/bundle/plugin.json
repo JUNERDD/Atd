@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "semrush",
+  "version": "1.0.0",
+  "description": "Connect Atd to Semrush for read-only SEO keyword research, backlink audits, competitor traffic analysis, PPC intelligence, and AI visibility tracking.",
+  "homepage": "https://developer.semrush.com/api/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["semrush", "seo", "keywords", "backlinks", "marketing", "competitors"]
+}

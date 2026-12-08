@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "alpaca": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["alpaca-mcp-server"],
+      "env": {
+        "ALPACA_API_KEY": "${settings.apiKey}",
+        "ALPACA_SECRET_KEY": "${settings.secretKey}",
+        "ALPACA_PAPER_TRADE": "${settings.paperTrade}"
+      }
+    }
+  }
+}

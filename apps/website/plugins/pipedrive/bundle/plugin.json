@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pipedrive",
+  "version": "1.0.0",
+  "description": "Connect Atd to Pipedrive to inspect pipelines, deals, contacts, organizations, and activities, paired with Apache-2.0 official sales skills.",
+  "homepage": "https://developers.pipedrive.com/docs/api/v1",
+  "repository": "https://github.com/pipedrive/pipedrive-skills",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Pipedrive",
+    "url": "https://www.pipedrive.com"
+  },
+  "keywords": ["pipedrive", "crm", "sales", "pipeline", "deals", "contacts"]
+}

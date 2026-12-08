@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "twilio": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@twilio-alpha/mcp"],
+      "env": {
+        "TWILIO_ACCOUNT_SID": "${settings.accountSid}",
+        "TWILIO_API_KEY": "${settings.apiKey}",
+        "TWILIO_API_SECRET": "${settings.apiSecret}"
+      }
+    }
+  }
+}

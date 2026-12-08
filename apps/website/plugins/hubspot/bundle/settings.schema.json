@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["clientId", "clientSecret"],
+  "properties": {
+    "clientId": {
+      "type": "string",
+      "title": "HubSpot App Client ID",
+      "description": "Client ID from your HubSpot Developer app.",
+      "examples": ["xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"],
+      "helpUrl": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/oauth-quickstart-guide"
+    },
+    "clientSecret": {
+      "type": "string",
+      "title": "HubSpot App Client Secret",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"],
+      "helpUrl": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/oauth-quickstart-guide"
+    }
+  }
+}

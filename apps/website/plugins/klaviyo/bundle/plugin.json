@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "klaviyo",
+  "version": "1.0.0",
+  "description": "Connect Atd to Klaviyo to manage ecommerce email and SMS campaigns, automation flows, segments, templates, coupons, and reporting.",
+  "homepage": "https://developers.klaviyo.com/en/docs/klaviyo_mcp_server",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["klaviyo", "email-marketing", "sms", "ecommerce", "automation", "segments"]
+}

@@ -1,0 +1,57 @@
+category: business
+order: 514
+updated: 2026-12-08
+en:
+  title: Xero
+  tagline: Review Xero invoices, bank transactions, and financial reports.
+  summary: Connect your Xero Custom Connection credentials stored in Keychain to query accounts, draft invoices, check overdue receivables, and review P&L reports.
+  overview: |-
+    Bring cloud bookkeeping right into your daily workflow with Xero's official open-source integration. Save your Xero Custom Connection Client ID and Secret once in macOS Keychain to inspect contacts, chart of accounts, bank transactions, invoices, and trial balance or profit-and-loss reports.
+
+    Drafting invoices or updating accounting records always pauses for your confirmation first.
+  uses:
+    - title: Track receivables and payables
+      text: Spot overdue customer invoices and upcoming supplier bills without manual filtering.
+    - title: Review financial statements
+      text: Pull profit-and-loss summaries, balance sheets, and trial balances for leadership updates.
+    - title: Draft clean accounting entries
+      text: Prepare draft invoices or contact updates using your live Xero chart of accounts.
+  demo:
+    surface: panel
+    caption: Pull overdue customer invoices from Xero ahead of weekly cash collection.
+    steps:
+      - user: List all overdue customer invoices in Xero sorted by balance due.
+      - tool:
+          name: xero:list_invoices
+          input: type="ACCREC" status="AUTHORISED" overdue=true
+          output:
+            - INV-1042 · Horizon Retail · $4,250.00 · 12 days overdue
+            - INV-1048 · Bluebird Studio · $1,680.00 · 5 days overdue
+      - agent: You have 2 overdue invoices in Xero totaling $5,930.00. Horizon Retail (INV-1042) is 12 days past due—want me to draft a polite follow-up note?
+zh:
+  title: Xero
+  tagline: 查询 Xero 云端总账、发票应收与财务报表。
+  summary: 在钥匙串中安全保存 Xero 凭证，随时核对发票、客户联系人、银行流水、会计科目与损益表。
+  overview: |-
+    将云端会计与财务核查融入日常工作流。填入一次 Xero Custom Connection 的 Client ID 与 Secret（安全存入 macOS 钥匙串），即可在对话中检索会计科目、客户与供应商台账、银行交易及利润表等核心报表。
+
+    所有新建发票草稿或修改账套记录的操作均会先请求你的确认。
+  uses:
+    - title: 追踪应收与应付账款
+      text: 快速筛选逾期未收发票与近期到期供应商账单，提升回款效率。
+    - title: 调取核心财务报表
+      text: 随时生成损益表、资产负债表与试算平衡表摘要用于经营汇报。
+    - title: 规范起草账务单据
+      text: 结合实时会计科目表起草新发票或维护往来单位信息。
+  demo:
+    surface: panel
+    caption: 列出 Xero 中逾期未收的客户发票以便跟进回款。
+    steps:
+      - user: 帮我按金额列出 Xero 里所有已逾期的客户应收发票。
+      - tool:
+          name: xero:list_invoices
+          input: type="ACCREC" status="AUTHORISED" overdue=true
+          output:
+            - INV-1042 · Horizon Retail · $4,250.00 · 逾期 12 天
+            - INV-1048 · Bluebird Studio · $1,680.00 · 逾期 5 天
+      - agent: Xero 当前有 2 笔逾期应收发票，合计 $5,930.00，其中 Horizon Retail（INV-1042）已逾期 12 天。需要我帮你起草一封温和的催款邮件吗？

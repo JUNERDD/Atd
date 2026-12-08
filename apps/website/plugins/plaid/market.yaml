@@ -1,0 +1,57 @@
+category: business
+order: 516
+updated: 2026-12-08
+en:
+  title: Plaid
+  tagline: Diagnose Plaid Link conversion, Item health, and API usage.
+  summary: Connect your Plaid Dashboard token stored in Keychain to investigate bank-linking drop-offs, troubleshoot failing Items, and review API telemetry.
+  overview: |-
+    Troubleshoot open-banking connectivity faster without clicking through layers of dashboard charts. Store your Plaid Dashboard access token in macOS Keychain to analyze Link conversion funnels, diagnose institution-level error spikes, inspect unhealthy Items, and track product usage directly in Atd.
+
+    Ideal for fintech engineering and operations teams monitoring bank-connection reliability.
+  uses:
+    - title: Analyze Link conversion funnels
+      text: Spot where users drop off during bank search, login, or MFA steps across institutions.
+    - title: Troubleshoot failing Items
+      text: Inspect Item error codes, login-required states, and institution outage patterns quickly.
+    - title: Monitor API volume and errors
+      text: Summarize endpoint error rates and usage spikes across Plaid products.
+  demo:
+    surface: panel
+    caption: Investigate Plaid Link conversion drops by bank institution over the past week.
+    steps:
+      - user: Which banks had the lowest Plaid Link conversion rate over the past 7 days?
+      - tool:
+          name: plaid:link_conversion_metrics
+          input: days=7 sort="lowest_conversion" limit=3
+          output:
+            - 'ins_109508 · 61.2% conversion · top error: ITEM_LOGIN_REQUIRED'
+            - ins_56 · 74.8% conversion · MFA timeout spike on mobile
+      - agent: Institution ins_109508 had the steepest drop at 61.2% conversion (mainly ITEM_LOGIN_REQUIRED), followed by ins_56 at 74.8% due to mobile MFA timeouts.
+zh:
+  title: Plaid
+  tagline: 诊断 Plaid Link 绑卡转化率、Item 异常与接口用量。
+  summary: 在钥匙串中配置 Plaid 控制台令牌，快速排查银行绑定流失、Item 连接故障与接口调用波动。
+  overview: |-
+    无需在控制台图表间层层下钻即可定位开放银行连接问题。将 Plaid 控制台访问令牌安全存入 macOS 钥匙串后，智能体可分析 Link 绑卡转化漏斗、排查特定银行机构报错高峰、检查异常 Item 状态并汇总 API 用量。
+
+    非常适合金融科技研发与运营团队日常监测银行直连稳定性。
+  uses:
+    - title: 分析 Link 绑卡转化漏斗
+      text: 定位用户在搜索银行、登录或二次验证环节的主要流失原因。
+    - title: 排查 Item 与机构故障
+      text: 快速查明需要重新登录或受银行维护影响的连接异常。
+    - title: 观测 API 调用与错误率
+      text: 按产品维度汇总接口调用量、失败分布与异常峰值。
+  demo:
+    surface: panel
+    caption: 排查近 7 天 Plaid Link 绑卡转化率偏低的银行机构及原因。
+    steps:
+      - user: 帮我查一下过去 7 天 Plaid Link 转化率最低的几家银行机构。
+      - tool:
+          name: plaid:link_conversion_metrics
+          input: days=7 sort="lowest_conversion" limit=3
+          output:
+            - ins_109508 · 转化率 61.2% · 主要错误：ITEM_LOGIN_REQUIRED
+            - ins_56 · 转化率 74.8% · 移动端二次验证超时偏高
+      - agent: 过去 7 天 ins_109508 转化率最低（61.2%，集中为重新登录报错），其次是 ins_56（74.8%，移动端 MFA 超时增多）。

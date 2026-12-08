@@ -1,0 +1,58 @@
+category: business
+order: 538
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: n8n
+  tagline: Build, validate, trigger, and debug your n8n workflows.
+  summary: Connect your n8n Cloud or self-hosted instance with Keychain token security and Apache-2.0 official workflow, credential, and debugging skills.
+  overview: |-
+    Design and troubleshoot n8n automations faster right from Atd. Enter your n8n Cloud or self-hosted HTTPS hostname and store your instance access token in macOS Keychain to inspect workflows, trigger runs, validate node configurations, and trace failed executions.
+
+    This plugin bundles n8n's Apache-2.0 official skills for workflow lifecycles, secure credential hygiene, and systematic debugging. Every workflow edit or publication step asks for your confirmation first.
+  uses:
+    - title: Build and validate workflows
+      text: Inspect live node schemas, wire branches accurately, and run validation before publishing.
+    - title: Debug failing executions fast
+      text: Trace execution payloads, broken expressions, and misconfigured nodes step by step.
+    - title: Keep credentials clean
+      text: Follow official rules so API keys stay in n8n credentials rather than hardcoded workflow JSON.
+  demo:
+    surface: panel
+    caption: Inspect a failing n8n workflow execution and pinpoint the broken node expression.
+    steps:
+      - user: Check why our Lead Enrichment workflow in n8n failed on its last run.
+      - tool:
+          name: n8n:get_execution
+          input: workflow="Lead Enrichment" status="error" limit=1
+          output:
+            - 'Execution #4192 · Failed at node "Update CRM"'
+            - 'Error: $json.companyDomain evaluated to undefined after Aggregate node'
+      - agent: 'Execution #4192 failed at "Update CRM" because the upstream Aggregate node replaced $json. Reference $("Webhook Trigger").item.json.companyDomain instead.'
+zh:
+  title: n8n
+  tagline: 在 Atd 中构建、校验、触发并排障你的 n8n 工作流。
+  summary: 连接 n8n 云端或自托管实例并在钥匙串保存令牌，内置官方 Apache-2.0 工作流、凭证安全与排障技能。
+  overview: |-
+    更高效地设计、测试与维护 n8n 自动化流程。填入你的 n8n Cloud 或自托管 HTTPS 域名并将实例访问令牌存入 macOS 钥匙串后，即可查看工作流结构、校验节点配置、触发运行并逐节点排查失败日志。
+
+    插件内置 n8n 官方 Apache-2.0 技能，覆盖工作流生命周期、凭证安全规范与系统化调试步骤；所有修改与发布操作均需你确认后生效。
+  uses:
+    - title: 规范构建与发布前校验
+      text: 实时核对节点参数模式与连线关系，在上线前完成结构验证。
+    - title: 快速定位执行报错根因
+      text: 追溯失败执行的节点输入输出与表达式断链问题。
+    - title: 严守凭证安全实践
+      text: 确保密钥统一托管于 n8n 凭证系统，绝不硬编码进工作流 JSON。
+  demo:
+    surface: panel
+    caption: 排查 n8n 线索富化工作流最近一次运行失败的节点与表达式原因。
+    steps:
+      - user: 帮我查一下 n8n 里的“线索富化”工作流上次为什么执行失败了。
+      - tool:
+          name: n8n:get_execution
+          input: workflow="Lead Enrichment" status="error" limit=1
+          output:
+            - '执行 #4192 · 失败节点：“Update CRM”'
+            - 报错：经过 Aggregate 节点后 $json.companyDomain 为 undefined
+      - agent: '执行 #4192 在“Update CRM”节点失败，原因是前置 Aggregate 节点覆盖了当前 $json。改用 $("Webhook Trigger").item.json.companyDomain 引用上游字段即可修复。'

@@ -1,0 +1,57 @@
+category: business
+order: 533
+updated: 2026-12-08
+en:
+  title: Wix
+  tagline: Manage Wix websites, store catalogs, contacts, and online operations.
+  summary: Sign in to your Wix account to inspect site collections, update store products, check orders, and manage CRM contacts directly from Atd.
+  overview: |-
+    Operate your Wix sites and online stores without clicking through dozens of dashboard panels. Sign in with your Wix account to inspect site pages and CMS collections, search ecommerce products and orders, review CRM contacts, and prepare content or catalog updates.
+
+    Every live site edit, product update, or publication step pauses for your approval first.
+  uses:
+    - title: Manage store catalog and orders
+      text: Search products, verify prices and inventory, and check recent customer order statuses.
+    - title: Inspect site content and CMS
+      text: Query CMS collections, blog drafts, and site metadata to keep pages consistent.
+    - title: Coordinate CRM contacts
+      text: Look up site members, form submissions, and customer segments in one place.
+  demo:
+    surface: panel
+    caption: Review unfulfilled orders and out-of-stock products in your Wix store.
+    steps:
+      - user: Show unfulfilled orders from the last 48 hours in our Wix store.
+      - tool:
+          name: wix:list_orders
+          input: fulfillment_status="NOT_FULFILLED" hours=48
+          output:
+            - '#10842 · $128.00 · Ceramic Pour-Over Set (x1) · Express shipping'
+            - '#10845 · $64.00 · Linen Table Runner (x2) · Standard shipping'
+      - agent: 'You have 2 unfulfilled Wix orders from the past 48 hours (#10842 with Express shipping and #10845). Want me to check inventory for both items?'
+zh:
+  title: Wix
+  tagline: 管理 Wix 站点内容、电商商品目录、订单与客户联系人。
+  summary: 一键登录 Wix 账号，随时查阅网站 CMS 内容、商品库存与订单进度，并协同维护客户联系人。
+  overview: |-
+    无需在 Wix 后台层层点击即可高效运营网站与在线商店。登录你的 Wix 账号后，智能体可检索站点页面与 CMS 集合、核对商品价格与订单履约状态，并查看网站会员与表单线索。
+
+    任何涉及线上页面修改、商品上下架或发布的操作均需经你确认后执行。
+  uses:
+    - title: 跟进商品目录与订单
+      text: 快速检索商品价格与库存余量，筛选尚未发货的近期客户订单。
+    - title: 核查站点与 CMS 内容
+      text: 查看博客草稿、集合条目与页面元数据，保持全站内容统一。
+    - title: 管理网站联系人与线索
+      text: 汇总新注册会员、表单咨询与客户标签，便于及时跟进。
+  demo:
+    surface: panel
+    caption: 筛选 Wix 商店过去 48 小时内尚未发货的客户订单。
+    steps:
+      - user: 帮我查一下 Wix 商店最近 48 小时内还没发货的订单。
+      - tool:
+          name: wix:list_orders
+          input: fulfillment_status="NOT_FULFILLED" hours=48
+          output:
+            - '#10842 · $128.00 · 陶瓷手冲套装 x1 · 加急快递'
+            - '#10845 · $64.00 · 亚麻桌旗 x2 · 标准快递'
+      - agent: '最近 48 小时共有 2 笔待发货订单，其中 #10842 选择了加急快递。需要我顺便核对这两款商品的当前库存吗？'

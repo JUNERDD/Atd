@@ -1,0 +1,57 @@
+category: business
+order: 510
+updated: 2026-12-08
+en:
+  title: Wise
+  tagline: Check Wise multi-currency balances, FX rates, and transfers.
+  summary: Connect your Wise account for read-only visibility into multi-currency balances, international transfer status, live mid-market rates, and conversion quotes.
+  overview: |-
+    Track international balances and cross-border payouts without juggling currency calculators. Sign in to your Wise personal or business profile to view balances across currencies, inspect recent international transfers, check real-time exchange rates, and estimate conversion fees.
+
+    Wise's official integration is designed for read-only transparency, keeping your funds safe while giving your team instant FX context.
+  uses:
+    - title: View multi-currency balances
+      text: Check USD, EUR, GBP, SGD, and other currency jars across your Wise profile at a glance.
+    - title: Track international transfers
+      text: Look up transfer statuses, delivery estimates, and historical payout references.
+    - title: Compare live FX quotes
+      text: Check real-time mid-market exchange rates and fee estimates before converting funds.
+  demo:
+    surface: panel
+    caption: Check EUR and GBP balances in Wise and quote a USD-to-EUR conversion.
+    steps:
+      - user: What are our EUR and GBP balances in Wise, and what is the quote to convert $15,000 USD to EUR?
+      - tool:
+          name: wise:get_balances_and_quote
+          input: currencies=["EUR","GBP"] source="USD" target="EUR" amount=15000
+          output:
+            - 'EUR Balance: €18,420.50 · GBP Balance: £9,115.20'
+            - 'Quote: $15,000 USD → €13,842.10 EUR (rate 0.9261, fee $54.20)'
+      - agent: You currently hold €18,420.50 and £9,115.20 in Wise. Converting $15,000 USD to EUR right now yields €13,842.10 at 0.9261 (fee $54.20).
+zh:
+  title: Wise
+  tagline: 只读查询 Wise 多币种余额、实时汇率与跨境转账记录。
+  summary: 一键登录 Wise 账号，随时查看多币种资金余额、跨境打款状态、实时中间价汇率与换汇报价。
+  overview: |-
+    无需在多币种账户和汇率换算器之间切换，即可随时掌握跨境资金动态。连接你的 Wise 个人或企业档案后，智能体可只读查询各币种余额、跟踪跨境转账到账状态并测算实时换汇汇率与手续费。
+
+    官方接入聚焦只读信息查询，在保障资金安全的同时为跨国财务与采购提供即时汇率参考。
+  uses:
+    - title: 一览多币种账户余额
+      text: 快速查看美元、欧元、英镑、新元等多币种资金分布。
+    - title: 追踪跨境打款进度
+      text: 查询近期国际汇款的实时处理状态、预计到账时间与参考号。
+    - title: 测算实时换汇报价
+      text: 获取最新市场中间汇率与预估手续费，辅助制定换汇时机。
+  demo:
+    surface: panel
+    caption: 查询 Wise 欧元/英镑余额，并测算 15,000 美元兑换欧元的实时报价。
+    steps:
+      - user: 查一下 Wise 里的欧元和英镑余额，顺便算下 15,000 美元换欧元现在能到账多少？
+      - tool:
+          name: wise:get_balances_and_quote
+          input: currencies=["EUR","GBP"] source="USD" target="EUR" amount=15000
+          output:
+            - EUR 余额：€18,420.50 · GBP 余额：£9,115.20
+            - 实时报价：$15,000 USD → €13,842.10 EUR（汇率 0.9261，手续费 $54.20）
+      - agent: Wise 当前持有 €18,420.50 和 £9,115.20。按当前汇率 0.9261，将 $15,000 兑换为欧元预计可到账 €13,842.10（手续费 $54.20）。

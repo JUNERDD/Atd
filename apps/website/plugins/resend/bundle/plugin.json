@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "resend",
+  "version": "1.0.0",
+  "description": "Connect Atd to Resend to send transactional and broadcast emails, manage audiences and domains, and apply MIT-licensed deliverability best practices.",
+  "homepage": "https://resend.com/docs/knowledge-base/mcp-server",
+  "repository": "https://github.com/resend/resend-skills",
+  "license": "MIT",
+  "author": {
+    "name": "Resend",
+    "url": "https://resend.com"
+  },
+  "keywords": ["resend", "email", "transactional", "deliverability", "broadcasts"]
+}

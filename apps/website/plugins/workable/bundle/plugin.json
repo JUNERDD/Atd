@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "workable",
+  "version": "1.0.0",
+  "description": "Connect Atd to Workable ATS to search open jobs, review candidate pipelines, check interview stages, and coordinate hiring progress.",
+  "homepage": "https://workable.readme.io/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["workable", "ats", "recruiting", "hiring", "candidates", "hr"]
+}

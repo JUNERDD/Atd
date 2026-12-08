@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "salesforce",
+  "version": "1.0.0",
+  "description": "Connect Atd to your Salesforce Org using your External Client App Consumer Key to query and manage Salesforce objects and metadata.",
+  "homepage": "https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/mcp-overview.html",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["salesforce", "crm", "enterprise", "sobjects", "sales"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "mcpAuth": {
+        "salesforce": {
+          "clientId": "${settings.clientId}"
+        }
+      },
+      "mcpPolicies": {
+        "salesforce": {
+          "allowedHostSuffixes": [".salesforce.com"]
+        }
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

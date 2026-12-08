@@ -1,0 +1,57 @@
+category: business
+order: 512
+updated: 2026-12-08
+en:
+  title: Adyen
+  tagline: Manage Adyen payments, checkout sessions, webhooks, and terminals.
+  summary: Connect your Adyen API key stored in Keychain to inspect payment sessions, manage webhooks, issue refunds, and check POS terminal status.
+  overview: |-
+    Streamline global payment operations and checkout debugging with Adyen's official open-source tool. Enter your Adyen API key once—stored securely in your Mac's Keychain—and choose Test or Live mode to inspect payment methods, create checkout sessions, review webhooks, and monitor store terminals.
+
+    Atd runs the tool locally with built-in runtime support and asks for your approval before any refund, webhook edit, or payment change runs.
+  uses:
+    - title: Debug checkout and payment methods
+      text: Inspect enabled payment methods by country, create test checkout sessions, and verify captures.
+    - title: Inspect webhooks and notifications
+      text: Review configured webhook endpoints and verify event delivery during integration testing.
+    - title: Monitor POS terminals and refunds
+      text: Check store terminal assignments and initiate controlled refunds with approval.
+  demo:
+    surface: panel
+    caption: List configured Adyen webhooks in the test environment to verify checkout events.
+    steps:
+      - user: List our active webhooks for merchant account AcmeEcom in Adyen Test.
+      - tool:
+          name: adyen:list_webhooks
+          input: merchantAccount="AcmeEcom" active=true
+          output:
+            - WH-8821 · Standard webhook · https://staging.acme.com/webhooks/adyen · active
+            - WH-8829 · Dispute events · https://staging.acme.com/webhooks/disputes · active
+      - agent: 'Found 2 active webhooks on AcmeEcom in Test: Standard webhook and Dispute events, both pointing to staging.acme.com.'
+zh:
+  title: Adyen
+  tagline: 管理 Adyen 全球收单、结账会话、Webhook 与门店终端。
+  summary: 通过钥匙串安全保存 Adyen API 密钥，随时查看支付方式、调试结账会话、管理 Webhook 与 POS 终端。
+  overview: |-
+    使用 Adyen 官方开源工具简化全球收单集成与排障。只需填入一次 Adyen API 密钥（安全存入 macOS 钥匙串）并选择测试或生产环境，即可查询可用支付方式、测试结账会话、核查 Webhook 配置并监控门店终端状态。
+
+    所有退款或配置变更操作均会在执行前向你确认。
+  uses:
+    - title: 调试结账与支付方式
+      text: 按地区查看已开通的支付方式、创建测试结账会话并核验扣款状态。
+    - title: 核查 Webhook 推送配置
+      text: 快速列出活跃 Webhook 端点并排查集成测试期间的事件通知问题。
+    - title: 管理终端与退款流程
+      text: 查询门店 POS 终端分配情况，并在审批后安全发起退款。
+  demo:
+    surface: panel
+    caption: 列出 Adyen 测试环境下商户账号的活跃 Webhook 端点。
+    steps:
+      - user: 帮我列出 Adyen 测试环境 AcmeEcom 商户下启用的 Webhook。
+      - tool:
+          name: adyen:list_webhooks
+          input: merchantAccount="AcmeEcom" active=true
+          output:
+            - WH-8821 · 标准事件 · https://staging.acme.com/webhooks/adyen · 已启用
+            - WH-8829 · 争议事件 · https://staging.acme.com/webhooks/disputes · 已启用
+      - agent: AcmeEcom 测试环境共有 2 个活跃 Webhook（标准事件与争议事件），均已指向 staging.acme.com。

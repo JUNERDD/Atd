@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["siteHost", "apiKey"],
+  "properties": {
+    "siteHost": {
+      "type": "string",
+      "title": "Chargebee Site Host",
+      "description": "Your Chargebee tenant host (US, EU, or AU region).",
+      "examples": ["acme.mcp.chargebee.com"],
+      "helpUrl": "https://www.chargebee.com/docs/billing/2.0/mcp/overview"
+    },
+    "apiKey": {
+      "type": "string",
+      "title": "Chargebee API Key",
+      "description": "Stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["live_xxxxxxxxxxxxxxxx"],
+      "helpUrl": "https://www.chargebee.com/docs/billing/2.0/site-configuration/api-keys"
+    }
+  }
+}

@@ -1,0 +1,57 @@
+category: business
+order: 508
+updated: 2026-12-08
+en:
+  title: Brex
+  tagline: Inspect Brex corporate card spend, cash accounts, and vendor bills.
+  summary: Connect your Brex account with one-click sign-in to check card transactions, cash balances, vendor directories, and finance reconciliation status.
+  overview: |-
+    Keep corporate spend and treasury visibility inside your daily workspace. Sign in to Brex to review card transactions, check business account balances, look up approved vendors, and audit expense memos or bill payments without exporting CSVs.
+
+    Access follows your Brex workspace permissions, and every mutating action requires your explicit approval.
+  uses:
+    - title: Monitor card and cash activity
+      text: Inspect recent card charges, business account transfers, and cash balances in real time.
+    - title: Review vendor bills and lists
+      text: Look up vendor records, payment terms, and upcoming accounts payable obligations.
+    - title: Speed up month-end review
+      text: Filter uncategorized expenses or missing memos across departments before closing the books.
+  demo:
+    surface: panel
+    caption: Review recent Brex travel expenses that still need a department memo.
+    steps:
+      - user: List Brex card charges over $300 this month that are missing a memo.
+      - tool:
+          name: brex:list_expenses
+          input: min_amount=300 missing_memo=true period="this_month"
+          output:
+            - Delta Air Lines · $642.00 · Alex Chen · missing memo
+            - Marriott SF · $485.00 · Maya Patel · missing memo
+      - agent: Found 2 card expenses over $300 missing memos this month (totaling $1,127.00). Want me to draft a quick reminder message for the cardholders?
+zh:
+  title: Brex
+  tagline: 查询 Brex 企业卡消费、商业账户余额与供应商账单。
+  summary: 一键登录 Brex 账号，随时查看公司卡流水、现金账户余额、供应商清单与财务核销状态。
+  overview: |-
+    无需导出 CSV 报表，即可在对话中实时掌握企业支出与资金动态。连接你的 Brex 账号后，智能体可检索公司卡消费明细、查询商业账户资金流动、核对供应商台账与账单付款计划。
+
+    所有操作均受你的 Brex 权限边界保护，任何变更动作均需经过确认后才执行。
+  uses:
+    - title: 掌握企业卡与账户流水
+      text: 实时查询近期刷卡消费、商业银行转账记录与账户可用余额。
+    - title: 核对供应商与应付账单
+      text: 检索供应商档案、付款条件及近期即将到期的账单计划。
+    - title: 加速月末财务核销
+      text: 快速筛出缺少费用备注或部门归类的异常大额消费。
+  demo:
+    surface: panel
+    caption: 筛选本月 Brex 超过 300 美元但缺少备注说明的企业卡支出。
+    steps:
+      - user: 帮我列出本月 Brex 上超过 300 美元且缺少备注的刷卡记录。
+      - tool:
+          name: brex:list_expenses
+          input: min_amount=300 missing_memo=true period="this_month"
+          output:
+            - Delta Air Lines · $642.00 · Alex Chen · 缺少备注
+            - Marriott SF · $485.00 · Maya Patel · 缺少备注
+      - agent: 本月共有 2 笔超过 300 美元且缺少备注的消费，合计 $1,127.00。需要我帮你起草一份给持卡人的补充凭证提醒吗？

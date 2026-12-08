@@ -1,0 +1,59 @@
+category: business
+order: 515
+updated: 2026-12-08
+en:
+  title: QuickBooks Online
+  tagline: Manage QuickBooks Online invoices, bills, vendors, and reports.
+  summary: Connect your QuickBooks Online company credentials in Keychain to search customers, check invoices and bills, and pull live financial reports.
+  overview: |-
+    Work with your QuickBooks Online books right inside Atd using Intuit's official Apache-2.0 open-source integration. Store your Intuit app credentials and Company ID securely in macOS Keychain to inspect customers, vendors, invoices, expenses, and core reports such as Profit & Loss, Balance Sheet, and Cash Flow.
+
+    Every write to your ledger—creating an invoice, updating a bill, or editing a vendor—waits for your explicit approval.
+  uses:
+    - title: Query customers and invoices
+      text: Search open balances, customer payment history, and invoice line items in plain language.
+    - title: Pull live financial reports
+      text: Generate Profit & Loss, Balance Sheet, and Cash Flow summaries for any period.
+    - title: Manage vendors and bills
+      text: Check unpaid vendor bills and prepare structured entries without manual clicking.
+  demo:
+    surface: panel
+    caption: Pull a quarterly Profit & Loss summary directly from QuickBooks Online.
+    steps:
+      - user: Summarize our Q3 Profit & Loss report from QuickBooks Online.
+      - tool:
+          name: quickbooks-online:get_pnl
+          input: start_date="2026-07-01" end_date="2026-09-30"
+          output:
+            - 'Total Income: $284,600.00'
+            - 'Total Expenses: $196,420.00'
+            - 'Net Operating Income: $88,180.00 (31.0% margin)'
+      - agent: For Q3 2026, QuickBooks Online shows $284,600 in revenue, $196,420 in expenses, and $88,180 in net operating income (31.0% margin).
+zh:
+  title: QuickBooks Online
+  tagline: 查询 QuickBooks Online 账套发票、供应商账单与财务报表。
+  summary: 在钥匙串中保存 QuickBooks Online 企业凭证，随时检索客户、发票、供应商与利润表、现金流等财务报表。
+  overview: |-
+    基于 Intuit 官方 Apache-2.0 开源集成，在 Atd 中直接查询和整理 QuickBooks Online 账套数据。将应用凭证与公司 ID 安全存入 macOS 钥匙串后，即可检索客户与供应商档案、核查应收应付账单并拉取利润表、资产负债表与现金流量表。
+
+    所有账套写入操作（如创建发票或更新账单）都会先征求你的明确同意。
+  uses:
+    - title: 检索客户与发票往来
+      text: 用自然语言查询客户未付余额、历史回款与发票明细项。
+    - title: 生成经营财务报表
+      text: 按季度或月度拉取利润表、资产负债表与现金流量表摘要。
+    - title: 跟进供应商与应付账单
+      text: 快速核对未付账单并在确认后规范录入费用单据。
+  demo:
+    surface: panel
+    caption: 从 QuickBooks Online 直接拉取第三季度损益表经营摘要。
+    steps:
+      - user: 帮我汇总 QuickBooks Online 里 2026 年 Q3 的损益表数据。
+      - tool:
+          name: quickbooks-online:get_pnl
+          input: start_date="2026-07-01" end_date="2026-09-30"
+          output:
+            - 总收入：$284,600.00
+            - 总支出：$196,420.00
+            - 营业净利润：$88,180.00（利润率 31.0%）
+      - agent: QuickBooks Online 显示 2026 年 Q3 总收入 $284,600、总支出 $196,420，营业净利润 $88,180（利润率 31.0%）。

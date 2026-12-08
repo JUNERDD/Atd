@@ -1,0 +1,57 @@
+category: business
+order: 551
+updated: 2026-12-08
+en:
+  title: Gusto
+  tagline: Review Gusto payroll runs, employee records, benefits, and taxes.
+  summary: Connect your Gusto company account with one-click sign-in to check upcoming payroll runs, employee details, benefit enrollments, and tax filings.
+  overview: |-
+    Stay ahead of payroll deadlines and people operations without sifting through HR portals. Sign in to your Gusto account to inspect upcoming payroll schedules, look up employee onboarding status, review active benefits, and check company tax compliance notifications.
+
+    Every payroll or employee update requires your explicit confirmation and respects your Gusto admin permissions.
+  uses:
+    - title: Check upcoming payroll runs
+      text: Review pay dates, submission deadlines, and estimated cash requirements before payday.
+    - title: Inspect team onboarding
+      text: See which new hires have completed direct deposit, W-4, and I-9 verification.
+    - title: Review benefits and filings
+      text: Look up active health or 401(k) plans and upcoming quarterly payroll tax milestones.
+  demo:
+    surface: panel
+    caption: Verify the next Gusto payroll deadline and check new-hire onboarding readiness.
+    steps:
+      - user: When is our next Gusto payroll deadline, and have all December hires finished onboarding?
+      - tool:
+          name: gusto:get_payroll_summary
+          input: include_onboarding=true
+          output:
+            - 'Next payroll: Dec 15 payday · submit by Dec 11 at 4:00 PM PT'
+            - 'Onboarding: 2 of 3 December hires complete · 1 awaiting direct deposit setup'
+      - agent: Your next payroll pays on Dec 15 (deadline Dec 11 at 4:00 PM PT). Two of three December hires are fully onboarded, and one still needs to add direct deposit details.
+zh:
+  title: Gusto
+  tagline: 查询 Gusto 薪资发放计划、员工档案、福利与税务合规。
+  summary: 一键登录 Gusto 企业账号，随时核对下期发薪截止日、新员工入职状态、福利计划与税务申报提醒。
+  overview: |-
+    让中小企业发薪与人事运营井井有条。一键登录你的 Gusto 账号后，智能体可查看下期发薪时间表与预计资金总额、检查新员工入职表单完成度，并汇总在用员工福利及季度薪资税务节点。
+
+    所有发薪或人事信息变更均受你的 Gusto 管理员权限约束，并在执行前征求确认。
+  uses:
+    - title: 把控发薪截止时间
+      text: 提前查看下期发薪日、提交截止时间以及预计代扣总额。
+    - title: 核查新员工入职进度
+      text: 快速确认新入职成员是否已完成银行账户与税务表格填写。
+    - title: 总览福利与税务节点
+      text: 查看医保、401(k) 计划状态以及即将到期的薪资税务申报。
+  demo:
+    surface: panel
+    caption: 核对 Gusto 下期发薪截止时间以及 12 月新员工的入职就绪情况。
+    steps:
+      - user: 帮我查一下 Gusto 下一次发薪的提交截止时间，顺便看下 12 月新员工入职都填完了吗？
+      - tool:
+          name: gusto:get_payroll_summary
+          input: include_onboarding=true
+          output:
+            - 下期发薪：12 月 15 日发薪 · 截止提交 12 月 11 日 16:00 PT
+            - 入职进度：12 月 3 位新员工已完成 2 位 · 1 位待填写收款银行卡
+      - agent: 下期发薪日为 12 月 15 日（需在 12 月 11 日 16:00 PT 前提交）。12 月的 3 位新员工已有 2 位完成入职配置，还有 1 位尚未填写银行账户信息。

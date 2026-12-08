@@ -1,0 +1,57 @@
+category: business
+order: 541
+updated: 2026-12-08
+en:
+  title: Pipedream
+  tagline: Tap into 3,000+ APIs and managed app connectors with Pipedream.
+  summary: Connect your Pipedream Connect access token stored in Keychain and external user ID to run prebuilt actions across thousands of APIs.
+  overview: |-
+    Unlock thousands of managed SaaS and API connectors without writing custom glue code. Enter your Pipedream Connect access token (stored securely in macOS Keychain) and external user ID to search and run prebuilt actions across more than 3,000 services while Pipedream manages downstream account authorization.
+
+    Atd asks for your confirmation before executing any external API action.
+  uses:
+    - title: Reach 3,000+ managed APIs
+      text: Call prebuilt actions for niche SaaS apps, CRMs, and marketing tools from one connector.
+    - title: Skip manual token plumbing
+      text: Let Pipedream Connect manage downstream app connections and token refresh lifecycles.
+    - title: Automate ad-hoc operations
+      text: Inspect records or trigger cross-tool updates without maintaining custom scripts.
+  demo:
+    surface: panel
+    caption: Search available Pipedream Connect actions and trigger a verified app update.
+    steps:
+      - user: Use Pipedream to check which Airtable and Slack actions are enabled for my account.
+      - tool:
+          name: pipedream:list_tools
+          input: apps=["airtable","slack"] connected_only=true
+          output:
+            - 'airtable: create_record, list_records, update_record (connected)'
+            - 'slack: send_message, search_messages (connected)'
+      - agent: Your Pipedream profile currently has Airtable (create/list/update records) and Slack (send/search messages) connected and ready.
+zh:
+  title: Pipedream
+  tagline: 通过 Pipedream 连接 3,000+ API 与托管应用连接器。
+  summary: 在钥匙串中保存 Pipedream Connect 访问令牌并配置外部用户 ID，一站式调用海量预构建 SaaS 工具。
+  overview: |-
+    无需编写胶水代码即可接入数千款外部 API 与垂直 SaaS 工具。将你的 Pipedream Connect 访问令牌安全存入 macOS 钥匙串并填写外部用户 ID 后，智能体即可检索并调用 3,000 多个服务的预构建动作，下游应用授权与刷新均由 Pipedream 托管。
+
+    所有外部动作在调用前均会等待你的确认。
+  uses:
+    - title: 覆盖 3,000+ 托管连接器
+      text: 通过统一入口调用长尾 SaaS、数据表格与营销系统的预构建动作。
+    - title: 免去下游令牌维护
+      text: 下游应用的连接授权与自动续期由 Pipedream Connect 统一处理。
+    - title: 高效完成临时跨系统操作
+      text: 直接从对话发起记录查询或状态同步，无需另写自动化脚本。
+  demo:
+    surface: panel
+    caption: 查看 Pipedream 账号下已接通的 Airtable 与 Slack 可用动作清单。
+    steps:
+      - user: 帮我查一下我的 Pipedream 账号里已经接通了哪些 Airtable 和 Slack 动作。
+      - tool:
+          name: pipedream:list_tools
+          input: apps=["airtable","slack"] connected_only=true
+          output:
+            - airtable：create_record、list_records、update_record（已连接）
+            - slack：send_message、search_messages（已连接）
+      - agent: 你的 Pipedream 账户目前已接通 Airtable（增删查改记录）和 Slack（发消息与检索），随时可以调用。

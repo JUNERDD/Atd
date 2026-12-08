@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "wise",
+  "version": "1.0.0",
+  "description": "Connect Atd to Wise for read-only multi-currency account balances, transfer history, live exchange rates, and conversion quotes.",
+  "homepage": "https://docs.wise.com/guides/developer/mcp",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["wise", "fx", "multi-currency", "transfers", "finance"]
+}

@@ -1,0 +1,57 @@
+category: business
+order: 532
+updated: 2026-12-08
+en:
+  title: Resend
+  tagline: Send emails, manage Resend domains, and protect deliverability.
+  summary: Connect your Resend account with one-click sign-in to check verified domains, inspect sends, manage audiences, and follow official email deliverability guides.
+  overview: |-
+    Manage transactional email and audience broadcasts cleanly from Atd. Sign in to Resend to inspect verified sending domains, review recent delivery or bounce logs, manage audiences, and draft or send transactional emails.
+
+    Bundled with Resend's MIT-licensed deliverability and operational skills covering SPF, DKIM, DMARC, webhook verification, and compliance. Every live send pauses for you to review sender, recipients, subject, and body first.
+  uses:
+    - title: Verify domains and DNS health
+      text: Check SPF, DKIM, and DMARC status across your Resend sending domains before launching.
+    - title: Send and inspect emails safely
+      text: Draft transactional sends or troubleshoot bounced messages with full recipient review.
+    - title: Follow deliverability best practices
+      text: Apply built-in guidance on separating transactional vs broadcast traffic and unsubscribe compliance.
+  demo:
+    surface: panel
+    caption: Verify Resend sending domains and check recent email delivery status.
+    steps:
+      - user: Check whether our sending domains in Resend are verified and healthy.
+      - tool:
+          name: resend:list_domains
+          input: include_dns_status=true
+          output:
+            - mail.acme.com · verified · SPF/DKIM passing · us-east-1
+            - updates.acme.com · pending · DKIM record awaiting DNS propagation
+      - agent: mail.acme.com is verified and ready to send. updates.acme.com is still pending DKIM propagation—hold off on sending broadcasts from it until DNS clears.
+zh:
+  title: Resend
+  tagline: 发送事务与群发邮件，管理 Resend 域名并保障送达率。
+  summary: 一键登录 Resend 账号，检查已验证发信域名、排查退信日志、管理受众并内置官方送达率最佳实践。
+  overview: |-
+    在 Atd 中可靠管理事务邮件与产品广播。一键登录 Resend 后，智能体可核查发信域名的 DNS 验证状态、追踪近期邮件投递与退信记录、管理受众列表，并在确认后发送邮件。
+
+    同时内置 Resend 官方 MIT 许可的送达率治理与发信规范技能，涵盖 SPF/DKIM/DMARC 配置、Webhook 验签与退订合规；每封外发邮件均需你审阅发件人、收件人与正文后再发送。
+  uses:
+    - title: 核查域名与认证健康度
+      text: 发信前检查各域名的 SPF、DKIM 与 DMARC 验证状态，避免进垃圾箱。
+    - title: 安全发送与排查退信
+      text: 逐一确认收发件信息后再发送邮件，并快速追溯弹回或投诉原因。
+    - title: 遵循高送达率规范
+      text: 内置事务与营销子域隔离、幂等键与一键退订合规指引。
+  demo:
+    surface: panel
+    caption: 检查 Resend 发信域名的 DNS 验证状态并排查待生效项。
+    steps:
+      - user: 帮我检查一下 Resend 里所有发信域名的验证状态是否正常。
+      - tool:
+          name: resend:list_domains
+          input: include_dns_status=true
+          output:
+            - mail.acme.com · 已验证 · SPF/DKIM 通过 · us-east-1
+            - updates.acme.com · 待验证 · DKIM 记录等待 DNS 生效
+      - agent: mail.acme.com 已验证通过可正常发信；updates.acme.com 的 DKIM 仍在等待 DNS 生效，建议生效后再用其发送广播邮件。

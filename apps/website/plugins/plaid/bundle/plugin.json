@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "plaid",
+  "version": "1.0.0",
+  "description": "Connect Atd to Plaid Dashboard diagnostics to inspect Link conversion, Item health, institution errors, and API usage.",
+  "homepage": "https://plaid.com/docs/resources/mcp/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["plaid", "open-banking", "fintech", "diagnostics", "analytics"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "required": ["instanceHost", "accessToken"],
+  "properties": {
+    "instanceHost": {
+      "type": "string",
+      "title": "n8n Instance Host",
+      "description": "Hostname of your n8n Cloud or self-hosted HTTPS instance (without https://).",
+      "examples": ["acme.app.n8n.cloud"],
+      "helpUrl": "https://docs.n8n.io/advanced-ai/accessing-n8n-mcp-server/"
+    },
+    "accessToken": {
+      "type": "string",
+      "title": "n8n Access Token",
+      "description": "Instance access token stored securely in your macOS Keychain.",
+      "writeOnly": true,
+      "examples": ["n8n_mcp_at_..."],
+      "helpUrl": "https://docs.n8n.io/advanced-ai/accessing-n8n-mcp-server/"
+    }
+  }
+}

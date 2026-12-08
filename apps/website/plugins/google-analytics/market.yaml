@@ -1,0 +1,59 @@
+category: business
+order: 535
+updated: 2026-12-08
+en:
+  title: Google Analytics
+  tagline: Query GA4 traffic, acquisition channels, and conversion reports.
+  summary: Run Google official Apache-2.0 Analytics tooling locally using your gcloud credentials to inspect GA4 properties, live visitors, and custom reports.
+  overview: |-
+    Ask plain-language questions about your website and app performance with Google's official Analytics integration. It runs locally through uvx and reuses your existing Google Cloud Application Default Credentials with read-only Analytics scope—no extra API keys to paste.
+
+    Inspect GA4 properties, check real-time active users, compare traffic sources, and pull conversion reports directly in your conversation.
+  uses:
+    - title: Compare acquisition channels
+      text: Break down sessions, engaged users, and conversions across organic search, paid, and referrals.
+    - title: Check real-time activity
+      text: Monitor active visitors, top pages, and launch-day traffic spikes without opening GA4.
+    - title: Run custom GA4 reports
+      text: Query custom dimensions, events, and date-range comparisons for weekly growth notes.
+  demo:
+    surface: panel
+    caption: Pull a 30-day GA4 acquisition channel and signup conversion report.
+    steps:
+      - user: Show our top GA4 traffic channels and sign_up conversions over the past 30 days.
+      - tool:
+          name: google-analytics:run_report
+          input: metrics=["sessions","conversions"] dimension="sessionDefaultChannelGroup" days=30
+          output:
+            - Organic Search · 48,210 sessions · 1,190 sign_ups (2.47%)
+            - Direct · 21,640 sessions · 612 sign_ups (2.83%)
+            - Referral · 9,850 sessions · 344 sign_ups (3.49%)
+      - agent: Organic Search drove the largest volume (48.2k sessions, 1,190 sign_ups), while Referral converted highest at 3.49%.
+zh:
+  title: Google Analytics
+  tagline: 只读查询 GA4 流量渠道、实时访客与转化漏斗报表。
+  summary: 复用本机 gcloud 凭据运行 Google 官方开源工具，随时查询 GA4 媒体资源、实时访客与自定义增长报表。
+  overview: |-
+    使用自然语言直接分析网站与应用的 GA4 表现。本插件基于 Google 官方 Apache-2.0 开源项目本地运行，自动复用你本机已登录的 gcloud 默认只读凭据，无需手动复制粘贴密钥。
+
+    在对话中即可查询媒体资源配置、实时活跃访客、流量来源转化率及自定义事件维度报表。
+  uses:
+    - title: 对比各获客渠道转化
+      text: 按自然搜索、直接访问、付费与引荐渠道拆解会话与核心转化。
+    - title: 观测发布日实时流量
+      text: 无需打开 GA4 后台即可随时查看实时在线人数与热门着陆页。
+    - title: 拉取自定义维度报表
+      text: 按自定义事件与时间区间对比环比趋势，快速产出周报数据。
+  demo:
+    surface: panel
+    caption: 拉取 GA4 过去 30 天主要流量渠道与注册转化率报表。
+    steps:
+      - user: 帮我查一下过去 30 天 GA4 各主要渠道的访问量和 sign_up 注册转化。
+      - tool:
+          name: google-analytics:run_report
+          input: metrics=["sessions","conversions"] dimension="sessionDefaultChannelGroup" days=30
+          output:
+            - 自然搜索 · 48,210 次会话 · 1,190 次注册（2.47%）
+            - 直接访问 · 21,640 次会话 · 612 次注册（2.83%）
+            - 外部引荐 · 9,850 次会话 · 344 次注册（3.49%）
+      - agent: 过去 30 天自然搜索贡献了最大体量（4.82 万会话、1,190 次注册），而外部引荐渠道转化率最高，达到 3.49%。

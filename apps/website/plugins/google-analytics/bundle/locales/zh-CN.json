@@ -1,0 +1,4 @@
+{
+  "prereq.uvx.label": "uv（提供用于运行 Python 工具的 uvx）",
+  "prereq.uvx.auth": "复用本机 gcloud 默认应用凭据（gcloud auth application-default login）的只读 Analytics 权限。"
+}

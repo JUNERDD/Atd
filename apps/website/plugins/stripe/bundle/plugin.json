@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "stripe",
+  "version": "1.0.0",
+  "description": "Connect Atd to Stripe to manage customers, products, prices, payment links, invoices, subscriptions, and refunds, paired with official MIT-licensed integration skills.",
+  "homepage": "https://docs.stripe.com/mcp",
+  "repository": "https://github.com/stripe/ai",
+  "license": "MIT",
+  "author": {
+    "name": "Stripe",
+    "url": "https://stripe.com"
+  },
+  "keywords": ["stripe", "payments", "billing", "subscriptions", "invoices", "fintech"]
+}

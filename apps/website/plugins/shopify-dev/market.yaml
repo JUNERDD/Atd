@@ -1,0 +1,57 @@
+category: business
+order: 534
+updated: 2026-12-08
+en:
+  title: Shopify Dev
+  tagline: Validate Shopify GraphQL schemas, Liquid themes, and official docs.
+  summary: Run Shopify official local developer tooling with zero credentials required to validate Admin and Storefront GraphQL queries and search docs.
+  overview: |-
+    Build Shopify apps, themes, and Functions faster with grounded schema validation. This official ISC-licensed local tool requires no store credentials and never touches live merchant data—it gives your agent direct access to current Shopify developer documentation, Admin and Storefront GraphQL schemas, and query validation.
+
+    Atd runs it locally with built-in runtime support after your one-time launch confirmation.
+  uses:
+    - title: Validate GraphQL queries
+      text: Check Admin and Storefront GraphQL operations against the exact Shopify API version schema.
+    - title: Search up-to-date Shopify docs
+      text: Pull authoritative guides for Checkout UI extensions, Shopify Functions, and Liquid tags.
+    - title: Avoid deprecated fields
+      text: Catch removed mutations, changed input types, and pagination rules before deploying.
+  demo:
+    surface: panel
+    caption: Validate a Shopify Admin GraphQL mutation against the current API schema.
+    steps:
+      - user: Validate my Shopify Admin GraphQL query for updating inventory quantities.
+      - tool:
+          name: shopify-dev:validate_graphql
+          input: api="admin" operation="inventorySetQuantities"
+          output:
+            - 'Schema: Admin API 2026-10 · Valid'
+            - 'Reminder: ignoreCompareQuantity is optional; pass reason="correction"'
+      - agent: Your inventorySetQuantities mutation validates cleanly against Admin API 2026-10. Just include reason="correction" in the input payload.
+zh:
+  title: Shopify Dev
+  tagline: 校验 Shopify GraphQL 模式、Liquid 主题与官方开发文档。
+  summary: 零密钥运行 Shopify 官方本地开发工具，即时校验 Admin/Storefront GraphQL 查询并检索最新文档。
+  overview: |-
+    借助官方模式校验高效开发 Shopify 应用、主题与 Functions。这款 ISC 开源本地工具无需店铺凭据、不接触线上商户数据，可直接提供最新 Shopify 官方开发文档、Admin 与 Storefront GraphQL Schema 查询及语法校验。
+
+    在首次启动确认后即可于本机开箱即用。
+  uses:
+    - title: 精准校验 GraphQL 查询
+      text: 对照指定版本 Shopify API Schema 验证 Admin 与 Storefront 查询语句。
+    - title: 检索最新官方开发文档
+      text: 即时查阅 Checkout UI 扩展、Shopify Functions 与 Liquid 模板规范。
+    - title: 规避废弃字段与类型错误
+      text: 上线前提前发现已弃用变更接口与参数类型不匹配问题。
+  demo:
+    surface: panel
+    caption: 对照最新 Shopify Admin API 模式校验库存更新 GraphQL 变更语句。
+    steps:
+      - user: 帮我校验一下更新库存数量的 Shopify Admin GraphQL 查询是否符合最新版本。
+      - tool:
+          name: shopify-dev:validate_graphql
+          input: api="admin" operation="inventorySetQuantities"
+          output:
+            - Schema：Admin API 2026-10 · 校验通过
+            - 提示：建议在输入参数中显式传入 reason="correction"
+      - agent: 你的 inventorySetQuantities 变更语句已通过 Admin API 2026-10 校验，只需在输入对象中补充 reason="correction" 即可。

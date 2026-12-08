@@ -1,0 +1,55 @@
+category: business
+order: 542
+updated: 2026-12-08
+en:
+  title: Activepieces
+  tagline: Run Activepieces open-source workflows and connected pieces.
+  summary: Sign in to Activepieces Cloud to execute published flows, inspect connected pieces, and automate routine business operations.
+  overview: |-
+    Pair an open-source, AI-friendly workflow builder with Atd. Sign in to your Activepieces workspace to discover published flows and connected pieces across hundreds of apps, pass structured inputs directly from chat, and check execution outcomes without leaving your task panel.
+
+    Every flow run or external action requests your approval first.
+  uses:
+    - title: Trigger Activepieces flows
+      text: Launch published business automations with clean arguments right from your conversation.
+    - title: Use hundreds of built-in pieces
+      text: Call verified CRM, email, spreadsheet, and notification pieces managed in your workspace.
+    - title: Keep workflows transparent
+      text: Inspect run outputs and troubleshoot automation results in one place.
+  demo:
+    surface: panel
+    caption: Trigger a published Activepieces workflow to sync customer feedback into your board.
+    steps:
+      - user: Run my Activepieces "Weekly Feedback Digest" flow for the Enterprise tag.
+      - tool:
+          name: activepieces:run_flow
+          input: flow="Weekly Feedback Digest" tag="Enterprise"
+          output:
+            - 'Flow run ap_run_771 · Completed · 14 items grouped and posted to #product-feedback'
+      - agent: 'The "Weekly Feedback Digest" flow completed cleanly and posted 14 grouped Enterprise feedback items to #product-feedback.'
+zh:
+  title: Activepieces
+  tagline: 调度 Activepieces 开源自动化流与数百款内置连接件。
+  summary: 一键登录 Activepieces 云端工作区，触发已发布流程、调用内置连接件并查看执行结果。
+  overview: |-
+    将开源 AI 优先工作流平台无缝接入 Atd。登录你的 Activepieces 工作区后，智能体可发现已发布的业务流程与数百款内置连接件，从对话中直接传入参数触发运行并回传结果。
+
+    所有流程触发与外部写入操作均需你确认后执行。
+  uses:
+    - title: 随时触发已发布流程
+      text: 直接从对话传参运行日常运营与同步工作流，并查看输出摘要。
+    - title: 复用数百款内置连接件
+      text: 统一调度工作区中已授权的表格、邮件、CRM 与通知模块。
+    - title: 透明追踪自动化结果
+      text: 快速确认流程是否成功落地以及输出的数据明细。
+  demo:
+    surface: panel
+    caption: 触发 Activepieces 中的“每周客户反馈汇总”流程并查看完成结果。
+    steps:
+      - user: 帮我运行 Activepieces 里的“每周客户反馈汇总”流程，标签选 Enterprise。
+      - tool:
+          name: activepieces:run_flow
+          input: flow="Weekly Feedback Digest" tag="Enterprise"
+          output:
+            - '运行 ap_run_771 · 已完成 · 共汇总 14 条反馈并发送至 #product-feedback'
+      - agent: '“每周客户反馈汇总”已执行成功，共归类 14 条企业版客户反馈并已同步到 #product-feedback。'

@@ -1,0 +1,57 @@
+category: business
+order: 503
+updated: 2026-12-08
+en:
+  title: Square
+  tagline: Inspect Square sales, store inventory, orders, and bookings.
+  summary: Sign in to your Square merchant account to check daily payments, browse catalog items, track stock counts, and manage customer appointments.
+  overview: |-
+    Keep retail, restaurant, and service operations moving from one place. Connect your Square account to inspect point-of-sale payments, look up store catalog items, check inventory levels across locations, and review customer bookings or invoices.
+
+    Atd keeps catalog edits, inventory adjustments, and payment actions behind your confirmation so your live store records stay accurate.
+  uses:
+    - title: Check sales and orders
+      text: Summarize daily point-of-sale payments, open orders, and refund activity by store location.
+    - title: Audit catalog and stock
+      text: Search SKUs, compare pricing, and spot low-inventory items before they sell out.
+    - title: Manage customers and bookings
+      text: Look up client history, upcoming appointments, and unpaid Square invoices.
+  demo:
+    surface: panel
+    caption: Check low-stock items across Square locations before placing a restock order.
+    steps:
+      - user: Which coffee bean SKUs have fewer than 10 bags left at the Downtown shop?
+      - tool:
+          name: square:get_inventory
+          input: location="Downtown" category="Coffee Beans" max_qty=10
+          output:
+            - Ethiopia Yirgacheffe 12oz · 4 in stock
+            - House Espresso Blend 12oz · 7 in stock
+      - agent: 'Two SKUs at Downtown are below 10 bags: Ethiopia Yirgacheffe (4) and House Espresso Blend (7). Want me to check stock at your other locations?'
+zh:
+  title: Square
+  tagline: 查询 Square 门店收银、商品库存、订单与预约排班。
+  summary: 一键登录 Square 商户账号，实时查看门店支付流水、商品目录、库存余量、客户档案与服务预约。
+  overview: |-
+    将门店零售与服务运营纳入日常对话。连接 Square 商户账号后，你可以快速汇总各门店 POS 收款情况、检索商品目录与价格、检查低库存预警并跟进客户发票或预约日程。
+
+    所有涉及目录修改、库存变更或交易操作的行为均需经过你的确认，确保线上门店数据准确无误。
+  uses:
+    - title: 汇总门店营收与订单
+      text: 按门店查看当日 POS 支付流水、未完成订单及退款记录。
+    - title: 盘点商品目录与库存
+      text: 快速检索 SKU 价格并定位低库存商品，及时安排补货。
+    - title: 管理客户与预约日程
+      text: 查询老客消费记录、待履约预约以及未付账单状态。
+  demo:
+    surface: panel
+    caption: 查询 Square 市中心门店的低库存咖啡豆 SKU 以便补货。
+    steps:
+      - user: 帮我查一下市中心门店库存少于 10 袋的咖啡豆 SKU。
+      - tool:
+          name: square:get_inventory
+          input: location="Downtown" category="Coffee Beans" max_qty=10
+          output:
+            - 埃塞俄比亚耶加雪菲 12oz · 剩余 4 袋
+            - 招牌意式拼配 12oz · 剩余 7 袋
+      - agent: 市中心门店有 2 款咖啡豆低于 10 袋：耶加雪菲（4 袋）和招牌意式拼配（7 袋）。需要我顺便查一下其他门店的余量吗？

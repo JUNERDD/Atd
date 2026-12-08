@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "gong",
+  "version": "1.0.0",
+  "description": "Connect Atd to Gong revenue intelligence to search sales calls, inspect deal insights, summarize customer feedback, and prepare meeting briefs.",
+  "homepage": "https://help.gong.io/docs/connect-gong-to-ai-clients",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["gong", "revenue-intelligence", "sales-calls", "deals", "transcripts"]
+}

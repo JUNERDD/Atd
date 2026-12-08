@@ -1,0 +1,57 @@
+category: business
+order: 536
+updated: 2026-12-08
+en:
+  title: Twilio
+  tagline: Inspect Twilio SMS, voice calls, phone numbers, and Verify logs.
+  summary: Store your Twilio Account SID and API key securely in Keychain to debug SMS delivery, review voice logs, and manage Verify or numbers.
+  overview: |-
+    Debug cloud communications faster with Twilio Labs' official open-source integration. Save your Account SID, API Key SID, and Secret once in macOS Keychain to inspect SMS delivery errors, check voice call logs, review active phone numbers, and troubleshoot Verify OTP flows directly from Atd.
+
+    Every outbound message, call, or number configuration change pauses for your explicit confirmation.
+  uses:
+    - title: Debug SMS delivery errors
+      text: Look up failed or undelivered SMS messages and carrier error codes in seconds.
+    - title: Inspect voice and Verify logs
+      text: Check call durations, verification attempt statuses, and regional delivery rates.
+    - title: Audit active phone numbers
+      text: List provisioned numbers, webhook URLs, and messaging service bindings across your account.
+  demo:
+    surface: panel
+    caption: Inspect recent failed SMS messages in Twilio to diagnose carrier delivery errors.
+    steps:
+      - user: Show failed SMS deliveries in Twilio from the last 24 hours with error codes.
+      - tool:
+          name: twilio:list_messages
+          input: status="failed" hours=24 limit=5
+          output:
+            - SM91a4 · Error 30007 (Carrier violation) · 4 messages to US numbers
+            - SM91c8 · Error 30006 (Landline or unreachable carrier) · 2 messages
+      - agent: 'Found 6 failed SMS messages in the past 24 hours: 4 hit Error 30007 (US carrier filtering) and 2 hit Error 30006 (unreachable/landline numbers).'
+zh:
+  title: Twilio
+  tagline: 排查 Twilio 短信、语音通话、号码与 Verify 验证码日志。
+  summary: 在钥匙串中安全保存 Twilio 账号与 API 密钥，快速定位短信投递失败、查询语音记录与管理云通信号码。
+  overview: |-
+    使用 Twilio Labs 官方开源集成加速云通信排障与运维。填入一次 Account SID 与 API Key 凭证（密钥安全存于 macOS 钥匙串），即可在对话中检索短信失败错误码、查看语音通话日志、核对号码 Webhook 配置并排查 Verify 验证码流程。
+
+    所有外发短信、拨号或号码配置变更操作均需先经你确认。
+  uses:
+    - title: 快速定位短信失败原因
+      text: 检索投递失败或被运营商拦截的短信记录与具体错误码。
+    - title: 核查语音与验证码日志
+      text: 查看通话状态、Verify 验证码下发成功率与区域表现。
+    - title: 盘点账号号码与回调
+      text: 列出已购号码、关联消息服务与 Webhook 回调地址。
+  demo:
+    surface: panel
+    caption: 查询过去 24 小时 Twilio 投递失败的短信及运营商错误码分布。
+    steps:
+      - user: 帮我查一下过去 24 小时 Twilio 发送失败的短信及错误码。
+      - tool:
+          name: twilio:list_messages
+          input: status="failed" hours=24 limit=5
+          output:
+            - SM91a4 · 错误码 30007（运营商内容过滤）· 美国号码 4 条
+            - SM91c8 · 错误码 30006（座机或号码不可达）· 2 条
+      - agent: 过去 24 小时共有 6 条发送失败的短信：4 条触发 30007（美国运营商内容过滤），2 条触发 30006（目标为座机或不可达号码）。

@@ -1,0 +1,58 @@
+category: business
+order: 518
+updated: 2026-12-08
+shelfFeatured: true
+en:
+  title: Intercom
+  tagline: Search Intercom conversations, customer profiles, and Help Center.
+  summary: Sign in to your Intercom workspace to build customer briefs, spot support trends, search Help Center docs, and triage incoming threads.
+  overview: |-
+    Turn scattered support conversations into clear customer context right inside Atd. Connect your Intercom workspace with one-click sign-in to search conversations, inspect contact and company profiles, check Help Center articles, and summarize escalations across your support inbox.
+
+    This plugin includes Intercom's open-source Customer 360 and Support Trend Analysis guides so your agent can synthesize full account timelines and pinpoint documentation gaps. Every reply or write action waits for your confirmation.
+  uses:
+    - title: Build a Customer 360 brief
+      text: Combine contact attributes, company plan details, and recent ticket history before a call.
+    - title: Spot weekly support trends
+      text: Cluster recurring customer pain points, bug reports, and onboarding blockers over any time window.
+    - title: Audit Help Center coverage
+      text: Match top customer questions against published articles to find outdated or missing docs.
+  demo:
+    surface: panel
+    caption: Build a Customer 360 summary from Intercom before a renewal check-in.
+    steps:
+      - user: Pull a quick summary of open Intercom conversations for Acme Corp this month.
+      - tool:
+          name: intercom:search_conversations
+          input: company="Acme Corp" state="open" days=30
+          output:
+            - '#48192 · SSO SAML certificate rotation question · waiting on customer'
+            - '#48240 · Webhook delivery latency on EU region · assigned to Tier 2'
+      - agent: 'Acme Corp has 2 open conversations this month: an SSO certificate rotation thread waiting on their admin, and an EU webhook latency ticket currently with Tier 2.'
+zh:
+  title: Intercom
+  tagline: 检索 Intercom 客服对话、客户画像与帮助中心文档。
+  summary: 一键登录 Intercom 工作区，汇总客户全景档案、分析客服工单趋势、检索帮助中心并辅助分拣对话。
+  overview: |-
+    在 Atd 中将分散的客服对话转化为清晰的客户洞察。一键连接你的 Intercom 工作区后，智能体可检索对话记录、查看联系人与企业属性、比对帮助中心文章，并快速梳理升级工单脉络。
+
+    插件同时内置 Intercom 官方开源的客户全景档案与客服趋势分析技能，帮助团队快速定位高频痛点与文档缺口；所有回复或写入动作均需经你确认。
+  uses:
+    - title: 一键生成客户全景档案
+      text: 在客户回访前汇总联系人信息、企业套餐等级与近期全部工单脉络。
+    - title: 洞察高频客服趋势
+      text: 按时间区间归类缺陷反馈、上手阻碍与账单疑问，提炼根因排序。
+    - title: 排查帮助中心文档缺口
+      text: 对照高频咨询问题与现有帮助文档，快速发现缺失或过期指南。
+  demo:
+    surface: panel
+    caption: 在客户续约沟通前汇总 Acme Corp 本月在 Intercom 的未关闭对话。
+    steps:
+      - user: 帮我汇总一下 Acme Corp 本月在 Intercom 上还没关闭的客服对话。
+      - tool:
+          name: intercom:search_conversations
+          input: company="Acme Corp" state="open" days=30
+          output:
+            - '#48192 · SSO SAML 证书轮换咨询 · 等待客户回复'
+            - '#48240 · 欧洲区 Webhook 推送延迟 · 已转交二线支持'
+      - agent: Acme Corp 本月有 2 条未关闭对话：一条 SSO 证书轮换咨询正等待对方管理员回复，另一条欧洲区 Webhook 延迟工单已由二线支持跟进中。

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "twilio",
+  "version": "1.0.0",
+  "description": "Connect Atd to Twilio using the official local server to inspect SMS logs, voice calls, phone numbers, and Verify services with Keychain credentials.",
+  "homepage": "https://github.com/twilio-labs/mcp",
+  "repository": "https://github.com/twilio-labs/mcp",
+  "license": "MIT",
+  "author": {
+    "name": "Twilio Labs",
+    "url": "https://www.twilio.com"
+  },
+  "keywords": ["twilio", "sms", "voice", "verify", "messaging", "communications"],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "settings": {
+          "schema": "settings.schema.json"
+        }
+      }
+    }
+  }
+}

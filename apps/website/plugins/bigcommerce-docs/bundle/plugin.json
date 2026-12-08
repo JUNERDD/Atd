@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bigcommerce-docs",
+  "version": "1.0.0",
+  "description": "Zero-config access to BigCommerce official developer documentation covering REST and GraphQL APIs, storefront themes, webhooks, and data models.",
+  "homepage": "https://developer.bigcommerce.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["bigcommerce", "ecommerce", "docs", "graphql", "rest-api"]
+}

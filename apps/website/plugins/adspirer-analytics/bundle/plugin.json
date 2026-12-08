@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "adspirer-analytics",
+  "version": "1.0.0",
+  "description": "Connect Atd to Adspirer Marketing Analytics for read-only cross-platform ad spend, conversion, CPA, and ROAS attribution across Google, Meta, TikTok, LinkedIn Ads, GA4, and Search Console.",
+  "homepage": "https://www.adspirer.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["adspirer", "marketing", "analytics", "ads", "roas", "attribution"]
+}

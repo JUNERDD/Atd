@@ -1,0 +1,59 @@
+category: business
+order: 513
+updated: 2026-12-08
+en:
+  title: Alpaca
+  tagline: Query US stock, options, and crypto data and portfolio positions.
+  summary: Connect your Alpaca API keys in Keychain to inspect quotes, historical bars, account positions, and paper or live orders with approval safeguards.
+  overview: |-
+    Bring real-time market data and brokerage portfolio lookups into Atd using Alpaca's official open-source server. Your API key and secret stay safely in macOS Keychain, and the plugin defaults to Paper Trading so you can test strategies without risking live capital.
+
+    Every order submission or cancellation requires explicit confirmation before execution.
+  uses:
+    - title: Inspect market quotes and bars
+      text: Pull latest US equity, options chain, and crypto quotes alongside historical OHLCV bars.
+    - title: Review portfolio and buying power
+      text: Check open positions, unrealized P&L, cash balances, and watchlists in one prompt.
+    - title: Test orders in paper trading
+      text: Submit, modify, or cancel paper orders safely with clear pre-trade summaries and approval.
+  demo:
+    surface: panel
+    caption: Inspect current Alpaca paper portfolio positions and unrealized gain.
+    steps:
+      - user: Summarize my open positions and buying power in Alpaca paper trading.
+      - tool:
+          name: alpaca:get_positions
+          input: account="paper"
+          output:
+            - NVDA · 25 shares · avg $128.40 · P&L +$312.50
+            - MSFT · 10 shares · avg $418.00 · P&L +$94.00
+            - 'Buying power: $84,210.00'
+      - agent: Your paper account holds 2 open positions (NVDA +$312.50, MSFT +$94.00) with $84,210.00 in remaining buying power.
+zh:
+  title: Alpaca
+  tagline: 查询美股、期权与加密行情，管理 Alpaca 模拟与实盘持仓。
+  summary: 在钥匙串中配置 Alpaca 密钥，检索实时行情与 K 线数据、查看账户持仓并安全测试委托交易。
+  overview: |-
+    将美股、期权与加密行情检索以及券商持仓管理接入 Atd。你的 API 密钥安全保存在 macOS 钥匙串中，默认开启模拟盘模式（Paper Trading），方便安心验证交易策略而不触及实盘资金。
+
+    所有下单、改单或撤单操作在提交前都会展示完整交易要素并请求你确认。
+  uses:
+    - title: 检索实时行情与历史 K 线
+      text: 快速获取美股、期权链与加密资产最新报价及历史 OHLCV 数据。
+    - title: 盘点持仓与可用购买力
+      text: 一句话查看当前持仓成本、浮动盈亏、现金余额与自选列表。
+    - title: 模拟盘安全演练委托
+      text: 默认运行于模拟盘环境，提交或撤销委托前均需逐笔确认。
+  demo:
+    surface: panel
+    caption: 汇总 Alpaca 模拟盘当前持仓盈亏与剩余购买力。
+    steps:
+      - user: 帮我总结一下 Alpaca 模拟盘当前的持仓和可用购买力。
+      - tool:
+          name: alpaca:get_positions
+          input: account="paper"
+          output:
+            - NVDA · 25 股 · 均价 $128.40 · 浮盈 +$312.50
+            - MSFT · 10 股 · 均价 $418.00 · 浮盈 +$94.00
+            - 可用购买力：$84,210.00
+      - agent: 你的模拟盘当前持有 2 只标的（NVDA 浮盈 +$312.50，MSFT 浮盈 +$94.00），剩余可用购买力为 $84,210.00。

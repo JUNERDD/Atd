@@ -1,0 +1,59 @@
+category: business
+order: 530
+updated: 2026-12-08
+en:
+  title: Klaviyo
+  tagline: Manage Klaviyo email and SMS campaigns, flows, and segments.
+  summary: Sign in to your Klaviyo account to inspect campaign performance, review abandoned-cart flows, explore audience segments, and draft templates.
+  overview: |-
+    Run ecommerce lifecycle marketing faster right from Atd. Sign in to your Klaviyo workspace (Owner, Admin, or Manager role) to analyze email and SMS campaign revenue, inspect automation flows, check customer segments and coupons, and draft new campaign copy or templates.
+
+    Every change to live campaigns, flows, or segments requires your explicit approval before executing.
+  uses:
+    - title: Review campaign and flow revenue
+      text: Compare open rates, click rates, and attributed revenue across campaigns and automated flows.
+    - title: Explore audience segments
+      text: Check VIP, lapsed-buyer, and newsletter segment sizes before planning seasonal promotions.
+    - title: Draft templates and coupons
+      text: Prepare email templates, subject lines, and coupon codes with human confirmation before launch.
+  demo:
+    surface: panel
+    caption: Compare revenue and conversion across top Klaviyo automation flows.
+    steps:
+      - user: Show the top 3 revenue-generating Klaviyo flows over the past 30 days.
+      - tool:
+          name: klaviyo:flow_performance
+          input: days=30 sort="revenue" limit=3
+          output:
+            - Abandoned Cart Reminder · $42,180 · 4.9% placed order rate
+            - Welcome Series · $29,640 · 3.6% placed order rate
+            - Post-Purchase Winback · $11,920 · 2.1% placed order rate
+      - agent: Over the last 30 days, Abandoned Cart led at $42,180 (4.9% order rate), followed by Welcome Series ($29,640) and Post-Purchase Winback ($11,920).
+zh:
+  title: Klaviyo
+  tagline: 运营 Klaviyo 电商邮件与短信活动、自动化流与客户分群。
+  summary: 一键登录 Klaviyo 账号，分析营销活动与自动化流转化营收、查看客户分群并筹备模板与优惠券。
+  overview: |-
+    在 Atd 中更高效地统筹电商生命周期营销。使用 Owner、Admin 或 Manager 角色登录 Klaviyo 后，智能体可汇总邮件与短信活动归因营收、核查弃购召回等自动化流表现、查看分群人数，并协助起草模板与优惠方案。
+
+    所有修改线上活动、自动化流或分群的操作均需经你确认后才会生效。
+  uses:
+    - title: 复盘活动与自动化流营收
+      text: 对比各邮件/短信活动与触发流的打开率、点击率及归因销售额。
+    - title: 洞察客户分群规模
+      text: 在大促前核查 VIP 客户、沉睡复购与新订阅分群覆盖人数。
+    - title: 起草模板与优惠策略
+      text: 快速准备活动文案、邮件模板与优惠券配置，确认后再发布。
+  demo:
+    surface: panel
+    caption: 对比过去 30 天 Klaviyo 创收最高的三条自动化营销流。
+    steps:
+      - user: 帮我查一下过去 30 天 Klaviyo 里带来销售额最高的前三条自动化流。
+      - tool:
+          name: klaviyo:flow_performance
+          input: days=30 sort="revenue" limit=3
+          output:
+            - 弃购提醒流 · $42,180 · 下单转化率 4.9%
+            - 新客欢迎系列 · $29,640 · 下单转化率 3.6%
+            - 购后复购召回 · $11,920 · 下单转化率 2.1%
+      - agent: 过去 30 天表现最佳的是弃购提醒流（$42,180，转化率 4.9%），其次是新客欢迎系列（$29,640）和购后复购召回（$11,920）。

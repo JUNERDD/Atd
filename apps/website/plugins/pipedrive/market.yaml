@@ -1,0 +1,57 @@
+category: business
+order: 519
+updated: 2026-12-08
+en:
+  title: Pipedrive
+  tagline: Review Pipedrive deals, sales pipelines, contacts, and follow-ups.
+  summary: Connect your Pipedrive account to brief your sales pipeline, triage stalled deals, inspect contacts, and log activities using official sales skills.
+  overview: |-
+    Keep your sales pipeline sharp without spending hours clicking through CRM views. Sign in to Pipedrive to inspect open deals, summarize weighted pipeline value by stage, review contacts and organizations, and prepare follow-up activities grounded in live account permissions.
+
+    Bundled with Pipedrive's Apache-2.0 sales workflow skills for executive pipeline briefs and deal triage. Every CRM update—stage move, note, or activity—requests your approval first.
+  uses:
+    - title: Run fast pipeline reviews
+      text: Summarize open deal value by stage, upcoming close dates, and owner workload in one prompt.
+    - title: Spot stalled opportunities
+      text: Surface deals missing a next scheduled activity or sitting past their expected close date.
+    - title: Prepare call follow-ups
+      text: Review linked contacts, notes, and email context before updating deal stages or tasks.
+  demo:
+    surface: panel
+    caption: Triage Pipedrive deals closing this month that have no next activity scheduled.
+    steps:
+      - user: Which Pipedrive deals expected to close this month have no scheduled next activity?
+      - tool:
+          name: pipedrive:search_deals
+          input: status="open" close_month="current" missing_activity=true
+          output:
+            - Nordic Freight Annual · €38,000 · Proposal Sent · idle 9 days
+            - Brightpath Health · €22,500 · Negotiation · idle 6 days
+      - agent: 'Two deals closing this month (€60,500 total) lack a next activity: Nordic Freight Annual and Brightpath Health. Want me to draft follow-up tasks for both?'
+zh:
+  title: Pipedrive
+  tagline: 管理 Pipedrive 销售管线、商机阶段、联系人与跟进日程。
+  summary: 一键登录 Pipedrive 账号，快速生成销售管线简报、排查停滞商机并规范记录跟进活动，内置官方开源销售技能。
+  overview: |-
+    告别繁琐的 CRM 页面切换，让销售管线尽在掌握。登录你的 Pipedrive 账号后，智能体可按个人权限查询各阶段商机、联系人与组织档案，自动盘点加权漏斗金额与即将结单机会。
+
+    内置 Pipedrive 官方 Apache-2.0 销售技能，覆盖管线简报与商机分诊；任何阶段流转、备注记录或日程创建均需经你确认后写入。
+  uses:
+    - title: 快速生成管线简报
+      text: 按阶段统计在途商机数量、加权金额与本月预计结单分布。
+    - title: 及时发现停滞商机
+      text: 自动筛出缺少下一步跟进日程或超过预计结单日的重点机会。
+    - title: 高效沉淀拜访纪要
+      text: 关联客户联系人与历史备注，在确认后更新商机状态与跟进任务。
+  demo:
+    surface: panel
+    caption: 筛查本月预计结单但缺少下一步跟进日程的 Pipedrive 商机。
+    steps:
+      - user: 帮我查一下 Pipedrive 里本月预计结单但还没安排下一步跟进的商机。
+      - tool:
+          name: pipedrive:search_deals
+          input: status="open" close_month="current" missing_activity=true
+          output:
+            - Nordic Freight 年度合同 · €38,000 · 已发方案 · 停滞 9 天
+            - Brightpath Health · €22,500 · 商务谈判 · 停滞 6 天
+      - agent: 本月有 2 个预计结单商机（合计 €60,500）缺少后续日程：Nordic Freight 和 Brightpath Health。需要我为它们起草跟进提醒吗？

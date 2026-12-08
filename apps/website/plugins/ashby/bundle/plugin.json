@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ashby",
+  "version": "1.0.0",
+  "description": "Connect Atd to Ashby ATS to search candidates, jobs, interview feedback, and offers, and coordinate hiring stage updates.",
+  "homepage": "https://developers.ashbyhq.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["ashby", "ats", "recruiting", "hiring", "interviews", "offers"]
+}

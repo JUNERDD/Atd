@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "cobrief",
+  "version": "1.0.0",
+  "description": "Connect Atd to cobrief to search European public procurement tenders, inspect tender documents, and manage bid pipelines.",
+  "homepage": "https://www.cobrief.com/",
+  "repository": "https://github.com/JUNERDD/Atd",
+  "license": "MIT",
+  "author": {
+    "name": "Atd",
+    "url": "https://atd.best"
+  },
+  "keywords": ["cobrief", "procurement", "tenders", "bids", "europe", "rfp"]
+}
