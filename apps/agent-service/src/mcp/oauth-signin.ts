@@ -23,6 +23,7 @@ import {
   type SignInDeps,
 } from './oauth-exchange.js';
 import { flowTargets, oauthClientSettings, providerClientOptions } from './oauth-client.js';
+import { mcpOAuthPage, type McpOAuthPageOutcome } from './oauth-page.js';
 import { configuredScope, mergeScopes } from './oauth-provider.js';
 import { LateWritebackProhibited, TxnAborted, TxnRevoked } from './transactions.js';
 import type { OAuthConnectionAuth } from './types.js';
@@ -94,7 +95,12 @@ export class SignIns {
   ): Promise<string> {
     const { providers } = this.deps;
     const store = providers.storeFor(record);
-    const { redirectUrl, server } = await openRedirect(record, serverUrl, store);
+    const page = this.deps.pageContext
+      ? await this.deps.pageContext(record)
+      : { target: { kind: 'server' as const, name: record.serverId }, language: 'en' as const };
+    const { redirectUrl, server } = await openRedirect(record, serverUrl, store, (outcome) =>
+      mcpOAuthPage(page.target, outcome, page.language),
+    );
     let adopted = false;
     try {
       const scope = configuredScope(record);
@@ -171,11 +177,13 @@ export class SignIns {
 
   async discardServer(serverId: string): Promise<void> {
     const pending = this.pending.get(serverId);
-    if (pending) await this.discard(pending);
+    if (pending) await this.discard(pending, { status: 'cancelled' });
   }
 
   async closeAll(): Promise<void> {
-    await Promise.all([...this.pending.values()].map((pending) => this.discard(pending)));
+    await Promise.all(
+      [...this.pending.values()].map((pending) => this.discard(pending, { status: 'error' })),
+    );
   }
 
   /** A failure ends the sign-in, except one that only asks for the full redirect URL. */
@@ -192,8 +200,16 @@ export class SignIns {
       },
       async (error: unknown) => {
         delete pending.finishing;
-        if (error instanceof IssuerRequiredError) pending.phase = 'waiting';
-        else await this.discard(pending);
+        if (error instanceof IssuerRequiredError) {
+          pending.phase = 'waiting';
+          await pending.callback?.respond({ status: 'error' }).catch(() => undefined);
+        } else {
+          const cancelled =
+            error instanceof LateWritebackProhibited ||
+            error instanceof TxnRevoked ||
+            isAbortLike(error, signal);
+          await this.discard(pending, { status: cancelled ? 'cancelled' : 'error' });
+        }
         throw error;
       },
     );
@@ -247,10 +263,13 @@ export class SignIns {
     void this.discard(pending);
   }
 
-  private async discard(pending: PendingSignIn): Promise<void> {
+  private async discard(
+    pending: PendingSignIn,
+    outcome: McpOAuthPageOutcome = { status: 'error' },
+  ): Promise<void> {
     clearTimeout(pending.timer);
     if (this.pending.get(pending.serverId) === pending) this.pending.delete(pending.serverId);
-    await closeCallback(pending);
+    await closeCallback(pending, outcome);
   }
 }
 

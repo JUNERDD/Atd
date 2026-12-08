@@ -29,6 +29,15 @@ const oauth = oauthApi(
 
 before(async () => {
   harness = await startTestService();
+  assert.equal(
+    (
+      await harness.call('/v1/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({ language: 'en' }),
+      })
+    ).status,
+    200,
+  );
   good = await startOAuthMock({ advertiseIss: true });
   other = await startOAuthMock({ advertiseIss: true, redirectIss: 'https://elsewhere.example' });
 });
@@ -76,7 +85,10 @@ test('a response from another issuer is refused before its code is used; the sig
 test('the same check runs when the browser reaches the callback; the failure shows on the row', async () => {
   const { put, start, row, stored } = oauth();
   await put('iss-callback', { url: other.url });
-  await approveAuthorization(await start('iss-callback'), { visit: true });
+  const visited = await approveAuthorization(await start('iss-callback'), { visit: true });
+  assert.equal(visited.callback?.status, 200);
+  assert.match(visited.callback?.text ?? '', /<h1>Couldn’t finish connecting<\/h1>/);
+  assert.ok(!(visited.callback?.text ?? '').includes('elsewhere.example'));
   const mismatch = /issuer does not match/;
   await waitFor(async () => mismatch.test((await row('iss-callback')).lastError));
   assert.equal((await row('iss-callback')).state, 'auth_required', 'signing in is still needed');

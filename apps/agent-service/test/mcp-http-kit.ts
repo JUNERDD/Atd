@@ -64,7 +64,10 @@ export function echoServerResult(
 export async function approveAuthorization(
   authorizationUrl: string | URL,
   options: { visit?: boolean } = {},
-): Promise<{ location: string; callback?: { status: number; text: string } }> {
+): Promise<{
+  location: string;
+  callback?: { status: number; text: string; headers: Headers };
+}> {
   const redirect = await fetch(authorizationUrl, { redirect: 'manual' });
   const location = redirect.headers.get('location');
   if (redirect.status !== 302 || !location) {
@@ -72,5 +75,8 @@ export async function approveAuthorization(
   }
   if (!options.visit) return { location };
   const callback = await fetch(location);
-  return { location, callback: { status: callback.status, text: await callback.text() } };
+  return {
+    location,
+    callback: { status: callback.status, text: await callback.text(), headers: callback.headers },
+  };
 }

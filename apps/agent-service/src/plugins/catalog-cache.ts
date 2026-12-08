@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {
   MarketplaceCatalogEntrySchema,
+  type AppLanguage,
   type MarketplaceCatalogResponse,
 } from '@atd/agent-contracts';
 import { DEFAULT_CATALOG_URL } from '@atd/plugin-kit/node';
@@ -288,4 +289,32 @@ export async function readMarketplaceCatalog(input: {
     }
   }
   return enrichMarketplaceCatalog(await pending, input.view, input.mcp);
+}
+
+/** Reads a marketplace plugin's localized display title from local disk only (never fetches). */
+export async function readCachedPluginTitle(
+  dataDir: string,
+  pluginId: string,
+  language: AppLanguage,
+): Promise<string | null> {
+  const explicitFile = process.env.ATD_PLUGIN_CATALOG_FILE?.trim();
+  const devFile = explicitFile
+    ? null
+    : await resolveDevCatalogFile({ enabled: isDevCatalogEnabled(dataDir) }).catch(() => null);
+  const catalogFile = explicitFile || devFile;
+  let plugins: RawCatalogPlugin[] | null = null;
+  if (catalogFile) {
+    const raw = await readFile(catalogFile, 'utf8').catch(() => null);
+    if (raw) {
+      try {
+        plugins = parseCatalogDocument(JSON.parse(raw)).plugins;
+      } catch {
+        plugins = null;
+      }
+    }
+  }
+  plugins ??= (await readStoredCache(dataDir))?.plugins ?? null;
+  const entry = plugins?.find((item) => item.id === pluginId);
+  if (!entry) return null;
+  return language === 'zh-CN' ? entry.title.zh : entry.title.en;
 }

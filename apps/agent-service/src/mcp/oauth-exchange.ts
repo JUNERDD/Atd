@@ -3,14 +3,15 @@ import {
   authorizeMcp,
   OAuthIssuerMismatchError,
   type McpOAuthProvider,
-  type OAuthCallbackServer,
 } from '@earendil-works/pi-mcp/oauth';
 import type { Logger } from '../logging.js';
 import { McpError, type ServerResolver } from './errors.js';
 import type { LaunchGate } from './launch-approvals.js';
 import type { McpConnectionStates } from './lifecycle.js';
+import type { McpOAuthCallbackServer } from './oauth-callback-server.js';
 import { IssuerRequiredError, type AuthorizationInput } from './oauth-callback.js';
 import { flowTargets, oauthClientSettings } from './oauth-client.js';
+import type { McpOAuthPageContext, McpOAuthPageOutcome } from './oauth-page.js';
 import type { OAuthProviders } from './oauth-provider.js';
 import type { KeychainOAuthStore } from './oauth-store.js';
 import { reuseKey } from './servers.js';
@@ -30,6 +31,7 @@ export interface SignInDeps {
   txns: CredentialTransactions;
   connections: McpConnectionControl;
   providers: OAuthProviders;
+  pageContext?: (record: McpServerConfig) => Promise<McpOAuthPageContext>;
   audit: (entry: Record<string, unknown>) => void;
   log: Logger;
 }
@@ -47,7 +49,7 @@ export interface PendingSignIn {
   readonly state: string;
   readonly provider: McpOAuthProvider;
   readonly store: KeychainOAuthStore;
-  readonly callback: OAuthCallbackServer | null;
+  readonly callback: McpOAuthCallbackServer | null;
   /** The redirect is elsewhere (https): only a pasted URL completes the sign-in. */
   readonly manual: boolean;
   readonly authorizationUrl: string;
@@ -109,8 +111,8 @@ export async function exchangeSignIn(
     }
     throw error;
   }
-  await closeCallback(pending);
   await signedIn(deps, record, 'mcp:auth-complete');
+  await closeCallback(pending, { status: 'complete' });
 }
 
 /**
@@ -142,9 +144,12 @@ export async function signedIn(
   deps.audit({ server: record.serverId, tool, decision: 'authenticated' });
 }
 
-/** Closes the sign-in's callback server once, however many callers ask. */
-export function closeCallback(pending: PendingSignIn): Promise<void> {
-  pending.closing ??= pending.callback?.close().catch(() => undefined) ?? Promise.resolve();
+/** Closes the sign-in's callback server once, flushing any waiting browser response with `outcome`. */
+export function closeCallback(
+  pending: PendingSignIn,
+  outcome: McpOAuthPageOutcome = { status: 'error' },
+): Promise<void> {
+  pending.closing ??= pending.callback?.close(outcome).catch(() => undefined) ?? Promise.resolve();
   return pending.closing;
 }
 

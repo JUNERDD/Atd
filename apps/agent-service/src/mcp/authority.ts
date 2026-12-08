@@ -4,11 +4,7 @@ import {
   type McpServerUpsertRequest,
   type McpSnapshot,
 } from '@atd/agent-contracts';
-import type { ConfirmStore } from '../confirms.js';
 import { KeyringBackend } from '../credentials/keyring.js';
-import type { EventLog } from '../event-log.js';
-import type { Logger } from '../logging.js';
-import type { ResourceStore } from '../resources.js';
 import { McpApprovalBroker } from './approval.js';
 import { migrateSignIns } from './authority-migration.js';
 import { McpNotices } from './callbacks.js';
@@ -21,6 +17,7 @@ import { LaunchApprovals } from './launch-approvals.js';
 import { resolveHttpUrl, resolveOAuthHeadersFor } from './launch-resolve.js';
 import { buildSnapshot, McpConnectionStates } from './lifecycle.js';
 import { McpAuthManager } from './oauth-flow.js';
+import { resolveMcpOAuthPageContext } from './oauth-page.js';
 import { OAuthProviders } from './oauth-provider.js';
 import { upsertRecord } from './server-edits.js';
 import { McpServerRecords, type RecordChange } from './server-records.js';
@@ -29,7 +26,9 @@ import { loadRunMcpSelection } from './staging.js';
 import { prepareMcpTools, type McpProxyHost } from './tool-proxies.js';
 import { CredentialTransactions } from './transactions.js';
 import { createTransport } from './transports.js';
-import type { McpAuthorityOptions, McpConnections } from './types.js';
+import type { McpAuthorityDeps, McpAuthorityOptions, McpConnections } from './types.js';
+
+export type { McpAuthorityDeps };
 
 /**
  * Single MCP authority per service profile (D6): the composition root of the server records,
@@ -37,19 +36,6 @@ import type { McpAuthorityOptions, McpConnections } from './types.js';
  * reach MCP only through the facade. No model session takes part in MCP management, so nothing
  * here can call a model.
  */
-
-export interface McpAuthorityDeps {
-  serviceId: string;
-  dataDir: string;
-  /** Where a stdio server without its own cwd starts. */
-  cwd: string;
-  events: EventLog;
-  confirms: ConfirmStore;
-  resources: ResourceStore;
-  log: Logger;
-  audit?: (entry: Record<string, unknown>) => void;
-}
-
 export class McpAuthority {
   private snapshotRevision = 0;
   private closed = false;
@@ -171,6 +157,8 @@ export class McpAuthority {
       txns: transactions,
       connections,
       providers,
+      pageContext: (record) =>
+        resolveMcpOAuthPageContext(records, deps.dataDir, deps.language, record),
       resolveHttpUrl,
       notices: new McpNotices(deps.events, deps.log),
       audit,

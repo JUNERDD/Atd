@@ -124,7 +124,7 @@ export async function createService(
   });
   // The shell modules, registered per shell connection while its control stream is connected.
   const shellHost = new ShellHost({ modules: capabilityLayer.modules, events, log });
-  const mcpIdentity = mcpAuthorityDeps({ config, events, confirms, resources, log });
+  const mcpIdentity = mcpAuthorityDeps({ config, events, confirms, resources, settings, log });
   registerServiceModules(capabilityLayer.modules, { paths: config.paths, log, mcp: mcpIdentity });
   // Plugin-scoped modules, lifecycle cleanup, runtimes and what dispatches into them (plan T3).
   const plugins = createPluginServices({

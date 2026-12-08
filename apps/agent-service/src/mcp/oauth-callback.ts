@@ -1,5 +1,5 @@
 import type { McpServerConfig } from '@atd/agent-contracts';
-import { OAuthCallbackServer, type McpOAuthState } from '@earendil-works/pi-mcp/oauth';
+import type { McpOAuthState } from '@earendil-works/pi-mcp/oauth';
 import {
   MCP_OAUTH_CALLBACK_HOST,
   MCP_OAUTH_CALLBACK_PATH,
@@ -7,7 +7,9 @@ import {
   MCP_OAUTH_REDIRECT_HOST,
 } from './constants.js';
 import { McpError } from './errors.js';
+import { McpOAuthCallbackServer } from './oauth-callback-server.js';
 import { oauthAuthOf } from './oauth-client.js';
+import { mcpOAuthPage, type McpOAuthPageOutcome } from './oauth-page.js';
 import type { KeychainOAuthStore } from './oauth-store.js';
 import { classifyRedirect } from './servers.js';
 
@@ -122,25 +124,28 @@ function configuredPlan(serverId: string, redirectUri: string): CallbackPlan {
 
 /**
  * Starts the callback server of a plan and answers the redirect URI to register and send. A busy
- * preferred port falls back to a free one unless the plan is strict. The server answers the
- * browser with pi-mcp's plain "Authorization complete" page and resolves `waitForCallback`.
+ * preferred port falls back to a free one unless the plan is strict. The server enforces strict
+ * CSP headers and holds a valid browser redirect open until token exchange settles.
  */
 export async function openCallback(
   plan: CallbackPlan,
-): Promise<{ redirectUrl: string; server: OAuthCallbackServer | null }> {
+  renderPage: (outcome: McpOAuthPageOutcome) => string = (outcome) =>
+    mcpOAuthPage({ kind: 'server', name: 'Atd' }, outcome),
+): Promise<{ redirectUrl: string; server: McpOAuthCallbackServer | null }> {
   if (plan.kind === 'manual') return { redirectUrl: plan.redirectUrl, server: null };
   const options = {
     host: plan.host,
     redirectHost: plan.redirectHost,
     path: plan.path,
     timeoutMs: MCP_OAUTH_FLOW_TTL_MS,
+    renderPage,
   };
-  let server: OAuthCallbackServer;
+  let server: McpOAuthCallbackServer;
   try {
-    server = await OAuthCallbackServer.listen({ ...options, port: plan.port });
+    server = await McpOAuthCallbackServer.listen({ ...options, port: plan.port });
   } catch (error) {
     if (plan.strictPort || plan.port === 0) throw error;
-    server = await OAuthCallbackServer.listen({ ...options, port: 0 });
+    server = await McpOAuthCallbackServer.listen({ ...options, port: 0 });
   }
   const assigned = new URL(server.redirectUrl).port;
   const redirectUrl = plan.exact ?? plan.template?.replace(PORT_PLACEHOLDER, assigned);
@@ -230,10 +235,14 @@ export async function openRedirect(
   record: McpServerConfig,
   serverUrl: string,
   store: KeychainOAuthStore,
-): Promise<{ redirectUrl: string; server: OAuthCallbackServer | null }> {
+  renderPage?: (outcome: McpOAuthPageOutcome) => string,
+): Promise<{ redirectUrl: string; server: McpOAuthCallbackServer | null }> {
   const known = await store.load();
   const registered = known?.serverUrl === serverUrl ? registeredRedirects(known) : [];
-  const opened = await openCallback(callbackPlan(record, registered));
+  const opened = await openCallback(
+    callbackPlan(record, registered),
+    renderPage ?? ((outcome) => mcpOAuthPage({ kind: 'server', name: record.serverId }, outcome)),
+  );
   try {
     const stored = await store.load();
     if (stored?.serverUrl === serverUrl) await store.save(forSignIn(stored, opened.redirectUrl));
