@@ -48,6 +48,7 @@ fn main() {
     println!("cargo:rustc-env=ATD_APP_VERSION={version}");
     println!("cargo:rustc-env=ATD_APP_BUILD_NUMBER={build}");
     pe_icon::link();
+    pe_icon::link_for("atd-install-integration");
     let identity = pe_identity::attributes("Atd");
     let name = if env::var("PROFILE").as_deref() == Ok("debug") {
         "com.junerdd.ai.dev"

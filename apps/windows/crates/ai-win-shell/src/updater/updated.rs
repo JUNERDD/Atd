@@ -55,11 +55,11 @@ pub(super) fn wait(observer: &Path, target: &str) -> Result<(), String> {
     if asset.version != target || asset.kind != "Full" {
         return Err("Wrong pending installation receipt.".into());
     }
-    let evidence = package::metadata(&dir, &asset)?;
+    let evidence = package::metadata_cached(&dir, &asset)?;
     if Some(evidence.leaf_sha256.as_str()) != option_env!("ATD_WINDOWS_PUBLISHER_SHA256") {
         return Err("Observer identity does not match the signed target release.".into());
     }
-    let archive = package::verify(&dir, &asset, &dir.join(&asset.file_name), true)?;
+    let archive = package::verify_cached(&dir, &asset, &dir.join(&asset.file_name), true)?;
     let locator = velopack::locator::VelopackLocator::new(
         &velopack::locator::create_config_from_root_dir(&root),
     )

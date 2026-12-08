@@ -153,4 +153,122 @@ mod tests {
             "omitted_redaction_error"
         );
     }
+
+    #[test]
+    fn scrubs_jsonl_escaped_windows_anchors_and_secrets_in_service_log_bundle() {
+        const CHILD_FLAG: &str = "AI_WIN_CORE_BUNDLE_ANCHOR_TEST_CHILD";
+        if std::env::var_os(CHILD_FLAG).is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "diagnostics::bundle::tests::scrubs_jsonl_escaped_windows_anchors_and_secrets_in_service_log_bundle",
+                    "--nocapture",
+                ])
+                .env(CHILD_FLAG, "1")
+                .env("AI_AGENT_DATA_DIR", r"D:\ClientSecret\AtdData")
+                .env("ATD_HOME", r"D:\ClientSecret\ProductOne")
+                .env("AI_ATD_HOME", r"D:\ClientSecret\ProductTwo")
+                .env("LOCALAPPDATA", r"F:\RedirectedLocal\AliceCorp\AppData\Local")
+                .env("TEMP", r"E:\PrivateTmp\Alice (1)")
+                .env("TMP", r"G:\PrivateScratch\Build+Run")
+                .env("USERPROFILE", r"\\corp-fs\profiles\AliceCorp")
+                .status()
+                .unwrap();
+            assert!(status.success(), "child bundle redaction test failed");
+            return;
+        }
+
+        let nested_error = serde_json::json!({
+            "api_key": "my-short-secret",
+            "password": "P@ssw0rd!2026",
+            "cookie": "sid=abc123; csrf=xyz",
+            "database_url": "postgres://admin:p@ss!@db-internal:5432/prod",
+            "dataFile": r"D:\ClientSecret\AtdData\config.json",
+        })
+        .to_string();
+        let service_log = format!(
+            "{}\n{}\n",
+            serde_json::json!({
+                "ts": "2026-12-08T01:00:00.000Z",
+                "level": "info",
+                "msg": "paths initialized",
+                "data": r"D:\ClientSecret\AtdData\logs\service.log",
+                "productA": "D:/ClientSecret/ProductOne/skills",
+                "productB": r"D:\ClientSecret\ProductTwo\agents",
+                "localAppData": r"F:\RedirectedLocal\AliceCorp\AppData\Local\AgentService",
+                "temp": "E:/PrivateTmp/Alice (1)/tmp.txt",
+                "tmp": r"G:\PrivateScratch\Build+Run\work.tmp",
+                "profile": r"\\corp-fs\profiles\AliceCorp\settings.json",
+            }),
+            serde_json::json!({
+                "ts": "2026-12-08T01:00:01.000Z",
+                "level": "error",
+                "msg": "connector failure",
+                "detail": nested_error,
+                "broker": "amqp://svc:amqSecret!@mq-internal:5672/prod",
+            }),
+        );
+        let env_json = serde_json::json!({
+            "dataDir": "D:/ClientSecret/AtdData",
+            "tempDir": r"E:\PrivateTmp\Alice (1)",
+        })
+        .to_string();
+
+        let mut bundle = Bundle::default();
+        bundle.add(Source::Environment, Some(env_json.as_bytes()));
+        bundle.add(Source::ServiceLog, Some(service_log.as_bytes()));
+
+        let preview = bundle.preview("2026-12-08T01:00:02Z", "support.zip");
+        assert_eq!(preview["files"][0]["status"], "included");
+        assert_eq!(preview["files"][1]["status"], "included");
+        assert!(preview["files"][1]["redactionHits"].as_u64().unwrap() >= 12);
+
+        let preview_text = preview.to_string();
+        let archive_bytes = bundle.archive().unwrap();
+        let mut zip = zip::ZipArchive::new(Cursor::new(archive_bytes)).unwrap();
+        let mut archived_log = String::new();
+        std::io::Read::read_to_string(
+            &mut zip.by_name("logs/service.tail.log").unwrap(),
+            &mut archived_log,
+        )
+        .unwrap();
+        let mut archived_env = String::new();
+        std::io::Read::read_to_string(
+            &mut zip.by_name("environment.json").unwrap(),
+            &mut archived_env,
+        )
+        .unwrap();
+
+        for surface in [&preview_text, &archived_log, &archived_env] {
+            for secret in [
+                "ClientSecret",
+                "AtdData",
+                "ProductOne",
+                "ProductTwo",
+                "RedirectedLocal",
+                "AliceCorp",
+                "PrivateTmp",
+                "Alice (1)",
+                "PrivateScratch",
+                "Build+Run",
+                "corp-fs",
+                "my-short-secret",
+                "P@ssw0rd!2026",
+                "sid=abc123",
+                "csrf=xyz",
+                "db-internal",
+                "amqSecret!",
+                "mq-internal",
+            ] {
+                assert!(!surface.contains(secret), "leaked {secret} in:\n{surface}");
+            }
+        }
+        assert!(archived_log.contains(r"<data>\\logs\\service.log"));
+        assert!(archived_log.contains("<product>/skills"));
+        assert!(archived_log.contains(r"<product>\\agents"));
+        assert!(archived_log.contains(r"<local-app-data>\\AgentService"));
+        assert!(archived_log.contains("<temp>/tmp.txt"));
+        assert!(archived_log.contains(r"<temp>\\work.tmp"));
+        assert!(archived_log.contains(r"<home>\\settings.json"));
+    }
 }

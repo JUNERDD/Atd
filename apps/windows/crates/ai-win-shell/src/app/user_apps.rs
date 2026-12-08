@@ -8,7 +8,7 @@ use crate::{
     capabilities::client::Service,
     win32::{Surface, Window},
 };
-use ai_win_relay::{RelayState, Responder};
+use ai_win_relay::{RelayState, Responder, user_app_theme_payload};
 use reqwest::Method;
 use serde_json::{Value, json};
 use std::{
@@ -18,7 +18,7 @@ use std::{
     sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
-use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::GetForegroundWindow};
 
 #[derive(Debug)]
 enum Job {
@@ -185,10 +185,12 @@ impl UserApps {
         serial: u64,
         window: &Rc<Window>,
         revision: Revision,
+        replaced: Option<HWND>,
     ) {
         if let Some(open) = self.pending.borrow_mut().get_mut(surface)
             && open.attempt.serial == serial
         {
+            open.attempt.requester.note_replaced(replaced);
             open.attempt.destination = Some((Rc::downgrade(window), revision));
         }
     }
@@ -299,13 +301,13 @@ impl UserApps {
                 .override_dark
                 .get()
                 .unwrap_or(app.appearance.borrow().dark);
-            let theme = if dark { "dark" } else { "light" };
-            session.theme(json!({
-                "lang": app.language.get().renderer_language(),
-                "theme": theme,
-                "scheme": app.override_dark.get().map(|_| theme).unwrap_or(""),
-                "tokens": self.theme.borrow()[theme].as_object().cloned().unwrap_or_default(),
-            }));
+            let plugin_surface = matches!(surface, Surface::Plugin { .. });
+            session.theme(user_app_theme_payload(
+                app.language.get().renderer_language(),
+                dark,
+                plugin_surface,
+                &self.theme.borrow(),
+            ));
         }
     }
 

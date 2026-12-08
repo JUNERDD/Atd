@@ -109,6 +109,11 @@ impl App {
             true,
         );
         self.user_apps.refresh_theme(self);
+        for window in self.windows.all() {
+            if matches!(window.surface, Surface::UserApp(_) | Surface::Plugin { .. }) {
+                self.user_apps.update_window_state(self, &window.surface);
+            }
+        }
     }
 
     pub fn send(&self, surface: &Surface, key: &str, value: Value, state: bool) {

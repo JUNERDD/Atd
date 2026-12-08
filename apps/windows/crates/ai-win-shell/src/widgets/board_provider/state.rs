@@ -31,3 +31,11 @@ pub(super) fn read_state(value: &str) -> Option<Published> {
     }
     super::super::presentation::route(&previous.route).then_some(previous)
 }
+
+pub(super) fn surveyed_state(value: &str) -> Option<Published> {
+    let published = read_state(value);
+    if !value.is_empty() && published.is_none() {
+        eprintln!("Atd Widgets Board ignored an invalid persisted widget state.");
+    }
+    published
+}

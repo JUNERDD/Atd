@@ -48,7 +48,7 @@ pub(super) fn verify(
             sha256: String::new(),
             size: 1,
         };
-        let trust = package::metadata(packages, &asset)?;
+        let trust = package::metadata_cached(packages, &asset)?;
         asset.sha256 = trust
             .packages
             .get(&asset.file_name)
@@ -66,7 +66,7 @@ pub(super) fn verify(
         ] {
             if let Some(held) = layout.files.get(&full) {
                 asset.size = held.metadata().map_err(|e| e.to_string())?.len();
-                let archive = package::verify(packages, &asset, &full, true)?;
+                let archive = package::verify_cached(packages, &asset, &full, true)?;
                 if tool {
                     proven = Some(
                         super::member::Member::updater(&archive, &mut io::sink())
@@ -86,7 +86,7 @@ pub(super) fn verify(
                     .get(&image)
                     .ok_or("Missing historical updater.")?;
                 super::authenticode::product(&image, exe, &trust.leaf_sha256)?;
-                match super::authenticode::catalog_member(&cat, &image, exe) {
+                match super::authenticode::catalog_member_cached(&cat, &image, exe) {
                     Ok(leaf) if leaf == trust.leaf_sha256 => (),
                     Ok(_) => {
                         return Err(

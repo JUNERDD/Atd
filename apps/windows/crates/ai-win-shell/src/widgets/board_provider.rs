@@ -21,7 +21,7 @@ use ai_win_core::{
 };
 use factory::{Event, Installed, Registration};
 use recovery::{Publication, Sighting};
-use state::{Published, Selection, read_state};
+use state::{Published, Selection, read_state, surveyed_state};
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{Arc, Mutex},
@@ -96,10 +96,7 @@ impl Board {
                 let widget = widget.as_ref().ok_or(E_POINTER)?;
                 let current = Installed::read(&widget.context()?)?;
                 let state = widget.state()?.to_string_lossy();
-                let published = read_state(&state);
-                if !state.is_empty() && published.is_none() {
-                    return Err(E_INVALIDARG.into());
-                }
+                let published = surveyed_state(&state);
                 Ok((current.id.clone(), (current, published)))
             }),
             || windows::core::Error::from(E_INVALIDARG),

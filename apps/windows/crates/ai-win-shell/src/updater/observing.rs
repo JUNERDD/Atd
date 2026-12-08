@@ -56,7 +56,7 @@ impl Observer {
         let mut held = authenticode::hold(&image)?;
         physical::identity(&image, &held, false)?;
         source.verify(&mut held).map_err(|e| e.to_string())?;
-        authenticode::product(&image, &held, leaf)?;
+        authenticode::product_online(&image, &held, leaf)?;
         let output = atd_install::result_file::create(dir.path()).map_err(|e| e.to_string())?;
         Ok(Self {
             dir,

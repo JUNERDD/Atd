@@ -15,7 +15,7 @@ use super::{
     navigation_lock::ExternalLink,
     request_forward::Page,
 };
-use crate::{RelayState, UserAppContent};
+use crate::{RelayState, UserAppContent, user_app_page::valid_user_app_internal};
 
 pub type UserAppInternal = Rc<dyn Fn(&str, Value)>;
 
@@ -171,7 +171,7 @@ fn receive(delivery: &Rc<Delivery>, callbacks: &UserAppCallbacks, json: &str) {
         Ok(AppEnvelope::Internal { event, payload }) => {
             if event == "ready" && payload.is_null() {
                 delivery.ready();
-            } else if valid_internal(&event, &payload) {
+            } else if valid_user_app_internal(&event, &payload) {
                 (callbacks.on_internal)(&event, payload);
             }
         }
@@ -181,36 +181,6 @@ fn receive(delivery: &Rc<Delivery>, callbacks: &UserAppCallbacks, json: &str) {
 
 fn valid_reply_id(id: u64) -> bool {
     (1..=9_007_199_254_740_991).contains(&id)
-}
-
-fn valid_internal(event: &str, payload: &Value) -> bool {
-    match event {
-        "colorScheme" => matches!(payload.as_str(), Some("light" | "dark")),
-        "errorCapture" => payload.as_object().is_some_and(|error| {
-            error.len() <= 4
-                && matches!(
-                    error.get("kind").and_then(Value::as_str),
-                    Some("error" | "rejection")
-                )
-                && error
-                    .get("message")
-                    .and_then(Value::as_str)
-                    .is_some_and(|msg| msg.chars().count() <= 1024)
-                && error.get("filename").is_none_or(|value| {
-                    value
-                        .as_str()
-                        .is_some_and(|path| path.chars().count() <= 1024)
-                })
-                && error
-                    .get("line")
-                    .is_none_or(|value| value.as_u64().is_some())
-        }),
-        "dragRegions" => {
-            let wire = json!({ "type": "post", "method": "window.dragRegions", "params": payload });
-            UserAppMessage::decode(&wire.to_string()).is_ok()
-        }
-        _ => false,
-    }
 }
 
 #[derive(Deserialize)]

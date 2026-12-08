@@ -72,8 +72,8 @@ pub(super) fn verify(root: &Path, evidence: (&Path, &str)) -> Result<(), String>
     let mut verified_target = None;
     if let Some(target) = &target {
         let path = packages.join(&target.file_name);
-        let trust = package::metadata(&packages, target)?;
-        let mut full = package::verify(&packages, target, &path, true)?;
+        let trust = package::metadata_cached(&packages, target)?;
+        let mut full = package::verify_cached(&packages, target, &path, true)?;
         if authenticode::sha256(&mut full)? == target.sha256.to_ascii_lowercase()
             && full.metadata().map_err(|e| e.to_string())?.len() != target.size
         {
@@ -146,7 +146,7 @@ pub(super) fn verify(root: &Path, evidence: (&Path, &str)) -> Result<(), String>
             sha256: raw.clone(),
             size,
         };
-        let trust = package::metadata(&packages, &base)?;
+        let trust = package::metadata_cached(&packages, &base)?;
         trust.accepts(&base, pin, &raw, false)?;
         layout.remove_verified(&prior_cat)?;
         layout.remove_verified(&prior_trust)?;

@@ -5,14 +5,29 @@ use std::sync::LazyLock;
 const REDACTED: &str = "<redacted>";
 static RULES: LazyLock<Vec<(Regex, &str)>> = LazyLock::new(|| {
     [
-    (r#"(?i)\b(?:https?|wss?|file|ai-app|ai-view|ai-userapp)://[^\s"'<>]+"#,"<url>"),
-    (r#"(?i)(?:[a-z]:[\\/]+users[\\/]+|/(?:users|home)/)[^\\/\r\n"']+"#,"<home>"),
-    (r"(?i)\b(?:Bearer|Basic|Digest)\s+[^\s,]+","<authorization>"),
-    (r#"(?i)(?:[a-z0-9_.-]*(?:api[_-]?key|private[_-]?key|database[_-]?url|secret|token|password|passwd|cookie|credential|authorization|session[_-]?id)[a-z0-9_.-]*)\s*["']?\s*[:=]\s*.*"#,"<redacted-field>"),
-    (r"\b(?:eyJ[\w-]+\.[\w-]+\.[\w-]+|ai\.auth\.[\w-]+|(?:AKIA|ASIA)[0-9A-Z]{16}|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|ntn_|hf_)[\w-]+)","<credential>"),
-    (r"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}","<email>"),
-    (r"[A-Za-z0-9_+/=-]{32,}","<identifier>"),
-].into_iter().map(|(p,s)|(Regex::new(p).expect("static redaction rule"),s)).collect()
+        (
+            r#"(?i)\b[a-z][a-z0-9+.-]{1,15}://(?:[^\s"'\\<>]|<(?:data|product|local-app-data|temp|home|user|host)>)+"#,
+            "<url>",
+        ),
+        (
+            r#"(?i)(?:[a-z]:[\\/]+users[\\/]+|/(?:users|home)/)[^\\/\r\n"']+"#,
+            "<home>",
+        ),
+        (r"(?i)\b(?:Bearer|Basic|Digest)\s+[^\s,]+", "<authorization>"),
+        (
+            r#"(?i)(?:\\*["'])?(?:[a-z0-9_.-]*(?:api[_-]?key|private[_-]?key|database[_-]?url|secret|token|password|passwd|cookie|credential|authorization|session[_-]?id)[a-z0-9_.-]*)\s*(?:\\*["'])?\s*[:=]\s*(?:\\\\\\"(?:[^"\\]|\\\\\\\\\\\\\\\\|\\\\\\\\\\\\\\"|\\\\\\\\[^"\\]|\\\\[^"\\]|\\[^"\\])*(?:\\\\\\")?|\\"(?:[^"\\]|\\\\\\\\|\\\\\\"|\\\\[^"\\]|\\[^"\\])*(?:\\")?|"(?:[^"\\]|\\.)*"?|\\'(?:[^'\\]|\\\\\\\\|\\\\\\'|\\\\[^'\\]|\\[^'\\])*(?:\\')?|'(?:[^'\\]|\\.)*'?|.*)"#,
+            "<redacted-field>",
+        ),
+        (
+            r"\b(?:eyJ[\w-]+\.[\w-]+\.[\w-]+|ai\.auth\.[\w-]+|(?:AKIA|ASIA)[0-9A-Z]{16}|(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|ntn_|hf_)[\w-]+)",
+            "<credential>",
+        ),
+        (r"(?i)[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", "<email>"),
+        (r"[A-Za-z0-9_+/=-]{32,}", "<identifier>"),
+    ]
+    .into_iter()
+    .map(|(p, s)| (Regex::new(p).expect("static redaction rule"), s))
+    .collect()
 });
 
 pub fn prefix(input: &str, bytes: usize) -> &str {
@@ -46,12 +61,14 @@ pub fn text(input: &str) -> (String, usize) {
             continue;
         }
         let mut clean = line.to_owned();
-        // Scrub URLs, known environment anchors, home paths, and credential patterns before
-        // applying the UTF-8 display limit. This also removes a secret straddling the cutoff.
-        for (pattern, replacement) in RULES[..1]
+        // Scrub known environment anchors and home paths before generic URLs so backslash
+        // file:// paths cannot lose their drive prefix before path matching, while URL matching
+        // absorbs any resulting <data>/<home>/<user>/<host> placeholders into <url>.
+        for (pattern, replacement) in super::anchors::ANCHORS
             .iter()
-            .chain(super::anchors::ANCHORS.iter())
-            .chain(&RULES[1..])
+            .chain(&RULES[1..2])
+            .chain(&RULES[..1])
+            .chain(&RULES[2..])
         {
             hits += pattern.find_iter(&clean).count();
             clean = pattern.replace_all(&clean, *replacement).into_owned();
@@ -140,5 +157,65 @@ mod tests {
         for removed in ["sensitive example", "Example", "?q=", "test-message"] {
             assert!(!clean.contains(removed));
         }
+    }
+
+    #[test]
+    fn scrubs_json_escaped_secrets_and_credentialed_dsns_in_jsonl_lines() {
+        let detail = serde_json::json!({
+            "api_key": "my-short-secret",
+            "password": r#"P@ss"w0rd!2026\"#,
+            "cookie": "sid=abc123; csrf=xyz",
+            "database_url": "postgres://admin:p@ss!@db-internal:5432/prod",
+            "status": 401,
+        })
+        .to_string();
+        let dsns = serde_json::json!({
+            "pg": "postgresql://svc:pgSecret9@10.0.0.12:5432/app?sslmode=require",
+            "mysql": "mysql://root:mySql!99@db.corp:3306/main",
+            "redis": "redis://:redisPass#1@cache.internal:6379/0",
+            "mongo": "mongodb+srv://admin:m0ng0Pass@cluster0.example.net/prod",
+            "amqp": "amqp://worker:mqPass!7@broker.internal:5672/vhost",
+            "winFile": r"file://C:\Users\AliceWin\secret.txt",
+        })
+        .to_string();
+        let line1 = serde_json::json!({
+            "ts": "2026-12-08T00:00:00.000Z",
+            "level": "error",
+            "msg": "upstream request failed",
+            "detail": detail,
+            "endpoints": dsns,
+        })
+        .to_string();
+        let truncated = r#"{"ts":"2026-12-08T00:00:01Z","level":"error","snippet":"{\"client_secret\":\"truncated-secret-tail"}"#;
+        let double_escaped = serde_json::json!({
+            "outer": serde_json::json!({ "payload": detail }).to_string(),
+        })
+        .to_string();
+
+        let (clean, hits) = text(&format!("{line1}\n{truncated}\n{double_escaped}"));
+        assert!(hits >= 11, "expected >= 11 redaction hits, got {hits}");
+        for secret in [
+            "my-short-secret",
+            "P@ss",
+            "w0rd!2026",
+            "sid=abc123",
+            "csrf=xyz",
+            "db-internal",
+            "p@ss!",
+            "pgSecret9",
+            "mySql!99",
+            "redisPass#1",
+            "m0ng0Pass",
+            "mqPass!7",
+            "AliceWin",
+            "truncated-secret-tail",
+        ] {
+            assert!(!clean.contains(secret), "leaked {secret} in:\n{clean}");
+        }
+        for line in clean.lines() {
+            serde_json::from_str::<Value>(line)
+                .unwrap_or_else(|e| panic!("JSONL line corrupted ({e}): {line}"));
+        }
+        assert!(clean.contains(r#"\"status\":401"#));
     }
 }

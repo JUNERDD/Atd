@@ -8,6 +8,8 @@ pub mod control_inbox;
 pub mod control_stream;
 mod endpoint;
 #[cfg(any(windows, test))]
+mod frame_permits;
+#[cfg(any(windows, test))]
 mod navigation_health;
 pub mod renderer_calls;
 #[cfg(any(windows, test))]
@@ -16,6 +18,7 @@ mod request_gate;
 mod response;
 pub mod service_operations;
 mod service_socket;
+mod user_app_page;
 #[cfg(any(windows, test))]
 mod view_scheme;
 #[cfg(any(windows, test))]
@@ -27,6 +30,7 @@ pub use assets::RendererSource;
 pub use endpoint::{Endpoint, RelayState, ServiceUnavailable};
 #[cfg(windows)]
 pub use request_gate::UserAppContent;
+pub use user_app_page::user_app_theme_payload;
 
 #[cfg(test)]
 mod pipeline_tests;

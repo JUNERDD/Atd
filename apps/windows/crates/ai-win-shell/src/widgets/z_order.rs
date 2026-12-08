@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use windows::Win32::{
     Foundation::{HWND, LPARAM},
     Graphics::Dwm::{DWMWA_EXCLUDED_FROM_PEEK, DwmSetWindowAttribute},
@@ -8,6 +9,25 @@ use windows::core::w;
 
 pub const CLASS: windows::core::PCWSTR = w!("Atd.DesktopPin");
 pub const REVEAL: u32 = WM_APP + 72;
+
+thread_local! {
+    static ACTIVATING: Cell<Option<usize>> = const { Cell::new(None) };
+}
+
+#[derive(Debug)]
+pub struct ActivationPermit(Option<usize>);
+
+pub fn allow_activation(hwnd: HWND) -> ActivationPermit {
+    let key = (!hwnd.is_invalid()).then_some(hwnd.0 as usize);
+    ActivationPermit(ACTIVATING.with(|slot| slot.replace(key)))
+}
+
+impl Drop for ActivationPermit {
+    fn drop(&mut self) {
+        let previous = self.0;
+        ACTIVATING.with(|slot| slot.set(previous));
+    }
+}
 
 pub fn protect(hwnd: HWND) {
     let enabled: i32 = 1;
@@ -44,7 +64,11 @@ pub unsafe fn constrain(lparam: LPARAM) {
         if !position.flags.contains(SWP_NOZORDER) {
             position.hwndInsertAfter = HWND_BOTTOM;
         }
-        position.flags |= SWP_NOACTIVATE;
+        let allowed = !position.hwnd.is_invalid()
+            && ACTIVATING.with(|slot| slot.get()) == Some(position.hwnd.0 as usize);
+        if !allowed {
+            position.flags |= SWP_NOACTIVATE;
+        }
     }
 }
 

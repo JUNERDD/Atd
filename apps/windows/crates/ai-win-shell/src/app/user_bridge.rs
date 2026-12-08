@@ -48,6 +48,11 @@ pub fn callbacks(app: &Rc<App>, window: &Rc<Window>, id: String) -> UserAppCallb
                 "dragRegions" => window.update_drag(&value),
                 "colorScheme" => app.user_apps.send_theme(&app, &window.surface),
                 "errorCapture" => record_diagnostic(&app, &window.surface, value),
+                "keyboardIntent" => {
+                    let _ = app.deferred.submit(&app, &window, (), |app, window, ()| {
+                        app.windows.activate_clicked_editor(window);
+                    });
+                }
                 _ => {}
             }
         }),

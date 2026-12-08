@@ -14,6 +14,7 @@ use std::{
     time::Instant,
 };
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller;
+use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::GetForegroundWindow};
 
 impl App {
     pub fn handle_user_app_call(
@@ -24,50 +25,39 @@ impl App {
         reply: Responder,
     ) -> Option<Responder> {
         match method {
-            "userApp.open" => {
-                if let Some(id) = params["appId"].as_str().filter(|id| valid_app_id(id)) {
-                    if self
-                        .windows
-                        .get(&Surface::UserAppProfile(id.to_owned()))
-                        .is_some()
+            "userApp.open" | "userApp.close" | "userApp.clearData" => {
+                let Some(id) = params["appId"].as_str().filter(|id| valid_app_id(id)) else {
+                    reply.error("Invalid user app id.");
+                    return None;
+                };
+                let id = id.to_owned();
+                match method {
+                    "userApp.open"
+                        if self
+                            .windows
+                            .get(&Surface::UserAppProfile(id.clone()))
+                            .is_some() =>
                     {
                         reply.error("This app's data is being cleared. Try again shortly.");
-                    } else {
-                        self.user_apps
-                            .open(owner, Surface::UserApp(id.to_owned()), reply);
                     }
-                } else {
-                    reply.error("Invalid user app id.");
+                    "userApp.open" => self.user_apps.open(owner, Surface::UserApp(id), reply),
+                    "userApp.close" => {
+                        self.close(&Surface::UserApp(id));
+                        reply.result(json!({}));
+                    }
+                    _ => clear_profile(self, id, reply),
                 }
             }
-            "userApp.close" => {
-                if let Some(id) = params["appId"].as_str().filter(|id| valid_app_id(id)) {
-                    self.close(&Surface::UserApp(id.to_owned()));
-                    reply.result(json!({}));
-                } else {
-                    reply.error("Invalid user app id.");
-                }
-            }
-            "userApp.clearData" => {
-                if let Some(id) = params["appId"].as_str().filter(|id| valid_app_id(id)) {
-                    clear_profile(self, id.to_owned(), reply);
-                } else {
-                    reply.error("Invalid user app id.");
-                }
-            }
-            "pluginSurface.open" => {
-                if let Some(surface) = plugin_surface(params) {
+            "pluginSurface.open" | "pluginSurface.close" => {
+                let Some(surface) = plugin_surface(params) else {
+                    reply.error("Invalid plugin surface id.");
+                    return None;
+                };
+                if method == "pluginSurface.open" {
                     self.user_apps.open(owner, surface, reply);
                 } else {
-                    reply.error("Invalid plugin surface id.");
-                }
-            }
-            "pluginSurface.close" => {
-                if let Some(surface) = plugin_surface(params) {
                     self.close(&surface);
                     reply.result(json!({}));
-                } else {
-                    reply.error("Invalid plugin surface id.");
                 }
             }
             _ => return Some(reply),
@@ -80,6 +70,7 @@ impl App {
 pub(super) struct Requester {
     window: Weak<Window>,
     document: u64,
+    foreground: HWND,
 }
 
 impl Requester {
@@ -87,6 +78,8 @@ impl Requester {
         Self {
             window: Rc::downgrade(window),
             document: window.document.get(),
+            // SAFETY: Reading the desktop foreground handle borrows no Rust memory.
+            foreground: unsafe { GetForegroundWindow() },
         }
     }
 
@@ -94,6 +87,24 @@ impl Requester {
         self.window.upgrade().is_some_and(|window| {
             app.owns_window(&window) && window.document.get() == self.document
         })
+    }
+
+    pub(super) fn note_replaced(&mut self, replaced: Option<HWND>) {
+        if !self.foreground.is_invalid() && replaced == Some(self.foreground) {
+            // SAFETY: Reading the desktop foreground handle borrows no Rust memory.
+            self.foreground = unsafe { GetForegroundWindow() };
+        }
+    }
+
+    pub(super) fn same_foreground(&self) -> bool {
+        // SAFETY: Reading the desktop foreground handle borrows no Rust memory.
+        let current = unsafe { GetForegroundWindow() };
+        (!self.foreground.is_invalid() && current == self.foreground)
+            || (!current.is_invalid()
+                && self
+                    .window
+                    .upgrade()
+                    .is_some_and(|window| window.hwnd.get() == current))
     }
 }
 
@@ -113,7 +124,7 @@ pub(super) fn advance_open(app: &App, surface: &Surface, open: OpenAttempt) {
     } else if open.destination.is_some() && live.is_none() {
         Some(Err("The window was closed before it opened.".into()))
     } else {
-        open.failure.map(Err)
+        open.failure.clone().map(Err)
     };
 
     if result.is_none()
@@ -126,18 +137,24 @@ pub(super) fn advance_open(app: &App, surface: &Surface, open: OpenAttempt) {
     let opened = result.is_ok();
     app.user_apps.finish(surface, open.serial, result);
     if let Some(window) = live {
-        if opened && let Some((_, revision)) = open.destination {
+        if opened && let Some((_, revision)) = open.destination.as_ref() {
             window.mark_ready();
-            app.user_apps.opened(app, surface.clone(), revision);
-            if let Some(route) = open.pin_route.as_deref() {
-                App::navigate_widget_route(window, surface, route);
-            }
-            app.windows.show(window, window.takes_foreground());
-            app.user_apps.update_window_state(app, surface);
+            app.user_apps.opened(app, surface.clone(), revision.clone());
+            present_surface(app, window, surface, Some(&open));
         } else {
             app.close(surface);
         }
     }
+}
+
+fn present_surface(app: &App, window: &Window, surface: &Surface, open: Option<&OpenAttempt>) {
+    if let Some(route) = open.and_then(|open| open.pin_route.as_deref()) {
+        App::navigate_widget_route(window, surface, route);
+    }
+    let activate =
+        window.takes_foreground() || open.is_some_and(|open| open.requester.same_foreground());
+    app.windows.show(window, activate);
+    app.user_apps.update_window_state(app, surface);
 }
 
 pub(super) fn show_runtime(app: &Rc<App>, surface: Surface, runtime: Runtime, serial: u64) {
@@ -157,19 +174,13 @@ pub(super) fn show_runtime(app: &Rc<App>, surface: Surface, runtime: Runtime, se
     if app.user_apps.revision(&surface).as_ref() == Some(&runtime.revision)
         && let Some(window) = app.windows.get(&surface)
     {
-        if let Some(route) = app
-            .user_apps
-            .attempt(&surface, serial)
-            .and_then(|open| open.pin_route)
-        {
-            App::navigate_widget_route(&window, &surface, &route);
-        }
-        app.windows.show(&window, window.takes_foreground());
-        app.user_apps.update_window_state(app, &surface);
+        let attempt = app.user_apps.attempt(&surface, serial);
+        present_surface(app, &window, &surface, attempt.as_ref());
         app.user_apps.finish(&surface, serial, Ok(()));
         return;
     }
-    if app.windows.get(&surface).is_some() {
+    let replaced = app.windows.get(&surface).map(|window| window.hwnd.get());
+    if replaced.is_some() {
         app.sessions.borrow_mut().remove(&surface);
         app.windows.close(&surface);
         app.user_apps.closed_revision(app, &surface);
@@ -188,8 +199,13 @@ pub(super) fn show_runtime(app: &Rc<App>, surface: Surface, runtime: Runtime, se
             return;
         }
     };
-    app.user_apps
-        .bind(&surface, serial, &window, runtime.revision.clone());
+    app.user_apps.bind(
+        &surface,
+        serial,
+        &window,
+        runtime.revision.clone(),
+        replaced,
+    );
     // The native loading window can be closed while WebView2 is still being prepared.
     app.windows.show(&window, false);
     start_webview(app, &window, runtime, serial);
@@ -220,13 +236,8 @@ fn start_webview(app: &Rc<App>, window: &Rc<Window>, runtime: Runtime, serial: u
                     };
                     let attached = result.and_then(|(input, controller)| {
                         let composition =
-                            match WindowComposition::attach(hwnd, input, controller.clone()) {
-                                Ok(composition) => composition,
-                                Err(error) => {
-                                    close_controller(&controller);
-                                    return Err(error);
-                                }
-                            };
+                            WindowComposition::attach(hwnd, input, controller.clone())
+                                .inspect_err(|_| close_controller(&controller))?;
                         window.attach(composition);
                         let session = UserAppSession::attach(
                             &env,
@@ -293,14 +304,7 @@ pub(super) fn finish(reply: &std::cell::RefCell<Option<Responder>>, result: Resu
 }
 
 pub(super) fn reply_open(reply: Responder, result: Result<(), String>) {
-    match result {
-        Ok(()) => {
-            reply.result(json!({}));
-        }
-        Err(error) => {
-            reply.error(&error);
-        }
-    }
+    reply.complete(result.map(|()| json!({})));
 }
 
 fn valid_app_id(id: &str) -> bool {

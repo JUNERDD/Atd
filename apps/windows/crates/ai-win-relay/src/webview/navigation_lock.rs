@@ -1,8 +1,7 @@
 use std::{
     cell::{Cell, RefCell},
-    collections::HashMap,
     rc::Rc,
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 use ai_win_core::relay::path::{NormalizedPath, RawUrl};
@@ -15,7 +14,10 @@ use webview2_com::{
 use windows::core::{Interface, Result};
 
 use super::web_string;
-use crate::view_scheme::ViewDocument;
+use crate::{
+    frame_permits::{FramePermits, without_fragment},
+    view_scheme::ViewDocument,
+};
 
 pub(crate) type ExternalLink = Rc<dyn Fn(String)>;
 
@@ -23,7 +25,7 @@ pub(crate) type ExternalLink = Rc<dyn Fn(String)>;
 pub(crate) struct NavigationLock {
     origin: String,
     pending_main: RefCell<String>,
-    permitted_frame: RefCell<HashMap<String, Vec<Instant>>>,
+    permitted_frame: RefCell<FramePermits>,
 }
 
 impl NavigationLock {
@@ -41,30 +43,15 @@ impl NavigationLock {
     }
 
     pub fn consume_frame(&self, uri: &str) -> bool {
-        let mut permits = self.permitted_frame.borrow_mut();
-        let Some(timestamps) = permits.get_mut(without_fragment(uri)) else {
-            return false;
-        };
-        while let Some(time) = timestamps.pop() {
-            if time.elapsed() < Duration::from_secs(3) {
-                return true;
-            }
-        }
-        false
+        self.permitted_frame
+            .borrow_mut()
+            .consume(uri, Instant::now())
     }
 
-    fn permit_frame(&self, uri: &str) {
-        let mut permits = self.permitted_frame.borrow_mut();
-        permits.retain(|_, times| {
-            times.retain(|time| time.elapsed() < Duration::from_secs(3));
-            !times.is_empty()
-        });
-        if permits.len() < 256 {
-            let times = permits.entry(without_fragment(uri).to_owned()).or_default();
-            if times.len() < 16 {
-                times.push(Instant::now());
-            }
-        }
+    fn permit_frame(&self, uri: &str) -> bool {
+        self.permitted_frame
+            .borrow_mut()
+            .permit(uri, Instant::now())
     }
 
     pub fn install(
@@ -234,8 +221,7 @@ impl NavigationLock {
                             Some(ViewDocument::Plugin(_)) => fresh,
                             None => false,
                         };
-                    if allowed {
-                        lock.permit_frame(&target);
+                    if allowed && lock.permit_frame(&target) {
                         args.SetCancel(false)?;
                     }
                 }
@@ -247,10 +233,6 @@ impl NavigationLock {
         // SAFETY: The lifetime of the handler is the frame. It owns no reference to the frame.
         unsafe { frame.add_NavigationStarting(&handler, &mut token) }
     }
-}
-
-fn without_fragment(url: &str) -> &str {
-    url.split_once('#').map_or(url, |(url, _)| url)
 }
 
 #[derive(Debug)]

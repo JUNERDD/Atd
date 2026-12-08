@@ -5,7 +5,7 @@ use super::{
     policy::{ARCH, Asset, upgrade, version},
 };
 use super::{handoff, prepared::Prepared};
-use atd_install::authenticode::{hold, product};
+use atd_install::authenticode::{hold, product, product_online};
 use std::{
     fs::{self, File},
     io::Read,
@@ -288,7 +288,7 @@ impl Client {
         expected.verify(&mut binary).map_err(|e| e.to_string())?;
         handoff::identity(&tool, &binary, false)?;
         let leaf = package::metadata(&dir, &asset)?.leaf_sha256;
-        product(&tool, &binary, &leaf)?;
+        product_online(&tool, &binary, &leaf)?;
         super::managed_probe::check(&tool, &binary)?;
         held.push(binary);
         held.push(file);

@@ -43,6 +43,14 @@ impl<'a> AuthenticodePolicy<'a> {
         }
     }
 
+    pub const fn cache_only_detached(catalog_path: &'a Path) -> Self {
+        Self {
+            revocation: RevocationMode::CacheOnly,
+            lifetime_signing: LifetimeSigning::Respect,
+            catalog: CatalogSource::Detached { catalog_path },
+        }
+    }
+
     pub const fn online() -> Self {
         Self {
             revocation: RevocationMode::Online,
@@ -170,5 +178,42 @@ mod tests {
         ] {
             assert!(!is_unique_public_profile_oid(rejected), "{rejected}");
         }
+    }
+
+    #[test]
+    fn constructs_cache_only_and_online_policies_for_embedded_and_detached_catalogs() {
+        let cat = Path::new("Atd.cat");
+        assert_eq!(
+            AuthenticodePolicy::cache_only(),
+            AuthenticodePolicy {
+                revocation: RevocationMode::CacheOnly,
+                lifetime_signing: LifetimeSigning::Respect,
+                catalog: CatalogSource::None,
+            }
+        );
+        assert_eq!(
+            AuthenticodePolicy::cache_only_detached(cat),
+            AuthenticodePolicy {
+                revocation: RevocationMode::CacheOnly,
+                lifetime_signing: LifetimeSigning::Respect,
+                catalog: CatalogSource::Detached { catalog_path: cat },
+            }
+        );
+        assert_eq!(
+            AuthenticodePolicy::online(),
+            AuthenticodePolicy {
+                revocation: RevocationMode::Online,
+                lifetime_signing: LifetimeSigning::Respect,
+                catalog: CatalogSource::None,
+            }
+        );
+        assert_eq!(
+            AuthenticodePolicy::online_detached(cat),
+            AuthenticodePolicy {
+                revocation: RevocationMode::Online,
+                lifetime_signing: LifetimeSigning::Respect,
+                catalog: CatalogSource::Detached { catalog_path: cat },
+            }
+        );
     }
 }

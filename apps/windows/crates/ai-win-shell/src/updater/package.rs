@@ -1,5 +1,7 @@
 use super::policy::{ARCH, Asset, LIMIT, Trust};
-use crate::authenticode::{catalog_member, hold, product, sha256};
+use crate::authenticode::{
+    catalog_member, catalog_member_cached, hold, product, product_online, sha256,
+};
 use std::{
     collections::HashSet,
     fs::{File, OpenOptions},
@@ -8,8 +10,27 @@ use std::{
 };
 
 pub fn verify(dir: &Path, asset: &Asset, path: &Path, reconstructed: bool) -> Result<File, String> {
+    verify_with_mode(dir, asset, path, reconstructed, true)
+}
+
+pub fn verify_cached(
+    dir: &Path,
+    asset: &Asset,
+    path: &Path,
+    reconstructed: bool,
+) -> Result<File, String> {
+    verify_with_mode(dir, asset, path, reconstructed, false)
+}
+
+fn verify_with_mode(
+    dir: &Path,
+    asset: &Asset,
+    path: &Path,
+    reconstructed: bool,
+    online: bool,
+) -> Result<File, String> {
     asset.check()?;
-    let trust = metadata(dir, asset)?;
+    let trust = metadata_with_mode(dir, asset, online)?;
     let signer = trust.leaf_sha256.clone();
     let cat = dir.join(asset.sidecar("cat"));
     let mut full = hold(path)?;
@@ -17,12 +38,17 @@ pub fn verify(dir: &Path, asset: &Asset, path: &Path, reconstructed: bool) -> Re
     if size >= LIMIT || size == 0 || (!reconstructed && size != asset.size) {
         return Err("Invalid package size.".into());
     }
-    if catalog_member(&cat, path, &full)? != signer {
+    let catalog_signer = if online {
+        catalog_member(&cat, path, &full)?
+    } else {
+        catalog_member_cached(&cat, path, &full)?
+    };
+    if catalog_signer != signer {
         return Err("Package and metadata have different catalog signers.".into());
     }
     trust.accepts(asset, &signer, &sha256(&mut full)?, reconstructed)?;
     if asset.kind == "Full" {
-        verify_payload(&full, asset, &signer)?;
+        verify_payload(&full, asset, &signer, online)?;
     }
     Ok(full)
 }
@@ -39,7 +65,7 @@ pub(super) const PRODUCTS: [&str; 9] = [
     "Atd_ExecutionStub.exe",
 ];
 
-fn verify_payload(file: &File, asset: &Asset, leaf: &str) -> Result<(), String> {
+fn verify_payload(file: &File, asset: &Asset, leaf: &str, online: bool) -> Result<(), String> {
     super::canonical::validate(file).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| e.to_string())?;
     let mut products = HashSet::new();
@@ -92,7 +118,11 @@ fn verify_payload(file: &File, asset: &Asset, leaf: &str) -> Result<(), String> 
         let mut held = hold(&path)?;
         expected.verify(&mut held).map_err(|e| e.to_string())?;
         machine(&mut held)?;
-        product(&path, &held, leaf)?;
+        if online {
+            product_online(&path, &held, leaf)?;
+        } else {
+            product(&path, &held, leaf)?;
+        }
     }
     let spec = spec.ok_or("Missing package manifest.")?;
     if products.len() != PRODUCTS.len()
@@ -134,10 +164,22 @@ fn machine(file: &mut File) -> Result<(), String> {
 }
 
 pub fn metadata(dir: &Path, asset: &Asset) -> Result<Trust, String> {
+    metadata_with_mode(dir, asset, true)
+}
+
+pub fn metadata_cached(dir: &Path, asset: &Asset) -> Result<Trust, String> {
+    metadata_with_mode(dir, asset, false)
+}
+
+fn metadata_with_mode(dir: &Path, asset: &Asset, online: bool) -> Result<Trust, String> {
     let sidecar = dir.join(asset.sidecar("trust.json"));
     let cat = dir.join(asset.sidecar("cat"));
     let mut settings = hold(&sidecar)?;
-    let signer = catalog_member(&cat, &sidecar, &settings)?;
+    let signer = if online {
+        catalog_member(&cat, &sidecar, &settings)?
+    } else {
+        catalog_member_cached(&cat, &sidecar, &settings)?
+    };
     if settings.metadata().map_err(|e| e.to_string())?.len() > 128 * 1024 {
         return Err("Oversize release trust document.".into());
     }

@@ -114,7 +114,8 @@ pub(super) fn collect(exe: &Path, result: &Path, wait: bool) -> Result<(), Strin
                 "Use the signed target-version neutral to retry observer collection.".into(),
             );
         }
-        let actual = package::verify(&packages, &asset, &packages.join(&asset.file_name), true)?;
+        let actual =
+            package::verify_cached(&packages, &asset, &packages.join(&asset.file_name), true)?;
         let mut zip = zip::ZipArchive::new(&actual).map_err(|e| e.to_string())?;
         let name = zip
             .file_names()

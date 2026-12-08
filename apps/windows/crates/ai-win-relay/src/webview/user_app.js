@@ -53,6 +53,7 @@ export default function bootUserApp(origin, installDragRegions) {
   const permittedToken = /^--[a-z0-9-]{1,100}$/;
   const permittedColor = /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i;
   const oldTokens = new Set();
+  let wroteScheme = false;
   let currentTheme;
   let currentState;
   let lastScheme;
@@ -66,8 +67,10 @@ export default function bootUserApp(origin, installDragRegions) {
       if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
       if (suppliedColorScheme === 'dark' || suppliedColorScheme === 'light') {
         root.style.colorScheme = suppliedColorScheme;
-      } else {
+        wroteScheme = true;
+      } else if (wroteScheme) {
         applyNative(removeStyle, root.style, ['color-scheme']);
+        wroteScheme = false;
       }
       for (const token of oldTokens) applyNative(removeStyle, root.style, [token]);
       oldTokens.clear();
@@ -114,6 +117,41 @@ export default function bootUserApp(origin, installDragRegions) {
     lastScheme = undefined;
     reportScheme();
   });
+
+  const ElementType = Element;
+  const LabelType = HTMLLabelElement;
+  const matches = Reflect.get(Element.prototype, 'matches');
+  const composedPath = Reflect.get(Event.prototype, 'composedPath');
+  const mouseButton = Reflect.getOwnPropertyDescriptor(MouseEvent.prototype, 'button')?.get;
+  const labelControl = Reflect.getOwnPropertyDescriptor(HTMLLabelElement.prototype, 'control')?.get;
+  const editorSelector = [
+    'textarea:not([disabled]):not([readonly])',
+    'input:not([disabled]):not([readonly]):not([type="button" i],[type="checkbox" i],[type="color" i],[type="file" i],[type="hidden" i],[type="image" i],[type="radio" i],[type="range" i],[type="reset" i],[type="submit" i])',
+    '[contenteditable]:not([contenteditable="false" i])',
+    ':is([role="textbox"],[role="searchbox"],[role="spinbutton"]):not([aria-disabled="true" i]):not([aria-readonly="true" i])',
+  ].join(',');
+  const isEditor = (node) => {
+    if (!(node instanceof ElementType)) return false;
+    if (applyNative(matches, node, [editorSelector])) return true;
+    if (node instanceof LabelType && labelControl) {
+      const control = applyNative(labelControl, node, []);
+      return control instanceof ElementType && applyNative(matches, control, [editorSelector]);
+    }
+    return false;
+  };
+  listen(
+    'pointerdown',
+    (event) => {
+      if (
+        event.isTrusted &&
+        (mouseButton ? applyNative(mouseButton, event, []) : event.button) === 0 &&
+        applyNative(composedPath, event, []).some(isEditor)
+      ) {
+        internal('keyboardIntent', null);
+      }
+    },
+    { capture: true },
+  );
 
   const safeText = (value, limit) => {
     try {

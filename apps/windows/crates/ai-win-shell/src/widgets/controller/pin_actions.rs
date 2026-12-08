@@ -210,8 +210,12 @@ impl Controller {
             return;
         };
         match choice {
-            Choice::Open => {
-                let _ = self.windows.open_widget_app(id, "/");
+            Choice::Open(previous) => {
+                if self.windows.open_widget_app(id, "/").is_err()
+                    && let Some(previous) = previous
+                {
+                    previous.restore(owner);
+                }
             }
             Choice::Tile => {
                 let current = self
