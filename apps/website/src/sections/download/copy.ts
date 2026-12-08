@@ -1,8 +1,11 @@
-import { site } from '../../content/site';
-import { WINDOWS_REQUIREMENTS } from '../../content/windows-downloads';
+import { site } from '../../content/site.ts';
+import { WINDOWS_REQUIREMENTS } from '../../content/windows-downloads.ts';
 import type { Lang, Localized } from '../../i18n/lang';
 
+export type DownloadSpecId = 'requires' | 'arch' | 'latest' | 'license';
+
 export interface DownloadSpec {
+  id: DownloadSpecId;
   label: string;
   value: string;
   href?: string;
@@ -60,10 +63,10 @@ export const downloadCopy = {
     key: (chip) => `Download for ${chip}`,
     which: 'Not sure which? About This Mac lists a Chip on Apple silicon, a Processor on Intel.',
     specs: [
-      { label: 'Requires', value: requires('en') },
-      { label: 'Chip', value: chips('en') },
-      { label: 'Latest', value: `v${site.version}` },
-      { label: 'License', value: site.license, href: site.licenseUrl },
+      { id: 'requires', label: 'Requires', value: requires('en') },
+      { id: 'arch', label: 'Chip', value: chips('en') },
+      { id: 'latest', label: 'Latest', value: `v${site.version}` },
+      { id: 'license', label: 'License', value: site.license, href: site.licenseUrl },
     ],
     firstLaunch:
       'Developer ID signed and notarized by Apple. Open the DMG and drag Atd to Applications.',
@@ -76,10 +79,10 @@ export const downloadCopy = {
     key: (chip) => `下载 ${chip}版`,
     which: '不确定选哪个？“关于本机”显示“芯片”即 Apple 芯片，显示“处理器”即 Intel。',
     specs: [
-      { label: '系统要求', value: requires('zh') },
-      { label: '芯片', value: chips('zh') },
-      { label: '最新版本', value: `v${site.version}` },
-      { label: '开源许可', value: site.license, href: site.licenseUrl },
+      { id: 'requires', label: '系统要求', value: requires('zh') },
+      { id: 'arch', label: '芯片', value: chips('zh') },
+      { id: 'latest', label: '最新版本', value: `v${site.version}` },
+      { id: 'license', label: '开源许可', value: site.license, href: site.licenseUrl },
     ],
     firstLaunch:
       '已使用 Apple Developer ID 签名并通过 Apple 公证。打开 DMG，将 Atd 拖入“应用程序”即可。',
@@ -97,10 +100,10 @@ export const windowsCopy = {
     other: 'Downloads for macOS',
     switchTo: 'Downloads for Windows',
     specs: ({ processors, version }) => [
-      { label: 'Requires', value: WINDOWS_REQUIREMENTS },
-      { label: 'Processor', value: processors },
-      ...(version ? [{ label: 'Latest', value: `v${version}` }] : []),
-      { label: 'License', value: site.license, href: site.licenseUrl },
+      { id: 'requires', label: 'Requires', value: WINDOWS_REQUIREMENTS },
+      { id: 'arch', label: 'Processor', value: processors },
+      { id: 'latest', label: 'Latest', value: version ? `v${version}` : '' },
+      { id: 'license', label: 'License', value: site.license, href: site.licenseUrl },
     ],
   },
   zh: {
@@ -112,10 +115,10 @@ export const windowsCopy = {
     other: '下载 macOS 版',
     switchTo: '下载 Windows 版',
     specs: ({ processors, version }) => [
-      { label: '系统要求', value: WINDOWS_REQUIREMENTS },
-      { label: '处理器', value: processors },
-      ...(version ? [{ label: '最新版本', value: `v${version}` }] : []),
-      { label: '开源许可', value: site.license, href: site.licenseUrl },
+      { id: 'requires', label: '系统要求', value: WINDOWS_REQUIREMENTS },
+      { id: 'arch', label: '处理器', value: processors },
+      { id: 'latest', label: '最新版本', value: version ? `v${version}` : '' },
+      { id: 'license', label: '开源许可', value: site.license, href: site.licenseUrl },
     ],
   },
 } satisfies Localized<WindowsDownloadCopy>;

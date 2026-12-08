@@ -38,9 +38,11 @@ export async function verifyRequest(url, { method = 'GET', range, timeout = 3000
     let failure;
     let retryAfter;
     try {
+      // Request identity encoding so edge CDNs keep Content-Length on HEAD for compressible
+      // artifacts such as application/json; Fetch appends identity itself when Range is present.
       response = await fetch(url, {
         method,
-        headers: range ? { Range: range } : undefined,
+        headers: range ? { Range: range } : { 'Accept-Encoding': 'identity' },
         signal,
       });
       // Keep body reads inside the attempt; a full-download retry starts a fresh hash.
@@ -110,7 +112,7 @@ export async function verifyDelivery({ url, artifact, cacheControl, full }) {
   const { size } = artifact;
   await verifyRequest(url, { method: 'HEAD' }, (head) => {
     assert.equal(head.status, 200, `HEAD failed for ${url.pathname}`);
-    assert.equal(Number(head.headers.get('content-length')), size, 'Wrong public file size.');
+    assert.equal(head.headers.get('content-length'), String(size), 'Wrong public file size.');
     assert.equal(
       head.headers.get('content-type')?.split(';')[0],
       artifact.contentType ?? 'application/x-apple-diskimage',

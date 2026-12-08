@@ -53,13 +53,15 @@ export function DownloadSection() {
   return (
     <Section id="download" title={t.title} lede={win ? w.lede : t.lede}>
       <div className="download__stage">
+        {/* Spec rows keep stable slot keys and hide rather than unmount when empty so switching
+            platforms or hydrating release metadata never mounts unrevealed [data-reveal] nodes. */}
         <dl className="download__specs" data-reveal-group="" data-reveal-stagger="80">
           {specs.map((spec) => (
-            <div className="download__spec" key={spec.label} data-reveal="fade">
+            <div className="download__spec" key={spec.id} hidden={!spec.value} data-reveal="fade">
               <dt className="legend">{spec.label}</dt>
               {/* A text effect only plays on an element holding just its text, so a linked
                   readout decodes in its link. */}
-              {'href' in spec && spec.href ? (
+              {spec.href ? (
                 <dd className="readout">
                   <a className="download__link" href={spec.href} data-reveal="decode">
                     {spec.value}
@@ -78,15 +80,17 @@ export function DownloadSection() {
             <LedWord />
           </div>
           <div className="download__actions">
-            <ul className="download__keys" aria-label={win ? w.choose : t.choose}>
-              {downloads.map((download, index) => (
+            {/* Keep data-reveal on the stable list container rather than the keyed CTA links so
+                platform switches and async manifest updates never mount hidden buttons. */}
+            <ul
+              className="download__keys"
+              aria-label={win ? w.choose : t.choose}
+              data-reveal="rise"
+              data-reveal-delay="420"
+            >
+              {downloads.map((download) => (
                 <li className="download__key" key={download.arch}>
-                  <a
-                    className="btn-filled btn-large download__cta"
-                    href={download.url}
-                    data-reveal="rise"
-                    data-reveal-delay={420 + index * 80}
-                  >
+                  <a className="btn-filled btn-large download__cta" href={download.url}>
                     {(win ? w : t).key(download.label)}
                   </a>
                 </li>

@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { brotliCompressSync } from 'node:zlib';
 import { archiveName, releaseUrls } from '../../../scripts/packaging/addons/layout.mjs';
+import { IMMUTABLE_CACHE, verifyDelivery } from '../delivery.mjs';
 import { baseVersion, plan, rehearsalPrefix } from '../windows-rehearsal.mjs';
 import { checkObjectSize, WINDOWS } from '../windows.mjs';
 
@@ -190,4 +193,81 @@ test('a rehearsal isolates its feeds and binds both target deltas to the install
   const trust = JSON.parse(await readFile(file, 'utf8'));
   await writeFile(file, JSON.stringify({ ...trust, deltaBaseVersion: '1.2.1' }));
   await assert.rejects(plan(root, '1.2.2', '1.2.3', '981-2'), /signed rehearsal base/);
+});
+
+test('verifyDelivery requests identity encoding so compressed JSON responses keep Content-Length', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'atd-delivery-identity-'));
+  t.after(() => rm(dir, { force: true, recursive: true }));
+  const name = 'Atd-1.2.3-win-x64.trust.json';
+  const payload = Buffer.from(
+    JSON.stringify({
+      packageId: 'Atd',
+      version: '1.2.3',
+      arch: 'x64',
+      packages: { 'Atd-1.2.3-win-x64-full.nupkg': [digest('pkg')] },
+    }),
+  );
+  const file = path.join(dir, name);
+  await writeFile(file, payload);
+  const artifact = {
+    name,
+    file,
+    size: payload.length,
+    sha256: digest(payload),
+    contentType: 'application/json',
+  };
+  const requests = [];
+  const server = createServer((req, res) => {
+    requests.push({
+      method: req.method,
+      acceptEncoding: req.headers['accept-encoding'],
+      range: req.headers.range,
+    });
+    const common = {
+      'Content-Type': 'application/json',
+      'Cache-Control': IMMUTABLE_CACHE,
+      'Content-Disposition': `attachment; filename="${name}"`,
+    };
+    if (req.headers['accept-encoding'] !== 'identity') {
+      res.writeHead(200, { ...common, 'Content-Encoding': 'br', 'Transfer-Encoding': 'chunked' });
+      res.end(req.method === 'HEAD' ? undefined : brotliCompressSync(payload));
+      return;
+    }
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { ...common, 'Content-Length': String(payload.length) });
+      res.end();
+      return;
+    }
+    const match = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '');
+    if (match) {
+      const start = Number(match[1]);
+      const end = Number(match[2]);
+      const slice = payload.subarray(start, end + 1);
+      res.writeHead(206, {
+        ...common,
+        'Content-Range': `bytes ${start}-${end}/${payload.length}`,
+        'Content-Length': String(slice.length),
+      });
+      res.end(slice);
+      return;
+    }
+    res.writeHead(200, { ...common, 'Content-Length': String(payload.length) });
+    res.end(payload);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  const url = new URL(`http://127.0.0.1:${server.address().port}/windows/win-x64/${name}`);
+
+  // Confirm default fetch omits Content-Length and receives br compression on HEAD.
+  const compressed = await fetch(url, { method: 'HEAD' });
+  assert.equal(compressed.headers.get('content-encoding'), 'br');
+  assert.equal(compressed.headers.get('content-length'), null);
+  requests.length = 0;
+
+  await verifyDelivery({ url, artifact, cacheControl: IMMUTABLE_CACHE, full: true });
+  assert.equal(requests.length, 3);
+  assert.ok(requests.every((entry) => entry.acceptEncoding === 'identity'));
+  assert.equal(requests[0].method, 'HEAD');
+  assert.equal(requests[1].range, `bytes=0-${payload.length - 1}`);
+  assert.equal(requests[2].method, 'GET');
 });
