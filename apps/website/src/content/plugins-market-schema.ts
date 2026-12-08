@@ -10,12 +10,23 @@ import { Type, type Static, type TSchema } from 'typebox';
 
 /** Marketplace shelves, named for what the user wants rather than how the plugin is built. */
 export const PluginCategorySchema = Type.Union([
-  Type.Literal('safety'),
+  Type.Literal('business'),
+  Type.Literal('developer'),
+  Type.Literal('data'),
   Type.Literal('productivity'),
-  Type.Literal('integrations'),
+  Type.Literal('design'),
+  Type.Literal('science'),
+  Type.Literal('safety'),
   Type.Literal('appearance'),
 ]);
 export type PluginCategory = Static<typeof PluginCategorySchema>;
+
+/** Optional override for remote HTTP MCP authentication behavior in `catalog.json`. */
+export const PluginAuthModeSchema = Type.Union([
+  Type.Literal('none'),
+  Type.Literal('optional-oauth'),
+]);
+export type PluginAuthMode = Static<typeof PluginAuthModeSchema>;
 
 const closed = { additionalProperties: false } as const;
 const Text = (maxLength: number) => Type.String({ minLength: 1, maxLength });
@@ -149,6 +160,12 @@ export const PluginMarketSchema = Type.Object(
     updated: IsoDate,
     /** The one plugin the hub features first; exactly one plugin sets it. */
     featured: Type.Optional(Type.Literal(true)),
+    /** Per-shelf featured flag for Explore; independent of the single website hero card. */
+    shelfFeatured: Type.Optional(Type.Boolean()),
+    /** Overrides remote HTTP MCP auth detection for public or optional-OAuth endpoints. */
+    authMode: Type.Optional(PluginAuthModeSchema),
+    /** Optional brand icon key override in `packages/ui/src/assets/brands/marketplace.json`. */
+    icon: Type.Optional(Type.String({ minLength: 1, maxLength: 128 })),
     en: PluginMarketLocaleSchema,
     zh: PluginMarketLocaleSchema,
   },

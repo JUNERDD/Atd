@@ -10,9 +10,15 @@ declare module 'virtual:atd-plugins' {
   export function loadPluginsSearch(
     lang: import('./i18n/routes.ts').Lang,
   ): Promise<readonly import('./content/plugins-schema.ts').PluginSearchRecord[]>;
+  /** Loads every plugin's demo scene for one language lazily when browsing past initial highlights. */
+  export function loadPluginDemos(
+    lang: import('./i18n/routes.ts').Lang,
+  ): Promise<
+    Readonly<Record<string, import('./content/plugins-market-schema.ts').PluginDemo | null>>
+  >;
 }
 
-/** Each plugin's demo scene by slug, for the cards that preview them (hub and detail pages). */
+/** Initial hub plugin demo scenes by slug, embedded for first paint and prerendered cards. */
 declare module 'virtual:atd-plugin-demos' {
   export const demos: import('./content/plugins-schema.ts').PluginDemos;
 }

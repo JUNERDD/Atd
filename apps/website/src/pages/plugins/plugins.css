@@ -217,6 +217,11 @@
   inline-size: 100%;
 }
 
+.plugins-hub__more {
+  display: flex;
+  justify-content: center;
+}
+
 .plugin-card {
   --card-pad: 12px;
   block-size: 100%;

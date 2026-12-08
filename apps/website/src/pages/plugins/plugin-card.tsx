@@ -1,22 +1,74 @@
 import { ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { demos } from 'virtual:atd-plugin-demos';
+import { loadPluginDemos } from 'virtual:atd-plugins';
+import type { PluginDemo } from '../../content/plugins-market-schema';
 import type { PluginEntry } from '../../content/plugins-schema';
 import { useCopy, useLang } from '../../i18n/lang';
-import { pagePath } from '../../i18n/routes';
+import { pagePath, type Lang } from '../../i18n/routes';
+import { useInView } from '../../lib/use-in-view';
 import { pluginsCopy } from './copy';
 import { DemoScene } from './scene/demo-scene';
 import { ThemeSwatches } from './themes/theme-preview';
 import { trustLine } from './trust';
 
+type LangDemoMap = Readonly<Record<string, PluginDemo | null>>;
+const loadedDemos: Partial<Record<Lang, LangDemoMap>> = {};
+const pendingDemos: Partial<Record<Lang, Promise<LangDemoMap>>> = {};
+
+function fetchLangDemos(lang: Lang): Promise<LangDemoMap> {
+  if (loadedDemos[lang]) return Promise.resolve(loadedDemos[lang]);
+  pendingDemos[lang] ??= loadPluginDemos(lang)
+    .then((map) => {
+      loadedDemos[lang] = map;
+      return map;
+    })
+    .catch((error) => {
+      delete pendingDemos[lang];
+      throw error;
+    });
+  return pendingDemos[lang];
+}
+
+function LazyDemoPreview({ slug, lang, title }: { slug: string; lang: Lang; title: string }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(hostRef, { rootMargin: '300px 0px', once: true });
+  const [demosByLang, setDemosByLang] = useState<Partial<Record<Lang, LangDemoMap>>>(() => ({
+    ...loadedDemos,
+  }));
+  const map = demosByLang[lang] ?? loadedDemos[lang];
+
+  useEffect(() => {
+    if (!inView || map) return;
+    let active = true;
+    void fetchLangDemos(lang)
+      .then((next) => {
+        if (!active) return;
+        setDemosByLang((current) => ({ ...current, [lang]: next }));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [inView, lang, map]);
+
+  const demo = map && Object.hasOwn(map, slug) ? map[slug] : null;
+  if (demo) return <DemoScene demo={demo} variant="compact" plugin={title} />;
+  return <div ref={hostRef} aria-hidden="true" />;
+}
+
 /** A card's picture of the plugin: its demo set small, or its themes' swatches. */
 export function CardPreview({ plugin }: { plugin: PluginEntry }) {
   const lang = useLang();
-  const demo = Object.hasOwn(demos, plugin.slug) ? demos[plugin.slug]?.[lang] : null;
   const title = plugin.copy[lang].title;
-  if (demo) return <DemoScene demo={demo} variant="compact" plugin={title} />;
+  if (Object.hasOwn(demos, plugin.slug)) {
+    const demo = demos[plugin.slug]?.[lang];
+    if (demo) return <DemoScene demo={demo} variant="compact" plugin={title} />;
+  }
   if (plugin.themes.length > 0) return <ThemeSwatches themes={plugin.themes} plugin={title} />;
-  return null;
+  if (Object.hasOwn(demos, plugin.slug)) return null;
+  return <LazyDemoPreview slug={plugin.slug} lang={lang} title={title} />;
 }
 
 /** Where a plugin shows up in Atd, by the places' short names. */
