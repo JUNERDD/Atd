@@ -1,7 +1,6 @@
-import { Check, Ellipsis, ExternalLink, Info, Link, Link2, Plus, Trash2 } from 'lucide-react';
+import { Ellipsis, ExternalLink, Info, Link, Link2, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
-import { Button } from '@atd/ui/components/button';
 import { Card } from '@atd/ui/components/card';
 import {
   DropdownMenu,
@@ -34,9 +33,10 @@ function needsConnection(entry: MarketplaceCatalogEntry): boolean {
 
 /**
  * One official catalog entry (`App / Marketplace card · Rhea`, Figma `5157:3`): fixed light brand
- * tile on the left, localized title and single-line tagline in the middle, primary state action
- * (`+` / `Connect` / `✓`) and More menu on the right. Right-click / Control-click and the More
- * menu share one `ItemMenuItem` list so the two entry points never drift.
+ * tile on the left, localized title and single-line tagline in the middle, and a single trailing
+ * action on the right — `+` when not installed, or the More (`…`) menu once installed. Right-click
+ * / Control-click and the More menu share one `ItemMenuItem` list so the two entry points never
+ * drift.
  */
 export function MarketplaceCard({
   entry,
@@ -164,7 +164,20 @@ export function MarketplaceCard({
     </>
   );
 
-  const primaryAction = !entry.installed ? (
+  const action = entry.installed ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton
+          label={t('extensions.more')}
+          aria-label={t('extensions.moreActionsFor', { name: title })}
+          tooltip={false}
+        >
+          <Ellipsis />
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
     <IconButton
       variant="outline"
       label={
@@ -172,32 +185,12 @@ export function MarketplaceCard({
           ? t('extensions.marketplace.addingAction', { name: title })
           : t('extensions.marketplace.addAction', { name: title })
       }
+      tooltip={false}
       disabled={!connected || installing}
       aria-busy={installing || undefined}
       onClick={handleAdd}
     >
       {installing ? <Spinner /> : <Plus />}
-    </IconButton>
-  ) : waitingConnect ? (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      className="px-2.5 text-xs"
-      disabled={!connected}
-      aria-label={t('extensions.marketplace.connectActionFor', { name: title })}
-      onClick={handleConnect}
-    >
-      {t('extensions.marketplace.connectAction')}
-    </Button>
-  ) : (
-    <IconButton
-      label={t('extensions.marketplace.addedAction')}
-      aria-label={t('extensions.marketplace.addedActionFor', { name: title })}
-      className="text-muted-foreground"
-      onClick={() => onOpenPlugin(entry.id)}
-    >
-      <Check />
     </IconButton>
   );
 
@@ -226,20 +219,8 @@ export function MarketplaceCard({
                 {tagline}
               </p>
             </div>
-            <div data-slot="item-actions" className="flex shrink-0 items-center gap-0.5">
-              {primaryAction}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <IconButton
-                    label={t('extensions.more')}
-                    aria-label={t('extensions.moreActionsFor', { name: title })}
-                    tooltip={false}
-                  >
-                    <Ellipsis />
-                  </IconButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
-              </DropdownMenu>
+            <div data-slot="item-actions" className="flex shrink-0 items-center">
+              {action}
             </div>
           </div>
         </Card>
