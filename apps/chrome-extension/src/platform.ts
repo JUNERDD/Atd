@@ -68,6 +68,10 @@ export interface PlatformPolicy {
   readonly useControlShortcuts: boolean;
   /** Whether a done extension HUD stays visible while waiting for a late answer without a result. */
   readonly keepDoneHudWithoutResult: boolean;
+  /** Whether the in-page HUD exposes Save as automation (`run.followUp`). */
+  readonly supportsHudFollowUp: boolean;
+  /** Whether the in-page HUD exposes Take over / Hand back (`run.hold`). */
+  readonly supportsHudTakeOver: boolean;
   /** Maximum characters accepted in the ask and panel composer fields. */
   readonly composerMaxText: number;
   /** Whether request text length is enforced in UTF-16 code units against `MAX_REQUEST_TEXT`. */
@@ -105,6 +109,8 @@ export function createPlatformPolicy(env: ExtensionEnvironment): PlatformPolicy 
     bindElementPicksToDocument: selectedOnly,
     useControlShortcuts: selectedOnly,
     keepDoneHudWithoutResult: selectedOnly,
+    supportsHudFollowUp: !selectedOnly,
+    supportsHudTakeOver: !selectedOnly,
     composerMaxText: selectedOnly ? MAX_REQUEST_TEXT : 90_000,
     enforceUtf16RequestLimit: selectedOnly,
     helloCapabilities: selectedOnly ? { selectedCapture: 1 as const } : { scopedSiteAccess: true },

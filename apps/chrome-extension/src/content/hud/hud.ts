@@ -275,14 +275,15 @@ export class Hud {
     const send = (message: ContentMessage) => this.deps.send(message);
     switch (intent.kind) {
       case 'takeOver':
-        return send({ type: 'run.hold', taskId, runId, held: true });
       case 'handBack': {
-        const ownInput = this.deps.takeOwnInput();
+        if (!this.policy.supportsHudTakeOver) return;
+        const held = intent.kind === 'takeOver';
+        const ownInput = held ? undefined : this.deps.takeOwnInput();
         return send({
           type: 'run.hold',
           taskId,
           runId,
-          held: false,
+          held,
           ...(ownInput === undefined ? {} : { ownInput }),
         });
       }
@@ -295,6 +296,7 @@ export class Hud {
       case 'reply':
         return this.ask.open(replyTargetOf(run), true);
       case 'saveAutomation':
+        if (!this.policy.supportsHudFollowUp) return;
         this.overlays.sentFollowUp(run);
         send({ type: 'run.followUp', taskId, kind: 'saveAutomation' });
         return this.render();

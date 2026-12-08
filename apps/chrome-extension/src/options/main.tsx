@@ -18,7 +18,9 @@ import './options.css';
 // before it (Options switches before painting the view), so it needs no guess of its own.
 const policy = detectPlatformPolicy();
 setPlatformPolicy(policy);
-document.documentElement.dataset.platform = policy.os;
+// Keep desktop kit typography (`[data-platform='macos']` in apple-kit.css) on every OS.
+document.documentElement.dataset.platform = 'macos';
+document.documentElement.dataset.os = policy.os;
 document.documentElement.lang = documentLanguage('en');
 const i18n = createI18n('options', { en, 'zh-CN': zhCN }, 'en');
 

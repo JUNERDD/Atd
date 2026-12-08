@@ -13,6 +13,7 @@ import { ASK_COMMAND, refreshShortcuts } from './commands.ts';
 import {
   handleContentIntent,
   handleInvalidContent,
+  notifyFollowUpFailed,
   type ContentIntentDeps,
 } from './content-intents.ts';
 import { FollowUps } from './follow-ups.ts';
@@ -127,11 +128,7 @@ const ownership = new Ownership({
   currentPage: (selection) => windowsAccess.current(selection),
 });
 const requests = new PendingRequests();
-const followUps = new FollowUps((taskId) => {
-  for (const tabId of surfaces.contentTabs())
-    if (shownRun(store.state, tabId, tabRuns(tabId), policy)?.taskId === taskId)
-      surfaces.postToTab(tabId, { type: 'followUp.failed', taskId });
-});
+const followUps = new FollowUps((taskId) => notifyFollowUpFailed(contentDeps, taskId));
 const indicators = new Indicators(store, owned, groups);
 const debuggee = new Debuggee({
   event: (tabId, child, method, params) => translator.debuggerEvent(tabId, child, method, params),

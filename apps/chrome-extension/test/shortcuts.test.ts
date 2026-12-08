@@ -67,6 +67,8 @@ test('Windows Edge selects edge://extensions and macOS keeps its settings presen
   assert.equal(edgePolicy.fullTabOwnership, false);
   assert.equal(edgePolicy.selectedCaptureOnly, true);
   assert.equal(edgePolicy.useControlShortcuts, true);
+  assert.equal(edgePolicy.supportsHudFollowUp, false);
+  assert.equal(edgePolicy.supportsHudTakeOver, false);
   assert.deepEqual(edgePolicy.helloCapabilities, { selectedCapture: 1 });
   assert.equal(edgePolicy.copy.shortcutsFooter, 'shortcuts.footerWindows');
 
@@ -76,6 +78,8 @@ test('Windows Edge selects edge://extensions and macOS keeps its settings presen
   assert.equal(macPolicy.fullTabOwnership, true);
   assert.equal(macPolicy.selectedCaptureOnly, false);
   assert.equal(macPolicy.useControlShortcuts, false);
+  assert.equal(macPolicy.supportsHudFollowUp, true);
+  assert.equal(macPolicy.supportsHudTakeOver, true);
   assert.deepEqual(macPolicy.helloCapabilities, { scopedSiteAccess: true });
   assert.equal(macPolicy.copy.shortcutsFooter, 'shortcuts.footer');
 });

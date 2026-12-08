@@ -4,7 +4,12 @@ import { setImmediate } from 'node:timers/promises';
 import { sendAsk } from '../src/background/asks.ts';
 import type { Debuggee } from '../src/background/cdp/debuggee.ts';
 import { CdpTranslator } from '../src/background/cdp/translator.ts';
-import { handleContentIntent, type ContentIntentDeps } from '../src/background/content-intents.ts';
+import {
+  handleContentIntent,
+  notifyFollowUpFailed,
+  type ContentIntentDeps,
+} from '../src/background/content-intents.ts';
+import { FollowUps } from '../src/background/follow-ups.ts';
 import { HiddenRuns } from '../src/background/hidden-runs.ts';
 import type { ContentInjector } from '../src/background/inject.ts';
 import type { NativeChannel, OutboundFrame } from '../src/background/native.ts';
@@ -25,8 +30,19 @@ import { windowsTabRuns } from '../src/background/windows-ask-display.ts';
 import { WindowsPageAccess } from '../src/background/windows-page-access.ts';
 import type { ShellFrame } from '../src/channel/protocol.ts';
 import type { DiagRecorder } from '../src/diagnostics/recorder.ts';
-import { createPlatformPolicy, extensionEnvironment } from '../src/platform.ts';
-import { contentPort, event } from './chrome-fixture-port.ts';
+import { safeDocument } from '../src/content/selected-scroll.ts';
+import {
+  createPlatformPolicy,
+  extensionEnvironment,
+  type PlatformPolicy,
+} from '../src/platform.ts';
+import {
+  contentPort,
+  event,
+  fixtureStorage,
+  fixtureTabs,
+  unfocusedPageDocument,
+} from './chrome-fixture-port.ts';
 
 export const windowsPolicy = createPlatformPolicy(
   extensionEnvironment({ platform: 'Win32', userAgent: 'Chrome/150' }),
@@ -44,7 +60,11 @@ afterEach(() => {
   cleanups.clear();
 });
 
-export async function fixture(session: Record<string, unknown> = {}, image = 'selected-pixels') {
+export async function fixture(
+  session: Record<string, unknown> = {},
+  image = 'selected-pixels',
+  policy: PlatformPolicy = windowsPolicy,
+) {
   let document = documentA;
   let browserDocument = 'browser-document-A';
   let focused = true;
@@ -59,34 +79,14 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
   };
   let delayRead = async (_phase: 'tab' | 'document') => {};
   let scroll = () => Promise.resolve({ scroll: 'moved' });
-  const popup = {
-    id: 8,
-    openerTabId: 7,
-    windowId: 1,
-    url: 'https://private.invalid/',
-    title: 'Private popup',
-  } as chrome.tabs.Tab;
-  const tab = {
-    id: 7,
-    windowId: 1,
-    url,
-    title: 'Stale tab title',
-    active: true,
-  } as chrome.tabs.Tab;
+  const { popup, tab } = fixtureTabs(url);
   const onCreated = event();
   const onUpdated = event();
   Object.defineProperty(globalThis, 'chrome', {
     configurable: true,
     value: {
       runtime: { id: 'fixture-extension' },
-      storage: {
-        session: {
-          get: async (key: string) => ({ [key]: structuredClone(session[key]) }),
-          set: async (fields: Record<string, unknown>) =>
-            Object.assign(session, structuredClone(fields)),
-        },
-        local: { remove: async () => {}, set: async () => {} },
-      },
+      storage: fixtureStorage(session),
       tabs: {
         get: async (id: number) => {
           await delayRead('tab');
@@ -100,7 +100,12 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
               throw new Error('No such document');
             return { document, url, title: 'Selected document only', visible: true };
           }
-          if (msg.type === 'atd.selected-document') return { document, epoch };
+          if (msg.type === 'atd.selected-document') {
+            const { doc, win } = unfocusedPageDocument(url);
+            return safeDocument(Reflect.get(msg, 'url'), doc, win)
+              ? { document, epoch }
+              : { refused: true };
+          }
           if (msg.type === 'atd.selected-scroll') {
             ops.push('scroll');
             return scroll();
@@ -174,6 +179,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     displayChanged: () => surfaces.schedulePush(),
   });
   const hidden = new HiddenRuns(() => surfaces.schedulePush());
+  const followUps = new FollowUps((taskId) => notifyFollowUpFailed(contentDeps, taskId));
   const surfaces = new Surfaces(
     {
       panel: () => assert.fail('Windows fixture requested panel view'),
@@ -181,7 +187,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
       tab: () => assert.fail('Windows asked for the macOS HUD'),
       windowsTab: async (id: number, href: string, doc: string | undefined) => {
         const runs = await windowsTabRuns(windowsAccess.display, hidden, id, href, doc);
-        return tabView(store.state, id, href, runs, null, windowsPolicy);
+        return tabView(store.state, id, href, runs, null, policy);
       },
     },
     {
@@ -192,36 +198,29 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
         reply: ContentReply,
         origin: string | undefined,
         id: string | undefined,
-      ) =>
-        handleContentIntent(
-          {
-            store,
-            requests,
-            surfaces,
-            hidden,
-            forward: sent,
-            toShell: sent,
-            ownership,
-            followUps: {} as ContentIntentDeps['followUps'],
-            diagnostics: {} as DiagRecorder,
-            shownRun: () => null,
-            display: windowsAccess.display,
-            selectionWitness: () => windowsAccess.display.selectionWitness(),
-            policy: windowsPolicy,
-          },
-          tabId,
-          intent,
-          reply,
-          origin,
-          id,
-        ),
+      ) => handleContentIntent(contentDeps, tabId, intent, reply, origin, id),
       invalidContent: () => {},
       panel: () => {},
       options: () => {},
       pageOpened: () => {},
     },
-    windowsPolicy,
+    policy,
   );
+  const contentDeps: ContentIntentDeps = {
+    store,
+    requests,
+    surfaces,
+    hidden,
+    forward: sent,
+    toShell: sent,
+    ownership,
+    followUps,
+    diagnostics: {} as DiagRecorder,
+    shownRun: () => null,
+    display: windowsAccess.display,
+    selectionWitness: () => windowsAccess.display.selectionWitness(),
+    policy,
+  };
   store.subscribe(() => surfaces.schedulePush());
   cleanups.add(() => windowsAccess.display.withdraw());
   await Promise.all([links.restore(), owned.restore(), translator.restoreCaptureReceipts()]);
@@ -239,9 +238,9 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     channel: { send: sent } as unknown as NativeChannel,
     diagnostics: { setPaired: () => {}, forgetTab: () => {} } as unknown as DiagRecorder,
     hidden,
-    followUps: {} as ShellFrameDeps['followUps'],
+    followUps,
     selfReload: {} as SelfReload,
-    policy: windowsPolicy,
+    policy,
   };
   listenToTabs({
     ...deps,
@@ -249,7 +248,7 @@ export async function fixture(session: Record<string, unknown> = {}, image = 'se
     groups,
     booted: Promise.resolve(),
     surfaces,
-    policy: windowsPolicy,
+    policy,
   });
   const route = (frame: object) => handleShellFrame(deps, { v: 1, ...frame } as ShellFrame);
   const ask = (id = requestId, selected = documentA) =>

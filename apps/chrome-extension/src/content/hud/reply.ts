@@ -47,7 +47,12 @@ export function replyCard(ctx: RunRender): HTMLElement {
     turnTitle(turn),
     turn.result ? replyBody(turn.runId, turn.result).parts : [endedNote(turn)],
     {
-      actions: [copyButton(ctx, turn), openButton(ctx), saveButton(ctx), replyButton(ctx, 'card')],
+      actions: [
+        copyButton(ctx, turn),
+        openButton(ctx),
+        ...(ctx.policy.supportsHudFollowUp ? [saveButton(ctx)] : []),
+        replyButton(ctx, 'card'),
+      ],
       pager: ctx.turns.length > 1 ? pagerNode(ctx) : null,
     },
     dismissButton(ctx, true),

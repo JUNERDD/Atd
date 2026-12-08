@@ -49,6 +49,8 @@ export class AskFlow {
   private runAtSend: string | null = null;
   /** The run Atd said it started for the request; null until accepted (or when not named). */
   private startedRun: string | null = null;
+  /** Unselected non-reply asks on Windows never project a tab HUD run, so acceptance closes immediately. */
+  private closesOnAccept = false;
   private returnFocus: HTMLElement | null = null;
   /** The turn whose conversation the field last offered to reply to. */
   private offered: string | null = null;
@@ -140,14 +142,24 @@ export class AskFlow {
   status(message: Extract<BackgroundToContent, { type: 'ask.status' }>): void {
     if (message.requestId !== this.requestId || this.phase !== 'sending') return;
     this.requestId = null;
+    const closesOnAccept = this.closesOnAccept;
+    this.closesOnAccept = false;
     if (message.state === 'failed') {
       this.fail(failureCopy(message.reason));
       return;
     }
-    this.startedRun = message.runId ?? null;
-    this.phase = 'starting';
     this.composer.reset();
     clearTimeout(this.startingTimer);
+    if (closesOnAccept) {
+      this.startedRun = null;
+      this.startingText = '';
+      this.phase = 'closed';
+      this.returnFocus = null;
+      this.deps.changed();
+      return;
+    }
+    this.startedRun = message.runId ?? null;
+    this.phase = 'starting';
     this.startingTimer = window.setTimeout(() => this.started(), STARTING_LIMIT_MS);
     this.deps.changed();
   }
@@ -164,6 +176,7 @@ export class AskFlow {
     this.view = view;
     if (this.phase === 'sending' && view.connection !== 'ready') {
       this.requestId = null;
+      this.closesOnAccept = false;
       this.fail(t('ask.lost'));
     } else if (this.phase === 'starting' && view.run && view.run.runId !== this.runAtSend) {
       // The run Atd named ends the starting look; without a name, the first new run here does.
@@ -202,6 +215,7 @@ export class AskFlow {
     this.requestId = requestId();
     this.runAtSend = this.view?.run?.runId ?? null;
     this.startedRun = null;
+    this.closesOnAccept = this.policy.selectedCaptureOnly && !includePage && reply === null;
     this.startingText = text;
     this.phase = 'sending';
     this.composer.setError(null);

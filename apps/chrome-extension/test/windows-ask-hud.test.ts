@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { setImmediate } from 'node:timers/promises';
 import { test } from 'node:test';
-import { fixture } from './windows-page-fixture.ts';
+import { fixture, windowsPolicy } from './windows-page-fixture.ts';
 
-function run(runId: string, status = 'working', text?: string) {
+function run(runId: string, status = 'working', text?: string, requests: unknown[] = []) {
   return {
     taskId: 'task',
     runId,
@@ -11,7 +11,7 @@ function run(runId: string, status = 'working', text?: string) {
     title: 'Fixture Ask',
     fromExtension: true,
     tabs: status === 'working' ? [7] : [],
-    requests: [],
+    requests,
     ...(text === undefined ? {} : { result: { text, clipped: false } }),
   };
 }
@@ -124,4 +124,142 @@ test('late HUD replies stay unavailable after focus loss, re-pairing, restart, p
     assert.doesNotMatch(JSON.stringify(content.messages), /Late revoked reply/, change);
     clock?.mock.restore();
   }
+});
+
+test('Windows HUD authorizes Stop and request answers on unowned active and continued text-only runs', async () => {
+  const f = await fixture();
+  const original = f.content();
+  await f.ask();
+  f.accept();
+  await setImmediate();
+  assert.equal(f.owned.get(7), undefined);
+
+  f.route({
+    t: 'runs',
+    runs: [
+      run('approved', 'attention', undefined, [
+        { kind: 'input', requestId: 'q1', revision: 1, title: 'Proceed?', options: ['Yes'] },
+        {
+          kind: 'confirmation',
+          requestId: 'c-access',
+          revision: 1,
+          title: 'Allow site?',
+          access: { origin: 'https://fixture.invalid', persistence: 'saved' },
+        },
+      ]),
+    ],
+  });
+  await setImmediate();
+  original.send({ type: 'run.stop', taskId: 'task', runId: 'approved' });
+  original.send({
+    type: 'request.answer',
+    taskId: 'task',
+    requestId: 'q1',
+    revision: 1,
+    answer: { answer: 'Yes' },
+  });
+  original.send({
+    type: 'request.answer',
+    taskId: 'task',
+    requestId: 'c-access',
+    revision: 1,
+    answer: { decision: 'once' },
+  });
+  await setImmediate();
+  assert.ok(
+    f.frames.some(
+      (frame) => frame.t === 'run.stop' && frame.taskId === 'task' && frame.runId === 'approved',
+    ),
+  );
+  assert.ok(f.frames.some((frame) => frame.t === 'request.answer' && frame.requestId === 'q1'));
+  assert.equal(
+    f.frames.some((frame) => frame.t === 'request.answer' && frame.requestId === 'c-access'),
+    false,
+  );
+
+  f.route({ t: 'runs', runs: [run('approved', 'done', 'First answer')] });
+  await setImmediate();
+  original.send({
+    type: 'ask',
+    requestId: 'continued',
+    taskId: 'task',
+    text: 'Follow up',
+    includePage: false,
+  });
+  await setImmediate();
+  f.accept('continued', 'next');
+  f.route({ t: 'runs', runs: [run('next', 'working'), run('approved', 'done', 'First answer')] });
+  await setImmediate();
+  assert.equal(f.owned.get(7), undefined);
+
+  original.send({ type: 'run.stop', taskId: 'task', runId: 'next' });
+  original.send({ type: 'run.stop', taskId: 'task', runId: 'wrong-run' });
+  await setImmediate();
+  assert.ok(
+    f.frames.some(
+      (frame) => frame.t === 'run.stop' && frame.taskId === 'task' && frame.runId === 'next',
+    ),
+  );
+  assert.equal(
+    f.frames.some((frame) => frame.t === 'run.stop' && frame.runId === 'wrong-run'),
+    false,
+  );
+
+  f.navigate(false);
+  const nextDocument = f.content();
+  nextDocument.send({ type: 'run.stop', taskId: 'task', runId: 'next' });
+  await setImmediate();
+  assert.equal(
+    f.frames.filter((frame) => frame.t === 'run.stop' && frame.runId === 'next').length,
+    1,
+  );
+});
+
+test('Windows blocks unsupported hold/followUp by default and delivers followUp.failed to displayed tabs when enabled', async () => {
+  const blocked = await fixture();
+  const blockedPort = blocked.content();
+  await blocked.ask();
+  blocked.accept();
+  await setImmediate();
+  blocked.route({ t: 'runs', runs: [run('approved', 'working')] });
+  await setImmediate();
+  blockedPort.send({ type: 'run.hold', taskId: 'task', runId: 'approved', held: true });
+  blockedPort.send({ type: 'run.followUp', taskId: 'task', kind: 'saveAutomation' });
+  await setImmediate();
+  assert.equal(
+    blocked.frames.some((frame) => frame.t === 'run.hold' || frame.t === 'run.followUp'),
+    false,
+  );
+
+  const enabled = await fixture({}, 'selected-pixels', {
+    ...windowsPolicy,
+    supportsHudTakeOver: true,
+    supportsHudFollowUp: true,
+  });
+  const port = enabled.content();
+  await enabled.ask();
+  enabled.accept();
+  await setImmediate();
+  enabled.route({ t: 'runs', runs: [run('approved', 'working')] });
+  await setImmediate();
+  port.send({ type: 'run.hold', taskId: 'task', runId: 'approved', held: true });
+  await setImmediate();
+  assert.ok(
+    enabled.frames.some(
+      (frame) => frame.t === 'run.hold' && frame.runId === 'approved' && frame.held === true,
+    ),
+  );
+
+  enabled.route({ t: 'runs', runs: [run('approved', 'done', 'Finished')] });
+  await setImmediate();
+  port.send({ type: 'run.followUp', taskId: 'task', kind: 'saveAutomation' });
+  await setImmediate();
+  assert.ok(enabled.frames.some((frame) => frame.t === 'run.followUp' && frame.taskId === 'task'));
+  enabled.route({ t: 'error', code: 'failed', message: 'cannot save', ref: 'task' });
+  await setImmediate();
+  assert.ok(
+    port.messages.some(
+      (message) => message.type === 'followUp.failed' && message.taskId === 'task',
+    ),
+  );
 });

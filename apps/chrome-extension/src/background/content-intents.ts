@@ -61,55 +61,55 @@ export function handleContentIntent(
       void openPanel({ tabId }).then((opened) => reply({ type: 'panel.status', opened }));
       return;
     case 'run.stop':
-      if (shows(deps, tabId, intent.taskId, intent.runId) !== undefined)
+      withShownRun(deps, tabId, documentId, intent.taskId, intent.runId, () => {
         deps.forward({ t: 'run.stop', taskId: intent.taskId, runId: intent.runId });
+      });
       return;
     case 'run.dismiss':
     case 'run.hide':
       void hideFromTab(deps, tabId, intent, documentId);
       return;
     case 'run.hold':
-      if (shows(deps, tabId, intent.taskId, intent.runId) === undefined) return;
-      deps.forward({
-        t: 'run.hold',
-        taskId: intent.taskId,
-        runId: intent.runId,
-        tabId,
-        held: intent.held,
-        ...(!intent.held && intent.ownInput !== undefined ? { ownInput: intent.ownInput } : {}),
+      if (!(deps.policy ?? getPlatformPolicy()).supportsHudTakeOver) return;
+      withShownRun(deps, tabId, documentId, intent.taskId, intent.runId, () => {
+        deps.forward({
+          t: 'run.hold',
+          taskId: intent.taskId,
+          runId: intent.runId,
+          tabId,
+          held: intent.held,
+          ...(!intent.held && intent.ownInput !== undefined ? { ownInput: intent.ownInput } : {}),
+        });
       });
       return;
-    case 'request.answer': {
-      const run = shows(deps, tabId, intent.taskId, undefined);
-      if (run === undefined) return;
-      const shown = run.requests.find((request) => request.requestId === intent.requestId);
-      if (shown === undefined) {
-        console.warn(`[atd] ignored an answer to a request tab ${tabId} does not show`);
-        return;
-      }
-      if (
-        !(deps.policy ?? getPlatformPolicy()).sitesEnabled &&
-        shown.kind === 'confirmation' &&
-        shown.access !== undefined
-      )
-        return;
-      deps.forward({
-        t: 'request.answer',
-        taskId: intent.taskId,
-        requestId: intent.requestId,
-        revision: intent.revision,
-        answer: intent.answer,
-        ...(shown.revision === intent.revision && intent.ownInput !== undefined
-          ? { ownInput: intent.ownInput }
-          : {}),
+    case 'request.answer':
+      withShownRun(deps, tabId, documentId, intent.taskId, undefined, (run, policy) => {
+        const shown = run.requests.find((request) => request.requestId === intent.requestId);
+        if (shown === undefined) {
+          console.warn(`[atd] ignored an answer to a request tab ${tabId} does not show`);
+          return;
+        }
+        if (!policy.sitesEnabled && shown.kind === 'confirmation' && shown.access !== undefined)
+          return;
+        deps.forward({
+          t: 'request.answer',
+          taskId: intent.taskId,
+          requestId: intent.requestId,
+          revision: intent.revision,
+          answer: intent.answer,
+          ...(shown.revision === intent.revision && intent.ownInput !== undefined
+            ? { ownInput: intent.ownInput }
+            : {}),
+        });
       });
       return;
-    }
     case 'run.followUp':
-      if (shows(deps, tabId, intent.taskId, undefined) === undefined) return;
-      if (deps.forward({ t: 'run.followUp', taskId: intent.taskId, kind: intent.kind }))
-        deps.followUps.sent(intent.taskId);
-      else deps.followUps.dropped(intent.taskId);
+      if (!(deps.policy ?? getPlatformPolicy()).supportsHudFollowUp) return;
+      withShownRun(deps, tabId, documentId, intent.taskId, undefined, () => {
+        if (deps.forward({ t: 'run.followUp', taskId: intent.taskId, kind: intent.kind }))
+          deps.followUps.sent(intent.taskId);
+        else deps.followUps.dropped(intent.taskId);
+      });
       return;
     case 'app.open':
       deps.toShell({
@@ -190,12 +190,14 @@ async function hideFromTab(
 ): Promise<void> {
   const policy = deps.policy ?? getPlatformPolicy();
   const selectedOnly = policy.selectedCaptureOnly;
+  const generation = deps.store.state.authorizationGeneration;
   const run = selectedOnly
     ? await displayRun(deps, tabId, documentId, policy)
     : shows(deps, tabId, intent.taskId, intent.runId);
   if (
     run?.taskId !== intent.taskId ||
     run.runId !== intent.runId ||
+    (selectedOnly && deps.store.state.authorizationGeneration !== generation) ||
     !ENDED_RUN_STATUSES.includes(run.status)
   )
     return;
@@ -209,8 +211,36 @@ async function hideFromTab(
   if (selectedOnly) deps.display.withdraw(tabId);
 }
 
+/** Notifies every tab currently displaying `taskId` that its follow-up did not reach Atd. */
+export function notifyFollowUpFailed(
+  deps: Pick<
+    ContentIntentDeps,
+    'store' | 'surfaces' | 'hidden' | 'display' | 'shownRun' | 'policy'
+  >,
+  taskId: string,
+): void {
+  const policy = deps.policy ?? getPlatformPolicy();
+  for (const tabId of deps.surfaces.contentTabs()) {
+    if (!policy.selectedCaptureOnly) {
+      if (deps.shownRun(tabId)?.taskId === taskId)
+        deps.surfaces.postToTab(tabId, { type: 'followUp.failed', taskId });
+      continue;
+    }
+    const documentId = deps.surfaces.contentDocumentId(tabId);
+    const generation = deps.store.state.authorizationGeneration;
+    void displayRun(deps, tabId, documentId, policy).then((run) => {
+      if (
+        run?.taskId === taskId &&
+        deps.store.state.authorizationGeneration === generation &&
+        deps.surfaces.contentDocumentId(tabId) === documentId
+      )
+        deps.surfaces.postToTab(tabId, { type: 'followUp.failed', taskId });
+    });
+  }
+}
+
 async function displayRun(
-  deps: ContentIntentDeps,
+  deps: Pick<ContentIntentDeps, 'store' | 'surfaces' | 'hidden' | 'display'>,
   tabId: number,
   documentId: string | undefined,
   policy: PlatformPolicy,
@@ -251,6 +281,36 @@ export function handleInvalidContent(
       : overCap(text);
   console.warn('[atd] refused an invalid ask');
   deps.surfaces.postToTab(tabId, failure(message.requestId, tooLong ? 'tooLong' : 'failed'));
+}
+
+/** Authorizes a run action against the run displayed in `tabId`'s HUD before invoking `act`. */
+function withShownRun(
+  deps: ContentIntentDeps,
+  tabId: number,
+  documentId: string | undefined,
+  taskId: string,
+  runId: string | undefined,
+  act: (run: RunView, policy: PlatformPolicy) => void,
+): void {
+  const policy = deps.policy ?? getPlatformPolicy();
+  if (!policy.selectedCaptureOnly) {
+    const run = shows(deps, tabId, taskId, runId);
+    if (run !== undefined) act(run, policy);
+    return;
+  }
+  const generation = deps.store.state.authorizationGeneration;
+  void displayRun(deps, tabId, documentId, policy).then((run) => {
+    if (
+      run !== null &&
+      deps.store.state.authorizationGeneration === generation &&
+      run.taskId === taskId &&
+      (runId === undefined || run.runId === runId)
+    ) {
+      act(run, policy);
+      return;
+    }
+    console.warn(`[atd] ignored a request for a run tab ${tabId} does not show`);
+  });
 }
 
 /** The run the tab shows when it is the one named (`runId` too when given), else undefined. */

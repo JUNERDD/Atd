@@ -286,6 +286,14 @@ function insideVisibleArea(parent: Element, view: Window, rectangles: DOMRectLis
       (element === parent && (transparent(style.color) || transparent(style.webkitTextFillColor)))
     )
       return false;
+    // Overflow on the root scrolling element clips to the viewport (already bounded by
+    // 0..innerWidth and 0..innerHeight); its bounding rect shifts by -scrollX/-scrollY while
+    // clientWidth/clientHeight remain viewport dimensions.
+    if (
+      element === element.ownerDocument.documentElement ||
+      element === element.ownerDocument.scrollingElement
+    )
+      continue;
     const clipX = /^(?:auto|scroll|hidden|clip)$/.test(style.overflowX);
     const clipY = /^(?:auto|scroll|hidden|clip)$/.test(style.overflowY);
     if (!clipX && !clipY) continue;

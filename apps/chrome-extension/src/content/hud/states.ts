@@ -120,12 +120,16 @@ export function runNode(ctx: RunRender): RunNode {
           title,
           run.step ?? t('common.working'),
           [
-            gbtn({
-              act: 'takeOver',
-              label: t('hud.takeOver'),
-              icon: createElement(Hand, iconAttrs(15)),
-              onClick: () => ctx.intent({ kind: 'takeOver' }),
-            }),
+            ...(ctx.policy.supportsHudTakeOver
+              ? [
+                  gbtn({
+                    act: 'takeOver',
+                    label: t('hud.takeOver'),
+                    icon: createElement(Hand, iconAttrs(15)),
+                    onClick: () => ctx.intent({ kind: 'takeOver' }),
+                  }),
+                ]
+              : []),
             stopButton(ctx),
           ],
           ctx.effects,
@@ -141,12 +145,16 @@ export function runNode(ctx: RunRender): RunNode {
     case 'held':
       return row(
         hudRow(createElement(Hand, iconAttrs(16)), t('hud.heldTitle'), t('hud.heldDetail'), [
-          gbtn({
-            act: 'handBack',
-            variant: 'solid',
-            label: t('hud.handBack'),
-            onClick: () => ctx.intent({ kind: 'handBack' }),
-          }),
+          ...(ctx.policy.supportsHudTakeOver
+            ? [
+                gbtn({
+                  act: 'handBack',
+                  variant: 'solid',
+                  label: t('hud.handBack'),
+                  onClick: () => ctx.intent({ kind: 'handBack' }),
+                }),
+              ]
+            : []),
           stopButton(ctx),
         ]),
       );
@@ -163,7 +171,7 @@ export function runNode(ctx: RunRender): RunNode {
         hudRow(createElement(CircleCheck, iconAttrs(16, 'ok')), title, t('hud.done'), [
           ...reply,
           openButton(ctx),
-          saveButton(ctx),
+          ...(ctx.policy.supportsHudFollowUp ? [saveButton(ctx)] : []),
           dismissButton(ctx),
         ]),
       );

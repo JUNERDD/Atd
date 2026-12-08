@@ -1,83 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Debuggee } from '../src/background/cdp/debuggee.ts';
-import type { CdpOutbound, CdpParams } from '../src/background/cdp/messages.ts';
-import { installSelectedScroll } from '../src/content/selected-scroll.ts';
 import { SelectedCapture } from '../src/background/cdp/selected-capture.ts';
-
-const url = 'https://page.example.invalid/selected';
-const selection = { tabId: 13, runId: 'fixture', targetId: 'owned', proof: 'b'.repeat(64), url };
-
-const documentA = 'd72fc460-ecf1-4f1f-9cbb-e41d1afd7e02';
-const documentB = '361ac132-a489-4c29-8625-1920a01c944a';
-
-function fixture(
-  revision: () => string = () => 'loader',
-  screenshot: () => Promise<object> = async () => ({ data: 'fixture' }),
-  children: () => object[] = () => [],
-) {
-  const sent: { method: string; params: CdpParams }[] = [];
-  const replies: CdpOutbound[] = [];
-  const tabs = [13, 14];
-  const debuggee = {
-    async attach(tabId: number) {
-      assert.equal(tabId, selection.tabId);
-    },
-    async targetInfo(tabId: number) {
-      assert.equal(tabId, selection.tabId);
-      return { targetId: selection.targetId, url };
-    },
-    async send(tabId: number, child: unknown, method: string, params: CdpParams) {
-      assert.equal(tabId, selection.tabId);
-      assert.equal(child, undefined);
-      sent.push({ method, params });
-      if (method === 'Page.enable') return {};
-      if (method === 'Page.getFrameTree') {
-        return { frameTree: { frame: { url, loaderId: revision() }, childFrames: children() } };
-      }
-      return screenshot();
-    },
-  } as unknown as Debuggee;
-  Object.defineProperty(globalThis, 'chrome', {
-    configurable: true,
-    value: {
-      tabs: {
-        sendMessage: async (tabId: number, request: unknown, options: unknown) => {
-          assert.equal(tabId, selection.tabId);
-          assert.deepEqual(options, { frameId: 0 });
-          assert.deepEqual(request, { type: 'atd.selected-document', url });
-          return { document: documentA, epoch: 0 };
-        },
-        get: async (id: number) => {
-          assert.equal(id, selection.tabId);
-          return { url, windowId: 2, active: true };
-        },
-      },
-      windows: { get: async () => ({ focused: true }) },
-    },
-  });
-  let settled = 0;
-  let allowed = true;
-  const capture = new SelectedCapture(
-    { ...selection, deadline: Date.now() + 2500 },
-    { debuggee, visibleTabs: () => tabs },
-    { document: documentA, live: () => allowed, current: async () => allowed },
-    (message) => replies.push(message),
-    () => {
-      settled++;
-    },
-  );
-  return {
-    capture,
-    sent,
-    replies,
-    tabs,
-    settled: () => settled,
-    revoke: () => {
-      allowed = false;
-    },
-  };
-}
+import {
+  documentA,
+  documentB,
+  fixture,
+  installGuard,
+  selection,
+  url,
+} from './selected-capture-fixture.ts';
 
 test('a selected capture sends one bounded screenshot for its top-level document', async () => {
   const { capture, sent, replies } = fixture();
@@ -204,43 +135,7 @@ test('the real top-frame guard refuses a focused password control before any pix
       throw new Error('must not read input values');
     },
   };
-  let route:
-    | ((message: unknown, sender: { id: string }, reply: (result: unknown) => void) => void)
-    | undefined;
-  const chromeFixture = globalThis.chrome;
-  Object.defineProperty(chromeFixture, 'runtime', {
-    configurable: true,
-    value: {
-      id: 'fixture-extension',
-      onMessage: {
-        addListener: (handler: typeof route) => {
-          route = handler;
-        },
-      },
-    },
-  });
-  Object.defineProperty(globalThis, 'document', {
-    configurable: true,
-    value: {
-      activeElement: password,
-      body: {},
-      documentElement: {},
-      hasFocus: () => true,
-      visibilityState: 'visible',
-      designMode: 'off',
-      addEventListener: () => {},
-    },
-  });
-  Object.defineProperty(globalThis, 'window', {
-    configurable: true,
-    value: { location: { href: url }, addEventListener: () => {} },
-  });
-  installSelectedScroll();
-  chromeFixture.tabs.sendMessage = async (_tab, message) =>
-    new Promise((resolve) => {
-      assert.ok(route);
-      route(message, { id: 'fixture-extension' }, resolve);
-    });
+  installGuard({ activeElement: password, body: {}, documentElement: {}, hasFocus: () => true });
   await capture.handle(JSON.stringify({ id: 1, method: 'Page.captureScreenshot' }));
   assert.deepEqual(
     sent.map((item) => item.method),
@@ -250,6 +145,54 @@ test('the real top-frame guard refuses a focused password control before any pix
     replies.map((item) => 'error' in item),
     [true],
   );
+});
+
+test('the real top-frame guard admits Side Panel focus (hasFocus false) for capture and scroll', async () => {
+  const { debuggee, replies } = fixture();
+  const body = { getAttribute: () => null };
+  const root = {
+    clientWidth: 800,
+    clientHeight: 600,
+    scrollLeft: 0,
+    scrollTop: 0,
+    scrollBy: ({ top = 0 }) => (root.scrollTop += top),
+  };
+  Object.defineProperty(globalThis, 'getComputedStyle', {
+    configurable: true,
+    value: () => ({ scrollSnapType: 'none' }),
+  });
+  installGuard({
+    activeElement: body,
+    body,
+    documentElement: body,
+    hasFocus: () => false,
+    scrollingElement: root,
+  });
+  const selectionReply = await globalThis.chrome.tabs.sendMessage(
+    selection.tabId,
+    { type: 'atd.page-selection' },
+    { frameId: 0 },
+  );
+  const liveDocument = (selectionReply as { document: string }).document;
+  const makeCapture = () =>
+    new SelectedCapture(
+      { ...selection, deadline: Date.now() + 2500 },
+      { debuggee, visibleTabs: () => [13] },
+      { document: liveDocument, live: () => true, current: async () => true },
+      (message) => replies.push(message),
+    );
+  await makeCapture().handle(JSON.stringify({ id: 1, method: 'Page.captureScreenshot' }));
+  await makeCapture().handle(
+    JSON.stringify({
+      id: 2,
+      method: 'Atd.scrollSelected',
+      params: { direction: 'down', document: liveDocument, deadline: Date.now() + 2000 },
+    }),
+  );
+  assert.deepEqual(replies, [
+    { id: 1, result: { data: 'fixture', document: liveDocument } },
+    { id: 2, result: { scroll: 'moved' } },
+  ]);
 });
 
 test('a new document at the same URL discards already returned pixels', async () => {

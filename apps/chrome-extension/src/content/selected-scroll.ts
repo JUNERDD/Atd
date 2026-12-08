@@ -58,20 +58,28 @@ export function selectedScroll(
   };
 }
 
-function safeDocument(expectedUrl: unknown): boolean {
-  const focus = document.activeElement;
+export function safeDocument(
+  expectedUrl: unknown,
+  doc: Pick<
+    Document,
+    'activeElement' | 'body' | 'documentElement' | 'visibilityState' | 'designMode'
+  > = document,
+  win: Pick<Window, 'location' | 'frames'> = window,
+): boolean {
+  const focus = doc.activeElement;
   // Body/root focus is the only positively identified non-editable focus. Do not probe values,
-  // children of editable controls or opaque frames and shadow roots.
+  // children of editable controls or opaque frames and shadow roots. Side panel and popup
+  // attachment keep WebContents focus outside the tab while verifyVisibleSelectedTab proves
+  // the tab is active and its window is focused.
   return (
-    expectedUrl === window.location.href &&
-    document.hasFocus() &&
-    document.visibilityState === 'visible' &&
+    expectedUrl === win.location.href &&
+    doc.visibilityState === 'visible' &&
     focus !== null &&
-    (focus === document.body || focus === document.documentElement) &&
-    window.frames.length === 0 &&
-    document.designMode !== 'on' &&
-    !(focus instanceof HTMLElement && focus.isContentEditable) &&
-    focus?.getAttribute('role') !== 'textbox'
+    (focus === doc.body || focus === doc.documentElement) &&
+    win.frames.length === 0 &&
+    doc.designMode !== 'on' &&
+    !(focus as Partial<HTMLElement>).isContentEditable &&
+    (focus.getAttribute('role') ?? '').trim().toLowerCase() !== 'textbox'
   );
 }
 
