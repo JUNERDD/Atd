@@ -156,7 +156,8 @@ span.composer-progress-part {
    scroll within the height Radix reports above the pill. One 4px inset on the sides and bottom
    keeps the 18px row highlights concentric with the popover's 22px corners; the header's 11px
    inline inset lines the title up with the row glyphs, which sit behind a row's 1px border and the
-   xs Item's 10px padding. The scrollbar floats over that padding (`gutter="none"`). */
+   xs Item's 10px padding. The scroller uses `barInset="flush"` (already 4px inside the edge) and
+   `gutter="auto"` so overflowing lists open a lane clear of row highlights. */
 .composer-status-list {
   display: flex;
   flex-direction: column;

@@ -98,14 +98,7 @@
 .completion-viewport {
   will-change: transform;
 }
-/* The bar keeps 4px off the glass's edge and rounded corners, like a Select's inside its padding;
-   the list's lane still keeps it off the options. */
-.completion-scroll > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] {
-  height: auto;
-  margin: 4px 4px 4px 0;
-}
 .completion-options {
-  padding: 4px;
   font-family: var(--font-sans);
 }
 .completion-option {

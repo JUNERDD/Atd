@@ -34,15 +34,15 @@
 }
 /*
  * The panel's My apps view (apps-view.tsx): its scroll area reaches 4px past the section's padding
- * on the left, top and bottom, and 12px on the right, where the bar floats; the body pads the same
+ * on the left, top and bottom, and 16px on the right to the panel edge; the body pads the same
  * back. Cards keep the section's edges, their rings and shadows clear the viewport's clip, and the
- * bar rests 4px inside the frame beside them, as in task history.
+ * shared 4px bar inset rests the bar 4px inside the frame beside them, as in task history.
  */
 .apps-view-scroll {
-  margin: -4px -12px -4px -4px;
+  margin: -4px -16px -4px -4px;
 }
 .apps-view-body {
-  padding: 4px 12px 4px 4px;
+  padding: 4px 16px 4px 4px;
 }
 /* Its cards carry three actions, so a column starts at 288px, where a name still shows about
    110px beside the icon and the actions: one column in a narrower panel, two from 620px. */

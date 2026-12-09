@@ -215,9 +215,9 @@ export function PrivacyPreviewDialog({
                   orientation="both"
                   gutter="auto"
                   scrollShadow
-                  className="h-64 rounded-xl bg-muted/50 p-3"
+                  className="h-64 rounded-xl bg-muted/50"
                 >
-                  <pre className="font-mono text-xs whitespace-pre text-foreground">
+                  <pre className="p-3 font-mono text-xs whitespace-pre text-foreground">
                     {selectedFile?.previewExcerpt ?? t('preview.noExcerpt')}
                   </pre>
                 </ScrollArea>

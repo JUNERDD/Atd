@@ -588,13 +588,11 @@ button.model-config-row-nav:disabled {
   font-weight: 500;
 }
 /* A long list (many offered context windows) scrolls, in its ScrollArea, between the back header
-   and the footnote within the popover's bounded height; the padding keeps focus outlines inside
-   the scroller. */
+   and the footnote within the popover's bounded height. */
 .model-config-effort-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 4px;
 }
 .model-config-effort-option {
   display: flex;

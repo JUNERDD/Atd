@@ -123,10 +123,10 @@ export function ContextUsageDetail({
  * The rows, in a grid of fixed columns (swatch, label, tokens, percent) that an expanded group's
  * list repeats, so the numbers align. The rows scroll when the popover runs out of height, and an
  * expanded list scrolls within a capped height; both are shared `ScrollArea`s with the edge fade
- * whose bars show on hover. Neither reserves a bar lane (`gutter="none"`), since a lane would
- * narrow the columns: the rows reach 12px into the popover's 16px right padding and pad their grid
- * back, so their bar floats in that padding, 4px off the edge, while a list ends where the row
- * text ends, so its bar floats just inside it, beside the rows' bar.
+ * whose bars show on hover. Neither reserves a bar lane (`gutter="none"`), so opening a group or
+ * overflowing never shifts the columns: both scrollers align their right edge 4px off the popover
+ * border (`barInset="flush"`), and both grids pad their text back to the 16px header/bar edge so
+ * each 7px thumb floats cleanly at 5–12px with 4px of clearance.
  */
 function ContextRows({ breakdown }: { breakdown: ContextBreakdown }) {
   const { t, i18n } = useTranslation('panel');
@@ -157,7 +157,7 @@ function ContextRows({ breakdown }: { breakdown: ContextBreakdown }) {
     />
   );
   return (
-    <ScrollArea scrollShadow gutter="none" className="-mr-3 -ml-1.5">
+    <ScrollArea scrollShadow gutter="none" barInset="flush" className="-mr-3 -ml-1.5">
       <div className="context-rows grid gap-x-3 pr-1.5">
         {breakdown.categories
           .filter((category) => category.tokens > 0 || category.id === 'messages')
@@ -171,11 +171,16 @@ function ContextRows({ breakdown }: { breakdown: ContextBreakdown }) {
                   {cells(category, true)}
                 </CollapsibleTrigger>
                 <CollapsibleContent className="col-span-full">
-                  {/* Ends where the row text ends (`mr-1.5`), so its bar floats just inside the
-                      list, beside the rows' bar in the popover's padding rather than on it; the
-                      items drop their right padding to keep the rows' columns. */}
-                  <ScrollArea scrollShadow gutter="none" className="mr-1.5 max-h-44">
-                    <div className="context-rows context-items grid gap-x-3">
+                  {/* Reaches 6px into `.context-rows`'s right padding (`-mr-1.5`), onto the same
+                      4px rail as the outer bar; `.context-items` pads 12px back (`pr-3`) so its
+                      columns stay aligned with the parent rows and clear of the floating bar. */}
+                  <ScrollArea
+                    scrollShadow
+                    gutter="none"
+                    barInset="flush"
+                    className="-mr-1.5 max-h-44"
+                  >
+                    <div className="context-rows context-items grid gap-x-3 pr-3">
                       {category.items.map((item) => (
                         <div
                           key={item.name}

@@ -156,11 +156,15 @@
   border-radius: var(--radius-2xl);
 }
 
+.extension-filter-scroll {
+  margin: -3px -14px;
+}
+
 .extension-filter-sections {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 3px;
+  padding: 3px 17px;
 }
 
 .extension-filter-section {

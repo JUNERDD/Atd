@@ -87,9 +87,9 @@ export function StatusList({
       <PopoverHeader className="composer-status-list-header">
         <PopoverTitle className="text-xs text-muted-foreground">{title}</PopoverTitle>
       </PopoverHeader>
-      {/* The bar floats over the rows' trailing padding, as in menus and the panel: no lane, so the
-          rows keep even insets and never narrow once the list scrolls. */}
-      <ScrollArea className="composer-todos-scroll" gutter="none" scrollShadow>
+      {/* Parent `.composer-status-list` already provides 4px right edge clearance (`barInset="flush"`),
+          and `gutter="auto"` keeps even insets at rest while clearing row highlights on overflow. */}
+      <ScrollArea className="composer-todos-scroll" gutter="auto" barInset="flush" scrollShadow>
         <ul className="composer-status-list-items" data-panel-focus>
           {children}
         </ul>

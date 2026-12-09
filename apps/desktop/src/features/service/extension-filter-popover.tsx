@@ -159,7 +159,7 @@ export function ExtensionFilterPopover({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" material="backdrop" className="extension-filter-popover">
-        <ScrollArea className="min-h-0 flex-1" gutter="none">
+        <ScrollArea className="extension-filter-scroll min-h-0 flex-1" gutter="none">
           <div className="extension-filter-sections">
             {mode === 'explore' ? (
               <>

@@ -319,16 +319,13 @@
     display: none;
   }
 }
+/* The page bar floats in the content padding (`gutter="none"`), keeping the shared 4px right
+ * inset off the window edge (cleared by the 16px narrow-layout padding), flush at the top under
+ * the header, and ending above the window's rounded bottom corner. */
 .settings-content-scroll-area {
   flex: 1;
-}
-/* The page bar floats in the content padding (`gutter="none"`), off the window edge like the task
- * panel's (4px, which the 16px narrow-layout padding still clears), and ends above the window's
- * rounded bottom corner. Radix pins the bar's top and right inline, so the insets are margins;
- * `height: auto` lets the bottom margin shorten the bar instead of `h-full` overriding it. */
-.settings-content-scroll-area > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] {
-  height: auto;
-  margin: 0 4px var(--settings-inset) 0;
+  --scroll-bar-inset-top: 0px;
+  --scroll-bar-inset-bottom: var(--settings-inset);
 }
 /*
  * The body scroller of a page that keeps its heading (and footer) in place, such as an editor or
@@ -347,6 +344,7 @@
 }
 .settings-page-scroll {
   --settings-page-reach: calc((100vw - var(--settings-content-start) - 100cqw) / 2 - 4px);
+  --scroll-bar-inset-end: 0px;
   flex: 1;
   margin: calc(-1 * var(--settings-scroll-ring, 3px));
   margin-right: calc(-1 * var(--settings-page-reach));
@@ -920,18 +918,6 @@
   flex: 1 1 auto;
   min-height: 0;
 }
-/* A bar inside a rounded box (the file preview, the allowlisted command) keeps 4px off the box's
- * edge and corners, as a menu's bar does inside the menu's padding. Radix pins the bar's top and
- * right inline, so the insets are margins, with `height: auto` in place of `h-full`. */
-:is(.skill-browser-body, .settings-shell-allowlist-detail)
-  > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] {
-  height: auto;
-  margin: 4px 4px 4px 0;
-}
-/* A code file's preview also scrolls sideways; Radix pins that bar's sides and bottom inline. */
-.skill-browser-body > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] {
-  margin: 0 4px 4px;
-}
 .skill-browser-content {
   padding: 12px;
 }
@@ -970,8 +956,9 @@
   flex: 1 1 auto;
 }
 /*
- * Clipped inline: a switch's widened hit area reaches past the padding, and as scrollable overflow
- * it would let focus shift the list sideways. The 4px padding still holds the 3px focus rings.
+ * Clipped inline: a switch's widened coarse-pointer hit area reaches past the padding, and as
+ * scrollable overflow it would let focus shift the list sideways. The 4px padding still holds the
+ * 3px focus rings.
  */
 .agent-permissions-body {
   display: flex;

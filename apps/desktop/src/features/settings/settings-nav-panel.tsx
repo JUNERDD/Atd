@@ -181,7 +181,8 @@ export function SettingsNavPanel({
         className="settings-nav-scroll"
         // The list fills the card's height, so its footer rows can sit at the bottom edge.
         viewportClassName="[&>div]:flex! [&>div]:flex-col [&>div]:min-h-full"
-        gutter="none"
+        gutter="auto"
+        barInset="flush"
         scrollShadow
       >
         <nav

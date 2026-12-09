@@ -66,12 +66,13 @@
   font-variant-numeric: tabular-nums;
 }
 /* Capped at 56% of the welcome page (`.panel-page`, the `welcome` size container). It reaches 4px
-   past the column on top, bottom and left so card focus rings clear the viewport clip, and 12px
-   on the right so the floating bar rests 4px inside the panel edge beside the cards. */
+   past the column on top, bottom and left so card focus rings clear the viewport clip, and 16px
+   on the right to the panel edge so the shared 4px bar inset rests the floating bar 4px inside
+   the panel edge beside the cards. */
 .active-sessions-scroll {
   flex: 0 1 auto;
   max-height: 56cqh;
-  margin: -4px -12px -4px -4px;
+  margin: -4px -16px -4px -4px;
 }
 /* Keyboard focus stops clear of the edge fades. */
 .active-sessions-scroll > [data-slot='scroll-area-viewport'] {
@@ -83,7 +84,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: 6px;
   min-width: 0;
-  padding: 4px 12px 4px 4px;
+  padding: 4px 16px 4px 4px;
 }
 @media (prefers-reduced-motion: reduce) {
   .active-sessions-chevron {
