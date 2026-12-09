@@ -1,21 +1,23 @@
 category: developer
 order: 133
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: RunPod GPU Cloud
-  tagline: Manage GPU Pods, Serverless inference endpoints, and volumes.
-  summary: RunPod’s official GPU cloud integration with a Keychain-stored API key to inspect and control Pods, Serverless endpoints, templates, and network volumes.
+  tagline: Manage GPU Pods, Serverless & vLLM with official skills and commands.
+  summary: RunPod's official GPU cloud MCP server paired with 18 official skills for Pods, Serverless, vLLM, templates, and cost audits plus 2 migration slash commands.
   overview: |-
-    Orchestrate AI training and inference workloads on RunPod without leaving Atd. Store your RunPod API key once in macOS Keychain to check running GPU Pods, inspect Serverless worker scaling, manage container templates, and verify persistent network volumes.
+    Orchestrate AI training and inference workloads on RunPod without leaving Atd. Store your RunPod API key once in macOS Keychain to inspect and manage GPU Pods, Serverless endpoints, templates, and persistent network volumes.
 
-    Avoid leaving idle GPUs running by auditing pod states and stopping unused workloads right from the task panel.
+    Bundles 18 official RunPod skills curated into 5 workflows—overview & MCP/runpodctl, Pods & templates, Serverless/vLLM/Flash, cost & usage audits, and API/cloud migrations—plus `/migrate` and `/migrate-cloud` slash commands.
   uses:
-    - title: Monitor active GPU Pods
-      text: Check GPU types, uptime, hourly cost, and container status so idle pods never go unnoticed.
-    - title: Manage Serverless AI endpoints
-      text: Inspect worker counts, queue depth, and active container templates for inference endpoints.
-    - title: Organize persistent network volumes
-      text: Track shared model weight volumes across regions before launching new training or inference pods.
+    - title: Deploy and diagnose GPU Pods
+      text: Provision Pods, build or repair container/ComfyUI templates, and troubleshoot stuck instances.
+    - title: Ship Serverless & vLLM endpoints
+      text: Serve Hugging Face models with worker-vllm, run Flash workloads, and monitor queue depth.
+    - title: Audit GPU spend and idle pods
+      text: Spot idle H100/A40 pods and analyze RunPod usage metrics before costs pile up.
+    - title: Run guided migration commands
+      text: Use /migrate (REST v2) and /migrate-cloud (Modal, AWS, Vast.ai, Replicate) slash commands.
   demo:
     surface: panel
     caption: Atd checks active RunPod GPU Pods and Serverless inference endpoints.
@@ -30,19 +32,21 @@ en:
       - agent: pod-ft-7b (H100 SXM) has been at 0% GPU utilization for 40 minutes while pod-eval-02 is active. Want me to stop pod-ft-7b?
 zh:
   title: RunPod GPU 云
-  tagline: 管理按需 GPU Pods、Serverless 推理端点与持久化网络卷。
-  summary: 通过钥匙串安全保存 API 密钥连接 RunPod 官方平台，高效管理 AI 训练算力与推理服务。
+  tagline: 管理 GPU Pods、Serverless 与 vLLM，内置官方技能与迁移斜杠命令。
+  summary: 通过钥匙串保存 API 密钥接入 RunPod 官方服务，并内置 18 项官方技能（Pods、Serverless、vLLM、成本审计）与 2 条迁移斜杠命令。
   overview: |-
-    在 Atd 中直接编排 RunPod 上的 GPU 训练与推理任务。只需在 macOS 钥匙串中配置一次 RunPod API Key，即可查看运行中的 GPU Pods、Serverless 推理队列、容器模板与网络卷。
+    在 Atd 中一站式编排 RunPod 上的 AI 训练与推理算力。将 RunPod API 密钥保存在 macOS 钥匙串后，即可直接查看并管理运行中的 GPU Pods、Serverless 端点、镜像模板与持久化网络卷。
 
-    随时盘点闲置 GPU 实例并及时停止，避免算力空转产生不必要开销，所有变更均先征求确认。
+    插件将 RunPod 官方 18 项技能精编为 5 组工作流，覆盖平台总览与 runpodctl、Pod 部署与排障、Serverless/vLLM/Flash 推理、成本与用量审计以及 API/跨云迁移，并附带 `/migrate` 与 `/migrate-cloud` 两条斜杠命令。
   uses:
-    - title: 巡检运行中的 GPU Pods
-      text: 查看卡型、运行时长与利用率，及时发现并关停闲置算力实例。
-    - title: 管理 Serverless 推理端点
-      text: 检查推理工作节点扩缩容状态、模板配置与请求排队情况。
-    - title: 统筹模型权重网络卷
-      text: 核对各区域持久化网络卷容量，便于多任务复用模型文件。
+    - title: 部署与诊断 GPU Pods
+      text: 快速拉起训练或开发 Pod，定制或修复容器与 ComfyUI 模板并排查异常实例。
+    - title: 上线 Serverless 与 vLLM 推理
+      text: 按官方指南部署 Hugging Face vLLM 端点、Runpod Flash 任务并观测队列负载。
+    - title: 审计算力账单与闲置 GPU
+      text: 及时发现长时间低利用率的 GPU Pod 并核查资源消耗，避免算力空转浪费。
+    - title: 一键发起 API 与跨云迁移
+      text: 通过 /migrate（升级 REST v2）和 /migrate-cloud（从 Modal/AWS/Vast.ai 迁移）执行标准化迁移。
   demo:
     surface: panel
     caption: 智能体盘点 RunPod 上运行中的 GPU 实例并识别闲置卡。

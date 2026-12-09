@@ -1,22 +1,24 @@
 category: developer
 order: 127
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: DigitalOcean
-  tagline: Manage Droplets, App Platform, DOKS clusters, and domains from Atd.
-  summary: Connects Atd to DigitalOcean’s official cloud platform with one-click account sign-in to inspect Droplets, App Platform deploys, and Kubernetes clusters.
+  tagline: Manage Droplets, App Platform, DBs & DOKS with official skills.
+  summary: Connects Atd to DigitalOcean with one-click sign-in and bundles 23 official skills covering Droplets, App Platform specs, Managed Databases, Spaces, Gradient AI, and cloud migrations.
   overview: |-
-    Operate your DigitalOcean infrastructure right from Atd with zero API keys to copy. Sign in with your DigitalOcean account to inspect Droplets, review App Platform build logs, check DOKS Kubernetes clusters, and verify DNS records.
+    Operate your DigitalOcean infrastructure directly from Atd with zero API keys to copy. Sign in with your DigitalOcean account to inspect Droplets, App Platform deployments, DOKS Kubernetes clusters, managed databases, and DNS records.
 
-    Every scaling, restart, or configuration change requires your confirmation in Atd first.
+    Bundles 23 official skills from DigitalOcean's `grokbot-plugin` and `do-app-platform-skills` curated into 5 workflows: core safety & cost audits, Droplets & networking, App Platform design & CI/CD, Managed Postgres/Spaces, and Gradient AI & migrations.
   uses:
-    - title: Inspect Droplets and networking
-      text: Check Droplet sizes, regions, IP addresses, firewalls, and snapshots across projects.
-    - title: Debug App Platform deploys
-      text: Read deployment status and runtime logs for managed web services and static sites.
-    - title: Check DOKS Kubernetes clusters
-      text: Review node pool health, cluster versions, and managed add-ons in one place.
+    - title: Operate Droplets, VPCs & safety checks
+      text: Inspect Droplets, firewalls, costs, and inventory with official safety guardrails before writes.
+    - title: Design & ship App Platform specs
+      text: Generate validated .do/app.yaml specs, GitHub Actions workflows, devcontainers, and debug logs.
+    - title: Wire Managed Databases & Spaces
+      text: Configure Managed Postgres, MySQL, Valkey, Kafka, OpenSearch, and S3-compatible Spaces buckets.
+    - title: Build Gradient AI & migrate apps
+      text: Integrate DigitalOcean Gradient AI, sandboxes, and migrate workloads from Heroku, AWS, Render, or Fly.io.
   demo:
     surface: panel
     caption: Atd inspects DigitalOcean App Platform status and Droplets.
@@ -31,19 +33,21 @@ en:
       - agent: storefront-web is active in nyc on deploy 9f2a, and both Droplets in nyc3 and sfo3 are running normally.
 zh:
   title: DigitalOcean
-  tagline: 一键登录管理 Droplets、App Platform 与 DOKS 集群。
-  summary: 一键账号授权连接 DigitalOcean 官方云平台，无需配置密钥即可巡检主机、托管应用与集群。
+  tagline: 一键登录管理 Droplets、App Platform 与托管库，内置官方全套技能。
+  summary: 一键授权连接 DigitalOcean 云平台，并整合官方 23 项技能精编的 5 组工作流，覆盖 Droplets、App Platform、托管数据库、Spaces 与跨云迁移。
   overview: |-
-    无需手动申请和粘贴令牌，一键登录 DigitalOcean 账号即可在 Atd 中统一管理云端基础设施。随时查看 Droplets 主机、App Platform 部署日志、DOKS Kubernetes 集群与域名解析。
+    无需手动复制 API 密钥，即可在 Atd 中安全运维 DigitalOcean 云基础设施。通过账号一键登录后，可直接巡检 Droplets、App Platform 部署、DOKS 集群、托管数据库与 DNS 解析。
 
-    所有重启、扩缩容或配置变更均会先征求你的同意。
+    插件内置整合自 DigitalOcean 官方 `grokbot-plugin` 与 `do-app-platform-skills` 的 23 项技能，精编为 5 组工作流：核心运维与安全护栏、Droplets 与网络配置、App Platform 设计与 CI/CD、托管数据库与 Spaces 存储，以及 Gradient AI 与跨云迁移。
   uses:
-    - title: 巡检 Droplets 与防火墙
-      text: 快速查看各项目下的主机规格、区域、快照与防火墙入站规则。
-    - title: 排查 App Platform 部署
-      text: 读取托管应用与静态站点的构建状态和运行日志。
-    - title: 查看 DOKS 集群健康度
-      text: 在对话中核对托管 Kubernetes 节点池与版本状态。
+    - title: 安全巡检 Droplets 与成本账单
+      text: 查看主机、防火墙、资源清单与费用分布，并在变更前执行官方安全确认护栏。
+    - title: 设计并部署 App Platform 规格
+      text: 生成规范的 .do/app.yaml 配置、GitHub Actions 流水线、本地开发容器与故障排查流程。
+    - title: 接入托管数据库与 Spaces 存储
+      text: 配置托管 Postgres、MySQL、Valkey、Kafka、OpenSearch 以及兼容 S3 的 Spaces 对象存储。
+    - title: 集成 Gradient AI 与跨平台迁移
+      text: 接入 Gradient AI 推理与沙箱环境，并按官方指南从 Heroku/AWS/Render/Fly.io 平滑迁移。
   demo:
     surface: panel
     caption: 智能体巡检 DigitalOcean 托管应用与活跃 Droplets 状态。

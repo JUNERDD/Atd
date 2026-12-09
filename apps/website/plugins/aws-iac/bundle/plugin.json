@@ -1,16 +1,25 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aws-iac",
-  "version": "1.0.0",
-  "description": "Validate CloudFormation and AWS CDK templates, check security compliance, and troubleshoot stack deployments with AWS Labs’ official IaC server.",
+  "version": "1.1.0",
+  "description": "Validate CloudFormation and CDK templates, check compliance, generate AWS architecture diagrams, and plan AWS deployments with official AWS Labs IaC skills.",
   "homepage": "https://awslabs.github.io/mcp/servers/aws-iac-mcp-server/",
-  "repository": "https://github.com/awslabs/mcp",
+  "repository": "https://github.com/awslabs/agent-plugins",
   "license": "Apache-2.0",
   "author": {
     "name": "AWS Labs",
     "url": "https://github.com/awslabs"
   },
-  "keywords": ["aws", "iac", "cloudformation", "cdk", "compliance"],
+  "keywords": [
+    "aws",
+    "iac",
+    "cloudformation",
+    "cdk",
+    "diagrams",
+    "deploy",
+    "elastic-beanstalk",
+    "skills"
+  ],
   "extensions": {
     "best.atd": {
       "engines": {

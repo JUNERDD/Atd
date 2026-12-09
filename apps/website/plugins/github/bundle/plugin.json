@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "github",
-  "version": "1.0.0",
-  "description": "Connect Atd to GitHub to search repositories, inspect and update issues and pull requests, debug Actions runs, and review code security alerts.",
+  "version": "1.1.0",
+  "description": "Connect Atd to GitHub with official repository, PR, issue, Actions, and security triage skills alongside the GitHub MCP server.",
   "homepage": "https://github.com/github/github-mcp-server",
   "repository": "https://github.com/github/github-mcp-server",
   "license": "MIT",
@@ -10,7 +10,7 @@
     "name": "GitHub",
     "url": "https://github.com"
   },
-  "keywords": ["github", "git", "pull-requests", "issues", "actions", "code-security"],
+  "keywords": ["github", "git", "pull-requests", "issues", "actions", "code-security", "skills"],
   "extensions": {
     "best.atd": {
       "engines": {

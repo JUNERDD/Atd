@@ -1,14 +1,40 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "heroku",
-  "version": "1.0.0",
-  "description": "Connect Atd to Heroku’s official remote platform to inspect apps, scale dynos, review config vars, manage pipelines, and run diagnostics.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Heroku with official app scaffolding, preflight, deploy, status, and teardown skills plus the read-only deploy-readiness-reviewer subagent.",
   "homepage": "https://devcenter.heroku.com/articles/heroku-mcp-server",
-  "repository": "https://github.com/heroku/heroku-mcp-server",
+  "repository": "https://github.com/heroku/heroku-claude-plugin",
   "license": "Apache-2.0",
   "author": {
     "name": "Heroku",
     "url": "https://www.heroku.com"
   },
-  "keywords": ["heroku", "paas", "dynos", "pipelines", "cloud"]
+  "keywords": [
+    "heroku",
+    "paas",
+    "dynos",
+    "pipelines",
+    "cloud",
+    "scaffold",
+    "deploy",
+    "skills",
+    "agent"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "deploy-readiness-reviewer",
+            "description": "Read-only Heroku release engineer subagent that verifies Procfile, project.toml, $PORT binding, add-on wiring, Docker consistency, and .gitignore before deploying.",
+            "file": "agents/deploy-readiness-reviewer.md"
+          }
+        ]
+      }
+    }
+  }
 }

@@ -1,21 +1,23 @@
 category: developer
 order: 107
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Render
-  tagline: Inspect Render services, filtered logs, and performance metrics.
-  summary: Connects Atd to Render’s official cloud platform via account sign-in to deploy services, check cron jobs, and inspect logs, CPU, and memory metrics.
+  tagline: Manage Render services, Blueprints, logs & metrics with skills.
+  summary: Connects Atd to Render via account sign-in and bundles all 22 official Render skills covering Blueprints, compute services, Postgres, Key Value, scaling, and debugging.
   overview: |-
-    Keep an eye on your Render web services, static sites, background workers, and cron jobs directly from Atd. Sign in with your Render account to check deploy history, filter live application logs, and inspect resource telemetry.
+    Keep an eye on Render web services, static sites, background workers, cron jobs, and databases directly from Atd. Sign in with your Render account to check deploy history, filter live logs, and inspect resource telemetry.
 
-    Correlate latency spikes or memory pressure with recent commits in one place, while every deployment or configuration change asks for your explicit approval first.
+    Bundles all 22 official Render skills consolidated into 5 focused workflows: deploys & render.yaml Blueprints (including Heroku migrations), compute services & Workflows/Sandboxes, Postgres & Key Value storage, networking & autoscaling, and live debugging.
   uses:
-    - title: Filter live application logs
-      text: Search Render service logs by severity, path, or time window to isolate production errors quickly.
-    - title: Check CPU, memory, and latency
-      text: Inspect runtime metrics alongside deploy timestamps to spot regressions right after a release.
-    - title: Manage services and cron jobs
-      text: Review web services, static sites, and scheduled jobs across your Render workspaces.
+    - title: Author Blueprints and deploy apps
+      text: Generate validated render.yaml Blueprints, Docker builds, and Heroku-to-Render migration plans.
+    - title: Configure every Render service type
+      text: Follow official patterns for web services, workers, cron jobs, private services, Sandboxes, and Workflows.
+    - title: Manage Postgres, Key Value & disks
+      text: Set up Render Postgres, Key Value stores, persistent disks, and environment variable groups.
+    - title: Debug deploys and monitor metrics
+      text: Filter live service logs, diagnose OOM restarts, and tune scaling and custom domains.
   demo:
     surface: panel
     caption: Atd inspects Render telemetry and logs after a latency alert.
@@ -30,19 +32,21 @@ en:
       - agent: billing-api hit 94% of its 512 MB limit and restarted 3 times after deploy dep-91c4. Want me to inspect the logs right before the first OOM?
 zh:
   title: Render
-  tagline: 在 Atd 中管理 Render 服务、筛选运行日志并查看性能指标。
-  summary: 一键登录连接 Render 官方云平台，查看 Web 服务、静态站点、定时任务、过滤日志及资源指标。
+  tagline: 管理 Render 服务与日志指标，内置官方全套 Blueprints 与部署技能。
+  summary: 一键登录连接 Render 平台，并整合官方 22 项技能精编的 5 组工作流，覆盖 Blueprints、各类服务、Postgres、Key Value、扩缩容与故障排查。
   overview: |-
-    在 Atd 中统一巡检你的 Render Web 服务、静态站点、后台 Worker 与定时任务。登录后即可检索部署历史、按条件筛选实时日志，并查看 CPU、内存与响应延迟遥测指标。
+    在 Atd 中直接查看并运维 Render 上的 Web 服务、静态站点、后台 Worker、定时任务与托管数据库。使用 Render 账号一键登录后，可随时查阅部署历史、按条件过滤实时日志并追踪 CPU/内存指标。
 
-    将资源异常与最近发布记录关联分析，快速定位内存泄漏或性能退化，所有变更操作均先征求确认。
+    插件内置由 Render 官方 22 项技能整合而成的 5 组工作流：部署与 render.yaml Blueprints（含 Heroku 迁移）、全系列计算服务与 Sandboxes/Workflows、Postgres/Key Value 与持久化磁盘、网络与自动扩缩容，以及线上排障监控。
   uses:
-    - title: 按条件筛选实时日志
-      text: 按时间段、级别与关键词过滤服务日志，迅速锁定线上异常。
-    - title: 查看 CPU、内存与延迟指标
-      text: 结合发布记录排查发布后的内存飙升或慢请求回归。
-    - title: 管理服务与定时任务
-      text: 查看工作区内的 Web 服务、静态站点与 Cron 任务运行状态。
+    - title: 编写 Blueprints 并平滑部署
+      text: 生成规范的 render.yaml、Docker 配置以及 Heroku 到 Render 的完整迁移方案。
+    - title: 配置全系列 Render 服务类型
+      text: 涵盖 Web 服务、静态站、私有服务、后台 Worker、Cron、Sandboxes 与 Workflows。
+    - title: 管理 Postgres、Key Value 与磁盘
+      text: 配置托管数据库、缓存队列、持久化磁盘挂载以及环境变量分组。
+    - title: 排查构建故障与实时监控
+      text: 关联日志与资源曲线定位 OOM 重启和延迟尖峰，按需调整域名与扩缩策略。
   demo:
     surface: panel
     caption: 智能体查看 Render 服务内存遥测与重启记录。

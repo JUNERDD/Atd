@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "render",
-  "version": "1.0.0",
-  "description": "Connect Atd to Render’s official remote platform to inspect web services, static sites, cron jobs, filtered logs, and runtime metrics.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Render with official skills covering Blueprints, deploys, web/worker/cron/sandbox/workflow services, Postgres, Key Value, scaling, and live debugging.",
   "homepage": "https://render.com/docs/mcp-server",
-  "repository": "https://github.com/render-oss/render-mcp-server",
-  "license": "Apache-2.0",
+  "repository": "https://github.com/render-oss/skills",
+  "license": "MIT",
   "author": {
     "name": "Render",
     "url": "https://render.com"
   },
-  "keywords": ["render", "paas", "hosting", "logs", "metrics", "cron"]
+  "keywords": ["render", "cloud", "blueprints", "postgres", "deploy", "logs", "metrics", "skills"]
 }

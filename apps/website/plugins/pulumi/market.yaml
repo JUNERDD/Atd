@@ -1,21 +1,23 @@
 category: developer
 order: 134
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Pulumi
-  tagline: Inspect Pulumi stacks, detect cloud drift, and audit IaC policies.
-  summary: Connects Atd to Pulumi Cloud with one-click account sign-in to review stack state, recent updates, resource drift, and policy checks.
+  tagline: Manage Pulumi stacks, ESC secrets, and IaC migrations with skills.
+  summary: Connects Atd to Pulumi Cloud with one-click sign-in and bundles 20 official Pulumi skills covering IaC best practices, ESC, Delivery, troubleshooting, and migrations.
   overview: |-
-    Keep multi-cloud Infrastructure as Code in sync right from Atd. Sign in once with your Pulumi account to inspect stacks, review recent preview or update summaries, check cross-cloud drift, and audit compliance policies.
+    Keep multi-cloud Infrastructure as Code in sync right from Atd. Sign in once with your Pulumi account to inspect stacks, review update summaries, detect cross-cloud drift, and audit compliance policies.
 
-    Pair live Pulumi Cloud stack state with your TypeScript, Python, or Go infrastructure repository while every change waits for your explicit approval.
+    Bundles 20 official Pulumi skills curated into 5 focused workflows: Pulumi IaC and ComponentResources, ESC secrets and Delivery/Automation API, failed-operation debugging, Terraform/CloudFormation/CDK/ARM migrations, and Pulumi Agents.
   uses:
-    - title: Inspect stacks and recent updates
-      text: Check stack outputs, resource counts, and update history across AWS, GCP, and Azure.
-    - title: Catch cross-cloud drift early
-      text: Spot out-of-band console edits and policy violations before your next deployment.
-    - title: Author verified IaC faster
-      text: Reference live stack structure and provider schemas directly while editing infrastructure code.
+    - title: Author clean Pulumi IaC & components
+      text: Apply official patterns for Output<T>, secrets, ComponentResources, and safe provider upgrades.
+    - title: Configure ESC, Delivery & Automation
+      text: Set up Pulumi ESC dynamic credentials, Delivery pipelines, and programmatic Automation API runs.
+    - title: Migrate from Terraform, CFN, CDK & ARM
+      text: Translate HCL, CloudFormation, CDK, Bicep, or discovered cloud resources into Pulumi stacks.
+    - title: Debug failed operations & drift
+      text: Inspect live Pulumi Cloud stack state and troubleshoot failed previews, updates, or state locks.
   demo:
     surface: panel
     caption: Atd inspects a Pulumi stack’s latest update and drift status.
@@ -30,19 +32,21 @@ en:
       - agent: core-infra/prod has 48 managed resources and 1 drifted security group (api-sg). Want me to inspect the exact rule diff?
 zh:
   title: Pulumi
-  tagline: 查看 Pulumi Stack 状态、检测跨云漂移与审计策略合规。
-  summary: 一键登录连接 Pulumi 官方云平台，在对话中核查多云资源栈状态、配置漂移与合规策略。
+  tagline: 结合官方技能管理 Pulumi 堆栈、ESC 密钥与多云 IaC 迁移。
+  summary: 一键登录连接 Pulumi Cloud，并内置官方 20 项技能精编而成的 5 组工作流，覆盖 IaC 规范、ESC、Delivery、排错与异构迁移。
   overview: |-
-    在 Atd 中实时掌握多语言多云基础设施状态。一键登录 Pulumi 账号后，即可检查 Stack 输出、最近更新摘要、跨云配置漂移与策略合规结果。
+    在 Atd 中让多云基础设施代码始终与云端真实状态保持一致。使用 Pulumi 账号一键登录后，即可查看堆栈输出、审阅更新记录、检测跨云配置漂移并检查合规策略。
 
-    结合本地 TypeScript、Python 或 Go 基础设施代码协同排障，所有变更操作均会提前征求确认。
+    内置由 Pulumi 官方 20 项技能整合而成的 5 组工作流：Pulumi 最佳实践与 ComponentResource 编写、ESC 密钥与 Delivery/Automation API、失败操作排错、Terraform/CloudFormation/CDK/ARM 迁移以及 Pulumi Agents 自动化。
   uses:
-    - title: 巡检资源栈与更新历史
-      text: 查看跨 AWS、GCP 与 Azure 的 Stack 资源清单与历史更新结果。
-    - title: 提前发现跨云配置漂移
-      text: 在下一次变更前识别控制台手工改动与策略违规项。
-    - title: 辅助编写多语言 IaC 代码
-      text: 对照线上 Stack 拓扑与资源定义编写更准确的基础设施代码。
+    - title: 编写规范的 Pulumi 代码与组件
+      text: 遵循官方 Output<T>、密钥隔离、ComponentResource 封装与 Provider 升级规范。
+    - title: 配置 ESC、Delivery 与 Automation
+      text: 落地 Pulumi ESC 动态 OIDC 凭据、Delivery 流水线与编程式多堆栈编排。
+    - title: 从 Terraform/CFN/CDK/ARM 迁移
+      text: 按官方迁移指南转换 HCL、CloudFormation、CDK、Bicep 模板并导入既有状态。
+    - title: 排查失败更新与云端漂移
+      text: 结合实时堆栈状态定位预览或更新报错、状态冲突与控制台手工改动差异。
   demo:
     surface: panel
     caption: 智能体检查 Pulumi 生产资源栈状态并发现安全组漂移。

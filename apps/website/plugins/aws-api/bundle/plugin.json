@@ -1,16 +1,25 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aws-api",
-  "version": "1.0.0",
-  "description": "Run guardrail-protected AWS CLI and API operations through AWS Labs’ official local server using your existing ~/.aws profiles.",
+  "version": "1.1.0",
+  "description": "Inspect AWS resources via your local IAM profile and apply official AWS Labs skills for Aurora DSQL, Amplify Gen 2, Location Service, and service documentation.",
   "homepage": "https://awslabs.github.io/mcp/servers/aws-api-mcp-server/",
-  "repository": "https://github.com/awslabs/mcp",
+  "repository": "https://github.com/awslabs/agent-plugins",
   "license": "Apache-2.0",
   "author": {
     "name": "AWS Labs",
     "url": "https://github.com/awslabs"
   },
-  "keywords": ["aws", "cli", "cloud", "iam", "operations"],
+  "keywords": [
+    "aws",
+    "cli",
+    "iam",
+    "dsql",
+    "amplify",
+    "location-service",
+    "documentation",
+    "skills"
+  ],
   "extensions": {
     "best.atd": {
       "engines": {

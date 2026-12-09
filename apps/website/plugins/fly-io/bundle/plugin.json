@@ -1,16 +1,25 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "fly-io",
-  "version": "1.0.0",
-  "description": "Connect Atd to your local Fly.io CLI to inspect Fly Machines, volumes, certificates, secrets, and live application logs.",
+  "version": "1.1.0",
+  "description": "Connect Atd to your local Fly.io CLI (flyctl) with Fly.io's official skill and 16 reference playbooks for Machines, fly.toml, Postgres, volumes, networking, and Sprites.",
   "homepage": "https://fly.io/docs/flyctl/mcp/",
-  "repository": "https://github.com/superfly/flyctl",
-  "license": "Apache-2.0",
+  "repository": "https://github.com/superfly/skills",
+  "license": "MIT",
   "author": {
     "name": "Fly.io",
     "url": "https://fly.io"
   },
-  "keywords": ["fly-io", "flyctl", "machines", "edge", "containers"],
+  "keywords": [
+    "fly-io",
+    "flyctl",
+    "machines",
+    "edge",
+    "containers",
+    "postgres",
+    "sprites",
+    "skills"
+  ],
   "extensions": {
     "best.atd": {
       "engines": {

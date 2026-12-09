@@ -1,21 +1,23 @@
 category: developer
 order: 103
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Cloudflare Workers Suite
-  tagline: Scoped Workers bindings, logs, browser rendering, AI Gateway & Radar.
-  summary: Bundles five specialized Cloudflare services—Workers Bindings, Observability, Browser Rendering, AI Gateway, and Radar—with least-privilege sign-in.
+  tagline: Workers MCP tools plus Durable Objects, Agents SDK & Wrangler skills.
+  summary: Combines Cloudflare's 5 scoped Workers MCP services with official skills for Workers best practices, Durable Objects, Agents SDK, Sandbox, Wrangler, and CPU profiling.
   overview: |-
-    Prefer fine-grained access over a single broad account token? Cloudflare Workers Suite connects Atd to five focused official Cloudflare services so you grant only the capabilities your team needs.
+    Build, debug, and operate Cloudflare Workers with least-privilege access across five specialized official MCP services: Workers Bindings, Observability, Browser Rendering, AI Gateway, and Radar.
 
-    Inspect KV, R2, and D1 bindings, query live Worker error logs, render dynamic pages in Cloudflare Browser Rendering, audit AI Gateway traffic, and check global internet trends via Cloudflare Radar.
+    Bundles 5 official Cloudflare runtime skills—Workers production patterns and local dev, Durable Objects, Cloudflare Agents SDK, Sandbox SDK (stable & next), and Wrangler CLI with live CPU/memory profiling.
   uses:
-    - title: Query live Worker logs and traces
-      text: Filter recent errors, latency spikes, and request exceptions directly from Cloudflare Observability.
-    - title: Manage storage bindings safely
-      text: Inspect KV namespaces, R2 buckets, and D1 tables with scoped Workers Bindings permissions.
-    - title: Audit AI Gateway and Radar metrics
-      text: Review model proxy logs, cache hit rates, and global internet traffic or outage signals.
+    - title: Build production Workers & bindings
+      text: Follow official Workers best practices, manage KV/R2/D1 bindings, and keep Wrangler types synced.
+    - title: Design Durable Objects & Agents SDK
+      text: Implement stateful coordination, SQLite storage, WebSockets, and Cloudflare Agents SDK services.
+    - title: Debug live logs and CPU profiles
+      text: Query Cloudflare Observability traces and profile CPU and memory in deployed Workers.
+    - title: Operate Sandbox, Browser & AI Gateway
+      text: Build isolated Cloudflare Sandbox apps, audit AI Gateway traffic, and run Browser Rendering.
   demo:
     surface: panel
     caption: Atd queries Cloudflare Observability logs to isolate a Worker timeout spike.
@@ -30,19 +32,21 @@ en:
       - agent: There were 14 5xx errors in the last hour—12 came from upstream timeouts on /v1/charge. Want me to inspect the Worker’s bindings or trace one failing request?
 zh:
   title: Cloudflare Workers 专项套件
-  tagline: 按最小权限连接绑定存储、日志排错、浏览器渲染、AI Gateway 与 Radar。
-  summary: 组合五个 Cloudflare 官方专项服务，按需授予最小权限完成 Workers 运维、日志查询与流量分析。
+  tagline: 集成 5 项 Workers 服务与 Durable Objects、Agents SDK 官方技能。
+  summary: 聚合 Workers 绑定、可观测性、浏览器渲染、AI 网关与 Radar 五项服务，并内置 Workers、Durable Objects、Agents SDK、Sandbox 与 Wrangler 官方技能。
   overview: |-
-    如果你希望按模块授予更精细的权限，Cloudflare Workers 专项套件将绑定存储、可观测性日志、无头浏览器渲染、AI Gateway 与 Radar 五个官方服务拆分接入。
+    按最小权限接入 Cloudflare 五项专项官方服务——Workers Bindings、Observability、Browser Rendering、AI Gateway 与 Radar，只授予团队实际需要的能力范围。
 
-    你可以在对话中查询实时错误日志、检查 KV / R2 / D1 绑定、抓取动态网页内容、审计模型代理流量，并随时查看 Radar 全球网络态势。
+    内置 5 组 Cloudflare 官方运行时技能，涵盖 Workers 生产规范与本地调试、Durable Objects 强一致状态、Cloudflare Agents SDK、Sandbox SDK（稳定版与预览版）以及 Wrangler 与 CPU/内存性能剖析。
   uses:
-    - title: 精准筛选 Workers 实时日志
-      text: 直接按状态码与时间窗口排查线上异常、超时与慢请求。
-    - title: 细粒度管理存储绑定
-      text: 以最小权限检查 KV、R2、D1 与 Hyperdrive 绑定配置。
-    - title: 审计 AI Gateway 与全球流量
-      text: 追踪模型代理缓存命中率与延迟，并结合 Radar 洞察区域网络波动。
+    - title: 开发高可靠 Workers 与绑定
+      text: 遵循官方生产规范管理 KV、R2、D1 绑定，并同步生成 Wrangler 类型定义。
+    - title: 构建 Durable Objects 与 Agents SDK
+      text: 按官方模式编写有状态协调服务、WebSocket 网关与 Cloudflare AI 智能体。
+    - title: 排查实时日志与性能剖析
+      text: 检索 Observability 异常链路，并剖析线上 Workers 与 Durable Objects 的 CPU 与内存占用。
+    - title: 使用 Sandbox 与 AI Gateway
+      text: 开发隔离代码沙箱、审计 AI Gateway 代理流量并调用 Browser Rendering。
   demo:
     surface: panel
     caption: 智能体查询 Cloudflare 可观测性日志定位 Worker 5xx 峰值。

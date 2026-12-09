@@ -1,14 +1,23 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pulumi",
-  "version": "1.0.0",
-  "description": "Connect Atd to Pulumi’s official remote platform to inspect IaC stacks, check multi-cloud drift, audit policy compliance, and author infrastructure code.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Pulumi Cloud with official Pulumi IaC skills covering best practices, ComponentResources, ESC secrets, Delivery, failure debugging, and Terraform/CFN/CDK/ARM migrations.",
   "homepage": "https://www.pulumi.com/docs/iac/using-pulumi/mcp-server/",
-  "repository": "https://github.com/pulumi/mcp-server",
+  "repository": "https://github.com/pulumi/agent-skills",
   "license": "Apache-2.0",
   "author": {
     "name": "Pulumi",
     "url": "https://www.pulumi.com"
   },
-  "keywords": ["pulumi", "iac", "cloud", "stacks", "drift", "policy"]
+  "keywords": [
+    "pulumi",
+    "iac",
+    "esc",
+    "cloud",
+    "terraform-migration",
+    "delivery",
+    "automation-api",
+    "skills"
+  ]
 }

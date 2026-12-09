@@ -1,22 +1,24 @@
 category: developer
 order: 138
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Docker Gateway
-  tagline: Bridge Atd to containerized tools managed in Docker Desktop.
-  summary: Connects Atd to Docker’s official local gateway so every containerized tool you enable in Docker Desktop is available inside isolated containers.
+  tagline: Bridge Docker Desktop's gateway with official Docker container skills.
+  summary: Connects Atd to Docker Desktop's containerized tool gateway and bundles official Docker skills for Dockerfiles, Compose, sandboxes, and destructive-command guardrails.
   overview: |-
-    Bring the containerized tools you manage in Docker Desktop straight into Atd. Docker Gateway acts as a single isolated bridge—keeping tool runtimes inside Docker containers and storing their credentials in Docker’s local secret store.
+    Bring containerized tools managed in Docker Desktop straight into Atd while giving the agent official Docker engineering guidance. Docker Gateway keeps tool runtimes isolated in containers with Docker-managed secrets.
 
-    Enable or disable tools once in Docker Desktop and use them seamlessly in Atd with full approval prompts.
+    Includes 4 curated workflows consolidated from Docker's official 11-skill suite: multi-stage Dockerfile optimization, Docker Compose architecture, Docker Sandboxes with destructive-command guardrails, and Docker Agent workflows.
   uses:
-    - title: Run tools inside isolated containers
-      text: Keep third-party local tools sandboxed in Docker containers instead of installing runtimes on your host.
-    - title: Reuse Docker secret management
-      text: Credentials stay managed inside Docker Desktop rather than scattered across config files.
-    - title: One bridge for your Docker catalog
-      text: Expose every tool enabled in your Docker Desktop catalog through a single clean integration.
+    - title: Run isolated containerized tools
+      text: Bridge every tool enabled in your Docker Desktop catalog through a single sandboxed gateway.
+    - title: Optimize Dockerfiles and Compose
+      text: Apply official multi-stage builds, BuildKit cache mounts, health checks, and clean Compose layouts.
+    - title: Protect against destructive commands
+      text: Enforce official Docker guardrails before pruning volumes, wiping images, or resetting containers.
+    - title: Operate Docker Sandboxes and Agents
+      text: Configure sbx sandbox lifecycles, network credentials, kits, and Docker Agent runtimes.
   demo:
     surface: panel
     caption: Atd connects through Docker Desktop’s gateway to run a containerized tool.
@@ -31,19 +33,21 @@ en:
       - agent: 'Docker Gateway is exposing 3 containerized toolsets right now: postgres-readonly, redis-inspect, and fetch-sandbox.'
 zh:
   title: Docker 隔离网关
-  tagline: 一键桥接 Docker Desktop 中启用的容器化隔离工具集。
-  summary: 直连 Docker 官方本地隔离网关，在容器沙箱与 Docker 凭据托管下向 Atd 暴露已启用工具。
+  tagline: 桥接 Docker Desktop 隔离网关，并内置官方容器工程技能。
+  summary: 直连 Docker 官方容器工具网关，同时集成官方 Dockerfile 构建、Compose 编排、沙箱配置与高危命令防护技能。
   overview: |-
-    将你在 Docker Desktop 中统一管理的容器化工具无缝接入 Atd。Docker 隔离网关作为单一安全入口，让所有工具在独立容器内运行，并由 Docker 本地集中隔离保管凭据。
+    将 Docker Desktop 中统一托管的容器化工具接入 Atd，并让智能体遵循 Docker 官方工程规范。Docker 隔离网关让工具运行在受限容器内，由 Docker 本地集中管理敏感凭据。
 
-    在 Docker Desktop 中勾选启用所需工具后，即可在 Atd 对话中直接调用，且每次操作均经过审批确认。
+    内置由 Docker 官方 11 项技能精编而成的 4 组工作流，涵盖多阶段镜像构建、Compose 编排最佳实践、Docker Sandboxes 与高危命令防护，以及 Docker Agent 配置部署。
   uses:
     - title: 全容器沙箱隔离运行
-      text: 无需在宿主机安装繁杂运行环境，所有工具均运行在受限 Docker 容器内。
-    - title: 复用 Docker 本地凭据保管
-      text: 敏感凭据集中由 Docker Desktop 隔离管理，避免明文散落配置文件。
-    - title: 统一暴露已选工具目录
-      text: 一次接入即可同步使用 Docker 目录中已开启的全部容器工具。
+      text: 一次接入即可在独立容器与 Docker 凭据托管下调用已启用的全部目录工具。
+    - title: 优化 Dockerfile 与 Compose
+      text: 套用官方多阶段构建、BuildKit 缓存挂载、健康检查与网络隔离模式。
+    - title: 拦截高危清理与删除命令
+      text: 在执行卷清理、镜像重置或容器批量删除前触发官方安全检查护栏。
+    - title: 管理 Docker 沙箱与 Agent
+      text: 配置 sbx 沙箱生命周期、网络白名单、工具套件以及 Docker Agent 运行方式。
   demo:
     surface: panel
     caption: 智能体查看 Docker 隔离网关当前对外开放的容器化工具集。

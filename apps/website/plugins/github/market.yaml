@@ -1,24 +1,24 @@
 category: developer
 order: 201
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: GitHub
-  tagline: Search repos, manage issues and PRs, and debug Actions in Atd.
-  summary: Connects Atd to GitHub with a personal access token in your Keychain so the agent can search code, manage pull requests and issues, check Actions logs, and review security alerts.
+  tagline: Manage repos, PRs, issues, Actions, and security with official skills.
+  summary: Connects Atd to GitHub via a Keychain PAT and bundles official GitHub skills for PR reviews, backlog triage, Actions debugging, and security alerts.
   overview: |-
-    Work across your GitHub repositories without bouncing between tabs. Give the agent scoped access with a personal access token kept in your macOS Keychain to search code, inspect pull requests, triage issues, and trace failing GitHub Actions jobs.
+    Work across GitHub repositories without bouncing between tabs. Give Atd scoped access with a personal access token kept in macOS Keychain to search code, review pull requests, triage issues, and trace failing GitHub Actions jobs.
 
-    Pair GitHub with GitHub Radar when you also want a menu bar counter for waiting reviews: GitHub handles full repository read and write workflows inside conversations, while every mutating call remains behind Atd approval.
+    Bundles 5 curated workflows distilled from GitHub's official 18-skill catalog—covering pull requests, issue and project management, CI failure triage, security alerts, and codebase exploration—while every write remains behind Atd approval.
   uses:
-    - title: Search code and pull requests
-      text: Find symbols, commits, diffs, and review threads across repositories directly from a task.
-    - title: Manage issues and reviews
-      text: Create structured issues, summarize pull request changes, and draft review comments with your approval.
-    - title: Debug failing Actions runs
-      text: Inspect workflow runs and job logs to pinpoint build or test failures faster.
-    - title: Review code security alerts
-      text: List Dependabot and code scanning findings alongside the affected source files.
+    - title: Author and review pull requests
+      text: Draft PRs, leave line-anchored review feedback, and resolve review threads using official GitHub workflows.
+    - title: Triage issues and project boards
+      text: File structured issues, clean up backlogs and labels, and keep GitHub Projects boards aligned.
+    - title: Debug Actions and cut releases
+      text: Inspect failing workflow logs to pinpoint root causes and assemble changelogs for new releases.
+    - title: Triage code security alerts
+      text: Investigate Dependabot, code scanning, and secret scanning alerts alongside the affected source files.
   demo:
     surface: panel
     caption: Ask Atd to inspect a failing GitHub Actions run and summarize the root cause.
@@ -33,21 +33,21 @@ en:
       - agent: 'Run #9042 failed in integration-tests on branch fix/rate-limit. Want me to pull the failing job logs and inspect the PR diff?'
 zh:
   title: GitHub
-  tagline: 在 Atd 中检索仓库、处理议题与 PR，并排查 Actions 构建。
-  summary: 通过保存在钥匙串中的个人访问令牌连接 GitHub，让智能体检索代码、管理 PR 与议题、查看 Actions 日志并排查代码安全告警。
+  tagline: 结合官方技能，在 Atd 中高效处理仓库、PR、议题与安全告警。
+  summary: 通过钥匙串个人访问令牌连接 GitHub，并内置官方 PR 评审、议题分诊、Actions 排错与安全告警处置技能。
   overview: |-
-    无需在多个浏览器标签页之间来回切换，即可在对话中处理 GitHub 仓库工作流。使用保存在 macOS 钥匙串中的个人访问令牌授权后，智能体可检索代码、审阅拉取请求、整理议题并定位失败的 Actions 任务。
+    无需在浏览器标签页之间反复切换，即可在对话中完成 GitHub 研发协作。借助保存在 macOS 钥匙串中的个人访问令牌，智能体可检索代码、审阅拉取请求、整理议题并定位失败的 Actions 流水线。
 
-    本插件与“GitHub 雷达”互补共存：后者专注菜单栏待审提醒，本插件负责完整的仓库读写与研发排查，且所有变更操作均需你的明确批准。
+    插件内置由 GitHub 官方 18 项技能精编而成的 5 组工作流，覆盖 PR 全流程、议题与项目看板、CI 排错、安全告警处置与代码库探索，且所有写入操作均需你明确批准。
   uses:
-    - title: 跨仓检索代码与 PR
-      text: 在任务面板中直接搜索代码片段、提交记录、变更差异与评审讨论。
-    - title: 高效管理议题与评审
-      text: 根据上下文起草结构化议题、汇总 PR 改动，并在你确认后提交评论。
-    - title: 排查失败的 Actions 流水线
-      text: 读取工作流运行记录与失败任务日志，快速定位构建或测试报错。
-    - title: 核查代码安全告警
-      text: 结合源码查看 Dependabot 与代码扫描告警，加快修复节奏。
+    - title: 起草与评审拉取请求
+      text: 按官方工作流撰写 PR 说明、定位逐行评审意见并逐条收口未解决讨论。
+    - title: 整理议题与项目看板
+      text: 创建结构化议题、治理标签与积压队列，并同步更新 GitHub Projects 看板。
+    - title: 排查 Actions 与准备发布
+      text: 读取失败任务日志定位根因，并汇总自上个标签以来的变更日志准备发版。
+    - title: 处置代码安全告警
+      text: 结合源码排查 Dependabot、代码扫描与密钥泄露告警，输出可落地的修复建议。
   demo:
     surface: panel
     caption: '让 Atd 排查 acme/api PR #418 上失败的 GitHub Actions 流水线。'

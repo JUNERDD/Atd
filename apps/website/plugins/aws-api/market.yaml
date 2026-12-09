@@ -1,21 +1,23 @@
 category: developer
 order: 114
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: AWS API
-  tagline: Inspect and troubleshoot AWS resources using your local IAM profile.
-  summary: Runs AWS Labs’ official guardrail-protected AWS API toolkit locally, reusing your existing ~/.aws profiles and AWS SSO sessions.
+  tagline: Inspect AWS via local IAM with Aurora DSQL, Amplify & docs skills.
+  summary: Runs AWS Labs' guardrail-protected AWS API toolkit using ~/.aws profiles, bundled with official skills for Aurora DSQL, AWS Amplify, Location Service, and codebase docs.
   overview: |-
-    Inspect EC2, S3, CloudWatch, IAM, and hundreds of AWS services safely inside Atd. Built by AWS Labs, this local integration validates command syntax and operates strictly within your existing local `~/.aws` profile or AWS SSO permissions.
+    Inspect EC2, S3, CloudWatch, IAM, and hundreds of AWS services safely inside Atd using your existing local `~/.aws` profile or AWS SSO permissions—with zero extra credentials stored.
 
-    No long-lived keys need to be pasted into Atd, and every operation remains gated by Atd’s tool approval prompt.
+    Bundles 4 official AWS Labs service skills distinct from AWS Serverless and AWS IaC: Amazon Aurora DSQL schemas and query tuning, AWS Amplify Gen 2 full-stack apps, Amazon Location Service APIs, and structured AWS service documentation.
   uses:
-    - title: Cross-service AWS troubleshooting
-      text: Inspect EC2 instances, security groups, S3 buckets, and CloudWatch logs in one conversation.
-    - title: Stay inside your IAM boundary
-      text: Reuses your existing local AWS SSO or named profiles with zero extra credentials stored.
-    - title: Validated command execution
-      text: Checks AWS CLI arguments and surfaces structured results instead of raw shell guesswork.
+    - title: Troubleshoot AWS within IAM bounds
+      text: Run validated AWS API queries across EC2, S3, CloudWatch, and IAM using your local AWS SSO profile.
+    - title: Build with Amazon Aurora DSQL
+      text: Manage distributed SQL schemas, migrations, IAM auth tokens, and query plan diagnostics.
+    - title: Ship AWS Amplify and Location apps
+      text: Follow official AWS Labs patterns for Amplify Gen 2 backends and Amazon Location maps and routing.
+    - title: Document AWS services from code
+      text: Analyze service repositories to produce consistent technical architecture docs and runbooks.
   demo:
     surface: panel
     caption: Atd inspects running EC2 instances in a staging profile using AWS API.
@@ -30,19 +32,21 @@ en:
       - agent: 'Found 2 running t3.large staging instances in us-west-2: staging-api-1 and staging-worker-1.'
 zh:
   title: AWS API
-  tagline: 复用本机 IAM 配置安全巡检与排查全线 AWS 云资源。
-  summary: 接入 AWS Labs 官方带安全护栏的通用接口工具，直接沿用 ~/.aws 配置或 AWS SSO 会话。
+  tagline: 复用本机 IAM 巡检 AWS，并内置 Aurora DSQL、Amplify 与文档技能。
+  summary: 接入 AWS Labs 官方带安全护栏的通用 API 工具，并集成 Aurora DSQL、AWS Amplify、Location Service 与服务文档技能。
   overview: |-
-    在既有 IAM 权限边界内跨服务巡检与排查 AWS 基础设施。插件运行 AWS Labs 官方本地服务，直接复用你本机的 `~/.aws` 配置文件或 AWS SSO 登录态，无需把长期密钥复制到应用里。
+    在既有 IAM 权限边界内跨服务巡检与排查 AWS 基础设施。插件运行 AWS Labs 官方本地服务，直接复用本机 `~/.aws` 配置或 AWS SSO 会话，无需额外保存长期密钥。
 
-    支持查询 EC2、S3、CloudWatch、IAM 等各类云资源，命令参数经过内置校验，且每次调用都会征求你的确认。
+    内置 4 项与 Serverless 及 IaC 互补的 AWS Labs 官方服务技能：Amazon Aurora DSQL 模式与查询调优、AWS Amplify Gen 2 全栈开发、Amazon Location Service 地图定位接口，以及面向 AWS 服务的代码库技术文档生成。
   uses:
-    - title: 跨服务排查 AWS 线上问题
-      text: 在一次对话里串联检查 EC2、安全组、S3 存储桶与 CloudWatch 日志。
-    - title: 严格遵循现有 IAM 权限
-      text: 直接复用本机 AWS SSO 或命名 Profile，无需额外存放访问密钥。
-    - title: 带安全护栏的命令执行
-      text: 自动校验命令与参数结构，并以清晰结果返回，避免手工拼错命令。
+    - title: 在 IAM 边界内跨服务排障
+      text: 复用本机 AWS SSO 或命名 Profile 安全查询 EC2、S3、CloudWatch 与 IAM 资源。
+    - title: 开发与调优 Aurora DSQL
+      text: 按官方指南管理分布式 SQL 表结构、迁移脚本、IAM 鉴权与执行计划排查。
+    - title: 集成 Amplify 与 Location 服务
+      text: 使用官方参考搭建 Amplify Gen 2 全栈应用或接入地图、地理编码与路径规划接口。
+    - title: 自动化沉淀服务技术文档
+      text: 分析代码库结构并生成规范的 AWS 服务架构说明与运维手册。
   demo:
     surface: panel
     caption: 智能体使用本机 AWS Profile 查询测试环境运行中的 EC2 实例。

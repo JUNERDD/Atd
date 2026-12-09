@@ -1,16 +1,16 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aws-serverless",
-  "version": "1.0.0",
-  "description": "Build, inspect, and troubleshoot AWS Lambda functions, SAM projects, and Event Source Mappings using AWS Labs’ official Serverless server.",
+  "version": "1.1.0",
+  "description": "Build, deploy, and troubleshoot AWS Lambda, API Gateway, Step Functions, and SAM/CDK apps with AWS Labs' official serverless MCP server and skills.",
   "homepage": "https://awslabs.github.io/mcp/servers/aws-serverless-mcp-server/",
-  "repository": "https://github.com/awslabs/mcp",
+  "repository": "https://github.com/awslabs/agent-plugins",
   "license": "Apache-2.0",
   "author": {
     "name": "AWS Labs",
     "url": "https://github.com/awslabs"
   },
-  "keywords": ["aws", "lambda", "sam", "serverless", "event-source-mapping"],
+  "keywords": ["aws", "lambda", "sam", "serverless", "api-gateway", "step-functions", "skills"],
   "extensions": {
     "best.atd": {
       "engines": {

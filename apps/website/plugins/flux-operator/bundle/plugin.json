@@ -1,16 +1,16 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "flux-operator",
-  "version": "1.0.0",
-  "description": "Diagnose Flux GitOps pipelines, HelmReleases, Kustomizations, and reconciliation errors using the official local flux-operator-mcp binary.",
-  "homepage": "https://github.com/controlplaneio-fluxcd/flux-operator",
-  "repository": "https://github.com/controlplaneio-fluxcd/flux-operator",
-  "license": "MIT",
+  "version": "1.1.0",
+  "description": "Diagnose Flux GitOps pipelines, HelmReleases, and Kustomizations via flux-operator-mcp with official Apache-2.0 Flux CD skills and the fluxcd GitOps subagent.",
+  "homepage": "https://fluxoperator.dev/docs/mcp/",
+  "repository": "https://github.com/fluxcd/agent-skills",
+  "license": "Apache-2.0",
   "author": {
     "name": "ControlPlane / FluxCD",
     "url": "https://fluxoperator.dev"
   },
-  "keywords": ["flux", "fluxcd", "gitops", "kubernetes", "helm"],
+  "keywords": ["flux", "fluxcd", "gitops", "kubernetes", "helm", "kustomize", "skills", "agent"],
   "extensions": {
     "best.atd": {
       "engines": {
@@ -25,7 +25,16 @@
           "installCommand": "brew install controlplaneio-fluxcd/tap/flux-operator-mcp",
           "authHint": "Uses your local ~/.kube/config context"
         }
-      ]
+      ],
+      "contributes": {
+        "agents": [
+          {
+            "name": "fluxcd",
+            "description": "Flux CD GitOps specialist subagent for answering Flux concepts, generating validated YAML manifests, debugging live clusters via flux-operator-mcp, and auditing GitOps repositories.",
+            "file": "agents/fluxcd.md"
+          }
+        ]
+      }
     }
   }
 }

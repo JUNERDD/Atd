@@ -1,21 +1,23 @@
 category: developer
 order: 116
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: AWS Serverless
-  tagline: Scaffold SAM apps and debug AWS Lambda and event mappings.
-  summary: AWS Labs’ official serverless toolkit for initializing SAM apps, inspecting Lambda functions, and troubleshooting event source mappings.
+  tagline: Build and debug Lambda, API Gateway, Step Functions, and SAM apps.
+  summary: AWS Labs' official serverless MCP server paired with 7 official serverless skills covering Lambda, durable functions, API Gateway, Step Functions, and SAM/CDK deploys.
   overview: |-
-    Accelerate AWS Lambda and SAM development directly from Atd. Runs AWS Labs’ official serverless toolkit at the latest patched release using your local AWS profile—no extra keys required.
+    Accelerate AWS serverless engineering directly from Atd using your local AWS profile—no extra credentials required. Runs AWS Labs' official serverless MCP server to scaffold SAM apps, inspect Lambda executions, and diagnose event source mappings.
 
-    Scaffold new SAM projects, inspect deployed Lambda metrics and logs, and diagnose SQS, Kinesis, or DynamoDB Stream event source mapping backlogs in one place.
+    Bundles all 7 official AWS Labs serverless skills curated into 4 focused workflows covering AWS Lambda (including durable functions, managed instances, and microVMs), API Gateway, Step Functions with JSONata, and SAM/CDK deployment.
   uses:
-    - title: Scaffold and build SAM projects
-      text: Initialize serverless templates, configure runtimes, and validate local SAM builds quickly.
-    - title: Troubleshoot Lambda invocations
-      text: Inspect cold starts, timeout failures, and recent execution logs without leaving your codebase.
-    - title: Diagnose event source mappings
-      text: Check SQS, DynamoDB, or Kinesis trigger state, batch sizes, and dead-letter queue errors.
+    - title: Build and tune AWS Lambda
+      text: Design standard, durable, and managed-instance Lambda functions while diagnosing cold starts and timeouts.
+    - title: Architect API Gateway endpoints
+      text: Configure REST, HTTP, and WebSocket APIs with auth, throttling, and clean Lambda integrations.
+    - title: Orchestrate with Step Functions
+      text: Author ASL state machines using JSONata expressions, retries, and catch blocks.
+    - title: Deploy SAM apps and debug triggers
+      text: Scaffold SAM/CDK templates and troubleshoot SQS, DynamoDB, or Kinesis event source backlogs.
   demo:
     surface: panel
     caption: Atd inspects a failing AWS Lambda event source mapping.
@@ -30,19 +32,21 @@ en:
       - agent: order-events is timing out at 3s and hitting concurrency throttling. Raising the Lambda timeout and adding a batch item failure response will stop full-batch retries.
 zh:
   title: AWS Serverless
-  tagline: 搭建 AWS SAM 应用并排查 Lambda 与事件源映射故障。
-  summary: AWS Labs 官方无服务器开发工具，覆盖 SAM 脚手架、Lambda 诊断与事件源映射排查。
+  tagline: 融合官方无服务器技能，构建并排查 Lambda、API Gateway 与 Step Functions。
+  summary: 接入 AWS Labs 官方无服务器工具并内置 7 项官方技能，覆盖 Lambda、API Gateway、Step Functions 与 SAM/CDK 部署。
   overview: |-
-    在 Atd 中一站式开发与排查 AWS Lambda 和 SAM 无服务器应用。插件默认拉取最新安全版本的 AWS Labs 官方工具，直接复用本机 AWS Profile。
+    复用本机 AWS Profile 在 Atd 中一站式开发与排查 AWS 无服务器应用，无需额外存放密钥。插件运行 AWS Labs 官方 Serverless 服务，支持初始化 SAM 项目、查看函数指标日志以及定位事件源映射积压。
 
-    无论是初始化 SAM 项目模板、定位 Lambda 超时与冷启动问题，还是排查 SQS / Kinesis / DynamoDB 事件源堆积，都能在对话中高效完成。
+    内置由 AWS Labs 官方 7 项无服务器技能精编而成的 4 组工作流，涵盖 AWS Lambda（含持久函数、托管实例与微虚拟机）、API Gateway、基于 JSONata 的 Step Functions 状态机及 SAM/CDK 部署。
   uses:
-    - title: 快速搭建 SAM 项目脚手架
-      text: 初始化无服务器模板、配置运行时并在本地校验构建产物。
-    - title: 定位 Lambda 执行异常
-      text: 结合代码上下文检查函数超时、内存不足与近期调用日志。
-    - title: 排查事件源映射积压
-      text: 检查 SQS、Kinesis 与 DynamoDB 触发器状态、批大小与死信队列报错。
+    - title: 设计与调优 AWS Lambda
+      text: 覆盖标准函数、持久函数与托管实例选型，快速排查冷启动与超时问题。
+    - title: 构建 API Gateway 接口
+      text: 按官方最佳实践配置 REST、HTTP 与 WebSocket API、鉴权及限流规则。
+    - title: 编排 Step Functions 状态机
+      text: 使用 Amazon States Language 与 JSONata 编写可靠的重试与异常兜底流程。
+    - title: 部署 SAM 与排查事件源映射
+      text: 脚手架生成 SAM/CDK 模板，并诊断 SQS、DynamoDB 与 Kinesis 触发器故障。
   demo:
     surface: panel
     caption: 智能体诊断 AWS Lambda 消费 SQS 队列积压的原因。

@@ -1,22 +1,24 @@
 category: developer
 order: 105
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Netlify
-  tagline: Deploy sites, inspect builds, and manage Edge Functions from Atd.
-  summary: Connects Atd to Netlify with one-click account sign-in to manage sites, review deploy logs, check forms, and configure environment variables.
+  tagline: Deploy sites & build with official Netlify platform skills and rules.
+  summary: Connects Atd to Netlify with one-click sign-in and bundles all 16 official Netlify skills and 39 platform references for deploys, frameworks, compute, Postgres, Blobs, and AI Gateway.
   overview: |-
-    Streamline static and full-stack web deployments on Netlify right from Atd. Sign in with your Netlify account—no local CLI setup or manual tokens needed—to inspect sites, review deploy statuses, and debug build failures.
+    Streamline static and full-stack web deployments on Netlify right from Atd. Sign in with your Netlify account—no manual tokens needed—to inspect sites, review deploy logs, manage environment variables, and check form submissions.
 
-    Manage environment variables across deploy contexts, inspect Netlify Forms submissions, and verify Functions or Edge Functions logs while every write action prompts for your approval.
+    Bundles all 16 official Netlify skills and platform rules curated into 5 workflows: deploys and frameworks (Next.js, Astro, Nuxt, SvelteKit, Vite), Functions & Edge Functions, Netlify Database & Blobs, access control & Identity, and AI Gateway.
   uses:
-    - title: Debug deploy and build failures
-      text: Read failing build logs and plugin output directly in the task panel to resolve broken previews faster.
-    - title: Manage sites and env contexts
-      text: Inspect site settings, domains, and environment variables across production and branch deploys.
-    - title: Inspect Forms and Functions
-      text: Check recent form submissions and serverless or Edge Function logs without leaving your workflow.
+    - title: Deploy and configure frameworks
+      text: Debug build logs, tune netlify.toml redirects/headers, and configure SSR adapters for major frameworks.
+    - title: Build Functions & Edge compute
+      text: Author Netlify Functions, Deno Edge Functions, Netlify Server backends, and hosted MCP servers.
+    - title: Wire Postgres, Blobs & Image CDN
+      text: Set up Netlify Database migrations, @netlify/blobs storage, cache tags, Forms, and image transforms.
+    - title: Secure sites and add AI Gateway
+      text: Implement site access control, @netlify/identity auth flows, AI Gateway calls, and Agent Runner tasks.
   demo:
     surface: panel
     caption: Atd checks a Netlify site’s latest deploy status and environment settings.
@@ -31,19 +33,21 @@ en:
       - agent: The latest deploy failed because ALGOLIA_INDEX_NAME is missing in the branch-deploy context. Want me to check how it is configured in production?
 zh:
   title: Netlify
-  tagline: 在 Atd 中一键管理站点部署、构建日志与 Edge Functions。
-  summary: 一键登录连接 Netlify 官方平台，轻松查看站点状态、分析构建报错、管理环境变量与表单提交。
+  tagline: 一键接入 Netlify 平台，并内置全套官方部署与全栈开发技能。
+  summary: 一键登录连接 Netlify 平台，并整合官方 16 项技能与全套平台规范，覆盖部署配置、主流框架、云函数、数据库、Blobs 与 AI Gateway。
   overview: |-
-    无需本地配置命令行或手动复制令牌，一键登录 Netlify 账号即可在 Atd 中管理前端站点与全栈部署。
+    在 Atd 中一站式管理静态站点与全栈应用部署。通过 Netlify 账号一键登录，无需手动维护令牌，即可查看站点状态、分析构建报错日志、管理环境变量与表单提交。
 
-    你可以在对话中排查失败的构建日志、核对不同部署上下文的环境变量、查看表单提交记录与函数运行日志，所有变更操作均会提前征求确认。
+    插件将 Netlify 官方 16 项技能与平台规则精编为 5 组工作流，覆盖部署与框架适配（Next.js/Astro/Nuxt/SvelteKit/Vite）、Functions 与 Edge Functions、Netlify Database 与 Blobs 缓存、访问控制与 Identity，以及 AI Gateway。
   uses:
-    - title: 快速分析构建失败原因
-      text: 在对话面板直接读取构建输出与报错信息，缩短预览修复周期。
-    - title: 核对站点与环境变量
-      text: 检查生产与分支预览环境的域名、构建配置及变量差异。
-    - title: 查看表单与边缘函数状态
-      text: 便捷检索 Netlify Forms 提交记录及 Functions 运行日志。
+    - title: 排查构建与配置框架适配
+      text: 读取失败日志定位问题，按官方规范编写 netlify.toml 路由并配置主流框架 SSR 适配。
+    - title: 编写云函数与边缘计算逻辑
+      text: 开发 Netlify Functions、Deno Edge Functions、Netlify Server 后端与托管 MCP 服务。
+    - title: 接入数据库、Blobs 与图片 CDN
+      text: 配置 Netlify Database 迁移、@netlify/blobs 对象存储、CDN 缓存策略与按需图片优化。
+    - title: 配置鉴权与 AI Gateway
+      text: 实施双层访问控制与 @netlify/identity 登录认证，接入 AI Gateway 与 Agent Runner。
   demo:
     surface: panel
     caption: 智能体检查 Netlify 站点最近部署记录并定位缺失变量。

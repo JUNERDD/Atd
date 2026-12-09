@@ -1,14 +1,23 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "digitalocean",
-  "version": "1.0.0",
-  "description": "Connect Atd to DigitalOcean’s official remote platform to manage Droplets, App Platform, DOKS Kubernetes clusters, and DNS.",
+  "version": "1.1.0",
+  "description": "Connect Atd to DigitalOcean with official skills from grokbot-plugin and do-app-platform-skills covering Droplets, App Platform, Managed Databases, Spaces, Gradient AI, and migrations.",
   "homepage": "https://docs.digitalocean.com/products/mcp/",
-  "repository": "https://github.com/digitalocean-labs/mcp-digitalocean",
+  "repository": "https://github.com/digitalocean/grokbot-plugin",
   "license": "MIT",
   "author": {
     "name": "DigitalOcean",
     "url": "https://www.digitalocean.com"
   },
-  "keywords": ["digitalocean", "droplets", "app-platform", "kubernetes", "cloud"]
+  "keywords": [
+    "digitalocean",
+    "droplets",
+    "app-platform",
+    "kubernetes",
+    "postgres",
+    "spaces",
+    "cloud",
+    "skills"
+  ]
 }

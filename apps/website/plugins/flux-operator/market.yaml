@@ -1,21 +1,23 @@
 category: developer
 order: 141
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Flux Operator
-  tagline: Diagnose Flux Kustomizations, HelmReleases, and reconciliation errors.
-  summary: Connects Atd to your local Flux Operator binary using ~/.kube/config to drill down from GitOps reconciliation errors into pods and logs.
+  tagline: Debug Flux GitOps clusters, audit repos, and author YAML manifests.
+  summary: Connects Atd to your local flux-operator-mcp binary using ~/.kube/config and bundles official Apache-2.0 Flux CD skills plus the fluxcd GitOps subagent.
   overview: |-
-    Trace Flux GitOps issues end to end without jumping between `flux get` and `kubectl describe`. This plugin runs your locally installed official Flux Operator CLI and reuses your `~/.kube/config` permissions with zero extra credentials.
+    Trace Flux GitOps issues end to end without jumping between `flux get` and `kubectl describe`. Runs your local official `flux-operator-mcp` binary using your existing `~/.kube/config` permissions with zero extra credentials.
 
-    Drill from failing `Kustomization` or `HelmRelease` objects down to underlying source revisions, events, and pod logs in one clear thread.
+    Bundles all 3 official Apache-2.0 skills from `fluxcd/agent-skills` (`gitops-knowledge`, `gitops-cluster-debug`, `gitops-repo-audit` with validation scripts) plus the dedicated `fluxcd` GitOps specialist subagent.
   uses:
-    - title: Trace Flux reconciliation failures
-      text: Inspect Kustomization, GitRepository, and OCIRepository conditions to find why a sync stalled.
-    - title: Debug HelmRelease rollouts
-      text: Compare chart versions, values overlays, and failed upgrade conditions directly in Atd.
-    - title: Drill down to workload logs
-      text: Follow Flux inventory links straight to unhealthy deployments and container logs.
+    - title: Debug live Flux clusters via MCP
+      text: Start from FluxInstance status and drill through failing Kustomizations, HelmReleases, and pod logs.
+    - title: Generate validated Flux manifests
+      text: Author FluxInstance, HelmRelease, Kustomization, and ResourceSet YAML using official schemas.
+    - title: Audit GitOps repositories safely
+      text: Run discovery, schema validation, deprecated-API checks, and security audits across Flux repos.
+    - title: Delegate to the fluxcd subagent
+      text: Invoke the specialized fluxcd GitOps subagent to route knowledge, debug, and repo audit workflows.
   demo:
     surface: panel
     caption: Atd traces a failing Flux HelmRelease down to its chart validation error.
@@ -30,19 +32,21 @@ en:
       - agent: ingress-nginx failed upgrade because controller.replicaCount in your values overlay is a string instead of an integer. Want me to locate and fix it in the repo?
 zh:
   title: Flux Operator
-  tagline: 端到端诊断 Flux Kustomization、HelmRelease 与协调故障。
-  summary: 复用本机 ~/.kube/config 唤起官方 Flux Operator 本地工具，从 GitOps 状态一路下钻到 Pod 日志。
+  tagline: 结合官方技能与子智能体，排查 Flux 集群、审计仓库并生成规范清单。
+  summary: 复用本机 ~/.kube/config 连接 flux-operator-mcp，并内置 Apache-2.0 官方 Flux CD 三项技能与 fluxcd GitOps 子智能体。
   overview: |-
-    在一次对话内完成 Flux GitOps 流水线的全链路排障。插件调用你本机安装的官方 Flux Operator 工具并复用现有 `~/.kube/config` 权限，无需额外配置密钥。
+    无需在 `flux get` 与 `kubectl describe` 之间反复切换，即可端到端排查 Flux GitOps 故障。插件复用本机 `~/.kube/config` 唤起本地 `flux-operator-mcp` 工具，无需额外配置凭据。
 
-    轻松从异常的 `Kustomization` 或 `HelmRelease` 下钻到上游仓库修订、事件与容器日志，快速恢复协调同步。
+    内置源自 Apache-2.0 官方仓库 `fluxcd/agent-skills` 的 3 项完整技能（`gitops-knowledge`、`gitops-cluster-debug`、`gitops-repo-audit` 及校验脚本）以及专职 `fluxcd` GitOps 子智能体。
   uses:
-    - title: 排查 Flux 协调失败
-      text: 检查 Kustomization、GitRepository 与 OCIRepository 状态，快速定位同步卡点。
-    - title: 诊断 HelmRelease 发布报错
-      text: 核对 Chart 版本、Values 覆盖项与升级失败原因。
-    - title: 联动下钻到 Pod 日志
-      text: 顺着 Flux 资源清单直接定位异常工作负载与容器报错。
+    - title: 排查线上 Flux 集群协调故障
+      text: 从 FluxInstance 全局状态出发，一路下钻定位失败的 Kustomization、HelmRelease 与 Pod 日志。
+    - title: 生成规范校验的 Flux 清单
+      text: 依托官方 schema 参考编写 FluxInstance、HelmRelease、Kustomization 与 ResourceSet YAML。
+    - title: 自动化审计 GitOps 仓库
+      text: 使用内置脚本完成仓库拓扑发现、Schema 校验、废弃 API 检测与多租户安全审计。
+    - title: 委派专职 fluxcd 子智能体
+      text: 通过内置 fluxcd 专家子智能体统一串联知识问答、实时集群排障与仓库体检流程。
   demo:
     surface: panel
     caption: 智能体诊断 Flux HelmRelease 升级失败的值校验错误。
