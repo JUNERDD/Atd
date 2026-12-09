@@ -3,7 +3,7 @@ import type { MemorySnapshot } from '../../client/agent/bridge';
 import { bridgeKeys, guardedRead, pushSnapshot, wireAgentBridge } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 
-function memoryQuery(enabled: boolean) {
+export function memoryQuery(enabled: boolean) {
   const bridge = window.desktop?.agent;
   return queryOptions({
     queryKey: bridgeKeys.memory,

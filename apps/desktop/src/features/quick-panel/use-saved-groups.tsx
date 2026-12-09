@@ -2,7 +2,10 @@ import { Brain, Command } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MemoryUnit } from '@atd/agent-contracts';
 import { rankByQuery } from '@atd/ui/lib/fuzzy-match';
+import type { MemorySnapshot } from '../../client/agent/bridge';
 import type { CommandDefinition } from '../../client/agent/command-schema';
+import { bridgeKeys } from '../../lib/bridge-cache';
+import { queryClient } from '../../lib/query-client';
 import type { Chip } from '../composer-editor/draft';
 import type { ComposerEditorCommands } from '../composer-editor/editor-commands';
 import { MEMORY_TYPES } from '../memory/memory-labels';
@@ -20,8 +23,10 @@ const MEMORY_CHIP_CHARS = 80;
 export function useMemoryList(wanted: boolean): ServiceListView<MemoryUnit> {
   const { snapshot, failed } = useMemorySnapshot(wanted);
   if (!window.desktop?.agent || failed) return { status: 'unavailable' };
-  if (!snapshot) return wanted ? { status: 'loading' } : { status: 'unavailable' };
-  return snapshot.error ? { status: 'unavailable' } : { status: 'ready', rows: snapshot.units };
+  // Keep cached memory visible while the popover animates out (`wanted` flips false on close).
+  const current = snapshot ?? queryClient.getQueryData<MemorySnapshot>(bridgeKeys.memory) ?? null;
+  if (!current) return wanted ? { status: 'loading' } : { status: 'unavailable' };
+  return current.error ? { status: 'unavailable' } : { status: 'ready', rows: current.units };
 }
 
 /** A memory's text on one line, cut to `max` characters with an ellipsis. */
