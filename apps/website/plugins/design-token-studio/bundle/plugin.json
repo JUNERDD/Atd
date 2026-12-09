@@ -16,6 +16,14 @@
       "engines": {
         "atd": "^1.0.0"
       },
+      "permissions": {
+        "capabilities": [
+          {
+            "op": "clipboard.write",
+            "purpose": "%cap.clipboard.purpose%"
+          }
+        ]
+      },
       "locales": "locales",
       "contributes": {
         "surfaces": [

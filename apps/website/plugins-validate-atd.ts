@@ -1,14 +1,19 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { pluginPermissions, type CommandComponent, type NormalizedPlugin } from '@atd/plugin-kit';
 
 /**
- * Build-time validation of Atd extension (`best.atd`) hooks, instructions, prompt commands, and
- * automations. Mirrors the runtime host contracts so invalid catalog bundles fail the website
- * build instead of being silently dropped or truncated after install:
+ * Build-time validation of Atd extension (`best.atd`) hooks, instructions, prompt commands,
+ * automations, subagent tool allowlists, and standalone surface CSP compliance. Mirrors the
+ * runtime host contracts so invalid catalog bundles fail the website build instead of being
+ * silently dropped, truncated, or blocked by CSP after install:
  * - Hook specs: `packages/agent-contracts/src/plugin-hooks.ts` (`PLUGIN_HOOK_EVENT_SPECS`)
  * - Instruction byte cap: `apps/agent-service/src/plugins/instructions-section.ts` (`8192`)
  * - Prompt command rendering & selection placements: `apps/agent-service/src/plugins/map-commands.ts`
  *   and `apps/agent-service/src/plugins/contributions/placements.ts`
  * - Automation trigger/action rules: `apps/agent-service/src/plugins/automations.ts`
+ * - Subagent tool names: `apps/agent-service/src/plugins/map.ts` (`TOOL_NAMES`)
+ * - Standalone surface CSP (`script-src 'self'`): `apps/macos/Sources/AICore/UserApps/UserAppContentPolicy.swift`
  */
 
 type FailFn = (slug: string, message: string) => never;
@@ -36,6 +41,28 @@ const MAX_COMMAND_PROMPT_CHARS = 20000;
 const MAX_AUTOMATION_ACTION_CHARS = 20000;
 const SELECTION_PLACEMENTS = new Set(['selectionToolbar', 'screenshotText']);
 const SUPPORTED_AUTOMATION_TRIGGERS = new Set(['schedule', 'idle']);
+const STANDALONE_SURFACE_TYPES = new Set(['window', 'panel']);
+const HTML_COMMENT_RE = /<!--[\s\S]*?-->/g;
+const SCRIPT_OPEN_TAG_RE = /<\s*script\b([^>]*)>/gi;
+const SCRIPT_SRC_ATTR_RE = /\bsrc\s*=\s*(?:"[^"]+"|'[^']+'|[^\s"'=<>`]+)/i;
+/** Mirrors `TOOL_NAMES` in `apps/agent-service/src/plugins/map.ts`. */
+const AGENT_TOOL_NAMES = new Set([
+  'read',
+  'grep',
+  'glob',
+  'find',
+  'ls',
+  'write',
+  'edit',
+  'multiedit',
+  'notebookedit',
+  'bash',
+  'command',
+  'websearch',
+  'web_search',
+  'webfetch',
+  'fetch_content',
+]);
 
 function validateHooks(slug: string, plugin: NormalizedPlugin, fail: FailFn): void {
   const hooks = [
@@ -168,10 +195,59 @@ function validateAutomations(
   }
 }
 
-/** Validates `best.atd` hooks, instruction budget, prompt commands, and automations at build time. */
-export function validateAtdBundleWith(slug: string, plugin: NormalizedPlugin, fail: FailFn): void {
+function validateAgentTools(slug: string, plugin: NormalizedPlugin, fail: FailFn): void {
+  for (const component of plugin.components) {
+    if (component.kind !== 'agent') continue;
+    for (const tool of component.tools) {
+      const key = tool
+        .trim()
+        .replace(/\(.*\)$/s, '')
+        .toLowerCase();
+      if (!AGENT_TOOL_NAMES.has(key)) {
+        fail(
+          slug,
+          `agent "${component.name}" declares unknown tool "${tool}" (not mapped by Atd's subagent tool table).`,
+        );
+      }
+    }
+  }
+}
+
+function validateStandaloneSurfaces(
+  slug: string,
+  plugin: NormalizedPlugin,
+  bundleDir: string,
+  fail: FailFn,
+): void {
+  for (const component of plugin.components) {
+    if (component.kind !== 'surface' || !STANDALONE_SURFACE_TYPES.has(component.type)) continue;
+    const html = readFileSync(join(bundleDir, component.document), 'utf8').replace(
+      HTML_COMMENT_RE,
+      '',
+    );
+    for (const match of html.matchAll(SCRIPT_OPEN_TAG_RE)) {
+      const attrs = match[1] ?? '';
+      if (!SCRIPT_SRC_ATTR_RE.test(attrs)) {
+        fail(
+          slug,
+          `standalone ${component.type} surface "${component.name}" (${component.document}) contains an inline <script> tag; standalone surfaces run under "script-src 'self'" and must load scripts via external <script src="..."> files.`,
+        );
+      }
+    }
+  }
+}
+
+/** Validates `best.atd` hooks, instruction budget, prompt commands, automations, agents, and standalone surfaces. */
+export function validateAtdBundleWith(
+  slug: string,
+  plugin: NormalizedPlugin,
+  bundleDir: string,
+  fail: FailFn,
+): void {
   validateHooks(slug, plugin, fail);
   validateInstructions(slug, plugin, fail);
+  validateAgentTools(slug, plugin, fail);
+  validateStandaloneSurfaces(slug, plugin, bundleDir, fail);
   const commands = new Map<string, CommandComponent>();
   for (const component of plugin.components) {
     if (component.kind !== 'command') continue;

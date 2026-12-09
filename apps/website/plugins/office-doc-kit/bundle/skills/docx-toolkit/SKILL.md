@@ -1,6 +1,6 @@
 ---
 name: docx-toolkit
-description: Read, edit, convert, and generate Microsoft Word (.docx) documents cleanly using python-docx, pandoc, and standard OOXML inspection. Use when extracting structured content from Word files, drafting formatted reports, updating templates, or converting Markdown to DOCX.
+description: Read, edit, convert, and generate Microsoft Word (.docx) files using python-docx, pandoc, and OOXML inspection while preserving headings, tables, styles, comments, and tracked changes.
 ---
 
 # DOCX Toolkit (Open-Source Workflow)

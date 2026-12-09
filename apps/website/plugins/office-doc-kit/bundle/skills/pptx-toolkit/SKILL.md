@@ -1,6 +1,6 @@
 ---
 name: pptx-toolkit
-description: Inspect, edit, and generate PowerPoint (.pptx) slide decks programmatically using python-pptx with disciplined visual hierarchy, grid spacing, charts/tables, and text-overflow checks. Use when summarizing decks, updating slides, or building presentations.
+description: Inspect, edit, and generate PowerPoint (.pptx) decks with python-pptx using clear visual hierarchy, clean layout spacing, structured charts and tables, and text-overflow checks.
 ---
 
 # PPTX Toolkit (Open-Source Workflow)

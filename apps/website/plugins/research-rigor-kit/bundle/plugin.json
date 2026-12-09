@@ -49,7 +49,7 @@
             "name": "citation-auditor",
             "description": "Audits factual claims, quantitative numbers, and bibliographic citations in research drafts against primary sources to flag misquotations, overclaimed evidence, and unverifiable references.",
             "file": "agents/citation-auditor.md",
-            "tools": ["read", "grep", "find", "ls", "web_search", "web_fetch"]
+            "tools": ["read", "grep", "find", "ls", "web_search", "fetch_content"]
           },
           {
             "name": "methodology-reviewer",

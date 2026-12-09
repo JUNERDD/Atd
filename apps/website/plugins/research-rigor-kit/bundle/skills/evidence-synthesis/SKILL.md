@@ -1,6 +1,6 @@
 ---
 name: evidence-synthesis
-description: Structure rigorous literature reviews and technical evidence syntheses by grading study quality, separating primary data from secondary claims, tracking denominators and uncertainty, and presenting conflicting findings without bias. Use when synthesizing papers, clinical or empirical studies, or multi-source technical evaluations.
+description: Synthesize multi-source research and empirical studies by grading study quality, separating primary data from secondary claims, tracking denominators and uncertainty, and reporting conflicts neutrally.
 ---
 
 # Evidence Synthesis

@@ -1,6 +1,6 @@
 ---
 name: xlsx-toolkit
-description: Inspect, transform, and generate Excel (.xlsx) workbooks with openpyxl and Python standard libraries while preserving live Excel formulas, number formats, sheet structure, and data integrity. Use when reading, auditing, or creating spreadsheets.
+description: Inspect, transform, and generate Excel (.xlsx) workbooks with openpyxl while preserving live formulas, number formats, sheet structure, and data integrity without hardcoding totals.
 ---
 
 # XLSX Toolkit (Open-Source Workflow)

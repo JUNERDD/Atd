@@ -1,6 +1,6 @@
 ---
 name: git-craft
-description: Practical Git workflow discipline for atomic Conventional Commits, safe history updates, worktree isolation, conflict resolution, and regression bisecting. Use when organizing commits, preparing pull requests, rebasing branches, recovering from Git mistakes, or investigating history.
+description: Apply safe, reversible Git workflow practices for atomic Conventional Commits, scoped staging, history rewrites, worktree isolation, conflict resolution, and regression bisecting.
 ---
 
 # Git Craft

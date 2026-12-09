@@ -1,5 +1,6 @@
 {
   "surface.title": "设计令牌工作室",
   "cmd.open.title": "打开设计令牌工作室",
-  "cmd.open.desc": "打开悬浮玻璃配色工作台，实时校验 WCAG 对比度并导出 Atd 主题 JSON。"
+  "cmd.open.desc": "打开悬浮玻璃配色工作台，实时校验 WCAG 对比度并导出 Atd 主题 JSON。",
+  "cap.clipboard.purpose": "将设计令牌工作室面板导出的 19 项主题 JSON 复制到剪贴板。"
 }

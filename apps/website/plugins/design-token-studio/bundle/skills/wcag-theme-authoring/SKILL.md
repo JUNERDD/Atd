@@ -1,6 +1,6 @@
 ---
 name: wcag-theme-authoring
-description: Design, audit, and repair accessible UI color palettes and Atd 19-token theme files with verified WCAG 2.2 AA (4.5:1) and AAA (7.0:1) contrast across light, dark, and translucent glass surfaces. Use when creating or reviewing themes, design tokens, or color contrast issues.
+description: Design, audit, and repair accessible UI color palettes and Atd 19-token theme JSON files meeting WCAG 2.2 AA/AAA contrast across light, dark, and translucent glass surfaces.
 ---
 
 # WCAG Theme Authoring

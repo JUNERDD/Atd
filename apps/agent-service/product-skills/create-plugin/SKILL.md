@@ -10,7 +10,7 @@ Other skills own nearby requests. A prompt the user repeats is a saved command (
 The references hold the details. They are relative to this skill's directory, and an agent working on a plugin outside Atd reads them too: where they name an `atd plugin` command beside a `plugin` tool op, that command is for such agents, and you use the `plugin` tool. Read `references/layers.md` before deciding anything, read the others the plugin needs before writing it, and read them again when a build reports something:
 
 - `references/layers.md`: the four layers a plugin's parts come in, and how to choose the lowest one that does the job.
-- `references/manifest.md`: `plugin.json` and its `best.atd` extension, every declarative part (instructions, rules, commands, settings, presets, automations, triggers, skills and MCP servers, locales), development from a folder the user owns, and code built outside Atd.
+- `references/manifest.md`: `plugin.json` and its `best.atd` extension, every declarative part (instructions, agents, rules, commands, settings, presets, automations, triggers, skills and MCP servers, locales), development from a folder the user owns, and code built outside Atd.
 - `references/sdk.md`: the runtime. Covers `definePlugin`, the `(input, atd)` handler shape, settings and secrets, storage, texts, capabilities with `net.fetch`, tools and triggers, and the sandbox and its limits.
 - `references/hooks.md`: agent hooks. Covers events, modes, deadlines, answers, failures, and what the user sees of them.
 - `references/ui.md`: Atd's slots and where commands go, built-in entries, layout, host views, status items and themes.

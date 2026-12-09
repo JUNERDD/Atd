@@ -1,6 +1,6 @@
 ---
 name: local-sql-analysis
-description: Query local CSV, TSV, JSONL, and Parquet datasets offline using DuckDB or Python's built-in SQLite3 with strict type casting, join fan-out guards, window functions, and reproducible SQL exports. Use when joining, aggregating, or slicing local data files.
+description: Query local CSV, TSV, JSONL, and Parquet datasets offline with DuckDB or Python SQLite3 using strict casting, join fan-out guards, window functions, and reproducible SQL exports.
 ---
 
 # Local SQL Analysis

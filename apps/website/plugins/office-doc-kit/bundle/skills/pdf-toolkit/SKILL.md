@@ -1,6 +1,6 @@
 ---
 name: pdf-toolkit
-description: Extract text, structured tables, metadata, and page ranges from PDFs, and merge, split, rotate, or generate PDFs using open-source local tools (pdftotext, pypdf, pdfplumber, qpdf, pandoc). Use when inspecting, transforming, or creating PDF files.
+description: Extract text, tables, metadata, and page ranges from PDFs, and merge, split, rotate, or generate PDF documents with open-source local tools (pdftotext, pypdf, pdfplumber, qpdf, pandoc).
 ---
 
 # PDF Toolkit (Open-Source Workflow)

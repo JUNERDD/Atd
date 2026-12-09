@@ -1,6 +1,6 @@
 ---
 name: en-zh-localization
-description: Craft natural, idiomatic English and Simplified Chinese product copy for UI strings, onboarding flows, release notes, error messages, and documentation while protecting placeholders, terminology consistency, and layout constraints. Use when localizing software interfaces or bilingual business writing.
+description: Craft natural English and Simplified Chinese product copy for UI strings, release notes, errors, and docs while preserving placeholders, terminology consistency, and layout limits.
 ---
 
 # EN ↔ ZH Product Localization

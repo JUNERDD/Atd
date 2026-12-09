@@ -313,6 +313,7 @@ export default definePlugin({
       const text = typeof payload?.text === 'string' ? payload.text : '';
       if (!text) return null;
       const { mode, enabled } = readConfig(atd);
+      if (!KINDS.some((kind) => enabled[kind])) return null;
       const { text: masked, counts } = scanAndMask(text, enabled);
       if (counts.size === 0) return null;
       recordTally(atd, mode, counts);
@@ -330,6 +331,7 @@ export default definePlugin({
       const truncated = payload?.truncated === true;
       if (!text) return null;
       const { mode, enabled } = readConfig(atd);
+      if (!KINDS.some((kind) => enabled[kind])) return null;
       const inspectable = truncated ? withoutPartialLine(text) : text;
       const { text: masked, counts } = scanAndMask(inspectable, enabled);
       if (mode === 'warn') {

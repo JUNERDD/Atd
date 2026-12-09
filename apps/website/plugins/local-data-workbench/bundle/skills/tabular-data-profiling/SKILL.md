@@ -1,6 +1,6 @@
 ---
 name: tabular-data-profiling
-description: Stream-profile local CSV, TSV, JSONL, and Parquet files with Python or DuckDB to summarize schemas, null rates, cardinality, duplicate keys, numeric quantiles, and silent formatting anomalies without flooding context. Use when first exploring or validating any local tabular dataset.
+description: Stream-profile local CSV, TSV, JSONL, and Parquet files with Python or DuckDB to summarize schemas, null rates, cardinality, duplicate keys, quantiles, and formatting anomalies.
 ---
 
 # Tabular Data Profiling

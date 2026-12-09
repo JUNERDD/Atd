@@ -1,6 +1,6 @@
 ---
 name: i18n-catalog-parity
-description: Audit and repair multi-language i18n catalogs (JSON, YAML, i18next namespaces, Apple .xcstrings) for exact key-set parity, placeholder safety, duplicate keys, formatting compliance, and untranslated UI literals. Use when adding, renaming, migrating, or reviewing localized strings.
+description: Audit and repair multi-language i18n catalogs (JSON, YAML, i18next, Apple .xcstrings) for key-set parity, placeholder safety, duplicate keys, formatting compliance, and untranslated UI literals.
 ---
 
 # i18n Catalog Parity

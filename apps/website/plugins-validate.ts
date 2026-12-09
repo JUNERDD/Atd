@@ -48,9 +48,9 @@ export function failPlugin(slug: string, message: string): never {
   throw new Error(`Plugin "${slug}": ${message}`);
 }
 
-/** Validates `best.atd` hooks, instruction budget, prompt commands, and automations at build time. */
-export function validateAtdBundle(slug: string, plugin: NormalizedPlugin): void {
-  validateAtdBundleWith(slug, plugin, failPlugin);
+/** Validates `best.atd` hooks, instruction budget, prompt commands, automations, agents, and standalone surfaces. */
+export function validateAtdBundle(slug: string, plugin: NormalizedPlugin, bundleDir: string): void {
+  validateAtdBundleWith(slug, plugin, bundleDir, failPlugin);
 }
 
 /** Reads and validates `market.yaml` for one curated plugin. */

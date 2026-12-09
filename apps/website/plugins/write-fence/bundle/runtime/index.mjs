@@ -106,7 +106,20 @@ const WRAPPERS = new Set([
   'nice',
   'caffeinate',
   'xargs',
+  'timeout',
 ]);
+
+const CONTROL_KEYWORDS = new Set(['if', 'then', 'else', 'elif', 'do', '{', '!']);
+const SHELL_RUNNERS = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'mksh', 'ash', 'fish']);
+const WRAPPER_VALUE_FLAGS = {
+  env: new Set(['-u', '--unset', '-C', '--chdir', '-S', '--split-string', '-P']),
+  sudo: new Set(['-u', '--user', '-g', '--group', '-C', '-h', '-p', '-r', '-t', '-T', '-U']),
+  doas: new Set(['-u']),
+  xargs: new Set(['-I', '-L', '-n', '-P', '-d', '-E', '-s', '-a', '-J', '-R']),
+  nice: new Set(['-n']),
+  timeout: new Set(['-k', '--kill-after', '-s', '--signal']),
+};
+const MAX_PARSE_DEPTH = 6;
 
 function clip(text, limit) {
   return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
@@ -132,17 +145,14 @@ function normalizePath(raw) {
   return parts.join('/');
 }
 
-/** Compiles one glob pattern (`**`, `*`, `?`, or folder suffix `/`) into a path matcher. */
-function compileGlob(rawPattern) {
-  const raw = rawPattern.trim().replaceAll('\\', '/').replace(/^\.\//, '');
-  if (!raw) return null;
-  const folder = raw.endsWith('/');
-  const body = folder ? `${raw.replace(/\/+$/, '')}/**` : raw;
-  const hasSlash = body.includes('/');
+function compileSegmentRegex(body) {
   let re = '';
   for (let i = 0; i < body.length; i += 1) {
-    const ch = body[i];
-    if (ch === '*' && body[i + 1] === '*') {
+    if (body[i] === '/' && body[i + 1] === '*' && body[i + 2] === '*' && i + 3 === body.length) {
+      // Trailing `/**` matches the directory itself (with or without `/`) and everything beneath it.
+      re += '(?:/.*)?';
+      i += 2;
+    } else if (body[i] === '*' && body[i + 1] === '*') {
       if (body[i + 2] === '/') {
         re += '(?:.*/)?';
         i += 2;
@@ -150,18 +160,46 @@ function compileGlob(rawPattern) {
         re += '.*';
         i += 1;
       }
-    } else if (ch === '*') {
+    } else if (body[i] === '*') {
       re += '[^/]*';
-    } else if (ch === '?') {
+    } else if (body[i] === '?') {
       re += '[^/]';
     } else {
-      re += escapeRegex(ch);
+      re += escapeRegex(body[i]);
     }
   }
+  return re;
+}
+
+/**
+ * Compiles one glob pattern (`**`, `*`, `?`, or folder suffix `/`) into a path matcher that covers:
+ * - files and subdirectories beneath the pattern,
+ * - the protected directory itself (with or without trailing `/`), and
+ * - strict literal ancestor directories (e.g. `.github` when `.github/workflows/**` is protected).
+ */
+function compileGlob(rawPattern) {
+  const raw = rawPattern.trim().replaceAll('\\', '/');
+  const cleaned = raw.replace(/^\.\//, '').replace(/^\/+/, '');
+  const trimmed = cleaned.replace(/\/+$/, '');
+  if (!trimmed) return null;
+  const folder = raw.endsWith('/');
+  const body = folder && !trimmed.endsWith('/**') && trimmed !== '**' ? `${trimmed}/**` : trimmed;
+  const hasSlash = body.includes('/');
+  const re = compileSegmentRegex(body);
   const regex = hasSlash
     ? new RegExp(`(?:^|/)${re}$`, 'i')
     : new RegExp(`(?:^|/)${re}(?:/.*)?$`, 'i');
-  return { raw, regex };
+
+  const parts = body.split('/').filter(Boolean);
+  while (parts.length > 0 && parts[parts.length - 1] === '**') parts.pop();
+  const ancestors = [];
+  const prefix = [];
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    if (parts[i].includes('*') || parts[i].includes('?')) break;
+    prefix.push(escapeRegex(parts[i]));
+    ancestors.push(new RegExp(`(?:^|/)${prefix.join('/')}$`, 'i'));
+  }
+  return { raw: raw.replace(/^\.\//, ''), regex, ancestors };
 }
 
 function parseProtectedGlobs(setting) {
@@ -179,18 +217,94 @@ function matchProtected(targetPath, globs) {
   const norm = normalizePath(targetPath);
   if (!norm) return null;
   for (const glob of globs) {
-    if (glob.regex.test(norm)) return glob.raw;
+    if (glob.regex.test(norm) || glob.ancestors.some((re) => re.test(norm))) {
+      return glob.raw;
+    }
   }
   return null;
 }
 
-/** Lightweight shell tokenizer separating simple commands and write redirections. */
+function extractBacktick(command, openIdx, inDoubleQuote) {
+  let inner = '';
+  let j = openIdx + 1;
+  while (j < command.length) {
+    const ch = command[j];
+    if (ch === '\\' && j + 1 < command.length) {
+      const nxt = command[j + 1];
+      if (nxt === '$' || nxt === '`' || nxt === '\\' || (inDoubleQuote && nxt === '"')) {
+        inner += nxt;
+      } else {
+        inner += `\\${nxt}`;
+      }
+      j += 2;
+    } else if (ch === '`') {
+      break;
+    } else {
+      inner += ch;
+      j += 1;
+    }
+  }
+  return { inner, endIdx: j };
+}
+
+function extractBalancedParen(command, openIdx) {
+  let depth = 1;
+  let j = openIdx + 1;
+  let quote = null;
+  while (j < command.length && depth > 0) {
+    const ch = command[j];
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      j += 1;
+    } else if (quote === '"') {
+      if (ch === '\\' && j + 1 < command.length) {
+        j += 2;
+      } else if (ch === '"') {
+        quote = null;
+        j += 1;
+      } else if (ch === '$' && command[j + 1] === '(') {
+        const sub = extractBalancedParen(command, j + 1);
+        j = sub.endIdx + 1;
+      } else if (ch === '`') {
+        const sub = extractBacktick(command, j, true);
+        j = sub.endIdx + 1;
+      } else {
+        j += 1;
+      }
+    } else if (ch === '\\' && j + 1 < command.length) {
+      j += 2;
+    } else if (ch === "'" || ch === '"') {
+      quote = ch;
+      j += 1;
+    } else if (ch === '`') {
+      const sub = extractBacktick(command, j, false);
+      j = sub.endIdx + 1;
+    } else if (ch === '(') {
+      depth += 1;
+      j += 1;
+    } else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) break;
+      j += 1;
+    } else {
+      j += 1;
+    }
+  }
+  return { inner: command.slice(openIdx + 1, j), endIdx: j };
+}
+
+/**
+ * Lightweight shell tokenizer separating simple commands, redirections, and nested subshell /
+ * command-substitution / process-substitution bodies for recursive inspection.
+ */
 function parseShellSegments(command) {
   const segments = [];
+  const nested = [];
   let words = [];
   let redirects = [];
   let word = null;
   let pendingRedir = null;
+  let piped = false;
   const flushWord = () => {
     if (word === null) return;
     if (pendingRedir) {
@@ -201,14 +315,15 @@ function parseShellSegments(command) {
     }
     word = null;
   };
-  const endSegment = () => {
+  const endSegment = (nextPiped = false) => {
     flushWord();
     pendingRedir = null;
     if (words.length > 0 || redirects.length > 0) {
-      segments.push({ words, redirects });
+      segments.push({ words, redirects, piped });
     }
     words = [];
     redirects = [];
+    piped = nextPiped;
   };
   for (let i = 0; i < command.length; i += 1) {
     const c = command[i];
@@ -225,18 +340,53 @@ function parseShellSegments(command) {
       let j = i + 1;
       let text = '';
       while (j < command.length && command[j] !== '"') {
-        if (command[j] === '\\' && j + 1 < command.length) {
-          text += command[j + 1];
+        const ch = command[j];
+        if (ch === '\\' && j + 1 < command.length) {
+          const nxt = command[j + 1];
+          text += nxt === '"' || nxt === '\\' || nxt === '$' || nxt === '`' ? nxt : `\\${nxt}`;
           j += 2;
+        } else if (ch === '$' && command[j + 1] === '(') {
+          const sub = extractBalancedParen(command, j + 1);
+          nested.push(sub.inner);
+          text += command.slice(j, sub.endIdx + 1);
+          j = sub.endIdx + 1;
+        } else if (ch === '`') {
+          const sub = extractBacktick(command, j, true);
+          nested.push(sub.inner);
+          text += sub.inner;
+          j = sub.endIdx + 1;
         } else {
-          text += command[j];
+          text += ch;
           j += 1;
         }
       }
       word = (word ?? '') + text;
       i = j;
-    } else if (c === '\n' || c === ';' || c === '|') {
+    } else if (c === '$' && next === '(') {
+      const sub = extractBalancedParen(command, i + 1);
+      nested.push(sub.inner);
+      word = (word ?? '') + command.slice(i, sub.endIdx + 1);
+      i = sub.endIdx;
+    } else if (c === '`') {
+      const sub = extractBacktick(command, i, false);
+      nested.push(sub.inner);
+      word = (word ?? '') + sub.inner;
+      i = sub.endIdx;
+    } else if ((c === '<' || c === '>') && next === '(') {
+      flushWord();
+      const sub = extractBalancedParen(command, i + 1);
+      nested.push(sub.inner);
+      i = sub.endIdx;
+    } else if (c === '(' && word === null) {
       endSegment();
+      const sub = extractBalancedParen(command, i);
+      nested.push(sub.inner);
+      i = sub.endIdx;
+    } else if (c === ')') {
+      endSegment();
+    } else if (c === '\n' || c === ';' || c === '|') {
+      const isPipe = c === '|' && next !== '|';
+      endSegment(isPipe);
       if (c === '|' && (next === '|' || next === '&')) i += 1;
     } else if (c === '&') {
       if (next === '>') {
@@ -260,6 +410,21 @@ function parseShellSegments(command) {
       } else {
         pendingRedir = '>';
       }
+    } else if (c === '<') {
+      if (word !== null && /^\d+$/.test(word) && !pendingRedir) word = null;
+      else flushWord();
+      if (next === '<' && command[i + 2] === '<') {
+        pendingRedir = '<<<';
+        i += 2;
+      } else if (next === '<') {
+        pendingRedir = '<<';
+        i += 1;
+      } else if (next === '&') {
+        i += 1;
+        while (i + 1 < command.length && /[0-9-]/.test(command[i + 1])) i += 1;
+      } else {
+        pendingRedir = '<';
+      }
     } else if (c === ' ' || c === '\t' || c === '\r') {
       flushWord();
     } else if (c === '#' && word === null) {
@@ -271,21 +436,39 @@ function parseShellSegments(command) {
     }
   }
   endSegment();
-  return segments;
+  return { segments, nested };
 }
 
 const baseName = (word) => word.slice(word.lastIndexOf('/') + 1);
 
-function unwrapCommand(words) {
+function unwrapCommand(rawWords, nestedOut) {
+  let words = rawWords;
+  while (words.length > 0 && words[words.length - 1] === '}') {
+    words = words.slice(0, -1);
+  }
   let idx = 0;
   while (idx < words.length) {
     const w = words[idx];
     const name = baseName(w);
-    if (/^[A-Za-z_]\w*=/.test(w)) {
+    if (CONTROL_KEYWORDS.has(w) || /^[A-Za-z_]\w*=/.test(w)) {
       idx += 1;
     } else if (WRAPPERS.has(name)) {
       idx += 1;
-      while (idx < words.length && words[idx].startsWith('-')) idx += 1;
+      const valueFlags = WRAPPER_VALUE_FLAGS[name];
+      while (idx < words.length && words[idx].startsWith('-')) {
+        const flag = words[idx];
+        idx += 1;
+        if (flag === '--') break;
+        if (valueFlags?.has(flag) && idx < words.length) {
+          if (name === 'env' && (flag === '-S' || flag === '--split-string')) {
+            nestedOut.push(words[idx]);
+          }
+          idx += 1;
+        }
+      }
+      if (name === 'timeout' && idx < words.length && /^\d+(?:\.\d+)?[smhd]?$/.test(words[idx])) {
+        idx += 1;
+      }
     } else {
       break;
     }
@@ -293,69 +476,189 @@ function unwrapCommand(words) {
   return words.slice(idx);
 }
 
-/** Inspects a shell command for mutating actions and candidate target paths. */
-function analyzeBash(command) {
+/** Evaluates one unwrapped simple command (`words`) for mutations and candidate target paths. */
+function analyzeSimpleCommand(rawWords, redirects, depth, piped = false) {
   let mutating = null;
   const targets = [];
-  for (const segment of parseShellSegments(command)) {
-    for (const redir of segment.redirects) {
-      if (redir.target && redir.target !== '/dev/null') {
-        mutating ??= `${redir.op} ${redir.target}`;
-        targets.push(redir.target);
-      }
-    }
-    const words = unwrapCommand(segment.words);
-    if (words.length === 0) continue;
-    const cmd = baseName(words[0]);
-    const args = words.slice(1);
-    const operands = args.filter((arg) => arg && !arg.startsWith('-'));
+  const extraNested = [];
+  const merge = (sub) => {
+    if (sub.mutating) mutating ??= sub.mutating;
+    targets.push(...sub.targets);
+  };
 
-    if (SHELL_MUTATORS.has(cmd)) {
-      mutating ??= cmd;
-      if (cmd === 'dd') {
-        for (const arg of args) if (arg.startsWith('of=')) targets.push(arg.slice(3));
-      } else {
-        targets.push(...operands);
+  const words = unwrapCommand(rawWords, extraNested);
+  for (const snippet of extraNested) {
+    merge(analyzeBash(snippet, depth + 1));
+  }
+  if (words.length === 0) return { mutating, targets };
+
+  const cmd = baseName(words[0]);
+  const args = words.slice(1);
+  const operands = args.filter((arg) => arg && !arg.startsWith('-'));
+
+  if (SHELL_MUTATORS.has(cmd)) {
+    mutating ??= cmd;
+    if (cmd === 'dd') {
+      for (const arg of args) if (arg.startsWith('of=')) targets.push(arg.slice(3));
+    } else {
+      targets.push(...operands);
+    }
+  } else if (SHELL_RUNNERS.has(cmd)) {
+    let script = null;
+    let scriptIdx = -1;
+    for (let i = 0; i < args.length; i += 1) {
+      const arg = args[i];
+      if (arg === '--') break;
+      if (arg === '-o' || arg === '+o') {
+        i += 1;
+        continue;
       }
-    } else if (cmd === 'sed' || cmd === 'gsed' || cmd === 'perl') {
-      if (args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith('--in-place'))) {
-        mutating ??= `${cmd} -i`;
-        targets.push(...operands);
+      if (arg === '-c' || arg === '--command' || /^-[A-Za-z]*c$/.test(arg)) {
+        script = args[i + 1] ?? '';
+        scriptIdx = i + 1;
+        break;
       }
-    } else if (cmd === 'find') {
-      if (args.includes('-delete')) {
-        mutating ??= 'find -delete';
-        targets.push(...operands);
+      if (arg.startsWith('--command=')) {
+        script = arg.slice('--command='.length);
+        scriptIdx = i;
+        break;
       }
-    } else if (cmd === 'git') {
-      let i = 0;
-      while (i < args.length && args[i].startsWith('-')) {
-        i += /^(?:-C|-c|--git-dir|--work-tree)$/.test(args[i]) ? 2 : 1;
+      if (!arg.startsWith('-') && !arg.startsWith('+')) break;
+    }
+    if (script !== null) {
+      const sub = analyzeBash(script, depth + 1);
+      merge(sub);
+      if (sub.mutating && scriptIdx !== -1 && scriptIdx + 2 < args.length) {
+        targets.push(...args.slice(scriptIdx + 2));
       }
-      const sub = args[i] ?? '';
-      const rest = args.slice(i + 1);
-      const isBranchDelete =
-        sub === 'branch' && rest.some((arg) => arg === '-d' || arg === '-D' || arg === '--delete');
-      if (GIT_MUTATING_SUBCOMMANDS.has(sub) || isBranchDelete) {
-        if (!(sub === 'stash' && (rest[0] === 'list' || rest[0] === 'show'))) {
-          mutating ??= `git ${sub}`;
-          targets.push(...rest.filter((arg) => arg && !arg.startsWith('-')));
-        }
+    }
+    for (const redir of redirects) {
+      if (redir.op === '<<<' && redir.target) {
+        merge(analyzeBash(redir.target, depth + 1));
       }
-    } else if (PKG_MANAGERS.has(cmd)) {
-      const sub = args.find((arg) => !arg.startsWith('-')) ?? '';
-      if (PKG_MUTATORS.has(sub)) {
-        mutating ??= `${cmd} ${sub}`;
+    }
+    if (
+      script === null &&
+      piped &&
+      !args.some(
+        (arg) => arg === '-n' || arg === '--noexec' || arg === '--version' || arg === '--help',
+      )
+    ) {
+      mutating ??= `${cmd} stdin`;
+    }
+  } else if (cmd === 'eval') {
+    const expr = (args[0] === '--' ? args.slice(1) : args).join(' ');
+    if (expr.trim()) merge(analyzeBash(expr, depth + 1));
+  } else if (cmd === 'sed' || cmd === 'gsed' || cmd === 'perl') {
+    if (args.some((arg) => /^-[A-Za-z]*i/.test(arg) || arg.startsWith('--in-place'))) {
+      mutating ??= `${cmd} -i`;
+      targets.push(...operands);
+    }
+  } else if (cmd === 'find') {
+    if (args.includes('-delete')) {
+      mutating ??= 'find -delete';
+      targets.push(...operands);
+    }
+    for (let i = 0; i < args.length; i += 1) {
+      if (args[i] !== '-exec' && args[i] !== '-execdir') continue;
+      const execWords = [];
+      for (let j = i + 1; j < args.length; j += 1) {
+        if (args[j] === ';' || args[j] === '+') break;
+        execWords.push(args[j]);
       }
-    } else if (cmd === 'python' || cmd === 'python3' || cmd === 'node') {
-      const scriptIdx = args.findIndex((arg) => arg === '-c' || arg === '-e');
-      if (scriptIdx !== -1) {
-        const inline = args[scriptIdx + 1] ?? '';
-        if (/\b(?:writeFile|appendFile|unlink|rmSync|mkdir|open\([^)]*['"][wa])/.test(inline)) {
-          mutating ??= `${cmd} inline write`;
+      if (execWords.length > 0) {
+        const sub = analyzeSimpleCommand(execWords, [], depth + 1);
+        if (sub.mutating) {
+          mutating ??= `find ${args[i]} ${sub.mutating}`;
+          for (const a of args) {
+            if (a.startsWith('-') || a === '(' || a === '!') break;
+            targets.push(a);
+          }
+          targets.push(...sub.targets);
         }
       }
     }
+  } else if (cmd === 'git') {
+    let i = 0;
+    while (i < args.length && args[i].startsWith('-')) {
+      i += /^(?:-C|-c|--git-dir|--work-tree)$/.test(args[i]) ? 2 : 1;
+    }
+    const sub = args[i] ?? '';
+    const rest = args.slice(i + 1);
+    const isBranchDelete =
+      sub === 'branch' && rest.some((arg) => arg === '-d' || arg === '-D' || arg === '--delete');
+    if (GIT_MUTATING_SUBCOMMANDS.has(sub) || isBranchDelete) {
+      if (!(sub === 'stash' && (rest[0] === 'list' || rest[0] === 'show'))) {
+        mutating ??= `git ${sub}`;
+        targets.push(...rest.filter((arg) => arg && !arg.startsWith('-')));
+      }
+    }
+  } else if (PKG_MANAGERS.has(cmd)) {
+    const sub = args.find((arg) => !arg.startsWith('-')) ?? '';
+    if (PKG_MUTATORS.has(sub)) {
+      mutating ??= `${cmd} ${sub}`;
+    }
+  } else if (cmd === 'python' || cmd === 'python3' || cmd === 'node') {
+    const scriptIdx = args.findIndex((arg) => arg === '-c' || arg === '-e');
+    if (scriptIdx !== -1) {
+      const inline = args[scriptIdx + 1] ?? '';
+      if (
+        /\b(?:writeFile|appendFile|unlink|rmSync|rmtree|rename|replace|mkdir|chmod|chown|copyfile|open\([^)]*['"][wa])/.test(
+          inline,
+        )
+      ) {
+        mutating ??= `${cmd} inline write`;
+      }
+    }
+  }
+
+  return { mutating, targets };
+}
+
+/** Inspects a shell command (and nested subshells/substitutions/wrappers) for mutations and target paths. */
+function analyzeBash(command, depth = 0) {
+  if (depth > MAX_PARSE_DEPTH || typeof command !== 'string' || !command.trim()) {
+    return { mutating: null, targets: [] };
+  }
+  let mutating = null;
+  const targets = [];
+  let virtualCwd = '';
+  const pushTarget = (target) => {
+    if (!target) return;
+    targets.push(target);
+    if (virtualCwd && !target.startsWith('/') && !target.startsWith('~')) {
+      targets.push(`${virtualCwd}/${target}`);
+    }
+  };
+
+  const { segments, nested } = parseShellSegments(command);
+  for (const segment of segments) {
+    for (const redir of segment.redirects) {
+      if (
+        (redir.op.startsWith('>') || redir.op.startsWith('&>')) &&
+        redir.target &&
+        redir.target !== '/dev/null'
+      ) {
+        mutating ??= `${redir.op} ${redir.target}`;
+        pushTarget(redir.target);
+      }
+    }
+    const checkWords = unwrapCommand(segment.words, []);
+    if (checkWords.length > 0 && baseName(checkWords[0]) === 'cd') {
+      const dir = checkWords.slice(1).find((arg) => !arg.startsWith('-')) ?? '';
+      if (!dir || dir === '~' || dir === '-') virtualCwd = '';
+      else if (dir.startsWith('/')) virtualCwd = dir;
+      else virtualCwd = virtualCwd ? `${virtualCwd}/${dir}` : dir;
+      continue;
+    }
+    const res = analyzeSimpleCommand(segment.words, segment.redirects, depth, segment.piped);
+    if (res.mutating) mutating ??= res.mutating;
+    for (const target of res.targets) pushTarget(target);
+  }
+  for (const snippet of nested) {
+    const sub = analyzeBash(snippet, depth + 1);
+    if (sub.mutating) mutating ??= sub.mutating;
+    for (const target of sub.targets) pushTarget(target);
   }
   return { mutating, targets };
 }

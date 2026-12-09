@@ -10,7 +10,7 @@ You write an Atd plugin's source in the user's project and use `atd plugin`, the
 The references hold the plugin contract. They are in `references/` beside this file, and Atd's own agent reads the same ones. Where they name a `plugin` tool op, that tool belongs to Atd's agent: use the `atd plugin` command named beside it. Read `references/layers.md` before deciding anything, read the others the plugin needs before writing it, and read them again when a check reports something:
 
 - `references/layers.md`: the four layers a plugin's parts come in, and how to choose the lowest one that does the job.
-- `references/manifest.md`: `plugin.json` and its `best.atd` extension, every declarative part (instructions, rules, commands, settings, presets, automations, triggers, skills and MCP servers, locales), and how a folder the user owns is developed.
+- `references/manifest.md`: `plugin.json` and its `best.atd` extension, every declarative part (instructions, agents, rules, commands, settings, presets, automations, triggers, skills and MCP servers, locales), and how a folder the user owns is developed.
 - `references/sdk.md`: the runtime. Covers `definePlugin`, the `(input, atd)` handler shape, settings and secrets, storage, texts, capabilities with `net.fetch`, tools and triggers, and the sandbox and its limits.
 - `references/hooks.md`: agent hooks. Covers events, modes, deadlines, answers, failures, and what the user sees of them.
 - `references/ui.md`: Atd's slots and where commands go, built-in entries, layout, host views, status items and themes.

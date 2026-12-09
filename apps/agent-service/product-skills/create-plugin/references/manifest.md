@@ -144,7 +144,7 @@ A plugin may declare read-only subagents that the parent agent delegates to by `
 - **`name`.** Item name, unique among the plugin's agents.
 - **`description`.** Non-empty plain text (1 to 4000 characters) telling the parent agent when to delegate to this subagent.
 - **`file`.** Plugin-relative path to a non-empty UTF-8 file of at most 200,000 characters; its trimmed contents become the subagent's system prompt.
-- **`tools`.** Optional list of up to 256 non-empty tool names (each at most 256 characters). Omit it or leave it empty to inherit the run's default subagent tool ceiling.
+- **`tools`.** Optional list of up to 256 non-empty tool names (each at most 256 characters). Supported Atd subagent tool names are `read`, `write`, `edit`, `bash`, `grep`, `find`, `ls`, `web_search`, and `fetch_content` (plus `command` for saved commands); unknown names are silently dropped at run time. Omit it or leave it empty to inherit the run's default subagent tool ceiling.
 - **`model`.** Optional model hint (1 to 256 characters, such as `inherit`). Atd runs subagents on the parent run's model, so the hint is kept in the normalized bundle and ignored at run time.
 - **Standalone subagents.** A plugin's subagent is read-only to the user, who can toggle it or duplicate it to Personal to edit it. A standalone subagent belongs in Personal agents (`create-subagent`), not a plugin.
 
