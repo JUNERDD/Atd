@@ -129,9 +129,15 @@ function SelectContent({
         onEscapeKeyDown={ignoreComposingEscape(onEscapeKeyDown)}
       >
         <SelectPointerGateContext.Provider value={pointerGate}>
-          <ScrollAreaRoot className="flex min-h-0 flex-1 flex-col">
+          <ScrollAreaRoot barInset="flush" className="flex min-h-0 flex-1 flex-col">
+            {/* Radix `item-aligned` runs its placement once in layout without re-clamping on
+                resize, so reserving a lane after maxHeight clamping would widen `w-max` past the
+                viewport edge and shift RTL item alignment off `SelectValue`. */}
             <SelectPrimitive.Viewport asChild>
-              <SelectScrollViewport className="h-auto min-h-0 flex-1" gutter="none">
+              <SelectScrollViewport
+                className="h-auto min-h-0 flex-1"
+                gutter={position === 'item-aligned' ? 'none' : 'auto'}
+              >
                 {children}
               </SelectScrollViewport>
             </SelectPrimitive.Viewport>

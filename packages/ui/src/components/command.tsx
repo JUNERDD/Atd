@@ -13,7 +13,7 @@ import {
 } from '@atd/ui/components/dialog';
 import { InputGroup, InputGroupAddon } from '@atd/ui/components/input-group';
 import { SearchIcon, CheckIcon } from 'lucide-react';
-import { ScrollArea, type ScrollGutter } from '@atd/ui/components/scroll-area';
+import { ScrollArea, type ScrollBarInset, type ScrollGutter } from '@atd/ui/components/scroll-area';
 
 function isCommandNavKey(event: React.KeyboardEvent<HTMLDivElement>): boolean {
   return (
@@ -126,12 +126,14 @@ function CommandInput({
 
 function CommandList({
   className,
-  gutter = 'none',
+  gutter = 'auto',
+  barInset = 'flush',
   scrollShadow = false,
   children,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List> & {
   gutter?: ScrollGutter;
+  barInset?: ScrollBarInset;
   /** The scroll area's soft content fade at the scrolled edges (`.scroll-shadowed`). */
   scrollShadow?: boolean;
 }) {
@@ -140,6 +142,7 @@ function CommandList({
       className={cn('min-h-0 max-h-72', className)}
       viewportClassName="max-h-[inherit]"
       gutter={gutter}
+      barInset={barInset}
       scrollShadow={scrollShadow}
     >
       <CommandPrimitive.List

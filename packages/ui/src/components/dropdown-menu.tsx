@@ -76,7 +76,7 @@ function DropdownMenuContent({
           <ScrollArea
             className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-8px)]"
             viewportClassName="max-h-[inherit]"
-            gutter="none"
+            barInset="flush"
           >
             {children}
           </ScrollArea>
@@ -289,7 +289,7 @@ function DropdownMenuSubContent({
         <ScrollArea
           className="max-h-[calc(var(--radix-dropdown-menu-content-available-height)-8px)]"
           viewportClassName="max-h-[inherit]"
-          gutter="none"
+          barInset="flush"
         >
           {children}
         </ScrollArea>

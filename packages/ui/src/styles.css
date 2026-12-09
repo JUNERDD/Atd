@@ -564,6 +564,65 @@
 
 @layer components {
   /*
+   * Shared `ScrollArea` geometry (`packages/ui/src/components/scroll-area.tsx`). By default a bar
+   * floats `--scroll-bar-inset` (4px; 5px to the 7px thumb) inside the root's edges so it clears
+   * borders and rounded corners, and a reserved lane (`data-lane-y` / `data-lane-x`) couples the
+   * viewport's margin to `--scroll-bar-size`, the matching inset, and `--scroll-bar-gap` (4px; 6px
+   * to the thumb). Surfaces whose parent already pads the edge pass `barInset="flush"`
+   * (`--scroll-bar-inset: 0px`), and any root may override individual edges with
+   * `--scroll-bar-inset-{top,bottom,start,end}`; resetting those on `[data-slot='scroll-area']`
+   * stops an outer scroller's overrides from leaking into a nested one.
+   */
+  [data-slot='scroll-area'] {
+    --scroll-bar-size: 0.625rem;
+    --scroll-bar-inset: 4px;
+    --scroll-bar-gap: 4px;
+    --scroll-bar-inset-top: initial;
+    --scroll-bar-inset-bottom: initial;
+    --scroll-bar-inset-start: initial;
+    --scroll-bar-inset-end: initial;
+  }
+  [data-slot='scroll-area'][data-bar-inset='flush'] {
+    --scroll-bar-inset: 0px;
+  }
+  [data-slot='scroll-area'] > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'] {
+    width: var(--scroll-bar-size);
+    margin-block-start: var(--scroll-bar-inset-top, var(--scroll-bar-inset));
+    margin-block-end: var(--scroll-bar-inset-bottom, var(--scroll-bar-inset));
+    margin-inline-end: var(--scroll-bar-inset-end, var(--scroll-bar-inset));
+    margin-inline-start: 0;
+  }
+  [data-slot='scroll-area'] > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] {
+    height: var(--scroll-bar-size);
+    margin-inline-start: var(--scroll-bar-inset-start, var(--scroll-bar-inset));
+    margin-inline-end: var(--scroll-bar-inset-end, var(--scroll-bar-inset));
+    margin-block-end: var(--scroll-bar-inset-bottom, var(--scroll-bar-inset));
+    margin-block-start: 0;
+  }
+  [data-slot='scroll-area-viewport'][data-lane-y='true'] {
+    margin-inline-end: calc(
+      var(--scroll-bar-size) + var(--scroll-bar-inset-end, var(--scroll-bar-inset)) +
+        var(--scroll-bar-gap)
+    );
+  }
+  [data-slot='scroll-area-viewport'][data-lane-x='true'] {
+    margin-block-end: calc(
+      var(--scroll-bar-size) + var(--scroll-bar-inset-bottom, var(--scroll-bar-inset)) +
+        var(--scroll-bar-gap)
+    );
+  }
+  /* Radix mounts a bar on any >0px difference, including 1px subpixel rounding; hide the bar
+     whenever the viewport stays within `OVERFLOW_THRESHOLD_PX` while keeping it mounted so Radix
+     retains its overflow style. */
+  [data-slot='scroll-area']:has(> [data-slot='scroll-area-viewport'][data-overflow-y='false'])
+    > [data-slot='scroll-area-scrollbar'][data-orientation='vertical'],
+  [data-slot='scroll-area']:has(> [data-slot='scroll-area-viewport'][data-overflow-x='false'])
+    > [data-slot='scroll-area-scrollbar'][data-orientation='horizontal'] {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /*
    * Soft content fade at the scrolled edges, after HeroUI's ScrollShadow fade variant: the
    * content itself dissolves over `--scroll-shadow-size` instead of sitting under a dark band,
    * so it stays clean on any (including translucent) background. The custom scrollbar is a

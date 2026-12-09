@@ -81,11 +81,11 @@ function AlertDialogContent({
 
 function AlertDialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <ScrollArea className="-m-1 min-h-0" scrollShadow>
+    <ScrollArea className="-mx-6 -my-1 min-h-0" gutter="none" scrollShadow>
       <div
         data-slot="alert-dialog-header"
         className={cn(
-          'grid min-w-0 grid-rows-[auto_1fr] place-items-center gap-1.5 p-1 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 group-data-[size=default]/alert-dialog-content:place-items-start group-data-[size=default]/alert-dialog-content:text-left group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]',
+          'grid min-w-0 grid-rows-[auto_1fr] place-items-center gap-1.5 px-6 py-1 text-center has-data-[slot=alert-dialog-media]:grid-rows-[auto_auto_1fr] has-data-[slot=alert-dialog-media]:gap-x-6 group-data-[size=default]/alert-dialog-content:place-items-start group-data-[size=default]/alert-dialog-content:text-left group-data-[size=default]/alert-dialog-content:has-data-[slot=alert-dialog-media]:grid-rows-[auto_1fr]',
           className,
         )}
         {...props}
