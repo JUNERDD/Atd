@@ -1,58 +1,58 @@
 category: productivity
 order: 407
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Linear
-  tagline: Search, triage, and update Linear issues and cycles from Atd.
-  summary: Connect your Linear workspace with one sign-in to inspect issues, track active cycles, and draft structured bug reports or project updates.
+  tagline: Search, triage, and manage Linear issues with a workflow skill.
+  summary: Connect Linear MCP with an official Apache-2.0 workflow skill to search issues, inspect active cycles, triage bugs, and update projects consistently.
   overview: |-
-    Keep engineering planning right beside your work. Connecting Linear lets Atd query issues across teams, inspect active cycle progress, read project specs, and update priorities or assignees.
+    Keep engineering planning right beside your work. Connecting Linear via OAuth lets Atd query issues across teams, inspect active cycle progress, read project specs, and update priorities or assignees.
 
-    Turn a debugging session into a clean, properly labeled Linear issue in seconds, while every write call waits for your approval.
+    The bundled curated Linear skill adds a structured discovery-first workflow so Atd confirms workspace teams, labels, and states before creating or updating tickets.
   uses:
-    - title: Triage incoming bugs fast
-      text: Search open issues across teams and highlight duplicates, regressions, or blockers before sprint planning.
-    - title: Create structured issues from context
-      text: Convert error traces or design notes into labeled, prioritized Linear issues with clear acceptance criteria.
-    - title: Track cycle and project health
-      text: Check what remains in the active cycle or review milestone progress straight from the task panel.
+    - title: Query issues and active cycles
+      text: Inspect sprint bottlenecks, unassigned bugs, and team workloads without leaving Atd.
+    - title: Triage with structured discovery
+      text: Follow a consistent workflow that checks teams, statuses, and duplicates before creating issues.
+    - title: Keep projects and milestones current
+      text: Update priorities, assignees, comments, and milestone status with explicit approval.
   demo:
     surface: panel
-    caption: Inspect high-priority Linear bugs for the current cycle and prepare a triage summary.
+    caption: Inspect active Linear cycle blockers and triage an incoming bug report.
     steps:
-      - user: Show high-priority Linear bugs assigned to Platform in the active cycle.
+      - user: List high-priority bugs in our current Linear cycle and check if OAuth timeout is already filed.
       - tool:
           name: linear:list_issues
-          input: team="Platform" priority="high" state="started"
+          input: cycle="current" priority=High
           output:
-            - ENG-412 · Webhook retry storm on 502 responses
-            - ENG-419 · Session refresh race under concurrent tabs
-      - agent: Found 2 high-priority issues in the active Platform cycle. Want me to summarize their latest comments or open a follow-up issue?
+            - ENG-418 · OAuth token refresh fails after sleep (In Progress)
+            - ENG-425 · WebSocket reconnect spike on wake (Todo)
+      - agent: Found 2 high-priority bugs in the current cycle—ENG-418 already tracks the OAuth refresh timeout. Want me to add your repro notes as a comment?
 zh:
   title: Linear
-  tagline: 在 Atd 中直接检索、分拣并更新 Linear 议题与迭代。
-  summary: 一键登录 Linear 工作区，在对话中查询跨团队议题、追踪当前 Cycle 进度，并快速起草规范的缺陷单与项目更新。
+  tagline: 借助精选工作流技能检索、分诊并维护 Linear 议题与迭代。
+  summary: 一键连接 Linear MCP 并内置 Apache-2.0 精选工作流技能，规范查询团队议题、跟踪当前迭代进度并准确创建或更新工单。
   overview: |-
-    无需在浏览器标签页之间来回切换，把研发排期无缝融入日常任务流。连接 Linear 后，Atd 可以检索议题、项目里程碑与当前迭代状态。
+    让研发排期与日常编码紧密衔接。通过 OAuth 连接 Linear 后，Atd 可以跨团队查询议题、查看当前迭代进展、阅读项目说明，并在你确认后更新优先级或负责人。
 
-    你可以直接把排障结论整理为带标签和优先级的规范 Linear 议题，所有创建与修改操作均受审批确认保护。
+    内置精选 Linear 技能提供先查后改的标准化流程，在新建或变更工单前先确认所属团队、状态流与标签，避免重复建单与字段错配。
   uses:
-    - title: 快速分拣线上缺陷
-      text: 跨团队检索未关闭议题，在迭代计划会前迅速梳理重复项与阻塞点。
-    - title: 从上下文一键建单
-      text: 将报错堆栈或讨论记录整理为结构清晰、标签完整的 Linear 议题。
-    - title: 实时掌握迭代健康度
-      text: 在任务面板中直接询问当前 Cycle 剩余工作量与项目里程碑风险。
+    - title: 速查议题与当前迭代进度
+      text: 快速定位未分配缺陷、高优阻塞项与各成员当前迭代负荷。
+    - title: 规范化缺陷分诊与查重
+      text: 遵循先检索团队状态与已有议题的流程，创建结构清晰的工单。
+    - title: 同步项目与里程碑状态
+      text: 经你确认后更新负责人、优先级、评论与项目进度更新。
   demo:
     surface: panel
-    caption: 查询 Platform 团队当前迭代高优缺陷并准备分拣摘要。
+    caption: 查看 Linear 当前迭代高优缺陷并排查是否已有重复单。
     steps:
-      - user: 帮我列出 Platform 团队当前迭代里的高优先级缺陷。
+      - user: 列出当前 Linear 迭代里的高优缺陷，顺便看下 OAuth 超时问题有没有人提过。
       - tool:
           name: linear:list_issues
-          input: team="Platform" priority="high" state="started"
+          input: cycle="current" priority=High
           output:
-            - ENG-412 · 502 响应触发 Webhook 重试风暴
-            - ENG-419 · 多标签并发下的会话刷新竞争
-      - agent: 当前迭代共有 2 条高优先级缺陷。需要我帮你汇总最新评论，还是新建一条关联跟踪单？
+            - ENG-418 · 休眠后 OAuth 令牌刷新失败（进行中）
+            - ENG-425 · 唤醒时 WebSocket 重连激增（待办）
+      - agent: 当前迭代有 2 个高优缺陷，其中 ENG-418 已记录 OAuth 刷新超时问题。需要我把你的复现步骤补充为评论吗？

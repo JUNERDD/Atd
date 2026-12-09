@@ -1,16 +1,16 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "slack",
-  "version": "1.0.0",
-  "description": "Connect Atd to Slack to search channels and threads, read shared files, and post messages with your Slack app credentials.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Slack with official MCP workspace tools, Slack platform & Block Kit skills, and slash commands for channel digests, standups, and announcements.",
   "homepage": "https://docs.slack.dev/ai/mcp-server/",
-  "repository": "https://github.com/JUNERDD/Atd",
+  "repository": "https://github.com/slackapi/slack-skills-plugin",
   "license": "MIT",
   "author": {
     "name": "Atd",
     "url": "https://atd.best"
   },
-  "keywords": ["slack", "chat", "messaging", "channels", "collaboration"],
+  "keywords": ["slack", "chat", "messaging", "channels", "block-kit", "slash-commands", "skills"],
   "extensions": {
     "best.atd": {
       "engines": {
@@ -20,7 +20,63 @@
       "contributes": {
         "settings": {
           "schema": "settings.schema.json"
-        }
+        },
+        "commands": [
+          {
+            "name": "channel-digest",
+            "title": "%cmd.channelDigest.title%",
+            "description": "Get a digest of recent activity across multiple Slack channels.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/channel-digest.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<#channel-1, #channel-2>"
+          },
+          {
+            "name": "draft-announcement",
+            "title": "%cmd.draftAnnouncement.title%",
+            "description": "Draft a well-formatted Slack announcement and save it as a draft.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/draft-announcement.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<topic or context>"
+          },
+          {
+            "name": "find-discussions",
+            "title": "%cmd.findDiscussions.title%",
+            "description": "Find discussions about a specific topic across Slack channels.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/find-discussions.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<topic>"
+          },
+          {
+            "name": "standup",
+            "title": "%cmd.standup.title%",
+            "description": "Generate a standup update based on your recent Slack activity.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/standup.md"
+            },
+            "placements": ["slash"]
+          },
+          {
+            "name": "summarize-channel",
+            "title": "%cmd.summarizeChannel.title%",
+            "description": "Summarize recent activity and active threads in a Slack channel.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/summarize-channel.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<#channel>"
+          }
+        ]
       },
       "mcpAuth": {
         "slack": {

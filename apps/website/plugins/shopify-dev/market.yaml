@@ -1,57 +1,59 @@
 category: business
 order: 534
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Shopify Dev
-  tagline: Validate Shopify GraphQL schemas, Liquid themes, and official docs.
-  summary: Run Shopify official local developer tooling with zero credentials required to validate Admin and Storefront GraphQL queries and search docs.
+  tagline: Build Shopify apps, themes, and Functions with official skills.
+  summary: Pair the local Shopify Dev MCP server with MIT Shopify AI Toolkit skills for Admin & Storefront GraphQL, Liquid themes, Hydrogen, Functions, Polaris UI, and UCP.
   overview: |-
-    Build Shopify apps, themes, and Functions faster with grounded schema validation. This official ISC-licensed local tool requires no store credentials and never touches live merchant data—it gives your agent direct access to current Shopify developer documentation, Admin and Storefront GraphQL schemas, and query validation.
+    Ship valid Shopify code faster with live schema introspection and official Shopify engineering references. The local Shopify Dev MCP validates Admin and Storefront GraphQL queries, Liquid themes, and developer docs in real time.
 
-    Atd runs it locally with built-in runtime support after your one-time launch confirmation.
+    Four curated MIT skills from Shopify AI Toolkit add deep coverage for Admin/Customer/Custom Data APIs, Shopify CLI, Liquid themes, Hydrogen, Shopify Functions, Flow, Polaris UI extensions, POS UI, billing, and Universal Commerce Protocol (UCP).
   uses:
-    - title: Validate GraphQL queries
-      text: Check Admin and Storefront GraphQL operations against the exact Shopify API version schema.
-    - title: Search up-to-date Shopify docs
-      text: Pull authoritative guides for Checkout UI extensions, Shopify Functions, and Liquid tags.
-    - title: Avoid deprecated fields
-      text: Catch removed mutations, changed input types, and pagination rules before deploying.
+    - title: Validate GraphQL and Shopify CLI flows
+      text: Introspect Admin and Storefront schemas, write ShopifyQL queries, and manage metafields cleanly.
+    - title: Author Liquid themes & Hydrogen
+      text: Build Online Store sections and blocks or headless Hydrogen storefronts backed by theme validation.
+    - title: Ship Functions & Polaris extensions
+      text: Implement Checkout, Admin, Customer Account, and POS UI extensions plus Shopify Functions and Flow.
+    - title: Prepare billing & App Store review
+      text: Verify app pricing APIs, Payments Apps rules, and Shopify App Store submission checklists.
   demo:
     surface: panel
-    caption: Validate a Shopify Admin GraphQL mutation against the current API schema.
+    caption: Validate a Shopify Admin GraphQL mutation and Liquid block against live schemas.
     steps:
-      - user: Validate my Shopify Admin GraphQL query for updating inventory quantities.
+      - user: Write an Admin GraphQL mutation to set a product metafield and validate it against the latest schema.
       - tool:
-          name: shopify-dev:validate_graphql
-          input: api="admin" operation="inventorySetQuantities"
+          name: shopify-dev:validate_graphql_codeblocks
+          input: api=admin version=2025-10
           output:
-            - 'Schema: Admin API 2026-10 · Valid'
-            - 'Reminder: ignoreCompareQuantity is optional; pass reason="correction"'
-      - agent: Your inventorySetQuantities mutation validates cleanly against Admin API 2026-10. Just include reason="correction" in the input payload.
+            - 'Schema valid: metafieldsSet input matches 2025-10 Admin API'
+      - agent: Generated and validated the `metafieldsSet` mutation against the 2025-10 Admin GraphQL schema, including `userErrors` handling.
 zh:
   title: Shopify Dev
-  tagline: 校验 Shopify GraphQL 模式、Liquid 主题与官方开发文档。
-  summary: 零密钥运行 Shopify 官方本地开发工具，即时校验 Admin/Storefront GraphQL 查询并检索最新文档。
+  tagline: 结合本地 MCP 与官方 AI Toolkit 技能开发 Shopify 应用与主题。
+  summary: 集成官方 Shopify Dev 本地 MCP 与 MIT 许可的 Shopify AI Toolkit 技能，覆盖 Admin/Storefront GraphQL、Liquid、Hydrogen、Functions 与 Polaris 扩展。
   overview: |-
-    借助官方模式校验高效开发 Shopify 应用、主题与 Functions。这款 ISC 开源本地工具无需店铺凭据、不接触线上商户数据，可直接提供最新 Shopify 官方开发文档、Admin 与 Storefront GraphQL Schema 查询及语法校验。
+    借助实时 Schema 校验与 Shopify 官方开发指南，更快交付可靠的电商应用与主题。本地 Shopify Dev MCP 可实时校验 Admin 与 Storefront GraphQL 查询、Liquid 主题以及最新官方文档。
 
-    在首次启动确认后即可于本机开箱即用。
+    内置来自 MIT 许可 Shopify AI Toolkit 的 4 项精选技能，完整覆盖 Admin/客户/自定义数据 API、Shopify CLI、Liquid 与 Hydrogen 店铺、Shopify Functions、Flow、Polaris 界面扩展、应用计费及 UCP 协议。
   uses:
-    - title: 精准校验 GraphQL 查询
-      text: 对照指定版本 Shopify API Schema 验证 Admin 与 Storefront 查询语句。
-    - title: 检索最新官方开发文档
-      text: 即时查阅 Checkout UI 扩展、Shopify Functions 与 Liquid 模板规范。
-    - title: 规避废弃字段与类型错误
-      text: 上线前提前发现已弃用变更接口与参数类型不匹配问题。
+    - title: 校验 GraphQL 与 Shopify CLI 工作流
+      text: 实时内省 Admin 与 Storefront Schema，规范编写 ShopifyQL 与元字段操作。
+    - title: 开发 Liquid 主题与 Hydrogen 店铺
+      text: 按官方区块与模板规范构建在线商店主题或无头 Hydrogen 店面。
+    - title: 构建 Functions 与 Polaris 扩展
+      text: 开发结账、后台、客户账户与 POS 界面扩展以及高性能 Shopify Functions。
+    - title: 核查应用计费与商店上架规范
+      text: 对照官方指南检查订阅计费接口、支付应用规范与 App Store 审核清单。
   demo:
     surface: panel
-    caption: 对照最新 Shopify Admin API 模式校验库存更新 GraphQL 变更语句。
+    caption: 针对最新 Shopify Admin Schema 生成并校验商品元字段变更。
     steps:
-      - user: 帮我校验一下更新库存数量的 Shopify Admin GraphQL 查询是否符合最新版本。
+      - user: 帮我写一个设置商品 metafield 的 Admin GraphQL mutation，并按最新 Schema 校验。
       - tool:
-          name: shopify-dev:validate_graphql
-          input: api="admin" operation="inventorySetQuantities"
+          name: shopify-dev:validate_graphql_codeblocks
+          input: api=admin version=2025-10
           output:
-            - Schema：Admin API 2026-10 · 校验通过
-            - 提示：建议在输入参数中显式传入 reason="correction"
-      - agent: 你的 inventorySetQuantities 变更语句已通过 Admin API 2026-10 校验，只需在输入对象中补充 reason="correction" 即可。
+            - Schema 校验通过：metafieldsSet 参数符合 2025-10 Admin API
+      - agent: 已生成并通过 2025-10 Admin GraphQL 校验的 `metafieldsSet` 变更语句，同时补全了 `userErrors` 错误处理。

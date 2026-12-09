@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "notion",
-  "version": "1.0.0",
-  "description": "Connect Atd to Notion to search workspaces, read and edit pages, add comments, and manage databases.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Notion with official MCP workspace access and curated Notion Cookbook & CLI skills for wikis, databases, meeting briefs, and Notion Apps.",
   "homepage": "https://developers.notion.com/docs/mcp",
-  "repository": "https://github.com/JUNERDD/Atd",
+  "repository": "https://github.com/makenotion/notion-cookbook",
   "license": "MIT",
   "author": {
     "name": "Atd",
     "url": "https://atd.best"
   },
-  "keywords": ["notion", "wiki", "docs", "databases", "knowledge-base"]
+  "keywords": ["notion", "wiki", "docs", "databases", "knowledge-base", "notion-apps", "skills"]
 }

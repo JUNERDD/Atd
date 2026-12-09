@@ -1,57 +1,59 @@
 category: productivity
 order: 425
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Box
-  tagline: Search enterprise Box files and extract document insights safely.
-  summary: Connect your Box Content Cloud using your Box app credentials to find files, extract text, and ask Box AI questions right from Atd.
+  tagline: Operate Box Content Cloud & Box AI with skills and guardrails.
+  summary: Connect Box MCP with official Box skills for Box AI, legal workflows, Box CLI, and SDK development—paired with built-in enterprise safety guardrails.
   overview: |-
-    Work with governed enterprise documents without downloading sensitive files locally. Enter your Box Developer Console credentials once—the secret stays safely in macOS Keychain—and sign in with your Box account.
+    Work securely with enterprise files and Box AI right from Atd. Enter your Box Developer app credentials once—kept safely in macOS Keychain—to search content, extract document answers with Box AI, and manage folders with your real Box permissions.
 
-    Search folders, extract clauses from contracts, or summarize project files while honoring your organization’s Box permissions and admin policies.
+    This bundle ships official Box MCP, legal operations (contracts, intake, M&A virtual data rooms), Box CLI, and SDK skills, plus mandatory Box MCP safety guardrails that confirm destructive edits, hub changes, and collaborator comments.
   uses:
-    - title: Locate governed enterprise files
-      text: Search Box folders, metadata, and file contents with your existing Box permissions.
-    - title: Extract text and key terms
-      text: Pull structured fields, dates, and summaries from PDFs, agreements, and reports.
-    - title: Leverage Box AI in workflow
-      text: Ask questions across approved enterprise documents without leaving your task.
+    - title: Query files with Box AI governance
+      text: Prefer in-platform Box AI Q&A and extraction that respects enterprise permissions and audit logs.
+    - title: Automate legal workflows on Box
+      text: Run contract template comparisons, client intake checks, and role-scoped M&A virtual data rooms.
+    - title: Operate Box CLI & SDK integrations
+      text: Automate bulk folder tasks via Box CLI or build resilient Python and TypeScript SDK apps.
+    - title: Enforce enterprise safety guardrails
+      text: Built-in Box MCP instructions require confirmation before overwrites, comments, hub edits, or doc-gen runs.
   demo:
     surface: panel
-    caption: Search Box Legal folders for an executed NDA and extract renewal terms.
+    caption: Use Box AI to compare an incoming NDA against your standard contract template.
     steps:
-      - user: Find the signed NDA with Horizon Labs in Box and check its expiration date.
+      - user: Compare the Acme NDA in our Legal Intake folder against our standard mutual NDA using Box AI.
       - tool:
-          name: box:search_files
-          input: query="Horizon Labs NDA" folder="Legal"
+          name: box:ai_qa_multi_file
+          input: files=["Acme_NDA.pdf", "Standard_Mutual_NDA.pdf"]
           output:
-            - Horizon_Labs_Mutual_NDA_Signed.pdf · Legal/Executed
-            - 'Effective: 2025-03-01 · Term: 3 years (expires 2028-03-01)'
-      - agent: Found "Horizon_Labs_Mutual_NDA_Signed.pdf" in Legal/Executed. It took effect on March 1, 2025 with a 3-year term expiring March 1, 2028.
+            - '3 material deviations found: 5-year survival, non-solicit clause, Delaware venue'
+      - agent: Box AI flagged 3 material deviations in Acme_NDA.pdf (5-year term, added non-solicit, venue change). Would you like links to the files or a redline summary?
 zh:
   title: Box
-  tagline: 在 Atd 中安全检索企业 Box 内容云并提取文档要点。
-  summary: 使用你的 Box 应用凭据连接安全内容云，在对话中查找受管文件、提取合同条款并调用 Box AI 分析文档。
+  tagline: 结合官方技能与安全护栏操作 Box 内容云与 Box AI。
+  summary: 连接 Box MCP 并内置官方 Box AI、法务合规流程、Box CLI 与 SDK 开发技能，同时附带强制生效的企业级安全确认护栏。
   overview: |-
-    无需将敏感企业文档下载至本地，即可在对话中高效查阅分析。填入你的 Box 开发者控制台客户端 ID 与密钥（安全存于 macOS 钥匙串）并完成登录后即可使用。
+    在 Atd 中安全高效地处理企业文件与 Box AI 任务。配置一次 Box 开发者应用凭据（保存在 macOS 钥匙串中），即可按本人真实权限检索企业内容、调用 Box AI 问答与信息抽取。
 
-    支持按组织权限检索文件夹、提取合同与报告正文，并严格遵循 Box 企业治理策略。
+    插件内置 Box 官方 MCP、合同审阅与并购数据室等法务工作流、Box CLI 与 SDK 技能，并附带强制安全护栏：涉及文件覆盖、Hub 变更、公开批注或文档批量生成前都会先向你确认。
   uses:
-    - title: 精准检索受管企业文件
-      text: 按原有 Box 权限检索目录、元数据与文件内容，快速找到归档资料。
-    - title: 自动提取正文与关键条款
-      text: 从合同、PDF 与业务报告中提炼生效日期、核心条款与摘要。
-    - title: 在工作流中结合 Box AI
-      text: 围绕已授权的企业文档直接提问对比，加速法务与业务审阅。
+    - title: 优先使用合规的 Box AI 处理
+      text: 直接在 Box 平台内完成文档问答与信息抽取，遵循企业权限与审计策略。
+    - title: 自动化合同与数据室法务流程
+      text: 支持合同条款比对、客户准入核查与按角色隔离的并购虚拟数据室搭建。
+    - title: 编写 Box CLI 与 SDK 集成
+      text: 使用官方指南完成命令行批量运维以及 Python/TypeScript SDK 与限流重试开发。
+    - title: 内置企业内容安全护栏
+      text: 写操作、Hub 调整与协作评论均需先确认，并先询问粘贴正文还是仅提供链接。
   demo:
     surface: panel
-    caption: 检索 Box 法务目录中的已签署保密协议并核对到期日。
+    caption: 调用 Box AI 将外部 NDA 合同与标准模板进行条款比对。
     steps:
-      - user: 在 Box 里找一下与 Horizon Labs 签署的 NDA，帮我确认到期时间。
+      - user: 用 Box AI 把 Legal Intake 里的 Acme NDA 和我们的标准双向 NDA 模板对比一下。
       - tool:
-          name: box:search_files
-          input: query="Horizon Labs NDA" folder="Legal"
+          name: box:ai_qa_multi_file
+          input: files=["Acme_NDA.pdf", "Standard_Mutual_NDA.pdf"]
           output:
-            - Horizon_Labs_Mutual_NDA_Signed.pdf · Legal/Executed
-            - 生效日期：2025-03-01 · 有效期 3 年（2028-03-01 到期）
-      - agent: 已在 Legal/Executed 找到《Horizon_Labs_Mutual_NDA_Signed.pdf》，协议自 2025 年 3 月 1 日生效，有效期 3 年，将于 2028 年 3 月 1 日到期。
+            - 发现 3 处实质性差异：5 年保密期、新增竞业禁止条款、管辖地变更
+      - agent: Box AI 在 Acme_NDA.pdf 中识别出 3 处实质差异（5 年期限、新增非招揽条款与管辖地变更）。需要我先附上 Box 链接还是直接整理修订要点？

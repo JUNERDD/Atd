@@ -1,14 +1,39 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "webflow",
-  "version": "1.0.0",
-  "description": "Connect Atd to Webflow to manage CMS collections, site pages, SEO metadata, and safe staging publishes via OAuth.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Webflow MCP with 5 curated official skills covering CMS workflows, accessibility & SEO audits, safe publishing, Designer interactions, Code Components, Cloud, and the Webflow subagent.",
   "homepage": "https://developers.webflow.com/",
-  "repository": "https://github.com/JUNERDD/Atd",
+  "repository": "https://github.com/webflow/webflow-skills",
   "license": "MIT",
   "author": {
     "name": "Atd",
     "url": "https://atd.best"
   },
-  "keywords": ["webflow", "cms", "website", "marketing", "seo"]
+  "keywords": [
+    "webflow",
+    "cms",
+    "website",
+    "marketing",
+    "seo",
+    "accessibility",
+    "code-components",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "webflow-agent",
+            "description": "Webflow specialist subagent with MCP integration for CMS management, WCAG/SEO site audits, safe publishing, broken-link checks, asset optimization, and structured reporting.",
+            "file": "agents/webflow-agent.md"
+          }
+        ]
+      }
+    }
+  }
 }

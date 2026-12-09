@@ -1,14 +1,23 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "semrush",
-  "version": "1.0.0",
-  "description": "Connect Atd to Semrush for read-only SEO keyword research, backlink audits, competitor traffic analysis, PPC intelligence, and AI visibility tracking.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Semrush MCP with 4 curated official SEO skills covering keyword research, SERP analysis, competitor gaps, content briefs, backlinks, technical SEO, and JSON-LD schema.",
   "homepage": "https://developer.semrush.com/api/mcp/",
-  "repository": "https://github.com/JUNERDD/Atd",
-  "license": "MIT",
+  "repository": "https://github.com/semrush/skills",
+  "license": "Apache-2.0",
   "author": {
     "name": "Atd",
     "url": "https://atd.best"
   },
-  "keywords": ["semrush", "seo", "keywords", "backlinks", "marketing", "competitors"]
+  "keywords": [
+    "semrush",
+    "seo",
+    "keywords",
+    "backlinks",
+    "marketing",
+    "competitors",
+    "serp",
+    "skills"
+  ]
 }

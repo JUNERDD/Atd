@@ -1,57 +1,63 @@
 category: business
 order: 502
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: PayPal
-  tagline: Manage PayPal invoices, orders, disputes, and shipment tracking.
-  summary: Connect your PayPal business account with one-click sign-in to create invoices, track orders, inspect disputes, and review subscription plans.
+  tagline: Manage PayPal commerce & integrations with skills and /doctor.
+  summary: Connect PayPal MCP with official PayPal AI Toolkit skills, 18 payment/webhook references, and slash commands for setup, sandbox, diagnostics, and error lookup.
   overview: |-
-    Run day-to-day commerce operations directly from Atd. Sign in to your PayPal business account to review incoming orders, draft or send invoices, inspect open customer disputes, and attach shipment tracking details.
+    Run commerce operations and build rock-solid PayPal integrations from Atd. Sign in to your PayPal account to manage invoices, orders, disputes, subscriptions, and shipment tracking via MCP.
 
-    Read-only lookups keep your billing and fulfillment context close at hand, while every action that sends an invoice, issues a refund, or updates an order waits for your explicit confirmation.
+    Bundled Apache-2.0 skills and 18 upstream references from `paypal/AI-Toolkit` cover Checkout, JS SDK v6, Subscriptions, Invoicing, Payouts, Webhooks, 3DS, Venmo, BNPL, and Fastlane—plus `/setup`, `/sandbox`, `/doctor`, `/explain-error`, and `/test-accounts` slash commands.
   uses:
-    - title: Draft and track invoices
-      text: Create itemized PayPal invoices, check payment status, and spot overdue balances quickly.
-    - title: Monitor orders and refunds
-      text: Look up transaction details, verify captures, and prepare customer refunds with clear audit summaries.
-    - title: Review disputes and shipments
-      text: Surface open buyer disputes and attach carrier tracking numbers to fulfill orders cleanly.
+    - title: Diagnose integrations with /doctor
+      text: Scan codebases, webhooks, credentials, and live MCP probes with `/doctor` and `/explain-error`.
+    - title: Accelerate sandbox & test scenarios
+      text: Use `/setup`, `/sandbox`, and `/test-accounts` for webhook tunneling and decline/BNPL test flows.
+    - title: Build with 18 PayPal best-practice guides
+      text: Follow official references for Orders v2, JS SDK v6, Subscriptions, 3DS, Venmo, Payouts, and Fastlane.
+    - title: Operate live invoices, orders & disputes
+      text: Create invoices, inspect orders and disputes, and attach shipment tracking with user approval.
   demo:
     surface: panel
-    caption: Review open PayPal disputes and check matching order details before responding.
+    caption: Diagnose a PayPal API error and verify sandbox webhook configuration.
     steps:
-      - user: List any open PayPal customer disputes that need attention this week.
+      - command:
+          title: /explain-error
+          hint: INSTRUMENT_DECLINED
       - tool:
-          name: paypal:list_disputes
-          input: status="OPEN" limit=10
+          name: paypal:list_orders
+          input: status=PAYER_ACTION_REQUIRED limit=5
           output:
-            - PP-D-88412 · $149.00 USD · Item not received · reply due in 4 days
-            - PP-D-88439 · $64.50 USD · Duplicate charge inquiry · under review
-      - agent: There are 2 open disputes. PP-D-88412 ($149.00) has a response deadline in 4 days—would you like me to pull the shipment tracking for that order?
+            - Order 5O190127TN364715T · funding source declined by issuer
+      - agent: '`INSTRUMENT_DECLINED` is a recoverable issuer decline—prompt the buyer to pick another funding source on the same order via `actions.restart()` instead of creating a duplicate order.'
 zh:
   title: PayPal
-  tagline: 在 Atd 中处理 PayPal 发票、订单、争议与物流追踪。
-  summary: 一键登录你的 PayPal 商业账号，快速查询订单、起草发送发票、跟进客户争议并维护订阅与物流单号。
+  tagline: 借助官方 AI Toolkit 技能与诊断命令管理 PayPal 支付与集成。
+  summary: 连接 PayPal MCP，内置官方 AI Toolkit 技能、18 篇支付与 Webhook 参考手册以及 `/setup`、`/sandbox`、`/doctor`、`/explain-error` 等斜杠命令。
   overview: |-
-    在对话中直接处理 PayPal 商业收单与账单运营。登录账号后，智能体可以核查订单状态、整理未付发票、排查待处理买家争议，并查询商品目录与订阅计划。
+    在 Atd 中一站式处理 PayPal 商业运营与支付接口开发。连接你的 PayPal 商业账号即可通过 MCP 管理账单、订单、争议、订阅与物流单号。
 
-    所有查询操作即时返回，而发送发票、发起退款或更新订单等变更动作均会在执行前征求你的明确确认。
+    内置来自 `paypal/AI-Toolkit`（Apache-2.0）的官方技能与 18 份深度参考，覆盖 Checkout、JS SDK v6、订阅、账单、打款、Webhooks、3DS、Venmo、BNPL 与 Fastlane，并配备 `/setup`、`/sandbox`、`/doctor`、`/explain-error` 与 `/test-accounts` 快捷命令。
   uses:
-    - title: 起草与追踪商业发票
-      text: 快速创建明细发票、查看收款进度并筛选逾期未付账单。
-    - title: 核查订单与退款流程
-      text: 检索交易详情与扣款状态，在确认后规范发起退款。
-    - title: 跟进争议与物流信息
-      text: 汇总待响应买家争议，并核对或补充包裹承运商追踪号。
+    - title: 用 /doctor 与 /explain-error 排查故障
+      text: 扫描代码与 Webhook 配置，快速解读 PayPal API 错误码并给出修复方案。
+    - title: 一键调通沙箱与测试账号场景
+      text: 通过 `/setup`、`/sandbox` 与 `/test-accounts` 配置本地回调与拒付/分期测试。
+    - title: 对照 18 份官方支付最佳实践
+      text: 规范接入 Orders v2、JS SDK v6、3DS 验证、订阅扣款与 Fastlane 结账。
+    - title: 处理账单、订单与交易争议
+      text: 经确认后通过 MCP 创建账单、查询订单、跟进争议并回传物流跟踪信息。
   demo:
     surface: panel
-    caption: 查看 PayPal 待处理客户争议，并进一步核对对应物流单号。
+    caption: 快速解读 PayPal 错误码并结合订单状态给出恢复方案。
     steps:
-      - user: 帮我查一下本周需要处理的 PayPal 客户争议。
+      - command:
+          title: /explain-error
+          hint: INSTRUMENT_DECLINED
       - tool:
-          name: paypal:list_disputes
-          input: status="OPEN" limit=10
+          name: paypal:list_orders
+          input: status=PAYER_ACTION_REQUIRED limit=5
           output:
-            - PP-D-88412 · $149.00 USD · 未收到商品 · 4 天后截止回复
-            - PP-D-88439 · $64.50 USD · 重复扣款问询 · 审核中
-      - agent: 目前有 2 笔待处理争议，其中 PP-D-88412（$149.00）将在 4 天后截止回复。需要我帮你查这笔订单的物流追踪记录吗？
+            - 订单 5O190127TN364715T · 发卡行拒绝该支付方式
+      - agent: '`INSTRUMENT_DECLINED` 属于可恢复拒付：建议在原订单上调用 `actions.restart()` 引导买家更换支付方式，无需重复创建新订单。'

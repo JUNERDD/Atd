@@ -1,58 +1,62 @@
 category: design
 order: 602
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Canva
-  tagline: Create, brand-check, resize, and export Canva designs.
-  summary: Connect your Canva account to search designs, generate editable decks and campaign visuals, and export PNG, PDF, or PPTX files.
+  tagline: Create, brand-check, autofill, and resize Canva designs in Atd.
+  summary: Connect Canva MCP with 5 curated official Canva skills covering campaign creation, brand compliance, comment feedback, Brand Template autofill, bulk creation, and Canva CLI.
   overview: |-
-    Turn rough briefs and release notes into polished visual assets without leaving your workspace. Once connected to your Canva account, Atd can search existing templates, create editable presentations and social posts, and export ready-to-share files.
+    Turn briefs, product data, and review threads into polished, on-brand Canva designs without leaving your workspace. Connect your Canva account to search templates, generate editable layouts, and export PNG, PDF, or PPTX files.
 
-    Keep every visual on-brand by working inside your Canva workspace and Brand Kit permissions, with clear approval prompts before creating or exporting assets.
+    Five curated Apache-2.0 skills from `canva-sdks/canva-skills` guide MCP tool routing, flyers/ads/social campaigns, brand-kit checks, reviewer comment implementation, data-driven Brand Template autofill, social resizing, and `canva api` CLI workflows.
   uses:
-    - title: Draft editable launch decks
-      text: Turn a product brief or outline into a multi-slide Canva presentation you can refine anytime.
-    - title: Produce multi-size campaign visuals
-      text: Generate and resize social graphics, banners, and event covers across channels in one pass.
-    - title: Export ready-to-publish assets
-      text: Search team designs, inspect comments, and export final copies as PNG, PDF, PPTX, or MP4.
+    - title: Create flyers, ads & social campaigns
+      text: Generate editable Instagram posts, carousels, flyers, thumbnails, and coordinated multi-channel campaigns.
+    - title: Audit brand kits & apply feedback
+      text: Check designs for off-brand colors, fonts, or logos and implement reviewer comment threads directly.
+    - title: Autofill & bulk-create from data
+      text: Populate Brand Templates from structured fields or CSV rows and resize cleanly across social channels.
+    - title: Automate Connect APIs via Canva CLI
+      text: Use official `canva api` workflows for scripted exports, asset management, and template setup.
   demo:
     surface: panel
-    caption: Create an on-brand release deck in Canva and export it for review.
+    caption: Run a Canva brand check and resize an approved launch visual for social channels.
     steps:
-      - user: Create a 6-slide launch deck in Canva for our Q4 release and export a PDF preview.
+      - user: Check our Q2 Launch Hero design against the Atd brand kit and resize it for LinkedIn and Instagram.
       - tool:
-          name: canva:generate_design
-          input: type="presentation" title="Q4 Release Highlights" slides=6
+          name: canva:get_design
+          input: design="Q2 Launch Hero"
           output:
-            - Created editable design DAG8x1qP (6 slides)
-            - Exported preview PDF (2.4 MB)
-      - agent: Your 6-slide Q4 Release Highlights deck is ready in Canva, along with a PDF preview link for quick review.
+            - 'Brand check: 1 off-palette accent (#2563EB -> #111111)'
+            - Generated LinkedIn (1200x627) & Instagram (1080x1350) variants
+      - agent: Fixed the off-palette accent to match your brand kit and created editable LinkedIn and Instagram variants ready for export.
 zh:
   title: Canva
-  tagline: 在对话中生成、排版并导出 Canva 品牌设计物料。
-  summary: 连接你的 Canva 账号，快速检索团队模板、生成可编辑演示文稿与社媒海报，并导出多格式成品。
+  tagline: 借助官方技能创作、品牌校验、批量填充并适配 Canva 设计。
+  summary: 连接 Canva MCP 并内置 5 项官方技能，涵盖多渠道社媒创作、品牌规范检查、评审意见落实、品牌模板批量填充与 Canva CLI 自动化。
   overview: |-
-    无需离开当前任务，即可把产品简报和发布要点转化为可编辑的视觉物料。连接 Canva 账号后，Atd 可检索已有设计、按主题生成演示文稿与活动海报，并导出为 PNG、PDF、PPTX 或 MP4。
+    在工作区直接把创意简报、商品数据与评审意见转化为符合品牌规范的可编辑 Canva 设计。连接 Canva 账号后可检索模板、生成演示与社媒视觉，并导出 PNG、PDF 或 PPTX 文件。
 
-    所有操作严格遵循你在 Canva 中的个人或团队品牌套件权限，新建与导出动作均需经你确认后执行。
+    内置来自 `canva-sdks/canva-skills`（Apache-2.0）的 5 项精选技能，覆盖 MCP 工具调度、海报与社媒活动创作、品牌配色与字体审计、批量落实评论修改、模板数据填充、多平台尺寸适配及 `canva api` 命令行流程。
   uses:
-    - title: 一键起草可编辑演示文稿
-      text: 将产品大纲或季度复盘整理为多页 Canva 幻灯片，后续随时可在网页端微调细节。
-    - title: 批量产出多尺寸宣传图
-      text: 围绕同一发布主题生成并适配不同比例的社媒配图、头图与活动海报。
-    - title: 检索并导出发布成品
-      text: 查找团队既有设计稿、查看评审批注，并直接导出高分辨率 PNG、PDF 或 PPTX。
+    - title: 创作海报、广告与社媒矩阵
+      text: 一键生成可编辑的宣传单、商品广告、视频封面、轮播图与全渠道活动视觉。
+    - title: 品牌合规审查与批注落实
+      text: 对照品牌套件检查色板、字体与 Logo 规范，并自动消化评审评论修改设计。
+    - title: 模板数据填充与多尺寸适配
+      text: 基于表格批量生成品牌模板设计，并快速重排为各社媒平台尺寸。
+    - title: 通过 Canva CLI 自动化导出
+      text: 使用官方 `canva api` 指南驱动资产管理、模板配置与批量导出任务。
   demo:
     surface: panel
-    caption: 按发布提纲生成 6 页 Canva 演示文稿并导出预览 PDF。
+    caption: 对照品牌规范审计 Canva 主视觉并批量生成社媒尺寸。
     steps:
-      - user: 帮我在 Canva 新建一份 6 页 Q4 发布亮点演示文稿，并导出 PDF 预览。
+      - user: 按品牌套件检查一下 Q2 Launch Hero 设计稿，再适配成 LinkedIn 和 Instagram 尺寸。
       - tool:
-          name: canva:generate_design
-          input: type="presentation" title="Q4 发布亮点" slides=6
+          name: canva:get_design
+          input: design="Q2 Launch Hero"
           output:
-            - 已创建可编辑设计稿 DAG8x1qP（共 6 页）
-            - 已生成预览 PDF（2.4 MB）
-      - agent: 6 页《Q4 发布亮点》演示文稿已在 Canva 创建完成，同时附上了 PDF 预览链接方便团队审阅。
+            - '品牌检查：发现 1 处非品牌色（#2563EB -> #111111）'
+            - 已生成 LinkedIn（1200x627）与 Instagram（1080x1350）变体
+      - agent: 已将偏离品牌色的点缀修正为规范色值，并生成可直接导出或微调的 LinkedIn 与 Instagram 版本。

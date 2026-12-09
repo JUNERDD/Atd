@@ -1,58 +1,62 @@
 category: business
 order: 527
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Semrush
-  tagline: Research SEO keywords, backlinks, competitors, and brand visibility.
-  summary: Sign in to your Semrush account to inspect keyword rankings, backlink profiles, competitor organic traffic, PPC ads, and AI search visibility.
+  tagline: Run keyword, SERP, backlink, and technical SEO audits in Atd.
+  summary: Connect Semrush MCP with 4 curated official SEO skills covering keyword research, SERP analysis, competitor gaps, content briefs, backlinks, technical SEO, and JSON-LD.
   overview: |-
-    Bring live SEO and competitive marketing data straight into your content and growth workflows. Sign in to your Semrush plan to research keyword difficulty and search volume, audit referring domains, benchmark competitor traffic trends, and track AI brand visibility without exporting spreadsheets.
+    Bring live SEO and competitive marketing data straight into your content and growth workflows. Sign in to your Semrush plan to inspect keyword difficulty, backlink profiles, competitor traffic, PPC data, and AI search visibility without exporting spreadsheets.
 
-    Semrush queries are read-only and use your existing Semrush plan and API unit balance.
+    Bundled official Semrush skills structure eight core SEO workflows into four focused playbooks: keyword & SERP analysis, competitor gap & content briefs, backlink & internal link audits, and technical SEO & JSON-LD schema markup.
   uses:
-    - title: Discover high-intent keywords
-      text: Check search volume, keyword difficulty, intent, and SERP leaders before outlining content.
-    - title: Benchmark competitor traffic
-      text: Compare organic and paid search visibility, top landing pages, and keyword gaps against rivals.
-    - title: Audit backlinks and site health
-      text: Inspect referring domains, authority scores, and technical SEO issues in one thread.
+    - title: Research keywords & top-10 SERPs
+      text: Classify search intent, filter difficulty and volume, and dissect winning SERP formats.
+    - title: Map competitor gaps & content briefs
+      text: Find shared search rivals, prioritize missing topics, and produce writer-ready SEO briefs.
+    - title: Audit backlinks & internal links
+      text: Review referring domains, toxic patterns, orphan pages, crawl depth, and hub-and-spoke plans.
+    - title: Run technical SEO & schema checks
+      text: Inspect crawlability, canonicals, Core Web Vitals, and draft verified JSON-LD structured data.
   demo:
     surface: panel
-    caption: Compare keyword gaps and organic search volume in Semrush before content planning.
+    caption: Run a Semrush competitor gap analysis and draft a prioritized SEO content brief.
     steps:
-      - user: Find top non-branded keyword gaps between acme.io and rival.io in the US.
+      - user: Run a competitor keyword gap for atd.best and draft a content brief for our top opportunity.
       - tool:
-          name: semrush:keyword_gap
-          input: domain="acme.io" competitor="rival.io" database="us" limit=3
+          name: semrush:domain_organic_search_keywords
+          input: domain="atd.best" database="us"
           output:
-            - 'workflow automation templates · vol 14,800 · KD 42 · rival #3'
-            - 'webhook retry best practices · vol 5,400 · KD 29 · rival #2'
-      - agent: 'Two high-opportunity US keyword gaps stood out: "workflow automation templates" (14.8k vol, KD 42) and "webhook retry best practices" (5.4k vol, KD 29).'
+            - 'Top gap: "macOS AI agent plugins" (Vol 6.4K, KD 34, Commercial)'
+            - 'SERP leaders: docs + interactive showcase pages'
+      - agent: Identified "macOS AI agent plugins" as the highest-value low-KD gap and assembled a writer-ready brief with title, H2 outline, and JSON-LD FAQ schema.
 zh:
   title: Semrush
-  tagline: 开展 Semrush 关键词研究、外链审计与竞品 SEO 洞察。
-  summary: 一键登录 Semrush 账号，实时分析搜索关键词、外链权威度、竞品自然流量、广告投放与 AI 品牌可见度。
+  tagline: 结合官方 SEO 技能开展关键词、SERP、外链与技术站内审计。
+  summary: 连接 Semrush MCP 并内置 4 项官方 SEO 技能，涵盖关键词研究、SERP 分析、竞品差距、内容大纲、外链与内链审计、技术 SEO 及 JSON-LD 结构化数据。
   overview: |-
-    将实时 SEO 与竞品营销情报直接融入内容规划与增长分析。登录你的 Semrush 付费账号后，智能体可查询关键词搜索量与竞争难度、审计外链分布、对比竞品自然与付费流量走势，并追踪品牌在 AI 搜索中的曝光表现。
+    将实时 SEO 与竞品增长数据直接引入内容与市场工作流。登录你的 Semrush 账号后，无需导出繁琐表格即可查询关键词难度、外链质量、竞品流量与 AI 搜索可见度。
 
-    查询均为只读分析，消耗你现有 Semrush 计划内的 API 额度。
+    内置 Semrush 官方 8 大 SEO 工作流技能，系统化覆盖关键词与 SERP 分析、竞品差距与内容简报、外链与内链审计，以及技术 SEO 诊断与 JSON-LD 标记编写。
   uses:
-    - title: 挖掘高转化潜力词
-      text: 在内容选题前核查搜索量、关键词难度（KD）、用户意图与首页排名站点。
-    - title: 拆解竞品流量格局
-      text: 对比竞品核心着陆页、自然与 PPC 流量走势以及关键词覆盖缺口。
-    - title: 审计外链与站点健康
-      text: 快速查看引荐域名质量、权威评分与常见技术 SEO 问题。
+    - title: 挖掘关键词与拆解 SERP 格局
+      text: 按搜索意图与难度筛选高价值词，分析首页前 10 的胜出内容形态。
+    - title: 识别竞品差距并输出内容简报
+      text: 定位真实搜索竞品的流量缺口，直接生成包含标题与大纲的撰写规范。
+    - title: 审计外链风险与站内链接结构
+      text: 排查低质外链、孤岛页面与抓取深度，规划主题集群内链方案。
+    - title: 技术 SEO 体检与 JSON-LD 生成
+      text: 核查抓取索引、规范标签与核心网页指标，并输出经过验证的结构化数据。
   demo:
     surface: panel
-    caption: 在 Semrush 中对比我方与竞品在美国市场的非品牌关键词缺口。
+    caption: 通过 Semrush 分析竞品关键词差距并生成内容简报。
     steps:
-      - user: 帮我查一下 acme.io 相比 rival.io 在美国市场最重要的非品牌关键词缺口。
+      - user: 帮我用 Semrush 分析 atd.best 的竞品关键词差距，并给机会最大的词写份内容简报。
       - tool:
-          name: semrush:keyword_gap
-          input: domain="acme.io" competitor="rival.io" database="us" limit=3
+          name: semrush:domain_organic_search_keywords
+          input: domain="atd.best" database="us"
           output:
-            - workflow automation templates · 月搜 14,800 · KD 42 · 竞品第 3 名
-            - webhook retry best practices · 月搜 5,400 · KD 29 · 竞品第 2 名
-      - agent: 发现了两个高性价比关键词缺口：“workflow automation templates”（月搜 1.48 万，KD 42）与“webhook retry best practices”（月搜 5,400，KD 29）。
+            - 高优机会词："macOS AI agent plugins"（月搜索 6.4K，KD 34）
+            - 首页胜出形态：产品文档 + 交互演示页
+      - agent: 已锁定高性价比机会词「macOS AI agent plugins」，并输出完整内容简报、H2 结构与可验证的 JSON-LD FAQ 标记。

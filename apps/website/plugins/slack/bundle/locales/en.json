@@ -2,5 +2,10 @@
   "settings.clientId.title": "Slack App Client ID",
   "settings.clientId.desc": "Client ID from your workspace’s configured Slack App.",
   "settings.clientSecret.title": "Slack App Client Secret",
-  "settings.clientSecret.desc": "Client secret for your Slack App, stored securely in your macOS Keychain."
+  "settings.clientSecret.desc": "Client secret for your Slack App, stored securely in your macOS Keychain.",
+  "cmd.channelDigest.title": "Channel Digest",
+  "cmd.draftAnnouncement.title": "Draft Announcement",
+  "cmd.findDiscussions.title": "Find Discussions",
+  "cmd.standup.title": "Slack Standup",
+  "cmd.summarizeChannel.title": "Summarize Channel"
 }

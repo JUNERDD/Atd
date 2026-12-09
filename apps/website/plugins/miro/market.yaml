@@ -1,57 +1,59 @@
 category: productivity
 order: 434
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Miro
-  tagline: Read, summarize, and build Miro boards and diagrams in Atd.
-  summary: Sign in to your Miro team to turn brainstorming stickies into structured specs or generate architecture and flow diagrams directly on a board.
+  tagline: Visualize codebases, run visual PR reviews, and extract Miro specs.
+  summary: Connect Miro MCP with official Miro AI skills to diagram codebases on boards, generate visual PR code reviews, and extract board specs into local files.
   overview: |-
-    Bridge visual workshops and written execution effortlessly. Connecting Miro lets Atd inspect boards in your authorized team, cluster sticky notes, extract workshop outcomes, and create new diagrams or frames.
+    Bridge visual collaboration and engineering execution. Connecting Miro lets Atd read live boards, synthesize sticky notes, generate notation-correct diagrams, and turn visual architecture canvases into structured specs.
 
-    Turn a messy discovery board into a clean product brief in minutes, while every board edit waits for your confirmation.
+    Bundled official Miro AI skills cover explaining codebases on Miro boards, creating visual PR reviews with risk assessments, extracting boards into `.miro/specs/`, and driving Miro MCP tools cleanly.
   uses:
-    - title: Turn workshops into specs
-      text: Read sticky notes, frames, and comments on a Miro board and synthesize structured product requirements.
-    - title: Generate diagrams directly on boards
-      text: Create system flowcharts, user journeys, or architecture maps from text descriptions.
-    - title: Organize brainstorm clusters
-      text: Group ideas by theme and highlight top priorities after team retrospectives or planning sessions.
+    - title: Diagram codebases on Miro boards
+      text: Generate clean, notation-correct architecture and data-flow diagrams from your repository.
+    - title: Build visual PR code reviews
+      text: Turn pull requests or local diffs into structured Miro review boards with risk callouts and source links.
+    - title: Extract board specs to local files
+      text: Export Miro documents, diagrams, prototypes, tables, and frames into `.miro/specs/` for implementation.
+    - title: Synthesize workshops and canvases
+      text: Read sticky notes and board frames via Miro MCP to summarize workshops or plan sprints.
   demo:
     surface: panel
-    caption: Read a Miro quarterly planning board and group sticky notes into themes.
+    caption: Explain a repository's architecture on a Miro board using official diagramming conventions.
     steps:
-      - user: Summarize the sticky notes in the Q3 Ideation frame on our Miro Product Roadmap board.
+      - user: Create an architecture overview of our auth service on our Engineering Miro board.
       - tool:
-          name: miro:read_board_items
-          input: board="Product Roadmap" frame="Q3 Ideation"
+          name: miro:create_diagram
+          input: board="Engineering Architecture" layout="layered-flow"
           output:
-            - 24 sticky notes across 3 columns
-            - 'Top clusters: Faster search (9), Mobile offline (8), Team roles (7)'
-      - agent: 'Synthesized 24 sticky notes in Q3 Ideation into 3 themes: faster search (9 notes), mobile offline support (8), and granular team roles (7). Want me to draft a PRD outline?'
+            - Created 12 nodes, 15 connectors inside frame "Auth Service Flow"
+      - agent: Added the Auth Service architecture frame to your Engineering board with token flow, session store, and OAuth callback paths.
 zh:
   title: Miro
-  tagline: 在 Atd 中读取、提炼并生成 Miro 协作白板与架构图。
-  summary: 一键授权你的 Miro 团队，将白板便利贴与头脑风暴一键转化为结构化产品规格，或直接生成流程图与架构图。
+  tagline: 在 Miro 白板可视化代码架构、开展可视化 PR 评审并提取需求文档。
+  summary: 连接 Miro MCP 并集成官方 Miro AI 技能，支持将代码库绘制为规范架构图、生成可视化 PR 评审白板，以及将白板方案提取为本地规范文件。
   overview: |-
-    打通可视化工作坊与文字落地之间的最后一公里。连接 Miro 后，Atd 可以读取授权团队中的协作白板、梳理便利贴与画框，并在白板上创建新的图表与卡片。
+    打通白板视觉协作与工程实现。连接 Miro 后，Atd 可以读取实时白板内容、归类整理便利贴、生成符号规范的架构图，并将设计画布转化为可落地的研发方案。
 
-    几分钟内就能把发散的头脑风暴整理成清晰方案，所有白板写入都会先经你确认。
+    内置官方 Miro AI 技能集，涵盖代码库白板可视化讲解、带风险评估与源码链接的可视化 PR 评审、白板提取至 `.miro/specs/` 以及 Miro MCP 最佳实践。
   uses:
-    - title: 把工作坊画布转为产品规格
-      text: 读取白板便利贴、画框与评论，快速提炼成结构化需求文档。
-    - title: 自然语言生成白板图表
-      text: 根据文字描述直接在 Miro 白板上绘制流程图、用户旅程或系统架构图。
-    - title: 自动归类复盘与脑暴灵感
-      text: 在迭代复盘或规划会后按主题聚类想法并标出高优议题。
+    - title: 在白板绘制代码架构图
+      text: 按标准图表符号将代码库模块、数据流与调用关系清晰呈现到 Miro 白板。
+    - title: 生成可视化 PR 代码评审
+      text: 把 PR 或本地 diff 转化为带风险分级与源码跳转的评审画布。
+    - title: 提取白板方案到本地目录
+      text: 将白板中的文档、流程图、原型与表格结构化导出至 `.miro/specs/`。
+    - title: 汇总工作坊便利贴与共识
+      text: 读取研讨会白板并提炼行动项、架构决策与迭代计划。
   demo:
     surface: panel
-    caption: 读取 Miro 季度规划白板中的便利贴并按主题聚类总结。
+    caption: 按官方绘图规范在 Miro 白板上生成认证服务架构图。
     steps:
-      - user: 帮我汇总一下 Miro 产品路线图白板里 Q3 Ideation 画框中的所有便利贴。
+      - user: 在我们的 Engineering Miro 白板上画一张 auth 服务的架构总览图。
       - tool:
-          name: miro:read_board_items
-          input: board="Product Roadmap" frame="Q3 Ideation"
+          name: miro:create_diagram
+          input: board="Engineering Architecture" layout="layered-flow"
           output:
-            - 共读取 3 列 24 张便利贴
-            - 高频主题：搜索提速（9）、移动端离线（8）、团队权限（7）
-      - agent: 已将 Q3 Ideation 的 24 张便利贴归纳为三大主题：搜索提速（9 条）、移动端离线（8 条）与精细化团队权限（7 条）。需要我据此起草 PRD 大纲吗？
+            - 已在画框「Auth Service Flow」中创建 12 个节点与 15 条连线
+      - agent: 已在 Engineering 白板生成 Auth Service 架构画框，标注了令牌流转、会话存储与 OAuth 回调链路。

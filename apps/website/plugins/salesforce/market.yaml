@@ -1,57 +1,63 @@
 category: business
 order: 524
-updated: 2026-12-08
+updated: '2026-12-09'
 en:
   title: Salesforce
-  tagline: Query and update Salesforce Org accounts, opportunities, and cases.
-  summary: Connect your Salesforce External Client App to inspect accounts, opportunities, contacts, and Org metadata with read-only or read-write scope.
+  tagline: Develop, query, and audit Salesforce orgs with official sf-skills.
+  summary: Connect Salesforce MCP with 6 curated Apache-2.0 sf-skills, 6 slash commands, and 2 subagents for Apex, SOQL, Flows, LWC, DevOps Center, and Well-Architected reviews.
   overview: |-
-    Access enterprise Salesforce data safely from Atd. Enter the External Client App Consumer Key configured by your Salesforce administrator, select read-only or full object access, and sign in with your Salesforce credentials to query accounts, opportunities, cases, and schema metadata.
+    Bring enterprise Salesforce development and org administration into Atd. Connect your Salesforce Org using your External Client App Consumer Key with strict `.salesforce.com` host pinning.
 
-    Your Salesforce profile permissions and sharing rules apply automatically, and Atd confirms every record write before executing.
+    Curated Apache-2.0 skills from `forcedotcom/sf-skills` cover Apex & bulk tests, SOQL/SOSL, metadata XML & Flows, SFDX org lifecycles, DevOps Center & LWC, and Well-Architected & Code Analyzer audits—paired with 6 slash commands and `salesforce-dev` plus `architecture-review` subagents.
   uses:
-    - title: Inspect accounts and opportunities
-      text: Query enterprise accounts, open opportunities, renewal dates, and executive sponsors fast.
-    - title: Review support cases and SLAs
-      text: Check escalated customer cases alongside open deal context before account reviews.
-    - title: Explore Org objects and fields
-      text: Inspect custom object schemas and field names accurately before drafting updates.
+    - title: Author Apex, SOQL, Flows & LWC
+      text: Generate governor-limit-safe Apex classes, bulk tests, selective SOQL, Flows, and accessible LWC.
+    - title: Manage SFDX orgs & metadata safely
+      text: Retrieve, ground, and deploy metadata with `/setup`, `/status`, `/org`, `/project`, and `/login`.
+    - title: Run Well-Architected code audits
+      text: Delegate read-only Trusted/Easy/Adaptable reviews to `architecture-review` and Code Analyzer.
+    - title: Operate DevOps Center & security
+      text: Resolve promotion conflicts, configure permission sets, and set up Shield Platform Encryption.
   demo:
     surface: panel
-    caption: Query Salesforce enterprise opportunities closing in the next 30 days.
+    caption: Check connected Salesforce org status and run a Well-Architected review.
     steps:
-      - user: List Salesforce opportunities in Commit stage closing within the next 30 days.
+      - command:
+          title: /status
       - tool:
-          name: salesforce:query_records
-          input: object="Opportunity" stage="Commit" close_days=30
+          name: salesforce:org_status
+          input: target-org=sandbox-dev
           output:
-            - 'Apex Manufacturing · $185,000 · Commit · Close Dec 20 · Owner: D. Brooks'
-            - 'Helios Telecom · $120,000 · Commit · Close Dec 29 · Owner: R. Lin'
-      - agent: 'Found 2 Commit opportunities closing in the next 30 days totaling $305,000: Apex Manufacturing ($185k) and Helios Telecom ($120k).'
+            - 'Org: sandbox-dev (Enterprise, API v63.0)'
+            - 'Project: 48 Apex classes, 22 LWC, 14 Flows'
+      - agent: Connected to `sandbox-dev` (API v63.0). Want me to run the `architecture-review` subagent across your Apex triggers and permission sets?
 zh:
   title: Salesforce
-  tagline: 查询与维护 Salesforce 企业客户、商机、工单与对象元数据。
-  summary: 填入 Salesforce 管理员配置的外部应用 Consumer Key 并登录授权，安全查询账户、商机与平台对象数据。
+  tagline: 结合官方 sf-skills 开发、查询并评审 Salesforce Org。
+  summary: 连接 Salesforce MCP，内置 6 项精选 Apache-2.0 sf-skills、6 个斜杠命令与 2 个子代理，覆盖 Apex、SOQL、Flow、LWC、DevOps Center 与 Well-Architected 架构评审。
   overview: |-
-    在 Atd 中安全接入企业级 Salesforce Org。输入管理员预先创建的 External Client App Consumer Key，选择只读（sobject-reads）或读写（sobject-all）访问模式并完成登录，即可查询客户档案、商机进度、服务工单及自定义对象结构。
+    将企业级 Salesforce 开发与 Org 管理能力带入 Atd。使用 External Client App Consumer Key 连接你的 Salesforce Org，并严格限定 `.salesforce.com` 域名安全策略。
 
-    全程继承你的 Salesforce 角色与数据共享权限，所有记录写入操作均需你逐一确认。
+    精选自 `forcedotcom/sf-skills`（Apache-2.0）的 6 项核心技能涵盖 Apex 与批量测试、SOQL/SOSL、元数据与 Flow、SFDX Org 生命周期、DevOps Center 与 LWC 以及 Well-Architected 架构与代码扫描，并配备 6 个快捷命令与 `salesforce-dev`、`architecture-review` 子代理。
   uses:
-    - title: 查询大客户与在途商机
-      text: 快速检索企业客户档案、商机阶段、续约日期与关键干系人。
-    - title: 联动核查客户服务工单
-      text: 在业务复盘前同步查看升级工单与在途商机风险。
-    - title: 读取平台对象与字段元数据
-      text: 准确了解自定义对象与字段定义，减少报表与写入差错。
+    - title: 规范编写 Apex、SOQL、Flow 与 LWC
+      text: 生成符合并发与配额限制的 Apex、251+ 批量测试、高效 SOQL 与无障碍 LWC 组件。
+    - title: 高效管理 SFDX Org 与元数据
+      text: 通过 `/setup`、`/status`、`/org`、`/project` 等命令快速体检环境并安全部署元数据。
+    - title: 开展 Well-Architected 架构审计
+      text: 调用只读 `architecture-review` 子代理与 Code Analyzer 输出带源码定位的评估报告。
+    - title: 协同 DevOps Center 与安全配置
+      text: 排查管道合并冲突、生成最小权限集并配置 Shield 平台加密策略。
   demo:
     surface: panel
-    caption: 查询 Salesforce 中未来 30 天内处于 Commit 阶段的重点商机。
+    caption: 查看已连接的 Salesforce Org 状态并准备开展架构评审。
     steps:
-      - user: 帮我查一下 Salesforce 里未来 30 天结单且处于 Commit 阶段的商机。
+      - command:
+          title: /status
       - tool:
-          name: salesforce:query_records
-          input: object="Opportunity" stage="Commit" close_days=30
+          name: salesforce:org_status
+          input: target-org=sandbox-dev
           output:
-            - Apex Manufacturing · $185,000 · Commit · 12 月 20 日结单 · 负责人：D. Brooks
-            - Helios Telecom · $120,000 · Commit · 12 月 29 日结单 · 负责人：R. Lin
-      - agent: 未来 30 天内处于 Commit 阶段的商机共有 2 笔，合计 $305,000：Apex Manufacturing（$185k）与 Helios Telecom（$120k）。
+            - 'Org: sandbox-dev（Enterprise，API v63.0）'
+            - 项目统计：48 个 Apex 类、22 个 LWC、14 个 Flow
+      - agent: 当前已连接 `sandbox-dev`（API v63.0）。需要我启动 `architecture-review` 子代理审阅你的 Apex 触发器与权限集吗？

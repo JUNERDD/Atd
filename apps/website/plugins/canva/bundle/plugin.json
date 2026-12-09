@@ -1,14 +1,14 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "canva",
-  "version": "1.0.0",
-  "description": "Connect Atd to Canva to generate, edit, review, resize, and export presentations, social graphics, and branded assets.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Canva MCP with 5 curated official skills covering design creation, brand checks, comment feedback, Brand Template autofill, bulk resizing, and Canva CLI.",
   "homepage": "https://www.canva.dev/docs/connect/",
-  "repository": "https://github.com/JUNERDD/Atd",
-  "license": "MIT",
+  "repository": "https://github.com/canva-sdks/canva-skills",
+  "license": "Apache-2.0",
   "author": {
     "name": "Atd",
     "url": "https://atd.best"
   },
-  "keywords": ["canva", "design", "presentations", "social-media", "branding"]
+  "keywords": ["canva", "design", "presentations", "social-media", "branding", "autofill", "skills"]
 }

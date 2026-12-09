@@ -1,58 +1,62 @@
 category: productivity
 order: 404
-updated: 2026-12-08
+updated: '2026-12-09'
 shelfFeatured: true
 en:
   title: Atlassian Rovo
-  tagline: Search and update Jira, Confluence, Bitbucket, and Loom together.
-  summary: Connect your Atlassian Cloud workspace with one sign-in to inspect issues, read Confluence specs, check pull requests, and update tickets.
+  tagline: Operate Jira, Confluence, and Bitbucket with official Rovo skills.
+  summary: Connect Atlassian Rovo MCP with 5 curated official skills for Jira triage, sprint dashboards, Teamwork Graph knowledge, release readiness, code explanation, and ADS.
   overview: |-
     Bring Jira, Confluence, Jira Service Management, Compass, Bitbucket, and Loom into one connected workflow. Atlassian Rovo inherits your exact Atlassian Cloud permissions so Atd only sees what you can access.
 
-    Draft Jira issues from design docs, summarize Confluence pages before meetings, or trace related tickets and pull requests without juggling browser tabs.
+    Bundled official Atlassian MCP skills guide bug triage, spec-to-backlog generation, meeting task capture, Teamwork Graph decision tracing, release readiness assessments, code explanation, and Atlassian Design System artifacts.
   uses:
-    - title: Triage and update Jira issues
-      text: Search sprints, inspect blockers, transition statuses, and create linked issues with approval.
-    - title: Read and draft Confluence pages
-      text: Pull architecture decisions, product specs, and meeting notes straight into your active task.
-    - title: Connect code, incidents, and Loom
-      text: Cross-reference Bitbucket pull requests, JSM incidents, and Loom updates in one thread.
+    - title: Triage bugs and convert specs to Jira
+      text: Deduplicate Jira issues, turn Confluence specs into Epics, and capture meeting action items.
+    - title: Trace decisions and catch up fast
+      text: Query Teamwork Graph across Confluence and Jira for catch-up digests, prior art, and decision trails.
+    - title: Assess releases and dependency maps
+      text: Evaluate milestone readiness and map upstream or downstream cross-team dependencies.
+    - title: Explain code and build ADS artifacts
+      text: Search connected repositories to explain product behavior and style pages with Atlassian Design System tokens.
   demo:
     surface: panel
-    caption: Search Jira blockers and link them to the matching Confluence launch spec.
+    caption: Run a release readiness assessment across Jira issues and Confluence specs.
     steps:
-      - user: Find open release blockers in Jira project CORE and pull the rollout plan from Confluence.
+      - user: Check if release 2.4 is ready to ship and flag any unresolved Jira blockers.
       - tool:
-          name: atlassian-rovo:search
-          input: query="project = CORE AND priority = High" products="jira,confluence"
+          name: atlassian:search
+          input: jql="fixVersion = 2.4 AND status != Done"
           output:
-            - CORE-284 · Fix webhook timeout under load (In Progress)
-            - Confluence · Q2 Core Rollout Checklist (Updated 2h ago)
-      - agent: Found 1 high-priority blocker (CORE-284) and the latest Q2 Core Rollout Checklist in Confluence. Want me to summarize launch readiness?
+            - 3 open issues in 2.4 (1 High priority bug)
+            - 'Confluence Release 2.4 Checklist: 2 items pending'
+      - agent: Release 2.4 has 1 high-priority open bug (PLAT-812) and 2 unchecked QA sign-offs on the Confluence checklist. Want a full go/no-go summary?
 zh:
   title: Atlassian Rovo
-  tagline: 一站式联动 Jira、Confluence、Bitbucket 与 Loom。
-  summary: 一键登录 Atlassian Cloud，在 Atd 中跨产品检索与更新 Jira 任务、Confluence 文档、Bitbucket 代码评审与 Loom 视频记录。
+  tagline: 结合官方 Rovo 技能协同操作 Jira、Confluence 与 Bitbucket。
+  summary: 一键连接 Atlassian Rovo MCP，内置 5 项官方技能，覆盖 Jira 缺陷分诊、需求拆解、Teamwork Graph 知识溯源、发布评估与代码解析。
   overview: |-
-    通过单一官方连接打通 Jira、Confluence、Jira Service Management、Compass、Bitbucket 与 Loom。所有查询均继承你在 Atlassian Cloud 中的真实账号权限。
+    将 Jira、Confluence、JSM、Compass、Bitbucket 与 Loom 汇入同一条协作工作流。Atlassian Rovo 严格继承你的 Atlassian Cloud 账号权限，确保只读取你可见的内容。
 
-    无论是在会前速览 Confluence 方案、根据排障结论创建 Jira 缺陷，还是关联代码评审与工单状态，都不必离开当前工作面板。
+    插件内置 Atlassian 官方 MCP 技能集，涵盖缺陷查重分诊、Confluence 方案转 Jira 任务、会议待办提取、团队知识与决策溯源、发布就绪评估、仓库代码原理解释以及 Atlassian Design System 规范。
   uses:
-    - title: 高效检索与流转 Jira 工单
-      text: 查询迭代阻塞项、核对优先级，并在确认后创建或流转关联任务。
-    - title: 速读与起草 Confluence 文档
-      text: 直接拉取产品需求、技术方案与会议纪要，为当前任务补充准确上下文。
-    - title: 串联代码、告警与 Loom 同步
-      text: 在同一对话里对照 Bitbucket 合并请求、服务台工单与 Loom 录屏摘要。
+    - title: 缺陷分诊与方案拆解排期
+      text: 自动查重 Jira 缺陷、将 Confluence 方案拆解为 Epic 与子任务并输出迭代看板。
+    - title: 跨工具知识检索与决策溯源
+      text: 通过 Teamwork Graph 汇总请假回归动态、查找团队已有尝试并回溯历史决策。
+    - title: 发布就绪评估与依赖映射
+      text: 跨项目核查版本里程碑状态，梳理上下游团队与服务依赖关系。
+    - title: 代码行为解读与 ADS 设计规范
+      text: 检索关联代码库以通俗语言解释产品逻辑，并套用官方 Atlassian 设计系统令牌。
   demo:
     surface: panel
-    caption: 检索 Jira 项目高优阻塞项并对照 Confluence 发布清单。
+    caption: 跨 Jira 与 Confluence 核查 2.4 版本发布就绪状态。
     steps:
-      - user: 查一下 Jira CORE 项目里未解决的高优阻塞，再把 Confluence 里的发布计划找出来。
+      - user: 帮我评估一下 2.4 版本是否具备发布条件，列出未关闭的 Jira 阻塞缺陷。
       - tool:
-          name: atlassian-rovo:search
-          input: query="project = CORE AND priority = High" products="jira,confluence"
+          name: atlassian:search
+          input: jql="fixVersion = 2.4 AND status != Done"
           output:
-            - CORE-284 · 高并发下 Webhook 超时修复（进行中）
-            - Confluence · Q2 核心版本发布检查清单（2 小时前更新）
-      - agent: 找到 1 条高优阻塞项 CORE-284，以及 2 小时前更新的《Q2 核心版本发布检查清单》。需要我汇总当前发布就绪情况吗？
+            - 2.4 版本尚有 3 个未完成单（含 1 个高优缺陷）
+            - Confluence 2.4 发布清单：2 项待签核
+      - agent: 2.4 版本仍有 1 个高优缺陷（PLAT-812）及 2 项 QA 签核未完成，当前建议暂缓发布。需要我生成完整发布评估报告吗？
