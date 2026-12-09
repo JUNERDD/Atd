@@ -1,9 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import type { AppSummary } from '@atd/agent-contracts';
-import { SettingsEditorPlaceholder } from '../settings/settings-page-placeholder';
 import { ExtensionLoadError } from '../service/extension-detail-fields';
 import { AppConfirmDialog } from './app-dialogs';
 import { AppDetailPage } from './app-detail-page';
+import { AppDetailPagePlaceholder } from './app-detail-placeholder';
 import { useAppActions } from './use-app-actions';
 import { useAppConfirmations } from './use-app-confirmations';
 import './apps.css';
@@ -45,7 +45,7 @@ export function ExtensionAppPage({
       ) : error !== null ? (
         <ExtensionLoadError message={error} onRetry={onRetry} />
       ) : (
-        <SettingsEditorPlaceholder label={t('panel.loading')} />
+        <AppDetailPagePlaceholder label={t('panel.loading')} />
       )}
       <AppConfirmDialog confirmation={confirmations.confirmation} onClose={confirmations.close} />
     </section>

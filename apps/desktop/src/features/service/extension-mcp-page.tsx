@@ -1,11 +1,17 @@
 import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { FieldsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import { Skeleton } from '@atd/ui/components/skeleton';
+import {
+  FieldsPlaceholder,
+  LoadingPlaceholder,
+  TextPlaceholder,
+} from '../../components/loading-placeholder';
 import {
   ExtensionDetailFields,
   ExtensionDetailSection,
   ExtensionLoadError,
+  LabelPlaceholder,
   type DetailField,
 } from './extension-detail-fields';
 import { McpAccessFacts } from './extension-mcp-access';
@@ -192,7 +198,9 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
         label={t('extensions.mcpPage.label')}
         title={serverId}
         badge={badge}
+        description={t('extensions.mcpDetailDescription')}
         backLabel={props.backLabel}
+        loadingFooter={!failure}
       >
         {failure ? (
           <ExtensionLoadError
@@ -201,10 +209,63 @@ function McpDetailsPage({ serverId, ...props }: McpPageProps & { serverId: strin
           />
         ) : (
           <>
-            {/* The status the editor opens with, then its connection form while that loads. */}
+            {/* The status the editor opens with, then its connection and access groups while config loads. */}
             {status}
             <LoadingPlaceholder label={t('extensions.detailLoading')}>
-              <FieldsPlaceholder />
+              <div className="extension-page-body settings-groups">
+                <section className="settings-group">
+                  <header className="settings-group-header">
+                    <div className="settings-group-heading">
+                      <LabelPlaceholder width="long" />
+                      <TextPlaceholder width="threeQuarters" />
+                    </div>
+                  </header>
+                  <div className="settings-fields">
+                    <div className="field-columns aligned-fields">
+                      <div className="settings-field">
+                        <TextPlaceholder width="third" className="w-full" />
+                        <Skeleton className="h-8 w-full" />
+                      </div>
+                      <div className="settings-field">
+                        <TextPlaceholder width="quarter" className="w-full" />
+                        <div className="settings-field">
+                          <Skeleton className="h-8 w-full" />
+                          <TextPlaceholder size="xs" width="fourFifths" />
+                        </div>
+                      </div>
+                    </div>
+                    <FieldsPlaceholder count={1} />
+                    <div className="settings-field">
+                      <TextPlaceholder width="third" />
+                      <Skeleton className="h-16 w-full" />
+                    </div>
+                  </div>
+                </section>
+                <section className="settings-group">
+                  <header className="settings-group-header">
+                    <div className="settings-group-heading">
+                      <LabelPlaceholder width="short" />
+                      <TextPlaceholder width="twoThirds" />
+                    </div>
+                  </header>
+                  <div className="settings-fields">
+                    <div className="settings-field">
+                      <TextPlaceholder width="third" />
+                      <div className="settings-field">
+                        <Skeleton className="h-8 w-full" />
+                        <TextPlaceholder size="xs" width="threeQuarters" />
+                      </div>
+                    </div>
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <TextPlaceholder width="twoFifths" />
+                        <TextPlaceholder size="xs" width="fourFifths" />
+                      </div>
+                      <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+                    </div>
+                  </div>
+                </section>
+              </div>
             </LoadingPlaceholder>
           </>
         )}

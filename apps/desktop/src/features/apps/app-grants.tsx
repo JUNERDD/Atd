@@ -147,7 +147,7 @@ export function AppPermissionsSection({
             label={t('detail.permissions.loading')}
             count={2}
             media
-            trailing="switch"
+            trailing="ask-switch"
           />
         )
       ) : none ? (

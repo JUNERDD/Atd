@@ -151,7 +151,7 @@ export function AppVersionsSection({
       ) : error !== null ? (
         <AppDetailStatusRow error={error} onRetry={onRetry} />
       ) : (
-        <AppDetailRowsPlaceholder label={t('detail.versions.loading')} />
+        <AppDetailRowsPlaceholder label={t('detail.versions.loading')} meta trailing="button" />
       )}
     </AppDetailSection>
   );

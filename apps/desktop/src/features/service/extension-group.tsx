@@ -53,7 +53,11 @@ export function ExtensionGroup({
       {showTitle ? <h3 className="settings-section-title">{title}</h3> : null}
       {loading && !hasRows ? (
         <LoadingPlaceholder label={t('extensions.listLoading')}>
-          {cards ? <ListCardGridPlaceholder media="ring" /> : <ItemsPlaceholder size="sm" />}
+          {cards ? (
+            <ListCardGridPlaceholder media="ring" />
+          ) : (
+            <ItemsPlaceholder size="xs" media="tile" trailing="switch-more" />
+          )}
         </LoadingPlaceholder>
       ) : hasRows ? (
         <>

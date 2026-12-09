@@ -2,9 +2,9 @@ import { Blocks, PackagePlus, Search, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
-import { ExtensionLoadError, LabelPlaceholder } from './extension-detail-fields';
+import { ExtensionLoadError } from './extension-detail-fields';
 import { ExtensionGroup } from './extension-group';
-import { ExtensionOpsPlaceholder } from './extension-ops-row';
+import { PluginListPlaceholderShapes } from './extension-placeholders';
 import { BuiltinBackupNotices } from './extension-skill-builtin';
 import { McpApprovalNotice } from './mcp-approval-notice';
 import type { Extensions } from './use-extensions';
@@ -43,17 +43,14 @@ export function PluginListBanners({
 }
 
 /**
- * The Installed list before its first read ends: one calm section title over grouped operations
- * row skeletons so loaded rows take the placeholders' places without layout shift.
+ * The Installed list before its first read ends: calm ops section titles (`px-1` `text-xs` 16px)
+ * over grouped plugin rows and built-in/workspace host rows in the list's 24px section rhythm.
  */
 export function PluginListPlaceholder() {
   const { t } = useTranslation('settings');
   return (
-    <LoadingPlaceholder label={t('extensions.listLoading')}>
-      <div className="settings-extension-group">
-        <LabelPlaceholder />
-        <ExtensionOpsPlaceholder />
-      </div>
+    <LoadingPlaceholder label={t('extensions.listLoading')} className="gap-6">
+      <PluginListPlaceholderShapes />
     </LoadingPlaceholder>
   );
 }

@@ -94,7 +94,7 @@ export function SkillFiles({
       className="extension-detail-section skill-files"
       aria-label={t('extensions.detailFiles')}
     >
-      <h3>{t('extensions.detailFiles')}</h3>
+      <h3 className="settings-section-title">{t('extensions.detailFiles')}</h3>
       <div className="skill-browser">
         <div className="skill-browser-tree">
           <FileTree model={model} />

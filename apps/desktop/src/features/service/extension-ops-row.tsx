@@ -9,12 +9,10 @@ import {
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
-import { Skeleton } from '@atd/ui/components/skeleton';
 import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { cn } from '@atd/ui/lib/utils';
 import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu } from '../../components/item-menu';
-import { TextPlaceholder } from '../../components/loading-placeholder';
 import '../../components/open-row.css';
 import type { ExtensionAttention, ExtensionAttentionCode } from './extension-filter-model';
 import { MarketplaceBrand } from './marketplace-brand';
@@ -23,13 +21,7 @@ import type { ExtensionItemKind } from './use-extension-route';
 import { usePluginLabels } from './use-plugin-labels';
 import { canConfirmMcpApproval } from './use-service-mcp';
 
-const PLACEHOLDER_TITLE_WIDTHS = ['twoFifths', 'third', 'half', 'quarter'] as const;
-const PLACEHOLDER_DESC_WIDTHS = [
-  'threeQuarters',
-  'twoThirds',
-  'fourFifths',
-  'threeFifths',
-] as const;
+export { ExtensionOpsPlaceholder } from './extension-placeholders';
 
 type PluginAttentionCode = Exclude<ExtensionAttentionCode, 'unmigrated'>;
 
@@ -304,28 +296,5 @@ export function ExtensionHostOpsRow({
         <ChevronRight className="size-4 shrink-0 text-muted-foreground/50" aria-hidden />
       </div>
     </li>
-  );
-}
-
-/** Loading skeleton matching `.extension-ops-group` and calm operations rows. */
-export function ExtensionOpsPlaceholder({ count = 4 }: { count?: number }) {
-  return (
-    <ExtensionOpsGroup>
-      {Array.from({ length: count }, (_, index) => (
-        <li key={index} className="extension-ops-row">
-          <Skeleton className="size-8 shrink-0 rounded-lg" />
-          <div className="min-w-0 flex-1">
-            <TextPlaceholder
-              width={PLACEHOLDER_TITLE_WIDTHS[index % PLACEHOLDER_TITLE_WIDTHS.length] ?? 'half'}
-            />
-            <TextPlaceholder
-              size="xs"
-              width={PLACEHOLDER_DESC_WIDTHS[index % PLACEHOLDER_DESC_WIDTHS.length] ?? 'twoThirds'}
-            />
-          </div>
-          <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
-        </li>
-      ))}
-    </ExtensionOpsGroup>
   );
 }

@@ -45,45 +45,149 @@ export function AppDetailSection({
   );
 }
 
+/** Trailing control shape a placeholder row reserves to match its loaded row's `ItemActions`. */
+export type AppDetailRowTrailing = 'none' | 'switch' | 'ask-switch' | 'button';
+
+function renderPlaceholderTrailing(trailing: AppDetailRowTrailing) {
+  switch (trailing) {
+    case 'switch':
+      return (
+        <ItemActions className="ml-auto shrink-0">
+          <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+        </ItemActions>
+      );
+    case 'ask-switch':
+      return (
+        <ItemActions className="ml-auto shrink-0">
+          <Skeleton className="size-7 shrink-0 rounded-2xl" />
+          <Skeleton className="h-5 w-8 shrink-0 rounded-full" />
+        </ItemActions>
+      );
+    case 'button':
+      return (
+        <ItemActions className="ml-auto shrink-0">
+          <Skeleton className="h-7 w-20 shrink-0 rounded-2xl" />
+        </ItemActions>
+      );
+    case 'none':
+      return null;
+  }
+}
+
+function AppDetailPlaceholderRow({
+  index,
+  media,
+  meta,
+  trailing,
+  asListItem = false,
+}: {
+  index: number;
+  media: boolean;
+  meta: boolean;
+  trailing: AppDetailRowTrailing;
+  asListItem?: boolean;
+}) {
+  const content = (
+    <>
+      {media && (
+        <ItemMedia variant="icon">
+          <Skeleton className="size-4 rounded-md" />
+        </ItemMedia>
+      )}
+      <ItemContent className="min-w-[min(120px,100%)]">
+        <TextPlaceholder slot="item-title" width={index % 2 ? 'third' : 'quarter'} />
+        <TextPlaceholder slot="item-description" width={index % 2 ? 'half' : 'twoThirds'} />
+        {meta && <TextPlaceholder size="xs" width={index % 2 ? 'twoFifths' : 'third'} />}
+      </ItemContent>
+      {renderPlaceholderTrailing(trailing)}
+    </>
+  );
+  return asListItem ? (
+    <Item asChild size="sm" className="settings-card-row">
+      <li>{content}</li>
+    </Item>
+  ) : (
+    <Item size="sm" className="settings-card-row">
+      {content}
+    </Item>
+  );
+}
+
 /**
- * A group's rows while they load: placeholder rows in the card, with the group's anatomy (an icon,
- * the title over its description, a trailing switch) at the rows' size, so the group keeps its
- * place and its rows take the placeholders' places. One `li` of the card's list holds them all, so
- * the list gains no nested list; the card's hairlines still divide them.
+ * A group's rows while they load: placeholder rows in the card, with the group's anatomy (optional
+ * leading icon, title over description with `item-description` alignment, optional metadata line,
+ * and trailing control footprint) at the rows' size, so the group keeps its place and its rows
+ * take the placeholders' places. One `li` of the card's list holds them all, so the list gains no
+ * nested list; the card's hairlines still divide them.
  */
 export function AppDetailRowsPlaceholder({
   label,
   count = 3,
   media = false,
+  meta = false,
   trailing = 'none',
 }: {
   /** What is loading, for assistive technology ("Loading versions…"). */
   label: string;
   count?: number;
   media?: boolean;
-  trailing?: 'switch' | 'none';
+  /** Whether each row includes a third, muted metadata line (`.app-detail-meta`). */
+  meta?: boolean;
+  trailing?: AppDetailRowTrailing;
 }) {
   return (
     <li>
       <LoadingPlaceholder label={label}>
         {Array.from({ length: count }, (_, index) => (
-          <Item key={index} size="sm" className="settings-card-row">
-            {media && (
-              <ItemMedia variant="icon">
-                <Skeleton className="size-4 rounded-md" />
-              </ItemMedia>
-            )}
-            <ItemContent>
-              <TextPlaceholder width={index % 2 ? 'third' : 'quarter'} />
-              <TextPlaceholder width={index % 2 ? 'half' : 'twoThirds'} />
-            </ItemContent>
-            {trailing === 'switch' && (
-              <Skeleton className="ml-auto h-5 w-8 shrink-0 rounded-full" />
-            )}
-          </Item>
+          <AppDetailPlaceholderRow
+            key={index}
+            index={index}
+            media={media}
+            meta={meta}
+            trailing={trailing}
+          />
         ))}
       </LoadingPlaceholder>
     </li>
+  );
+}
+
+/**
+ * One section card of an app's page while the whole page loads (`AppDetailPagePlaceholder`):
+ * matches `AppDetailSection`'s 24px title header, `settings-card` row group and 16px footnote.
+ */
+export function AppDetailSectionPlaceholder({
+  count = 3,
+  media = false,
+  meta = false,
+  trailing = 'none',
+}: {
+  count?: number;
+  media?: boolean;
+  meta?: boolean;
+  trailing?: AppDetailRowTrailing;
+}) {
+  return (
+    <section className="app-detail-section">
+      <div className="app-detail-section-header">
+        <TextPlaceholder width="quarter" className="min-w-0 flex-1" />
+      </div>
+      <Card size="sm" className="settings-card">
+        <ItemGroup>
+          {Array.from({ length: count }, (_, index) => (
+            <AppDetailPlaceholderRow
+              key={index}
+              index={index}
+              media={media}
+              meta={meta}
+              trailing={trailing}
+              asListItem
+            />
+          ))}
+        </ItemGroup>
+      </Card>
+      <TextPlaceholder size="xs" width="threeQuarters" />
+    </section>
   );
 }
 

@@ -56,7 +56,7 @@ export function PluginMemoryGroup({
         )
       ) : (
         <LoadingPlaceholder label={tMemory('memory.list.loading')}>
-          <ListCardGridPlaceholder media="ring" />
+          <ListCardGridPlaceholder media="ring" detail actions="switch-more" />
         </LoadingPlaceholder>
       )}
       <MemoryDeleteDialog

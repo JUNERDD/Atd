@@ -3,18 +3,25 @@ import { Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SubagentPermissions } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { FieldsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import { Skeleton } from '@atd/ui/components/skeleton';
+import {
+  FieldsPlaceholder,
+  ItemsPlaceholder,
+  LoadingPlaceholder,
+  TextPlaceholder,
+} from '../../components/loading-placeholder';
 import { EMPTY_AGENT_DRAFT, agentDraftOf, type AgentInput } from './extension-agent-draft';
 import { AgentForm } from './extension-agent-form';
 import { AgentPermissionsSection } from './extension-agent-permissions-section';
 import {
   ExtensionDetailFields,
+  ExtensionDetailFieldsPlaceholder,
   ExtensionDetailText,
   ExtensionLoadError,
 } from './extension-detail-fields';
 import { ExtensionPage } from './extension-page';
 import { ExtensionRemoveButton } from './extension-remove-dialog';
-import type { ExtensionAgentRow } from './extension-rows';
+import { ROLE_TOOLS, type ExtensionAgentRow } from './extension-rows';
 
 export type { AgentInput } from './extension-agent-draft';
 
@@ -114,13 +121,56 @@ export function AgentPage({
   const row = rows?.find((entry) => entry.name === name);
   if (!row)
     return (
-      <ExtensionPage label={name} title={name} backLabel={backLabel}>
+      <ExtensionPage
+        label={name}
+        title={name}
+        loadingDescription={!rows}
+        loadingFooter={!rows}
+        backLabel={backLabel}
+      >
         {rows ? (
           <ExtensionLoadError message={t('extensions.detailMissing')} />
         ) : (
-          // The editor's form, which a Personal subagent opens in.
-          <LoadingPlaceholder label={t('extensions.detailLoading')}>
-            <FieldsPlaceholder />
+          // Mirrors Personal `AgentPage`: source fact, 2-col name/description, Tools 5-card grid,
+          // model input, multiline system prompt textarea, and permissions section.
+          <LoadingPlaceholder label={t('extensions.detailLoading')} className="gap-5">
+            <ExtensionDetailFieldsPlaceholder count={1} />
+            <div className="editor-fields">
+              <div className="field-columns aligned-fields">
+                <div className="settings-field">
+                  <TextPlaceholder width="third" className="w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+                <div className="settings-field">
+                  <TextPlaceholder width="twoFifths" className="w-full" />
+                  <Skeleton className="h-8 w-full" />
+                </div>
+              </div>
+              <section className="settings-field">
+                <TextPlaceholder width="quarter" />
+                <ItemsPlaceholder
+                  count={ROLE_TOOLS.length}
+                  size="sm"
+                  variant="outline"
+                  media="none"
+                  trailing="switch"
+                  listClassName="run-settings-tools"
+                  rowClassName="grid grid-cols-[minmax(0,1fr)_auto]"
+                />
+              </section>
+              <FieldsPlaceholder count={1} />
+              <div className="settings-field">
+                <TextPlaceholder width="third" />
+                <Skeleton className="h-54 w-full" />
+              </div>
+            </div>
+            <section className="settings-field">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <TextPlaceholder width="full" className="w-24" />
+                <Skeleton className="h-8 w-36 shrink-0 rounded-2xl" />
+              </div>
+              <ExtensionDetailFieldsPlaceholder count={2} />
+            </section>
           </LoadingPlaceholder>
         )}
       </ExtensionPage>

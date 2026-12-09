@@ -98,7 +98,9 @@ export function PluginRuntimeBlock({
           />
         ) : (
           <LoadingPlaceholder label={t('extensions.detailLoading')}>
-            <ItemsPlaceholder size="sm" count={1} trailing="none" inCard />
+            <Card size="sm" className="settings-card">
+              <ItemsPlaceholder size="sm" count={2} media="none" trailing="switch" inCard />
+            </Card>
           </LoadingPlaceholder>
         )}
       </ExtensionDetailSection>

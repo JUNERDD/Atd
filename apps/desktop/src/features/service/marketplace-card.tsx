@@ -8,16 +8,16 @@ import {
   DropdownMenuTrigger,
 } from '@atd/ui/components/dropdown-menu';
 import { HighlightedText } from '@atd/ui/components/highlighted-text';
-import { Skeleton } from '@atd/ui/components/skeleton';
 import type { FieldsMatch } from '@atd/ui/lib/fuzzy-match';
 import { IconButton } from '../../components/icon-button';
 import { ItemContextMenu, ItemMenuItem, ItemMenuSeparator } from '../../components/item-menu';
-import { TextPlaceholder } from '../../components/loading-placeholder';
 import { showErrorToast, showToast } from '../../components/toast-store';
 import '../../components/list-card.css';
 import '../../components/open-row.css';
 import { MarketplaceBrand } from './marketplace-brand';
 import { pickMarketplaceText, type MarketplaceMatchField } from './use-marketplace-catalog';
+
+export { MarketplaceCardPlaceholder } from './extension-placeholders';
 
 const MARKETPLACE_PLUGIN_BASE_URL = 'https://atd.best/plugins/';
 
@@ -203,22 +203,6 @@ export function MarketplaceCard({
           </div>
         </div>
       </ItemContextMenu>
-    </li>
-  );
-}
-
-/** Loading skeleton matching `MarketplaceCard`'s single-row storefront geometry. */
-export function MarketplaceCardPlaceholder({ wideTitle = false }: { wideTitle?: boolean }) {
-  return (
-    <li className="list-card-cell">
-      <div className="extension-store-card flex-1 rounded-2xl">
-        <Skeleton className="size-8 shrink-0 rounded-lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <TextPlaceholder width={wideTitle ? 'twoFifths' : 'third'} />
-          <TextPlaceholder size="xs" width={wideTitle ? 'threeFifths' : 'twoThirds'} />
-        </div>
-        <Skeleton className="size-7 shrink-0 rounded-2xl" />
-      </div>
     </li>
   );
 }

@@ -42,18 +42,23 @@
 }
 /*
  * Until a surface reports its height (`atd/plugin/resize`, clamped by `surfaceHeight`, which sets
- * it on the element), an inline frame takes its type's default; an overlay fills the layer.
+ * it on the element), an inline frame—and its Stage-1 loading placeholder before the frame mounts—
+ * take the type's default height; an overlay fills the layer.
  */
+.plugin-surface[data-type='toolRenderer'] > .plugin-surface-loading,
 .plugin-surface[data-type='toolRenderer'] .plugin-surface-frame {
   height: 120px;
 }
+.plugin-surface[data-type='settings'] > .plugin-surface-loading,
 .plugin-surface[data-type='settings'] .plugin-surface-frame {
   height: 240px;
 }
+.plugin-surface[data-type='homeEmpty'] > .plugin-surface-loading,
 .plugin-surface[data-type='homeEmpty'] .plugin-surface-frame {
   height: 240px;
   max-height: 100%;
 }
+.plugin-surface[data-type='overlay'] > .plugin-surface-loading,
 .plugin-surface[data-type='overlay'] .plugin-surface-frame {
   min-height: 0;
   flex: 1;

@@ -4,7 +4,9 @@ import { ChevronDown, ChevronRight, CircleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { McpToolSummary } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
+import { Skeleton } from '@atd/ui/components/skeleton';
 import { cn } from '@atd/ui/lib/utils';
+import { LoadingPlaceholder } from '../../components/loading-placeholder';
 import '../../components/open-row.css';
 import { queryClient } from '../../lib/query-client';
 import type { ExtensionMcpRow } from './extension-rows';
@@ -55,25 +57,50 @@ function useMcpServerTools(
   };
 }
 
+function ToolChipPlaceholder({ slot }: { slot: number }) {
+  const variant = slot % 4;
+  return (
+    <span className="inline-flex h-5 items-center">
+      <Skeleton
+        className={cn(
+          'h-3 rounded-full',
+          variant === 0 && 'w-24',
+          variant === 1 && 'w-32',
+          variant === 2 && 'w-20',
+          variant === 3 && 'w-28',
+        )}
+      />
+    </span>
+  );
+}
+
 function ToolsPanelBody({
   id,
   state,
+  toolCount,
   onOpenDetails,
 }: {
   id?: string | undefined;
   state: ToolsPanelState;
+  toolCount: number;
   onOpenDetails?: (() => void) | undefined;
 }) {
   const { t } = useTranslation('settings');
   const { status, tools } = state;
   if (status === 'deferred') return null;
 
+  const placeholderCount = Math.min(Math.max(toolCount, 3), 8);
+
   return (
     <div id={id} className="plugin-flow-row-stack plugin-tools-panel">
       {status === 'loading' ? (
-        <p className="text-xs text-muted-foreground">
-          {t('extensions.plugins.page.singleMcp.toolsLoading')}
-        </p>
+        <LoadingPlaceholder label={t('extensions.plugins.page.singleMcp.toolsLoading')}>
+          <div className="plugin-tools-list">
+            {Array.from({ length: placeholderCount }, (_, index) => (
+              <ToolChipPlaceholder key={index} slot={index} />
+            ))}
+          </div>
+        </LoadingPlaceholder>
       ) : status === 'error' ? (
         <p className="settings-inline-error" role="alert">
           <CircleAlert aria-hidden="true" />
@@ -133,7 +160,9 @@ export function PluginMcpToolsPanel({
   onOpenDetails?: (() => void) | undefined;
 }) {
   const state = useMcpServerTools(serverId, revision, toolCount);
-  return <ToolsPanelBody id={id} state={state} onOpenDetails={onOpenDetails} />;
+  return (
+    <ToolsPanelBody id={id} state={state} toolCount={toolCount} onOpenDetails={onOpenDetails} />
+  );
 }
 
 /**
@@ -284,6 +313,7 @@ export function PluginMcpServerRow({
         <ToolsPanelBody
           id={toolsPanelId}
           state={prefetchedTools}
+          toolCount={mcpRow.toolCount}
           onOpenDetails={() => onOpenMcp(mcpRow.serverId)}
         />
       ) : null}

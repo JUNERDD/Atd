@@ -156,7 +156,7 @@ export function MarketplaceExplore({
   } else if (catalog.loading && !catalog.plugins.length) {
     body = (
       <LoadingPlaceholder label={t('extensions.marketplace.loading')}>
-        <MarketplaceShelfPlaceholder />
+        <MarketplaceShelfPlaceholder showTitle={shelf === 'all'} />
       </LoadingPlaceholder>
     );
   } else if (catalog.error && !catalog.plugins.length) {

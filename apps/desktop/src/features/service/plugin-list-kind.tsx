@@ -3,6 +3,8 @@ import { BookOpen, Bot, Command, Plug, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry, PluginSummary } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
+import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
+import { LabelPlaceholder } from './extension-detail-fields';
 import {
   resolveCatalogEntryForPlugin,
   resolvePluginAttention,
@@ -224,11 +226,24 @@ export function PluginListKindList({
     );
   }
 
+  if (!loaded) {
+    return (
+      <LoadingPlaceholder label={t('extensions.listLoading')}>
+        <div className="settings-extension-results">
+          <div className="settings-extension-group">
+            <LabelPlaceholder width="long" />
+            <ItemsPlaceholder size="xs" media="tile" trailing="switch-more" />
+          </div>
+        </div>
+      </LoadingPlaceholder>
+    );
+  }
+
   return (
     <ExtensionGroup
       title={t(`extensions.plugins.kinds.${kind}`)}
       showTitle={false}
-      loading={!loaded}
+      loading={false}
       hasRows={false}
       empty={t(`extensions.plugins.kindEmpty.${kind}.title`)}
       emptyDescription={t('extensions.plugins.kindEmptyDescription')}

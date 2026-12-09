@@ -174,6 +174,7 @@ export function SkillDetailPage({
           : null
       }
       description={row ? row.description || t('extensions.detailNoDescription') : undefined}
+      loadingDescription={!row && loading}
       backLabel={t('extensions.plugins.page.backToPlugin', { name: pluginName })}
       ai={
         row && aiCanEdit(row)

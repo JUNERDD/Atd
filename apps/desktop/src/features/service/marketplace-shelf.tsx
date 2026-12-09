@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { LabelPlaceholder } from './extension-detail-fields';
-import { MarketplaceCard, MarketplaceCardPlaceholder } from './marketplace-card';
+import { MarketplaceCard } from './marketplace-card';
 import type { MarketplaceMatchedEntry } from './use-marketplace-catalog';
+
+export { MarketplaceShelfPlaceholder } from './extension-placeholders';
 
 const MIN_FEATURED_PER_SHELF = 6;
 const MAX_FEATURED_PER_SHELF = 8;
@@ -88,29 +89,5 @@ export function MarketplaceShelf({
         </div>
       ) : null}
     </section>
-  );
-}
-
-/** Loading placeholder mirroring two `MarketplaceShelf` groups. */
-export function MarketplaceShelfPlaceholder() {
-  return (
-    <div className="flex flex-col gap-6">
-      <div className="settings-extension-group">
-        <LabelPlaceholder width="short" />
-        <ul className="extension-store-grid">
-          <MarketplaceCardPlaceholder />
-          <MarketplaceCardPlaceholder wideTitle />
-          <MarketplaceCardPlaceholder wideTitle />
-          <MarketplaceCardPlaceholder />
-        </ul>
-      </div>
-      <div className="settings-extension-group">
-        <LabelPlaceholder width="long" />
-        <ul className="extension-store-grid">
-          <MarketplaceCardPlaceholder wideTitle />
-          <MarketplaceCardPlaceholder />
-        </ul>
-      </div>
-    </div>
   );
 }

@@ -98,6 +98,8 @@ export function ExtensionPluginPage({
         plugin={plugin}
         catalogEntry={catalogEntry}
         name={name}
+        version={plugin?.version ?? catalogEntry?.version}
+        description={page.description}
         error={error}
         onRetry={page.retry}
       />

@@ -11,7 +11,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@atd/ui/components/empty';
-import { ItemsPlaceholder, LoadingPlaceholder } from '../../../components/loading-placeholder';
+import { Skeleton } from '@atd/ui/components/skeleton';
+import {
+  LoadingPlaceholder,
+  TextPlaceholder,
+  type LineWidth,
+} from '../../../components/loading-placeholder';
 import type { PluginViewFailure } from './view-session';
 
 /** A centered state of the view's body: an icon, a title, a line of detail, and actions. */
@@ -42,15 +47,55 @@ export function ViewMessage({
   );
 }
 
+/** Title and subtitle line lengths for placeholder rows in a host view collection. */
+const VIEW_ROW_WIDTHS: readonly (readonly [LineWidth, LineWidth])[] = [
+  ['twoFifths', 'threeQuarters'],
+  ['third', 'twoThirds'],
+  ['half', 'fourFifths'],
+  ['twoFifths', 'threeFifths'],
+];
+
 /**
- * The view while its first answer is on the way, or its `loading` node: rows of placeholder
- * shapes (most views list), named by the plugin's label or "Loading…" for assistive technology.
+ * The view while its first answer is on the way, or its `loading` node: matches `ViewCollection`'s
+ * `Command` geometry (optional 40px `CommandInput` search bar, `CommandGroup` heading, and compact
+ * `CommandItem` rows with 0 gap), named by the plugin's label or "Loading…" for assistive
+ * technology.
  */
-export function ViewLoading({ label }: { label?: string | undefined }) {
+export function ViewLoading({
+  label,
+  search = true,
+}: {
+  label?: string | undefined;
+  /** Whether to reserve the 40px `CommandInput` search bar (`false` inside `/` quick-panel drills). */
+  search?: boolean;
+}) {
   const { t } = useTranslation('plugins');
   return (
-    <LoadingPlaceholder label={label ?? t('hostView.loading')} className="min-h-0 flex-1 p-2">
-      <ItemsPlaceholder count={4} size="sm" trailing="none" />
+    <LoadingPlaceholder
+      label={label ?? t('hostView.loading')}
+      className="min-h-0 flex-1 overflow-hidden px-2 py-1"
+    >
+      {search && (
+        <div className="p-1">
+          <Skeleton className="h-8 w-full rounded-2xl" />
+        </div>
+      )}
+      <div className="min-h-0 flex-1 pb-2">
+        <div className="p-1">
+          <div className="px-2 py-1.5">
+            <TextPlaceholder size="xs" width="quarter" />
+          </div>
+          {VIEW_ROW_WIDTHS.map(([titleWidth, subtitleWidth], index) => (
+            <div key={index} className="flex min-h-7 items-center gap-2 px-2 py-1.5">
+              <Skeleton className="size-4 shrink-0 rounded-md" />
+              <div className="flex min-w-0 flex-1 flex-col">
+                <TextPlaceholder width={titleWidth} />
+                <TextPlaceholder size="xs" width={subtitleWidth} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </LoadingPlaceholder>
   );
 }
