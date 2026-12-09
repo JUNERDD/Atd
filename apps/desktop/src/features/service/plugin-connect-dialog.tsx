@@ -56,6 +56,7 @@ function PluginConnectSheet({
   const c = usePluginConnect(request, onClose, onOpenPlugin);
   const { step, busy, title, tagline, entry, authUrl, close } = c;
   const canApprove = canConfirmMcpApproval();
+  const existingOAuth = c.installed && !c.addedInSession;
 
   useLayoutEffect(() => {
     closeRef.current = close;
@@ -134,14 +135,14 @@ function PluginConnectSheet({
       body = (
         <OAuthAccountStep
           name={title}
-          installed={c.installed}
+          installed={existingOAuth}
           authOptional={entry?.authOptional === true}
           error={c.inlineError}
         />
       );
       footer = (
         <>
-          {c.installed ? (
+          {existingOAuth ? (
             outlineBtn(t('connect.cancel'))
           ) : (
             <Button
@@ -158,7 +159,7 @@ function PluginConnectSheet({
           {primaryBtn(
             busy
               ? t('connect.oauth.connecting')
-              : c.installed
+              : existingOAuth
                 ? t('connect.oauth.connect', { name: title })
                 : t('connect.oauth.addAndConnect', { name: title }),
             { onClick: () => void c.handleOAuthPrimary() },
