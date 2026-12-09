@@ -198,6 +198,10 @@
   .provider-connection-list .provider-model-trigger {
     flex: 1 1 auto;
   }
+  .provider-connection-list .provider-model-trigger-placeholder {
+    flex: 1 1 auto;
+    width: auto;
+  }
 }
 /* The row's second line: the plan badge and the allowance on one 20px line. Above the breakpoint
    the line sizes the identity column's floor; in a stacked row narrower than the line, the badge

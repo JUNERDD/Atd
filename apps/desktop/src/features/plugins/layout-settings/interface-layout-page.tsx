@@ -10,6 +10,7 @@ import { layoutCounts, layoutPageSlots } from './layout-edits';
 import { LayoutHomeGroup } from './layout-home-group';
 import { LayoutLinkRow } from './layout-link-row';
 import { LayoutSlotGroup } from './layout-slot-group';
+import { LayoutSlotsPlaceholder } from './layout-slots-placeholder';
 import { useLayoutSetting } from './use-layout-setting';
 
 /**
@@ -41,10 +42,17 @@ export function InterfaceLayoutPage({ snapshot }: { snapshot: SettingsSnapshot |
         backLabel={t('interfaceLayout.back')}
       />
       <div ref={groups} className="settings-shortcut-groups">
-        {!loaded && <p className="settings-field-note">{t('interfaceLayout.loading')}</p>}
-        {layoutPageSlots(slots).map((contributions) => (
-          <LayoutSlotGroup key={contributions.slot} contributions={contributions} layout={layout} />
-        ))}
+        {!loaded ? (
+          <LayoutSlotsPlaceholder label={t('interfaceLayout.loading')} />
+        ) : (
+          layoutPageSlots(slots).map((contributions) => (
+            <LayoutSlotGroup
+              key={contributions.slot}
+              contributions={contributions}
+              layout={layout}
+            />
+          ))
+        )}
         <LayoutHomeGroup snapshot={snapshot} />
         <div className="settings-shortcut-restore">
           {layout.failed && (

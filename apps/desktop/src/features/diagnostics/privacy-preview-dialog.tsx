@@ -24,6 +24,12 @@ import { Label } from '@atd/ui/components/label';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { Switch } from '@atd/ui/components/switch';
 import type { BundlePreviewFile, BundlePreviewResult } from '../../client/diagnostics-contract';
+import {
+  ItemsPlaceholder,
+  LoadingPlaceholder,
+  TextPlaceholder,
+  type LineWidth,
+} from '../../components/loading-placeholder';
 import { showErrorToast, showToast } from '../../components/toast-store';
 
 const STATUS_REASON_KEYS = {
@@ -33,6 +39,46 @@ const STATUS_REASON_KEYS = {
   omitted_unavailable: 'preview.statuses.omitted_unavailable',
   omitted_size_cap: 'preview.statuses.omitted_size_cap',
 } as const;
+
+const PREVIEW_LINE_WIDTHS: readonly LineWidth[] = [
+  'third',
+  'threeQuarters',
+  'fourFifths',
+  'half',
+  'twoThirds',
+  'fourFifths',
+  'twoFifths',
+  'threeFifths',
+  'half',
+];
+
+/** Two-pane skeleton matching the loaded file list and excerpt panes (`h-64` each). */
+function PrivacyPreviewPlaceholder({ label }: { label: string }) {
+  return (
+    <LoadingPlaceholder label={label}>
+      <div className="grid min-h-0 gap-3 md:grid-cols-5">
+        <div className="h-64 overflow-hidden md:col-span-2">
+          <ItemsPlaceholder
+            count={4}
+            size="xs"
+            variant="default"
+            titleSize="xs"
+            descriptionSize="xs"
+            trailing="none"
+            listClassName="gap-1.5 pr-1"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 md:col-span-3">
+          <div className="flex h-64 flex-col gap-2 overflow-hidden rounded-xl bg-muted/50 p-3">
+            {PREVIEW_LINE_WIDTHS.map((width, index) => (
+              <TextPlaceholder key={index} size="xs" width={width} />
+            ))}
+          </div>
+        </div>
+      </div>
+    </LoadingPlaceholder>
+  );
+}
 
 export function PrivacyPreviewDialog({
   open,
@@ -148,7 +194,7 @@ export function PrivacyPreviewDialog({
                 {t('preview.includeCrashes')}
               </Label>
             </div>
-            {preview && (
+            {preview ? (
               <span className="text-xs text-muted-foreground">
                 {t('preview.summary', {
                   count: preview.files.length,
@@ -156,11 +202,15 @@ export function PrivacyPreviewDialog({
                   hits: preview.totalRedactionHits,
                 })}
               </span>
-            )}
+            ) : loading ? (
+              <span aria-hidden="true" className="w-36 shrink-0">
+                <TextPlaceholder size="xs" width="full" />
+              </span>
+            ) : null}
           </div>
 
           {loading && !preview ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">{t('preview.loading')}</p>
+            <PrivacyPreviewPlaceholder label={t('preview.loading')} />
           ) : (
             <div className="grid min-h-0 gap-3 md:grid-cols-5">
               <ScrollArea className="h-64 md:col-span-2" scrollShadow>

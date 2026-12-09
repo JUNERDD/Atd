@@ -14,6 +14,7 @@ import { ScrollArea } from '@atd/ui/components/scroll-area';
 import { cn } from '@atd/ui/lib/utils';
 import type { Connection, ProviderUsage } from '../../client/providers/schema';
 import { ManageChatGPTUsage } from './chatgpt-plan';
+import { ProviderUsagePlaceholder } from './provider-placeholder';
 import { WINDOW_LABELS, balanceText, money, percent, resetIn } from './provider-usage-format';
 import {
   isChatGPTConnection,
@@ -73,7 +74,7 @@ export function ProviderUsageDialog({
               </p>
             )}
             {query.readPhase === 'loading' && (
-              <p className="text-sm text-muted-foreground">{t('connections.usage.loading')}</p>
+              <ProviderUsagePlaceholder label={t('connections.usage.loading')} />
             )}
             {query.readPhase === 'paused' && (
               <p className="text-sm text-muted-foreground">

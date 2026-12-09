@@ -50,6 +50,7 @@ import { SettingsContentHeader } from './settings-content-header';
 import { SettingsDrawer } from './settings-drawer';
 import { SettingsNavPanel } from './settings-nav-panel';
 import { SettingsPagePlaceholder } from './settings-page-placeholder';
+import { resolveSettingsPlaceholderHint } from './settings-placeholder-hint';
 import { findSettingsSection, settingsSections, type SettingsSectionId } from './settings-sections';
 import {
   SettingsUnsavedChangesContext,
@@ -77,26 +78,8 @@ export function SettingsWindow() {
   const [pages, registerPages, latestPages] = useSettingsRegistry<SettingsPageControls>();
   const unsaved = useSettingsUnsavedChangesGuard(latestPages);
   const [recording, setRecording] = useState(false);
-  const {
-    section,
-    visited,
-    commandTarget,
-    memoryTarget,
-    automationTarget,
-    extensionTarget,
-    pluginTarget,
-    reviewTarget,
-    appsTarget,
-    pageTarget,
-    drawer,
-    setDrawer,
-    navigate,
-    showPage,
-    showCommand,
-    showMemory,
-    showAutomation,
-    showExtension,
-  } = useSettingsSection(recording, unsaved.guard.confirmLeave);
+  const nav = useSettingsSection(recording, unsaved.guard.confirmLeave);
+  const { section, visited, drawer, setDrawer } = nav;
   preloadSettingsSection(section);
   const layout = useSyncExternalStore(subscribeLayout, getLayout);
   const [previousLayout, setPreviousLayout] = useState(layout);
@@ -145,12 +128,22 @@ export function SettingsWindow() {
   function page(id: SettingsSectionId, content: ReactNode) {
     if (!visited.includes(id)) return null;
     const shown = section === id;
+    const hint = resolveSettingsPlaceholderHint(id, nav);
     return (
       <Activity mode={shown ? 'visible' : 'hidden'}>
         <SettingsSectionActiveContext value={shown}>
           {/* `hidden` lets the layout rules find the shown page (settings.css). */}
           <div className="settings-page" hidden={!shown}>
-            <Suspense fallback={<SettingsPagePlaceholder label={t('window.loading')} />}>
+            <Suspense
+              fallback={
+                <SettingsPagePlaceholder
+                  section={id}
+                  hint={hint}
+                  label={t('window.loading')}
+                  framed={false}
+                />
+              }
+            >
               {content}
             </Suspense>
           </div>
@@ -162,15 +155,15 @@ export function SettingsWindow() {
     <SettingsNavPanel
       current={section}
       disabled={recording}
-      onNavigate={navigate}
-      onOpenPage={showPage}
+      onNavigate={nav.navigate}
+      onOpenPage={nav.showPage}
     />
   );
   return (
     <TooltipProvider delayDuration={300}>
-      <SettingsNavigationContext value={navigate}>
-        <SettingsCommandLinkContext value={showCommand}>
-          <SettingsMemoryLinkContext value={showMemory}>
+      <SettingsNavigationContext value={nav.navigate}>
+        <SettingsCommandLinkContext value={nav.showCommand}>
+          <SettingsMemoryLinkContext value={nav.showMemory}>
             <SettingsSubpageContext value={registerSubpage}>
               <SettingsPageHistoryContext value={registerPages}>
                 <SettingsUnsavedChangesContext value={unsaved.guard}>
@@ -245,7 +238,11 @@ export function SettingsWindow() {
                             </div>
                           )}
                           {loading ? (
-                            <SettingsPagePlaceholder label={t('window.loading')} />
+                            <SettingsPagePlaceholder
+                              section={section}
+                              hint={resolveSettingsPlaceholderHint(section, nav)}
+                              label={t('window.loading')}
+                            />
                           ) : (
                             <>
                               {page('permissions', <PermissionsSettings snapshot={snapshot} />)}
@@ -254,26 +251,26 @@ export function SettingsWindow() {
                                 'extensions',
                                 // Settings › Apps shows this list at its Apps filter.
                                 <ServiceSettings
-                                  activeItem={extensionTarget}
-                                  activePlugin={pluginTarget}
-                                  activeReview={reviewTarget}
-                                  activeApps={appsTarget}
+                                  activeItem={nav.extensionTarget}
+                                  activePlugin={nav.pluginTarget}
+                                  activeReview={nav.reviewTarget}
+                                  activeApps={nav.appsTarget}
                                 />,
                               )}
                               {page(
                                 'providers',
                                 <ProviderSettingsForm
                                   snapshot={snapshot}
-                                  activePage={pageTarget}
+                                  activePage={nav.pageTarget}
                                 />,
                               )}
                               {page(
                                 'commands',
                                 // A command's "Automate…" opens a new automation that runs it.
-                                <SettingsAutomationLinkContext value={showAutomation}>
+                                <SettingsAutomationLinkContext value={nav.showAutomation}>
                                   <CommandSettings
                                     settings={snapshot}
-                                    activeCommand={commandTarget}
+                                    activeCommand={nav.commandTarget}
                                   />
                                 </SettingsAutomationLinkContext>,
                               )}
@@ -281,14 +278,14 @@ export function SettingsWindow() {
                                 'automations',
                                 <AutomationSettings
                                   settings={snapshot}
-                                  activeTarget={automationTarget}
+                                  activeTarget={nav.automationTarget}
                                 />,
                               )}
                               {page(
                                 'memory',
                                 // Accepting a skill suggestion opens the skill in Extensions.
-                                <SettingsExtensionLinkContext value={showExtension}>
-                                  <MemorySettings activeEntry={memoryTarget} />
+                                <SettingsExtensionLinkContext value={nav.showExtension}>
+                                  <MemorySettings activeEntry={nav.memoryTarget} />
                                 </SettingsExtensionLinkContext>,
                               )}
                               {page('diagnostics', <DiagnosticsSettings />)}
@@ -298,7 +295,7 @@ export function SettingsWindow() {
                                 'general',
                                 <GeneralSettings
                                   snapshot={snapshot}
-                                  activePage={pageTarget}
+                                  activePage={nav.pageTarget}
                                   onRecordingChange={setRecording}
                                 />,
                               )}

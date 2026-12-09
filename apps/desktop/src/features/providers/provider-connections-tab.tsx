@@ -11,9 +11,9 @@ import {
   EmptyTitle,
 } from '@atd/ui/components/empty';
 import type { Connection } from '../../client/providers/schema';
-import { ItemsPlaceholder, LoadingPlaceholder } from '../../components/loading-placeholder';
 import type { ConnectionConfirm } from './connection-confirm-dialog';
 import { ProviderConnections } from './provider-connections';
+import { ProviderConnectionsPlaceholder } from './provider-placeholder';
 
 /** Shared action contract so Add provider buttons keep focus and catalog-error semantics. */
 export interface AddProviderAction {
@@ -132,11 +132,7 @@ export function ProviderConnectionsTab({
   const { t } = useTranslation('settings');
 
   if (loading) {
-    return (
-      <LoadingPlaceholder label={t('providers.overview.loading')}>
-        <ItemsPlaceholder count={2} variant="outline" trailing="none" />
-      </LoadingPlaceholder>
-    );
+    return <ProviderConnectionsPlaceholder label={t('providers.overview.loading')} />;
   }
 
   if (rows.length) {

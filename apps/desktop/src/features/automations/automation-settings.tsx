@@ -6,15 +6,13 @@ import { LoadingPlaceholder } from '../../components/loading-placeholder';
 import { showToast } from '../../components/toast-store';
 import { useAgent } from '../agent/use-agent';
 import type { SettingsAutomationTarget } from '../settings/settings-navigation';
-import {
-  SettingsEditorPlaceholder,
-  SettingsHeadingPlaceholder,
-} from '../settings/settings-page-placeholder';
+import { SettingsHeadingPlaceholder } from '../settings/settings-page-placeholder';
 import { useSettingsPageHistory } from '../settings/use-settings-page-history';
 import { copyDraft, draftFromCommand, draftOf, newDraft } from './automation-draft';
 import { AutomationEditor } from './automation-editor';
 import { authorizeComputer } from './computer-authorize';
 import { AutomationOverview } from './automation-overview';
+import { AutomationEditorPlaceholder } from './automation-placeholder';
 import { AutomationRuns, RunRowsPlaceholder } from './automation-runs';
 import { startRun, useAutomations } from './use-automations';
 import './automations.css';
@@ -148,21 +146,20 @@ export function AutomationSettings({
       />
     );
   // A deep link opened before the automations are read: its page's shape until they arrive.
-  if (id !== null)
-    return (
-      <section className="automation-settings">
-        {route.page === 'runs' ? (
-          <LoadingPlaceholder label={t('list.loading')} className="gap-4">
-            <SettingsHeadingPlaceholder subpage />
+  if (id !== null) {
+    if (route.page === 'runs')
+      return (
+        <section className="automation-runs">
+          <LoadingPlaceholder label={t('list.loading')}>
+            <SettingsHeadingPlaceholder subpage overview toolbar />
             <div className="automation-runs-body">
               <RunRowsPlaceholder />
             </div>
           </LoadingPlaceholder>
-        ) : (
-          <SettingsEditorPlaceholder label={t('list.loading')} />
-        )}
-      </section>
-    );
+        </section>
+      );
+    return <AutomationEditorPlaceholder label={t('list.loading')} />;
+  }
   return (
     <AutomationOverview
       list={list}
