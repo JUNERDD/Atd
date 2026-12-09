@@ -59,7 +59,7 @@ extension CaptureResultCard {
       }
     let body: Body =
       phase == .thinking && empty
-      ? .skeleton
+      ? .skeleton(.items)
       : !entries.isEmpty || !run.lead.isEmpty
         ? .items(lead: run.lead, entries)
         : phase == .failed && !run.text.isEmpty ? .answer(run.text) : .none

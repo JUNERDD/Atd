@@ -38,10 +38,17 @@ public struct CaptureResultCard: Equatable, Sendable {
 
   /// What sits between the note and the footer.
   public enum Body: Equatable, Sendable {
+    /// The target loaded layout a loading skeleton mirrors until the first content arrives.
+    public enum Skeleton: Equatable, Sendable {
+      case answer
+      case items
+      case replacements
+    }
+
     /// Nothing: the result is on the image.
     case none
-    /// Placeholder lines until the first text arrives.
-    case skeleton
+    /// Placeholder bars shaped like the target body until the first content arrives.
+    case skeleton(Skeleton)
     /// The answer, plain text as the island's answer card shows it.
     case answer(String)
     /// An optional lead, then one item per step (numbered as its badge, or its preview badge under
@@ -228,7 +235,7 @@ public struct CaptureResultCard: Equatable, Sendable {
     let insert = run.output == .insertAtCursor && canInsert
     return Content(
       notes: [note],
-      body: run.phase == .thinking && run.text.isEmpty ? .skeleton : .answer(run.text),
+      body: run.phase == .thinking && run.text.isEmpty ? .skeleton(.answer) : .answer(run.text),
       actions: [.open, .copy] + (insert ? [.insert] : []), primary: insert ? .insert : .copy,
       busy: run.phase.running, copyText: run.text.isEmpty ? nil : run.text,
       hints: [run.phase.running ? .stop : .close])
@@ -254,7 +261,7 @@ public struct CaptureResultCard: Equatable, Sendable {
     let body: Body =
       phase == .failed && !run.text.isEmpty
       ? .answer(run.text)
-      : !rows.isEmpty ? .replacements(rows) : phase == .thinking ? .skeleton : .none
+      : !rows.isEmpty ? .replacements(rows) : phase == .thinking ? .skeleton(.replacements) : .none
     let copyText = replacedText(rows)
     return Content(
       notes: notes, body: body,

@@ -11,7 +11,7 @@ extension CaptureResultCard {
   static func draftBody(_ draft: CaptureTextRun.Draft, of run: CaptureTextRun) -> Body {
     switch run.destination {
     case .card:
-      return draft.text.isEmpty ? .skeleton : .answer(draft.text)
+      return draft.text.isEmpty ? .skeleton(.answer) : .answer(draft.text)
     case .replace:
       let rows = draft.items.indices.compactMap { index -> Replacement? in
         let item = draft.items[index]
@@ -19,7 +19,7 @@ extension CaptureResultCard {
         else { return nil }
         return Replacement(id: index, original: paragraph.text, text: item.text)
       }
-      return rows.isEmpty ? .skeleton : .replacements(rows)
+      return rows.isEmpty ? .skeleton(.replacements) : .replacements(rows)
     case .steps, .marks:
       let entries = draft.items.indices.compactMap { index -> Entry? in
         let item = draft.items[index]
@@ -31,7 +31,7 @@ extension CaptureResultCard {
         return Entry(id: index, paragraph: item.paragraph, marker: marker, text: text)
       }
       if entries.isEmpty {
-        return draft.lead.isEmpty ? .skeleton : .answer(draft.lead)
+        return draft.lead.isEmpty ? .skeleton(.items) : .answer(draft.lead)
       }
       return .items(lead: draft.lead, entries)
     }

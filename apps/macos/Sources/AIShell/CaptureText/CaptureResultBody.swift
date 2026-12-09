@@ -21,8 +21,8 @@ struct CaptureResultBody: View {
     switch model.shownBody(card) {
     case .none:
       EmptyView()
-    case .skeleton:
-      CaptureResultSkeleton()
+    case .skeleton(let kind):
+      CaptureResultSkeleton(kind: kind)
     case .answer(let text):
       IslandAnswerText(
         text: measuring ? String(text.prefix(CaptureResultMeasure.measuredLength)) : text)
@@ -48,7 +48,7 @@ private struct CaptureResultItems: View {
     let itemGoneLabel = model.labels.itemGone
     VStack(alignment: .leading, spacing: 6) {
       if !lead.isEmpty { IslandAnswerText(text: lead) }
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: CaptureResultLayout.listSpacing) {
         ForEach(entries) { entry in
           CaptureResultItem(
             model: model, entry: entry, live: live, stepColor: stepColor,
@@ -58,7 +58,7 @@ private struct CaptureResultItems: View {
           .equatable()
         }
       }
-      .padding(.horizontal, 2)
+      .padding(.horizontal, CaptureResultLayout.listInset)
     }
   }
 }
@@ -80,18 +80,18 @@ private struct CaptureResultReplacements: View {
     let inView = live && !measuring ? model.inView : []
     Group {
       if measuring {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: CaptureResultLayout.listSpacing) {
           ForEach(rows.prefix(CaptureResultMeasure.measuredRows)) {
             row($0, hotItem: hotItem, inView: inView)
           }
         }
       } else {
-        LazyVStack(alignment: .leading, spacing: 2) {
+        LazyVStack(alignment: .leading, spacing: CaptureResultLayout.listSpacing) {
           ForEach(rows) { row($0, hotItem: hotItem, inView: inView) }
         }
       }
     }
-    .padding(.horizontal, 2)
+    .padding(.horizontal, CaptureResultLayout.listInset)
   }
 
   private func row(_ row: CaptureResultCard.Replacement, hotItem: Int?, inView: Set<Int>)
@@ -123,7 +123,7 @@ private struct CaptureResultReplacementRow: View, Equatable {
       model: model, item: row.id, live: live, isHot: isHot, isInView: isInView,
       tooltip: row.original
     ) {
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: CaptureResultLayout.replacementLineSpacing) {
         Text(verbatim: row.text)
           .font(IslandType.answer)
           .foregroundStyle(.primary)
@@ -177,30 +177,10 @@ private struct CaptureResultRow<Label: View>: View {
   private func row(level: Double) -> some View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
     return label()
-      .padding(.horizontal, 6)
-      .padding(.vertical, 4)
+      .padding(.horizontal, CaptureResultLayout.rowHorizontalPadding)
+      .padding(.vertical, CaptureResultLayout.rowVerticalPadding)
       .background { IslandWash(level: level, shape: shape) }
       .contentShape(shape)
-  }
-}
-
-/// Two placeholder lines on the faint wash, the second shorter, until the first text arrives;
-/// the note's spinner says the run is working.
-private struct CaptureResultSkeleton: View {
-  /// The second line: about three fifths of the card's text width.
-  private static let shortLine =
-    (CaptureResultPlacement.cardWidth - (IslandMetrics.cardPadding + IslandMetrics.rowPadding) * 2)
-    * 0.62
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      IslandWash(level: 0.08, shape: Capsule()).frame(height: 10)
-      IslandWash(level: 0.08, shape: Capsule()).frame(width: Self.shortLine, height: 10)
-    }
-    .padding(.horizontal, IslandMetrics.rowPadding)
-    .padding(.vertical, 6)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityHidden(true)
   }
 }
 
@@ -228,7 +208,7 @@ private struct CaptureResultItem: View, Equatable {
       model: model, item: entry.id, live: live, isHot: isHot, isInView: isInView,
       tooltip: gone ? itemGoneLabel : ""
     ) {
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
+      HStack(alignment: .firstTextBaseline, spacing: CaptureResultLayout.itemSpacing) {
         badge
         Text(verbatim: entry.text)
           .font(IslandType.answer)
@@ -241,7 +221,7 @@ private struct CaptureResultItem: View, Equatable {
     .accessibilityLabel(Text(verbatim: accessibilityText))
   }
 
-  private static let side: CGFloat = 18
+  private static let side = CaptureResultLayout.badgeSide
 
   @ViewBuilder private var badge: some View {
     let color = Color(nsColor: stepColor.nsColor)
