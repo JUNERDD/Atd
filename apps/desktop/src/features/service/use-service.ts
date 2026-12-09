@@ -115,7 +115,7 @@ export const readAgents = (bridge: ServiceBridge) =>
 const readRoles = (bridge: ServiceBridge) =>
   bridge.roles().then((result) => result.roles.flatMap((row) => asRoleRow(row) ?? []));
 const readMcp = (bridge: ServiceBridge) => bridge.mcpStatus().then(asMcpState);
-const readPlugins = (bridge: ServiceBridge) =>
+export const readPlugins = (bridge: ServiceBridge) =>
   bridge.plugins().then((result) => result.plugins.flatMap((row) => asPluginSummary(row) ?? []));
 
 /** Shows a switch change in a cached list before the service answers it. */

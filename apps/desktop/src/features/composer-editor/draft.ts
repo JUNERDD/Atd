@@ -23,6 +23,7 @@ export type Chip =
   | FileChip
   | FolderChip
   | { kind: 'task'; taskId: string; title: string }
+  | { kind: 'plugin'; pluginId: string; name: string }
   | { kind: 'mcpServer'; serverId: string }
   | { kind: 'agent'; name: string }
   | { kind: 'skill'; name: string }
@@ -68,6 +69,7 @@ export function chipName(chip: Chip): string {
       return chip.title;
     case 'mcpServer':
       return chip.serverId;
+    case 'plugin':
     case 'agent':
     case 'skill':
     case 'command':
@@ -90,6 +92,8 @@ function chipKey(chip: Chip): string {
       return `folder:${chip.folderId}`;
     case 'task':
       return `task:${chip.taskId}`;
+    case 'plugin':
+      return `plugin:${chip.pluginId}`;
     case 'mcpServer':
       return `mcpServer:${chip.serverId}`;
     case 'agent':
@@ -213,6 +217,8 @@ function referenceOf(chip: Chip): RunReference | null {
       return chip;
     case 'task':
       return { kind: 'task', taskId: chip.taskId };
+    case 'plugin':
+      return { kind: 'plugin', pluginId: chip.pluginId };
     case 'mcpServer':
       return { kind: 'mcpServer', serverId: chip.serverId };
     case 'agent':
@@ -254,6 +260,8 @@ function inputChipOf(chip: Chip): InputChip {
       return { kind: 'folder', folderId: chip.folderId, name: chip.name };
     case 'task':
       return { kind: 'task', taskId: chip.taskId, title: chip.title };
+    case 'plugin':
+      return { kind: 'plugin', pluginId: chip.pluginId, name: chip.name };
     case 'mcpServer':
       return { kind: 'mcpServer', serverId: chip.serverId };
     case 'agent':

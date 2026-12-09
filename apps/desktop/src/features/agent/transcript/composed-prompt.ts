@@ -11,6 +11,7 @@ export function sentChipName(chip: InputChip): string {
     case 'application':
     case 'file':
     case 'folder':
+    case 'plugin':
     case 'agent':
     case 'skill':
     case 'command':

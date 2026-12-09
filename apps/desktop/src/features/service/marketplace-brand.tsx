@@ -107,15 +107,20 @@ export function MarketplaceBrand({
   icon: string | null;
   category?: MarketplaceCategory | undefined;
   name: string;
-  size?: 'sm' | 'md' | undefined;
+  size?: 'xs' | 'sm' | 'md' | undefined;
 }) {
   const resolved = resolveBrand(icon);
   const frameClass = cn(
-    'provider-brand-frame shrink-0 ring-1 ring-border/60',
-    size === 'sm' ? 'size-6 rounded-md! p-1!' : 'size-8 rounded-lg! p-1.5!',
+    'provider-brand-frame shrink-0',
+    size === 'xs'
+      ? 'size-4 rounded-sm! p-0.75!'
+      : cn(
+          'ring-1 ring-border/60',
+          size === 'sm' ? 'size-6 rounded-md! p-1!' : 'size-8 rounded-lg! p-1.5!',
+        ),
   );
-  const markSize = size === 'sm' ? 'size-4' : 'size-5';
-  const px = size === 'sm' ? 16 : 20;
+  const markSize = size === 'xs' ? 'size-2.5' : size === 'sm' ? 'size-4' : 'size-5';
+  const px = size === 'xs' ? 10 : size === 'sm' ? 16 : 20;
 
   return (
     <span aria-hidden="true" title={name} className={frameClass}>

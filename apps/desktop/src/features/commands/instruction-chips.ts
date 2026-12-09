@@ -32,6 +32,7 @@ function referenceOf(chip: Chip): InstructionReference | null {
     case 'task':
       return { kind: 'task', taskId: chip.taskId };
     case 'application':
+    case 'plugin':
     case 'file':
     case 'folder':
     case 'quote':

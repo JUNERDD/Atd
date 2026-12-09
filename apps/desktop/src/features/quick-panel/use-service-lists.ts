@@ -1,4 +1,9 @@
 import { useQuery, type QueryKey, type UseQueryResult } from '@tanstack/react-query';
+import type {
+  MarketplaceCatalogEntry,
+  MarketplaceCatalogResponse,
+  PluginSummary,
+} from '@atd/agent-contracts';
 import type { ServiceBridge } from '../../client/service/ipc';
 import { queryClient } from '../../lib/query-client';
 import {
@@ -7,8 +12,10 @@ import {
   type ExtensionMcpRow,
   type ExtensionSkillRow,
 } from '../service/extension-rows';
+import { MARKETPLACE_CATALOG_KEY } from '../service/use-marketplace-catalog';
 import {
   readAgents,
+  readPlugins,
   readSkills,
   serviceListKeys,
   serviceListQuery,
@@ -25,8 +32,57 @@ export type ServiceListView<T> =
   | { status: 'loading' }
   | { status: 'unavailable' };
 
-const readMcp = (bridge: ServiceBridge) =>
+/**
+ * Installed, non-app plugins that contribute run-facing capabilities (MCP servers, skills,
+ * runtime tools, subagents, instructions, or rules). Pure appearance or UI-only plugins stay out.
+ */
+export function isReferablePlugin(plugin: PluginSummary): boolean {
+  if (plugin.origin !== 'installed' || plugin.app !== undefined) return false;
+  const { counts } = plugin;
+  return (
+    counts.mcp > 0 ||
+    counts.skill > 0 ||
+    counts.tool > 0 ||
+    counts.agent > 0 ||
+    counts.instruction > 0 ||
+    counts.rule > 0
+  );
+}
+
+export const readQuietMcp = (bridge: ServiceBridge) =>
   bridge.mcpStatus().then((result) => result.servers.flatMap((row) => asMcpRow(row) ?? []));
+
+export const readPluginCatalog = (bridge: ServiceBridge) =>
+  bridge.pluginCatalog().then((result) => result.plugins);
+
+/** Cache key of one quiet quick-panel list under its shared service-list prefix. */
+export const quietListKey = (key: QueryKey): QueryKey => [...key, 'quiet'];
+
+/** Query options shared by `useServiceLists` and composer-focus warming. */
+export function quietListQuery<T>(
+  key: QueryKey,
+  read: (bridge: ServiceBridge) => Promise<T[]>,
+  enabled: boolean,
+) {
+  return {
+    ...serviceListQuery(quietListKey(key), read, enabled),
+    staleTime: Infinity,
+    meta: { errorToast: false as const },
+  };
+}
+
+/**
+ * Quiet catalog query for enriching installed extensions in `@`. Reuses the full marketplace cache
+ * when another surface already fetched it so `@` never downloads or validates the 280 KB catalog
+ * twice.
+ */
+export function pluginCatalogQuietQuery(enabled: boolean) {
+  return {
+    ...quietListQuery(MARKETPLACE_CATALOG_KEY, readPluginCatalog, enabled),
+    initialData: () =>
+      queryClient.getQueryData<MarketplaceCatalogResponse>(MARKETPLACE_CATALOG_KEY)?.plugins,
+  };
+}
 
 /**
  * One list the first time its group is wanted while the service is connected, under its own key
@@ -40,16 +96,7 @@ function useQuietList<T>(
   wanted: boolean,
   connected: boolean,
 ) {
-  // The query runs only while the group is wanted as well as connected.
-  const query = serviceListQuery([...key, 'quiet'], read, connected && wanted);
-  return useQuery(
-    {
-      ...query,
-      staleTime: Infinity,
-      meta: { errorToast: false },
-    },
-    queryClient,
-  );
+  return useQuery(quietListQuery(key, read, connected && wanted), queryClient);
 }
 
 /**
@@ -57,17 +104,28 @@ function useQuietList<T>(
  * a group opens, and failures never toast. Without the desktop bridge (tests) every list reports
  * itself unavailable.
  */
-export function useServiceLists(wanted: { skills: boolean; agents: boolean; mcp: boolean }): {
+export function useServiceLists(wanted: {
+  skills: boolean;
+  agents: boolean;
+  mcp: boolean;
+  plugins?: boolean;
+}): {
   skills: ServiceListView<ExtensionSkillRow>;
   agents: ServiceListView<ExtensionAgentRow>;
   mcp: ServiceListView<ExtensionMcpRow>;
+  plugins: ServiceListView<PluginSummary>;
+  catalog: ServiceListView<MarketplaceCatalogEntry>;
 } {
   const { status, loading } = useServiceStatus();
   const connected = status?.state === 'connected';
   const settling = loading || status?.state === 'connecting' || status?.state === 'reconnecting';
+  const wantPlugins = Boolean(wanted.plugins);
   const skills = useQuietList(serviceListKeys.skills, readSkills, wanted.skills, connected);
   const agents = useQuietList(serviceListKeys.agents, readAgents, wanted.agents, connected);
-  const mcp = useQuietList(serviceListKeys.mcp, readMcp, wanted.mcp, connected);
+  const mcp = useQuietList(serviceListKeys.mcp, readQuietMcp, wanted.mcp, connected);
+  const plugins = useQuietList(serviceListKeys.plugins, readPlugins, wantPlugins, connected);
+  const wantCatalog = Boolean(wantPlugins && plugins.data?.some(isReferablePlugin));
+  const catalog = useQuery(pluginCatalogQuietQuery(connected && wantCatalog), queryClient);
   function view<T>(list: UseQueryResult<T[]>): ServiceListView<T> {
     if (!window.desktop?.service) return { status: 'unavailable' };
     if (connected) {
@@ -76,5 +134,11 @@ export function useServiceLists(wanted: { skills: boolean; agents: boolean; mcp:
     }
     return settling ? { status: 'loading' } : { status: 'unavailable' };
   }
-  return { skills: view(skills), agents: view(agents), mcp: view(mcp) };
+  return {
+    skills: view(skills),
+    agents: view(agents),
+    mcp: view(mcp),
+    plugins: view(plugins),
+    catalog: view(catalog),
+  };
 }
