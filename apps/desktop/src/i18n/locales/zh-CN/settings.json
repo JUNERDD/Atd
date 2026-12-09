@@ -658,7 +658,48 @@
   },
   "extensions": {
     "title": "扩展",
+    "overviewDescription": "发现并管理官方插件、技能、命令、子代理、MCP 与应用。",
     "searchLabel": "搜索扩展",
+    "filter": {
+      "button": "筛选",
+      "buttonAria": "筛选扩展",
+      "resetDefault": "重置默认",
+      "done": "完成",
+      "clearAll": "清除",
+      "resetFilters": "重置筛选",
+      "typeSection": "类型",
+      "capabilitySection": "按能力展开",
+      "statusSection": "运行状态",
+      "groupSection": "列表分组",
+      "categorySection": "插件分类",
+      "hideInstalled": "隐藏已安装插件",
+      "uninstalledOnlyChip": "仅看未安装",
+      "groupChip": "分组：{{group}}",
+      "types": {
+        "all": "全部",
+        "plugins": "插件",
+        "apps": "应用",
+        "workspace": "内置工作区",
+        "skill": "技能",
+        "command": "命令",
+        "mcp": "MCP",
+        "agent": "子代理"
+      },
+      "statuses": {
+        "all": "全部",
+        "attention": "需处理",
+        "attentionCount": "需处理 ({{count}})",
+        "enabled": "已启用",
+        "disabled": "已停用",
+        "updates": "有更新",
+        "updatesCount": "有更新 ({{count}})"
+      },
+      "groups": {
+        "status": "按状态",
+        "category": "按分类",
+        "source": "按来源"
+      }
+    },
     "noMatchesTitle": "没有与“{{query}}”匹配的扩展",
     "noMatchesDescription": "试试插件、命令、技能、子代理或 MCP 的名称。",
     "clearSearch": "清除搜索",
@@ -980,6 +1021,9 @@
       "addLabel": "添加",
       "addingAction": "正在添加 {{name}}…",
       "connectAction": "连接",
+      "installedAction": "已安装，{{name}} 的更多操作",
+      "configureAction": "配置",
+      "approveAction": "允许",
       "addedToast": "已添加 {{name}}，现在可在对话中直接使用。",
       "seeMore": "+ 展开其余 {{count}} 项",
       "showFewer": "收起",
@@ -999,11 +1043,42 @@
       "emptyShelfDescription": "切换到「全部」浏览其他分类。",
       "noMatchesTitle": "没有与“{{query}}”匹配的官方插件",
       "noMatchesDescription": "换一个服务名称或关键词试试。",
+      "noFilteredMatchesTitle": "没有符合条件的官方插件",
+      "noFilteredMatchesDescription": "试试调整或重置当前的筛选条件。",
       "searchAllCategories": "在全部分类中搜索"
     },
     "plugins": {
       "description": "插件打包提供命令、技能、子代理和 MCP。更改将在下次运行时生效。",
       "searchPlaceholder": "搜索插件、命令、技能、子代理或 MCP…",
+      "searchInstalledPlaceholder": "搜索已安装扩展或能力…",
+      "opsSections": {
+        "attention": "需处理 · {{count}}",
+        "enabled": "已启用 · {{count}}",
+        "disabled": "已停用 · {{count}}",
+        "workspace": "内置与工作区",
+        "categoryCount": "{{label}} · {{count}}",
+        "otherCategory": "其他插件",
+        "appsCategory": "应用"
+      },
+      "attention": {
+        "authLabel": "待连接",
+        "authAction": "连接",
+        "configLabel": "需配置",
+        "configAction": "配置",
+        "reviewLabel": "需审阅",
+        "reviewAction": "审阅",
+        "approvalLabel": "需要允许",
+        "approvalAction": "允许",
+        "incompatibleLabel": "不兼容",
+        "incompatibleAction": "详情",
+        "updateVersion": "v{{version}}",
+        "updateAction": "更新"
+      },
+      "emptyFiltered": {
+        "noQueryMatches": "未找到与“{{query}}”匹配的项目",
+        "noFilterMatches": "当前筛选条件下暂无项目",
+        "searchInExplore": "在探索中搜索 “{{query}}”"
+      },
       "add": "添加",
       "installPlugin": "安装插件",
       "createPlugin": "创建插件",

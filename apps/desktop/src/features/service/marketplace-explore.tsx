@@ -1,11 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Blocks, Info, Search, Unplug, WifiOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import {
-  MARKETPLACE_CATEGORIES,
-  type MarketplaceCatalogEntry,
-  type MarketplaceCategory,
-} from '@atd/agent-contracts';
+import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@atd/ui/components/alert';
 import { Button } from '@atd/ui/components/button';
 import {
@@ -17,13 +13,12 @@ import {
   EmptyTitle,
 } from '@atd/ui/components/empty';
 import { ScrollArea } from '@atd/ui/components/scroll-area';
-import { Tabs, TabsContent, TabsTrigger } from '@atd/ui/components/tabs';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
-import { TabStrip } from '../../components/tab-strip';
 import { showErrorToast, showToast } from '../../components/toast-store';
 import { bridgeKeys } from '../../lib/bridge-cache';
 import { queryClient } from '../../lib/query-client';
 import { ExtensionLoadError } from './extension-detail-fields';
+import type { ExploreShelfFilter } from './extension-filter-model';
 import { serviceApi } from './extension-writes';
 import { MarketplaceShelf, MarketplaceShelfPlaceholder } from './marketplace-shelf';
 import { PluginUninstallDialog } from './plugin-card';
@@ -35,10 +30,6 @@ import {
   rankMarketplaceEntries,
   useMarketplaceCatalog,
 } from './use-marketplace-catalog';
-
-type MarketplaceShelfFilter = 'all' | MarketplaceCategory;
-
-const SHELF_TABS: readonly MarketplaceShelfFilter[] = ['all', ...MARKETPLACE_CATEGORIES];
 
 function ExploreEmpty({
   icon,
@@ -68,20 +59,28 @@ function ExploreEmpty({
 }
 
 /**
- * The Explore view of Settings › Extensions (Figma `5164:1050`): 8-shelf category `TabStrip`,
- * cached/offline notice banner, real-time search across title/tagline/summary/id, featured shelves
- * with `+ See N more` expansion, zero-modal instant add, and empty search recovery.
+ * The Explore view of Settings › Extensions (Figma `5164:1050`): cached/offline notice banner,
+ * real-time search across title/tagline/summary/id, category and hide-installed filtering, featured
+ * shelves with `+ See N more` expansion, zero-modal instant add, and empty filter/search recovery.
  */
 export function MarketplaceExplore({
   query,
+  shelf,
+  hideInstalled,
   connected,
+  onShelfChange,
+  onResetFilters,
   onClearSearch,
   onOpenPlugin,
   onReviewInstall,
   onUninstallPlugin,
 }: {
   query: string;
+  shelf: ExploreShelfFilter;
+  hideInstalled: boolean;
   connected: boolean;
+  onShelfChange: (shelf: ExploreShelfFilter) => void;
+  onResetFilters: () => void;
   onClearSearch: () => void;
   onOpenPlugin: (pluginId: string) => void;
   onReviewInstall: (pluginId: string) => void;
@@ -90,7 +89,6 @@ export function MarketplaceExplore({
   const { t, i18n } = useTranslation('settings');
   const language = i18n.resolvedLanguage ?? i18n.language;
   const catalog = useMarketplaceCatalog();
-  const [shelf, setShelf] = useState<MarketplaceShelfFilter>('all');
   const [installingIds, setInstallingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [uninstalling, setUninstalling] = useState<{ id: string; name: string } | null>(null);
 
@@ -104,8 +102,16 @@ export function MarketplaceExplore({
 
   const visibleEntries = useMemo(
     () =>
-      shelf === 'all' ? matchingAll : matchingAll.filter(({ entry }) => entry.category === shelf),
-    [matchingAll, shelf],
+      matchingAll.filter(
+        ({ entry }) =>
+          (!hideInstalled || !entry.installed) && (shelf === 'all' || entry.category === shelf),
+      ),
+    [matchingAll, hideInstalled, shelf],
+  );
+
+  const hasOtherCategoryMatches = useMemo(
+    () => shelf !== 'all' && matchingAll.some(({ entry }) => !hideInstalled || !entry.installed),
+    [matchingAll, hideInstalled, shelf],
   );
 
   const groupedShelves = useMemo(() => groupMarketplaceShelves(visibleEntries), [visibleEntries]);
@@ -222,9 +228,19 @@ export function MarketplaceExplore({
         description={t('extensions.marketplace.noMatchesDescription')}
         actions={
           <>
-            {shelf !== 'all' && matchingAll.length > 0 ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => setShelf('all')}>
+            {hasOtherCategoryMatches ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onShelfChange('all')}
+              >
                 {t('extensions.marketplace.searchAllCategories')}
+              </Button>
+            ) : null}
+            {hideInstalled ? (
+              <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+                {t('extensions.filter.resetFilters')}
               </Button>
             ) : null}
             <Button type="button" variant="outline" size="sm" onClick={onClearSearch}>
@@ -234,7 +250,7 @@ export function MarketplaceExplore({
         }
       />
     );
-  } else if (!visibleEntries.length && shelf !== 'all') {
+  } else if (!visibleEntries.length && shelf !== 'all' && !hideInstalled) {
     body = (
       <ExploreEmpty
         icon={<Blocks />}
@@ -243,8 +259,21 @@ export function MarketplaceExplore({
         })}
         description={t('extensions.marketplace.emptyShelfDescription')}
         actions={
-          <Button type="button" variant="outline" size="sm" onClick={() => setShelf('all')}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onShelfChange('all')}>
             {t('extensions.marketplace.shelves.all')}
+          </Button>
+        }
+      />
+    );
+  } else if (!visibleEntries.length && (shelf !== 'all' || hideInstalled)) {
+    body = (
+      <ExploreEmpty
+        icon={<Blocks />}
+        title={t('extensions.marketplace.noFilteredMatchesTitle')}
+        description={t('extensions.marketplace.noFilteredMatchesDescription')}
+        actions={
+          <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+            {t('extensions.filter.resetFilters')}
           </Button>
         }
       />
@@ -264,7 +293,7 @@ export function MarketplaceExplore({
             key={category}
             title={t(`extensions.marketplace.shelves.${category}`)}
             items={items}
-            showAll={searching || shelf !== 'all'}
+            showAll={searching || shelf !== 'all' || hideInstalled}
             showTitle={shelf === 'all'}
             searching={searching}
             connected={connected}
@@ -281,32 +310,16 @@ export function MarketplaceExplore({
 
   return (
     <>
-      <Tabs
-        value={shelf}
-        onValueChange={(value) => {
-          const next = SHELF_TABS.find((entry) => entry === value);
-          if (next) setShelf(next);
-        }}
-        className="settings-extension-body gap-4"
-      >
-        <TabStrip label={t('extensions.marketplace.shelvesLabel')} className="shrink-0">
-          {SHELF_TABS.map((value) => (
-            <TabsTrigger key={value} value={value} className="flex-none px-2.5">
-              {t(`extensions.marketplace.shelves.${value}`)}
-            </TabsTrigger>
-          ))}
-        </TabStrip>
-        <TabsContent value={shelf} className="flex min-h-0 min-w-0 flex-col">
-          <ScrollArea
-            className="settings-extension-scroll settings-page-scroll"
-            viewportClassName="[&>div]:flex! [&>div]:flex-col [&>div]:min-h-full"
-            gutter="none"
-            scrollShadow
-          >
-            <div className="settings-extension-list">{body}</div>
-          </ScrollArea>
-        </TabsContent>
-      </Tabs>
+      <div className="settings-extension-body">
+        <ScrollArea
+          className="settings-extension-scroll settings-page-scroll"
+          viewportClassName="[&>div]:flex! [&>div]:flex-col [&>div]:min-h-full"
+          gutter="none"
+          scrollShadow
+        >
+          <div className="settings-extension-list">{body}</div>
+        </ScrollArea>
+      </div>
       <PluginUninstallDialog
         name={uninstalling?.name ?? null}
         onCancel={() => setUninstalling(null)}

@@ -1,7 +1,7 @@
-import { Ellipsis, ExternalLink, Info, Link, Link2, Plus, Trash2 } from 'lucide-react';
+import { Check, Ellipsis, ExternalLink, Info, Link, Link2, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
-import { Card } from '@atd/ui/components/card';
+import { Button } from '@atd/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,9 +35,10 @@ function needsConnection(entry: MarketplaceCatalogEntry): boolean {
 
 /**
  * One official catalog entry (`App / Marketplace card · Rhea`, Figma `5157:3`): fixed light brand
- * tile on the left, localized title and single-line tagline in the middle, and a single trailing
- * action on the right — `+` when not installed, or the More (`…`) menu once installed. Right-click
- * / Control-click and the More menu share one `ItemMenuItem` list so the two entry points never
+ * tile on the left, localized title and single-line tagline in the middle, and a calm trailing
+ * action on the right — `+` when not installed, a compact amber outline action when installed and
+ * awaiting auth/config/approval, or a quiet check/ellipsis menu button once ready. Right-click /
+ * Control-click and the More menu share one `ItemMenuItem` list so the two entry points never
  * drift.
  */
 export function MarketplaceCard({
@@ -65,6 +66,12 @@ export function MarketplaceCard({
   const tagline = pickMarketplaceText(entry.tagline, language);
   const pluginUrl = `${MARKETPLACE_PLUGIN_BASE_URL}${encodeURIComponent(entry.id)}`;
   const waitingConnect = needsConnection(entry);
+  const attentionLabel =
+    entry.connectionState === 'needs_config'
+      ? t('extensions.marketplace.configureAction')
+      : entry.connectionState === 'needs_approval'
+        ? t('extensions.marketplace.approveAction')
+        : t('extensions.marketplace.connectAction');
 
   function handleAdd() {
     if (!connected || installing) return;
@@ -87,6 +94,15 @@ export function MarketplaceCard({
       mode: entry.connectionState === 'needs_config' ? 'config' : 'auth',
       ...(serverId ? { serverId } : {}),
     });
+  }
+
+  function handleAttentionAction() {
+    if (!connected) return;
+    if (entry.connectionState === 'needs_approval') {
+      onOpenPlugin(entry.id);
+      return;
+    }
+    handleConnect();
   }
 
   function handleOpenCard() {
@@ -127,9 +143,9 @@ export function MarketplaceCard({
       {entry.installed ? (
         <>
           {waitingConnect ? (
-            <ItemMenuItem disabled={!connected} onSelect={handleConnect}>
+            <ItemMenuItem disabled={!connected} onSelect={handleAttentionAction}>
               <Link2 />
-              {t('extensions.marketplace.connectAction')}
+              {attentionLabel}
             </ItemMenuItem>
           ) : null}
           <ItemMenuItem onSelect={() => onOpenPlugin(entry.id)}>
@@ -168,20 +184,7 @@ export function MarketplaceCard({
     </>
   );
 
-  const action = entry.installed ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <IconButton
-          label={t('extensions.more')}
-          aria-label={t('extensions.moreActionsFor', { name: title })}
-          tooltip={false}
-        >
-          <Ellipsis />
-        </IconButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
-    </DropdownMenu>
-  ) : (
+  const action = !entry.installed ? (
     <IconButton
       variant="outline"
       label={
@@ -196,12 +199,38 @@ export function MarketplaceCard({
     >
       {installing ? <Spinner /> : <Plus />}
     </IconButton>
+  ) : waitingConnect ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="xs"
+      className="rounded-2xl text-status-amber"
+      disabled={!connected}
+      onClick={handleAttentionAction}
+    >
+      {attentionLabel}
+    </Button>
+  ) : (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <IconButton
+          variant="ghost"
+          label={t('extensions.more')}
+          aria-label={t('extensions.marketplace.installedAction', { name: title })}
+          tooltip={false}
+          className="text-muted-foreground"
+        >
+          {entry.enabled ? <Check /> : <Ellipsis />}
+        </IconButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{menu}</DropdownMenuContent>
+    </DropdownMenu>
   );
 
   return (
     <li className="list-card-cell" aria-busy={installing || undefined}>
       <ItemContextMenu menu={menu}>
-        <Card size="sm" className="list-card open-row py-3">
+        <div className="extension-store-card open-row flex-1">
           <button
             type="button"
             className="open-row-button"
@@ -213,40 +242,36 @@ export function MarketplaceCard({
             disabled={!entry.installed && (!connected || installing)}
             onClick={handleOpenCard}
           />
-          <div className="flex min-w-0 items-center gap-2.5 px-3">
-            <MarketplaceBrand icon={entry.icon} category={entry.category} name={title} size="md" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground" title={title}>
-                <HighlightedText text={title} ranges={match?.ranges.title} />
-              </p>
-              <p className="truncate text-sm text-muted-foreground" title={tagline}>
-                <HighlightedText text={tagline} ranges={match?.ranges.tagline} />
-              </p>
-            </div>
-            <div data-slot="item-actions" className="flex shrink-0 items-center">
-              {action}
-            </div>
+          <MarketplaceBrand icon={entry.icon} category={entry.category} name={title} size="md" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-foreground" title={title}>
+              <HighlightedText text={title} ranges={match?.ranges.title} />
+            </p>
+            <p className="mt-0.5 truncate text-xs text-muted-foreground" title={tagline}>
+              <HighlightedText text={tagline} ranges={match?.ranges.tagline} />
+            </p>
           </div>
-        </Card>
+          <div data-slot="item-actions" className="flex shrink-0 items-center">
+            {action}
+          </div>
+        </div>
       </ItemContextMenu>
     </li>
   );
 }
 
-/** Loading skeleton matching `MarketplaceCard`'s single-row Rhea geometry. */
+/** Loading skeleton matching `MarketplaceCard`'s single-row storefront geometry. */
 export function MarketplaceCardPlaceholder({ wideTitle = false }: { wideTitle?: boolean }) {
   return (
     <li className="list-card-cell">
-      <Card size="sm" className="list-card py-3">
-        <div className="flex min-w-0 items-center gap-2.5 px-3">
-          <Skeleton className="size-8 shrink-0 rounded-lg" />
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <TextPlaceholder width={wideTitle ? 'twoFifths' : 'third'} />
-            <TextPlaceholder size="xs" width={wideTitle ? 'threeFifths' : 'twoThirds'} />
-          </div>
-          <Skeleton className="size-7 shrink-0 rounded-2xl" />
+      <div className="extension-store-card flex-1 rounded-2xl">
+        <Skeleton className="size-8 shrink-0 rounded-lg" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <TextPlaceholder width={wideTitle ? 'twoFifths' : 'third'} />
+          <TextPlaceholder size="xs" width={wideTitle ? 'threeFifths' : 'twoThirds'} />
         </div>
-      </Card>
+        <Skeleton className="size-7 shrink-0 rounded-2xl" />
+      </div>
     </li>
   );
 }

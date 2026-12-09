@@ -808,12 +808,23 @@
 .settings-page:has([data-slot='item-group'] [data-more-column]) .settings-row-more-slot {
   display: block;
 }
-/* Extension icons sit in a ring and center on the title plus description, on the
- * plugin list and on a plugin's page alike; memory cards ring theirs the same way. */
+/* Extension icons sit in a rounded tile and center on the title plus description, on the
+ * plugin list and on a plugin's page alike. */
 :is(.settings-extension-settings, .extension-page) [data-slot='item-media'],
 :is(.settings-extension-settings, .extension-page)
   .group\/item:has([data-slot='item-description'])
-  [data-slot='item-media'],
+  [data-slot='item-media'] {
+  align-self: center;
+  transform: none;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: color-mix(in oklab, var(--input) 45%, transparent);
+  color: var(--muted-foreground);
+}
+/* Memory cards ring their icons in a circle. */
 .memory-settings .list-card [data-slot='item-media'] {
   align-self: center;
   transform: none;

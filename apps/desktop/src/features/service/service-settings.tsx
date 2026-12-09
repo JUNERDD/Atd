@@ -19,7 +19,13 @@ import { ExtensionItemRoute } from './extension-item-route';
 import { ExtensionOverview } from './extension-overview';
 import { PluginInstallPage } from './extension-plugin-install-page';
 import { ExtensionPluginPage } from './extension-plugin-page';
-import type { PluginListFilter } from './plugin-list-filter';
+import {
+  DEFAULT_EXPLORE_FILTER,
+  DEFAULT_INSTALLED_FILTER,
+  type ExploreFilterState,
+  type ExtensionBrowseMode,
+  type InstalledFilterState,
+} from './extension-filter-model';
 import { useExtensionAiSession } from './use-extension-ai-session';
 import { useExtensionRoute } from './use-extension-route';
 import { useExtensions } from './use-extensions';
@@ -55,10 +61,15 @@ export function ServiceSettings({
   const labels = usePluginLabels();
   const navigateSection = useSettingsNavigation();
   const search = useCompositionQuery();
-  const [filter, setFilter] = useState<PluginListFilter>('all');
+  const [mode, setMode] = useState<ExtensionBrowseMode>('explore');
+  const [exploreFilter, setExploreFilter] = useState<ExploreFilterState>(DEFAULT_EXPLORE_FILTER);
+  const [installedFilter, setInstalledFilter] =
+    useState<InstalledFilterState>(DEFAULT_INSTALLED_FILTER);
   useSettingsSectionExit(() => {
     search.change('');
-    setFilter('all');
+    setMode('explore');
+    setExploreFilter(DEFAULT_EXPLORE_FILTER);
+    setInstalledFilter(DEFAULT_INSTALLED_FILTER);
   });
   const extensions = useExtensions();
   const apps = useApps();
@@ -89,7 +100,8 @@ export function ServiceSettings({
   const [linkedApps, setLinkedApps] = useState(0);
   if (activeApps && activeApps.nonce !== linkedApps) {
     setLinkedApps(activeApps.nonce);
-    setFilter('apps');
+    setMode('installed');
+    setInstalledFilter({ ...DEFAULT_INSTALLED_FILTER, kind: 'apps' });
     if (activeApps.appId) reset({ level: 'app', appId: activeApps.appId });
     else reset();
   }
@@ -113,6 +125,18 @@ export function ServiceSettings({
     else open({ level: 'create', kind });
   }
 
+  function updateExploreFilter(patch: Partial<ExploreFilterState>) {
+    setExploreFilter((current) => ({ ...current, ...patch }));
+  }
+
+  function updateInstalledFilter(patch: Partial<InstalledFilterState>) {
+    setInstalledFilter((current) => {
+      const nextKind = patch.kind ?? current.kind;
+      const nextStatus = nextKind === 'workspace' ? 'all' : (patch.status ?? current.status);
+      return { ...current, ...patch, kind: nextKind, status: nextStatus };
+    });
+  }
+
   switch (route.level) {
     case 'list':
       return (
@@ -120,8 +144,14 @@ export function ServiceSettings({
           extensions={extensions}
           search={search}
           actions={actions}
-          filter={filter}
-          onFilterChange={setFilter}
+          mode={mode}
+          onModeChange={setMode}
+          exploreFilter={exploreFilter}
+          onExploreFilterChange={updateExploreFilter}
+          onResetExploreFilters={() => setExploreFilter(DEFAULT_EXPLORE_FILTER)}
+          installedFilter={installedFilter}
+          onInstalledFilterChange={updateInstalledFilter}
+          onResetInstalledFilters={() => setInstalledFilter(DEFAULT_INSTALLED_FILTER)}
           onOpenApp={(appId) => open({ level: 'app', appId })}
           onOpenPlugin={(pluginId, focus) =>
             open({ level: 'plugin', pluginId, ...(focus ? { focus } : {}) })

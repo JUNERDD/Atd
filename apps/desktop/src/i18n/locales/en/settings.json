@@ -658,7 +658,48 @@
   },
   "extensions": {
     "title": "Extensions",
+    "overviewDescription": "Discover and manage official plugins, skills, commands, subagents, MCP servers, and apps.",
     "searchLabel": "Search extensions",
+    "filter": {
+      "button": "Filter",
+      "buttonAria": "Filter extensions",
+      "resetDefault": "Reset to default",
+      "done": "Done",
+      "clearAll": "Clear",
+      "resetFilters": "Reset filters",
+      "typeSection": "Type",
+      "capabilitySection": "By capability",
+      "statusSection": "Status",
+      "groupSection": "Group by",
+      "categorySection": "Category",
+      "hideInstalled": "Hide installed plugins",
+      "uninstalledOnlyChip": "Uninstalled only",
+      "groupChip": "Group: {{group}}",
+      "types": {
+        "all": "All",
+        "plugins": "Plugins",
+        "apps": "Apps",
+        "workspace": "Built-in & workspace",
+        "skill": "Skills",
+        "command": "Commands",
+        "mcp": "MCP",
+        "agent": "Subagents"
+      },
+      "statuses": {
+        "all": "All",
+        "attention": "Needs attention",
+        "attentionCount": "Needs attention ({{count}})",
+        "enabled": "Enabled",
+        "disabled": "Disabled",
+        "updates": "Updates",
+        "updatesCount": "Updates ({{count}})"
+      },
+      "groups": {
+        "status": "By status",
+        "category": "By category",
+        "source": "By source"
+      }
+    },
     "noMatchesTitle": "No extensions match “{{query}}”",
     "noMatchesDescription": "Try the name of a plugin, command, skill, subagent, or MCP server.",
     "clearSearch": "Clear search",
@@ -982,6 +1023,9 @@
       "addLabel": "Add",
       "addingAction": "Adding {{name}}…",
       "connectAction": "Connect",
+      "installedAction": "Installed, more actions for {{name}}",
+      "configureAction": "Configure",
+      "approveAction": "Allow",
       "addedToast": "Added {{name}}. You can use it in your next conversation.",
       "seeMore": "+ See {{count}} more",
       "showFewer": "Show fewer",
@@ -1001,11 +1045,42 @@
       "emptyShelfDescription": "Switch to All to browse other categories.",
       "noMatchesTitle": "No official plugins match “{{query}}”",
       "noMatchesDescription": "Try a different service name or keyword.",
+      "noFilteredMatchesTitle": "No matching official plugins",
+      "noFilteredMatchesDescription": "Try adjusting or resetting your active filters.",
       "searchAllCategories": "Search all categories"
     },
     "plugins": {
       "description": "Plugins bundle commands, skills, subagents, and MCP servers. Changes apply to the next run.",
       "searchPlaceholder": "Search plugins, commands, skills, subagents, or MCP servers…",
+      "searchInstalledPlaceholder": "Search installed extensions or capabilities…",
+      "opsSections": {
+        "attention": "Needs attention · {{count}}",
+        "enabled": "Enabled · {{count}}",
+        "disabled": "Disabled · {{count}}",
+        "workspace": "Built-in & workspace",
+        "categoryCount": "{{label}} · {{count}}",
+        "otherCategory": "Other plugins",
+        "appsCategory": "Apps"
+      },
+      "attention": {
+        "authLabel": "Needs connection",
+        "authAction": "Connect",
+        "configLabel": "Needs configuration",
+        "configAction": "Configure",
+        "reviewLabel": "Needs review",
+        "reviewAction": "Review",
+        "approvalLabel": "Needs approval",
+        "approvalAction": "Allow",
+        "incompatibleLabel": "Incompatible",
+        "incompatibleAction": "Details",
+        "updateVersion": "v{{version}}",
+        "updateAction": "Update"
+      },
+      "emptyFiltered": {
+        "noQueryMatches": "No items match “{{query}}”",
+        "noFilterMatches": "No items match the current filters",
+        "searchInExplore": "Search “{{query}}” in Explore"
+      },
       "add": "Add",
       "installPlugin": "Install plugin",
       "createPlugin": "Create plugin",

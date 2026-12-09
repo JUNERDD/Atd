@@ -1,15 +1,50 @@
 import { Blocks, PackagePlus, Search, Unplug } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@atd/ui/components/button';
-import { ListCardGridPlaceholder } from '../../components/list-card';
 import { LoadingPlaceholder } from '../../components/loading-placeholder';
 import { ExtensionLoadError, LabelPlaceholder } from './extension-detail-fields';
 import { ExtensionGroup } from './extension-group';
+import { ExtensionOpsPlaceholder } from './extension-ops-row';
+import { BuiltinBackupNotices } from './extension-skill-builtin';
+import { McpApprovalNotice } from './mcp-approval-notice';
+import type { Extensions } from './use-extensions';
+
+/** Top-level notices above the Installed list: MCP approval, built-in backups, and plugin load errors. */
+export function PluginListBanners({
+  extensions,
+  hasPlugins,
+}: {
+  extensions: Extensions;
+  hasPlugins: boolean;
+}) {
+  const { t } = useTranslation('settings');
+  const { connected, plugins, skills, mcp, busy, mutations } = extensions;
+  const replacedSkills = (skills.skills?.skills ?? []).flatMap(({ name, builtin }) =>
+    builtin?.backupPath ? [{ name, id: builtin.id, backupPath: builtin.backupPath }] : [],
+  );
+  return (
+    <>
+      {mcp.mcp?.approvalNotice ? (
+        <McpApprovalNotice disabled={!connected} onDismiss={() => mcp.dismissApprovalNotice()} />
+      ) : null}
+      <BuiltinBackupNotices
+        skills={replacedSkills}
+        disabled={!connected || busy !== null}
+        onDismiss={(id) => void mutations.dismissBuiltinBackup(id)}
+      />
+      {hasPlugins && plugins.error ? (
+        <ExtensionLoadError
+          message={t('extensions.plugins.loadFailed', { message: plugins.error })}
+          onRetry={() => plugins.refresh()}
+        />
+      ) : null}
+    </>
+  );
+}
 
 /**
- * The plugin list before its first read (and until the Extensions lists' first reads end, so the
- * cards show with the filter tabs): one section as the list lays them out, its title over plugin
- * cards, so the cards that arrive take the placeholders' places.
+ * The Installed list before its first read ends: one calm section title over grouped operations
+ * row skeletons so loaded rows take the placeholders' places without layout shift.
  */
 export function PluginListPlaceholder() {
   const { t } = useTranslation('settings');
@@ -17,17 +52,15 @@ export function PluginListPlaceholder() {
     <LoadingPlaceholder label={t('extensions.listLoading')}>
       <div className="settings-extension-group">
         <LabelPlaceholder />
-        <ListCardGridPlaceholder media="ring" />
+        <ExtensionOpsPlaceholder />
       </div>
     </LoadingPlaceholder>
   );
 }
 
 /**
- * What the plugin list says without plugins to list: a failed read (with Try again), placeholder
- * cards until the first read answers (which covers the connecting service too), a disconnected
- * service, or none installed (with Install plugin and Create plugin, the Add menu's two ways to a
- * plugin).
+ * What the Installed list shows without extensions to list: a failed read (with Try again),
+ * placeholder rows until the first read answers, a disconnected service, or none installed.
  */
 export function PluginListUnlisted({
   error,
@@ -90,23 +123,58 @@ export function PluginListUnlisted({
   );
 }
 
-/** A search of the plugins that matched nothing, with Clear search. */
-export function PluginListNoMatches({ query, onClear }: { query: string; onClear: () => void }) {
+/**
+ * Empty state when Installed search or filters match nothing: offers searching the same query in
+ * Explore when searching, plus resetting filters or clearing search.
+ */
+export function PluginListFilteredEmpty({
+  query,
+  hasActiveFilters,
+  onResetFilters,
+  onClearSearch,
+  onJumpToExplore,
+}: {
+  query: string;
+  hasActiveFilters: boolean;
+  onResetFilters: () => void;
+  onClearSearch: () => void;
+  onJumpToExplore: () => void;
+}) {
   const { t } = useTranslation('settings');
+  const trimmed = query.trim();
+  const searching = Boolean(trimmed);
   return (
     <ExtensionGroup
       title={t('extensions.title')}
-      empty={t('extensions.noMatchesTitle', { query: query.trim() })}
-      emptyDescription={t('extensions.noMatchesDescription')}
-      // Search needs the plugins listed, so this answers loaded data; a later read keeps it.
+      empty={
+        searching
+          ? t('extensions.plugins.emptyFiltered.noQueryMatches', { query: trimmed })
+          : t('extensions.plugins.emptyFiltered.noFilterMatches')
+      }
       loading={false}
       hasRows={false}
       showTitle={false}
       emptyIcon={<Search />}
       emptyAction={
-        <Button type="button" variant="outline" size="sm" onClick={onClear}>
-          {t('extensions.clearSearch')}
-        </Button>
+        searching ? (
+          <>
+            <Button type="button" size="sm" onClick={onJumpToExplore}>
+              {t('extensions.plugins.emptyFiltered.searchInExplore', { query: trimmed })}
+            </Button>
+            {hasActiveFilters ? (
+              <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+                {t('extensions.filter.resetFilters')}
+              </Button>
+            ) : null}
+            <Button type="button" variant="outline" size="sm" onClick={onClearSearch}>
+              {t('extensions.clearSearch')}
+            </Button>
+          </>
+        ) : (
+          <Button type="button" variant="outline" size="sm" onClick={onResetFilters}>
+            {t('extensions.filter.resetFilters')}
+          </Button>
+        )
       }
     />
   );

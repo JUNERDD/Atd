@@ -1,32 +1,13 @@
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MarketplaceCatalogEntry } from '@atd/agent-contracts';
 import { Button } from '@atd/ui/components/button';
-import { cn } from '@atd/ui/lib/utils';
 import { LabelPlaceholder } from './extension-detail-fields';
 import { MarketplaceCard, MarketplaceCardPlaceholder } from './marketplace-card';
 import type { MarketplaceMatchedEntry } from './use-marketplace-catalog';
 
 const MIN_FEATURED_PER_SHELF = 6;
 const MAX_FEATURED_PER_SHELF = 8;
-
-function subscribeTwoColumns(listener: () => void) {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return () => {};
-  }
-  const query = window.matchMedia('(min-width: 760px)');
-  query.addEventListener('change', listener);
-  return () => query.removeEventListener('change', listener);
-}
-
-function getTwoColumns() {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
-  return window.matchMedia('(min-width: 760px)').matches;
-}
-
-function useTwoColumnGrid() {
-  return useSyncExternalStore(subscribeTwoColumns, getTwoColumns, () => true);
-}
 
 function sortFeaturedFirst(items: readonly MarketplaceMatchedEntry[]): MarketplaceMatchedEntry[] {
   const featured: MarketplaceMatchedEntry[] = [];
@@ -40,9 +21,9 @@ function sortFeaturedFirst(items: readonly MarketplaceMatchedEntry[]): Marketpla
 
 /**
  * One category shelf (`App / Marketplace shelf · Rhea`, Figma `5160:2`): category heading above a
- * responsive 2-column (>= 760px) or 1-column (< 760px) grid of `MarketplaceCard`s. Shows 6–8
- * featured entries by default with an in-place `+ See N more` expansion toggle unless `showAll` is
- * set (single-category view or active search).
+ * container-responsive 1- or 2-column grid (`.extension-store-grid`) of `MarketplaceCard`s. Shows
+ * 6–8 featured entries by default with an in-place `+ See N more` expansion toggle unless
+ * `showAll` is set (single-category view, hide-installed filter, or active search).
  */
 export function MarketplaceShelf({
   title,
@@ -70,7 +51,6 @@ export function MarketplaceShelf({
   onUninstall: (pluginId: string, name: string) => void;
 }) {
   const { t } = useTranslation('settings');
-  const twoColumns = useTwoColumnGrid();
   const [expanded, setExpanded] = useState(false);
 
   const ordered = searching ? items : sortFeaturedFirst(items);
@@ -86,9 +66,7 @@ export function MarketplaceShelf({
   return (
     <section className="settings-extension-group" aria-label={title}>
       {showTitle ? <h3 className="settings-section-title">{title}</h3> : null}
-      <ul
-        className={cn('m-0 grid list-none gap-3 p-0', twoColumns ? 'grid-cols-2' : 'grid-cols-1')}
-      >
+      <ul className="extension-store-grid">
         {visible.map(({ entry, match }) => (
           <MarketplaceCard
             key={entry.id}
@@ -125,14 +103,11 @@ export function MarketplaceShelf({
 
 /** Loading placeholder mirroring two `MarketplaceShelf` groups. */
 export function MarketplaceShelfPlaceholder() {
-  const twoColumns = useTwoColumnGrid();
   return (
     <div className="flex flex-col gap-6">
       <div className="settings-extension-group">
         <LabelPlaceholder width="short" />
-        <ul
-          className={cn('m-0 grid list-none gap-3 p-0', twoColumns ? 'grid-cols-2' : 'grid-cols-1')}
-        >
+        <ul className="extension-store-grid">
           <MarketplaceCardPlaceholder />
           <MarketplaceCardPlaceholder wideTitle />
           <MarketplaceCardPlaceholder wideTitle />
@@ -141,9 +116,7 @@ export function MarketplaceShelfPlaceholder() {
       </div>
       <div className="settings-extension-group">
         <LabelPlaceholder width="long" />
-        <ul
-          className={cn('m-0 grid list-none gap-3 p-0', twoColumns ? 'grid-cols-2' : 'grid-cols-1')}
-        >
+        <ul className="extension-store-grid">
           <MarketplaceCardPlaceholder wideTitle />
           <MarketplaceCardPlaceholder />
         </ul>
