@@ -172,7 +172,7 @@
 .layout-preview-glass {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   border-radius: inherit;
   pointer-events: none;
 }
@@ -257,6 +257,8 @@
    a menu's rules still reach its edges, and it fades where it is clipped, as the app's lists fade
    at a scrolled edge. */
 .layout-preview-clip {
+  position: relative;
+  z-index: 1;
   overflow: hidden;
 }
 .layout-preview-menu > .layout-preview-clip {

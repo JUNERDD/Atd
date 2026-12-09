@@ -428,7 +428,10 @@
  * The element over a glass backdrop (`PopoverContent material="backdrop"`): its content renders
  * above the childless glass layer behind it, outside the material, so it keeps the glass's
  * translucent neutral washes and scroll thumb itself. The backdrop is its absolutely positioned
- * first child, stacked under the content inside this element's own stacking context.
+ * first child at `z-index: 0` inside this element's own stacking context, never a negative
+ * `z-index`: a negative-`z-index` composited child causes WebKit to allocate a shared
+ * `m_foregroundLayer` that fails to invalidate vacated bounds when a descendant starts an
+ * accelerated `opacity` transition (leaving stale pre-transition pixels under disabled buttons).
  */
 @utility glass-host {
   --accent: var(--ata-glass-control-wash);
@@ -550,6 +553,12 @@
 @layer base {
   [data-radix-popper-content-wrapper]:has(> [data-slot='tooltip-content']) {
     pointer-events: none;
+  }
+
+  /* Stack non-backdrop direct children of a `glass-host` above its `z-0` glass backdrop without
+     touching `position` or outranking explicit child `z-index` utilities/rules. */
+  :where(.glass-host) > :where(:not([data-slot$='-backdrop'])) {
+    z-index: 1;
   }
 }
 
