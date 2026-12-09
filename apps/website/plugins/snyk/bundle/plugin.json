@@ -1,14 +1,45 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "snyk",
-  "version": "1.0.0",
-  "description": "Official Snyk local security scanner for SAST code scanning, open-source dependency vulnerability checks, IaC audits, container scanning, and secret detection.",
+  "version": "1.1.0",
+  "description": "Run Snyk security scans via official Snyk MCP with Apache-2.0 dependency health skill and the /snyk-fix end-to-end remediation workflow.",
   "homepage": "https://docs.snyk.io/integrations/developer-guardrails-for-agentic-workflows",
-  "repository": "https://github.com/snyk/studio-mcp",
+  "repository": "https://github.com/snyk/claude-plugin-snyk",
   "license": "Apache-2.0",
   "author": {
     "name": "Snyk",
     "url": "https://snyk.io"
   },
-  "keywords": ["snyk", "security", "sast", "sca", "vulnerabilities", "iac", "appsec"]
+  "keywords": [
+    "snyk",
+    "security",
+    "sast",
+    "sca",
+    "vulnerabilities",
+    "cve",
+    "remediation",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "snyk-fix",
+            "title": "Snyk Fix",
+            "description": "Scan for SAST/SCA vulnerabilities, apply a verified fix, validate with re-scan and tests, and optionally open a PR.",
+            "argumentHint": "[code|sca|package|file|CVE]",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/snyk-fix.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
 }

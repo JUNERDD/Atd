@@ -1,22 +1,24 @@
 category: safety
 order: 236
-updated: 2026-12-08
+updated: 2026-12-09
 shelfFeatured: true
 en:
   title: Snyk
-  tagline: Scan code, dependencies, containers, and IaC for vulnerabilities.
-  summary: Runs Snyk locally using your existing Snyk sign-in so the agent can scan source code, open-source packages, containers, and IaC templates and propose verified security patches.
+  tagline: Scan and fix code, dependencies, and IaC with /snyk-fix.
+  summary: Runs local Snyk security scans with official dependency health auditing and the /snyk-fix end-to-end vulnerability remediation command.
   overview: |-
-    Catch vulnerabilities before they ever reach a pull request. Snyk runs directly against your local workspace—reusing your browser-authenticated Snyk CLI session with no plaintext tokens in config files—to flag code flaws, vulnerable packages, and misconfigured infrastructure.
+    Catch and remediate vulnerabilities before they ever reach a pull request. Snyk runs locally against your workspace using your authenticated Snyk CLI session with no plaintext tokens in config files.
 
-    Pair findings straight with local code edits to remediate issues and re-scan in one loop.
+    Includes the official Apache-2.0 Secure Dependency Health Check skill for supply-chain package vetting plus the /snyk-fix slash command for guided SAST/SCA scanning, breakability checks, patching, re-scanning, and optional PR creation.
   uses:
+    - title: Run /snyk-fix end-to-end remediation
+      text: Scan code or dependencies, assess upgrade breakability, apply verified patches, and re-scan in one flow.
+    - title: Vet packages before installing
+      text: Evaluate vulnerability history, maintenance health, and supply-chain posture before adding dependencies.
     - title: Scan source code as you build
-      text: Run Snyk Code static analysis on local files to catch injection, auth, and path-traversal bugs early.
-    - title: Audit open-source dependencies
-      text: Identify vulnerable npm, Python, Go, or Maven packages and find safe upgrade versions.
-    - title: Check containers and IaC
-      text: Catch insecure Dockerfile and Terraform defaults before deploying to production.
+      text: Run Snyk Code static analysis to catch injection, XSS, auth, and path-traversal flaws early.
+    - title: Audit containers and IaC templates
+      text: Flag insecure Dockerfile, Kubernetes, and Terraform defaults before deploying.
   demo:
     surface: panel
     caption: Ask Atd to run a Snyk dependency and code security scan on the current workspace.
@@ -31,19 +33,21 @@ en:
       - agent: Source files are clean, but apps/api has 1 high-severity dependency issue in tar@6.1.11 fixed in >=6.2.1. Want me to upgrade it and re-run the scan?
 zh:
   title: Snyk
-  tagline: 实时扫描源码、开源依赖、容器镜像与基础设施安全漏洞。
-  summary: 在本机运行 Snyk 并复用浏览器登录态，让智能体即时执行代码安全、依赖漏洞、容器与 IaC 扫描并协助完成修复验证。
+  tagline: 扫描并修复代码、依赖与 IaC 漏洞，内置 /snyk-fix 一键修复流。
+  summary: 基于本地 Snyk 登录态扫描代码与依赖漏洞，内置官方依赖健康评估技能与 /snyk-fix 全流程安全修复命令。
   overview: |-
-    在提交 PR 之前就把安全隐患拦截在本地。Snyk 直接扫描你的本地工作区，自动复用本机 snyk auth 浏览器登录态（无需配置明文密钥），覆盖源码静态安全、开源依赖漏洞与基础设施配置风险。
+    在代码进入 PR 之前发现并修复安全隐患。Snyk 直接在本地工作区运行并复用你的 Snyk CLI 授权会话，无需在配置中存放明文密钥。
 
-    扫描发现问题后可直接在对话中修改代码并复测，形成完整修复闭环。
+    同时内置官方 Apache-2.0 依赖健康检查技能与 /snyk-fix 斜杠命令，涵盖 SAST/SCA 漏洞扫描、升级破坏性评估、最小化修复、复扫验证与可选 PR 创建。
   uses:
-    - title: 编码期即时静态安全扫描
-      text: 对本地代码运行 Snyk Code 扫描，尽早拦截注入、越权与路径穿越隐患。
-    - title: 审计开源依赖漏洞
-      text: 排查 npm、Python、Go 与 Maven 依赖中的已知 CVE，并推荐安全升级版本。
-    - title: 检查容器与 IaC 风险
-      text: 在上线前识别 Dockerfile 与 Terraform 配置中的不安全默认项。
+    - title: 用 /snyk-fix 一站式扫描修复
+      text: 自动完成漏洞扫描、破坏性风险评估、最小补丁修复、复扫与单测验证闭环。
+    - title: 引入新依赖前评估供应链健康
+      text: 综合核查开源包的漏洞记录、维护活跃度与安全态势，避开高危依赖。
+    - title: 编码阶段即时 SAST 代码审计
+      text: 本地检测注入、XSS、鉴权缺陷与路径穿越等源码安全问题。
+    - title: 核查容器镜像与 IaC 模板
+      text: 上线前拦截不安全的 Dockerfile、Kubernetes 与 Terraform 默认配置。
   demo:
     surface: panel
     caption: 让 Atd 在提 PR 前用 Snyk 扫描当前 API 服务的源码与依赖安全。

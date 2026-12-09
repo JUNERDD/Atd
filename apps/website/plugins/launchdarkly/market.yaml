@@ -1,21 +1,23 @@
 category: developer
 order: 242
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: LaunchDarkly
-  tagline: Manage feature flags, targeting rules, and stale flag cleanup.
-  summary: Connects Atd to LaunchDarkly with one-click sign-in so the agent can inspect flags, review rollout rules across environments, clean up stale branches, and check experiments.
+  tagline: Manage flags, experiments, and AgentControl with skills & agent.
+  summary: Connects Atd to LaunchDarkly with OAuth, five official Apache-2.0 skill packs, and the experiment-orchestrator subagent.
   overview: |-
-    Ship progressively and retire old flags without switching dashboards. Sign in with LaunchDarkly to inspect flag targeting across staging and production, check code references, and verify rollout status right inside Atd.
+    Ship progressively, run statistically sound experiments, and retire stale flags without leaving Atd. Sign in with LaunchDarkly to inspect targeting rules, guarded rollouts, approval requests, and observability telemetry behind explicit approvals.
 
-    Every flag toggle or rule edit stays safely behind Atd approval.
+    Bundles five official skill packs covering feature flags, experiments & metrics, Release Autopilot, observability triage, and AgentControl AI configs, plus the experiment-orchestrator subagent.
   uses:
-    - title: Check targeting across environments
-      text: Verify whether a flag is on, off, or percentage-rolled in dev, staging, and production.
-    - title: Clean up stale feature flags
-      text: Find fully rolled-out flags and remove obsolete code branches safely in one pass.
-    - title: Review experiment rollouts
-      text: Inspect active feature experiments and metric variations alongside your code.
+    - title: Manage flags, drift & cleanup
+      text: Create flags, tune targeting and guarded rollouts, reconcile SDK fallback drift, and remove stale branches.
+    - title: Orchestrate experiments & metrics
+      text: Design hypotheses, instrument track() metrics, and delegate end-to-end rollouts to experiment-orchestrator.
+    - title: Automate release plans & archival
+      text: Configure Release Autopilot plans, approval requests, and automated stale-flag archival policies.
+    - title: Triage alerts & AgentControl AI
+      text: Investigate production alerts and manage LaunchDarkly AgentControl prompts, tools, and online evals.
   demo:
     surface: panel
     caption: Ask Atd to inspect a LaunchDarkly feature flag before removing old fallback code.
@@ -29,19 +31,21 @@ en:
       - agent: new-checkout-v2 has been serving 100% true in production since Nov 18 with no overrides. Want me to locate and remove the legacy checkout fallback branch?
 zh:
   title: LaunchDarkly
-  tagline: 管理 Feature Flags、核查灰度规则并安全清理陈旧开关分支。
-  summary: 一键登录 LaunchDarkly，让智能体查看各环境开关状态与投放规则、清理已全量开关的旧分支并核查灰度实验数据。
+  tagline: 全周期管理特性开关、灰度实验与 AgentControl，含实验编排子智能体。
+  summary: 一键登录 LaunchDarkly，内置特性开关、实验与指标、自动发布、可观测排障与 AgentControl 5 大技能包及实验编排子智能体。
   overview: |-
-    在不离开编码环境的前提下掌控渐进式发布与技术债清理。登录 LaunchDarkly 账号后，即可在 Atd 中查询开发、预发与生产环境的特性开关规则、引用状态与实验数据。
+    在不离开编码环境的前提下掌控渐进式发布、科学实验与旧开关清理。登录 LaunchDarkly 后，即可在审批保护下核查灰度规则、放量计划、实验数据与告警追踪。
 
-    所有切换开关或调整规则的变更操作都会先经你确认。
+    内置 5 组官方 Apache-2.0 技能包（特性开关全周期、实验与指标、Release Autopilot、可观测排障、AgentControl AI 配置）以及 experiment-orchestrator 专家子智能体。
   uses:
-    - title: 核查多环境灰度规则
-      text: 快速确认某个 Flag 在开发、预发与生产环境的开关态及放量比例。
-    - title: 安全清理陈旧开关分支
-      text: 找出早已 100% 全量的开关，直接在本地代码中清理过期兜底分支。
-    - title: 查看灰度实验表现
-      text: 结合业务代码核对进行中的特性实验分组与关键指标变化。
+    - title: 管理开关、漂移核对与清理
+      text: 创建与配置灰度规则、守护式放量、核对代码默认值漂移并安全清理陈旧分支。
+    - title: 编排灰度实验与决策指标
+      text: 打磨实验假设、埋点业务指标，并借助 experiment-orchestrator 自动推进胜出放量。
+    - title: 配置自动发布与归档策略
+      text: 管理 Release Autopilot 发布计划、审批流与过期开关自动归档清理规则。
+    - title: 排障线上告警与 AgentControl
+      text: 定位日志链路异常，并管理 LaunchDarkly AgentControl 提示词配置、工具与在线评测。
   demo:
     surface: panel
     caption: 让 Atd 在清理旧代码前确认 LaunchDarkly 开关是否已在生产全量。

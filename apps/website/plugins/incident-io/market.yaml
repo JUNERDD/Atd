@@ -1,21 +1,23 @@
 category: developer
 order: 220
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: incident.io
-  tagline: Inspect active incidents, action items, and post-mortems in Atd.
-  summary: Connects Atd to incident.io with one-click sign-in so the agent can pull live incident context, responder assignments, follow-ups, and post-mortem records.
+  tagline: Triage incidents, on-call, and postmortems with official SRE skills.
+  summary: Connects Atd to incident.io with OAuth and four official MIT skill packs covering incident triage, on-call/catalog, postmortems, and architecture.
   overview: |-
-    Stay focused on fixing the bug instead of hunting through war-room threads. Sign in with your incident.io account (once enabled by your workspace admin) to query active incidents, responder roles, follow-up actions, and historical post-mortems.
+    Stay focused on mitigation instead of digging through war-room threads. Sign in with incident.io to inspect live incidents, responder roles, on-call schedules, service catalog ownership, and follow-up actions inside Atd.
 
-    Great for catching up on an outage fast or tracking post-incident engineering work.
+    Includes four curated official skill packs for incident response and stakeholder updates, on-call/catalog operations, blameless postmortems and reliability reviews, and telemetry-driven architecture mapping.
   uses:
-    - title: Catch up on live incidents
-      text: Read current severity, lead responder, summary, and latest status updates in seconds.
-    - title: Track follow-up engineering actions
-      text: List open post-incident action items assigned to your team alongside your codebase.
-    - title: Learn from past post-mortems
-      text: Search prior incidents with similar symptoms to recall known mitigations.
+    - title: Triage live incidents cleanly
+      text: Pull severity, timeline, responder roles, and craft clear stakeholder updates during active outages.
+    - title: Query on-call & service catalog
+      text: Check escalation schedules, service ownership, dependencies, and run workspace diagnostics.
+    - title: Draft postmortems & reviews
+      text: Synthesize blameless postmortems, follow-up items, and recurring reliability reviews from incident history.
+    - title: Map telemetry & architecture
+      text: Correlate incident signals against service architecture maps to isolate blast radius faster.
   demo:
     surface: panel
     caption: Ask Atd to list open follow-up actions from recent incident.io incidents.
@@ -30,19 +32,21 @@ en:
       - agent: There are 2 outstanding follow-ups from the past week. Want me to inspect the currency lookup module to start on the INC-142 fix?
 zh:
   title: incident.io
-  tagline: 在 Atd 中查询活跃事故上下文、跟进项与历史复盘。
-  summary: 一键登录 incident.io，让智能体拉取进行中的事故进展、响应角色、跟进行动项与历史复盘记录，减少战情室来回切换。
+  tagline: 联动排查 incident.io 事故、值班与复盘，内置官方 SRE 技能。
+  summary: 一键登录 incident.io，内置事故响应与沟通、值班与服务目录、事后复盘与可靠性评审、架构与遥测 4 大官方 MIT 技能包。
   overview: |-
-    把精力留在修复问题本身，而不是翻找冗长的群聊记录。在组织开启集成并登录 incident.io 账号后，即可在 Atd 中查询当前事故摘要、响应人分工、遗留跟进项与历史复盘。
+    把精力集中在故障止损而非翻找群聊记录。登录 incident.io 账号后，即可在 Atd 中查询活跃事故、响应分工、值班排班、服务目录与后续跟进项。
 
-    无论快速接手排障还是推进事后改进都非常顺手。
+    同时内置 4 组官方精选技能包，覆盖线上应急响应与用户沟通、值班与服务目录查询、无指责复盘与可靠性评审，以及服务架构与遥测关联分析。
   uses:
-    - title: 秒速掌握事故现场
-      text: 拉取当前事故等级、指挥人、影响范围与最新进展摘要。
-    - title: 跟进事后改进任务
-      text: 结合本地仓库列出团队尚未完成的事故后续行动项。
-    - title: 检索历史复盘经验
-      text: 遇到类似症状时搜索过往复盘记录，快速复用成熟止损方案。
+    - title: 高效推进线上应急响应
+      text: 实时拉取事故等级、指挥分工与进展时间线，并起草清晰的对外同步更新。
+    - title: 查询值班排班与服务目录
+      text: 快速核对值班人、升级路径、服务归属依赖并运行工作区诊断。
+    - title: 撰写复盘报告与可靠性评审
+      text: 基于事故记录生成无指责 Postmortem、追踪行动项并开展周期性可靠性复盘。
+    - title: 关联遥测信号与服务架构
+      text: 结合服务架构图与事故遥测数据，加速定位故障传播范围与根因。
   demo:
     surface: panel
     caption: 让 Atd 列出 incident.io 最近一周尚未完成的事故跟进项。

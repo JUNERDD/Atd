@@ -1,21 +1,23 @@
 category: data
 order: 329
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: Qdrant
-  tagline: Store and search semantic knowledge in Qdrant vector collections.
-  summary: Connects Atd to Qdrant Cloud or self-hosted clusters with built-in embeddings for cross-session project memory and fast semantic recall.
+  tagline: Vector memory & hybrid search with official Qdrant scaling skills.
+  summary: Connects Atd to Qdrant Cloud or self-hosted clusters with built-in embeddings and five official Apache-2.0 skill packs for hybrid search, tuning, scaling, and ops.
   overview: |-
-    Turn a Qdrant collection into a fast semantic memory layer for your team’s docs, decisions, and code notes. Enter your Qdrant cluster URL, collection name, and Keychain-stored API key once to store and retrieve context with built-in FastEmbed embeddings.
+    Turn a Qdrant collection into a fast semantic memory layer for project docs, decisions, and code notes with built-in FastEmbed embeddings and Keychain-protected credentials.
 
-    Ideal for recalling architecture decisions, runbooks, and domain conventions across conversations.
+    Ships five curated official Qdrant skill packs covering hybrid search & score fusion, latency/indexing/memory optimization, cluster sizing & multitenancy, Cloud/Hybrid/Edge operations, and zero-downtime model migrations.
   uses:
-    - title: Save reusable project knowledge
-      text: Store architecture decisions, debugging notes, and conventions directly in Qdrant.
-    - title: Recall context by meaning
-      text: Retrieve relevant past findings and runbooks with semantic similarity search.
-    - title: Zero extra embedding setup
-      text: Uses built-in FastEmbed vectorization so text is indexed and searched automatically.
+    - title: Build hybrid dense + sparse search
+      text: Combine dense embeddings and BM25/sparse prefetches with RRF/DBSF fusion and relevance diagnosis.
+    - title: Optimize latency, indexing & RAM
+      text: Tune HNSW parameters, quantization, ingestion throughput, and memory footprint for production load.
+    - title: Size & scale multi-tenant clusters
+      text: Estimate RAM/disk before provisioning and scale QPS, data volume, or tenants horizontally or vertically.
+    - title: Operate Qdrant Cloud & migrations
+      text: Monitor deployments, choose Cloud/Hybrid/Edge topologies, and migrate embedding models with zero downtime.
   demo:
     surface: panel
     caption: Recall stored deployment runbooks from a Qdrant collection in chat.
@@ -29,19 +31,21 @@ en:
       - agent: 'Retrieved the Payments Rollback Runbook from Qdrant: revert to the previous container digest, pause the webhook consumer during drain, and verify ledger parity before resuming.'
 zh:
   title: Qdrant
-  tagline: 基于 Qdrant 向量集合沉淀跨会话项目知识与语义召回。
-  summary: 通过钥匙串密钥连接 Qdrant 集群并内置 FastEmbed 向量化，开箱即用地存储与检索团队知识、排障手册与代码经验。
+  tagline: Qdrant 语义向量检索与记忆，内置混合搜索、调优与扩缩容技能。
+  summary: 连接 Qdrant Cloud 或自建集群，内置混合检索、性能内存调优、容量规划与多租户、云运维及模型迁移 5 大官方 Apache-2.0 技能包。
   overview: |-
-    将 Qdrant 向量集合打造成跨会话语义记忆层。只需填写一次集群地址、集合名称与 API 密钥（加密保存在 macOS 钥匙串），即可借助内置 FastEmbed 嵌入能力随时写入并语义检索关键知识。
+    将 Qdrant 集合变为团队文档、架构决策与代码笔记的高速语义记忆层，配合内置 FastEmbed 向量化与钥匙串加密凭据即连即用。
 
-    非常适合沉淀架构决策、故障回滚手册与跨项目研发规范。
+    内置 5 组 Qdrant 官方 Apache-2.0 技能包，覆盖稠密+稀疏混合检索与排序融合、延迟与内存优化、集群容量规划与多租户隔离、Cloud/Hybrid/Edge 运维以及无停机向量模型迁移。
   uses:
-    - title: 随时沉淀团队知识经验
-      text: 把排障结论、架构权衡与业务规则直接写入指定 Qdrant 集合。
-    - title: 按语义精准召回上下文
-      text: 无需记住确切关键词，通过语义相似度秒级找回历史方案与手册。
-    - title: 内置嵌入免额外配置
-      text: 自带 FastEmbed 本地向量化，无需再单独申请第三方 Embedding 密钥。
+    - title: 构建混合检索与相关性诊断
+      text: 组合稠密向量与 BM25 稀疏预取，使用 RRF/DBSF 融合排序并排查召回质量问题。
+    - title: 调优查询延迟、写入与内存占用
+      text: 优化 HNSW 索引参数、向量量化、批量入库吞吐与生产环境内存开销。
+    - title: 规划集群容量与多租户扩缩容
+      text: 上线前精准估算内存磁盘，按 QPS、数据量与租户隔离需求灵活水平或垂直扩展。
+    - title: 运维 Qdrant 集群与无停机迁移
+      text: 配置监控排障、选择 Cloud/Hybrid/Edge 形态并安全完成嵌入模型与版本升级。
   demo:
     surface: panel
     caption: 从 Qdrant 集合中按语义召回支付发布异常回滚手册。

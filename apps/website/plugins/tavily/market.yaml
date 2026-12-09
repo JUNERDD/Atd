@@ -1,21 +1,23 @@
 category: developer
 order: 627
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: Tavily
-  tagline: Real-time web search, page extraction, and structured site crawl.
-  summary: Sign in with Tavily to run fast web searches, extract clean content from target URLs, map site trees, and crawl docs.
+  tagline: Real-time AI web search, deep research, and SDK skills via Tavily.
+  summary: Connects Atd to Tavily with OAuth, six official MIT skills for search, deep research, entity/list/monitor workflows, and SDK integration, plus web-access rules.
   overview: |-
-    Give Atd fast, structured web research built specifically for AI workflows. Sign in with your Tavily account to run real-time searches filtered by domain or recency, extract clean content from specific URLs, map entire documentation sites, and crawl multi-page sources.
+    Give Atd fast, structured web research designed for AI workflows. Sign in with Tavily to run recency-filtered searches, extract clean content from URLs, map documentation trees, and crawl multi-page sources.
 
-    Ideal for competitive comparisons, up-to-date release checks, and turning live websites into structured briefs.
+    Includes all six official Tavily skills (search, deep research, entity profiling, structured lists, ongoing monitoring, and SDK authoring) plus lightweight web-access guidance.
   uses:
-    - title: Run focused real-time searches
-      text: Filter web and news results by topic, time window, and trusted domains for accurate answers.
-    - title: Extract clean content from URLs
-      text: Pull structured text from pricing pages, docs, or announcements without manual copy-paste.
-    - title: Map and crawl documentation sites
-      text: Discover site hierarchies and gather multi-page context for thorough feature comparisons.
+    - title: Search, extract & crawl live web
+      text: Filter real-time web results by domain or recency and extract clean content from target URLs.
+    - title: Run structured deep research
+      text: Synthesize multi-source answers, entity profiles, and verified comparison tables with citations.
+    - title: Monitor topics & releases
+      text: Track competitor updates, release notes, and evolving industry news across fresh web sources.
+    - title: Build production Tavily SDK apps
+      text: Follow official Python and TypeScript integration patterns for search, extract, and research APIs.
   demo:
     surface: panel
     caption: Map a competitor site with Tavily and extract a structured feature comparison.
@@ -30,19 +32,21 @@ en:
       - agent: Here is a side-by-side comparison of both pricing tables, highlighting seat minimums, SSO tier gating, and audit-log retention.
 zh:
   title: Tavily
-  tagline: 专为智能体优化的实时网页搜索、正文抽取与站点爬网。
-  summary: 一键登录 Tavily 账号，执行高时效网页搜索、定向页面抽取、站点地图扫描与深度内容采集。
+  tagline: 面向 AI 的实时搜索与深度研究，内置 6 项官方 Tavily 技能。
+  summary: 一键登录 Tavily，内置实时搜索、深度研究、实体画像、结构化清单、动态监测与 SDK 开发 6 项官方 MIT 技能及联网指引。
   overview: |-
-    为日常调研与竞品分析提供高信噪比的实时联网引擎。登录你的 Tavily 账号后，Atd 可按时间范围与指定域名精准检索网页、抽取目标链接干净正文、绘制整站目录树并进行定向爬网。
+    为 Atd 提供专为 AI 打造的快速结构化联网能力。登录 Tavily 后即可按域名与时效精准检索、抽取目标链接干净正文、绘制站点目录并执行多页爬网。
 
-    非常适合竞品定价对比、官方文档核查与实时行业简报整理。
+    完整收录 6 项官方 Tavily 技能（实时搜索、深度调研、实体研究、结构化对比清单、持续监测与 SDK 开发）以及轻量联网触发指引。
   uses:
-    - title: 按域名与时效精准检索
-      text: 限定权威站点与时间窗口获取最新新闻、产品发布与技术动态。
-    - title: 定向抽取多页干净正文
-      text: 批量提取定价页、发布日志与条款页面内容，无需手动复制整理。
-    - title: 站点映射与多页深度爬网
-      text: 快速梳理目标站点结构并抓取关键页面，生成结构化对比表。
+    - title: 精准检索与多页正文抽取
+      text: 按权威站点与时间窗搜索实时资讯，并批量提取干净正文与站点目录。
+    - title: 生成带引用的深度研究报告
+      text: 整合多方信源输出实体档案、技术选型评估与结构化横向对比清单。
+    - title: 持续追踪竞品与版本动态
+      text: 按时效监测行业新闻、产品发布日志与关键主题变化。
+    - title: 规范集成 Tavily 官方 SDK
+      text: 遵循官方 Python/TypeScript 最佳实践构建生产级联网检索应用。
   demo:
     surface: panel
     caption: 用 Tavily 抽取两款竞品定价页并生成结构化功能对比表。

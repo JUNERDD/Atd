@@ -1,21 +1,23 @@
 category: developer
 order: 210
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: Grafana
-  tagline: Query Prometheus metrics, Loki logs, dashboards, and Grafana alerts.
-  summary: Connects Atd to your Grafana Cloud or self-hosted Grafana instance using a service account token in your Keychain to run PromQL and LogQL queries and review dashboards and alerts.
+  tagline: Query Grafana metrics & logs with LGTM, Alloy, Cloud, and k6 skills.
+  summary: Connects Atd to Grafana via mcp-grafana with official Apache-2.0 skills for PromQL/LGTM, dashboards, alerting, OpenTelemetry/Alloy, Cloud Ops, and k6.
   overview: |-
-    Ask plain-language questions over your Grafana dashboards, Prometheus metrics, and Loki logs without hand-writing complex queries from memory. Enter your Grafana URL and a service account token stored in your macOS Keychain.
+    Ask plain-language questions over Grafana dashboards, Prometheus metrics, and Loki logs using a Keychain-stored service account token and the official local mcp-grafana connector.
 
-    Requires the official Grafana local connector installed on your Mac, which Atd checks for before connecting.
+    Ships five curated official Grafana skill packs spanning PromQL & LGTM performance RCA, JSON dashboard & alerting authoring, OpenTelemetry/Alloy/Beyla pipelines, Grafana Cloud cardinality/cost control, and k6 load testing.
   uses:
-    - title: Run PromQL and LogQL queries
-      text: Query Prometheus time series and Loki log streams directly from your troubleshooting conversation.
-    - title: Inspect dashboards and panels
-      text: Find dashboards by tag or service and summarize panel queries and thresholds.
-    - title: Review alert rules and OnCall
-      text: Check active firing alerts, silencing rules, and current OnCall shifts.
+    - title: Write PromQL, LogQL & LGTM RCA
+      text: Query Prometheus, Loki, Tempo, Mimir, and Pyroscope with battle-tested query and RCA guides.
+    - title: Build dashboards, alerts & SLOs
+      text: Author dashboard JSON, data source provisioning YAML/Terraform, and Grafana Alerting/IRM rules.
+    - title: Configure OTel, Alloy & Beyla
+      text: Instrument services with OpenTelemetry, Alloy pipelines, and eBPF auto-instrumentation.
+    - title: Control Cloud spend & run k6 tests
+      text: Fix Prometheus cardinality spikes, tune Adaptive Metrics, and author or investigate k6 load tests.
   demo:
     surface: panel
     caption: Ask Atd to query recent error rates in Prometheus through Grafana.
@@ -29,19 +31,21 @@ en:
       - agent: payments-api 5xx errors jumped to 14.2 req/s at 14:10 UTC. Want me to pull matching Loki error logs from the same window?
 zh:
   title: Grafana
-  tagline: 在 Atd 中查询 Prometheus 指标、Loki 日志与 Grafana 告警。
-  summary: 通过钥匙串中的服务账号令牌连接 Grafana Cloud 或自托管实例，执行 PromQL 与 LogQL 查询、检索仪表盘并审查告警与值班信息。
+  tagline: 直查 Prometheus/Loki 与看板，内置 LGTM、Alloy、云运维与 k6 技能。
+  summary: 通过官方 mcp-grafana 连接 Grafana，内置 PromQL/LGTM、看板与告警、OTel/Alloy、云成本治理与 k6 压测 5 大 Apache-2.0 技能包。
   overview: |-
-    无需凭记忆手写复杂的查询语句，即可在对话中直接分析 Grafana 仪表盘、Prometheus 指标与 Loki 日志。填写 Grafana 实例地址与保存在 macOS 钥匙串中的服务账号令牌即可连接。
+    使用保存在 macOS 钥匙串中的服务账号令牌与官方本地 mcp-grafana 连接器，在对话中直接查询 Grafana 看板、Prometheus 指标与 Loki 日志。
 
-    本插件依赖本机安装 Grafana 官方本地连接工具，Atd 会在启用前自动检测环境。
+    内置 5 组官方精选技能包，覆盖 PromQL 与 LGTM 全栈性能定位、看板 JSON 与告警编排、OpenTelemetry/Alloy/Beyla 采集管道、云端高基数与成本治理以及 k6 性能压测。
   uses:
-    - title: 执行 PromQL 与 LogQL 查询
-      text: 在排障对话中直接查询时序指标与结构化日志流，快速验证假设。
-    - title: 检索仪表盘与面板配置
-      text: 按服务或标签找到目标 Dashboard，汇总关键指标与告警阈值。
-    - title: 核查告警规则与值班排班
-      text: 查看当前触发的告警、静默策略与 Grafana OnCall 值班状态。
+    - title: 高效编写 PromQL 与 LGTM 排障
+      text: 结合官方指南编写精准 PromQL/LogQL，联动 Tempo 链路与 Pyroscope 剖析性能。
+    - title: 编排看板、数据源与告警规则
+      text: 规范生成仪表盘 JSON、YAML/Terraform 数据源配置与 Grafana Alerting/IRM 告警。
+    - title: 搭建 OTel、Alloy 与 Beyla 采集
+      text: 快速完成 OpenTelemetry 埋点、Alloy 采集流水线与 Beyla eBPF 无侵入监控。
+    - title: 治理高基数成本并执行 k6 压测
+      text: 排查 Prometheus 指标基数膨胀、配置 Adaptive Metrics，并编写分析 k6 负载测试。
   demo:
     surface: panel
     caption: 让 Atd 通过 Grafana 查询 payments-api 过去 30 分钟的 5xx 错误率。

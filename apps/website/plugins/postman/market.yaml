@@ -1,21 +1,23 @@
 category: developer
 order: 240
-updated: 2026-12-08
+updated: 2026-12-09
 en:
   title: Postman
-  tagline: Read Postman collections, specs, and environments right in Atd.
-  summary: Connects Atd to Postman with one-click sign-in so the agent can browse workspaces, collections, environments, and API specs to generate client code and test assertions.
+  tagline: Design, test, mock, and monitor APIs with official Postman skills.
+  summary: Connects Atd to Postman with OAuth, five official Apache-2.0 skill packs for API engineering, testing, mocking, CI, and Collection v3, plus workflow guidance.
   overview: |-
-    Keep your API contracts and local code in sync without exporting JSON collections by hand. Sign in with Postman to inspect workspaces, request definitions, environment variables, and specs directly from Atd.
+    Keep API contracts, collections, mocks, and tests in sync with your codebase. Sign in with Postman to browse workspaces, collections, environments, and specs directly inside Atd.
 
-    Turn documented endpoints straight into typed TypeScript clients, request payloads, or integration tests.
+    Includes five curated official skill packs covering API design & discovery, HTTP/Playwright/webhook/MCP/load testing, mocking & service simulation, CI gates & monitoring, and Collection Schema v3, plus built-in workflow instructions.
   uses:
-    - title: Browse collections and requests
-      text: Inspect headers, auth schemes, sample bodies, and responses across team workspaces.
-    - title: Generate typed API clients
-      text: Convert Postman collections and OpenAPI specs directly into clean client wrappers.
-    - title: Keep docs and tests aligned
-      text: Compare live route handlers against your Postman collection and spot contract drift.
+    - title: Design & review HTTP contracts
+      text: Discover APIs, spot breaking contract changes, and generate typed clients or OpenAPI documentation.
+    - title: Test APIs, webhooks, MCP & load
+      text: Run endpoint assertions, Playwright network captures, webhook replays, MCP checks, and load tests.
+    - title: Mock & simulate dependencies
+      text: Stand up mock APIs, simulate downstream failure modes, and drive runs with datasets safely.
+    - title: Wire CI gates & Collection v3
+      text: Add governance lint, AI-readiness checks, scheduled monitors, and Git-tracked Collection v3 files.
   demo:
     surface: panel
     caption: Ask Atd to inspect a Postman collection and generate a typed client helper.
@@ -29,19 +31,21 @@ en:
       - agent: Create Invoice posts { customerId, currency, lineItems[] } to /v2/invoices and returns 201 Created. Want me to generate a typed TypeScript helper for it?
 zh:
   title: Postman
-  tagline: 在 Atd 中直读 Postman 接口集合、环境变量与 OpenAPI 契约。
-  summary: 一键登录 Postman，让智能体浏览工作区、Collection、环境配置与接口规范，自动生成强类型客户端代码与测试断言。
+  tagline: 直连 Postman 集合与规范，内置 API 工程、测试、Mock 与 CI 技能。
+  summary: 一键登录 Postman，内置 API 设计、接口与负载测试、Mock 仿真、CI 门禁与监控、Collection v3 等 5 大官方技能包及工作流指引。
   overview: |-
-    不必再手动导出导入 JSON 集合，让接口文档与本地代码时刻保持同步。登录 Postman 账号后，即可在 Atd 中查阅团队工作区、请求示例、环境变量与 API 规范。
+    让接口契约、集合、Mock 与测试用例始终与本地代码同步。登录 Postman 后即可在 Atd 内直读工作区、请求集合、环境变量与 API 规范。
 
-    直接将接口定义转化为强类型客户端代码、联调脚本或集成测试用例。
+    内置 5 组官方 Apache-2.0 技能包与常驻工作流指引，涵盖接口设计与破坏性变更评审、HTTP/Playwright/Webhook/MCP/负载测试、依赖仿真、CI 质量门禁及 Collection Schema v3。
   uses:
-    - title: 查阅团队接口集合
-      text: 快速查看请求头、鉴权方式、入参样例与响应结构，省去来回切窗口。
-    - title: 一键生成强类型客户端
-      text: 依据 Postman Collection 与 OpenAPI 定义直接生成规范接口调用代码。
-    - title: 比对契约防止漂移
-      text: 将本地后端路由实现与 Postman 接口集合对照，及早发现字段偏差。
+    - title: 设计与评审 HTTP 接口契约
+      text: 检索团队 API、及早识别破坏性变更，并生成强类型客户端与接口文档。
+    - title: 覆盖接口、Webhook 与负载测试
+      text: 执行断言测试、Playwright 抓包联动、Webhook 回调测试、MCP 校验与并发压测。
+    - title: 构建 API Mock 与依赖仿真
+      text: 模拟未就绪或异常下游服务，结合数据集与环境变量安全参数化请求。
+    - title: 接入 CI 门禁与 Collection v3
+      text: 配置自动化治理检查、定时监控、AI 友好度评估与 Git 托管的 v3 集合文件。
   demo:
     surface: panel
     caption: 让 Atd 读取 Postman 中的 Billing API 集合并查看创建账单请求结构。

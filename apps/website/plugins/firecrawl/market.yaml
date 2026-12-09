@@ -1,23 +1,25 @@
 category: developer
 order: 628
-updated: 2026-12-08
+updated: 2026-12-09
 shelfFeatured: true
 authMode: optional-oauth
 en:
   title: Firecrawl
-  tagline: Turn any JS-rendered website into clean Markdown or JSON.
-  summary: Connect Firecrawl to scrape dynamic web pages, crawl full documentation sites, and extract schema-validated JSON data.
+  tagline: Scrape, crawl, and research the web with 6 slash commands & skills.
+  summary: Connects Atd to Firecrawl with OAuth, four official MIT research/intelligence skills, and six slash commands (/search, /scrape, /map, /crawl, /agent, /setup).
   overview: |-
-    Read modern JavaScript-heavy websites as effortlessly as local Markdown files. Connect your Firecrawl account to render dynamic pages, strip navigation boilerplate, crawl multi-page documentation hubs, and extract structured JSON directly into your Atd session.
+    Turn live websites into clean, source-cited Markdown without brittle scripts. Sign in with Firecrawl once to run searches, extract structured page content, map documentation trees, and crawl multi-page sites.
 
-    Ideal for ingesting fresh API changelogs, auditing live web apps, and collecting structured web datasets without writing custom scraper scripts.
+    Ships four curated official skill packs (core scraping, deep research & docs, SEO & visual design extraction, leads & market listings) plus six ready-to-run slash commands: /search, /scrape, /map, /crawl, /agent, and /setup.
   uses:
-    - title: Scrape JS-rendered pages cleanly
-      text: Convert dynamic single-page apps and interactive docs into clean, citation-ready Markdown.
-    - title: Extract structured JSON fields
-      text: Pull tables, specs, pricing rows, or changelogs straight into typed JSON objects.
-    - title: Map and crawl entire doc sites
-      text: Discover every subpage on a site and collect targeted sections in one pass.
+    - title: Run /search, /scrape, /map & /crawl
+      text: Invoke focused Firecrawl slash commands directly in chat with automatic source URL citations.
+    - title: Synthesize deep web research
+      text: Use /agent and deep-research skills to read live docs, papers, news, and transcripts.
+    - title: Audit SEO, pricing & design systems
+      text: Run technical SEO audits, extract site brand/DESIGN.md tokens, and compare SaaS pricing plans.
+    - title: Research leads, jobs & listings
+      text: Find and enrich business contacts, job postings, local businesses, travel fares, and market filings.
   demo:
     surface: panel
     caption: Scrape a JS-rendered changelog site with Firecrawl and extract breaking changes.
@@ -32,19 +34,21 @@ en:
       - agent: I scraped the live changelog and extracted all 6 breaking changes, grouped by migration impact and affected endpoints.
 zh:
   title: Firecrawl
-  tagline: 将动态渲染网页一键转为干净 Markdown 或结构化 JSON。
-  summary: 连接 Firecrawl 抓取前端动态渲染站点、整站文档归档与按字段抽取结构化 JSON 数据。
+  tagline: 实时抓取、爬网与深度调研，内置 6 条斜杠命令与官方技能包。
+  summary: 一键登录 Firecrawl，内置 4 大官方 MIT 网络调研与情报技能包，以及 /search、/scrape、/map、/crawl、/agent、/setup 命令。
   overview: |-
-    像读取本地 Markdown 文件一样轻松解析现代动态渲染网页。连接你的 Firecrawl 账号后，Atd 可完整渲染单页应用、剔除导航与广告冗余、批量抓取文档站子页，并按需求抽取结构化 JSON。
+    无需编写脆弱的爬虫脚本，将实时网页转为带来源引用的干净 Markdown。一键登录 Firecrawl 即可检索网页、精准抓取正文、绘制站点目录并进行多页研究。
 
-    无论是整理最新 API 变更日志、批量收录文档，还是提取网页表格数据，都不必手写爬虫脚本。
+    内置 4 组官方技能包（核心抓取、深度调研与文档、SEO 与设计系统提取、线索与市场信息）及 6 条即用斜杠命令：/search、/scrape、/map、/crawl、/agent 与 /setup。
   uses:
-    - title: 高质量抓取动态渲染网页
-      text: 完整执行页面脚本并输出排版干净的 Markdown，适合直接送入上下文分析。
-    - title: 按需抽取结构化 JSON 数据
-      text: 把网页参数表、价格方案或变更列表直接提炼为规范的 JSON 结构。
-    - title: 整站映射与定向文档爬网
-      text: 先扫描整站链接地图，再批量抓取指定目录页面的完整内容。
+    - title: 直接调用 6 条 Firecrawl 斜杠命令
+      text: 在对话中使用 /search、/scrape、/map、/crawl 与 /agent 快速检索并附带来源链接。
+    - title: 开展多源深度调研与文档阅读
+      text: 追踪最新官方文档、学术论文、行业新闻与音视频字幕，生成有据可查的结论。
+    - title: 执行 SEO 审计与设计系统提取
+      text: 检查页面 SEO 结构、抽取网站品牌与 DESIGN.md 视觉规范并对比产品定价方案。
+    - title: 收集商机线索与市场公开数据
+      text: 检索并补全企业联系信息、招聘岗位、本地商户、差旅价格与公开财报信息。
   demo:
     surface: panel
     caption: 用 Firecrawl 抓取动态渲染的更新日志页并汇总破坏性变更。

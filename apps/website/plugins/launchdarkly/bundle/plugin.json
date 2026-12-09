@@ -1,14 +1,39 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "launchdarkly",
-  "version": "1.0.0",
-  "description": "Connect Atd to LaunchDarkly with OAuth sign-in to manage feature flags, inspect rollout targeting rules, find stale flag references, and review experiments.",
+  "version": "1.1.0",
+  "description": "Connect Atd to LaunchDarkly with OAuth sign-in, official Apache-2.0 feature flag, experiment, Release Autopilot, observability, and AgentControl skills, plus the experiment orchestrator subagent.",
   "homepage": "https://github.com/launchdarkly/mcp-server",
-  "repository": "https://github.com/launchdarkly/mcp-server",
-  "license": "MIT",
+  "repository": "https://github.com/launchdarkly/ai-tooling",
+  "license": "Apache-2.0",
   "author": {
     "name": "LaunchDarkly",
     "url": "https://launchdarkly.com"
   },
-  "keywords": ["launchdarkly", "feature-flags", "rollouts", "experiments", "targeting"]
+  "keywords": [
+    "launchdarkly",
+    "feature-flags",
+    "experiments",
+    "rollout",
+    "agentcontrol",
+    "observability",
+    "agents",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.1.0"
+      },
+      "contributes": {
+        "agents": [
+          {
+            "name": "experiment-orchestrator",
+            "description": "Moves a product goal through a LaunchDarkly experiment and, if it wins, a guarded rollout using LaunchDarkly MCP tools for flags, metrics, experiments, and approval requests.",
+            "file": "agents/experiment-orchestrator.md"
+          }
+        ]
+      }
+    }
+  }
 }

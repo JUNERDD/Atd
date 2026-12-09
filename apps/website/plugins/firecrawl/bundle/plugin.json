@@ -1,14 +1,100 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "firecrawl",
-  "version": "1.0.0",
-  "description": "Connect Atd to Firecrawl to scrape JS-rendered sites into clean Markdown, crawl whole docs, and extract structured JSON.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Firecrawl with OAuth sign-in, 4 curated MIT web-research skills, and 6 slash commands (/search, /scrape, /map, /crawl, /agent, /setup).",
   "homepage": "https://firecrawl.dev/",
-  "repository": "https://github.com/firecrawl/firecrawl-mcp-server",
+  "repository": "https://github.com/firecrawl/firecrawl-claude-plugin",
   "license": "MIT",
   "author": {
     "name": "Firecrawl",
     "url": "https://firecrawl.dev"
   },
-  "keywords": ["firecrawl", "scraping", "markdown", "crawling", "extraction"]
+  "keywords": [
+    "firecrawl",
+    "scraping",
+    "crawling",
+    "search",
+    "web",
+    "research",
+    "seo",
+    "commands",
+    "skills"
+  ],
+  "extensions": {
+    "best.atd": {
+      "engines": {
+        "atd": "^1.0.0"
+      },
+      "contributes": {
+        "commands": [
+          {
+            "name": "search",
+            "title": "Firecrawl Search",
+            "description": "Search the web with Firecrawl and summarize results with source URLs.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/search.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<query>"
+          },
+          {
+            "name": "scrape",
+            "title": "Firecrawl Scrape",
+            "description": "Scrape a webpage with Firecrawl and return clean Markdown or extracted details.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/scrape.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<url> [what to extract]"
+          },
+          {
+            "name": "map",
+            "title": "Firecrawl Map",
+            "description": "Discover and list pages on a website using Firecrawl search and links.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/map.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<site url> [topic]"
+          },
+          {
+            "name": "crawl",
+            "title": "Firecrawl Crawl",
+            "description": "Read multiple pages of a website with Firecrawl and synthesize findings with citations.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/crawl.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<site url> [topic]"
+          },
+          {
+            "name": "agent",
+            "title": "Firecrawl Research Agent",
+            "description": "Research a question across multiple web sources with Firecrawl and return a cited answer.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/agent.md"
+            },
+            "placements": ["slash"],
+            "argumentHint": "<question or task>"
+          },
+          {
+            "name": "setup",
+            "title": "Firecrawl Setup",
+            "description": "Verify your Firecrawl MCP account connection and inspect available commands.",
+            "handler": {
+              "kind": "prompt",
+              "file": "prompts/setup.md"
+            },
+            "placements": ["slash"]
+          }
+        ]
+      }
+    }
+  }
 }

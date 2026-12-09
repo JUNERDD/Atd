@@ -1,22 +1,24 @@
 category: developer
 order: 209
-updated: 2026-12-08
+updated: 2026-12-09
 shelfFeatured: true
 en:
   title: Datadog
-  tagline: Query Datadog monitors, logs, APM traces, metrics, and incidents.
-  summary: Connects Atd to your regional Datadog site with account sign-in so the agent can correlate alerts, logs, traces, metrics, and active incidents during triage.
+  tagline: Query Datadog telemetry with APM, logs, audit, and LLM skills.
+  summary: Connects Atd to Datadog with official skills for APM tracing, logs, monitors, agent onboarding, Audit Trail forensics, and LLM observability.
   overview: |-
-    Investigate production slowdowns and alerts without juggling five Datadog dashboards. Choose your Datadog regional site and sign in once (your organization admin enables access in Datadog settings) to query monitors, logs, metrics, and APM traces from Atd.
+    Investigate production slowdowns, alerts, and AI traces without juggling five Datadog dashboards. Choose your regional Datadog site and sign in once to query monitors, logs, metrics, and APM traces from Atd.
 
-    Correlate telemetry spikes directly against recent code changes so incident triage stays fast and grounded in facts.
+    Includes five curated official Datadog skill packs covering Single Step Instrumentation, log/monitor workflows, Kubernetes and cloud onboarding, Audit Trail security investigations, and LLM Observability evaluations.
   uses:
-    - title: Correlate alerts with logs
-      text: Check firing monitors and immediately query matching service error logs over the same window.
-    - title: Inspect APM latency spikes
-      text: Drill into slow endpoints, upstream dependencies, and distributed traces from a single prompt.
-    - title: Summarize active incidents
-      text: Pull incident timelines, impacted services, and key metrics for rapid handoffs.
+    - title: Correlate alerts, logs & traces
+      text: Inspect firing monitors, pull matching service logs, and trace APM bottlenecks in one loop.
+    - title: Deploy Agents & cloud integrations
+      text: Follow official playbooks for Kubernetes, Docker, ECS, AWS/Azure/GCP, and RDS Database Monitoring.
+    - title: Run Audit Trail & cost forensics
+      text: Investigate key compromise, config changes, SOC 2/PCI evidence, and usage cost spikes.
+    - title: Debug & evaluate LLM traces
+      text: Run root-cause analysis on production LLM traces, replay sessions, and bootstrap eval pipelines.
   demo:
     surface: panel
     caption: Ask Atd to inspect firing Datadog monitors and correlate them with service logs.
@@ -31,19 +33,21 @@ en:
       - agent: 'One monitor is alerting: checkout-service p99 latency hit 2.84s in us-east-1 14 minutes ago. Want me to check error logs and slow traces from that window?'
 zh:
   title: Datadog
-  tagline: 在对话中联动排查 Datadog 告警、日志、链路与指标。
-  summary: 选择所在区域站点并登录 Datadog，让智能体一站式查询 Monitors、Logs、APM 链路、指标与线上事故，加速全栈故障定界。
+  tagline: 联动排查 Datadog 监控、日志与链路，内置官方全栈可观测技能。
+  summary: 连接 Datadog 区域站点，并内置官方 APM、日志与告警、Agent 与云集成部署、审计取证与 LLM 可观测性 5 大技能包。
   overview: |-
-    不必在多个监控看板与日志检索页间来回跳转。选择你的 Datadog 区域站点并完成账号授权（需组织管理员在 Datadog 开启相应访问权限），即可在 Atd 内联动排查告警、日志、指标与 APM 追踪。
+    不必在多个监控看板与日志页间来回切换。选择 Datadog 区域站点并完成授权，即可在 Atd 中一站式查询 Monitors、Logs、Metrics 与 APM 链路。
 
-    将异常波动直接与本地代码变更对照，让线上排障和值班响应更高效。
+    同时内置 5 组官方精选技能包，覆盖 Single Step Instrumentation、日志与告警优化、Kubernetes 与多云接入、Audit Trail 安全取证以及 LLM 可观测评测。
   uses:
-    - title: 告警与日志联动排查
-      text: 查看触发中的 Monitor，并在同一时间窗口内自动拉取关联服务错误日志。
-    - title: 下钻 APM 延迟瓶颈
-      text: 从慢接口追踪到下游数据库或外部依赖，快速定位尾部延迟根因。
-    - title: 汇总进行中的事故
-      text: 梳理事故时间线、受影响服务与核心指标，便于值班交接与复盘。
+    - title: 告警、日志与链路联动排查
+      text: 查看触发中的 Monitor，在同一时间窗拉取服务错误日志并定位 APM 尾部延迟。
+    - title: 规范部署 Agent 与云集成
+      text: 按官方指南完成 Kubernetes、Docker、ECS、多云集成与 RDS 数据库监控接入。
+    - title: 审计日志安全取证与成本排查
+      text: 排查密钥泄露、敏感配置变更、合规取证与用量飙升根因。
+    - title: 诊断与评测生产 LLM 链路
+      text: 对线上 AI 应用链路做根因分析、会话回放并搭建评测流水线。
   demo:
     surface: panel
     caption: 让 Atd 查询 Datadog 中 checkout-service 正在触发的告警。

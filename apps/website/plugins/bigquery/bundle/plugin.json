@@ -1,16 +1,27 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bigquery",
-  "version": "1.0.0",
-  "description": "Connect Atd to Google Cloud BigQuery hosted endpoint with your Google OAuth client ID and billing project for governed SQL analysis.",
+  "version": "1.1.0",
+  "description": "Connect Atd to Google Cloud BigQuery with OAuth and official Apache-2.0 skills for GoogleSQL, UDFs, BigFrames, cost optimization, BigQuery AI/ML, and warehouse migrations.",
   "homepage": "https://cloud.google.com/bigquery/docs/use-bigquery-mcp",
-  "repository": "https://github.com/JUNERDD/Atd",
-  "license": "MIT",
+  "repository": "https://github.com/google/skills",
+  "license": "Apache-2.0",
   "author": {
     "name": "Google Cloud",
     "url": "https://cloud.google.com"
   },
-  "keywords": ["bigquery", "google-cloud", "warehouse", "sql", "analytics", "data"],
+  "keywords": [
+    "bigquery",
+    "gcp",
+    "google-cloud",
+    "sql",
+    "analytics",
+    "warehouse",
+    "bqml",
+    "bigframes",
+    "data",
+    "skills"
+  ],
   "extensions": {
     "best.atd": {
       "engines": {

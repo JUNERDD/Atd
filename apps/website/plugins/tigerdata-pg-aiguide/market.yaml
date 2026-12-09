@@ -1,22 +1,24 @@
 category: data
 order: 317
-updated: 2026-12-08
+updated: 2026-12-09
 authMode: none
 en:
   title: PostgreSQL & Timescale Guide
-  tagline: Instant version-accurate Postgres, TimescaleDB, and PostGIS docs.
-  summary: Public, sign-in-free documentation reference maintained by TigerData for accurate PostgreSQL, TimescaleDB, and PostGIS SQL guidance.
+  tagline: Version-accurate Postgres, TimescaleDB, pgvector & PostGIS skills.
+  summary: Zero-auth TigerData documentation MCP plus four official Apache-2.0 skill packs for PostgreSQL schemas, TimescaleDB hypertables, pgvector/hybrid search, and PostGIS.
   overview: |-
-    Eliminate outdated SQL syntax and guessed extension flags with zero setup. Maintained by TigerData, this public service gives Atd instant access to version-specific PostgreSQL, TimescaleDB, and PostGIS documentation and coding guidelines.
+    Eliminate outdated SQL syntax and guessed extension flags with zero setup. Maintained by TigerData, this public MCP server gives Atd instant access to version-specific PostgreSQL, TimescaleDB, and PostGIS documentation.
 
-    No account or API key is needed—add it once and get grounded Postgres answers right away.
+    Bundled with four official Apache-2.0 skill packs and built-in Postgres best-practice instructions covering table/index design, zero-downtime migrations, hypertables & hyperfunctions, pgvector & BM25 hybrid search, and PostGIS spatial modeling.
   uses:
-    - title: Look up exact Postgres syntax
-      text: Check version-specific PostgreSQL features, JSONB operators, and index options on demand.
-    - title: Design TimescaleDB hypertables
-      text: Get current guidance on chunk intervals, continuous aggregates, and compression policies.
-    - title: Verify PostGIS spatial queries
-      text: Confirm accurate spatial function signatures, SRID handling, and GiST indexing.
+    - title: Design Postgres schemas & migrations
+      text: Choose optimal data types, constraints, and indexes, explore schemas, and run zero-downtime migrations.
+    - title: Architect TimescaleDB hypertables
+      text: Identify hypertable candidates, migrate tables, tune compression, and use time-series hyperfunctions.
+    - title: Build pgvector & hybrid search
+      text: Configure HNSW/IVFFlat vector indexes and combine BM25 keyword scoring with semantic retrieval.
+    - title: Model PostGIS geospatial tables
+      text: Verify geometry vs. geography types, SRIDs, GiST spatial indexes, and accurate spatial queries.
   demo:
     surface: panel
     caption: Look up TimescaleDB continuous aggregate refresh syntax with zero sign-in.
@@ -30,19 +32,21 @@ en:
       - agent: Use add_continuous_aggregate_policy with start_offset covering at least two buckets and end_offset set to one bucket before now() to avoid partial bucket churn.
 zh:
   title: Postgres 与 Timescale 文档指南
-  tagline: 免登录直查 PostgreSQL、TimescaleDB 与 PostGIS 官方文档。
-  summary: 由 TigerData 维护的公开免鉴权参考服务，即装即用，按版本精准检索 PostgreSQL、TimescaleDB 与 PostGIS 官方规范。
+  tagline: 免登录直查 Postgres/Timescale 文档，内置全栈数据库设计技能。
+  summary: 由 TigerData 维护的免鉴权文档 MCP，并内置 PostgreSQL 表设计与迁移、TimescaleDB 超表、pgvector 混合检索与 PostGIS 4 大官方技能包。
   overview: |-
-    无需注册账号或填写密钥，添加即可立刻使用。该公开服务由 TigerData 维护，让智能体随时检索精准到版本的 PostgreSQL、TimescaleDB 与 PostGIS 官方文档及高可靠 SQL 规范。
+    无需账号或密钥，添加即用。由 TigerData 维护的公开 MCP 服务可实时检索精准到版本的 PostgreSQL、TimescaleDB 与 PostGIS 官方文档。
 
-    无论编写超表压缩策略、JSONB 索引还是 PostGIS 空间函数，都能避免模型记忆过期导致的语法错误。
+    同时内置 4 组官方 Apache-2.0 技能包与常驻最佳实践指引，涵盖表结构与零停机迁移、TimescaleDB 超表与超函数、pgvector 与 BM25 混合检索以及 PostGIS 空间建模。
   uses:
-    - title: 按版本核对 Postgres 语法
-      text: 实时查询指定版本的 PostgreSQL 特性、JSONB 运算符与索引参数。
-    - title: 编写 TimescaleDB 超表策略
-      text: 准确配置分区时间片、连续聚合与自动压缩策略。
-    - title: 验证 PostGIS 空间查询
-      text: 核对空间函数签名、坐标系转换与 GiST 空间索引写法。
+    - title: 规范设计 Postgres 表与零停机迁移
+      text: 精准选用数据类型、约束与索引，安全探查库表并制定零停机迁移方案。
+    - title: 配置 TimescaleDB 超表与超函数
+      text: 识别超表候选表、迁移存量数据，优化分片压缩、连续聚合与时序分析函数。
+    - title: 搭建 pgvector 与混合文本检索
+      text: 调优 HNSW/IVFFlat 向量索引，并融合 BM25 关键词与语义相似度排序。
+    - title: 编写精准 PostGIS 空间表与查询
+      text: 核对 geometry/geography 类型、SRID 坐标系与 GiST 空间索引最佳实践。
   demo:
     surface: panel
     caption: 免登录直查 TimescaleDB 连续聚合刷新策略的官方写法。

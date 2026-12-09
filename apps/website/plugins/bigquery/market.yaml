@@ -1,22 +1,24 @@
 category: data
 order: 307
-updated: 2026-12-08
+updated: 2026-12-09
 shelfFeatured: true
 en:
   title: Google BigQuery
-  tagline: Explore datasets and run governed SQL on Google BigQuery.
-  summary: Connects Atd to Google Cloud’s official BigQuery hosted service using your Google Cloud OAuth client ID and project for safe analytical queries.
+  tagline: Run governed BigQuery SQL with optimization, AI/ML & migration skills.
+  summary: Connects Atd to Google Cloud BigQuery with OAuth and four official Apache-2.0 skill packs for GoogleSQL, cost optimization, BigQuery AI/ML, and migrations.
   overview: |-
-    Inspect BigQuery datasets, verify table schemas, and answer analytical questions without running local proxies. Enter your Google Cloud OAuth Client ID and billing project ID, then sign in with your Google account directly in the browser.
+    Inspect BigQuery datasets, verify schemas, and run governed analytical SQL under your IAM permissions without local proxies. Enter your Google Cloud OAuth Client ID and billing project ID, then sign in directly in the browser.
 
-    Every query runs under your IAM permissions and stays behind Atd’s per-call approval gate so you always see the SQL before it executes.
+    Includes four curated official Google Cloud skill packs covering GoogleSQL/UDFs/BigFrames, query cost optimization and slot observability, BigQuery ML & generative AI SQL, and five-stage warehouse migrations.
   uses:
-    - title: Browse datasets and schemas
-      text: Inspect dataset lists, partition columns, and nested STRUCT schemas without leaving chat.
-    - title: Run governed analytical SQL
-      text: Answer product and finance questions using BigQuery’s official cloud endpoint under your IAM role.
-    - title: Validate query results fast
-      text: Cross-check metrics, row counts, and anomalies before shipping dashboards or reports.
+    - title: Author GoogleSQL, UDFs & BigFrames
+      text: Explore datasets, write clean SQL/JS/Python UDFs, and scale Python analytics with BigFrames.
+    - title: Optimize cost, slots & failures
+      text: Tune partitioning and clustering, inspect INFORMATION_SCHEMA slot usage, and troubleshoot failed jobs.
+    - title: Build BigQuery ML & AI SQL
+      text: Train BQML models, run Gemini inference and embeddings in SQL, and implement vector search.
+    - title: Plan end-to-end warehouse migrations
+      text: Follow Google Cloud guides for metadata extraction, SQL translation, data loading, and validation.
   demo:
     surface: panel
     caption: Inspect BigQuery datasets and summarize weekly signups by acquisition channel.
@@ -32,19 +34,21 @@ en:
       - agent: Over the last 14 days, BigQuery recorded 7,875 signups led by organic (4,820), referral (1,940), and paid_search (1,115).
 zh:
   title: Google BigQuery
-  tagline: 直连 Google Cloud BigQuery 探查数据集并运行分析 SQL。
-  summary: 填写你的 Google Cloud OAuth 客户端 ID 与项目 ID 并完成账号登录，即可在 Atd 中安全浏览数据集与执行受控 SQL 分析。
+  tagline: 直连 BigQuery 运行受控 SQL，内置优化、AI/ML 与迁移技能。
+  summary: 通过 Google Cloud OAuth 直连 BigQuery，内置 GoogleSQL 与 BigFrames、成本优化与观测、BigQuery AI/ML 及数仓迁移 4 大官方技能包。
   overview: |-
-    无需部署本地代理，即可直接连接 Google Cloud 官方 BigQuery 托管服务。填写你在 GCP 控制台创建的 OAuth 客户端 ID 与计费项目 ID 后，通过浏览器登录即可开始使用。
+    无需本地代理，直接连接 Google Cloud 官方 BigQuery 托管服务。填写 GCP OAuth 客户端 ID 与计费项目 ID 后即可在浏览器登录，在个人 IAM 权限与审批门禁下执行查询。
 
-    所有查询严格继承你的 IAM 权限，并在执行前经过 Atd 工具审批确认，让你清楚掌握每一条分析语句。
+    内置 4 组 Google Cloud 官方 Apache-2.0 技能包，覆盖 GoogleSQL/UDF/BigFrames、分区聚簇成本优化与 Slot 观测、BigQuery ML 与生成式 AI SQL 以及五阶段数仓迁移。
   uses:
-    - title: 浏览数据集与嵌套结构
-      text: 在对话中直接查看数据集列表、分区列及 STRUCT/ARRAY 嵌套字段定义。
-    - title: 执行受控分析 SQL
-      text: 在个人 IAM 权限范围内运行业务聚合与指标查询，无需反复切换控制台。
-    - title: 快速核对报表口径
-      text: 发布看板前核验行数、渠道归因与异常波动。
+    - title: 编写 GoogleSQL、UDF 与 BigFrames
+      text: 探索嵌套 Schema，编写 SQL/JS/Python UDF 并用 BigFrames 扩展 Python 数据分析。
+    - title: 优化查询成本与排查任务故障
+      text: 调优分区与聚簇设计，通过 INFORMATION_SCHEMA 分析 Slot 负载并定位作业异常。
+    - title: 在 SQL 内运行 BigQuery AI/ML
+      text: 训练 BQML 模型，直接在 SQL 中调用生成式 AI、向量嵌入与相似度检索。
+    - title: 实施全流程数仓迁移与校验
+      text: 按官方指南推进元数据抽取、SQL 方言转换、批量导入与一致性校验。
   demo:
     surface: panel
     caption: 在 BigQuery 中按渠道汇总近两周新增注册人数。

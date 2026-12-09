@@ -1,16 +1,27 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "snowflake",
-  "version": "1.0.0",
-  "description": "Connect Atd to your Snowflake-managed endpoint for Cortex Analyst semantic views, Cortex Search, Cortex Agents, and RBAC-governed SQL.",
+  "version": "1.1.0",
+  "description": "Connect Atd to your Snowflake-managed MCP endpoint with verified Apache-2.0 skills for Semantic Views, Dynamic Tables, RBAC governance, migrations, and analytics.",
   "homepage": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-agents-mcp",
-  "repository": "https://github.com/JUNERDD/Atd",
-  "license": "MIT",
+  "repository": "https://github.com/Snowflake-Labs/coco-skills",
+  "license": "Apache-2.0",
   "author": {
     "name": "Snowflake",
     "url": "https://www.snowflake.com"
   },
-  "keywords": ["snowflake", "cortex", "warehouse", "sql", "analytics", "bi", "data"],
+  "keywords": [
+    "snowflake",
+    "cortex",
+    "semantic-views",
+    "dynamic-tables",
+    "rbac",
+    "warehouse",
+    "sql",
+    "analytics",
+    "data",
+    "skills"
+  ],
   "extensions": {
     "best.atd": {
       "engines": {
